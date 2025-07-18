@@ -1,0 +1,293 @@
+import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { format } from "date-fns";
+import { CalendarIcon, Loader2, Send } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+
+interface Candidate {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  position: string;
+  status: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
+  appliedDate: string;
+  location: string;
+  experience: string;
+}
+
+interface StatusUpdateDialogProps {
+  candidate: Candidate | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUpdate: (candidateId: string, updates: any) => Promise<void>;
+}
+
+const statusOptions = [
+  { value: 'PENDING', label: 'Chờ xử lý', color: 'secondary' },
+  { value: 'INTERVIEW', label: 'Phỏng vấn', color: 'warning' },
+  { value: 'ACCEPT', label: 'Chấp nhận', color: 'success' },
+  { value: 'REJECT', label: 'Từ chối', color: 'destructive' }
+];
+
+export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: StatusUpdateDialogProps) {
+  const [status, setStatus] = useState<string>('');
+  const [interviewDate, setInterviewDate] = useState<Date>();
+  const [interviewLocation, setInterviewLocation] = useState('');
+  const [interviewer, setInterviewer] = useState('');
+  const [salaryOffer, setSalaryOffer] = useState('');
+  const [startDate, setStartDate] = useState<Date>();
+  const [notes, setNotes] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const resetForm = () => {
+    setStatus(candidate?.status || '');
+    setInterviewDate(undefined);
+    setInterviewLocation('');
+    setInterviewer('');
+    setSalaryOffer('');
+    setStartDate(undefined);
+    setNotes('');
+  };
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
+      resetForm();
+    } else if (candidate) {
+      setStatus(candidate.status);
+    }
+    onOpenChange(newOpen);
+  };
+
+  const handleSubmit = async () => {
+    if (!candidate || !status) return;
+
+    setIsLoading(true);
+    try {
+      const updates = {
+        status,
+        ...(status === 'INTERVIEW' && {
+          interview_date: interviewDate?.toISOString(),
+          interview_location: interviewLocation,
+          interviewer: interviewer
+        }),
+        ...(status === 'ACCEPT' && {
+          salary_offer: salaryOffer ? parseFloat(salaryOffer) : null,
+          start_date: startDate?.toISOString()
+        }),
+        notes,
+        last_action_date: new Date().toISOString()
+      };
+
+      await onUpdate(candidate.id, updates);
+      
+      toast({
+        title: "Cập nhật thành công",
+        description: `Trạng thái của ${candidate.fullName} đã được cập nhật và email tự động sẽ được gửi.`,
+      });
+      
+      handleOpenChange(false);
+    } catch (error) {
+      toast({
+        title: "Lỗi cập nhật",
+        description: "Không thể cập nhật trạng thái. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!candidate) return null;
+
+  const selectedStatus = statusOptions.find(opt => opt.value === status);
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-2">
+            <span>Cập nhật trạng thái ứng viên</span>
+            <Badge variant="outline">{candidate.fullName}</Badge>
+          </DialogTitle>
+          <DialogDescription>
+            Thay đổi trạng thái sẽ tự động kích hoạt workflow gửi email cho ứng viên.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 py-4">
+          <div className="grid gap-2">
+            <Label htmlFor="status">Trạng thái mới *</Label>
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger>
+                <SelectValue placeholder="Chọn trạng thái" />
+              </SelectTrigger>
+              <SelectContent>
+                {statusOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    <div className="flex items-center space-x-2">
+                      <Badge variant={option.color as any} className="text-xs">
+                        {option.label}
+                      </Badge>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {status === 'INTERVIEW' && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label>Ngày phỏng vấn</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "justify-start text-left font-normal",
+                          !interviewDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {interviewDate ? format(interviewDate, "dd/MM/yyyy") : "Chọn ngày"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={interviewDate}
+                        onSelect={setInterviewDate}
+                        initialFocus
+                        className="pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="interviewer">Người phỏng vấn</Label>
+                  <Input
+                    id="interviewer"
+                    value={interviewer}
+                    onChange={(e) => setInterviewer(e.target.value)}
+                    placeholder="Ban Giám đốc"
+                  />
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="interview-location">Địa điểm phỏng vấn</Label>
+                <Input
+                  id="interview-location"
+                  value={interviewLocation}
+                  onChange={(e) => setInterviewLocation(e.target.value)}
+                  placeholder="66 An Dương Vương, P. An Lạc, TP. HCM"
+                />
+              </div>
+            </>
+          )}
+
+          {status === 'ACCEPT' && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="salary">Mức lương (VNĐ/tháng)</Label>
+                  <Input
+                    id="salary"
+                    type="number"
+                    value={salaryOffer}
+                    onChange={(e) => setSalaryOffer(e.target.value)}
+                    placeholder="15000000"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label>Ngày bắt đầu làm việc</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "justify-start text-left font-normal",
+                          !startDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {startDate ? format(startDate, "dd/MM/yyyy") : "Chọn ngày"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={startDate}
+                        onSelect={setStartDate}
+                        initialFocus
+                        className="pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="grid gap-2">
+            <Label htmlFor="notes">Ghi chú</Label>
+            <Textarea
+              id="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Thêm ghi chú nếu cần..."
+              className="min-h-[80px]"
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+            Hủy
+          </Button>
+          <Button onClick={handleSubmit} disabled={!status || isLoading}>
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Đang xử lý...
+              </>
+            ) : (
+              <>
+                <Send className="mr-2 h-4 w-4" />
+                Cập nhật & Gửi Email
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
