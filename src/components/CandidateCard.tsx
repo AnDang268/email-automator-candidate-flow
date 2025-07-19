@@ -2,28 +2,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Mail, Phone, MapPin, Calendar, Briefcase, Edit, Eye } from "lucide-react";
+import { Mail, Phone, MapPin, Calendar, Briefcase, Edit, Eye, User } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-interface Candidate {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  position: string;
-  status: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
-  appliedDate: string;
-  location: string;
-  avatar?: string;
-  experience: string;
-  lastActionDate?: string;
-  emailSent: boolean;
-}
+import { CandidateWithApplication } from "@/types/database";
 
 interface CandidateCardProps {
-  candidate: Candidate;
-  onEdit: (candidate: Candidate) => void;
-  onView: (candidate: Candidate) => void;
+  candidate: CandidateWithApplication;
+  onEdit: (candidate: CandidateWithApplication) => void;
+  onView: (candidate: CandidateWithApplication) => void;
+  onEditCandidate: (candidate: CandidateWithApplication) => void;
 }
 
 const statusConfig = {
@@ -49,8 +36,11 @@ const statusConfig = {
   }
 };
 
-export function CandidateCard({ candidate, onEdit, onView }: CandidateCardProps) {
-  const statusInfo = statusConfig[candidate.status];
+export function CandidateCard({ candidate, onEdit, onView, onEditCandidate }: CandidateCardProps) {
+  const status = candidate.application?.status || 'PENDING';
+  const statusInfo = statusConfig[status as keyof typeof statusConfig];
+  const position = candidate.application?.position || 'Chưa xác định';
+  const appliedDate = candidate.application?.applied_date || candidate.created_at;
   
   return (
     <Card className="hover:shadow-lg transition-all duration-300 group border-l-4 border-l-primary/20 hover:border-l-primary">
@@ -58,14 +48,14 @@ export function CandidateCard({ candidate, onEdit, onView }: CandidateCardProps)
         <div className="flex items-start justify-between">
           <div className="flex items-center space-x-3">
             <Avatar className="h-12 w-12 ring-2 ring-primary/10">
-              <AvatarImage src={candidate.avatar} alt={candidate.fullName} />
+              <AvatarImage src={`https://api.dicebear.com/7.x/initials/svg?seed=${candidate.full_name}`} alt={candidate.full_name} />
               <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-                {candidate.fullName.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                {candidate.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
               </AvatarFallback>
             </Avatar>
             <div>
               <CardTitle className="text-lg group-hover:text-primary transition-colors">
-                {candidate.fullName}
+                {candidate.full_name}
               </CardTitle>
               <div className="flex items-center space-x-2 mt-1">
                 <Badge 
@@ -78,7 +68,7 @@ export function CandidateCard({ candidate, onEdit, onView }: CandidateCardProps)
                 >
                   {statusInfo.label}
                 </Badge>
-                {candidate.emailSent && (
+                {candidate.application?.email_sent && (
                   <Badge variant="outline" className="text-xs">
                     <Mail className="w-3 h-3 mr-1" />
                     Email đã gửi
@@ -91,10 +81,10 @@ export function CandidateCard({ candidate, onEdit, onView }: CandidateCardProps)
             <Button
               variant="outline"
               size="sm"
-              onClick={() => onView(candidate)}
+              onClick={() => onEditCandidate(candidate)}
               className="h-8 w-8 p-0"
             >
-              <Eye className="h-4 w-4" />
+              <User className="h-4 w-4" />
             </Button>
             <Button
               variant="outline"
@@ -104,6 +94,14 @@ export function CandidateCard({ candidate, onEdit, onView }: CandidateCardProps)
             >
               <Edit className="h-4 w-4" />
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onView(candidate)}
+              className="h-8 w-8 p-0"
+            >
+              <Eye className="h-4 w-4" />
+            </Button>
           </div>
         </div>
       </CardHeader>
@@ -112,34 +110,38 @@ export function CandidateCard({ candidate, onEdit, onView }: CandidateCardProps)
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
           <div className="flex items-center space-x-2 text-muted-foreground">
             <Briefcase className="h-4 w-4 text-primary" />
-            <span className="font-medium">{candidate.position}</span>
+            <span className="font-medium">{position}</span>
           </div>
           <div className="flex items-center space-x-2 text-muted-foreground">
             <Mail className="h-4 w-4 text-primary" />
             <span className="truncate">{candidate.email}</span>
           </div>
-          <div className="flex items-center space-x-2 text-muted-foreground">
-            <Phone className="h-4 w-4 text-primary" />
-            <span>{candidate.phone}</span>
-          </div>
-          <div className="flex items-center space-x-2 text-muted-foreground">
-            <MapPin className="h-4 w-4 text-primary" />
-            <span>{candidate.location}</span>
-          </div>
+          {candidate.phone && (
+            <div className="flex items-center space-x-2 text-muted-foreground">
+              <Phone className="h-4 w-4 text-primary" />
+              <span>{candidate.phone}</span>
+            </div>
+          )}
+          {candidate.application?.department && (
+            <div className="flex items-center space-x-2 text-muted-foreground">
+              <MapPin className="h-4 w-4 text-primary" />
+              <span>{candidate.application.department}</span>
+            </div>
+          )}
           <div className="flex items-center space-x-2 text-muted-foreground">
             <Calendar className="h-4 w-4 text-primary" />
-            <span>Ứng tuyển: {new Date(candidate.appliedDate).toLocaleDateString('vi-VN')}</span>
+            <span>Ứng tuyển: {new Date(appliedDate).toLocaleDateString('vi-VN')}</span>
           </div>
           <div className="flex items-center space-x-2 text-muted-foreground">
             <Briefcase className="h-4 w-4 text-primary" />
-            <span>Kinh nghiệm: {candidate.experience}</span>
+            <span>Nguồn: {candidate.source || 'Website'}</span>
           </div>
         </div>
         
-        {candidate.lastActionDate && (
+        {candidate.application?.last_action_date && (
           <div className="pt-2 border-t border-border/50">
             <p className="text-xs text-muted-foreground">
-              Cập nhật lần cuối: {new Date(candidate.lastActionDate).toLocaleDateString('vi-VN')}
+              Cập nhật lần cuối: {new Date(candidate.application.last_action_date).toLocaleDateString('vi-VN')}
             </p>
           </div>
         )}

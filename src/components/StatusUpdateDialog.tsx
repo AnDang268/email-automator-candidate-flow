@@ -29,24 +29,14 @@ import { CalendarIcon, Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-
-interface Candidate {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  position: string;
-  status: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
-  appliedDate: string;
-  location: string;
-  experience: string;
-}
+import { CandidateWithApplication, ApplicationFormData } from "@/types/database";
+import { CandidateService } from "@/services/candidateService";
 
 interface StatusUpdateDialogProps {
-  candidate: Candidate | null;
+  candidate: CandidateWithApplication | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUpdate: (candidateId: string, updates: any) => Promise<void>;
+  onUpdate: () => void;
 }
 
 const statusOptions = [
@@ -58,6 +48,8 @@ const statusOptions = [
 
 export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: StatusUpdateDialogProps) {
   const [status, setStatus] = useState<string>('');
+  const [position, setPosition] = useState('');
+  const [department, setDepartment] = useState('');
   const [interviewDate, setInterviewDate] = useState<Date>();
   const [interviewLocation, setInterviewLocation] = useState('');
   const [interviewer, setInterviewer] = useState('');
@@ -68,7 +60,9 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const { toast } = useToast();
 
   const resetForm = () => {
-    setStatus(candidate?.status || '');
+    setStatus(candidate?.application?.status || 'PENDING');
+    setPosition(candidate?.application?.position || '');
+    setDepartment(candidate?.application?.department || '');
     setInterviewDate(undefined);
     setInterviewLocation('');
     setInterviewer('');
@@ -81,40 +75,45 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     if (!newOpen) {
       resetForm();
     } else if (candidate) {
-      setStatus(candidate.status);
+      setStatus(candidate.application?.status || 'PENDING');
+      setPosition(candidate.application?.position || '');
+      setDepartment(candidate.application?.department || '');
+      setNotes(candidate.application?.notes || '');
     }
     onOpenChange(newOpen);
   };
 
   const handleSubmit = async () => {
-    if (!candidate || !status) return;
+    if (!candidate || !status || !position) return;
 
     setIsLoading(true);
     try {
-      const updates = {
-        status,
+      const applicationData: ApplicationFormData = {
+        status: status as any,
+        position,
+        department,
+        notes,
         ...(status === 'INTERVIEW' && {
           interview_date: interviewDate?.toISOString(),
           interview_location: interviewLocation,
           interviewer: interviewer
         }),
         ...(status === 'ACCEPT' && {
-          salary_offer: salaryOffer ? parseFloat(salaryOffer) : null,
-          start_date: startDate?.toISOString()
-        }),
-        notes,
-        last_action_date: new Date().toISOString()
+          salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined
+        })
       };
 
-      await onUpdate(candidate.id, updates);
+      await CandidateService.updateApplicationStatus(candidate.id, applicationData);
       
       toast({
         title: "Cập nhật thành công",
-        description: `Trạng thái của ${candidate.fullName} đã được cập nhật và email tự động sẽ được gửi.`,
+        description: `Trạng thái của ${candidate.full_name} đã được cập nhật và email tự động sẽ được gửi.`,
       });
       
+      onUpdate();
       handleOpenChange(false);
     } catch (error) {
+      console.error('Error updating application status:', error);
       toast({
         title: "Lỗi cập nhật",
         description: "Không thể cập nhật trạng thái. Vui lòng thử lại.",
@@ -135,7 +134,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <span>Cập nhật trạng thái ứng viên</span>
-            <Badge variant="outline">{candidate.fullName}</Badge>
+            <Badge variant="outline">{candidate.full_name}</Badge>
           </DialogTitle>
           <DialogDescription>
             Thay đổi trạng thái sẽ tự động kích hoạt workflow gửi email cho ứng viên.
@@ -143,6 +142,27 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="position">Vị trí ứng tuyển *</Label>
+              <Input
+                id="position"
+                value={position}
+                onChange={(e) => setPosition(e.target.value)}
+                placeholder="Full-stack Developer"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="department">Phòng ban</Label>
+              <Input
+                id="department"
+                value={department}
+                onChange={(e) => setDepartment(e.target.value)}
+                placeholder="IT Department"
+              />
+            </div>
+          </div>
+
           <div className="grid gap-2">
             <Label htmlFor="status">Trạng thái mới *</Label>
             <Select value={status} onValueChange={setStatus}>
@@ -273,7 +293,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Hủy
           </Button>
-          <Button onClick={handleSubmit} disabled={!status || isLoading}>
+          <Button onClick={handleSubmit} disabled={!status || !position || isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

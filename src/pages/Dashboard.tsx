@@ -1,173 +1,122 @@
-import { useState } from "react";
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-  Search, 
-  Plus, 
-  Users, 
-  Mail, 
-  CheckCircle, 
-  Clock, 
-  XCircle, 
-  AlertCircle,
-  Filter,
-  Download
-} from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2 } from "lucide-react";
 import { CandidateCard } from "@/components/CandidateCard";
-import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { WorkflowVisualization } from "@/components/WorkflowVisualization";
 import { EmailLogsTable } from "@/components/EmailLogsTable";
+import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
+import { EditCandidateDialog } from "@/components/EditCandidateDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { CandidateWithApplication } from "@/types/database";
+import { CandidateService } from "@/services/candidateService";
 import { useToast } from "@/hooks/use-toast";
-import heroImage from "@/assets/hr-banner.jpg";
 
-interface Candidate {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  position: string;
-  status: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
-  appliedDate: string;
-  location: string;
-  avatar?: string;
-  experience: string;
-  lastActionDate?: string;
-  emailSent: boolean;
-}
-
-const mockCandidates: Candidate[] = [
-  {
-    id: '1',
-    fullName: 'Nguyễn Văn A',
-    email: 'nguyenvana@email.com',
-    phone: '0901234567',
-    position: 'Full Stack Developer',
-    status: 'PENDING',
-    appliedDate: '2024-01-15',
-    location: 'TP. Hồ Chí Minh',
-    experience: '3 năm',
-    emailSent: false
-  },
-  {
-    id: '2',
-    fullName: 'Trần Thị B',
-    email: 'tranthib@email.com',
-    phone: '0901234568',
-    position: 'UI/UX Designer',
-    status: 'INTERVIEW',
-    appliedDate: '2024-01-14',
-    location: 'Hà Nội',
-    experience: '2 năm',
-    lastActionDate: '2024-01-16T10:30:00Z',
-    emailSent: true
-  },
-  {
-    id: '3',
-    fullName: 'Lê Văn C',
-    email: 'levanc@email.com',
-    phone: '0901234569',
-    position: 'DevOps Engineer',
-    status: 'ACCEPT',
-    appliedDate: '2024-01-12',
-    location: 'Đà Nẵng',
-    experience: '5 năm',
-    lastActionDate: '2024-01-17T14:20:00Z',
-    emailSent: true
-  },
-  {
-    id: '4',
-    fullName: 'Phạm Thị D',
-    email: 'phamthid@email.com',
-    phone: '0901234570',
-    position: 'Marketing Specialist',
-    status: 'REJECT',
-    appliedDate: '2024-01-10',
-    location: 'TP. Hồ Chí Minh',
-    experience: '1 năm',
-    lastActionDate: '2024-01-13T09:15:00Z',
-    emailSent: true
-  }
-];
-
-export default function Dashboard() {
-  const [candidates, setCandidates] = useState<Candidate[]>(mockCandidates);
+function Dashboard() {
+  const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCandidate, setSelectedCandidate] = useState<Candidate | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [viewCandidate, setViewCandidate] = useState<Candidate | null>(null);
+  const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithApplication | null>(null);
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false);
+  const [editCandidateDialogOpen, setEditCandidateDialogOpen] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const { toast } = useToast();
 
-  const filteredCandidates = candidates.filter(candidate =>
-    candidate.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    candidate.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    candidate.position.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Fetch candidates from Supabase
+  const fetchCandidates = async () => {
+    setLoading(true);
+    try {
+      if (searchTerm.trim()) {
+        const searchResults = await CandidateService.searchCandidates(searchTerm);
+        setCandidates(searchResults);
+      } else if (selectedStatus !== 'all') {
+        const statusResults = await CandidateService.getCandidatesByStatus(selectedStatus);
+        setCandidates(statusResults);
+      } else {
+        const allCandidates = await CandidateService.getCandidatesWithApplications();
+        setCandidates(allCandidates);
+      }
+    } catch (error) {
+      console.error('Error fetching candidates:', error);
+      toast({
+        title: "Lỗi tải dữ liệu",
+        description: "Không thể tải danh sách ứng viên. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
+    fetchCandidates();
+  }, []);
+
+  useEffect(() => {
+    const debounceTimer = setTimeout(() => {
+      fetchCandidates();
+    }, 500);
+
+    return () => clearTimeout(debounceTimer);
+  }, [searchTerm, selectedStatus]);
+
+  // Calculate statistics
   const stats = {
     total: candidates.length,
-    pending: candidates.filter(c => c.status === 'PENDING').length,
-    interview: candidates.filter(c => c.status === 'INTERVIEW').length,
-    accepted: candidates.filter(c => c.status === 'ACCEPT').length,
-    rejected: candidates.filter(c => c.status === 'REJECT').length,
-    emailsSent: candidates.filter(c => c.emailSent).length
+    pending: candidates.filter(c => c.application?.status === 'PENDING').length,
+    interview: candidates.filter(c => c.application?.status === 'INTERVIEW').length,
+    accepted: candidates.filter(c => c.application?.status === 'ACCEPT').length,
+    rejected: candidates.filter(c => c.application?.status === 'REJECT').length,
   };
 
-  const handleEditCandidate = (candidate: Candidate) => {
+  const handleEditStatus = (candidate: CandidateWithApplication) => {
     setSelectedCandidate(candidate);
-    setDialogOpen(true);
+    setStatusDialogOpen(true);
   };
 
-  const handleViewCandidate = (candidate: Candidate) => {
-    setViewCandidate(candidate);
+  const handleEditCandidate = (candidate: CandidateWithApplication) => {
+    setSelectedCandidate(candidate);
+    setEditCandidateDialogOpen(true);
+  };
+
+  const handleViewCandidate = (candidate: CandidateWithApplication) => {
+    setSelectedCandidate(candidate);
     setViewDialogOpen(true);
   };
 
-  const handleUpdateCandidate = async (candidateId: string, updates: any) => {
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    setCandidates(prev => prev.map(candidate => 
-      candidate.id === candidateId 
-        ? { 
-            ...candidate, 
-            ...updates, 
-            emailSent: true,
-            lastActionDate: new Date().toISOString()
-          }
-        : candidate
-    ));
+  const handleRefresh = () => {
+    fetchCandidates();
   };
 
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
-      <div 
-        className="relative h-64 bg-gradient-to-r from-primary to-accent overflow-hidden"
-        style={{
-          backgroundImage: `linear-gradient(rgba(33, 150, 243, 0.8), rgba(0, 188, 212, 0.8)), url(${heroImage})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-accent/90" />
-        <div className="relative container mx-auto px-6 py-16">
-          <h1 className="text-4xl font-bold text-white mb-4">
-            HR Automation Dashboard
-          </h1>
-          <p className="text-xl text-white/90 mb-6">
-            Quản lý ứng viên và tự động hóa quy trình gửi email
+      <div className="relative bg-gradient-to-r from-primary to-accent text-white py-16">
+        <div className="container mx-auto px-6">
+          <h1 className="text-4xl font-bold mb-4">HR Automation Dashboard</h1>
+          <p className="text-xl opacity-90 mb-6">
+            Quản lý ứng viên và tự động hóa quy trình tuyển dụng
           </p>
-          <div className="flex space-x-4">
-            <Button variant="secondary" className="bg-white/20 text-white border-white/30 hover:bg-white/30">
-              <Plus className="mr-2 h-4 w-4" />
-              Thêm ứng viên
-            </Button>
-            <Button variant="outline" className="border-white/30 text-white hover:bg-white/10">
-              <Download className="mr-2 h-4 w-4" />
+          <div className="flex gap-4">
+            <Button variant="secondary">Thêm ứng viên mới</Button>
+            <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
               Xuất báo cáo
             </Button>
           </div>
@@ -175,84 +124,72 @@ export default function Dashboard() {
       </div>
 
       <div className="container mx-auto px-6 py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
-          <Card className="bg-gradient-to-br from-card to-secondary/20">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <Users className="h-5 w-5 text-primary" />
-                <div>
+        {/* Statistics Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-8">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <Users className="h-8 w-8 text-blue-600" />
+                <div className="ml-4">
                   <p className="text-2xl font-bold">{stats.total}</p>
-                  <p className="text-xs text-muted-foreground">Tổng ứng viên</p>
+                  <p className="text-sm text-muted-foreground">Tổng ứng viên</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          
-          <Card className="bg-gradient-to-br from-card to-status-pending/10">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <Clock className="h-5 w-5 text-status-pending" />
-                <div>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <Clock className="h-8 w-8 text-yellow-600" />
+                <div className="ml-4">
                   <p className="text-2xl font-bold">{stats.pending}</p>
-                  <p className="text-xs text-muted-foreground">Chờ xử lý</p>
+                  <p className="text-sm text-muted-foreground">Chờ xử lý</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          
-          <Card className="bg-gradient-to-br from-card to-warning/10">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <AlertCircle className="h-5 w-5 text-warning" />
-                <div>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <TrendingUp className="h-8 w-8 text-blue-600" />
+                <div className="ml-4">
                   <p className="text-2xl font-bold">{stats.interview}</p>
-                  <p className="text-xs text-muted-foreground">Phỏng vấn</p>
+                  <p className="text-sm text-muted-foreground">Phỏng vấn</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          
-          <Card className="bg-gradient-to-br from-card to-success/10">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <CheckCircle className="h-5 w-5 text-success" />
-                <div>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <CheckCircle className="h-8 w-8 text-green-600" />
+                <div className="ml-4">
                   <p className="text-2xl font-bold">{stats.accepted}</p>
-                  <p className="text-xs text-muted-foreground">Chấp nhận</p>
+                  <p className="text-sm text-muted-foreground">Chấp nhận</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          
-          <Card className="bg-gradient-to-br from-card to-destructive/10">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <XCircle className="h-5 w-5 text-destructive" />
-                <div>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <XCircle className="h-8 w-8 text-red-600" />
+                <div className="ml-4">
                   <p className="text-2xl font-bold">{stats.rejected}</p>
-                  <p className="text-xs text-muted-foreground">Từ chối</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-gradient-to-br from-card to-info/10">
-            <CardContent className="p-4">
-              <div className="flex items-center space-x-2">
-                <Mail className="h-5 w-5 text-info" />
-                <div>
-                  <p className="text-2xl font-bold">{stats.emailsSent}</p>
-                  <p className="text-xs text-muted-foreground">Email đã gửi</p>
+                  <p className="text-sm text-muted-foreground">Từ chối</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Main Content */}
+        {/* Main Tabs */}
         <Tabs defaultValue="candidates" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList>
             <TabsTrigger value="candidates">Ứng viên</TabsTrigger>
             <TabsTrigger value="workflow">Workflow</TabsTrigger>
             <TabsTrigger value="emails">Email Logs</TabsTrigger>
@@ -260,44 +197,66 @@ export default function Dashboard() {
           </TabsList>
 
           <TabsContent value="candidates" className="space-y-6">
-            {/* Search and Filter */}
             <Card>
               <CardHeader>
                 <CardTitle>Danh sách ứng viên</CardTitle>
+                <CardDescription>
+                  Quản lý và theo dõi tiến trình của các ứng viên
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center space-x-4 mb-6">
+                {/* Search and Filter */}
+                <div className="flex flex-col md:flex-row gap-4 mb-6">
                   <div className="relative flex-1">
-                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Tìm kiếm ứng viên..."
+                      placeholder="Tìm kiếm theo tên, email hoặc vị trí..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-8"
+                      className="pl-10"
                     />
                   </div>
-                  <Button variant="outline">
-                    <Filter className="mr-2 h-4 w-4" />
-                    Lọc
+                  
+                  <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                    <SelectTrigger className="w-full md:w-[200px]">
+                      <SelectValue placeholder="Lọc theo trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                      <SelectItem value="PENDING">Chờ xử lý</SelectItem>
+                      <SelectItem value="INTERVIEW">Phỏng vấn</SelectItem>
+                      <SelectItem value="ACCEPT">Chấp nhận</SelectItem>
+                      <SelectItem value="REJECT">Từ chối</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Button onClick={handleRefresh} variant="outline">
+                    <Filter className="h-4 w-4 mr-2" />
+                    Làm mới
                   </Button>
                 </div>
 
-                {/* Candidates Grid */}
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredCandidates.map((candidate) => (
-                    <CandidateCard
-                      key={candidate.id}
-                      candidate={candidate}
-                      onEdit={handleEditCandidate}
-                      onView={handleViewCandidate}
-                    />
-                  ))}
-                </div>
-
-                {filteredCandidates.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground">
-                    <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                    <p>Không tìm thấy ứng viên nào</p>
+                {/* Candidates List */}
+                {loading ? (
+                  <div className="flex justify-center items-center py-12">
+                    <Loader2 className="h-8 w-8 animate-spin" />
+                    <span className="ml-2">Đang tải dữ liệu...</span>
+                  </div>
+                ) : candidates.length === 0 ? (
+                  <div className="text-center py-12">
+                    <p className="text-muted-foreground">Không tìm thấy ứng viên nào.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {candidates.map((candidate) => (
+                      <CandidateCard
+                        key={candidate.id}
+                        candidate={candidate}
+                        onEdit={handleEditStatus}
+                        onView={handleViewCandidate}
+                        onEditCandidate={handleEditCandidate}
+                      />
+                    ))}
                   </div>
                 )}
               </CardContent>
@@ -316,10 +275,13 @@ export default function Dashboard() {
             <Card>
               <CardHeader>
                 <CardTitle>Email Templates</CardTitle>
+                <CardDescription>
+                  Quản lý các mẫu email tự động
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Quản lý các template email sẽ được triển khai trong phiên bản tiếp theo.
+                  Tính năng quản lý email templates sẽ được phát triển trong phiên bản tiếp theo.
                 </p>
               </CardContent>
             </Card>
@@ -327,13 +289,114 @@ export default function Dashboard() {
         </Tabs>
       </div>
 
-      {/* Dialogs */}
+      {/* Status Update Dialog */}
       <StatusUpdateDialog
         candidate={selectedCandidate}
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        onUpdate={handleUpdateCandidate}
+        open={statusDialogOpen}
+        onOpenChange={setStatusDialogOpen}
+        onUpdate={handleRefresh}
       />
+
+      {/* Edit Candidate Dialog */}
+      <EditCandidateDialog
+        candidate={selectedCandidate}
+        open={editCandidateDialogOpen}
+        onOpenChange={setEditCandidateDialogOpen}
+        onUpdate={handleRefresh}
+      />
+
+      {/* View Candidate Dialog */}
+      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Chi tiết ứng viên</DialogTitle>
+            <DialogDescription>
+              Thông tin chi tiết về ứng viên
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedCandidate && (
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <span className="font-medium">Họ tên:</span>
+                <span>{selectedCandidate.full_name}</span>
+              </div>
+              
+              <div className="grid gap-2">
+                <span className="font-medium">Email:</span>
+                <span>{selectedCandidate.email}</span>
+              </div>
+              
+              {selectedCandidate.phone && (
+                <div className="grid gap-2">
+                  <span className="font-medium">Số điện thoại:</span>
+                  <span>{selectedCandidate.phone}</span>
+                </div>
+              )}
+              
+              {selectedCandidate.linkedin_url && (
+                <div className="grid gap-2">
+                  <span className="font-medium">LinkedIn:</span>
+                  <a href={selectedCandidate.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                    {selectedCandidate.linkedin_url}
+                  </a>
+                </div>
+              )}
+              
+              {selectedCandidate.cv_url && (
+                <div className="grid gap-2">
+                  <span className="font-medium">CV:</span>
+                  <a href={selectedCandidate.cv_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                    Xem CV
+                  </a>
+                </div>
+              )}
+              
+              <div className="grid gap-2">
+                <span className="font-medium">Vị trí ứng tuyển:</span>
+                <span>{selectedCandidate.application?.position || 'Chưa xác định'}</span>
+              </div>
+              
+              <div className="grid gap-2">
+                <span className="font-medium">Phòng ban:</span>
+                <span>{selectedCandidate.application?.department || 'Chưa xác định'}</span>
+              </div>
+              
+              <div className="grid gap-2">
+                <span className="font-medium">Trạng thái:</span>
+                <Badge variant={
+                  selectedCandidate.application?.status === 'PENDING' ? 'secondary' :
+                  selectedCandidate.application?.status === 'INTERVIEW' ? 'outline' :
+                  selectedCandidate.application?.status === 'ACCEPT' ? 'default' : 'destructive'
+                }>
+                  {selectedCandidate.application?.status === 'PENDING' ? 'Chờ xử lý' :
+                   selectedCandidate.application?.status === 'INTERVIEW' ? 'Phỏng vấn' :
+                   selectedCandidate.application?.status === 'ACCEPT' ? 'Chấp nhận' : 'Từ chối'}
+                </Badge>
+              </div>
+              
+              <div className="grid gap-2">
+                <span className="font-medium">Ngày ứng tuyển:</span>
+                <span>{new Date(selectedCandidate.application?.applied_date || selectedCandidate.created_at).toLocaleDateString('vi-VN')}</span>
+              </div>
+              
+              <div className="grid gap-2">
+                <span className="font-medium">Nguồn ứng tuyển:</span>
+                <span>{selectedCandidate.source || 'Website'}</span>
+              </div>
+
+              {selectedCandidate.application?.notes && (
+                <div className="grid gap-2">
+                  <span className="font-medium">Ghi chú:</span>
+                  <span>{selectedCandidate.application.notes}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+export default Dashboard;
