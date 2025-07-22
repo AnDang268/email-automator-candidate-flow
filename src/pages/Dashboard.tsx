@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus } from "lucide-react";
+import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus, LogOut } from "lucide-react";
 import { CandidateCard } from "@/components/CandidateCard";
 import { WorkflowVisualization } from "@/components/WorkflowVisualization";
 import { EmailLogsTable } from "@/components/EmailLogsTable";
@@ -19,6 +19,7 @@ import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
+import { LoginPage } from "@/components/LoginPage";
 import {
   Dialog,
   DialogContent,
@@ -28,9 +29,12 @@ import {
 } from "@/components/ui/dialog";
 import { CandidateWithApplication } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { SupabaseDebug } from "@/utils/debugSupabase";
 
 function Dashboard() {
+  const { user, loading: authLoading, isAuthenticated, signOut } = useAuth();
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -44,25 +48,75 @@ function Dashboard() {
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const { toast } = useToast();
 
+  // Debug Supabase connection on component mount
+  useEffect(() => {
+    if (isAuthenticated) {
+      SupabaseDebug.testConnection();
+    }
+  }, [isAuthenticated]);
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      toast({
+        title: "Đăng xuất thành công",
+        description: "Bạn đã được đăng xuất khỏi hệ thống.",
+      });
+    } catch (error) {
+      console.error('Sign out error:', error);
+      toast({
+        title: "Lỗi đăng xuất",
+        description: "Không thể đăng xuất. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Fetch candidates from Supabase
   const fetchCandidates = async () => {
     setLoading(true);
     try {
+      console.log('📊 Starting to fetch candidates...');
+      SupabaseDebug.logAuthState();
+      
       if (searchTerm.trim()) {
+        console.log('🔍 Searching candidates with term:', searchTerm);
         const searchResults = await CandidateService.searchCandidates(searchTerm);
         setCandidates(searchResults);
+        console.log('✅ Search completed, found:', searchResults.length);
       } else if (selectedStatus !== 'all') {
+        console.log('🔍 Filtering candidates by status:', selectedStatus);
         const statusResults = await CandidateService.getCandidatesByStatus(selectedStatus);
         setCandidates(statusResults);
+        console.log('✅ Filter completed, found:', statusResults.length);
       } else {
+        console.log('📊 Fetching all candidates...');
         const allCandidates = await CandidateService.getCandidatesWithApplications();
         setCandidates(allCandidates);
+        console.log('✅ Fetch completed, found:', allCandidates.length);
       }
-    } catch (error) {
-      console.error('Error fetching candidates:', error);
+    } catch (error: unknown) {
+      console.error('❌ Error fetching candidates:', error);
+      
+      // Enhanced error handling with specific messages
+      let errorMessage = "Không thể tải danh sách ứng viên.";
+      let errorDescription = "Vui lòng thử lại.";
+      
+      if (error instanceof Error) {
+        if (error.message?.includes('not authenticated')) {
+          errorMessage = "Lỗi xác thực";
+          errorDescription = "Bạn cần đăng nhập để truy cập dữ liệu.";
+        } else if (error.message?.includes('RLS')) {
+          errorMessage = "Lỗi bảo mật dữ liệu";
+          errorDescription = "Không có quyền truy cập bảng dữ liệu.";
+        } else {
+          errorDescription = error.message;
+        }
+      }
+      
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách ứng viên. Vui lòng thử lại.",
+        title: errorMessage,
+        description: errorDescription,
         variant: "destructive",
       });
     } finally {
@@ -71,16 +125,36 @@ function Dashboard() {
   };
 
   useEffect(() => {
-    fetchCandidates();
-  }, []);
+    if (isAuthenticated) {
+      fetchCandidates();
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+    
     const debounceTimer = setTimeout(() => {
       fetchCandidates();
     }, 500);
 
     return () => clearTimeout(debounceTimer);
-  }, [searchTerm, selectedStatus]);
+  }, [searchTerm, selectedStatus, isAuthenticated]);
+
+  // Show login page if not authenticated
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex items-center space-x-2">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <span>Đang kiểm tra đăng nhập...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   // Calculate statistics
   const stats = {
@@ -115,10 +189,28 @@ function Dashboard() {
       {/* Hero Section */}
       <div className="relative bg-gradient-to-r from-primary to-accent text-white py-16">
         <div className="container mx-auto px-6">
-          <h1 className="text-4xl font-bold mb-4">HR Automation Dashboard</h1>
-          <p className="text-xl opacity-90 mb-6">
-            Quản lý ứng viên và tự động hóa quy trình tuyển dụng
-          </p>
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <h1 className="text-4xl font-bold mb-4">HR Automation Dashboard</h1>
+              <p className="text-xl opacity-90 mb-6">
+                Quản lý ứng viên và tự động hóa quy trình tuyển dụng
+              </p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <span className="text-sm opacity-75">
+                Xin chào, {user?.email}
+              </span>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleSignOut}
+                className="border-white/20 text-white hover:bg-white/10"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Đăng xuất
+              </Button>
+            </div>
+          </div>
           <div className="flex gap-4">
             <Button 
               variant="outline" 
