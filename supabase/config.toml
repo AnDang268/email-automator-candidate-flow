@@ -1,1 +1,4 @@
 project_id = "gfsokdunlgahmjdarwaf"
+
+[functions.parse-cv]
+verify_jwt = false

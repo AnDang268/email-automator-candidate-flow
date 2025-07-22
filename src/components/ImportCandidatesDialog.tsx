@@ -1,0 +1,299 @@
+import { useState, useCallback } from "react";
+import { useDropzone } from "react-dropzone";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Upload, 
+  FileText, 
+  CheckCircle, 
+  XCircle, 
+  AlertTriangle,
+  Download
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { ImportExportService, ImportResult } from "@/services/importExportService";
+
+interface ImportCandidatesDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onImportComplete: () => void;
+}
+
+export function ImportCandidatesDialog({
+  open,
+  onOpenChange,
+  onImportComplete,
+}: ImportCandidatesDialogProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const { toast } = useToast();
+
+  const onDrop = useCallback((acceptedFiles: File[]) => {
+    const file = acceptedFiles[0];
+    if (file) {
+      setSelectedFile(file);
+      setImportResult(null);
+    }
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'text/csv': ['.csv'],
+      'application/vnd.ms-excel': ['.xls'],
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/json': ['.json'],
+      'application/pdf': ['.pdf'],
+    },
+    maxSize: 10 * 1024 * 1024, // 10MB
+    multiple: false,
+  });
+
+  const handleImport = async () => {
+    if (!selectedFile) return;
+
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      // Simulate progress
+      const progressInterval = setInterval(() => {
+        setUploadProgress((prev) => {
+          if (prev >= 90) {
+            clearInterval(progressInterval);
+            return prev;
+          }
+          return prev + 10;
+        });
+      }, 200);
+
+      const result = await ImportExportService.importCandidates(selectedFile);
+      
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+      setImportResult(result);
+
+      if (result.success > 0) {
+        toast({
+          title: "Import thành công",
+          description: `Đã import ${result.success} ứng viên thành công.`,
+        });
+        onImportComplete();
+      }
+
+      if (result.failed > 0 || result.duplicates > 0) {
+        toast({
+          title: "Import hoàn tất với lỗi",
+          description: `${result.failed} lỗi, ${result.duplicates} trùng lặp.`,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Import error:', error);
+      toast({
+        title: "Lỗi import",
+        description: "Không thể import file. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const downloadTemplate = () => {
+    const template = `full_name,email,phone,linkedin_url,cv_url,source,gender
+Nguyễn Văn A,nguyen.van.a@email.com,0901234567,https://linkedin.com/in/nguyen-van-a,,website,Nam
+Trần Thị B,tran.thi.b@email.com,0987654321,https://linkedin.com/in/tran-thi-b,,linkedin,Nữ`;
+    
+    const blob = new Blob([template], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'candidate_template.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const resetDialog = () => {
+    setSelectedFile(null);
+    setImportResult(null);
+    setUploadProgress(0);
+    setIsUploading(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(open) => {
+      if (!open) resetDialog();
+      onOpenChange(open);
+    }}>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-2">
+            <Upload className="h-5 w-5" />
+            <span>Import Ứng viên</span>
+          </DialogTitle>
+          <DialogDescription>
+            Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* File Upload Area */}
+          {!selectedFile && !importResult && (
+            <div
+              {...getRootProps()}
+              className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                isDragActive 
+                  ? 'border-primary bg-primary/5' 
+                  : 'border-muted-foreground/25 hover:border-primary/50'
+              }`}
+            >
+              <input {...getInputProps()} />
+              <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-lg font-medium mb-2">
+                {isDragActive ? 'Thả file ở đây...' : 'Kéo thả file hoặc click để chọn'}
+              </p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Hỗ trợ: CSV, Excel (.xlsx/.xls), JSON, PDF (tối đa 10MB)
+              </p>
+              <Button variant="outline" type="button">
+                <FileText className="mr-2 h-4 w-4" />
+                Chọn file
+              </Button>
+            </div>
+          )}
+
+          {/* Selected File */}
+          {selectedFile && !isUploading && !importResult && (
+            <Alert>
+              <FileText className="h-4 w-4" />
+              <AlertDescription>
+                <div className="flex items-center justify-between">
+                  <span>File đã chọn: {selectedFile.name}</span>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setSelectedFile(null)}
+                  >
+                    <XCircle className="h-4 w-4" />
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Upload Progress */}
+          {isUploading && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span>Đang import...</span>
+                <span>{uploadProgress}%</span>
+              </div>
+              <Progress value={uploadProgress} className="w-full" />
+            </div>
+          )}
+
+          {/* Import Results */}
+          {importResult && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-4">
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-green-600">
+                    {importResult.success}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Thành công</div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <XCircle className="h-5 w-5 text-red-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-red-600">
+                    {importResult.failed}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Lỗi</div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-yellow-600">
+                    {importResult.duplicates}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Trùng lặp</div>
+                </div>
+              </div>
+
+              {importResult.errors.length > 0 && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <div className="max-h-32 overflow-y-auto space-y-1">
+                      {importResult.errors.slice(0, 5).map((error, index) => (
+                        <div key={index} className="text-sm">{error}</div>
+                      ))}
+                      {importResult.errors.length > 5 && (
+                        <div className="text-sm font-medium">
+                          ...và {importResult.errors.length - 5} lỗi khác
+                        </div>
+                      )}
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+
+          {/* Template Download */}
+          <div className="border-t pt-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Cần template mẫu?</p>
+                <p className="text-xs text-muted-foreground">
+                  Download file CSV mẫu để tham khảo format
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={downloadTemplate}>
+                <Download className="mr-2 h-4 w-4" />
+                Template CSV
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {importResult ? 'Đóng' : 'Hủy'}
+          </Button>
+          {selectedFile && !isUploading && !importResult && (
+            <Button onClick={handleImport}>
+              <Upload className="mr-2 h-4 w-4" />
+              Bắt đầu Import
+            </Button>
+          )}
+          {importResult && (
+            <Button onClick={resetDialog}>
+              Import file khác
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

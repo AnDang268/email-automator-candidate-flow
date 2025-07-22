@@ -11,12 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2 } from "lucide-react";
+import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus } from "lucide-react";
 import { CandidateCard } from "@/components/CandidateCard";
 import { WorkflowVisualization } from "@/components/WorkflowVisualization";
 import { EmailLogsTable } from "@/components/EmailLogsTable";
 import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { EditCandidateDialog } from "@/components/EditCandidateDialog";
+import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
+import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +39,9 @@ function Dashboard() {
   const [editCandidateDialogOpen, setEditCandidateDialogOpen] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const { toast } = useToast();
 
   // Fetch candidates from Supabase
@@ -115,9 +120,31 @@ function Dashboard() {
             Quản lý ứng viên và tự động hóa quy trình tuyển dụng
           </p>
           <div className="flex gap-4">
-            <Button variant="secondary">Thêm ứng viên mới</Button>
-            <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
-              Xuất báo cáo
+            <Button 
+              variant="outline" 
+              onClick={() => setIsImportDialogOpen(true)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Import ứng viên
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsExportDialogOpen(true)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              <Download className="mr-2 h-4 w-4" />
+              Export báo cáo
+            </Button>
+            <Button 
+              variant="secondary"
+              onClick={() => {
+                setSelectedCandidate({} as CandidateWithApplication);
+                setEditCandidateDialogOpen(true);
+              }}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Thêm ứng viên mới
             </Button>
           </div>
         </div>
@@ -295,6 +322,21 @@ function Dashboard() {
         open={statusDialogOpen}
         onOpenChange={setStatusDialogOpen}
         onUpdate={handleRefresh}
+      />
+
+      {/* Import Dialog */}
+      <ImportCandidatesDialog
+        open={isImportDialogOpen}
+        onOpenChange={setIsImportDialogOpen}
+        onImportComplete={fetchCandidates}
+      />
+
+      {/* Export Dialog */}
+      <ExportCandidatesDialog
+        open={isExportDialogOpen}
+        onOpenChange={setIsExportDialogOpen}
+        candidates={candidates}
+        selectedCandidates={selectedCandidates}
       />
 
       {/* Edit Candidate Dialog */}

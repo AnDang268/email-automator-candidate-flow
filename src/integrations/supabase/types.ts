@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      application_status_options: {
+        Row: {
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+          template_code: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+          template_code?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+          template_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_status_templatecode"
+            columns: ["template_code"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
+            referencedColumns: ["template_code"]
+          },
+        ]
+      }
       applications: {
         Row: {
           applied_date: string | null
@@ -95,6 +136,13 @@ export type Database = {
             referencedRelation: "candidates"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "fk_applications_status"
+            columns: ["status"]
+            isOneToOne: false
+            referencedRelation: "application_status_options"
+            referencedColumns: ["code"]
+          },
         ]
       }
       candidates: {
@@ -103,6 +151,7 @@ export type Database = {
           cv_url: string | null
           email: string
           full_name: string
+          gender: string | null
           id: string
           linkedin_url: string | null
           phone: string | null
@@ -114,6 +163,7 @@ export type Database = {
           cv_url?: string | null
           email: string
           full_name: string
+          gender?: string | null
           id?: string
           linkedin_url?: string | null
           phone?: string | null
@@ -125,13 +175,22 @@ export type Database = {
           cv_url?: string | null
           email?: string
           full_name?: string
+          gender?: string | null
           id?: string
           linkedin_url?: string | null
           phone?: string | null
           source?: string | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fk_candidates_gender"
+            columns: ["gender"]
+            isOneToOne: false
+            referencedRelation: "gender_options"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       documents: {
         Row: {
@@ -157,9 +216,10 @@ export type Database = {
       email_logs: {
         Row: {
           application_id: string | null
-          candidate_email: string
+          candidate_email: string | null
           clicked_at: string | null
           email_body: string | null
+          email_quality_score: number | null
           error_message: string | null
           id: string
           n8n_execution_id: string | null
@@ -169,12 +229,14 @@ export type Database = {
           status: string | null
           subject: string | null
           template_used: string | null
+          template_variables_complete: boolean | null
         }
         Insert: {
           application_id?: string | null
-          candidate_email: string
+          candidate_email?: string | null
           clicked_at?: string | null
           email_body?: string | null
+          email_quality_score?: number | null
           error_message?: string | null
           id?: string
           n8n_execution_id?: string | null
@@ -184,12 +246,14 @@ export type Database = {
           status?: string | null
           subject?: string | null
           template_used?: string | null
+          template_variables_complete?: boolean | null
         }
         Update: {
           application_id?: string | null
-          candidate_email?: string
+          candidate_email?: string | null
           clicked_at?: string | null
           email_body?: string | null
+          email_quality_score?: number | null
           error_message?: string | null
           id?: string
           n8n_execution_id?: string | null
@@ -199,6 +263,7 @@ export type Database = {
           status?: string | null
           subject?: string | null
           template_used?: string | null
+          template_variables_complete?: boolean | null
         }
         Relationships: [
           {
@@ -207,6 +272,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "applications"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_email_logs_template"
+            columns: ["template_used"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
+            referencedColumns: ["template_code"]
           },
         ]
       }
@@ -246,6 +318,30 @@ export type Database = {
           template_name?: string
           updated_at?: string | null
           variables?: Json | null
+        }
+        Relationships: []
+      }
+      gender_options: {
+        Row: {
+          code: string
+          created_at: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
         }
         Relationships: []
       }
@@ -293,14 +389,94 @@ export type Database = {
           },
         ]
       }
+      webhook_queue: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          error_message: string | null
+          id: string
+          max_attempts: number | null
+          operation: string
+          payload: Json
+          processed: boolean | null
+          processed_at: string | null
+          table_name: string
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          max_attempts?: number | null
+          operation: string
+          payload: Json
+          processed?: boolean | null
+          processed_at?: string | null
+          table_name: string
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          max_attempts?: number | null
+          operation?: string
+          payload?: Json
+          processed?: boolean | null
+          processed_at?: string | null
+          table_name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      v_email_automation_health: {
+        Row: {
+          avg_quality_score: number | null
+          failed_emails_24h: number | null
+          interview_emails: number | null
+          job_offer_emails: number | null
+          rejection_emails: number | null
+          success_rate_pct: number | null
+          successful_emails_24h: number | null
+          template_completion_rate: number | null
+          total_emails_24h: number | null
+          variable_completion_pct: number | null
+        }
+        Relationships: []
+      }
+      v_email_stats: {
+        Row: {
+          avg: number | null
+          count: number | null
+          status: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       binary_quantize: {
         Args: { "": string } | { "": unknown }
         Returns: unknown
+      }
+      check_email_automation_health: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          check_time: string
+          success_rate_pct: number
+          template_completion_pct: number
+          failed_emails_24h: number
+          health_status: string
+          alerts: string
+        }[]
+      }
+      cleanup_old_email_logs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cleanup_time: string
+          cutoff_date: string
+          records_deleted: number
+        }[]
       }
       halfvec_avg: {
         Args: { "": number[] }
