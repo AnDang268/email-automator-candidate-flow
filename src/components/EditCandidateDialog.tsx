@@ -26,6 +26,7 @@ const candidateSchema = z.object({
   linkedin_url: z.string().url("URL LinkedIn không hợp lệ").optional().or(z.literal("")),
   cv_url: z.string().url("URL CV không hợp lệ").optional().or(z.literal("")),
   source: z.string().optional(),
+  gender: z.string().optional(),
 });
 
 interface EditCandidateDialogProps {
@@ -62,6 +63,7 @@ export function EditCandidateDialog({
         linkedin_url: candidate.linkedin_url || "",
         cv_url: candidate.cv_url || "",
         source: candidate.source || "website",
+        gender: (candidate as any).gender || "",
       });
     }
   }, [candidate, open, reset]);
@@ -77,6 +79,7 @@ export function EditCandidateDialog({
         linkedin_url: data.linkedin_url || null,
         cv_url: data.cv_url || null,
         phone: data.phone || null,
+        gender: data.gender || null,
       };
 
       await CandidateService.updateCandidate(candidate.id, cleanData);
@@ -184,6 +187,15 @@ export function EditCandidateDialog({
                 id="source"
                 {...register("source")}
                 placeholder="website, facebook, linkedin..."
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="gender">Giới tính</Label>
+              <Input
+                id="gender"
+                {...register("gender")}
+                placeholder="Nam/Nữ/Khác"
               />
             </div>
           </div>

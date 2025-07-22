@@ -31,6 +31,7 @@ export interface CandidateFormData {
   linkedin_url?: string;
   cv_url?: string;
   source?: string;
+  gender?: string;
 }
 
 export interface ApplicationFormData {
