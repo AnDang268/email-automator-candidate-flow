@@ -44,6 +44,7 @@ export function AddCandidateDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [genderOptions, setGenderOptions] = useState<{code: string, label: string}[]>([]);
   const [sourceOptions, setSourceOptions] = useState<{code: string, label: string}[]>([]);
+  const [emailWarning, setEmailWarning] = useState<string>("");
   const { toast } = useToast();
 
   const {
@@ -62,6 +63,46 @@ export function AddCandidateDialog({
 
   const watchedGender = watch("gender");
   const watchedSource = watch("source");
+  const watchedEmail = watch("email");
+
+  // Check for duplicate emails when email changes
+  useEffect(() => {
+    const checkEmailDuplicate = async () => {
+      if (!watchedEmail || !watchedEmail.includes("@")) {
+        setEmailWarning("");
+        return;
+      }
+
+      try {
+        // Check if email exists in profiles (users)
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('email, full_name, role')
+          .eq('email', watchedEmail)
+          .maybeSingle();
+
+        // Check if email exists in candidates
+        const { data: existingCandidate } = await supabase
+          .from('candidates')
+          .select('email, full_name')
+          .eq('email', watchedEmail)
+          .maybeSingle();
+
+        if (existingProfile) {
+          setEmailWarning(`⚠️ Email này đã được đăng ký bởi ${existingProfile.full_name || 'một người dùng'} (${existingProfile.role === 'admin' ? 'Admin' : 'User'})`);
+        } else if (existingCandidate) {
+          setEmailWarning(`⚠️ Email này đã tồn tại cho ứng viên: ${existingCandidate.full_name}. Hệ thống sẽ cập nhật thông tin hiện có.`);
+        } else {
+          setEmailWarning("");
+        }
+      } catch (error) {
+        console.error('Error checking email:', error);
+      }
+    };
+
+    const debounceTimer = setTimeout(checkEmailDuplicate, 500);
+    return () => clearTimeout(debounceTimer);
+  }, [watchedEmail]);
 
   useEffect(() => {
     const fetchOptions = async () => {
@@ -106,29 +147,55 @@ export function AddCandidateDialog({
   const onSubmit = async (data: CandidateFormData) => {
     setIsLoading(true);
     try {
-      // Clean up empty string values
-      const cleanData = {
-        ...data,
-        linkedin_url: data.linkedin_url || null,
-        cv_url: data.cv_url || null,
-        phone: data.phone || null,
-        gender: data.gender || null,
-      };
+      // Check for existing candidate with same email
+      const { data: existingCandidate } = await supabase
+        .from('candidates')
+        .select('id, email, full_name')
+        .eq('email', data.email)
+        .maybeSingle();
 
-      await CandidateService.createCandidate(cleanData);
+      if (existingCandidate) {
+        // Update existing candidate
+        const cleanData = {
+          full_name: data.full_name,
+          phone: data.phone || null,
+          linkedin_url: data.linkedin_url || null,
+          cv_url: data.cv_url || null,
+          source: data.source || null,
+          gender: data.gender || null,
+        };
 
-      toast({
-        title: "Tạo ứng viên thành công",
-        description: `Ứng viên ${data.full_name} đã được thêm vào hệ thống.`,
-      });
+        await CandidateService.updateCandidate(existingCandidate.id, cleanData);
+
+        toast({
+          title: "Cập nhật ứng viên thành công",
+          description: `Thông tin ứng viên ${data.full_name} đã được cập nhật.`,
+        });
+      } else {
+        // Create new candidate
+        const cleanData = {
+          ...data,
+          linkedin_url: data.linkedin_url || null,
+          cv_url: data.cv_url || null,
+          phone: data.phone || null,
+          gender: data.gender || null,
+        };
+
+        await CandidateService.createCandidate(cleanData);
+
+        toast({
+          title: "Tạo ứng viên thành công",
+          description: `Ứng viên ${data.full_name} đã được thêm vào hệ thống.`,
+        });
+      }
 
       onSuccess();
       onOpenChange(false);
     } catch (error) {
-      console.error("Error creating candidate:", error);
+      console.error("Error creating/updating candidate:", error);
       toast({
-        title: "Lỗi tạo ứng viên",
-        description: "Không thể tạo ứng viên mới. Vui lòng thử lại.",
+        title: "Lỗi xử lý ứng viên",
+        description: "Không thể xử lý thông tin ứng viên. Vui lòng thử lại.",
         variant: "destructive",
       });
     } finally {
@@ -173,6 +240,11 @@ export function AddCandidateDialog({
               />
               {errors.email && (
                 <p className="text-sm text-destructive">{errors.email.message}</p>
+              )}
+              {emailWarning && (
+                <p className="text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
+                  {emailWarning}
+                </p>
               )}
             </div>
 

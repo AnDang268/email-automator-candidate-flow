@@ -35,6 +35,30 @@ const Auth = () => {
     setMessage("");
 
     try {
+      // Check if email already exists in profiles table
+      const { data: existingProfile } = await supabase
+        .from('profiles')
+        .select('email, role')
+        .eq('email', email)
+        .maybeSingle();
+
+      if (existingProfile) {
+        setMessage(`Email này đã được đăng ký làm ${existingProfile.role === 'admin' ? 'Admin' : 'User'}. Vui lòng đăng nhập hoặc sử dụng chức năng quên mật khẩu.`);
+        setLoading(false);
+        return;
+      }
+
+      // Check if email exists in candidates table
+      const { data: existingCandidate } = await supabase
+        .from('candidates')
+        .select('email, full_name')
+        .eq('email', email)
+        .maybeSingle();
+
+      if (existingCandidate) {
+        setMessage(`⚠️ Email này đã tồn tại trong hệ thống như một ứng viên (${existingCandidate.full_name}). Tài khoản người dùng sẽ được liên kết với hồ sơ ứng viên hiện có.`);
+      }
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -49,7 +73,11 @@ const Auth = () => {
       if (error) {
         setMessage(error.message);
       } else {
-        setMessage("Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản.");
+        if (existingCandidate) {
+          setMessage("✅ Đăng ký thành công! Tài khoản đã được liên kết với hồ sơ ứng viên. Vui lòng kiểm tra email để xác nhận tài khoản.");
+        } else {
+          setMessage("Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản.");
+        }
         toast.success("Đăng ký thành công!");
       }
     } catch (error) {
