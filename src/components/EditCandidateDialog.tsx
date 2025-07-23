@@ -96,7 +96,8 @@ export function EditCandidateDialog({
 
   useEffect(() => {
     if (candidate && open) {
-      // Reset form with candidate data
+      console.log('Setting form data for candidate:', candidate);
+      // Reset form with candidate data immediately
       const formData = {
         full_name: candidate.full_name || "",
         email: candidate.email || "",
@@ -107,9 +108,16 @@ export function EditCandidateDialog({
         gender: candidate.gender || "",
       };
       
+      console.log('Form data being set:', formData);
       reset(formData);
+      
+      // Also set select values explicitly
+      setTimeout(() => {
+        if (candidate.source) setValue("source", candidate.source);
+        if (candidate.gender) setValue("gender", candidate.gender);
+      }, 100);
     }
-  }, [candidate, open, reset]);
+  }, [candidate, open, reset, setValue]);
 
   const onSubmit = async (data: CandidateFormData) => {
     if (!candidate) return;
