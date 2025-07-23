@@ -152,6 +152,12 @@ function Dashboard() {
     setToDate(undefined);
   };
 
+  // Handle clicking on statistics cards
+  const handleStatClick = (status: string) => {
+    setSelectedStatus(status);
+    setSearchTerm(''); // Clear search when filtering by status
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
@@ -202,7 +208,13 @@ function Dashboard() {
       <div className="container mx-auto px-6 py-8">
         {/* Statistics Cards */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-8">
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:shadow-lg",
+              selectedStatus === 'all' && "ring-2 ring-primary bg-primary/5"
+            )}
+            onClick={() => handleStatClick('all')}
+          >
             <CardContent className="p-6">
               <div className="flex items-center">
                 <Users className="h-8 w-8 text-blue-600" />
@@ -214,7 +226,13 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:shadow-lg",
+              selectedStatus === 'PENDING' && "ring-2 ring-yellow-500 bg-yellow-50"
+            )}
+            onClick={() => handleStatClick('PENDING')}
+          >
             <CardContent className="p-6">
               <div className="flex items-center">
                 <Clock className="h-8 w-8 text-yellow-600" />
@@ -226,7 +244,13 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:shadow-lg",
+              selectedStatus === 'INTERVIEW' && "ring-2 ring-blue-500 bg-blue-50"
+            )}
+            onClick={() => handleStatClick('INTERVIEW')}
+          >
             <CardContent className="p-6">
               <div className="flex items-center">
                 <TrendingUp className="h-8 w-8 text-blue-600" />
@@ -238,7 +262,13 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:shadow-lg",
+              selectedStatus === 'ACCEPT' && "ring-2 ring-green-500 bg-green-50"
+            )}
+            onClick={() => handleStatClick('ACCEPT')}
+          >
             <CardContent className="p-6">
               <div className="flex items-center">
                 <CheckCircle className="h-8 w-8 text-green-600" />
@@ -250,7 +280,13 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card 
+            className={cn(
+              "cursor-pointer transition-all hover:shadow-lg",
+              selectedStatus === 'REJECT' && "ring-2 ring-red-500 bg-red-50"
+            )}
+            onClick={() => handleStatClick('REJECT')}
+          >
             <CardContent className="p-6">
               <div className="flex items-center">
                 <XCircle className="h-8 w-8 text-red-600" />
