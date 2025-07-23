@@ -11,7 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus } from "lucide-react";
+import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus, CalendarIcon, X } from "lucide-react";
+import { format } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { CandidateCard } from "@/components/CandidateCard";
 import { WorkflowVisualization } from "@/components/WorkflowVisualization";
 import { EmailLogsTable } from "@/components/EmailLogsTable";
@@ -45,22 +53,47 @@ function Dashboard() {
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
+  const [toDate, setToDate] = useState<Date | undefined>(undefined);
   const { toast } = useToast();
 
   // Fetch candidates from Supabase
   const fetchCandidates = async () => {
     setLoading(true);
     try {
+      let allCandidates: CandidateWithApplication[] = [];
+      
       if (searchTerm.trim()) {
-        const searchResults = await CandidateService.searchCandidates(searchTerm);
-        setCandidates(searchResults);
+        allCandidates = await CandidateService.searchCandidates(searchTerm);
       } else if (selectedStatus !== 'all') {
-        const statusResults = await CandidateService.getCandidatesByStatus(selectedStatus);
-        setCandidates(statusResults);
+        allCandidates = await CandidateService.getCandidatesByStatus(selectedStatus);
       } else {
-        const allCandidates = await CandidateService.getCandidatesWithApplications();
-        setCandidates(allCandidates);
+        allCandidates = await CandidateService.getCandidatesWithApplications();
       }
+
+      // Apply date filtering
+      let filteredCandidates = allCandidates;
+      if (fromDate || toDate) {
+        filteredCandidates = allCandidates.filter(candidate => {
+          const candidateDate = new Date(candidate.application?.applied_date || candidate.created_at);
+          
+          let matchesDateRange = true;
+          if (fromDate) {
+            const fromDateStart = new Date(fromDate);
+            fromDateStart.setHours(0, 0, 0, 0);
+            matchesDateRange = matchesDateRange && candidateDate >= fromDateStart;
+          }
+          if (toDate) {
+            const toDateEnd = new Date(toDate);
+            toDateEnd.setHours(23, 59, 59, 999);
+            matchesDateRange = matchesDateRange && candidateDate <= toDateEnd;
+          }
+          
+          return matchesDateRange;
+        });
+      }
+
+      setCandidates(filteredCandidates);
     } catch (error) {
       console.error('Error fetching candidates:', error);
       toast({
@@ -83,7 +116,7 @@ function Dashboard() {
     }, 500);
 
     return () => clearTimeout(debounceTimer);
-  }, [searchTerm, selectedStatus]);
+  }, [searchTerm, selectedStatus, fromDate, toDate]);
 
   // Calculate statistics
   const stats = {
@@ -111,6 +144,11 @@ function Dashboard() {
 
   const handleRefresh = () => {
     fetchCandidates();
+  };
+
+  const clearDateFilters = () => {
+    setFromDate(undefined);
+    setToDate(undefined);
   };
 
   return (
@@ -233,34 +271,102 @@ function Dashboard() {
               </CardHeader>
               <CardContent>
                 {/* Search and Filter */}
-                <div className="flex flex-col md:flex-row gap-4 mb-6">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Tìm kiếm theo tên, email hoặc vị trí..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-                  
-                  <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                    <SelectTrigger className="w-full md:w-[200px]">
-                      <SelectValue placeholder="Lọc theo trạng thái" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                      <SelectItem value="PENDING">Chờ xử lý</SelectItem>
-                      <SelectItem value="INTERVIEW">Phỏng vấn</SelectItem>
-                      <SelectItem value="ACCEPT">Chấp nhận</SelectItem>
-                      <SelectItem value="REJECT">Từ chối</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="flex flex-col gap-4 mb-6">
+                  <div className="flex flex-col md:flex-row gap-4">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Tìm kiếm theo tên, email hoặc vị trí..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                    
+                    <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                      <SelectTrigger className="w-full md:w-[200px]">
+                        <SelectValue placeholder="Lọc theo trạng thái" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                        <SelectItem value="PENDING">Chờ xử lý</SelectItem>
+                        <SelectItem value="INTERVIEW">Phỏng vấn</SelectItem>
+                        <SelectItem value="ACCEPT">Chấp nhận</SelectItem>
+                        <SelectItem value="REJECT">Từ chối</SelectItem>
+                      </SelectContent>
+                    </Select>
 
-                  <Button onClick={handleRefresh} variant="outline">
-                    <Filter className="h-4 w-4 mr-2" />
-                    Làm mới
-                  </Button>
+                    <Button onClick={handleRefresh} variant="outline">
+                      <Filter className="h-4 w-4 mr-2" />
+                      Làm mới
+                    </Button>
+                  </div>
+
+                  {/* Date range filters */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm text-muted-foreground">Lọc theo ngày ứng tuyển:</span>
+                    
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={cn(
+                            "justify-start text-left font-normal",
+                            !fromDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {fromDate ? format(fromDate, "dd/MM/yyyy") : "Từ ngày"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={fromDate}
+                          onSelect={setFromDate}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
+
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={cn(
+                            "justify-start text-left font-normal",
+                            !toDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {toDate ? format(toDate, "dd/MM/yyyy") : "Đến ngày"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={toDate}
+                          onSelect={setToDate}
+                          initialFocus
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                      </PopoverContent>
+                    </Popover>
+
+                    {(fromDate || toDate) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearDateFilters}
+                        className="px-2"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Candidates List */}
