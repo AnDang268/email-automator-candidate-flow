@@ -220,6 +220,13 @@ export type Database = {
             referencedRelation: "gender_options"
             referencedColumns: ["code"]
           },
+          {
+            foreignKeyName: "fk_candidates_source"
+            columns: ["source"]
+            isOneToOne: false
+            referencedRelation: "candidate_sources"
+            referencedColumns: ["code"]
+          },
         ]
       }
       departments: {
