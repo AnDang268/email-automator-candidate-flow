@@ -13,11 +13,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, Save, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication, CandidateFormData } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
+import { supabase } from "@/integrations/supabase/client";
 
 const candidateSchema = z.object({
   full_name: z.string().min(2, "Họ tên phải có ít nhất 2 ký tự"),
@@ -43,16 +45,42 @@ export function EditCandidateDialog({
   onUpdate,
 }: EditCandidateDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [genderOptions, setGenderOptions] = useState<{code: string, label: string}[]>([]);
   const { toast } = useToast();
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<CandidateFormData>({
     resolver: zodResolver(candidateSchema),
   });
+
+  const watchedGender = watch("gender");
+
+  useEffect(() => {
+    const fetchGenderOptions = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('gender_options')
+          .select('code, label')
+          .eq('is_active', true)
+          .order('id');
+        
+        if (error) throw error;
+        setGenderOptions(data || []);
+      } catch (error) {
+        console.error('Error fetching gender options:', error);
+      }
+    };
+
+    if (open) {
+      fetchGenderOptions();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (candidate && open) {
@@ -192,11 +220,21 @@ export function EditCandidateDialog({
 
             <div className="grid gap-2">
               <Label htmlFor="gender">Giới tính</Label>
-              <Input
-                id="gender"
-                {...register("gender")}
-                placeholder="Nam/Nữ/Khác"
-              />
+              <Select 
+                value={watchedGender || ""} 
+                onValueChange={(value) => setValue("gender", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn giới tính" />
+                </SelectTrigger>
+                <SelectContent>
+                  {genderOptions.map((option) => (
+                    <SelectItem key={option.code} value={option.code}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

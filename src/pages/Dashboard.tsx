@@ -19,6 +19,7 @@ import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
+import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ function Dashboard() {
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
+  const [showAddDialog, setShowAddDialog] = useState(false);
   const { toast } = useToast();
 
   // Fetch candidates from Supabase
@@ -137,14 +139,11 @@ function Dashboard() {
               Export báo cáo
             </Button>
             <Button 
-              variant="secondary"
-              onClick={() => {
-                setSelectedCandidate({} as CandidateWithApplication);
-                setEditCandidateDialogOpen(true);
-              }}
+              onClick={() => setShowAddDialog(true)}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <Plus className="mr-2 h-4 w-4" />
-              Thêm ứng viên mới
+              Thêm ứng viên
             </Button>
           </div>
         </div>
@@ -337,6 +336,13 @@ function Dashboard() {
         onOpenChange={setIsExportDialogOpen}
         candidates={candidates}
         selectedCandidates={selectedCandidates}
+      />
+
+      {/* Add Candidate Dialog */}
+      <AddCandidateDialog
+        open={showAddDialog}
+        onOpenChange={setShowAddDialog}
+        onSuccess={fetchCandidates}
       />
 
       {/* Edit Candidate Dialog */}
