@@ -97,7 +97,7 @@ const UserManagement = () => {
   // Check if current user is admin
   if (!profile || profile.role !== 'admin') {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center p-6">
         <Card>
           <CardContent className="pt-6">
             <p className="text-center text-muted-foreground">
@@ -111,14 +111,14 @@ const UserManagement = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="flex items-center justify-center p-6">
         <p>Đang tải...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="bg-background p-6">
       <div className="max-w-6xl mx-auto">
         <Card>
           <CardHeader>

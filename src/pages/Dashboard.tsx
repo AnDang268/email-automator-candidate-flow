@@ -171,41 +171,7 @@ function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top Navigation */}
-      <div className="flex justify-between items-center p-6">
-        <div className="flex items-center space-x-4">
-          <img 
-            src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
-            alt="Kiên Thành Tín Logo" 
-            className="h-12 w-auto"
-          />
-        </div>
-        <div className="flex items-center space-x-4">
-          <span className="text-sm text-muted-foreground">
-            Xin chào, {profile?.full_name || user?.email}
-          </span>
-          {profile?.role === 'admin' && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/users')}
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              Quản lý người dùng
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleSignOut}
-          >
-            <LogOut className="h-4 w-4 mr-2" />
-            Đăng xuất
-          </Button>
-        </div>
-      </div>
-
+    <div className="bg-background">
       {/* Hero Section */}
       <div className="relative bg-gradient-to-r from-primary to-accent text-white py-16">
         <div className="container mx-auto px-6">
