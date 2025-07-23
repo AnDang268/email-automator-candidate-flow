@@ -433,6 +433,8 @@ export type Database = {
       v_email_automation_health: {
         Row: {
           avg_quality_score: number | null
+          email_click_rate: number | null
+          email_open_rate: number | null
           failed_emails_24h: number | null
           interview_emails: number | null
           job_offer_emails: number | null
@@ -441,17 +443,34 @@ export type Database = {
           successful_emails_24h: number | null
           template_completion_rate: number | null
           total_emails_24h: number | null
+          total_emails_7d: number | null
           variable_completion_pct: number | null
         }
         Relationships: []
       }
       v_email_stats: {
         Row: {
-          avg: number | null
-          count: number | null
-          status: string | null
+          avg_quality_score: number | null
+          complete_templates: number | null
+          failed: number | null
+          first_sent: string | null
+          incomplete_templates: number | null
+          last_sent: string | null
+          sent_date: string | null
+          success_rate_pct: number | null
+          successful: number | null
+          template_used: string | null
+          total_sent: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fk_email_logs_template"
+            columns: ["template_used"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
+            referencedColumns: ["template_code"]
+          },
+        ]
       }
     }
     Functions: {
@@ -459,23 +478,41 @@ export type Database = {
         Args: { "": string } | { "": unknown }
         Returns: unknown
       }
+      can_access_application: {
+        Args: { app_id: string }
+        Returns: boolean
+      }
       check_email_automation_health: {
         Args: Record<PropertyKey, never>
         Returns: {
-          check_time: string
-          success_rate_pct: number
-          template_completion_pct: number
-          failed_emails_24h: number
           health_status: string
-          alerts: string
+          total_emails_24h: number
+          successful_emails_24h: number
+          failed_emails_24h: number
+          success_rate: number
+          last_check: string
+        }[]
+      }
+      check_vector_extension_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          extension_name: string
+          current_schema: string
+          recommended_action: string
+          migration_command: string
         }[]
       }
       cleanup_old_email_logs: {
+        Args: { retention_days?: number }
+        Returns: number
+      }
+      get_auth_security_instructions: {
         Args: Record<PropertyKey, never>
         Returns: {
-          cleanup_time: string
-          cutoff_date: string
-          records_deleted: number
+          setting_name: string
+          current_status: string
+          recommended_value: string
+          configuration_location: string
         }[]
       }
       halfvec_avg: {
@@ -531,13 +568,21 @@ export type Database = {
         Returns: unknown
       }
       match_documents: {
-        Args: { query_embedding: string; match_count?: number; filter?: Json }
+        Args: {
+          query_embedding: string
+          similarity_threshold?: number
+          match_count?: number
+        }
         Returns: {
           id: number
           content: string
           metadata: Json
           similarity: number
         }[]
+      }
+      schedule_email_cleanup: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       sparsevec_out: {
         Args: { "": unknown }

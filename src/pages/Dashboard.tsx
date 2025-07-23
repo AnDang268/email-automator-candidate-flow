@@ -123,7 +123,7 @@ function Dashboard() {
             <Button 
               variant="outline" 
               onClick={() => setIsImportDialogOpen(true)}
-              className="border-white/20 text-white hover:bg-white/10"
+              className="border-foreground/20 text-foreground hover:bg-foreground/10"
             >
               <Upload className="mr-2 h-4 w-4" />
               Import ứng viên
@@ -131,7 +131,7 @@ function Dashboard() {
             <Button 
               variant="outline" 
               onClick={() => setIsExportDialogOpen(true)}
-              className="border-white/20 text-white hover:bg-white/10"
+              className="border-foreground/20 text-foreground hover:bg-foreground/10"
             >
               <Download className="mr-2 h-4 w-4" />
               Export báo cáo
