@@ -29,6 +29,7 @@ import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
+import { EmailAutomationTest } from "@/components/EmailAutomationTest";
 import {
   Dialog,
   DialogContent,
@@ -269,6 +270,7 @@ function Dashboard() {
             <TabsTrigger value="workflow">Workflow</TabsTrigger>
             <TabsTrigger value="emails">Email Logs</TabsTrigger>
             <TabsTrigger value="templates">Templates</TabsTrigger>
+            <TabsTrigger value="automation">Email Test</TabsTrigger>
           </TabsList>
 
           <TabsContent value="candidates" className="space-y-6">
@@ -416,6 +418,10 @@ function Dashboard() {
 
           <TabsContent value="templates">
             <EmailTemplateManager />
+          </TabsContent>
+
+          <TabsContent value="automation">
+            <EmailAutomationTest />
           </TabsContent>
         </Tabs>
       </div>
