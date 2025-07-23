@@ -161,16 +161,12 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Top Logo */}
-      <div className="absolute top-4 right-4 z-50 flex items-center">
+      <div className="absolute top-4 right-4 z-50">
         <img 
           src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
           alt="Kiên Thành Tín Logo" 
-          className="h-8 w-auto mr-3"
+          className="h-8 w-auto"
         />
-        <div className="text-red-600">
-          <h1 className="text-lg font-bold">Kiên Thành Tín</h1>
-          <p className="text-xs opacity-80">Silent Rotation - Super Solution</p>
-        </div>
       </div>
 
       {/* Hero Section */}
