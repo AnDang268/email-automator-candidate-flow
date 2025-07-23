@@ -96,15 +96,18 @@ export function EditCandidateDialog({
 
   useEffect(() => {
     if (candidate && open) {
-      reset({
-        full_name: candidate.full_name,
-        email: candidate.email,
+      // Reset form with candidate data
+      const formData = {
+        full_name: candidate.full_name || "",
+        email: candidate.email || "",
         phone: candidate.phone || "",
         linkedin_url: candidate.linkedin_url || "",
         cv_url: candidate.cv_url || "",
-        source: candidate.source || "website",
-        gender: (candidate as any).gender || "",
-      });
+        source: candidate.source || "",
+        gender: candidate.gender || "",
+      };
+      
+      reset(formData);
     }
   }, [candidate, open, reset]);
 
