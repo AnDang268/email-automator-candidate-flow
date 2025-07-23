@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { EmailLog } from "@/types/database";
+import { format } from "date-fns";
 import {
   Table,
   TableBody,
@@ -13,7 +14,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Eye, Mail, Search, Filter } from "lucide-react";
+import { Eye, Mail, Search, Filter, CalendarIcon, X } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +52,8 @@ export function EmailLogsTable() {
   const [selectedEmail, setSelectedEmail] = useState<EmailLogWithCandidate | null>(null);
   const [emailLogs, setEmailLogs] = useState<EmailLogWithCandidate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
+  const [toDate, setToDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     const fetchEmailLogs = async () => {
@@ -81,12 +91,37 @@ export function EmailLogsTable() {
 
   const filteredLogs = emailLogs.filter(log => {
     const searchLower = searchTerm.toLowerCase();
-    return (
+    
+    // Text search filter
+    const matchesSearch = (
       (log.candidate_name?.toLowerCase().includes(searchLower)) ||
       (log.candidate_email?.toLowerCase().includes(searchLower)) ||
       (log.subject?.toLowerCase().includes(searchLower))
     );
+
+    // Date range filter
+    let matchesDateRange = true;
+    if (log.sent_at) {
+      const logDate = new Date(log.sent_at);
+      if (fromDate) {
+        const fromDateStart = new Date(fromDate);
+        fromDateStart.setHours(0, 0, 0, 0);
+        matchesDateRange = matchesDateRange && logDate >= fromDateStart;
+      }
+      if (toDate) {
+        const toDateEnd = new Date(toDate);
+        toDateEnd.setHours(23, 59, 59, 999);
+        matchesDateRange = matchesDateRange && logDate <= toDateEnd;
+      }
+    }
+
+    return matchesSearch && matchesDateRange;
   });
+
+  const clearDateFilters = () => {
+    setFromDate(undefined);
+    setToDate(undefined);
+  };
 
   return (
     <Card>
@@ -106,10 +141,70 @@ export function EmailLogsTable() {
                 className="pl-8 w-[300px]"
               />
             </div>
-            <Button variant="outline" size="sm">
-              <Filter className="h-4 w-4 mr-2" />
-              Lọc
-            </Button>
+            
+            {/* Date range filters */}
+            <div className="flex items-center space-x-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                      "justify-start text-left font-normal",
+                      !fromDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {fromDate ? format(fromDate, "dd/MM/yyyy") : "Từ ngày"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={fromDate}
+                    onSelect={setFromDate}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                      "justify-start text-left font-normal",
+                      !toDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {toDate ? format(toDate, "dd/MM/yyyy") : "Đến ngày"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={toDate}
+                    onSelect={setToDate}
+                    initialFocus
+                    className={cn("p-3 pointer-events-auto")}
+                  />
+                </PopoverContent>
+              </Popover>
+
+              {(fromDate || toDate) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={clearDateFilters}
+                  className="px-2"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </CardHeader>
