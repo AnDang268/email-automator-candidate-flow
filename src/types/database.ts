@@ -2,21 +2,25 @@ import { Database } from "@/integrations/supabase/types";
 
 // Database table types
 export type Candidate = Database['public']['Tables']['candidates']['Row'];
+export type CandidateProfile = Database['public']['Tables']['candidate_profiles']['Row'];
 export type Application = Database['public']['Tables']['applications']['Row'];
 export type EmailLog = Database['public']['Tables']['email_logs']['Row'];
 export type EmailTemplate = Database['public']['Tables']['email_templates']['Row'];
 
 // Insert types
 export type CandidateInsert = Database['public']['Tables']['candidates']['Insert'];
+export type CandidateProfileInsert = Database['public']['Tables']['candidate_profiles']['Insert'];
 export type ApplicationInsert = Database['public']['Tables']['applications']['Insert'];
 
 // Update types
 export type CandidateUpdate = Database['public']['Tables']['candidates']['Update'];
+export type CandidateProfileUpdate = Database['public']['Tables']['candidate_profiles']['Update'];
 export type ApplicationUpdate = Database['public']['Tables']['applications']['Update'];
 
 // Combined types for UI
 export interface CandidateWithApplication extends Candidate {
   application?: Application;
+  profile?: CandidateProfile;
 }
 
 // Status types
@@ -28,10 +32,28 @@ export interface CandidateFormData {
   full_name: string;
   email: string;
   phone?: string;
+  address?: string;
   linkedin_url?: string;
   cv_url?: string;
   source?: string;
   gender?: string;
+}
+
+export interface CandidateProfileFormData {
+  birthday?: string;
+  marital_status?: string;
+  nationality?: string;
+  salary_expectation_low?: number;
+  salary_expectation_high?: number;
+  experience_years?: number;
+  career_level?: string;
+  job_type?: string;
+  preferred_location?: string;
+  preferred_industries?: string;
+  career_objectives?: string;
+  language_skills?: Record<string, any>;
+  certs?: Record<string, any>;
+  education?: Record<string, any>;
 }
 
 export interface ApplicationFormData {

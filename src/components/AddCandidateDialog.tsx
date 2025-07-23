@@ -24,6 +24,7 @@ const candidateSchema = z.object({
   full_name: z.string().min(2, "Họ tên phải có ít nhất 2 ký tự"),
   email: z.string().email("Email không hợp lệ"),
   phone: z.string().optional(),
+  address: z.string().optional(),
   linkedin_url: z.string().url("URL LinkedIn không hợp lệ").optional().or(z.literal("")),
   cv_url: z.string().url("URL CV không hợp lệ").optional().or(z.literal("")),
   source: z.string().optional(),
@@ -132,15 +133,16 @@ export function AddCandidateDialog({
 
     if (open) {
       fetchOptions();
-      reset({
-        full_name: "",
-        email: "",
-        phone: "",
-        linkedin_url: "",
-        cv_url: "",
-        source: "WEBSITE",
-        gender: "",
-      });
+        reset({
+          full_name: "",
+          email: "",
+          phone: "",
+          address: "",
+          linkedin_url: "",
+          cv_url: "",
+          source: "WEBSITE",
+          gender: "",
+        });
     }
   }, [open, reset]);
 
@@ -159,6 +161,7 @@ export function AddCandidateDialog({
         const cleanData = {
           full_name: data.full_name,
           phone: data.phone || null,
+          address: data.address || null,
           linkedin_url: data.linkedin_url || null,
           cv_url: data.cv_url || null,
           source: data.source || null,
@@ -178,6 +181,7 @@ export function AddCandidateDialog({
           linkedin_url: data.linkedin_url || null,
           cv_url: data.cv_url || null,
           phone: data.phone || null,
+          address: data.address || null,
           gender: data.gender || null,
         };
 
@@ -257,6 +261,18 @@ export function AddCandidateDialog({
               />
               {errors.phone && (
                 <p className="text-sm text-destructive">{errors.phone.message}</p>
+              )}
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="address">Địa chỉ</Label>
+              <Input
+                id="address"
+                {...register("address")}
+                placeholder="123 Đường ABC, Quận XYZ, TP.HCM"
+              />
+              {errors.address && (
+                <p className="text-sm text-destructive">{errors.address.message}</p>
               )}
             </div>
 

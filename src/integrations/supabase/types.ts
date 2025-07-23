@@ -145,6 +145,74 @@ export type Database = {
           },
         ]
       }
+      candidate_profiles: {
+        Row: {
+          birthday: string | null
+          candidate_id: string
+          career_level: string | null
+          career_objectives: string | null
+          certs: Json | null
+          created_at: string | null
+          education: Json | null
+          experience_years: number | null
+          job_type: string | null
+          language_skills: Json | null
+          marital_status: string | null
+          nationality: string | null
+          preferred_industries: string | null
+          preferred_location: string | null
+          salary_expectation_high: number | null
+          salary_expectation_low: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          birthday?: string | null
+          candidate_id: string
+          career_level?: string | null
+          career_objectives?: string | null
+          certs?: Json | null
+          created_at?: string | null
+          education?: Json | null
+          experience_years?: number | null
+          job_type?: string | null
+          language_skills?: Json | null
+          marital_status?: string | null
+          nationality?: string | null
+          preferred_industries?: string | null
+          preferred_location?: string | null
+          salary_expectation_high?: number | null
+          salary_expectation_low?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          birthday?: string | null
+          candidate_id?: string
+          career_level?: string | null
+          career_objectives?: string | null
+          certs?: Json | null
+          created_at?: string | null
+          education?: Json | null
+          experience_years?: number | null
+          job_type?: string | null
+          language_skills?: Json | null
+          marital_status?: string | null
+          nationality?: string | null
+          preferred_industries?: string | null
+          preferred_location?: string | null
+          salary_expectation_high?: number | null
+          salary_expectation_low?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidate_profiles_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: true
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       candidate_sources: {
         Row: {
           code: string
@@ -177,6 +245,7 @@ export type Database = {
       }
       candidates: {
         Row: {
+          address: string | null
           created_at: string | null
           cv_url: string | null
           email: string
@@ -189,6 +258,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          address?: string | null
           created_at?: string | null
           cv_url?: string | null
           email: string
@@ -201,6 +271,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          address?: string | null
           created_at?: string | null
           cv_url?: string | null
           email?: string
