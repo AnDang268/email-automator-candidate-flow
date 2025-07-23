@@ -160,20 +160,22 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Top Logo */}
+      <div className="absolute top-4 right-4 z-50 flex items-center">
+        <img 
+          src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
+          alt="Kiên Thành Tín Logo" 
+          className="h-8 w-auto mr-3"
+        />
+        <div className="text-red-600">
+          <h1 className="text-lg font-bold">Kiên Thành Tín</h1>
+          <p className="text-xs opacity-80">Silent Rotation - Super Solution</p>
+        </div>
+      </div>
+
       {/* Hero Section */}
       <div className="relative bg-gradient-to-r from-primary to-accent text-white py-16">
         <div className="container mx-auto px-6">
-          <div className="flex items-center mb-6">
-            <img 
-              src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
-              alt="Kiên Thành Tín Logo" 
-              className="h-12 w-auto mr-4"
-            />
-            <div>
-              <h1 className="text-4xl font-bold mb-2">Kiên Thành Tín</h1>
-              <p className="text-lg opacity-90">Silent Rotation - Super Solution</p>
-            </div>
-          </div>
           <p className="text-xl opacity-90 mb-6">
             Hệ thống quản lý ứng viên và tự động hóa quy trình tuyển dụng
           </p>
