@@ -412,6 +412,36 @@ export type Database = {
         }
         Relationships: []
       }
+      hr_action_types: {
+        Row: {
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
       hr_actions: {
         Row: {
           action_type: string
@@ -447,6 +477,13 @@ export type Database = {
           source?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "fk_hr_actions_action_type"
+            columns: ["action_type"]
+            isOneToOne: false
+            referencedRelation: "hr_action_types"
+            referencedColumns: ["code"]
+          },
           {
             foreignKeyName: "hr_actions_application_id_fkey"
             columns: ["application_id"]
