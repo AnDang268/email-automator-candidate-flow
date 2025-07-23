@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
 import {
   Select,
   SelectContent,
@@ -11,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus, CalendarIcon, X } from "lucide-react";
+import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus, CalendarIcon, X, LogOut, Settings } from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -42,6 +44,8 @@ import { CandidateService } from "@/services/candidateService";
 import { useToast } from "@/hooks/use-toast";
 
 function Dashboard() {
+  const { user, profile, signOut } = useAuth();
+  const navigate = useNavigate();
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -57,6 +61,14 @@ function Dashboard() {
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
   const [toDate, setToDate] = useState<Date | undefined>(undefined);
   const { toast } = useToast();
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast({
+      title: "Đăng xuất thành công",
+      description: "Bạn đã đăng xuất khỏi hệ thống",
+    });
+  };
 
   // Fetch candidates from Supabase
   const fetchCandidates = async () => {
@@ -160,13 +172,38 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Top Logo */}
-      <div className="absolute top-6 left-6 z-50">
-        <img 
-          src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
-          alt="Kiên Thành Tín Logo" 
-          className="h-12 w-auto"
-        />
+      {/* Top Navigation */}
+      <div className="flex justify-between items-center p-6">
+        <div className="flex items-center space-x-4">
+          <img 
+            src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
+            alt="Kiên Thành Tín Logo" 
+            className="h-12 w-auto"
+          />
+        </div>
+        <div className="flex items-center space-x-4">
+          <span className="text-sm text-muted-foreground">
+            Xin chào, {profile?.full_name || user?.email}
+          </span>
+          {profile?.role === 'admin' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/users')}
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              Quản lý người dùng
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSignOut}
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Đăng xuất
+          </Button>
+        </div>
       </div>
 
       {/* Hero Section */}
