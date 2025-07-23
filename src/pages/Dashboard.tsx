@@ -20,6 +20,7 @@ import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
+import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import {
   Dialog,
   DialogContent,
@@ -298,19 +299,7 @@ function Dashboard() {
           </TabsContent>
 
           <TabsContent value="templates">
-            <Card>
-              <CardHeader>
-                <CardTitle>Email Templates</CardTitle>
-                <CardDescription>
-                  Quản lý các mẫu email tự động
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  Tính năng quản lý email templates sẽ được phát triển trong phiên bản tiếp theo.
-                </p>
-              </CardContent>
-            </Card>
+            <EmailTemplateManager />
           </TabsContent>
         </Tabs>
       </div>
