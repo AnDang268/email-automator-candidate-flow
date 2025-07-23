@@ -46,6 +46,7 @@ export function EditCandidateDialog({
 }: EditCandidateDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [genderOptions, setGenderOptions] = useState<{code: string, label: string}[]>([]);
+  const [sourceOptions, setSourceOptions] = useState<{code: string, label: string}[]>([]);
   const { toast } = useToast();
 
   const {
@@ -60,25 +61,36 @@ export function EditCandidateDialog({
   });
 
   const watchedGender = watch("gender");
+  const watchedSource = watch("source");
 
   useEffect(() => {
-    const fetchGenderOptions = async () => {
+    const fetchOptions = async () => {
       try {
-        const { data, error } = await supabase
-          .from('gender_options')
-          .select('code, label')
-          .eq('is_active', true)
-          .order('id');
+        const [genderResult, sourceResult] = await Promise.all([
+          supabase
+            .from('gender_options')
+            .select('code, label')
+            .eq('is_active', true)
+            .order('id'),
+          supabase
+            .from('candidate_sources')
+            .select('code, label')
+            .eq('is_active', true)
+            .order('sort_order')
+        ]);
         
-        if (error) throw error;
-        setGenderOptions(data || []);
+        if (genderResult.error) throw genderResult.error;
+        if (sourceResult.error) throw sourceResult.error;
+        
+        setGenderOptions(genderResult.data || []);
+        setSourceOptions(sourceResult.data || []);
       } catch (error) {
-        console.error('Error fetching gender options:', error);
+        console.error('Error fetching options:', error);
       }
     };
 
     if (open) {
-      fetchGenderOptions();
+      fetchOptions();
     }
   }, [open]);
 
@@ -211,11 +223,21 @@ export function EditCandidateDialog({
 
             <div className="grid gap-2">
               <Label htmlFor="source">Nguồn ứng tuyển</Label>
-              <Input
-                id="source"
-                {...register("source")}
-                placeholder="website, facebook, linkedin..."
-              />
+              <Select 
+                value={watchedSource || ""} 
+                onValueChange={(value) => setValue("source", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn nguồn ứng tuyển" />
+                </SelectTrigger>
+                <SelectContent>
+                  {sourceOptions.map((option) => (
+                    <SelectItem key={option.code} value={option.code}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="grid gap-2">

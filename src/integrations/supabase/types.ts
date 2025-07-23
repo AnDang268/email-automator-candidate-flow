@@ -145,6 +145,36 @@ export type Database = {
           },
         ]
       }
+      candidate_sources: {
+        Row: {
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
       candidates: {
         Row: {
           created_at: string | null

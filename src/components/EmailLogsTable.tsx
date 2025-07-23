@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import type { EmailLog } from "@/types/database";
 import {
   Table,
   TableBody,
@@ -21,57 +23,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-interface EmailLog {
-  id: string;
-  applicationId: string;
-  candidateEmail: string;
-  candidateName: string;
-  templateUsed: string;
-  subject: string;
-  emailBody: string;
-  status: 'SENT' | 'FAILED' | 'PENDING';
-  sentAt: string;
-  executionId: string;
+interface EmailLogWithCandidate extends EmailLog {
+  candidate_name?: string;
 }
-
-const mockEmailLogs: EmailLog[] = [
-  {
-    id: '1',
-    applicationId: 'app-001',
-    candidateEmail: 'nguyenvana@email.com',
-    candidateName: 'Nguyễn Văn A',
-    templateUsed: 'TEMPLATE_JOB_OFFER',
-    subject: 'Thư mời làm việc - Vị trí Developer',
-    emailBody: 'Chúc mừng anh đã được nhận vào làm việc tại công ty...',
-    status: 'SENT',
-    sentAt: '2024-01-15T10:30:00Z',
-    executionId: 'exec-123'
-  },
-  {
-    id: '2',
-    applicationId: 'app-002',
-    candidateEmail: 'tranthib@email.com',
-    candidateName: 'Trần Thị B',
-    templateUsed: 'TEMPLATE_INTERVIEW_INVITATION',
-    subject: 'Lịch hẹn phỏng vấn - Vị trí Designer',
-    emailBody: 'Chúng tôi rất vui mừng được mời chị tham gia phỏng vấn...',
-    status: 'SENT',
-    sentAt: '2024-01-14T14:20:00Z',
-    executionId: 'exec-124'
-  },
-  {
-    id: '3',
-    applicationId: 'app-003',
-    candidateEmail: 'levand@email.com',
-    candidateName: 'Lê Văn D',
-    templateUsed: 'TEMPLATE_POLITE_REJECTION',
-    subject: 'Kết quả ứng tuyển - Vị trí Marketing',
-    emailBody: 'Cảm ơn anh đã quan tâm đến vị trí tại công ty chúng tôi...',
-    status: 'SENT',
-    sentAt: '2024-01-13T09:15:00Z',
-    executionId: 'exec-125'
-  }
-];
 
 const templateNames = {
   'TEMPLATE_JOB_OFFER': 'Thư mời làm việc',
@@ -87,13 +41,52 @@ const statusColors = {
 
 export function EmailLogsTable() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedEmail, setSelectedEmail] = useState<EmailLog | null>(null);
+  const [selectedEmail, setSelectedEmail] = useState<EmailLogWithCandidate | null>(null);
+  const [emailLogs, setEmailLogs] = useState<EmailLogWithCandidate[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filteredLogs = mockEmailLogs.filter(log =>
-    log.candidateName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.candidateEmail.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.subject.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  useEffect(() => {
+    const fetchEmailLogs = async () => {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('email_logs')
+          .select(`
+            *,
+            applications!inner(candidate_id, candidates!inner(full_name))
+          `)
+          .order('sent_at', { ascending: false })
+          .limit(100);
+
+        if (error) {
+          console.error('Error fetching email logs:', error);
+          return;
+        }
+
+        const formattedLogs = data?.map(log => ({
+          ...log,
+          candidate_name: log.applications?.candidates?.full_name || 'N/A'
+        })) || [];
+
+        setEmailLogs(formattedLogs);
+      } catch (error) {
+        console.error('Error:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEmailLogs();
+  }, []);
+
+  const filteredLogs = emailLogs.filter(log => {
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      (log.candidate_name?.toLowerCase().includes(searchLower)) ||
+      (log.candidate_email?.toLowerCase().includes(searchLower)) ||
+      (log.subject?.toLowerCase().includes(searchLower))
+    );
+  });
 
   return (
     <Card>
@@ -134,86 +127,94 @@ export function EmailLogsTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredLogs.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell>
-                    <div>
-                      <div className="font-medium">{log.candidateName}</div>
-                      <div className="text-sm text-muted-foreground">{log.candidateEmail}</div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="text-xs">
-                      {templateNames[log.templateUsed as keyof typeof templateNames]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="max-w-[300px] truncate">{log.subject}</TableCell>
-                  <TableCell>
-                    <Badge variant={statusColors[log.status]}>
-                      {log.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {new Date(log.sentAt).toLocaleString('vi-VN')}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedEmail(log)}
-                        >
-                          <Eye className="h-4 w-4 mr-2" />
-                          Xem
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-2xl">
-                        <DialogHeader>
-                          <DialogTitle>Chi tiết Email</DialogTitle>
-                          <DialogDescription>
-                            Email gửi đến {log.candidateName} ({log.candidateEmail})
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4">
-                          <div>
-                            <h4 className="font-semibold mb-2">Tiêu đề:</h4>
-                            <p className="text-sm bg-muted p-2 rounded">{log.subject}</p>
-                          </div>
-                          <div>
-                            <h4 className="font-semibold mb-2">Nội dung:</h4>
-                            <div className="text-sm bg-muted p-4 rounded max-h-[300px] overflow-y-auto">
-                              {log.emailBody}
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <span className="font-medium">Template:</span> {templateNames[log.templateUsed as keyof typeof templateNames]}
-                            </div>
-                            <div>
-                              <span className="font-medium">Execution ID:</span> {log.executionId}
-                            </div>
-                            <div>
-                              <span className="font-medium">Application ID:</span> {log.applicationId}
-                            </div>
-                            <div>
-                              <span className="font-medium">Trạng thái:</span> 
-                              <Badge variant={statusColors[log.status]} className="ml-2">
-                                {log.status}
-                              </Badge>
-                            </div>
-                          </div>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8">
+                    Đang tải dữ liệu...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredLogs.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell>
+                      <div>
+                        <div className="font-medium">{log.candidate_name || 'N/A'}</div>
+                        <div className="text-sm text-muted-foreground">{log.candidate_email || 'N/A'}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-xs">
+                        {log.template_used ? (templateNames[log.template_used as keyof typeof templateNames] || log.template_used) : 'N/A'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="max-w-[300px] truncate">{log.subject || 'N/A'}</TableCell>
+                    <TableCell>
+                      <Badge variant={statusColors[log.status as keyof typeof statusColors] || 'default'}>
+                        {log.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {log.sent_at ? new Date(log.sent_at).toLocaleString('vi-VN') : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedEmail(log)}
+                          >
+                            <Eye className="h-4 w-4 mr-2" />
+                            Xem
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl">
+                          <DialogHeader>
+                            <DialogTitle>Chi tiết Email</DialogTitle>
+                            <DialogDescription>
+                              Email gửi đến {log.candidate_name} ({log.candidate_email})
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div>
+                              <h4 className="font-semibold mb-2">Tiêu đề:</h4>
+                              <p className="text-sm bg-muted p-2 rounded">{log.subject || 'N/A'}</p>
+                            </div>
+                            <div>
+                              <h4 className="font-semibold mb-2">Nội dung:</h4>
+                              <div className="text-sm bg-muted p-4 rounded max-h-[300px] overflow-y-auto">
+                                {log.email_body || 'Không có nội dung'}
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <span className="font-medium">Template:</span> {log.template_used ? (templateNames[log.template_used as keyof typeof templateNames] || log.template_used) : 'N/A'}
+                              </div>
+                              <div>
+                                <span className="font-medium">Execution ID:</span> {log.n8n_execution_id || 'N/A'}
+                              </div>
+                              <div>
+                                <span className="font-medium">Application ID:</span> {log.application_id || 'N/A'}
+                              </div>
+                              <div>
+                                <span className="font-medium">Trạng thái:</span> 
+                                <Badge variant={statusColors[log.status as keyof typeof statusColors] || 'default'} className="ml-2">
+                                  {log.status}
+                                </Badge>
+                              </div>
+                            </div>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
         
-        {filteredLogs.length === 0 && (
+        {!loading && filteredLogs.length === 0 && (
           <div className="text-center py-8 text-muted-foreground">
             Không tìm thấy email nào
           </div>
