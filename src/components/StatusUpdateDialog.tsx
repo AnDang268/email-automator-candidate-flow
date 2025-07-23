@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication, ApplicationFormData } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
+import { supabase } from "@/integrations/supabase/client";
 
 interface StatusUpdateDialogProps {
   candidate: CandidateWithApplication | null;
@@ -57,7 +58,30 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const [startDate, setStartDate] = useState<Date>();
   const [notes, setNotes] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [interviewers, setInterviewers] = useState<any[]>([]);
   const { toast } = useToast();
+
+  // Fetch departments and interviewers
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [deptResult, interviewersResult] = await Promise.all([
+          supabase.from('departments').select('*').eq('is_active', true).order('sort_order'),
+          supabase.from('interviewers').select('*').eq('is_active', true).order('sort_order')
+        ]);
+        
+        if (deptResult.data) setDepartments(deptResult.data);
+        if (interviewersResult.data) setInterviewers(interviewersResult.data);
+      } catch (error) {
+        console.error('Error fetching dropdown data:', error);
+      }
+    };
+
+    if (open) {
+      fetchData();
+    }
+  }, [open]);
 
   const resetForm = () => {
     setStatus(candidate?.application?.status || 'PENDING');
@@ -154,12 +178,18 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             </div>
             <div className="grid gap-2">
               <Label htmlFor="department">Phòng ban</Label>
-              <Input
-                id="department"
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                placeholder="IT Department"
-              />
+              <Select value={department} onValueChange={setDepartment}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn phòng ban" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((dept) => (
+                    <SelectItem key={dept.id} value={dept.name}>
+                      {dept.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -214,12 +244,18 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="interviewer">Người phỏng vấn</Label>
-                  <Input
-                    id="interviewer"
-                    value={interviewer}
-                    onChange={(e) => setInterviewer(e.target.value)}
-                    placeholder="Ban Giám đốc"
-                  />
+                  <Select value={interviewer} onValueChange={setInterviewer}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Chọn người phỏng vấn" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {interviewers.map((person) => (
+                        <SelectItem key={person.id} value={person.name}>
+                          {person.name} - {person.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="grid gap-2">

@@ -222,6 +222,36 @@ export type Database = {
           },
         ]
       }
+      departments: {
+        Row: {
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          name: string
+          sort_order: number | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          name: string
+          sort_order?: number | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          name?: string
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           content: string | null
@@ -415,6 +445,50 @@ export type Database = {
             columns: ["application_id"]
             isOneToOne: false
             referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interviewers: {
+        Row: {
+          code: string
+          created_at: string | null
+          department_id: number | null
+          email: string | null
+          id: number
+          is_active: boolean | null
+          name: string
+          sort_order: number | null
+          title: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          department_id?: number | null
+          email?: string | null
+          id?: number
+          is_active?: boolean | null
+          name: string
+          sort_order?: number | null
+          title?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          department_id?: number | null
+          email?: string | null
+          id?: number
+          is_active?: boolean | null
+          name?: string
+          sort_order?: number | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interviewers_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
             referencedColumns: ["id"]
           },
         ]
