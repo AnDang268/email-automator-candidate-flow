@@ -161,11 +161,11 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Top Logo */}
-      <div className="absolute top-4 right-4 z-50">
+      <div className="absolute top-6 right-6 z-50">
         <img 
           src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
           alt="Kiên Thành Tín Logo" 
-          className="h-8 w-auto"
+          className="h-10 w-auto"
         />
       </div>
 
