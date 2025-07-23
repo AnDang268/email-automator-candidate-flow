@@ -66,13 +66,23 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   useEffect(() => {
     const fetchData = async () => {
       try {
+        console.log('Fetching departments and interviewers...');
         const [deptResult, interviewersResult] = await Promise.all([
           supabase.from('departments').select('*').eq('is_active', true).order('sort_order'),
           supabase.from('interviewers').select('*').eq('is_active', true).order('sort_order')
         ]);
         
-        if (deptResult.data) setDepartments(deptResult.data);
-        if (interviewersResult.data) setInterviewers(interviewersResult.data);
+        console.log('Departments result:', deptResult);
+        console.log('Interviewers result:', interviewersResult);
+        
+        if (deptResult.data) {
+          console.log('Setting departments:', deptResult.data);
+          setDepartments(deptResult.data);
+        }
+        if (interviewersResult.data) {
+          console.log('Setting interviewers:', interviewersResult.data);
+          setInterviewers(interviewersResult.data);
+        }
       } catch (error) {
         console.error('Error fetching dropdown data:', error);
       }
@@ -182,7 +192,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                 <SelectTrigger>
                   <SelectValue placeholder="Chọn phòng ban" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background border shadow-md z-50">
                   {departments.map((dept) => (
                     <SelectItem key={dept.id} value={dept.name}>
                       {dept.name}
@@ -199,7 +209,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
               <SelectTrigger>
                 <SelectValue placeholder="Chọn trạng thái" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-background border shadow-md z-50">
                 {statusOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     <div className="flex items-center space-x-2">
@@ -248,7 +258,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                     <SelectTrigger>
                       <SelectValue placeholder="Chọn người phỏng vấn" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="bg-background border shadow-md z-50">
                       {interviewers.map((person) => (
                         <SelectItem key={person.id} value={person.name}>
                           {person.name} - {person.title}
