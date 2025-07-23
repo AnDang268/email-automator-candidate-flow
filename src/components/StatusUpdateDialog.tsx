@@ -97,22 +97,36 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     setStatus(candidate?.application?.status || 'PENDING');
     setPosition(candidate?.application?.position || '');
     setDepartment(candidate?.application?.department || '');
-    setInterviewDate(undefined);
-    setInterviewLocation('');
-    setInterviewer('');
-    setSalaryOffer('');
+    setInterviewDate(candidate?.application?.interview_date ? new Date(candidate.application.interview_date) : undefined);
+    setInterviewLocation(candidate?.application?.interview_location || '');
+    setInterviewer(candidate?.application?.interviewer || '');
+    setSalaryOffer(candidate?.application?.salary_offer?.toString() || '');
     setStartDate(undefined);
-    setNotes('');
+    setNotes(candidate?.application?.notes || '');
   };
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       resetForm();
     } else if (candidate) {
+      // Load full existing data when opening for edit
+      console.log('Loading existing candidate data:', candidate);
       setStatus(candidate.application?.status || 'PENDING');
       setPosition(candidate.application?.position || '');
       setDepartment(candidate.application?.department || '');
       setNotes(candidate.application?.notes || '');
+      
+      // Load interview data if exists
+      if (candidate.application?.interview_date) {
+        setInterviewDate(new Date(candidate.application.interview_date));
+      }
+      setInterviewLocation(candidate.application?.interview_location || '');
+      setInterviewer(candidate.application?.interviewer || '');
+      
+      // Load salary offer if exists
+      if (candidate.application?.salary_offer) {
+        setSalaryOffer(candidate.application.salary_offer.toString());
+      }
     }
     onOpenChange(newOpen);
   };
