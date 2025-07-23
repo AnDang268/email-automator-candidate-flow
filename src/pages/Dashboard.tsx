@@ -163,7 +163,7 @@ function Dashboard() {
               className="h-12 w-auto mr-4"
             />
             <div>
-              <h1 className="text-4xl font-bold mb-2">Kiê̂n Thành Tín</h1>
+              <h1 className="text-4xl font-bold mb-2">Kiên Thành Tín</h1>
               <p className="text-lg opacity-90">Silent Rotation - Super Solution</p>
             </div>
           </div>
