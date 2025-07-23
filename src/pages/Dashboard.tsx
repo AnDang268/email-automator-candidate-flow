@@ -156,9 +156,19 @@ function Dashboard() {
       {/* Hero Section */}
       <div className="relative bg-gradient-to-r from-primary to-accent text-white py-16">
         <div className="container mx-auto px-6">
-          <h1 className="text-4xl font-bold mb-4">HR Automation Dashboard</h1>
+          <div className="flex items-center mb-6">
+            <img 
+              src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
+              alt="Kiến Thành Tín Logo" 
+              className="h-12 w-auto mr-4"
+            />
+            <div>
+              <h1 className="text-4xl font-bold mb-2">Kiến Thành Tín</h1>
+              <p className="text-lg opacity-90">Silent Rotation - Super Solution</p>
+            </div>
+          </div>
           <p className="text-xl opacity-90 mb-6">
-            Quản lý ứng viên và tự động hóa quy trình tuyển dụng
+            Hệ thống quản lý ứng viên và tự động hóa quy trình tuyển dụng
           </p>
           <div className="flex gap-4">
             <Button 
