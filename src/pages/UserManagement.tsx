@@ -7,6 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import AddUserDialog from "@/components/AddUserDialog";
+import EditUserDialog from "@/components/EditUserDialog";
+import { Mail } from "lucide-react";
 
 interface Profile {
   id: string;
@@ -94,6 +97,22 @@ const UserManagement = () => {
     }
   };
 
+  const sendActivationEmail = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth`
+      });
+
+      if (error) {
+        toast.error("Lỗi gửi email: " + error.message);
+      } else {
+        toast.success("Đã gửi email kích hoạt");
+      }
+    } catch (error: any) {
+      toast.error("Có lỗi xảy ra: " + error.message);
+    }
+  };
+
   // Check if current user is admin
   if (!profile || profile.role !== 'admin') {
     return (
@@ -122,10 +141,15 @@ const UserManagement = () => {
       <div className="max-w-6xl mx-auto">
         <Card>
           <CardHeader>
-            <CardTitle>Quản lý người dùng</CardTitle>
-            <CardDescription>
-              Quản lý tài khoản và phân quyền người dùng trong hệ thống
-            </CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Quản lý người dùng</CardTitle>
+                <CardDescription>
+                  Quản lý tài khoản và phân quyền người dùng trong hệ thống
+                </CardDescription>
+              </div>
+              <AddUserDialog onUserAdded={fetchProfiles} />
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -165,6 +189,10 @@ const UserManagement = () => {
                               checked={profile.is_active}
                               onCheckedChange={() => toggleUserStatus(profile.id, profile.is_active)}
                             />
+                            <EditUserDialog 
+                              profile={profile} 
+                              onUserUpdated={fetchProfiles} 
+                            />
                             <Button
                               variant="outline"
                               size="sm"
@@ -175,6 +203,13 @@ const UserManagement = () => {
                               disabled={profile.email === 'andang0376435133@gmail.com'}
                             >
                               {profile.role === 'admin' ? 'Hạ quyền' : 'Nâng quyền'}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => sendActivationEmail(profile.email)}
+                            >
+                              <Mail className="w-4 h-4" />
                             </Button>
                           </>
                         )}
