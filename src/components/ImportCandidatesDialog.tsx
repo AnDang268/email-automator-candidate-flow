@@ -12,13 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Upload, 
   FileText, 
   CheckCircle, 
   XCircle, 
   AlertTriangle,
-  Download
+  Download,
+  Users,
+  UserCheck
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImportExportService, ImportResult } from "@/services/importExportService";
@@ -113,15 +116,31 @@ export function ImportCandidatesDialog({
   };
 
   const downloadTemplate = () => {
-    const template = `full_name,email,phone,linkedin_url,cv_url,source,gender
-Nguyễn Văn A,nguyen.van.a@email.com,0901234567,https://linkedin.com/in/nguyen-van-a,,website,Nam
-Trần Thị B,tran.thi.b@email.com,0987654321,https://linkedin.com/in/tran-thi-b,,linkedin,Nữ`;
+    const template = `full_name,email,phone,address,linkedin_url,cv_url,source,gender
+Nguyễn Văn A,nguyen.van.a@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/nguyen-van-a,,website,Nam
+Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/tran-thi-b,,linkedin,Nữ`;
     
     const blob = new Blob([template], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = 'candidate_template.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadProfileTemplate = () => {
+    const template = `email,birthday,career_objectives,preferred_industries,preferred_location,job_type,career_level,nationality,marital_status,experience_years,salary_expectation_low,salary_expectation_high
+nguyen.van.a@email.com,1990-01-15,"Trở thành một developer giỏi","Công nghệ thông tin","TP.HCM",Fulltime,Middle,Việt Nam,Độc thân,3,15000000,25000000
+tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Marketing, Quảng cáo","Hà Nội",Fulltime,Junior,Việt Nam,Đã kết hôn,2,12000000,20000000`;
+    
+    const blob = new Blob([template], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'candidate_profile_template.csv';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -262,18 +281,55 @@ Trần Thị B,tran.thi.b@email.com,0987654321,https://linkedin.com/in/tran-thi-
 
           {/* Template Download */}
           <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium">Cần template mẫu?</p>
-                <p className="text-xs text-muted-foreground">
-                  Download file CSV mẫu để tham khảo format
-                </p>
-              </div>
-              <Button variant="outline" size="sm" onClick={downloadTemplate}>
-                <Download className="mr-2 h-4 w-4" />
-                Template CSV
-              </Button>
-            </div>
+            <p className="text-sm font-medium mb-3">Download Template Mẫu</p>
+            <Tabs defaultValue="basic" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="basic" className="flex items-center space-x-2">
+                  <Users className="h-4 w-4" />
+                  <span>Thông tin cơ bản</span>
+                </TabsTrigger>
+                <TabsTrigger value="profile" className="flex items-center space-x-2">
+                  <UserCheck className="h-4 w-4" />
+                  <span>Thông tin phụ</span>
+                </TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="basic" className="space-y-2">
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded">
+                  <div>
+                    <p className="text-sm font-medium">Template ứng viên cơ bản</p>
+                    <p className="text-xs text-muted-foreground">
+                      Bao gồm: Họ tên, email, phone, địa chỉ, LinkedIn, CV, nguồn, giới tính
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={downloadTemplate}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Download
+                  </Button>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="profile" className="space-y-2">
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded">
+                  <div>
+                    <p className="text-sm font-medium">Template thông tin chi tiết</p>
+                    <p className="text-xs text-muted-foreground">
+                      Bao gồm: Sinh nhật, mục tiêu, ngành ưa thích, kinh nghiệm, mức lương
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={downloadProfileTemplate}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Download
+                  </Button>
+                </div>
+                <Alert>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    <strong>Lưu ý:</strong> File thông tin phụ sẽ được áp dụng cho các ứng viên đã tồn tại trong hệ thống. Nếu email không tồn tại, dòng đó sẽ bị bỏ qua.
+                  </AlertDescription>
+                </Alert>
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
 

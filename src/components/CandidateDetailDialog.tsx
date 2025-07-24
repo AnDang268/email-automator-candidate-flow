@@ -1,0 +1,421 @@
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { 
+  Mail, 
+  Phone, 
+  MapPin, 
+  Calendar, 
+  Briefcase, 
+  Globe,
+  User,
+  Heart,
+  DollarSign,
+  BookOpen,
+  Target,
+  Clock
+} from "lucide-react";
+import { CandidateWithApplication } from "@/types/database";
+import { supabase } from "@/integrations/supabase/client";
+
+interface CandidateDetailDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  candidate: CandidateWithApplication | null;
+}
+
+interface CandidateProfile {
+  birthday?: string;
+  career_objectives?: string;
+  preferred_industries?: string;
+  preferred_location?: string;
+  job_type?: string;
+  career_level?: string;
+  nationality?: string;
+  marital_status?: string;
+  experience_years?: number;
+  salary_expectation_low?: number;
+  salary_expectation_high?: number;
+  education?: any;
+  certs?: any;
+  language_skills?: any;
+}
+
+const statusConfig = {
+  PENDING: { color: 'bg-gray-100 text-gray-800', label: 'Chờ xử lý' },
+  INTERVIEW: { color: 'bg-yellow-100 text-yellow-800', label: 'Phỏng vấn' },
+  ACCEPT: { color: 'bg-green-100 text-green-800', label: 'Chấp nhận' },
+  REJECT: { color: 'bg-red-100 text-red-800', label: 'Từ chối' }
+};
+
+export function CandidateDetailDialog({
+  open,
+  onOpenChange,
+  candidate,
+}: CandidateDetailDialogProps) {
+  const [profile, setProfile] = useState<CandidateProfile | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      if (!candidate?.id || !open) return;
+      
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('candidate_profiles')
+          .select('*')
+          .eq('candidate_id', candidate.id)
+          .maybeSingle();
+
+        if (error && error.code !== 'PGRST116') {
+          console.error('Error fetching profile:', error);
+        } else {
+          setProfile(data);
+        }
+      } catch (error) {
+        console.error('Error in fetchProfile:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, [candidate?.id, open]);
+
+  if (!candidate) return null;
+
+  const status = candidate.application?.status || 'PENDING';
+  const statusInfo = statusConfig[status as keyof typeof statusConfig];
+
+  const formatCurrency = (amount?: number) => {
+    if (!amount) return 'Chưa cập nhật';
+    return new Intl.NumberFormat('vi-VN', {
+      style: 'currency',
+      currency: 'VND'
+    }).format(amount);
+  };
+
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return 'Chưa cập nhật';
+    return new Date(dateString).toLocaleDateString('vi-VN');
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-3">
+            <Avatar className="h-12 w-12 ring-2 ring-primary/20">
+              <AvatarImage 
+                src={`https://api.dicebear.com/7.x/initials/svg?seed=${candidate.full_name}`} 
+                alt={candidate.full_name} 
+              />
+              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                {candidate.full_name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <h2 className="text-xl font-semibold">{candidate.full_name}</h2>
+              <div className="flex items-center space-x-2 mt-1">
+                <Badge className={statusInfo.color}>
+                  {statusInfo.label}
+                </Badge>
+                {candidate.application?.position && (
+                  <Badge variant="outline">
+                    {candidate.application.position}
+                  </Badge>
+                )}
+              </div>
+            </div>
+          </DialogTitle>
+          <DialogDescription>
+            Thông tin chi tiết và hồ sơ ứng viên
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="basic" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
+            <TabsTrigger value="profile">Hồ sơ chi tiết</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="basic" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <User className="h-5 w-5" />
+                  <span>Thông tin liên hệ</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center space-x-3">
+                    <Mail className="h-4 w-4 text-primary" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Email</p>
+                      <p className="font-medium">{candidate.email}</p>
+                    </div>
+                  </div>
+
+                  {candidate.phone && (
+                    <div className="flex items-center space-x-3">
+                      <Phone className="h-4 w-4 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Điện thoại</p>
+                        <p className="font-medium">{candidate.phone}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {candidate.address && (
+                    <div className="flex items-center space-x-3">
+                      <MapPin className="h-4 w-4 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Địa chỉ</p>
+                        <p className="font-medium">{candidate.address}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {candidate.gender && (
+                    <div className="flex items-center space-x-3">
+                      <User className="h-4 w-4 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Giới tính</p>
+                        <p className="font-medium">{candidate.gender}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-center space-x-3">
+                    <Calendar className="h-4 w-4 text-primary" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Ngày tạo</p>
+                      <p className="font-medium">{formatDate(candidate.created_at)}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-3">
+                    <Globe className="h-4 w-4 text-primary" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Nguồn</p>
+                      <p className="font-medium">{candidate.source || 'Website'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {(candidate.linkedin_url || candidate.cv_url) && (
+                  <>
+                    <Separator />
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium text-muted-foreground">Liên kết</p>
+                      <div className="flex flex-wrap gap-2">
+                        {candidate.linkedin_url && (
+                          <a 
+                            href={candidate.linkedin_url} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="text-sm text-primary hover:underline"
+                          >
+                            LinkedIn Profile
+                          </a>
+                        )}
+                        {candidate.cv_url && (
+                          <a 
+                            href={candidate.cv_url} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="text-sm text-primary hover:underline"
+                          >
+                            CV/Resume
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+
+            {candidate.application && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Briefcase className="h-5 w-5" />
+                    <span>Thông tin ứng tuyển</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Vị trí</p>
+                      <p className="font-medium">{candidate.application.position}</p>
+                    </div>
+                    {candidate.application.department && (
+                      <div>
+                        <p className="text-sm text-muted-foreground">Phòng ban</p>
+                        <p className="font-medium">{candidate.application.department}</p>
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-sm text-muted-foreground">Ngày ứng tuyển</p>
+                      <p className="font-medium">{formatDate(candidate.application.applied_date)}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Cập nhật cuối</p>
+                      <p className="font-medium">{formatDate(candidate.application.last_action_date)}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          <TabsContent value="profile" className="space-y-4">
+            {loading ? (
+              <Card>
+                <CardContent className="pt-6">
+                  <p className="text-center text-muted-foreground">Đang tải thông tin...</p>
+                </CardContent>
+              </Card>
+            ) : profile ? (
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <Target className="h-5 w-5" />
+                      <span>Thông tin cá nhân</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {profile.birthday && (
+                        <div className="flex items-center space-x-3">
+                          <Calendar className="h-4 w-4 text-primary" />
+                          <div>
+                            <p className="text-sm text-muted-foreground">Ngày sinh</p>
+                            <p className="font-medium">{formatDate(profile.birthday)}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {profile.nationality && (
+                        <div className="flex items-center space-x-3">
+                          <Globe className="h-4 w-4 text-primary" />
+                          <div>
+                            <p className="text-sm text-muted-foreground">Quốc tịch</p>
+                            <p className="font-medium">{profile.nationality}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {profile.marital_status && (
+                        <div className="flex items-center space-x-3">
+                          <Heart className="h-4 w-4 text-primary" />
+                          <div>
+                            <p className="text-sm text-muted-foreground">Tình trạng hôn nhân</p>
+                            <p className="font-medium">{profile.marital_status}</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {profile.experience_years !== undefined && (
+                        <div className="flex items-center space-x-3">
+                          <Clock className="h-4 w-4 text-primary" />
+                          <div>
+                            <p className="text-sm text-muted-foreground">Kinh nghiệm</p>
+                            <p className="font-medium">{profile.experience_years} năm</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {profile.career_objectives && (
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-2">Mục tiêu nghề nghiệp</p>
+                        <p className="text-sm bg-muted/50 p-3 rounded">{profile.career_objectives}</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <Briefcase className="h-5 w-5" />
+                      <span>Thông tin nghề nghiệp</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {profile.preferred_industries && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Ngành ưa thích</p>
+                          <p className="font-medium">{profile.preferred_industries}</p>
+                        </div>
+                      )}
+
+                      {profile.preferred_location && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Địa điểm làm việc</p>
+                          <p className="font-medium">{profile.preferred_location}</p>
+                        </div>
+                      )}
+
+                      {profile.job_type && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Loại công việc</p>
+                          <p className="font-medium">{profile.job_type}</p>
+                        </div>
+                      )}
+
+                      {profile.career_level && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Cấp độ</p>
+                          <p className="font-medium">{profile.career_level}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {(profile.salary_expectation_low || profile.salary_expectation_high) && (
+                      <div className="pt-2 border-t">
+                        <div className="flex items-center space-x-3">
+                          <DollarSign className="h-4 w-4 text-primary" />
+                          <div>
+                            <p className="text-sm text-muted-foreground">Mức lương mong muốn</p>
+                            <p className="font-medium">
+                              {formatCurrency(profile.salary_expectation_low)} - {formatCurrency(profile.salary_expectation_high)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </>
+            ) : (
+              <Card>
+                <CardContent className="pt-6">
+                  <p className="text-center text-muted-foreground">
+                    Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  );
+}

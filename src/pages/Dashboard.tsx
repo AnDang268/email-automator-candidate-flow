@@ -32,6 +32,7 @@ import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import { EmailAutomationTest } from "@/components/EmailAutomationTest";
+import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import {
   Dialog,
   DialogContent,
@@ -502,95 +503,11 @@ function Dashboard() {
       />
 
       {/* View Candidate Dialog */}
-      <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Chi tiết ứng viên</DialogTitle>
-            <DialogDescription>
-              Thông tin chi tiết về ứng viên
-            </DialogDescription>
-          </DialogHeader>
-          
-          {selectedCandidate && (
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <span className="font-medium">Họ tên:</span>
-                <span>{selectedCandidate.full_name}</span>
-              </div>
-              
-              <div className="grid gap-2">
-                <span className="font-medium">Email:</span>
-                <span>{selectedCandidate.email}</span>
-              </div>
-              
-              {selectedCandidate.phone && (
-                <div className="grid gap-2">
-                  <span className="font-medium">Số điện thoại:</span>
-                  <span>{selectedCandidate.phone}</span>
-                </div>
-              )}
-              
-              {selectedCandidate.linkedin_url && (
-                <div className="grid gap-2">
-                  <span className="font-medium">LinkedIn:</span>
-                  <a href={selectedCandidate.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                    {selectedCandidate.linkedin_url}
-                  </a>
-                </div>
-              )}
-              
-              {selectedCandidate.cv_url && (
-                <div className="grid gap-2">
-                  <span className="font-medium">CV:</span>
-                  <a href={selectedCandidate.cv_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                    Xem CV
-                  </a>
-                </div>
-              )}
-              
-              <div className="grid gap-2">
-                <span className="font-medium">Vị trí ứng tuyển:</span>
-                <span>{selectedCandidate.application?.position || 'Chưa xác định'}</span>
-              </div>
-              
-              <div className="grid gap-2">
-                <span className="font-medium">Phòng ban:</span>
-                <span>{selectedCandidate.application?.department || 'Chưa xác định'}</span>
-              </div>
-              
-              <div className="grid gap-2">
-                <span className="font-medium">Trạng thái:</span>
-                <Badge variant={
-                  selectedCandidate.application?.status === 'PENDING' ? 'secondary' :
-                  selectedCandidate.application?.status === 'INTERVIEW' ? 'outline' :
-                  selectedCandidate.application?.status === 'ACCEPT' ? 'default' : 'destructive'
-                }>
-                  {selectedCandidate.application?.status === 'PENDING' ? 'Chờ xử lý' :
-                   selectedCandidate.application?.status === 'INTERVIEW' ? 'Phỏng vấn' :
-                   selectedCandidate.application?.status === 'ACCEPT' ? 'Chấp nhận' : 'Từ chối'}
-                </Badge>
-              </div>
-              
-              <div className="grid gap-2">
-                <span className="font-medium">Ngày ứng tuyển:</span>
-                <span>{new Date(selectedCandidate.application?.applied_date || selectedCandidate.created_at).toLocaleDateString('vi-VN')}</span>
-              </div>
-              
-              <div className="grid gap-2">
-                <span className="font-medium">Nguồn ứng tuyển:</span>
-                <span>{selectedCandidate.source || 'Website'}</span>
-              </div>
-
-              {selectedCandidate.application?.notes && (
-                <div className="grid gap-2">
-                  <span className="font-medium">Ghi chú:</span>
-                  <span>{selectedCandidate.application.notes}</span>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <CandidateDetailDialog
+        open={viewDialogOpen}
+        onOpenChange={setViewDialogOpen}
+        candidate={selectedCandidate}
+      />
     </div>
   );
 }

@@ -122,9 +122,15 @@ export function CandidateCard({ candidate, onEdit, onView, onEditCandidate }: Ca
               <span>{candidate.phone}</span>
             </div>
           )}
-          {candidate.application?.department && (
+          {candidate.address && (
             <div className="flex items-center space-x-2 text-muted-foreground">
               <MapPin className="h-4 w-4 text-primary" />
+              <span className="truncate">{candidate.address}</span>
+            </div>
+          )}
+          {candidate.application?.department && (
+            <div className="flex items-center space-x-2 text-muted-foreground">
+              <Briefcase className="h-4 w-4 text-primary" />
               <span>{candidate.application.department}</span>
             </div>
           )}
