@@ -755,6 +755,17 @@ export type Database = {
         Args: { retention_days?: number }
         Returns: number
       }
+      emergency_log_email: {
+        Args: {
+          p_application_id: string
+          p_candidate_email: string
+          p_template_used: string
+          p_subject: string
+          p_email_body: string
+          p_status?: string
+        }
+        Returns: string
+      }
       get_auth_security_instructions: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -840,6 +851,18 @@ export type Database = {
       schedule_email_cleanup: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      secure_email_log_insert: {
+        Args: {
+          p_application_id: string
+          p_candidate_email: string
+          p_template_used: string
+          p_subject: string
+          p_email_body: string
+          p_status?: string
+          p_api_key?: string
+        }
+        Returns: string
       }
       sparsevec_out: {
         Args: { "": unknown }
