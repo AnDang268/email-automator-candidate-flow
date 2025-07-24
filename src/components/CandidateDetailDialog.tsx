@@ -419,3 +419,5 @@ export function CandidateDetailDialog({
     </Dialog>
   );
 }
+
+export default CandidateDetailDialog;
