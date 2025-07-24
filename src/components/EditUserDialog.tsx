@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Edit, Mail } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 interface Profile {
   id: string;
@@ -146,15 +147,16 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center space-x-2">
-            <input
-              type="checkbox"
-              id="is_active"
-              checked={formData.is_active}
-              onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-              className="rounded border-gray-300"
-            />
-            <Label htmlFor="is_active">Tài khoản hoạt động</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="is_active">Trạng thái tài khoản</Label>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm">{formData.is_active ? 'Hoạt động' : 'Vô hiệu'}</span>
+              <Switch
+                id="is_active"
+                checked={formData.is_active}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+              />
+            </div>
           </div>
         </form>
         <DialogFooter className="flex gap-2">
