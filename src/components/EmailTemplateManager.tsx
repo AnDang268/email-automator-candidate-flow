@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,19 +105,21 @@ export function EmailTemplateManager() {
     }
   };
 
-  const handleEdit = (template: EmailTemplate) => {
+  const handleEdit = useCallback((template: EmailTemplate) => {
+    // Batch state updates to prevent multiple re-renders
     setEditingTemplate(template);
-    setFormData({
+    const newFormData = {
       template_name: template.template_name,
       template_code: template.template_code,
       subject_template: template.subject_template,
       body_template: template.body_template,
       is_active: template.is_active,
-    });
+    };
+    setFormData(newFormData);
     setIsEditDialogOpen(true);
-  };
+  }, []);
 
-  const handleUpdate = async () => {
+  const handleUpdate = useCallback(async () => {
     if (!editingTemplate) return;
 
     try {
@@ -158,7 +160,7 @@ export function EmailTemplateManager() {
         variant: "destructive",
       });
     }
-  };
+  }, [editingTemplate, formData, templates, toast]);
 
   const handleDelete = async (template: EmailTemplate) => {
     if (!confirm('Bạn có chắc chắn muốn xóa mẫu email này?')) return;
@@ -232,7 +234,7 @@ export function EmailTemplateManager() {
           <Input
             id="template_name"
             value={formData.template_name}
-            onChange={(e) => setFormData({ ...formData, template_name: e.target.value })}
+            onChange={(e) => setFormData(prev => ({ ...prev, template_name: e.target.value }))}
             placeholder="VD: Thư mời phỏng vấn"
           />
         </div>
@@ -242,7 +244,7 @@ export function EmailTemplateManager() {
           <Input
             id="template_code"
             value={formData.template_code}
-            onChange={(e) => setFormData({ ...formData, template_code: e.target.value })}
+            onChange={(e) => setFormData(prev => ({ ...prev, template_code: e.target.value }))}
             placeholder="VD: TEMPLATE_INTERVIEW_INVITATION"
             disabled={isEdit}
           />
@@ -253,7 +255,7 @@ export function EmailTemplateManager() {
           <Input
             id="subject_template"
             value={formData.subject_template}
-            onChange={(e) => setFormData({ ...formData, subject_template: e.target.value })}
+            onChange={(e) => setFormData(prev => ({ ...prev, subject_template: e.target.value }))}
             placeholder="VD: Thư mời phỏng vấn - {{position}}"
           />
         </div>
@@ -263,7 +265,7 @@ export function EmailTemplateManager() {
           <Textarea
             id="body_template"
             value={formData.body_template}
-            onChange={(e) => setFormData({ ...formData, body_template: e.target.value })}
+            onChange={(e) => setFormData(prev => ({ ...prev, body_template: e.target.value }))}
             placeholder="Nhập nội dung email (có thể sử dụng {{variable}} để thay thế động)"
             rows={8}
           />
@@ -273,7 +275,7 @@ export function EmailTemplateManager() {
           <Switch
             id="is_active"
             checked={formData.is_active}
-            onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+            onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
           />
           <Label htmlFor="is_active">Kích hoạt mẫu</Label>
         </div>
