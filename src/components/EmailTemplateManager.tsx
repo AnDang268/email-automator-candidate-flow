@@ -129,9 +129,16 @@ export function EmailTemplateManager() {
       if (error) throw error;
 
       // Optimistically update the templates state instead of refetching
-      setTemplates(templates.map(template => 
+      setTemplates(prevTemplates => prevTemplates.map(template => 
         template.id === editingTemplate.id 
-          ? { ...template, ...formData, updated_at: new Date().toISOString() }
+          ? { 
+              ...template, 
+              template_name: formData.template_name,
+              subject_template: formData.subject_template,
+              body_template: formData.body_template,
+              is_active: formData.is_active,
+              updated_at: new Date().toISOString() 
+            }
           : template
       ));
 
@@ -140,9 +147,9 @@ export function EmailTemplateManager() {
         description: "Cập nhật mẫu email thành công.",
       });
 
-      resetForm();
       setIsEditDialogOpen(false);
       setEditingTemplate(null);
+      resetForm();
     } catch (error: any) {
       console.error('Error updating template:', error);
       toast({
@@ -190,7 +197,7 @@ export function EmailTemplateManager() {
       if (error) throw error;
 
       // Optimistically update the templates state instead of refetching
-      setTemplates(templates.map(t => 
+      setTemplates(prevTemplates => prevTemplates.map(t => 
         t.id === template.id 
           ? { ...t, is_active: isActive, updated_at: new Date().toISOString() }
           : t
