@@ -128,6 +128,13 @@ export function EmailTemplateManager() {
 
       if (error) throw error;
 
+      // Optimistically update the templates state instead of refetching
+      setTemplates(templates.map(template => 
+        template.id === editingTemplate.id 
+          ? { ...template, ...formData, updated_at: new Date().toISOString() }
+          : template
+      ));
+
       toast({
         title: "Thành công",
         description: "Cập nhật mẫu email thành công.",
@@ -136,7 +143,6 @@ export function EmailTemplateManager() {
       resetForm();
       setIsEditDialogOpen(false);
       setEditingTemplate(null);
-      fetchTemplates();
     } catch (error: any) {
       console.error('Error updating template:', error);
       toast({
@@ -183,12 +189,17 @@ export function EmailTemplateManager() {
 
       if (error) throw error;
 
+      // Optimistically update the templates state instead of refetching
+      setTemplates(templates.map(t => 
+        t.id === template.id 
+          ? { ...t, is_active: isActive, updated_at: new Date().toISOString() }
+          : t
+      ));
+
       toast({
         title: "Thành công",
         description: `${isActive ? 'Kích hoạt' : 'Vô hiệu hóa'} mẫu email thành công.`,
       });
-
-      fetchTemplates();
     } catch (error: any) {
       console.error('Error toggling template status:', error);
       toast({
