@@ -884,6 +884,14 @@ export type Database = {
         Args: { "": unknown[] }
         Returns: number
       }
+      trigger_forgot_password_email: {
+        Args: { user_email: string; reset_token: string; redirect_url?: string }
+        Returns: boolean
+      }
+      trigger_password_reset_email: {
+        Args: { user_email: string; reset_token: string; redirect_url?: string }
+        Returns: boolean
+      }
       vector_avg: {
         Args: { "": number[] }
         Returns: string
