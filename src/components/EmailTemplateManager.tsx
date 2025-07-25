@@ -136,6 +136,7 @@ export function EmailTemplateManager() {
           ? { 
               ...template, 
               template_name: formData.template_name,
+              template_code: formData.template_code,
               subject_template: formData.subject_template,
               body_template: formData.body_template,
               is_active: formData.is_active,
@@ -160,7 +161,7 @@ export function EmailTemplateManager() {
         variant: "destructive",
       });
     }
-  }, [editingTemplate, formData, templates, toast]);
+  }, [editingTemplate, formData, toast]);
 
   const handleDelete = async (template: EmailTemplate) => {
     if (!confirm('Bạn có chắc chắn muốn xóa mẫu email này?')) return;
