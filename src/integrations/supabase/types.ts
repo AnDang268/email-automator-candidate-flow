@@ -916,6 +916,14 @@ export type Database = {
         Args: { user_email: string; reset_token: string; redirect_url?: string }
         Returns: boolean
       }
+      validate_email_template_input: {
+        Args: {
+          template_name: string
+          subject_template: string
+          body_template: string
+        }
+        Returns: boolean
+      }
       validate_role_change: {
         Args: {
           target_user_id: string
