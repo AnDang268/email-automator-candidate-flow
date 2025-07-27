@@ -731,6 +731,10 @@ export type Database = {
         Args: { app_id: string }
         Returns: boolean
       }
+      can_user_access_application: {
+        Args: { app_id: string }
+        Returns: boolean
+      }
       check_email_automation_health: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -775,6 +779,10 @@ export type Database = {
           configuration_location: string
         }[]
       }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_user_role: {
         Args: { user_id: string }
         Returns: string
@@ -813,6 +821,10 @@ export type Database = {
       }
       is_admin: {
         Args: { user_id: string }
+        Returns: boolean
+      }
+      is_current_user_admin: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       is_profile_admin: {
@@ -890,6 +902,10 @@ export type Database = {
       }
       trigger_password_reset_email: {
         Args: { user_email: string; reset_token: string; redirect_url?: string }
+        Returns: boolean
+      }
+      validate_role_change: {
+        Args: { user_id: string; new_role: string; current_user_id: string }
         Returns: boolean
       }
       vector_avg: {
