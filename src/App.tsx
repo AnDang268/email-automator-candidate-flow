@@ -9,6 +9,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { AppSidebar } from "@/components/AppSidebar";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import TalentPool from "./pages/TalentPool";
 import UserManagement from "./pages/UserManagement";
 import NotFound from "./pages/NotFound";
 
@@ -43,6 +44,13 @@ const App = () => (
               <ProtectedRoute>
                 <AppLayout>
                   <Index />
+                </AppLayout>
+              </ProtectedRoute>
+            } />
+            <Route path="/talent-pool" element={
+              <ProtectedRoute>
+                <AppLayout>
+                  <TalentPool />
                 </AppLayout>
               </ProtectedRoute>
             } />

@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Home, Users, Settings, LogOut } from "lucide-react";
+import { Home, Users, UserSearch, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -20,6 +20,12 @@ const menuItems = [
     title: "Trang chủ",
     url: "/",
     icon: Home,
+    adminOnly: false,
+  },
+  {
+    title: "Talent Pool",
+    url: "/talent-pool",
+    icon: UserSearch,
     adminOnly: false,
   },
   {

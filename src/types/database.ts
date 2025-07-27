@@ -23,6 +23,11 @@ export interface CandidateWithApplication extends Candidate {
   profile?: CandidateProfile;
 }
 
+// Talent Pool specific interface
+export interface TalentPoolCandidate extends Candidate {
+  candidate_profiles?: CandidateProfile;
+}
+
 // Status types
 export type ApplicationStatus = 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
 export type Priority = 'HIGH' | 'NORMAL' | 'LOW';
