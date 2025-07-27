@@ -38,18 +38,27 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
     setLoading(true);
 
     try {
-      // Update profile
+      // Update profile with enhanced security
       const { error: profileError } = await supabase
         .from('profiles')
         .update({
           full_name: formData.full_name,
           role: formData.role,
-          is_active: formData.is_active
+          is_active: formData.is_active,
+          email: formData.email // Update email in profiles table too
         })
         .eq('id', profile.id);
 
       if (profileError) {
-        toast.error("Lỗi cập nhật: " + profileError.message);
+        console.error("Profile update error:", profileError);
+        // Show user-friendly error message
+        if (profileError.message.includes('Access denied')) {
+          toast.error("Bạn không có quyền thực hiện thao tác này");
+        } else if (profileError.message.includes('Cannot change your own role')) {
+          toast.error("Không thể thay đổi quyền của chính mình");
+        } else {
+          toast.error("Lỗi cập nhật: " + profileError.message);
+        }
         return;
       }
 
@@ -70,7 +79,13 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
       setOpen(false);
       onUserUpdated();
     } catch (error: any) {
-      toast.error("Có lỗi xảy ra: " + error.message);
+      console.error("Update error:", error);
+      // Enhanced error handling for security errors
+      if (error.message.includes('Access denied') || error.message.includes('permission')) {
+        toast.error("Bạn không có quyền thực hiện thao tác này");
+      } else {
+        toast.error("Có lỗi xảy ra: " + error.message);
+      }
     } finally {
       setLoading(false);
     }
