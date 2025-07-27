@@ -33,6 +33,7 @@ import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import { EmailAutomationTest } from "@/components/EmailAutomationTest";
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
+import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 import {
   Dialog,
   DialogContent,
@@ -59,6 +60,7 @@ function Dashboard() {
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
   const [toDate, setToDate] = useState<Date | undefined>(undefined);
   const { toast } = useToast();
@@ -154,6 +156,33 @@ function Dashboard() {
   const handleViewCandidate = (candidate: CandidateWithApplication) => {
     setSelectedCandidate(candidate);
     setViewDialogOpen(true);
+  };
+
+  const handleDeleteCandidate = (candidate: CandidateWithApplication) => {
+    setSelectedCandidate(candidate);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDeleteCandidate = async () => {
+    if (!selectedCandidate) return;
+
+    try {
+      await CandidateService.deleteCandidate(selectedCandidate.id);
+      toast({
+        title: "Xóa thành công",
+        description: `Đã xóa ứng viên ${selectedCandidate.full_name} và tất cả dữ liệu liên quan.`,
+      });
+      setDeleteDialogOpen(false);
+      setSelectedCandidate(null);
+      fetchCandidates(); // Refresh list
+    } catch (error) {
+      console.error('Error deleting candidate:', error);
+      toast({
+        title: "Lỗi xóa ứng viên",
+        description: "Không thể xóa ứng viên. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleRefresh = () => {
@@ -438,6 +467,7 @@ function Dashboard() {
                         onEdit={handleEditStatus}
                         onView={handleViewCandidate}
                         onEditCandidate={handleEditCandidate}
+                        onDelete={handleDeleteCandidate}
                       />
                     ))}
                   </div>
@@ -508,6 +538,14 @@ function Dashboard() {
         onOpenChange={setViewDialogOpen}
         candidate={selectedCandidate}
         onUpdate={handleRefresh}
+      />
+
+      {/* Delete Candidate Dialog */}
+      <DeleteCandidateDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        candidate={selectedCandidate}
+        onConfirm={confirmDeleteCandidate}
       />
     </div>
   );

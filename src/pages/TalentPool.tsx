@@ -1,15 +1,18 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
-import { Search, UserPlus, Eye } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Search, UserPlus, Eye, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { TalentPoolCandidate } from "@/types/database";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
+import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
+import { TalentPoolCandidate } from "@/types/database";
+import { CandidateService } from "@/services/candidateService";
 
 export default function TalentPool() {
   const [candidates, setCandidates] = useState<TalentPoolCandidate[]>([]);
@@ -18,7 +21,9 @@ export default function TalentPool() {
   const [selectedCandidate, setSelectedCandidate] = useState<TalentPoolCandidate | null>(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchTalentPool();
@@ -73,11 +78,35 @@ export default function TalentPool() {
   };
 
   const handleCreateApplication = async (candidateId: string) => {
-    // TODO: Implement create application logic
-    toast({
-      title: "Thông báo",
-      description: "Tính năng tạo đơn ứng tuyển sẽ được phát triển",
-    });
+    // Navigate to dashboard with pre-filled candidate info to create application
+    navigate(`/?candidate=${candidateId}&action=create-app`);
+  };
+
+  const handleDeleteCandidate = (candidate: TalentPoolCandidate) => {
+    setSelectedCandidate(candidate);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDeleteCandidate = async () => {
+    if (!selectedCandidate) return;
+
+    try {
+      await CandidateService.deleteCandidate(selectedCandidate.id);
+      toast({
+        title: "Xóa thành công",
+        description: `Đã xóa ứng viên ${selectedCandidate.full_name} và tất cả dữ liệu liên quan.`,
+      });
+      setDeleteDialogOpen(false);
+      setSelectedCandidate(null);
+      fetchTalentPool(); // Refresh list
+    } catch (error) {
+      console.error('Error deleting candidate:', error);
+      toast({
+        title: "Lỗi xóa ứng viên",
+        description: "Không thể xóa ứng viên. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    }
   };
 
   const getInitials = (name: string) => {
@@ -99,7 +128,7 @@ export default function TalentPool() {
           </p>
         </div>
         <Button onClick={() => setShowAddDialog(true)}>
-          <UserPlus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 mr-2" />
           Thêm ứng viên
         </Button>
       </div>
@@ -224,6 +253,14 @@ export default function TalentPool() {
                     <UserPlus className="h-4 w-4 mr-1" />
                     Tạo đơn
                   </Button>
+                  <Button 
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDeleteCandidate(candidate)}
+                    className="hover:bg-destructive hover:text-destructive-foreground"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -249,6 +286,17 @@ export default function TalentPool() {
         open={showAddDialog}
         onOpenChange={setShowAddDialog}
         onSuccess={fetchTalentPool}
+      />
+
+      {/* Delete Candidate Dialog */}
+      <DeleteCandidateDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        candidate={selectedCandidate ? {
+          ...selectedCandidate,
+          application: undefined
+        } : null}
+        onConfirm={confirmDeleteCandidate}
       />
     </div>
   );

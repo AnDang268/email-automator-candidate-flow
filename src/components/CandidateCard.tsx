@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Mail, Phone, MapPin, Calendar, Briefcase, Edit, Eye, User } from "lucide-react";
+import { Mail, Phone, MapPin, Calendar, Briefcase, Edit, Eye, User, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CandidateWithApplication } from "@/types/database";
 
@@ -11,6 +11,7 @@ interface CandidateCardProps {
   onEdit: (candidate: CandidateWithApplication) => void;
   onView: (candidate: CandidateWithApplication) => void;
   onEditCandidate: (candidate: CandidateWithApplication) => void;
+  onDelete?: (candidate: CandidateWithApplication) => void;
 }
 
 const statusConfig = {
@@ -36,7 +37,7 @@ const statusConfig = {
   }
 };
 
-export function CandidateCard({ candidate, onEdit, onView, onEditCandidate }: CandidateCardProps) {
+export function CandidateCard({ candidate, onEdit, onView, onEditCandidate, onDelete }: CandidateCardProps) {
   const status = candidate.application?.status || 'PENDING';
   const statusInfo = statusConfig[status as keyof typeof statusConfig];
   const position = candidate.application?.position || 'Chưa xác định';
@@ -102,6 +103,16 @@ export function CandidateCard({ candidate, onEdit, onView, onEditCandidate }: Ca
             >
               <Eye className="h-4 w-4" />
             </Button>
+            {onDelete && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onDelete(candidate)}
+                className="h-8 w-8 p-0 hover:bg-destructive hover:text-destructive-foreground"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
           </div>
         </div>
       </CardHeader>

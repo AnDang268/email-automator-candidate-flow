@@ -235,4 +235,37 @@ export class CandidateService {
       throw error;
     }
   }
+
+  // Delete candidate and all related data
+  static async deleteCandidate(candidateId: string): Promise<void> {
+    try {
+      // Delete in correct order due to foreign key constraints
+      // 1. Delete applications first
+      const { error: applicationsError } = await supabase
+        .from('applications')
+        .delete()
+        .eq('candidate_id', candidateId);
+
+      if (applicationsError) throw applicationsError;
+
+      // 2. Delete candidate profiles
+      const { error: profileError } = await supabase
+        .from('candidate_profiles')
+        .delete()
+        .eq('candidate_id', candidateId);
+
+      if (profileError) throw profileError;
+
+      // 3. Finally delete the candidate
+      const { error: candidateError } = await supabase
+        .from('candidates')
+        .delete()
+        .eq('id', candidateId);
+
+      if (candidateError) throw candidateError;
+    } catch (error) {
+      console.error('Error deleting candidate:', error);
+      throw error;
+    }
+  }
 }
