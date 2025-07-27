@@ -107,9 +107,62 @@ export function EditCandidateProfileDialog({
             salary_expectation_high: profile.salary_expectation_high || 0,
           });
 
-          setEducation(Array.isArray(profile.education) ? profile.education as unknown as Education[] : []);
-          setCertificates(Array.isArray(profile.certs) ? profile.certs as unknown as Certificate[] : []);
-          setLanguageSkills(typeof profile.language_skills === 'object' && profile.language_skills && !Array.isArray(profile.language_skills) ? profile.language_skills as Record<string, string> : {});
+          // Parse education data - handle both array and string formats
+          let educationData: Education[] = [];
+          if (profile.education) {
+            if (Array.isArray(profile.education)) {
+              educationData = profile.education as unknown as Education[];
+            } else if (typeof profile.education === 'string') {
+              try {
+                const parsed = JSON.parse(profile.education);
+                educationData = Array.isArray(parsed) ? parsed : [];
+              } catch (e) {
+                console.log('Could not parse education string');
+              }
+            }
+          }
+          setEducation(educationData);
+
+          // Parse certificates data - handle both array and string formats 
+          let certsData: string[] = [];
+          if (profile.certs) {
+            if (Array.isArray(profile.certs)) {
+              certsData = profile.certs as string[];
+            } else if (typeof profile.certs === 'string') {
+              try {
+                const parsed = JSON.parse(profile.certs);
+                certsData = Array.isArray(parsed) ? parsed : [];
+              } catch (e) {
+                console.log('Could not parse certs string');
+              }
+            }
+          }
+          // Convert string array to Certificate objects for editing
+          const certificateObjects = certsData.map(cert => {
+            if (typeof cert === 'string') {
+              return { name: cert, issuer: '', date: '' };
+            }
+            return cert;
+          });
+          setCertificates(certificateObjects);
+
+          // Parse language skills - handle both object and string formats
+          let languageData: Record<string, string> = {};
+          if (profile.language_skills) {
+            if (typeof profile.language_skills === 'object' && !Array.isArray(profile.language_skills)) {
+              languageData = profile.language_skills as Record<string, string>;
+            } else if (typeof profile.language_skills === 'string') {
+              try {
+                const parsed = JSON.parse(profile.language_skills);
+                if (typeof parsed === 'object' && !Array.isArray(parsed)) {
+                  languageData = parsed;
+                }
+              } catch (e) {
+                console.log('Could not parse language_skills string');
+              }
+            }
+          }
+          setLanguageSkills(languageData);
         }
       } catch (error) {
         console.error('Error fetching profile:', error);
