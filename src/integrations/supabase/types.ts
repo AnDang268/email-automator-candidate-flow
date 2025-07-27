@@ -787,6 +787,10 @@ export type Database = {
         Args: { user_id: string }
         Returns: string
       }
+      get_user_role_secure: {
+        Args: { check_user_id: string }
+        Returns: string
+      }
       halfvec_avg: {
         Args: { "": number[] }
         Returns: unknown
@@ -835,6 +839,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      is_user_admin: {
+        Args: { check_user_id: string }
+        Returns: boolean
+      }
       ivfflat_bit_support: {
         Args: { "": unknown }
         Returns: unknown
@@ -854,6 +862,10 @@ export type Database = {
       l2_normalize: {
         Args: { "": string } | { "": unknown } | { "": unknown }
         Returns: unknown
+      }
+      log_security_event: {
+        Args: { event_type: string; acting_user_id: string; details?: Json }
+        Returns: undefined
       }
       match_documents: {
         Args: {
@@ -905,7 +917,11 @@ export type Database = {
         Returns: boolean
       }
       validate_role_change: {
-        Args: { user_id: string; new_role: string; current_user_id: string }
+        Args: {
+          target_user_id: string
+          new_role: string
+          requesting_user_id: string
+        }
         Returns: boolean
       }
       vector_avg: {
