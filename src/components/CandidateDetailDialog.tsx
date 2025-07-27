@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { 
   Mail, 
   Phone, 
@@ -23,15 +24,21 @@ import {
   DollarSign,
   BookOpen,
   Target,
-  Clock
+  Clock,
+  Edit,
+  GraduationCap,
+  Award,
+  Languages
 } from "lucide-react";
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
+import { EditCandidateProfileDialog } from "./EditCandidateProfileDialog";
 
 interface CandidateDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   candidate: CandidateWithApplication | null;
+  onUpdate?: () => void;
 }
 
 interface CandidateProfile {
@@ -62,9 +69,11 @@ export function CandidateDetailDialog({
   open,
   onOpenChange,
   candidate,
+  onUpdate,
 }: CandidateDetailDialogProps) {
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
   const [loading, setLoading] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -92,6 +101,36 @@ export function CandidateDetailDialog({
 
     fetchProfile();
   }, [candidate?.id, open]);
+
+  const handleProfileUpdate = () => {
+    setEditDialogOpen(false);
+    // Refetch profile data
+    if (candidate?.id && open) {
+      const refetchProfile = async () => {
+        setLoading(true);
+        try {
+          const { data, error } = await supabase
+            .from('candidate_profiles')
+            .select('*')
+            .eq('candidate_id', candidate.id)
+            .maybeSingle();
+
+          if (error && error.code !== 'PGRST116') {
+            console.error('Error fetching profile:', error);
+          } else {
+            setProfile(data);
+          }
+        } catch (error) {
+          console.error('Error in refetchProfile:', error);
+        } finally {
+          setLoading(false);
+        }
+      };
+      
+      refetchProfile();
+    }
+    onUpdate?.();
+  };
 
   if (!candidate) return null;
 
@@ -143,6 +182,17 @@ export function CandidateDetailDialog({
             Thông tin chi tiết và hồ sơ ứng viên
           </DialogDescription>
         </DialogHeader>
+
+        <div className="flex justify-end mb-4">
+          <Button 
+            onClick={() => setEditDialogOpen(true)}
+            size="sm"
+            className="flex items-center gap-2"
+          >
+            <Edit className="h-4 w-4" />
+            Chỉnh sửa hồ sơ
+          </Button>
+        </div>
 
         <Tabs defaultValue="basic" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
@@ -401,23 +451,116 @@ export function CandidateDetailDialog({
                         </div>
                       </div>
                     )}
-                  </CardContent>
-                </Card>
-              </>
-            ) : (
-              <Card>
-                <CardContent className="pt-6">
-                  <p className="text-center text-muted-foreground">
-                    Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
-      </DialogContent>
-    </Dialog>
-  );
+                   </CardContent>
+                 </Card>
+
+                 {/* Education Section */}
+                 {profile.education && Array.isArray(profile.education) && profile.education.length > 0 && (
+                   <Card>
+                     <CardHeader>
+                       <CardTitle className="flex items-center space-x-2">
+                         <GraduationCap className="h-5 w-5" />
+                         <span>Học vấn</span>
+                       </CardTitle>
+                     </CardHeader>
+                     <CardContent className="space-y-3">
+                       {(profile.education as any[]).map((edu: any, index: number) => (
+                         <div key={index} className="p-3 bg-muted/50 rounded-lg">
+                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                             <div>
+                               <span className="font-medium">{edu.degree}</span> - {edu.major}
+                             </div>
+                             <div className="text-muted-foreground">
+                               {edu.university} ({edu.completion_date})
+                             </div>
+                           </div>
+                         </div>
+                       ))}
+                     </CardContent>
+                   </Card>
+                 )}
+
+                 {/* Certificates Section */}
+                 {profile.certs && Array.isArray(profile.certs) && profile.certs.length > 0 && (
+                   <Card>
+                     <CardHeader>
+                       <CardTitle className="flex items-center space-x-2">
+                         <Award className="h-5 w-5" />
+                         <span>Chứng chỉ</span>
+                       </CardTitle>
+                     </CardHeader>
+                     <CardContent className="space-y-2">
+                       {(profile.certs as any[]).map((cert: any, index: number) => (
+                         <div key={index} className="p-3 bg-muted/50 rounded-lg">
+                           <div className="flex justify-between items-start">
+                             <div>
+                               <p className="font-medium">{cert.name || cert}</p>
+                               {cert.issuer && <p className="text-sm text-muted-foreground">{cert.issuer}</p>}
+                             </div>
+                             {cert.date && <p className="text-sm text-muted-foreground">{cert.date}</p>}
+                           </div>
+                         </div>
+                       ))}
+                     </CardContent>
+                   </Card>
+                 )}
+
+                 {/* Language Skills Section */}
+                 {profile.language_skills && typeof profile.language_skills === 'object' && !Array.isArray(profile.language_skills) && Object.keys(profile.language_skills).length > 0 && (
+                   <Card>
+                     <CardHeader>
+                       <CardTitle className="flex items-center space-x-2">
+                         <Languages className="h-5 w-5" />
+                         <span>Kỹ năng ngôn ngữ</span>
+                       </CardTitle>
+                     </CardHeader>
+                     <CardContent>
+                       <div className="flex flex-wrap gap-2">
+                         {Object.entries(profile.language_skills as Record<string, any>).map(([language, level]) => (
+                           <Badge key={language} variant="secondary">
+                             {language}: {level}
+                           </Badge>
+                         ))}
+                       </div>
+                     </CardContent>
+                   </Card>
+                 )}
+               </>
+             ) : (
+               <Card>
+                 <CardContent className="pt-6">
+                   <div className="text-center">
+                     <p className="text-muted-foreground mb-4">
+                       Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
+                     </p>
+                     <Button 
+                       onClick={() => setEditDialogOpen(true)}
+                       size="sm"
+                       className="flex items-center gap-2 mx-auto"
+                     >
+                       <Edit className="h-4 w-4" />
+                       Tạo hồ sơ chi tiết
+                     </Button>
+                   </div>
+                 </CardContent>
+               </Card>
+             )}
+           </TabsContent>
+         </Tabs>
+
+         {/* Edit Profile Dialog */}
+         {candidate && (
+           <EditCandidateProfileDialog
+             open={editDialogOpen}
+             onOpenChange={setEditDialogOpen}
+             candidateId={candidate.id}
+             candidateName={candidate.full_name}
+             onUpdate={handleProfileUpdate}
+           />
+         )}
+       </DialogContent>
+     </Dialog>
+   );
 }
 
 export default CandidateDetailDialog;

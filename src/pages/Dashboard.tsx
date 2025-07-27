@@ -507,6 +507,7 @@ function Dashboard() {
         open={viewDialogOpen}
         onOpenChange={setViewDialogOpen}
         candidate={selectedCandidate}
+        onUpdate={handleRefresh}
       />
     </div>
   );
