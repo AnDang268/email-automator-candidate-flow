@@ -104,6 +104,9 @@ export class CandidateService {
 
       if (fetchError) throw fetchError;
 
+      // Check if status is actually changing to trigger email
+      const statusChanged = existingApplication && existingApplication.status !== applicationData.status;
+      
       const applicationUpdate: ApplicationUpdate = {
         status: applicationData.status,
         position: applicationData.position,
@@ -118,7 +121,9 @@ export class CandidateService {
         salary_offer: applicationData.salary_offer,
         decision_reason: applicationData.decision_reason,
         last_action_date: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        // Reset email_sent to false when status changes to allow new email to be sent
+        ...(statusChanged && { email_sent: false })
       };
 
       if (existingApplication) {
