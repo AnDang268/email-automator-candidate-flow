@@ -109,8 +109,10 @@ export function CandidateDetailDialog({
               console.warn('Error parsing JSON fields:', parseError);
             }
             
+            console.log('Setting profile data:', profileData);
             setProfile(profileData);
           } else {
+            console.log('Setting raw data:', data);
             setProfile(data);
           }
         }
