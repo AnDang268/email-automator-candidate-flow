@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Mail, Phone, MapPin, Calendar, Briefcase, Edit, Eye, User, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CandidateWithApplication } from "@/types/database";
+import { useAuth } from "@/hooks/useAuth";
 
 interface CandidateCardProps {
   candidate: CandidateWithApplication;
@@ -38,10 +39,14 @@ const statusConfig = {
 };
 
 export function CandidateCard({ candidate, onEdit, onView, onEditCandidate, onDelete }: CandidateCardProps) {
+  const { profile } = useAuth();
   const status = candidate.application?.status || 'PENDING';
   const statusInfo = statusConfig[status as keyof typeof statusConfig];
   const position = candidate.application?.position || 'Chưa xác định';
   const appliedDate = candidate.application?.applied_date || candidate.created_at;
+  
+  // Check if user has permission to delete candidates
+  const canDelete = profile?.role === 'admin' || profile?.role === 'hr_admin';
   
   return (
     <Card className="hover:shadow-lg transition-all duration-300 group border-l-4 border-l-primary/20 hover:border-l-primary">
@@ -103,7 +108,7 @@ export function CandidateCard({ candidate, onEdit, onView, onEditCandidate, onDe
             >
               <Eye className="h-4 w-4" />
             </Button>
-            {onDelete && (
+            {onDelete && canDelete && (
               <Button
                 variant="outline"
                 size="sm"
