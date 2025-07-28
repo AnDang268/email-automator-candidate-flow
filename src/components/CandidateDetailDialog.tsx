@@ -555,26 +555,38 @@ export function CandidateDetailDialog({
                    </Card>
                  )}
 
-                 {/* Language Skills Section */}
-                 {profile.language_skills && typeof profile.language_skills === 'object' && !Array.isArray(profile.language_skills) && Object.keys(profile.language_skills).length > 0 && (
-                   <Card>
-                     <CardHeader>
-                       <CardTitle className="flex items-center space-x-2">
-                         <Languages className="h-5 w-5" />
-                         <span>Kỹ năng ngôn ngữ</span>
-                       </CardTitle>
-                     </CardHeader>
-                     <CardContent>
-                       <div className="flex flex-wrap gap-2">
-                         {Object.entries(profile.language_skills as Record<string, any>).map(([language, level]) => (
-                           <Badge key={language} variant="secondary">
-                             {language}: {level}
-                           </Badge>
-                         ))}
-                       </div>
-                     </CardContent>
-                   </Card>
-                 )}
+                  {/* Language Skills Section */}
+                  {profile.language_skills && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center space-x-2">
+                          <Languages className="h-5 w-5" />
+                          <span>Kỹ năng ngôn ngữ</span>
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        {Array.isArray(profile.language_skills) ? (
+                          <div className="flex flex-wrap gap-2">
+                            {(profile.language_skills as any[]).map((skill: any, index: number) => (
+                              <Badge key={index} variant="secondary">
+                                {typeof skill === 'object' ? `${skill.language}: ${skill.level}` : skill}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : typeof profile.language_skills === 'object' && Object.keys(profile.language_skills).length > 0 ? (
+                          <div className="flex flex-wrap gap-2">
+                            {Object.entries(profile.language_skills as Record<string, any>).map(([language, level]) => (
+                              <Badge key={language} variant="secondary">
+                                {language}: {level}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">{profile.language_skills}</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
                </>
              ) : (
                <Card>
