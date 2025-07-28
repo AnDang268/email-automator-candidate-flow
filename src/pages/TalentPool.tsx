@@ -33,18 +33,27 @@ export default function TalentPool() {
     try {
       setLoading(true);
       
-      // Fetch candidates who don't have any applications
-      const { data: candidatesData, error: candidatesError } = await supabase
+      // First, get all candidate IDs that have applications
+      const { data: applicationsData } = await supabase
+        .from('applications')
+        .select('candidate_id');
+      
+      const appliedCandidateIds = applicationsData?.map(app => app.candidate_id) || [];
+      
+      // Then fetch candidates who don't have any applications
+      let query = supabase
         .from('candidates')
         .select(`
           *,
           candidate_profiles (*)
-        `)
-        .not('id', 'in', 
-          supabase
-            .from('applications')
-            .select('candidate_id')
-        );
+        `);
+      
+      // If there are applied candidates, exclude them
+      if (appliedCandidateIds.length > 0) {
+        query = query.not('id', 'in', `(${appliedCandidateIds.map(id => `'${id}'`).join(',')})`);
+      }
+      
+      const { data: candidatesData, error: candidatesError } = await query;
 
       if (candidatesError) throw candidatesError;
 
