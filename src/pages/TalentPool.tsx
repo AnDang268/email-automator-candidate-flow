@@ -13,6 +13,7 @@ import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 import { TalentPoolCandidate } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function TalentPool() {
   const [candidates, setCandidates] = useState<TalentPoolCandidate[]>([]);
@@ -24,6 +25,10 @@ export default function TalentPool() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { profile } = useAuth();
+
+  // Check if user has permission to delete candidates
+  const canDelete = profile?.role === 'admin' || profile?.role === 'hr_admin';
 
   useEffect(() => {
     fetchTalentPool();
@@ -48,14 +53,17 @@ export default function TalentPool() {
           candidate_profiles (*)
         `);
       
-      // If there are applied candidates, exclude them
+      // If there are applied candidates, exclude them using NOT IN with proper array format
       if (appliedCandidateIds.length > 0) {
-        query = query.not('id', 'in', `(${appliedCandidateIds.map(id => `'${id}'`).join(',')})`);
+        query = query.not('id', 'in', `(${appliedCandidateIds.join(',')})`);
       }
       
       const { data: candidatesData, error: candidatesError } = await query;
 
-      if (candidatesError) throw candidatesError;
+      if (candidatesError) {
+        console.error('Candidates query error:', candidatesError);
+        throw candidatesError;
+      }
 
       // Transform data to match TalentPoolCandidate interface
       const transformedData: TalentPoolCandidate[] = candidatesData?.map(candidate => ({
@@ -262,14 +270,16 @@ export default function TalentPool() {
                     <UserPlus className="h-4 w-4 mr-1" />
                     Tạo đơn
                   </Button>
-                  <Button 
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleDeleteCandidate(candidate)}
-                    className="hover:bg-destructive hover:text-destructive-foreground"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  {canDelete && (
+                    <Button 
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDeleteCandidate(candidate)}
+                      className="hover:bg-destructive hover:text-destructive-foreground"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
