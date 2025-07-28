@@ -55,7 +55,7 @@ export default function TalentPool() {
       
       // If there are applied candidates, exclude them using NOT IN with proper array format
       if (appliedCandidateIds.length > 0) {
-        query = query.not('id', 'in', `(${appliedCandidateIds.join(',')})`);
+        query = query.not('id', 'in', `(${appliedCandidateIds.map(id => `"${id}"`).join(',')})`);
       }
       
       const { data: candidatesData, error: candidatesError } = await query;
