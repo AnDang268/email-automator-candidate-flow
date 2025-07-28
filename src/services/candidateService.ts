@@ -107,6 +107,11 @@ export class CandidateService {
       // Check if status is actually changing to trigger email
       const statusChanged = existingApplication && existingApplication.status !== applicationData.status;
       
+      console.log('Debug: existingApplication:', existingApplication);
+      console.log('Debug: existingApplication.status:', existingApplication?.status);
+      console.log('Debug: applicationData.status:', applicationData.status);
+      console.log('Debug: statusChanged:', statusChanged);
+      
       // Determine email template based on status
       const templateCode = applicationData.status === 'INTERVIEW' ? 'TEMPLATE_INTERVIEW_INVITATION' :
                            applicationData.status === 'ACCEPT' ? 'TEMPLATE_JOB_OFFER' : 
