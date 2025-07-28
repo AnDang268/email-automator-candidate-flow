@@ -90,7 +90,29 @@ export function CandidateDetailDialog({
         if (error && error.code !== 'PGRST116') {
           console.error('Error fetching profile:', error);
         } else {
-          setProfile(data);
+          // Parse JSON strings if they exist
+          if (data) {
+            const profileData = { ...data };
+            
+            // Parse JSON fields
+            try {
+              if (typeof data.education === 'string') {
+                profileData.education = JSON.parse(data.education);
+              }
+              if (typeof data.certs === 'string') {
+                profileData.certs = JSON.parse(data.certs);
+              }
+              if (typeof data.language_skills === 'string') {
+                profileData.language_skills = JSON.parse(data.language_skills);
+              }
+            } catch (parseError) {
+              console.warn('Error parsing JSON fields:', parseError);
+            }
+            
+            setProfile(profileData);
+          } else {
+            setProfile(data);
+          }
         }
       } catch (error) {
         console.error('Error in fetchProfile:', error);
@@ -118,7 +140,29 @@ export function CandidateDetailDialog({
           if (error && error.code !== 'PGRST116') {
             console.error('Error fetching profile:', error);
           } else {
-            setProfile(data);
+            // Parse JSON strings if they exist
+            if (data) {
+              const profileData = { ...data };
+              
+              // Parse JSON fields
+              try {
+                if (typeof data.education === 'string') {
+                  profileData.education = JSON.parse(data.education);
+                }
+                if (typeof data.certs === 'string') {
+                  profileData.certs = JSON.parse(data.certs);
+                }
+                if (typeof data.language_skills === 'string') {
+                  profileData.language_skills = JSON.parse(data.language_skills);
+                }
+              } catch (parseError) {
+                console.warn('Error parsing JSON fields:', parseError);
+              }
+              
+              setProfile(profileData);
+            } else {
+              setProfile(data);
+            }
           }
         } catch (error) {
           console.error('Error in refetchProfile:', error);
