@@ -92,6 +92,9 @@ export class CandidateService {
     candidateId: string, 
     applicationData: ApplicationFormData
   ): Promise<Application> {
+    console.log('=== updateApplicationStatus called ===');
+    console.log('candidateId:', candidateId);
+    console.log('applicationData:', applicationData);
     try {
       // First, check if an application exists for this candidate
       const { data: existingApplication, error: fetchError } = await supabase
@@ -178,6 +181,27 @@ export class CandidateService {
               });
             
             console.log('Webhook creation result:', webhookResult);
+            
+            // Also log hr_action for status change
+            await supabase
+              .from('hr_actions')
+              .insert({
+                application_id: data.id,
+                action_type: 'STATUS_CHANGE',
+                old_value: existingApplication.status,
+                new_value: applicationData.status,
+                performed_by: 'SYSTEM',
+                performed_at: new Date().toISOString(),
+                source: 'application_update',
+                metadata: {
+                  candidate_id: candidateId,
+                  candidate_name: candidate.full_name,
+                  position: applicationData.position,
+                  previous_status: existingApplication.status,
+                  new_status: applicationData.status,
+                  changed_at: new Date().toISOString()
+                }
+              });
           } else {
             console.error('Error fetching candidate for webhook:', candidateError);
           }
