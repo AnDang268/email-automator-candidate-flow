@@ -107,6 +107,11 @@ export class CandidateService {
       // Check if status is actually changing to trigger email
       const statusChanged = existingApplication && existingApplication.status !== applicationData.status;
       
+      // Determine email template based on status
+      const templateCode = applicationData.status === 'INTERVIEW' ? 'TEMPLATE_INTERVIEW_INVITATION' :
+                           applicationData.status === 'ACCEPT' ? 'TEMPLATE_JOB_OFFER' : 
+                           applicationData.status === 'REJECT' ? 'TEMPLATE_POLITE_REJECTION' : null;
+
       const applicationUpdate: ApplicationUpdate = {
         status: applicationData.status,
         position: applicationData.position,
@@ -122,6 +127,8 @@ export class CandidateService {
         decision_reason: applicationData.decision_reason,
         last_action_date: new Date().toISOString(),
         updated_at: new Date().toISOString(),
+        // Set email template based on status
+        ...(templateCode && { email_template: templateCode }),
         // Reset email_sent to false when status changes to allow new email to be sent
         ...(statusChanged && { email_sent: false })
       };
@@ -139,6 +146,8 @@ export class CandidateService {
 
         // If status changed, manually insert webhook for email automation
         if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
+          console.log('Status changed to:', applicationData.status, 'Creating webhook...');
+          
           const { data: candidate, error: candidateError } = await supabase
             .from('candidates')
             .select('*')
@@ -146,7 +155,7 @@ export class CandidateService {
             .single();
 
           if (!candidateError && candidate) {
-            await supabase
+            const webhookResult = await supabase
               .from('webhook_queue')
               .insert({
                 table_name: 'email_automation',
@@ -154,8 +163,7 @@ export class CandidateService {
                 payload: {
                   application_id: data.id,
                   candidate_email: candidate.email,
-                  template_code: applicationData.status === 'INTERVIEW' ? 'TEMPLATE_INTERVIEW_INVITATION' :
-                                applicationData.status === 'ACCEPT' ? 'TEMPLATE_JOB_OFFER' : 'TEMPLATE_POLITE_REJECTION',
+                  template_code: templateCode,
                   status: applicationData.status,
                   position: applicationData.position,
                   candidate_name: candidate.full_name
@@ -163,7 +171,13 @@ export class CandidateService {
                 created_at: new Date().toISOString(),
                 processed: false
               });
+            
+            console.log('Webhook creation result:', webhookResult);
+          } else {
+            console.error('Error fetching candidate for webhook:', candidateError);
           }
+        } else {
+          console.log('No status change detected or status not email-triggering. StatusChanged:', statusChanged, 'Status:', applicationData.status);
         }
 
         return data;
