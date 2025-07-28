@@ -136,6 +136,36 @@ export class CandidateService {
           .single();
 
         if (error) throw error;
+
+        // If status changed, manually insert webhook for email automation
+        if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
+          const { data: candidate, error: candidateError } = await supabase
+            .from('candidates')
+            .select('*')
+            .eq('id', candidateId)
+            .single();
+
+          if (!candidateError && candidate) {
+            await supabase
+              .from('webhook_queue')
+              .insert({
+                table_name: 'email_automation',
+                operation: 'SEND_EMAIL',
+                payload: {
+                  application_id: data.id,
+                  candidate_email: candidate.email,
+                  template_code: applicationData.status === 'INTERVIEW' ? 'TEMPLATE_INTERVIEW_INVITATION' :
+                                applicationData.status === 'ACCEPT' ? 'TEMPLATE_JOB_OFFER' : 'TEMPLATE_POLITE_REJECTION',
+                  status: applicationData.status,
+                  position: applicationData.position,
+                  candidate_name: candidate.full_name
+                },
+                created_at: new Date().toISOString(),
+                processed: false
+              });
+          }
+        }
+
         return data;
       } else {
         // Create new application
