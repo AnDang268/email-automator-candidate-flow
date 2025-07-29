@@ -62,6 +62,58 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const [interviewers, setInterviewers] = useState<any[]>([]);
   const { toast } = useToast();
 
+  // Debug state changes
+  useEffect(() => {
+    console.log('=== State changed ===');
+    console.log('status:', status);
+    console.log('position:', position);
+    console.log('isLoading:', isLoading);
+    console.log('Button should be disabled?', !status || !position || isLoading);
+  }, [status, position, isLoading]);
+
+  // Load candidate data when dialog opens
+  useEffect(() => {
+    if (open && candidate) {
+      console.log('=== Loading candidate data via useEffect ===');
+      console.log('candidate:', candidate);
+      console.log('candidate.application:', candidate.application);
+      
+      const loadedStatus = candidate.application?.status || 'PENDING';
+      // If no application exists, start with empty position for user to fill
+      const loadedPosition = candidate.application?.position || '';
+      
+      console.log('Setting status to:', loadedStatus);
+      console.log('Setting position to:', loadedPosition);
+      console.log('Has application?', !!candidate.application);
+      
+      setStatus(loadedStatus);
+      setPosition(loadedPosition);
+      setDepartment(candidate.application?.department || '');
+      setNotes(candidate.application?.notes || '');
+      
+      // Load interview data if exists
+      if (candidate.application?.interview_date) {
+        setInterviewDate(new Date(candidate.application.interview_date));
+      } else {
+        setInterviewDate(undefined);
+      }
+      setInterviewLocation(candidate.application?.interview_location || '');
+      setInterviewer(candidate.application?.interviewer || '');
+      
+      // Load salary offer if exists
+      if (candidate.application?.salary_offer) {
+        setSalaryOffer(candidate.application.salary_offer.toString());
+      } else {
+        setSalaryOffer('');
+      }
+      
+      console.log('=== After setting state via useEffect ===');
+      console.log('status state should be:', loadedStatus);
+      console.log('position state should be:', loadedPosition);
+      console.log('This is a', candidate.application ? 'status update' : 'new application creation');
+    }
+  }, [open, candidate]);
+
   // Fetch departments and interviewers
   useEffect(() => {
     const fetchData = async () => {
@@ -110,9 +162,18 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       resetForm();
     } else if (candidate) {
       // Load full existing data when opening for edit
-      console.log('Loading existing candidate data:', candidate);
-      setStatus(candidate.application?.status || 'PENDING');
-      setPosition(candidate.application?.position || '');
+      console.log('=== Loading existing candidate data ===');
+      console.log('candidate:', candidate);
+      console.log('candidate.application:', candidate.application);
+      
+      const loadedStatus = candidate.application?.status || 'PENDING';
+      const loadedPosition = candidate.application?.position || '';
+      
+      console.log('Setting status to:', loadedStatus);
+      console.log('Setting position to:', loadedPosition);
+      
+      setStatus(loadedStatus);
+      setPosition(loadedPosition);
       setDepartment(candidate.application?.department || '');
       setNotes(candidate.application?.notes || '');
       
@@ -127,12 +188,25 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       if (candidate.application?.salary_offer) {
         setSalaryOffer(candidate.application.salary_offer.toString());
       }
+      
+      console.log('=== After setting state ===');
+      console.log('status state should be:', loadedStatus);
+      console.log('position state should be:', loadedPosition);
     }
     onOpenChange(newOpen);
   };
 
   const handleSubmit = async () => {
-    if (!candidate || !status || !position) return;
+    console.log('=== handleSubmit called ===');
+    console.log('candidate:', candidate);
+    console.log('status:', status);
+    console.log('position:', position);
+    console.log('department:', department);
+    
+    if (!candidate || !status || !position) {
+      console.log('Validation failed:', { candidate: !!candidate, status: !!status, position: !!position });
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -353,7 +427,14 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Hủy
           </Button>
-          <Button onClick={handleSubmit} disabled={!status || !position || isLoading}>
+          <Button 
+            onClick={() => {
+              console.log('Button clicked! State values:', { status, position, isLoading });
+              console.log('Button disabled?', !status || !position || isLoading);
+              handleSubmit();
+            }} 
+            disabled={!status || !position || isLoading}
+          >
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -95,17 +95,24 @@ export class CandidateService {
     console.log('=== updateApplicationStatus called ===');
     console.log('candidateId:', candidateId);
     console.log('applicationData:', applicationData);
+    
     try {
       // First, check if an application exists for this candidate
-      const { data: existingApplication, error: fetchError } = await supabase
+      console.log('Checking for existing application for candidate:', candidateId);
+      const { data: applications, error: fetchError } = await supabase
         .from('applications')
         .select('*')
         .eq('candidate_id', candidateId)
         .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(1);
 
-      if (fetchError) throw fetchError;
+      if (fetchError) {
+        console.error('Error fetching existing application:', fetchError);
+        throw fetchError;
+      }
+
+      const existingApplication = applications && applications.length > 0 ? applications[0] : null;
+      console.log('Existing application found:', existingApplication);
 
       // Check if status is actually changing to trigger email
       const statusChanged = existingApplication && existingApplication.status !== applicationData.status;
@@ -115,12 +122,14 @@ export class CandidateService {
       console.log('Debug: applicationData.status:', applicationData.status);
       console.log('Debug: statusChanged:', statusChanged);
       
-      // Determine email template based on status
+      // Determine email template based on status (only for INTERVIEW, ACCEPT, REJECT)
       const templateCode = applicationData.status === 'INTERVIEW' ? 'TEMPLATE_INTERVIEW_INVITATION' :
                            applicationData.status === 'ACCEPT' ? 'TEMPLATE_JOB_OFFER' : 
                            applicationData.status === 'REJECT' ? 'TEMPLATE_POLITE_REJECTION' : null;
 
-      const applicationUpdate: ApplicationUpdate = {
+      // Prepare application data for upsert
+      const applicationUpsertData = {
+        candidate_id: candidateId,
         status: applicationData.status,
         position: applicationData.position,
         department: applicationData.department,
@@ -135,82 +144,96 @@ export class CandidateService {
         decision_reason: applicationData.decision_reason,
         last_action_date: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        // Set email template based on status
+        // Set email template based on status (only for email-triggering statuses)
         ...(templateCode && { email_template: templateCode }),
         // Reset email_sent to false when status changes to allow new email to be sent
-        ...(statusChanged && { email_sent: false })
+        ...(statusChanged && { email_sent: false }),
+        // For new applications, set initial values
+        ...(!existingApplication && {
+          applied_date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          email_sent: false,
+          auto_processed: false
+        })
       };
 
+      console.log('Application upsert data:', applicationUpsertData);
+
+      let data;
+      
       if (existingApplication) {
         // Update existing application
-        const { data, error } = await supabase
+        console.log('Updating existing application:', existingApplication.id);
+        const { data: updateData, error: updateError } = await supabase
           .from('applications')
-          .update(applicationUpdate)
+          .update(applicationUpsertData)
           .eq('id', existingApplication.id)
           .select()
           .single();
 
-        if (error) throw error;
+        if (updateError) {
+          console.error('Database error during update:', updateError);
+          throw updateError;
+        }
+        
+        data = updateData;
+        console.log('Update successful, result:', data);
+      } else {
+        // Create new application
+        console.log('Creating new application');
+        const { data: insertData, error: insertError } = await supabase
+          .from('applications')
+          .insert(applicationUpsertData)
+          .select()
+          .single();
 
-        // Database trigger will automatically handle webhook creation for email automation
-        // when status changes, so we don't need to manually create webhooks here
-        if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
-          console.log('Status changed to:', applicationData.status, 'Database trigger will handle email automation');
-          
-          // Log hr_action for status change tracking
+        if (insertError) {
+          console.error('Database error during insert:', insertError);
+          throw insertError;
+        }
+        
+        data = insertData;
+        console.log('Insert successful, result:', data);
+      }
+
+      // Log hr_action for tracking (only for email-triggering statuses)
+      if (['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
+        const actionType = existingApplication ? 'STATUS_CHANGE' : 'APPLICATION_CREATED';
+        const oldValue = existingApplication ? existingApplication.status : null;
+        
+        console.log(`Logging hr_action: ${actionType} from ${oldValue} to ${applicationData.status}`);
+        
+        try {
           await supabase
             .from('hr_actions')
             .insert({
               application_id: data.id,
-              action_type: 'STATUS_CHANGE',
-              old_value: existingApplication.status,
+              action_type: actionType,
+              old_value: oldValue,
               new_value: applicationData.status,
               performed_by: 'SYSTEM',
               performed_at: new Date().toISOString(),
-              source: 'application_update',
+              source: existingApplication ? 'application_update' : 'application_creation',
               metadata: {
                 candidate_id: candidateId,
-                candidate_name: data.position, // Use available data
                 position: applicationData.position,
-                previous_status: existingApplication.status,
+                previous_status: oldValue,
                 new_status: applicationData.status,
-                changed_at: new Date().toISOString()
+                changed_at: new Date().toISOString(),
+                email_will_be_sent: true
               }
             });
-        } else {
-          console.log('No status change detected or status not email-triggering. StatusChanged:', statusChanged, 'Status:', applicationData.status);
+          
+          console.log('HR action logged successfully');
+        } catch (hrActionError) {
+          console.error('Error logging hr_action:', hrActionError);
+          // Don't throw here, as the main operation succeeded
         }
-
-        return data;
       } else {
-        // Create new application
-        const { data, error } = await supabase
-          .from('applications')
-          .insert({
-            candidate_id: candidateId,
-            position: applicationData.position,
-            status: applicationData.status,
-            department: applicationData.department,
-            priority: applicationData.priority,
-            hr_handler: applicationData.hr_handler,
-            notes: applicationData.notes,
-            interview_date: applicationData.interview_date,
-            interview_location: applicationData.interview_location,
-            interviewer: applicationData.interviewer,
-            interview_type: applicationData.interview_type,
-            salary_offer: applicationData.salary_offer,
-            decision_reason: applicationData.decision_reason,
-            applied_date: new Date().toISOString(),
-            last_action_date: new Date().toISOString(),
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
+        console.log('Status not email-triggering:', applicationData.status, '- no hr_action logged');
       }
+
+      return data;
     } catch (error) {
       console.error('Error updating application status:', error);
       throw error;
