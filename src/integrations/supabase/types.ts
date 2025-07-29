@@ -334,19 +334,25 @@ export type Database = {
         Row: {
           content: string | null
           embedding: string | null
+          file_id: string | null
           id: number
+          imported_at: string | null
           metadata: Json | null
         }
         Insert: {
           content?: string | null
           embedding?: string | null
+          file_id?: string | null
           id?: number
+          imported_at?: string | null
           metadata?: Json | null
         }
         Update: {
           content?: string | null
           embedding?: string | null
+          file_id?: string | null
           id?: number
+          imported_at?: string | null
           metadata?: Json | null
         }
         Relationships: []
@@ -878,6 +884,14 @@ export type Database = {
           content: string
           metadata: Json
           similarity: number
+        }[]
+      }
+      process_webhook_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          processed_count: number
+          failed_count: number
+          details: Json
         }[]
       }
       schedule_email_cleanup: {
