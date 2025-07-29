@@ -1,0 +1,714 @@
+{
+  "name": "hr-automation-enhanced",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST", 
+        "path": "hr-automation-enhanced",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger Enhanced",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        0
+      ],
+      "webhookId": "enhanced-hr-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED PAYLOAD NORMALIZATION - Hỗ trợ nhiều loại email\n// =============================================================================\n\nconst input = $input.first();\nconst payload = input.json;\n\nconsole.log('🔍 Enhanced normalization starting...');\n\n// ✅ DETECT EMAIL TYPE từ payload\nlet emailType = 'INTERVIEW'; // default\nlet extractionMethod = 'unknown';\nlet actualData;\n\n// Phát hiện loại email từ action hoặc trigger type\nif (payload.body?.action) {\n    emailType = payload.body.action.toUpperCase();\n    extractionMethod = 'action_field';\n} else if (payload.body?.email_type) {\n    emailType = payload.body.email_type.toUpperCase();\n    extractionMethod = 'email_type_field';\n} else if (payload.email_type) {\n    emailType = payload.email_type.toUpperCase();\n    extractionMethod = 'root_email_type';\n}\n\n// ✅ EXTRACT DATA từ webhook payload\nif (payload.body?.record?.payload?.new_record) {\n    actualData = payload.body.record.payload.new_record;\n    extractionMethod += '_webhook_queue_new_record';\n} else if (payload.body?.record?.payload) {\n    actualData = payload.body.record.payload;\n    extractionMethod += '_webhook_queue_payload';\n} else if (payload.body?.record) {\n    actualData = payload.body.record;\n    extractionMethod += '_body_record';\n} else if (payload.record) {\n    actualData = payload.record;\n    extractionMethod += '_direct_record';\n} else if (payload.body) {\n    actualData = payload.body;\n    extractionMethod += '_body_direct';\n} else {\n    actualData = payload;\n    extractionMethod += '_fallback_root';\n}\n\nconsole.log('📋 Email Type Detected:', emailType);\nconsole.log('📋 Extraction Method:', extractionMethod);\nconsole.log('📋 Raw data keys:', Object.keys(actualData));\n\n// ✅ CLEAN UUID FUNCTION\nfunction cleanUUID(uuid) {\n    if (!uuid) return null;\n    const cleaned = uuid.toString().trim().replace(/[^a-fA-F0-9-]/g, '');\n    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n    return uuidRegex.test(cleaned) ? cleaned : null;\n}\n\n// ✅ NORMALIZE BASED ON EMAIL TYPE\nlet normalizedData = {\n    email_type: emailType,\n    extraction_method: extractionMethod,\n    processing_timestamp: new Date().toISOString()\n};\n\nif (emailType === 'INTERVIEW' || emailType === 'UPDATE_APPLICATION') {\n    // Xử lý cho email phỏng vấn\n    normalizedData = {\n        ...normalizedData,\n        id: cleanUUID(actualData.id),\n        status: actualData.status ? actualData.status.toString().trim().toUpperCase() : 'UNKNOWN-STATUS',\n        candidate_id: cleanUUID(actualData.candidate_id),\n        email_sent: Boolean(actualData.email_sent || false),\n        position: actualData.position || 'unknown-position',\n        department: actualData.department || null,\n        hr_handler: actualData.hr_handler || null,\n        priority: actualData.priority || null,\n        notes: actualData.notes || null,\n        applied_date: actualData.applied_date || null,\n        last_action_date: actualData.last_action_date || null,\n        interview_date: actualData.interview_date || null,\n        current_interview_round: actualData.current_interview_round || 0\n    };\n} else if (emailType === 'ACCOUNT_CREATION') {\n    // Xử lý cho email tạo tài khoản\n    normalizedData = {\n        ...normalizedData,\n        user_id: cleanUUID(actualData.user_id || actualData.id),\n        email: actualData.email || actualData.user_email,\n        full_name: actualData.full_name || actualData.name,\n        temporary_password: actualData.temporary_password,\n        login_url: actualData.login_url || 'https://hrms.kienthanhtin.com',\n        department: actualData.department || null\n    };\n} else if (emailType === 'PASSWORD_RESET') {\n    // Xử lý cho email reset mật khẩu\n    normalizedData = {\n        ...normalizedData,\n        user_id: cleanUUID(actualData.user_id || actualData.id),\n        email: actualData.email || actualData.user_email,\n        full_name: actualData.full_name || actualData.name,\n        reset_token: actualData.reset_token,\n        reset_code: actualData.reset_code,\n        reset_url: actualData.reset_url,\n        expiry_time: actualData.expiry_time || new Date(Date.now() + 30*60*1000).toISOString() // 30 phút\n    };\n}\n\nconsole.log('✅ ENHANCED NORMALIZED DATA:', {\n    email_type: normalizedData.email_type,\n    id: normalizedData.id || normalizedData.user_id,\n    status: normalizedData.status,\n    extraction_method: normalizedData.extraction_method\n});\n\n// ✅ VALIDATE CRITICAL FIELDS\nif (emailType === 'INTERVIEW' && !normalizedData.id) {\n    throw new Error('Failed to extract valid application ID for interview email');\n}\nif ((emailType === 'ACCOUNT_CREATION' || emailType === 'PASSWORD_RESET') && !normalizedData.email) {\n    throw new Error('Failed to extract email address for account email');\n}\n\nreturn [{\n    json: {\n        record: normalizedData,\n        original_payload: payload\n    }\n}];"
+      },
+      "id": "normalize-payload-enhanced",
+      "name": "Normalize Payload Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "={{ $json.record.email_type }}",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.record.email_type }}",
+                    "rightValue": "INTERVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "interview"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "={{ $json.record.email_type }}",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.record.email_type }}",
+                    "rightValue": "UPDATE_APPLICATION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "interview"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "={{ $json.record.email_type }}",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.record.email_type }}",
+                    "rightValue": "ACCOUNT_CREATION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "account"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "={{ $json.record.email_type }}",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.record.email_type }}",
+                    "rightValue": "PASSWORD_RESET",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "password_reset"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "other"
+        }
+      },
+      "id": "email-type-router",
+      "name": "Email Type Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// INTERVIEW EMAIL PROCESSING - Nâng cao với hỗ trợ multiple rounds\n// =============================================================================\n\nconst data = $input.first().json;\nconst record = data.record;\n\n// ✅ VALIDATE STATUS\nconst validStatuses = ['PENDING', 'INTERVIEW', 'INTERVIEW_ROUND_1', 'INTERVIEW_ROUND_2', 'INTERVIEW_ROUND_3', 'ACCEPT', 'REJECT', 'WITHDRAWN'];\nconst status = record.status;\n\nif (!status || !validStatuses.includes(status)) {\n    throw new Error(`Invalid status: \"${status}\". Valid statuses: ${validStatuses.join(', ')}`);\n}\n\nconsole.log('📋 Interview email processing:', {\n    status: status,\n    applicationId: record.id,\n    currentRound: record.current_interview_round\n});\n\n// ✅ DETERMINE TEMPLATE CODE dựa trên status và round\nlet templateCode;\nlet emailStatus;\n\nif (status === 'INTERVIEW' || status === 'INTERVIEW_ROUND_1') {\n    templateCode = 'TEMPLATE_INTERVIEW_ROUND_1';\n    emailStatus = 'INTERVIEW_ROUND_1';\n} else if (status === 'INTERVIEW_ROUND_2') {\n    templateCode = 'TEMPLATE_INTERVIEW_ROUND_2';\n    emailStatus = 'INTERVIEW_ROUND_2';\n} else if (status === 'INTERVIEW_ROUND_3') {\n    templateCode = 'TEMPLATE_INTERVIEW_ROUND_3';\n    emailStatus = 'INTERVIEW_ROUND_3';\n} else if (status === 'ACCEPT') {\n    templateCode = 'TEMPLATE_JOB_OFFER';\n    emailStatus = 'ACCEPT';\n} else if (status === 'REJECT') {\n    templateCode = 'TEMPLATE_POLITE_REJECTION';\n    emailStatus = 'REJECT';\n} else {\n    // Fallback dựa trên current round\n    const round = record.current_interview_round || 1;\n    if (round === 1) {\n        templateCode = 'TEMPLATE_INTERVIEW_ROUND_1';\n        emailStatus = 'INTERVIEW_ROUND_1';\n    } else if (round === 2) {\n        templateCode = 'TEMPLATE_INTERVIEW_ROUND_2';\n        emailStatus = 'INTERVIEW_ROUND_2';\n    } else if (round === 3) {\n        templateCode = 'TEMPLATE_INTERVIEW_ROUND_3';\n        emailStatus = 'INTERVIEW_ROUND_3';\n    } else {\n        templateCode = 'TEMPLATE_INTERVIEW_INVITATION';\n        emailStatus = 'INTERVIEW';\n    }\n}\n\nconsole.log('✅ Template determination:', {\n    templateCode: templateCode,\n    emailStatus: emailStatus,\n    originalStatus: status,\n    currentRound: record.current_interview_round\n});\n\nreturn [{\n    json: {\n        ...data,\n        template_code: templateCode,\n        email_status: emailStatus,\n        processing_type: 'interview'\n    }\n}];"
+      },
+      "id": "validate-interview-status",
+      "name": "Validate Interview Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        -150
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "applications",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.record.id }}"
+            }
+          ]
+        }
+      },
+      "id": "get-application-enhanced",
+      "name": "Get Application Enhanced",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        96,
+        -150
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED APPLICATION VALIDATION với Interview Rounds\n// =============================================================================\n\nconst applications = $input.all();\nconst requestData = $('Validate Interview Status').first().json;\n\nif (applications.length === 0) {\n    throw new Error('❌ Application not found in database');\n}\n\nconst application = applications[0].json;\n\n// ✅ VALIDATE APPLICATION\nif (!application.candidate_id) {\n    throw new Error('❌ Application has no associated candidate');\n}\n\nconsole.log('✅ Enhanced application validation:', {\n    applicationId: application.id,\n    candidateId: application.candidate_id,\n    currentStatus: application.status,\n    requestedStatus: requestData.email_status,\n    position: application.position,\n    currentRound: application.current_interview_round || 0\n});\n\n// ✅ MERGE DATA\nreturn [{\n    json: {\n        application: application,\n        requested_status: requestData.email_status,\n        template_code: requestData.template_code,\n        processing_type: 'interview',\n        current_round: application.current_interview_round || 0\n    }\n}];"
+      },
+      "id": "validate-application-enhanced",
+      "name": "Validate Application Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -150
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "candidates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.application.candidate_id }}"
+            }
+          ]
+        }
+      },
+      "id": "get-candidate-enhanced",
+      "name": "Get Candidate Enhanced",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        544,
+        -150
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ACCOUNT EMAIL PROCESSING - Tạo tài khoản\n// =============================================================================\n\nconst data = $input.first().json;\nconst record = data.record;\n\n// ✅ VALIDATE REQUIRED FIELDS\nif (!record.email) {\n    throw new Error('❌ Missing email for account creation');\n}\nif (!record.full_name) {\n    throw new Error('❌ Missing full name for account creation');\n}\n\nconsole.log('📋 Account creation email processing:', {\n    email: record.email,\n    fullName: record.full_name,\n    userId: record.user_id\n});\n\n// ✅ SETUP TEMPLATE\nconst templateCode = 'TEMPLATE_ACCOUNT_CREATION';\n\nreturn [{\n    json: {\n        ...data,\n        template_code: templateCode,\n        processing_type: 'account_creation',\n        recipient_email: record.email,\n        recipient_name: record.full_name\n    }\n}];"
+      },
+      "id": "validate-account-creation",
+      "name": "Validate Account Creation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        150
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// PASSWORD RESET EMAIL PROCESSING\n// =============================================================================\n\nconst data = $input.first().json;\nconst record = data.record;\n\n// ✅ VALIDATE REQUIRED FIELDS\nif (!record.email) {\n    throw new Error('❌ Missing email for password reset');\n}\nif (!record.reset_token && !record.reset_code) {\n    throw new Error('❌ Missing reset token/code for password reset');\n}\n\nconsole.log('📋 Password reset email processing:', {\n    email: record.email,\n    fullName: record.full_name,\n    hasResetToken: !!record.reset_token,\n    hasResetCode: !!record.reset_code\n});\n\n// ✅ SETUP TEMPLATE\nconst templateCode = 'TEMPLATE_PASSWORD_RESET';\n\nreturn [{\n    json: {\n        ...data,\n        template_code: templateCode,\n        processing_type: 'password_reset',\n        recipient_email: record.email,\n        recipient_name: record.full_name || 'Người dùng'\n    }\n}];"
+      },
+      "id": "validate-password-reset",
+      "name": "Validate Password Reset",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidates = $input.all();\nconst applicationData = $('Validate Application Enhanced').first().json;\n\nif (candidates.length === 0) {\n  throw new Error('Candidate not found');\n}\n\nconst candidate = candidates[0].json;\nif (!candidate.email) {\n  throw new Error('Candidate has no email');\n}\n\nreturn [{\n  json: {\n    application: applicationData.application,\n    candidate: candidate,\n    requested_status: applicationData.requested_status,\n    template_code: applicationData.template_code,\n    current_round: applicationData.current_round,\n    processing_type: 'interview'\n  }\n}];"
+      },
+      "id": "validate-candidate-enhanced",
+      "name": "Validate Candidate Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        -150
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// UNIVERSAL EMAIL GENERATOR - Hỗ trợ tất cả loại email\n// =============================================================================\n\nconst inputData = $input.first().json;\nconst processingType = inputData.processing_type;\n\nlet emailData = {};\n\nif (processingType === 'interview') {\n    // ✅ INTERVIEW EMAIL DATA\n    const application = inputData.application;\n    const candidate = inputData.candidate;\n    const requestedStatus = inputData.requested_status;\n    \n    // Title detection cho interview emails\n    const femaleKeys = ['Thị', 'Hồng', 'Mai', 'Trang', 'Lan', 'Nga'];\n    const maleKeys = ['Văn', 'Minh', 'Quốc', 'Tuấn', 'Đức'];\n    function detectTitle(name, gender) {\n        if (gender) {\n            const g = gender.toLowerCase();\n            if (['female', 'nữ', 'f'].includes(g)) return 'Chị';\n            if (['male', 'nam', 'm'].includes(g)) return 'Anh';\n        }\n        if (maleKeys.some(k => name.includes(k))) return 'Anh';\n        if (femaleKeys.some(k => name.includes(k))) return 'Chị';\n        return 'Anh';\n    }\n    \n    const title = detectTitle(candidate.full_name || '', candidate.gender);\n    \n    emailData = {\n        template_code: inputData.template_code,\n        status: requestedStatus,\n        candidate_title: title,\n        candidate: candidate,\n        application: application,\n        processing_type: 'interview',\n        current_round: inputData.current_round || 1\n    };\n    \n} else if (processingType === 'account_creation') {\n    // ✅ ACCOUNT CREATION EMAIL DATA\n    const record = inputData.record;\n    \n    emailData = {\n        template_code: inputData.template_code,\n        processing_type: 'account_creation',\n        recipient_email: record.email,\n        recipient_name: record.full_name,\n        user_data: {\n            email: record.email,\n            full_name: record.full_name,\n            temporary_password: record.temporary_password,\n            login_url: record.login_url,\n            department: record.department\n        }\n    };\n    \n} else if (processingType === 'password_reset') {\n    // ✅ PASSWORD RESET EMAIL DATA\n    const record = inputData.record;\n    \n    emailData = {\n        template_code: inputData.template_code,\n        processing_type: 'password_reset',\n        recipient_email: record.email,\n        recipient_name: record.full_name,\n        reset_data: {\n            email: record.email,\n            full_name: record.full_name,\n            reset_token: record.reset_token,\n            reset_code: record.reset_code,\n            reset_url: record.reset_url,\n            expiry_time: record.expiry_time\n        }\n    };\n}\n\nconsole.log('✅ Universal email generation:', {\n    processingType: processingType,\n    templateCode: emailData.template_code,\n    hasRecipient: !!(emailData.recipient_email || emailData.candidate?.email)\n});\n\nreturn [{ json: emailData }];"
+      },
+      "id": "generate-email-universal",
+      "name": "Generate Email Universal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "email_templates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "template_code",
+              "keyValue": "={{ $json.template_code }}"
+            },
+            {
+              "keyName": "is_active",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "id": "get-email-template-universal",
+      "name": "Get Email Template Universal",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// UNIVERSAL TEMPLATE PROCESSOR - Xử lý tất cả loại email\n// =============================================================================\n\n// ✅ GET TEMPLATE DATA\nconst templates = $input.all();\nconst emailData = $('Generate Email Universal').first().json;\n\nif (!templates[0] || !templates[0].json) {\n    throw new Error('No template found in database');\n}\n\nconst templateData = templates[0].json;\nconst processingType = emailData.processing_type;\n\nconsole.log('📧 Universal template processing:', {\n    processingType: processingType,\n    templateName: templateData.template_name,\n    templateCode: templateData.template_code\n});\n\n// ✅ SETUP VARIABLES dựa trên loại email\nlet variables = {};\nlet recipientEmail = '';\nlet recipientName = '';\nlet contextData = {};\n\nif (processingType === 'interview') {\n    // ✅ INTERVIEW EMAIL VARIABLES\n    const candidate = emailData.candidate;\n    const application = emailData.application;\n    \n    recipientEmail = candidate.email;\n    recipientName = candidate.full_name;\n    \n    variables = {\n        candidateName: candidate.full_name || 'Ứng viên',\n        candidateTitle: emailData.candidate_title || 'Anh/Chị',\n        position: application.position || 'Vị trí tuyển dụng',\n        interviewDate: application.interview_date \n            ? new Date(application.interview_date).toLocaleDateString('vi-VN')\n            : 'Sẽ thông báo chi tiết',\n        interviewTime: '10h00',\n        interviewLocation: application.interview_location || '66 An Dương Vương, P. An Lạc, TP. HCM',\n        interviewer: application.interviewer || 'Ban Giám đốc',\n        hrManagerName: application.hr_handler || 'Phòng Nhân sự',\n        hrManagerTitle: 'HR Manager',\n        companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',\n        companyEmail: 'nhansu@kienthanhtin.com',\n        companyPhone: '0919 534 349',\n        companyWebsite: 'www.kienthanhtin.com',\n        contactPerson: 'Chị Ngọc',\n        contactPhone: '0919 534 349',\n        currentRound: emailData.current_round || 1\n    };\n    \n    contextData = {\n        application_id: application.id,\n        candidate_id: candidate.id,\n        position: application.position,\n        template_used: emailData.template_code,\n        current_round: emailData.current_round\n    };\n    \n} else if (processingType === 'account_creation') {\n    // ✅ ACCOUNT CREATION EMAIL VARIABLES\n    const userData = emailData.user_data;\n    \n    recipientEmail = userData.email;\n    recipientName = userData.full_name;\n    \n    variables = {\n        candidateName: userData.full_name || 'Nhân viên',\n        candidateTitle: 'Anh/Chị',\n        userEmail: userData.email,\n        temporaryPassword: userData.temporary_password || 'TempPass123!',\n        loginUrl: userData.login_url || 'https://hrms.kienthanhtin.com',\n        companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',\n        companyEmail: 'nhansu@kienthanhtin.com',\n        companyPhone: '0919 534 349',\n        itSupportPhone: '0919 534 349',\n        itSupportEmail: 'it@kienthanhtin.com'\n    };\n    \n    contextData = {\n        user_email: userData.email,\n        user_name: userData.full_name,\n        template_used: emailData.template_code,\n        account_type: 'new_employee'\n    };\n    \n} else if (processingType === 'password_reset') {\n    // ✅ PASSWORD RESET EMAIL VARIABLES\n    const resetData = emailData.reset_data;\n    \n    recipientEmail = resetData.email;\n    recipientName = resetData.full_name;\n    \n    variables = {\n        candidateName: resetData.full_name || 'Người dùng',\n        candidateTitle: 'Anh/Chị',\n        userEmail: resetData.email,\n        resetUrl: resetData.reset_url || 'https://hrms.kienthanhtin.com/reset-password',\n        resetCode: resetData.reset_code || 'AUTO-CODE',\n        expiryTime: resetData.expiry_time \n            ? new Date(resetData.expiry_time).toLocaleString('vi-VN')\n            : new Date(Date.now() + 30*60*1000).toLocaleString('vi-VN'),\n        validDuration: '30 phút',\n        companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',\n        companyEmail: 'nhansu@kienthanhtin.com',\n        companyPhone: '0919 534 349',\n        itSupportPhone: '0919 534 349',\n        itSupportEmail: 'it@kienthanhtin.com'\n    };\n    \n    contextData = {\n        user_email: resetData.email,\n        user_name: resetData.full_name,\n        template_used: emailData.template_code,\n        reset_token: resetData.reset_token\n    };\n}\n\n// ✅ TEMPLATE PROCESSING FUNCTION\nfunction fillVariables(templateStr = '', variableMap = {}) {\n    if (!templateStr) return '';\n    \n    let result = templateStr.toString();\n    \n    Object.entries(variableMap).forEach(([key, value]) => {\n        const regex = new RegExp(`{{${key}}}`, 'g');\n        result = result.replace(regex, value || '');\n    });\n    \n    result = result.replace(/{{[^}]+}}/g, '');\n    return result.trim();\n}\n\n// ✅ PROCESS SUBJECT AND BODY\nconst subject = fillVariables(templateData.subject_template, variables);\nconst body = fillVariables(templateData.body_template, variables);\n\nconsole.log('✅ Universal template processing results:', {\n    processingType: processingType,\n    recipientEmail: recipientEmail,\n    subjectLength: subject.length,\n    bodyLength: body.length\n});\n\n// ✅ VALIDATE OUTPUT\nif (!subject || subject.length < 10) {\n    throw new Error('Generated subject is too short or empty');\n}\nif (!body || body.length < 50) {\n    throw new Error('Generated body is too short or empty');\n}\nif (!recipientEmail) {\n    throw new Error('No recipient email found');\n}\n\n// ✅ COMPLETE OUTPUT\nconst result = {\n    to: recipientEmail,\n    subject: subject,\n    text: body,\n    recipient_name: recipientName,\n    template_used: emailData.template_code,\n    processing_type: processingType,\n    template_source: 'database_processed',\n    ...contextData\n};\n\nreturn [{ json: result }];"
+      },
+      "id": "process-template-universal",
+      "name": "Process Template Universal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "andang0376435133@gmail.com",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.text }}",
+        "options": {
+          "replyTo": ""
+        }
+      },
+      "id": "send-email-universal",
+      "name": "Send Email Universal",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "WP88RHV0TMOv5n4d",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "email_logs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "application_id",
+              "fieldValue": "={{ $json.application_id || null }}"
+            },
+            {
+              "fieldId": "candidate_email",
+              "fieldValue": "={{ $json.to }}"
+            },
+            {
+              "fieldId": "template_used",
+              "fieldValue": "={{ $json.template_used }}"
+            },
+            {
+              "fieldId": "subject",
+              "fieldValue": "={{ $json.subject }}"
+            },
+            {
+              "fieldId": "email_body",
+              "fieldValue": "={{ $json.text }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "SENT"
+            },
+            {
+              "fieldId": "sent_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "log-email-universal",
+      "name": "Log Email Universal",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "={{ $json.processing_type }}",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.processing_type }}",
+                    "rightValue": "interview",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "update_application"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "no_update"
+        }
+      },
+      "id": "check-update-application",
+      "name": "Check Update Application",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        2112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "applications",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.application_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_sent",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "email_template",
+              "fieldValue": "={{ $json.template_used }}"
+            },
+            {
+              "fieldId": "last_action_date",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "update-application-status",
+      "name": "Update Application Status",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        -100
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"success\": true,\n  \"message\": \"✅ Enhanced HR email sent successfully\",\n  \"details\": {\n    \"email_sent_to\": $json.to,\n    \"recipient_name\": $json.recipient_name,\n    \"template_used\": $json.template_used,\n    \"processing_type\": $json.processing_type,\n    \"position\": $json.position || null,\n    \"current_round\": $json.current_round || null,\n    \"execution_id\": $execution.id,\n    \"timestamp\": new Date().toISOString()\n  }\n} }}",
+        "options": {}
+      },
+      "id": "success-response-universal",
+      "name": "Success Response Universal",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger Enhanced": {
+      "main": [
+        [
+          {
+            "node": "Normalize Payload Enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Payload Enhanced": {
+      "main": [
+        [
+          {
+            "node": "Email Type Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Type Router": {
+      "main": [
+        [
+          {
+            "node": "Validate Interview Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Account Creation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate Password Reset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Interview Status": {
+      "main": [
+        [
+          {
+            "node": "Get Application Enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Application Enhanced": {
+      "main": [
+        [
+          {
+            "node": "Validate Application Enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Application Enhanced": {
+      "main": [
+        [
+          {
+            "node": "Get Candidate Enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Candidate Enhanced": {
+      "main": [
+        [
+          {
+            "node": "Validate Candidate Enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Candidate Enhanced": {
+      "main": [
+        [
+          {
+            "node": "Generate Email Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Account Creation": {
+      "main": [
+        [
+          {
+            "node": "Generate Email Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Password Reset": {
+      "main": [
+        [
+          {
+            "node": "Generate Email Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Email Universal": {
+      "main": [
+        [
+          {
+            "node": "Get Email Template Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email Template Universal": {
+      "main": [
+        [
+          {
+            "node": "Process Template Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Template Universal": {
+      "main": [
+        [
+          {
+            "node": "Send Email Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email Universal": {
+      "main": [
+        [
+          {
+            "node": "Log Email Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Email Universal": {
+      "main": [
+        [
+          {
+            "node": "Check Update Application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Update Application": {
+      "main": [
+        [
+          {
+            "node": "Update Application Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Success Response Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Application Status": {
+      "main": [
+        [
+          {
+            "node": "Success Response Universal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "pinData": {}
+}
