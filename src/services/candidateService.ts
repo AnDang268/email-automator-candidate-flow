@@ -200,6 +200,7 @@ export class CandidateService {
         finalUpsertData.email_template = null; // Will be set by trigger
         
         console.log(`Status changed from ${existingApplication.status} to ${applicationData.status} - email will be triggered`);
+        console.log('Email flags reset:', { email_sent: false, auto_processed: false });
       } else if (statusChanged) {
         // For other status changes (like back to PENDING), don't trigger emails
         console.log(`Status changed to ${applicationData.status} - no email will be sent`);
@@ -237,6 +238,17 @@ export class CandidateService {
         
         data = updateData;
         console.log('Application updated successfully:', data);
+        
+        // Additional logging for status change debugging
+        if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
+          console.log('Post-update verification:', {
+            applicationId: data.id,
+            newStatus: data.status,
+            emailSent: data.email_sent,
+            autoProcessed: data.auto_processed,
+            emailTemplate: data.email_template
+          });
+        }
       } else {
         // Create new application
         const { data: insertData, error: insertError } = await supabase
