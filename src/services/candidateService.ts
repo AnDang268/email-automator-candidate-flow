@@ -127,37 +127,51 @@ export class CandidateService {
                            applicationData.status === 'ACCEPT' ? 'TEMPLATE_JOB_OFFER' : 
                            applicationData.status === 'REJECT' ? 'TEMPLATE_POLITE_REJECTION' : null;
 
-      // Prepare application data for upsert
-      const applicationUpsertData = {
+      // Validate required fields
+      if (!applicationData.position || applicationData.position.trim() === '') {
+        throw new Error('Position is required');
+      }
+
+      // Prepare application data for upsert - only include non-null values
+      const finalUpsertData: Record<string, any> = {
         candidate_id: candidateId,
         status: applicationData.status,
-        position: applicationData.position,
-        department: applicationData.department,
-        priority: applicationData.priority,
-        hr_handler: applicationData.hr_handler,
-        notes: applicationData.notes,
-        interview_date: applicationData.interview_date,
-        interview_location: applicationData.interview_location,
-        interviewer: applicationData.interviewer,
-        interview_type: applicationData.interview_type,
-        salary_offer: applicationData.salary_offer,
-        decision_reason: applicationData.decision_reason,
+        position: applicationData.position.trim(),
         last_action_date: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        // Set email template based on status (only for email-triggering statuses)
-        ...(templateCode && { email_template: templateCode }),
-        // Reset email_sent to false when status changes to allow new email to be sent
-        ...(statusChanged && { email_sent: false }),
-        // For new applications, set initial values
-        ...(!existingApplication && {
-          applied_date: new Date().toISOString(),
-          created_at: new Date().toISOString(),
-          email_sent: false,
-          auto_processed: false
-        })
       };
 
-      console.log('Application upsert data:', applicationUpsertData);
+      // Only add optional fields if they have values
+      if (applicationData.department) finalUpsertData.department = applicationData.department;
+      if (applicationData.priority) finalUpsertData.priority = applicationData.priority;
+      if (applicationData.hr_handler) finalUpsertData.hr_handler = applicationData.hr_handler;
+      if (applicationData.notes) finalUpsertData.notes = applicationData.notes;
+      if (applicationData.interview_date) finalUpsertData.interview_date = applicationData.interview_date;
+      if (applicationData.interview_location) finalUpsertData.interview_location = applicationData.interview_location;
+      if (applicationData.interviewer) finalUpsertData.interviewer = applicationData.interviewer;
+      if (applicationData.interview_type) finalUpsertData.interview_type = applicationData.interview_type;
+      if (applicationData.salary_offer) finalUpsertData.salary_offer = applicationData.salary_offer;
+      if (applicationData.decision_reason) finalUpsertData.decision_reason = applicationData.decision_reason;
+
+      // Set email template based on status (only for email-triggering statuses)
+      if (templateCode) {
+        finalUpsertData.email_template = templateCode;
+      }
+
+      // Reset email_sent to false when status changes to allow new email to be sent
+      if (statusChanged) {
+        finalUpsertData.email_sent = false;
+      }
+
+      // For new applications, set initial values
+      if (!existingApplication) {
+        finalUpsertData.applied_date = new Date().toISOString();
+        finalUpsertData.created_at = new Date().toISOString();
+        finalUpsertData.email_sent = false;
+        finalUpsertData.auto_processed = false;
+      }
+
+      console.log('Application upsert data:', finalUpsertData);
 
       let data;
       
@@ -166,13 +180,19 @@ export class CandidateService {
         console.log('Updating existing application:', existingApplication.id);
         const { data: updateData, error: updateError } = await supabase
           .from('applications')
-          .update(applicationUpsertData)
+          .update(finalUpsertData as any)
           .eq('id', existingApplication.id)
           .select()
           .single();
 
         if (updateError) {
           console.error('Database error during update:', updateError);
+          console.error('Update error details:', {
+            message: updateError.message,
+            details: updateError.details,
+            hint: updateError.hint,
+            code: updateError.code
+          });
           throw updateError;
         }
         
@@ -183,12 +203,18 @@ export class CandidateService {
         console.log('Creating new application');
         const { data: insertData, error: insertError } = await supabase
           .from('applications')
-          .insert(applicationUpsertData)
+          .insert(finalUpsertData as any)
           .select()
           .single();
 
         if (insertError) {
           console.error('Database error during insert:', insertError);
+          console.error('Insert error details:', {
+            message: insertError.message,
+            details: insertError.details,
+            hint: insertError.hint,
+            code: insertError.code
+          });
           throw insertError;
         }
         
