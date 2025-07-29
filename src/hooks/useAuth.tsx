@@ -96,15 +96,22 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        console.log('=== Auth state change ===');
+        console.log('Event:', event);
+        console.log('Session:', session);
+        console.log('User:', session?.user);
+        
         setSession(session);
         setUser(session?.user ?? null);
 
         if (session?.user) {
+          console.log('User authenticated, fetching profile...');
           // Fetch user profile after authentication
           setTimeout(() => {
             fetchProfile(session.user.id);
           }, 0);
         } else {
+          console.log('No user session, clearing profile');
           setProfile(null);
         }
 
@@ -114,10 +121,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
     // Check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      console.log('=== Initial session check ===');
+      console.log('Existing session:', session);
+      console.log('Existing user:', session?.user);
+      
       setSession(session);
       setUser(session?.user ?? null);
       
       if (session?.user) {
+        console.log('Found existing session, fetching profile...');
         fetchProfile(session.user.id);
       }
       
