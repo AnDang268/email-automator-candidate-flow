@@ -21,21 +21,36 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Edit, Trash2, Save, X } from "lucide-react";
+import { Plus, Edit, Trash2, Save, X, Check, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmailTemplate } from "@/types/database";
 import { useToast } from "@/hooks/use-toast";
 
+type EditingState = {
+  id: string;
+  data: {
+    template_name: string;
+    subject_template: string;
+    body_template: string;
+    is_active: boolean;
+  };
+};
+
 export function EmailTemplateManager() {
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editingTemplate, setEditingTemplate] = useState<EmailTemplate | null>(null);
+  const [editingInline, setEditingInline] = useState<EditingState | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  const [formData, setFormData] = useState({
+  const [createFormData, setCreateFormData] = useState({
     template_name: '',
     template_code: '',
     subject_template: '',
@@ -73,8 +88,8 @@ export function EmailTemplateManager() {
     fetchTemplates();
   }, [fetchTemplates]);
 
-  const resetForm = useCallback(() => {
-    setFormData({
+  const resetCreateForm = useCallback(() => {
+    setCreateFormData({
       template_name: '',
       template_code: '',
       subject_template: '',
@@ -87,7 +102,7 @@ export function EmailTemplateManager() {
     try {
       const { error } = await supabase
         .from('email_templates')
-        .insert([formData]);
+        .insert([createFormData]);
 
       if (error) throw error;
 
@@ -96,7 +111,7 @@ export function EmailTemplateManager() {
         description: "Tạo mẫu email mới thành công.",
       });
 
-      resetForm();
+      resetCreateForm();
       setIsCreateDialogOpen(false);
       fetchTemplates();
     } catch (error: any) {
@@ -109,48 +124,39 @@ export function EmailTemplateManager() {
     }
   };
 
-  const handleEdit = useCallback((template: EmailTemplate) => {
-    if (isEditDialogOpen) return;
-    
-    // Set editing template first
-    setEditingTemplate(template);
-    
-    // Set form data
-    setFormData({
-      template_name: template.template_name,
-      template_code: template.template_code,
-      subject_template: template.subject_template,
-      body_template: template.body_template,
-      is_active: template.is_active,
+  const startInlineEdit = (template: EmailTemplate) => {
+    setEditingInline({
+      id: template.id,
+      data: {
+        template_name: template.template_name,
+        subject_template: template.subject_template,
+        body_template: template.body_template,
+        is_active: template.is_active,
+      }
     });
-    
-    // Open dialog after a micro-delay to ensure state is set
-    setTimeout(() => {
-      setIsEditDialogOpen(true);
-    }, 0);
-  }, [isEditDialogOpen]);
+  };
 
-  const handleUpdate = useCallback(async () => {
-    if (!editingTemplate) return;
+  const cancelInlineEdit = () => {
+    setEditingInline(null);
+  };
+
+  const saveInlineEdit = async () => {
+    if (!editingInline) return;
 
     try {
       const { error } = await supabase
         .from('email_templates')
-        .update(formData)
-        .eq('id', editingTemplate.id);
+        .update(editingInline.data)
+        .eq('id', editingInline.id);
 
       if (error) throw error;
 
-      // Optimistically update the templates state instead of refetching
+      // Update local state
       setTemplates(prevTemplates => prevTemplates.map(template => 
-        template.id === editingTemplate.id 
+        template.id === editingInline.id 
           ? { 
               ...template, 
-              template_name: formData.template_name,
-              template_code: formData.template_code,
-              subject_template: formData.subject_template,
-              body_template: formData.body_template,
-              is_active: formData.is_active,
+              ...editingInline.data,
               updated_at: new Date().toISOString() 
             }
           : template
@@ -161,7 +167,7 @@ export function EmailTemplateManager() {
         description: "Cập nhật mẫu email thành công.",
       });
 
-      handleCloseEditDialog();
+      setEditingInline(null);
     } catch (error: any) {
       console.error('Error updating template:', error);
       toast({
@@ -170,18 +176,19 @@ export function EmailTemplateManager() {
         variant: "destructive",
       });
     }
-  }, [editingTemplate, formData, toast]);
+  };
 
-  const handleCloseEditDialog = useCallback(() => {
-    setIsEditDialogOpen(false);
-    setEditingTemplate(null);
-    resetForm();
-  }, [resetForm]);
-
-  const handleCloseCreateDialog = useCallback(() => {
-    setIsCreateDialogOpen(false);
-    resetForm();
-  }, [resetForm]);
+  const updateEditingData = (field: keyof EditingState['data'], value: string | boolean) => {
+    if (!editingInline) return;
+    
+    setEditingInline({
+      ...editingInline,
+      data: {
+        ...editingInline.data,
+        [field]: value
+      }
+    });
+  };
 
   const handleDelete = async (template: EmailTemplate) => {
     if (!confirm('Bạn có chắc chắn muốn xóa mẫu email này?')) return;
@@ -199,7 +206,7 @@ export function EmailTemplateManager() {
         description: "Xóa mẫu email thành công.",
       });
 
-      fetchTemplates();
+      setTemplates(prevTemplates => prevTemplates.filter(t => t.id !== template.id));
     } catch (error: any) {
       console.error('Error deleting template:', error);
       toast({
@@ -219,7 +226,7 @@ export function EmailTemplateManager() {
 
       if (error) throw error;
 
-      // Optimistically update the templates state instead of refetching
+      // Update local state
       setTemplates(prevTemplates => prevTemplates.map(t => 
         t.id === template.id 
           ? { ...t, is_active: isActive, updated_at: new Date().toISOString() }
@@ -240,82 +247,92 @@ export function EmailTemplateManager() {
     }
   };
 
-  const TemplateDialog = ({ isEdit = false }: { isEdit?: boolean }) => (
-    <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>{isEdit ? 'Sửa mẫu email' : 'Tạo mẫu email mới'}</DialogTitle>
-        <DialogDescription>
-          {isEdit ? 'Chỉnh sửa thông tin mẫu email' : 'Tạo mẫu email mới cho hệ thống'}
-        </DialogDescription>
-      </DialogHeader>
-
-      <div className="grid gap-4 py-4">
-        <div className="grid gap-2">
-          <Label htmlFor="template_name">Tên mẫu</Label>
-          <Input
-            id="template_name"
-            value={formData.template_name}
-            onChange={(e) => setFormData(prev => ({ ...prev, template_name: e.target.value }))}
-            placeholder="VD: Thư mời phỏng vấn"
-          />
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="template_code">Mã mẫu</Label>
-          <Input
-            id="template_code"
-            value={formData.template_code}
-            onChange={(e) => setFormData(prev => ({ ...prev, template_code: e.target.value }))}
-            placeholder="VD: TEMPLATE_INTERVIEW_INVITATION"
-            disabled={isEdit}
-          />
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="subject_template">Tiêu đề email</Label>
-          <Input
-            id="subject_template"
-            value={formData.subject_template}
-            onChange={(e) => setFormData(prev => ({ ...prev, subject_template: e.target.value }))}
-            placeholder="VD: Thư mời phỏng vấn - {{position}}"
-          />
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="body_template">Nội dung email</Label>
-          <Textarea
-            id="body_template"
-            value={formData.body_template}
-            onChange={(e) => setFormData(prev => ({ ...prev, body_template: e.target.value }))}
-            placeholder="Nhập nội dung email (có thể sử dụng {{variable}} để thay thế động)"
-            rows={8}
-          />
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <Switch
-            id="is_active"
-            checked={formData.is_active}
-            onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_active: checked }))}
-          />
-          <Label htmlFor="is_active">Kích hoạt mẫu</Label>
-        </div>
-      </div>
-
-      <div className="flex justify-end space-x-2">
-        <Button 
-          variant="outline" 
-          onClick={isEdit ? handleCloseEditDialog : handleCloseCreateDialog}
-        >
-          <X className="h-4 w-4 mr-2" />
-          Hủy
+  const CreateTemplateDialog = () => (
+    <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <Plus className="h-4 w-4 mr-2" />
+          Tạo mẫu mới
         </Button>
-        <Button onClick={isEdit ? handleUpdate : handleCreate}>
-          <Save className="h-4 w-4 mr-2" />
-          {isEdit ? 'Cập nhật' : 'Tạo mẫu'}
-        </Button>
-      </div>
-    </DialogContent>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Tạo mẫu email mới</DialogTitle>
+          <DialogDescription>
+            Tạo mẫu email mới cho hệ thống
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 py-4">
+          <div className="grid gap-2">
+            <Label htmlFor="create_template_name">Tên mẫu</Label>
+            <Input
+              id="create_template_name"
+              value={createFormData.template_name}
+              onChange={(e) => setCreateFormData(prev => ({ ...prev, template_name: e.target.value }))}
+              placeholder="VD: Thư mời phỏng vấn"
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="create_template_code">Mã mẫu</Label>
+            <Input
+              id="create_template_code"
+              value={createFormData.template_code}
+              onChange={(e) => setCreateFormData(prev => ({ ...prev, template_code: e.target.value }))}
+              placeholder="VD: TEMPLATE_INTERVIEW_INVITATION"
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="create_subject_template">Tiêu đề email</Label>
+            <Input
+              id="create_subject_template"
+              value={createFormData.subject_template}
+              onChange={(e) => setCreateFormData(prev => ({ ...prev, subject_template: e.target.value }))}
+              placeholder="VD: Thư mời phỏng vấn - {{position}}"
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="create_body_template">Nội dung email</Label>
+            <Textarea
+              id="create_body_template"
+              value={createFormData.body_template}
+              onChange={(e) => setCreateFormData(prev => ({ ...prev, body_template: e.target.value }))}
+              placeholder="Nhập nội dung email (có thể sử dụng {{variable}} để thay thế động)"
+              rows={8}
+            />
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="create_is_active"
+              checked={createFormData.is_active}
+              onCheckedChange={(checked) => setCreateFormData(prev => ({ ...prev, is_active: checked }))}
+            />
+            <Label htmlFor="create_is_active">Kích hoạt mẫu</Label>
+          </div>
+        </div>
+
+        <div className="flex justify-end space-x-2">
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              setIsCreateDialogOpen(false);
+              resetCreateForm();
+            }}
+          >
+            <X className="h-4 w-4 mr-2" />
+            Hủy
+          </Button>
+          <Button onClick={handleCreate}>
+            <Save className="h-4 w-4 mr-2" />
+            Tạo mẫu
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 
   return (
@@ -325,18 +342,10 @@ export function EmailTemplateManager() {
           <div>
             <CardTitle>Quản lý mẫu email</CardTitle>
             <CardDescription>
-              Tạo và quản lý các mẫu email tự động cho hệ thống
+              Tạo và quản lý các mẫu email tự động cho hệ thống. Nhấn vào tên mẫu để chỉnh sửa nhanh.
             </CardDescription>
           </div>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Tạo mẫu mới
-              </Button>
-            </DialogTrigger>
-            <TemplateDialog />
-          </Dialog>
+          <CreateTemplateDialog />
         </div>
       </CardHeader>
 
@@ -348,80 +357,152 @@ export function EmailTemplateManager() {
             Chưa có mẫu email nào. Tạo mẫu đầu tiên!
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tên mẫu</TableHead>
-                <TableHead>Mã mẫu</TableHead>
-                <TableHead>Tiêu đề</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead>Ngày tạo</TableHead>
-                <TableHead>Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {templates.map((template) => (
-                <TableRow key={template.id}>
-                  <TableCell className="font-medium">{template.template_name}</TableCell>
-                  <TableCell>
-                    <code className="text-sm bg-muted px-1 py-0.5 rounded">
-                      {template.template_code}
-                    </code>
-                  </TableCell>
-                  <TableCell className="max-w-[200px] truncate">
-                    {template.subject_template}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                        checked={template.is_active}
-                        onCheckedChange={(checked) => handleToggleActive(template, checked)}
-                      />
-                      <Badge variant={template.is_active ? "default" : "secondary"}>
-                        {template.is_active ? 'Hoạt động' : 'Vô hiệu'}
-                      </Badge>
+          <div className="space-y-4">
+            {templates.map((template) => {
+              const isEditing = editingInline?.id === template.id;
+              
+              return (
+                <Card key={template.id} className={`transition-all ${isEditing ? 'ring-2 ring-blue-500' : ''}`}>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        {isEditing ? (
+                          <div className="flex-1 space-y-2">
+                            <Input
+                              value={editingInline.data.template_name}
+                              onChange={(e) => updateEditingData('template_name', e.target.value)}
+                              className="font-semibold"
+                              placeholder="Tên mẫu"
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <CardTitle className="text-lg cursor-pointer hover:text-blue-600 transition-colors" 
+                                      onClick={() => startInlineEdit(template)}>
+                              {template.template_name}
+                            </CardTitle>
+                            <div className="flex items-center space-x-2 mt-1">
+                              <code className="text-sm bg-muted px-2 py-1 rounded">
+                                {template.template_code}
+                              </code>
+                              <Badge variant={template.is_active ? "default" : "secondary"}>
+                                {template.is_active ? 'Hoạt động' : 'Vô hiệu'}
+                              </Badge>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div className="flex items-center space-x-2">
+                        {isEditing ? (
+                          <>
+                            <Button size="sm" onClick={saveInlineEdit}>
+                              <Check className="h-4 w-4" />
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={cancelInlineEdit}>
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Switch
+                              checked={template.is_active}
+                              onCheckedChange={(checked) => handleToggleActive(template, checked)}
+                            />
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => startInlineEdit(template)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDelete(template)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    {new Date(template.created_at || '').toLocaleDateString('vi-VN')}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isEditDialogOpen}
-                        onClick={() => handleEdit(template)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDelete(template)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </CardHeader>
+                  
+                  <CardContent className="pt-0">
+                    <Accordion type="single" collapsible className="w-full">
+                      <AccordionItem value="details" className="border-none">
+                        <AccordionTrigger className="py-2 hover:no-underline">
+                          <span className="text-sm text-muted-foreground">
+                            Xem chi tiết mẫu email
+                          </span>
+                        </AccordionTrigger>
+                        <AccordionContent className="space-y-4">
+                          <div className="grid gap-4">
+                            <div>
+                              <Label className="text-sm font-medium text-muted-foreground">
+                                Tiêu đề email
+                              </Label>
+                              {isEditing ? (
+                                <Input
+                                  value={editingInline.data.subject_template}
+                                  onChange={(e) => updateEditingData('subject_template', e.target.value)}
+                                  placeholder="Tiêu đề email"
+                                  className="mt-1"
+                                />
+                              ) : (
+                                <p className="mt-1 p-2 bg-muted rounded-md text-sm">
+                                  {template.subject_template || 'Chưa có tiêu đề'}
+                                </p>
+                              )}
+                            </div>
+                            
+                            <div>
+                              <Label className="text-sm font-medium text-muted-foreground">
+                                Nội dung email
+                              </Label>
+                              {isEditing ? (
+                                <Textarea
+                                  value={editingInline.data.body_template}
+                                  onChange={(e) => updateEditingData('body_template', e.target.value)}
+                                  placeholder="Nội dung email"
+                                  rows={6}
+                                  className="mt-1"
+                                />
+                              ) : (
+                                <div className="mt-1 p-3 bg-muted rounded-md text-sm whitespace-pre-wrap max-h-40 overflow-y-auto">
+                                  {template.body_template || 'Chưa có nội dung'}
+                                </div>
+                              )}
+                            </div>
+                            
+                            {isEditing && (
+                              <div className="flex items-center space-x-2">
+                                <Switch
+                                  checked={editingInline.data.is_active}
+                                  onCheckedChange={(checked) => updateEditingData('is_active', checked)}
+                                />
+                                <Label>Kích hoạt mẫu</Label>
+                              </div>
+                            )}
+                            
+                            <div className="text-xs text-muted-foreground">
+                              Ngày tạo: {new Date(template.created_at || '').toLocaleDateString('vi-VN')}
+                              {template.updated_at && (
+                                <> • Cập nhật: {new Date(template.updated_at).toLocaleDateString('vi-VN')}</>
+                              )}
+                            </div>
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
         )}
       </CardContent>
-
-      {/* Edit Dialog */}
-      <Dialog 
-        open={isEditDialogOpen} 
-        onOpenChange={(open) => {
-          if (!open) {
-            handleCloseEditDialog();
-          }
-        }}
-      >
-        <TemplateDialog isEdit={true} />
-      </Dialog>
     </Card>
   );
 }
