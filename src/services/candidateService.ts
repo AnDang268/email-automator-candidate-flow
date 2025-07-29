@@ -173,8 +173,10 @@ export class CandidateService {
       }
 
       // Reset email_sent to false when status changes to allow new email to be sent
+      // This is critical for the trigger to fire properly
       if (statusChanged) {
         finalUpsertData.email_sent = false;
+        console.log('Status changed - resetting email_sent to false to trigger automation');
       }
 
       // For new applications, set initial values

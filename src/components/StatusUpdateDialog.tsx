@@ -248,9 +248,22 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       console.error('Error hint:', error?.hint);
       console.error('Error code:', error?.code);
       
+      // More detailed error handling
+      let errorMessage = 'Không thể cập nhật trạng thái. Vui lòng thử lại.';
+      
+      if (error?.message?.includes('RLS')) {
+        errorMessage = 'Lỗi quyền truy cập. Vui lòng đăng nhập lại.';
+      } else if (error?.message?.includes('Network')) {
+        errorMessage = 'Lỗi kết nối mạng. Kiểm tra internet và thử lại.';
+      } else if (error?.message?.includes('duplicate')) {
+        errorMessage = 'Thông tin trùng lặp. Vui lòng kiểm tra lại.';
+      } else if (error?.message) {
+        errorMessage = `Chi tiết lỗi: ${error.message}`;
+      }
+
       toast({
         title: "Lỗi cập nhật",
-        description: `Chi tiết lỗi: ${error?.message || 'Không thể cập nhật trạng thái. Vui lòng thử lại.'}`,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
