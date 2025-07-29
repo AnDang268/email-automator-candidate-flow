@@ -75,106 +75,83 @@ export function CandidateDetailDialog({
   const [loading, setLoading] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      if (!candidate?.id || !open) return;
-      
-      setLoading(true);
-      try {
-        const { data, error } = await supabase
-          .from('candidate_profiles')
-          .select('*')
-          .eq('candidate_id', candidate.id)
-          .maybeSingle();
+  // Create a reusable profile fetching function with proper error handling
+  const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('candidate_profiles')
+        .select('*')
+        .eq('candidate_id', candidateId)
+        .abortSignal(signal)
+        .maybeSingle();
 
-        if (error && error.code !== 'PGRST116') {
-          console.error('Error fetching profile:', error);
-        } else {
-          // Parse JSON strings if they exist
-          if (data) {
-            const profileData = { ...data };
-            
-            // Parse JSON fields
+      // Check if request was aborted
+      if (signal?.aborted) return;
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error fetching profile:', error);
+        return;
+      }
+
+      // Parse JSON strings if they exist
+      if (data) {
+        const profileData = { ...data };
+        
+        // Parse JSON fields safely
+        const jsonFields = ['education', 'certs', 'language_skills'] as const;
+        for (const field of jsonFields) {
+          if (typeof data[field] === 'string') {
             try {
-              if (typeof data.education === 'string') {
-                profileData.education = JSON.parse(data.education);
-              }
-              if (typeof data.certs === 'string') {
-                profileData.certs = JSON.parse(data.certs);
-              }
-              if (typeof data.language_skills === 'string') {
-                profileData.language_skills = JSON.parse(data.language_skills);
-              }
+              profileData[field] = JSON.parse(data[field]);
             } catch (parseError) {
-              console.warn('Error parsing JSON fields:', parseError);
+              console.warn(`Error parsing ${field} JSON field:`, parseError);
+              // Keep original string value if parsing fails
+              profileData[field] = data[field];
             }
-            
-            console.log('Setting profile data:', profileData);
-            setProfile(profileData);
-          } else {
-            console.log('Setting raw data:', data);
-            setProfile(data);
           }
         }
-      } catch (error) {
+        
+        setProfile(profileData);
+      } else {
+        setProfile(data);
+      }
+    } catch (error) {
+      if (!signal?.aborted) {
         console.error('Error in fetchProfile:', error);
-      } finally {
+      }
+    } finally {
+      if (!signal?.aborted) {
         setLoading(false);
       }
-    };
+    }
+  };
 
-    fetchProfile();
+  useEffect(() => {
+    if (!candidate?.id || !open) {
+      setProfile(null);
+      return;
+    }
+    
+    // Create abort controller for cleanup
+    const abortController = new AbortController();
+    
+    fetchProfile(candidate.id, abortController.signal);
+
+    // Cleanup function
+    return () => {
+      abortController.abort();
+    };
   }, [candidate?.id, open]);
 
   const handleProfileUpdate = () => {
     setEditDialogOpen(false);
-    // Refetch profile data
+    
+    // Refetch profile data if candidate exists and dialog is open
     if (candidate?.id && open) {
-      const refetchProfile = async () => {
-        setLoading(true);
-        try {
-          const { data, error } = await supabase
-            .from('candidate_profiles')
-            .select('*')
-            .eq('candidate_id', candidate.id)
-            .maybeSingle();
-
-          if (error && error.code !== 'PGRST116') {
-            console.error('Error fetching profile:', error);
-          } else {
-            // Parse JSON strings if they exist
-            if (data) {
-              const profileData = { ...data };
-              
-              // Parse JSON fields
-              try {
-                if (typeof data.education === 'string') {
-                  profileData.education = JSON.parse(data.education);
-                }
-                if (typeof data.certs === 'string') {
-                  profileData.certs = JSON.parse(data.certs);
-                }
-                if (typeof data.language_skills === 'string') {
-                  profileData.language_skills = JSON.parse(data.language_skills);
-                }
-              } catch (parseError) {
-                console.warn('Error parsing JSON fields:', parseError);
-              }
-              
-              setProfile(profileData);
-            } else {
-              setProfile(data);
-            }
-          }
-        } catch (error) {
-          console.error('Error in refetchProfile:', error);
-        } finally {
-          setLoading(false);
-        }
-      };
-      
-      refetchProfile();
+      fetchProfile(candidate.id);
     }
+    
     onUpdate?.();
   };
 

@@ -92,15 +92,9 @@ export class CandidateService {
     candidateId: string, 
     applicationData: ApplicationFormData
   ): Promise<Application> {
-    console.log('=== updateApplicationStatus called ===');
-    console.log('candidateId:', candidateId);
-    console.log('applicationData:', applicationData);
-    
     try {
       // Check auth state first
       const { data: { user }, error: authError } = await supabase.auth.getUser();
-      console.log('Current auth user:', user);
-      console.log('Auth error:', authError);
       
       if (authError) {
         console.error('Auth error:', authError);
@@ -112,7 +106,6 @@ export class CandidateService {
         throw new Error('User must be authenticated to update application');
       }
       // First, check if an application exists for this candidate
-      console.log('Checking for existing application for candidate:', candidateId);
       const { data: applications, error: fetchError } = await supabase
         .from('applications')
         .select('*')
@@ -126,15 +119,9 @@ export class CandidateService {
       }
 
       const existingApplication = applications && applications.length > 0 ? applications[0] : null;
-      console.log('Existing application found:', existingApplication);
 
       // Check if status is actually changing to trigger email
       const statusChanged = existingApplication && existingApplication.status !== applicationData.status;
-      
-      console.log('Debug: existingApplication:', existingApplication);
-      console.log('Debug: existingApplication.status:', existingApplication?.status);
-      console.log('Debug: applicationData.status:', applicationData.status);
-      console.log('Debug: statusChanged:', statusChanged);
       
       // Determine email template based on status (only for INTERVIEW, ACCEPT, REJECT)
       const templateCode = applicationData.status === 'INTERVIEW' ? 'TEMPLATE_INTERVIEW_INVITATION' :
@@ -185,13 +172,10 @@ export class CandidateService {
         finalUpsertData.auto_processed = false;
       }
 
-      console.log('Application upsert data:', finalUpsertData);
-
       let data;
       
       if (existingApplication) {
         // Update existing application
-        console.log('Updating existing application:', existingApplication.id);
         const { data: updateData, error: updateError } = await supabase
           .from('applications')
           .update(finalUpsertData as any)
@@ -211,10 +195,8 @@ export class CandidateService {
         }
         
         data = updateData;
-        console.log('Update successful, result:', data);
       } else {
         // Create new application
-        console.log('Creating new application');
         const { data: insertData, error: insertError } = await supabase
           .from('applications')
           .insert(finalUpsertData as any)
@@ -233,15 +215,12 @@ export class CandidateService {
         }
         
         data = insertData;
-        console.log('Insert successful, result:', data);
       }
 
       // Log hr_action for tracking (only for email-triggering statuses)
       if (['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
         const actionType = existingApplication ? 'STATUS_CHANGE' : 'APPLICATION_CREATED';
         const oldValue = existingApplication ? existingApplication.status : null;
-        
-        console.log(`Logging hr_action: ${actionType} from ${oldValue} to ${applicationData.status}`);
         
         try {
           await supabase
@@ -263,14 +242,10 @@ export class CandidateService {
                 email_will_be_sent: true
               }
             });
-          
-          console.log('HR action logged successfully');
         } catch (hrActionError) {
           console.error('Error logging hr_action:', hrActionError);
           // Don't throw here, as the main operation succeeded
         }
-      } else {
-        console.log('Status not email-triggering:', applicationData.status, '- no hr_action logged');
       }
 
       return data;
