@@ -76,3 +76,10 @@ AND column_name = 'start_date';
 
 ## What This Column Does
 The `start_date` column stores the expected start date for candidates when their application status is changed to 'ACCEPT'. This allows HR to specify when an accepted candidate should begin work.
+
+## ⚠️ IMPORTANT UPDATE
+**This issue has been analyzed and a complete fix is available!**
+
+👉 **See `START_DATE_COLUMN_FIX_COMPLETE.md` for the comprehensive solution**
+
+The error has been confirmed and multiple fix options are documented with step-by-step instructions.
