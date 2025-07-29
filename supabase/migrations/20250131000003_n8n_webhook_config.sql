@@ -176,64 +176,9 @@ EXCEPTION WHEN others THEN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
--- Update the existing application email trigger to include n8n webhook flags
-CREATE OR REPLACE FUNCTION public.auto_email_trigger()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-    candidate_record RECORD;
-    template_code TEXT;
-BEGIN
-    -- Only process when status actually changes (not other field updates)
-    IF OLD.status IS DISTINCT FROM NEW.status AND NOT NEW.email_sent THEN
-        
-        SELECT * INTO candidate_record
-        FROM public.candidates
-        WHERE id = NEW.candidate_id;
-        
-        template_code := CASE NEW.status
-            WHEN 'INTERVIEW' THEN 'TEMPLATE_INTERVIEW_INVITATION'
-            WHEN 'ACCEPT' THEN 'TEMPLATE_JOB_OFFER'  
-            WHEN 'REJECT' THEN 'TEMPLATE_POLITE_REJECTION'
-            ELSE NULL
-        END;
-        
-        IF template_code IS NOT NULL AND candidate_record.email IS NOT NULL THEN
-            INSERT INTO public.webhook_queue (
-                table_name,
-                operation,
-                payload,
-                created_at,
-                processed
-            ) VALUES (
-                'applications',
-                'SEND_EMAIL',
-                jsonb_build_object(
-                    'application_id', NEW.id,
-                    'candidate_email', candidate_record.email,
-                    'template_code', template_code,
-                    'status', NEW.status,
-                    'position', NEW.position,
-                    'candidate_name', candidate_record.full_name,
-                    'webhook_type', 'sendmail',
-                    'n8n_webhook_trigger', true,
-                    'interview_date', NEW.interview_date,
-                    'interview_location', NEW.interview_location,
-                    'interviewer', NEW.interviewer,
-                    'salary_offer', NEW.salary_offer
-                ),
-                NOW(),
-                false
-            );
-        END IF;
-    END IF;
-    
-    RETURN NEW;
-END;
-$$;
+-- NOTE: Không thay đổi gì với auto_email_trigger function cho ứng viên
+-- Function này đã hoạt động tốt và sẽ được giữ nguyên
+-- Chỉ thêm comment để ghi nhận rằng nó sẽ tiếp tục hoạt động với hệ thống hiện tại
 
 -- Function to get webhook entries for n8n processing
 CREATE OR REPLACE FUNCTION public.get_pending_webhooks(

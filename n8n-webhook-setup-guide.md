@@ -1,28 +1,37 @@
 # Hướng dẫn thiết lập N8N Webhook cho Email Automation
 
+## ⚠️ LƯU Ý QUAN TRỌNG
+
+**KHÔNG THAY ĐỔI GÌ VỚI HỆ THỐNG EMAIL ỨNG VIÊN:**
+- Function `auto_email_trigger()` cho ứng viên (Interview, Accept, Reject) GIỮ NGUYÊN 100%
+- Template codes cho ứng viên không thay đổi
+- Payload và logic xử lý ứng viên giữ nguyên
+- Chỉ THÊM MỚI phần email automation cho người dùng
+
 ## Tổng quan
 
 Hệ thống webhook đã được thiết lập để gửi email tự động qua n8n khi:
-1. **Thay đổi trạng thái ứng viên**: INTERVIEW, ACCEPT, REJECT
-2. **Tạo người dùng mới**: gửi email activation, password, welcome
+1. **Thay đổi trạng thái ứng viên**: INTERVIEW, ACCEPT, REJECT (GIỮ NGUYÊN - không thay đổi)
+2. **Tạo người dùng mới**: gửi email activation, password, welcome (THÊM MỚI)
 
 ## Cấu trúc Webhook Queue
 
 Tất cả webhook được lưu trong bảng `webhook_queue` với các operation:
 
-### Operations cho ứng viên:
-- `SEND_EMAIL` - Gửi email khi thay đổi trạng thái ứng viên
+### Operations cho ứng viên (GIỮ NGUYÊN):
+- `SEND_EMAIL` - Gửi email khi thay đổi trạng thái ứng viên (không thay đổi gì)
 
-### Operations cho người dùng:
+### Operations cho người dùng (THÊM MỚI):
 - `SEND_ACTIVATION_EMAIL` - Email kích hoạt tài khoản
-- `SEND_PASSWORD` - Email gửi mật khẩu tạm thời
+- `SEND_PASSWORD` - Email gửi mật khẩu tạm thời  
 - `SEND_WELCOME` - Email chào mừng
-- `SEND_PASSWORD_RESET` - Email reset mật khẩu
-- `SEND_FORGOT_PASSWORD` - Email quên mật khẩu
+- `SEND_PASSWORD_RESET` - Email reset mật khẩu (đã có sẵn)
+- `SEND_FORGOT_PASSWORD` - Email quên mật khẩu (đã có sẵn)
 
 ## Payload Structure
 
-### 1. Email ứng viên (SEND_EMAIL)
+### 1. Email ứng viên (SEND_EMAIL) - GIỮ NGUYÊN HOÀN TOÀN
+**Lưu ý: Payload này đã hoạt động và không được thay đổi. Template codes và logic xử lý giữ nguyên.**
 ```json
 {
   "application_id": "uuid",
@@ -40,7 +49,7 @@ Tất cả webhook được lưu trong bảng `webhook_queue` với các operati
 }
 ```
 
-### 2. Email người dùng (SEND_ACTIVATION_EMAIL, SEND_PASSWORD, SEND_WELCOME)
+### 2. Email người dùng (SEND_ACTIVATION_EMAIL, SEND_PASSWORD, SEND_WELCOME) - MỚI THÊM
 ```json
 {
   "email": "user@example.com",
