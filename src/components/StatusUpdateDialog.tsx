@@ -114,7 +114,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         if (deptResult.data) setDepartments(deptResult.data);
         if (interviewersResult.data) {
           const mappedInterviewers = interviewersResult.data.map(interviewer => ({
-            id: interviewer.code, // Use code as id for consistency with how it's stored in applications
+            id: interviewer.name, // Use name as id since it's stored as name in applications
             name: interviewer.name,
             title: interviewer.title || 'Staff',
             is_active: interviewer.is_active,
