@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { flushSync } from 'react-dom';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,8 +33,6 @@ export function EmailTemplateManager() {
   const [editingTemplate, setEditingTemplate] = useState<EmailTemplate | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isEditingInProgress, setIsEditingInProgress] = useState(false);
-  const isEditingRef = useRef(false);
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -113,25 +110,25 @@ export function EmailTemplateManager() {
   };
 
   const handleEdit = useCallback((template: EmailTemplate) => {
-    if (isEditingInProgress || isEditDialogOpen || isEditingRef.current) return;
+    if (isEditDialogOpen) return;
     
-    // Use flushSync to batch all state updates and prevent flickering
-    isEditingRef.current = true;
-    flushSync(() => {
-      setIsEditingInProgress(true);
-      setEditingTemplate(template);
-      setFormData({
-        template_name: template.template_name,
-        template_code: template.template_code,
-        subject_template: template.subject_template,
-        body_template: template.body_template,
-        is_active: template.is_active,
-      });
-      setIsEditDialogOpen(true);
-      setIsEditingInProgress(false);
+    // Set editing template first
+    setEditingTemplate(template);
+    
+    // Set form data
+    setFormData({
+      template_name: template.template_name,
+      template_code: template.template_code,
+      subject_template: template.subject_template,
+      body_template: template.body_template,
+      is_active: template.is_active,
     });
-    isEditingRef.current = false;
-  }, [isEditingInProgress, isEditDialogOpen]);
+    
+    // Open dialog after a micro-delay to ensure state is set
+    setTimeout(() => {
+      setIsEditDialogOpen(true);
+    }, 0);
+  }, [isEditDialogOpen]);
 
   const handleUpdate = useCallback(async () => {
     if (!editingTemplate) return;
@@ -176,14 +173,9 @@ export function EmailTemplateManager() {
   }, [editingTemplate, formData, toast]);
 
   const handleCloseEditDialog = useCallback(() => {
-    // Batch all state cleanup to prevent flickering
-    flushSync(() => {
-      setIsEditDialogOpen(false);
-      setEditingTemplate(null);
-      setIsEditingInProgress(false);
-      isEditingRef.current = false;
-      resetForm();
-    });
+    setIsEditDialogOpen(false);
+    setEditingTemplate(null);
+    resetForm();
   }, [resetForm]);
 
   const handleCloseCreateDialog = useCallback(() => {
@@ -398,12 +390,8 @@ export function EmailTemplateManager() {
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={isEditDialogOpen || isEditingInProgress}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          handleEdit(template);
-                        }}
+                        disabled={isEditDialogOpen}
+                        onClick={() => handleEdit(template)}
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
