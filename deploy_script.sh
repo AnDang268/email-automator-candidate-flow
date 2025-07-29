@@ -14,8 +14,21 @@ NC='\033[0m' # No Color
 
 # Configuration
 SUPABASE_PROJECT_REF="gfsokdunlgahmjdarwaf"
-SUPABASE_ACCESS_TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1MjEzNDg3MiwiZXhwIjoyMDY3NzEwODcyfQ.O9w2yjwFr9ClmmjsGQxbd7Nu7D15mxrokZ4iD15dnRw"
+SUPABASE_ACCESS_TOKEN="sbp_355efb6400ee8b04104f533ccdb1f78e385a693e"
 SUPABASE_DB_PASSWORD="Kh0iNguyenAn@"
+
+# Database Connection Configurations (Based on Supabase Pooler Settings)
+# Direct Connection - For persistent, long-lived connections
+SUPABASE_DIRECT_URL="postgresql://postgres.gfsokdunlgahmjdarwaf:${SUPABASE_DB_PASSWORD}@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
+
+# Transaction Pooler - For serverless functions (brief interactions)
+SUPABASE_TRANSACTION_URL="postgresql://postgres.gfsokdunlgahmjdarwaf:${SUPABASE_DB_PASSWORD}@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+
+# Session Pooler - For traditional applications (many connected clients)  
+SUPABASE_SESSION_URL="postgresql://postgres.gfsokdunlgahmjdarwaf:${SUPABASE_DB_PASSWORD}@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
+
+# Default to Transaction Pooler for migrations (recommended for CI/CD)
+DATABASE_URL="$SUPABASE_TRANSACTION_URL"
 
 echo -e "${BLUE}🚀 Email Automator Deployment Script${NC}"
 echo -e "${BLUE}======================================${NC}"
@@ -63,15 +76,30 @@ setup_environment() {
     export SUPABASE_ACCESS_TOKEN="$SUPABASE_ACCESS_TOKEN"
     export SUPABASE_PROJECT_REF="$SUPABASE_PROJECT_REF"
     export SUPABASE_DB_PASSWORD="$SUPABASE_DB_PASSWORD"
+    export DATABASE_URL="$DATABASE_URL"
+    export SUPABASE_DIRECT_URL="$SUPABASE_DIRECT_URL"
+    export SUPABASE_TRANSACTION_URL="$SUPABASE_TRANSACTION_URL"
+    export SUPABASE_SESSION_URL="$SUPABASE_SESSION_URL"
     
     # Create temporary .env file (will be cleaned up)
     cat > .env.local << EOF
 SUPABASE_ACCESS_TOKEN=$SUPABASE_ACCESS_TOKEN
 SUPABASE_PROJECT_REF=$SUPABASE_PROJECT_REF
 SUPABASE_DB_PASSWORD=$SUPABASE_DB_PASSWORD
+
+# Database Connection URLs (Pooler Configurations)
+DATABASE_URL=$DATABASE_URL
+SUPABASE_DIRECT_URL=$SUPABASE_DIRECT_URL
+SUPABASE_TRANSACTION_URL=$SUPABASE_TRANSACTION_URL
+SUPABASE_SESSION_URL=$SUPABASE_SESSION_URL
+
+# For different use cases:
+# - Use SUPABASE_DIRECT_URL for persistent connections
+# - Use SUPABASE_TRANSACTION_URL for serverless functions
+# - Use SUPABASE_SESSION_URL for traditional web applications
 EOF
     
-    print_status "Environment variables configured"
+    print_status "Environment variables configured with pooler settings"
 }
 
 # Function to get Supabase command
@@ -266,7 +294,7 @@ fix_github_actions() {
     print_info "Required GitHub Secrets:"
     echo "  1. SUPABASE_PROJECT_REF = gfsokdunlgahmjdarwaf"
     echo "  2. SUPABASE_DB_PASSWORD = Kh0iNguyenAn@"
-    echo "  3. SUPABASE_ACCESS_TOKEN = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    echo "  3. SUPABASE_ACCESS_TOKEN = sbp_355efb6400ee8b04104f533ccdb1f78e385a693e"
     echo
     echo "Add these at: https://github.com/AnDang268/email-automator-candidate-flow/settings/secrets/actions"
     echo
