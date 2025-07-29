@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,59 +30,28 @@ export default function TalentPool() {
   // Check if user has permission to delete candidates
   const canDelete = profile?.role === 'admin' || profile?.role === 'hr_admin';
 
-  useEffect(() => {
-    fetchTalentPool();
-  }, []);
-
-  const fetchTalentPool = async () => {
+  const fetchTalentPool = useCallback(async () => {
     try {
       setLoading(true);
       
-      // First, get all candidate IDs that have applications
-      const { data: applicationsData } = await supabase
-        .from('applications')
-        .select('candidate_id');
+      // Get candidates without applications (talent pool)
+      const allCandidates = await CandidateService.getCandidatesWithApplications();
       
-      const appliedCandidateIds = applicationsData?.map(app => app.candidate_id) || [];
+      // Filter candidates who don't have any application
+      const talentPoolCandidates = allCandidates.filter(candidate => !candidate.application);
       
-      // Then fetch candidates who don't have any applications
-      let query = supabase
-        .from('candidates')
-        .select(`
-          *,
-          candidate_profiles (*)
-        `);
-      
-      // If there are applied candidates, exclude them using NOT IN with proper array format
-      if (appliedCandidateIds.length > 0) {
-        query = query.not('id', 'in', `(${appliedCandidateIds.map(id => `"${id}"`).join(',')})`);
-      }
-      
-      const { data: candidatesData, error: candidatesError } = await query;
-
-      if (candidatesError) {
-        console.error('Candidates query error:', candidatesError);
-        throw candidatesError;
-      }
-
-      // Transform data to match TalentPoolCandidate interface
-      const transformedData: TalentPoolCandidate[] = candidatesData?.map(candidate => ({
-        ...candidate,
-        candidate_profiles: candidate.candidate_profiles?.[0] || undefined
-      })) || [];
-
-      setCandidates(transformedData);
-    } catch (error) {
-      console.error('Error fetching talent pool:', error);
-      toast({
-        title: "Lỗi",
-        description: "Không thể tải danh sách talent pool",
-        variant: "destructive",
-      });
+      setCandidates(talentPoolCandidates);
+    } catch (candidatesError) {
+      console.error('Error fetching talent pool:', candidatesError);
+      throw candidatesError;
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchTalentPool();
+  }, [fetchTalentPool]);
 
   const filteredCandidates = candidates.filter(candidate =>
     candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
