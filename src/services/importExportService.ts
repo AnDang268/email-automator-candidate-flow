@@ -56,11 +56,12 @@ export class ImportExportService {
         case '.json':
           candidates = await FileProcessingService.parseJSON(file);
           break;
-        case '.pdf':
+        case '.pdf': {
           // Upload PDF and process with edge function
           const filePath = await this.uploadFile(file);
           candidates = await this.processPDFCV(filePath);
           break;
+        }
         default:
           throw new Error('Unsupported file format');
       }
@@ -141,13 +142,13 @@ export class ImportExportService {
       linkedin_url: candidate.linkedin_url || '',
       cv_url: candidate.cv_url || '',
       source: candidate.source || '',
-      gender: (candidate as any).gender || '',
+      gender: candidate.gender || '',
     }));
 
     const timestamp = new Date().toISOString().split('T')[0];
     
     switch (format) {
-      case 'csv':
+      case 'csv': {
         const csvContent = FileProcessingService.exportToCSV(candidateData);
         FileProcessingService.downloadFile(
           csvContent,
@@ -155,8 +156,9 @@ export class ImportExportService {
           'text/csv'
         );
         break;
+      }
         
-      case 'excel':
+      case 'excel': {
         const excelContent = FileProcessingService.exportToExcel(candidateData);
         FileProcessingService.downloadFile(
           excelContent,
@@ -164,8 +166,9 @@ export class ImportExportService {
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         );
         break;
+      }
         
-      case 'json':
+      case 'json': {
         const jsonContent = FileProcessingService.exportToJSON(candidateData);
         FileProcessingService.downloadFile(
           jsonContent,
@@ -173,6 +176,7 @@ export class ImportExportService {
           'application/json'
         );
         break;
+      }
     }
   }
 

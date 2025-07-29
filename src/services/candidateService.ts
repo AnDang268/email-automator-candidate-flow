@@ -134,7 +134,7 @@ export class CandidateService {
       }
 
       // Prepare application data for upsert - only include non-null values
-      const finalUpsertData: Record<string, any> = {
+      const finalUpsertData: Partial<ApplicationUpdate> = {
         candidate_id: candidateId,
         status: applicationData.status,
         position: applicationData.position.trim(),
@@ -160,8 +160,10 @@ export class CandidateService {
       }
 
       // Reset email_sent to false when status changes to allow new email to be sent
+      // This is critical for the trigger to fire properly
       if (statusChanged) {
         finalUpsertData.email_sent = false;
+        console.log('Status changed - resetting email_sent to false to trigger automation');
       }
 
       // For new applications, set initial values
@@ -178,7 +180,7 @@ export class CandidateService {
         // Update existing application
         const { data: updateData, error: updateError } = await supabase
           .from('applications')
-          .update(finalUpsertData as any)
+          .update(finalUpsertData)
           .eq('id', existingApplication.id)
           .select()
           .single();
@@ -199,7 +201,7 @@ export class CandidateService {
         // Create new application
         const { data: insertData, error: insertError } = await supabase
           .from('applications')
-          .insert(finalUpsertData as any)
+          .insert(finalUpsertData)
           .select()
           .single();
 

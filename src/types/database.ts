@@ -56,9 +56,9 @@ export interface CandidateProfileFormData {
   preferred_location?: string;
   preferred_industries?: string;
   career_objectives?: string;
-  language_skills?: Record<string, any>;
-  certs?: Record<string, any>;
-  education?: Record<string, any>;
+  language_skills?: Record<string, string | number | boolean>;
+  certs?: Record<string, string | number | boolean>;
+  education?: Record<string, string | number | boolean>;
 }
 
 export interface ApplicationFormData {
@@ -74,4 +74,16 @@ export interface ApplicationFormData {
   interview_type?: string;
   salary_offer?: number;
   decision_reason?: string;
+  // Add proper types for metadata
+  metadata?: {
+    candidate_id?: string;
+    position?: string;
+    previous_status?: string;
+    new_status?: string;
+    changed_at?: string;
+    email_will_be_sent?: boolean;
+    [key: string]: unknown;
+  };
+  additional_data?: Record<string, unknown>;
+  template_variables?: Record<string, unknown>;
 }
