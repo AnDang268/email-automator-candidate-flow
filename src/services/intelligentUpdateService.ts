@@ -1,0 +1,336 @@
+/**
+ * Intelligent Update Service
+ * Handles smart updates for applications - only updates when necessary
+ * and manages email queue properly
+ */
+
+import { supabase } from '../integrations/supabase';
+import { ApplicationFormData } from '../types/candidate';
+
+export interface UpdateResult {
+  success: boolean;
+  message: string;
+  data?: any;
+  emailQueued?: boolean;
+  changes?: string[];
+}
+
+export interface ApplicationExisting {
+  id: string;
+  candidate_id: string;
+  status: string;
+  position: string;
+  department?: string;
+  salary_offer?: number;
+  start_date?: string;
+  interview_date?: string;
+  interview_location?: string;
+  interviewer?: string;
+  interview_type?: string;
+  decision_reason?: string;
+  notes?: string;
+  priority?: string;
+  hr_handler?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export class IntelligentUpdateService {
+  /**
+   * Check if application exists and get current data
+   */
+  static async getExistingApplication(candidateId: string): Promise<ApplicationExisting | null> {
+    try {
+      const { data, error } = await supabase
+        .from('applications')
+        .select('*')
+        .eq('candidate_id', candidateId)
+        .single();
+
+      if (error && error.code !== 'PGRST116') { // PGRST116 = no rows found
+        console.error('Error fetching existing application:', error);
+        throw error;
+      }
+
+      return data || null;
+    } catch (error) {
+      console.error('Error in getExistingApplication:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Compare current data with new data to detect actual changes
+   */
+  static detectChanges(existing: ApplicationExisting, newData: ApplicationFormData): string[] {
+    const changes: string[] = [];
+
+    // Status change (most important)
+    if (existing.status !== newData.status) {
+      changes.push(`status: ${existing.status} → ${newData.status}`);
+    }
+
+    // Position change
+    if (existing.position !== newData.position) {
+      changes.push(`position: ${existing.position} → ${newData.position}`);
+    }
+
+    // Department change
+    if (existing.department !== newData.department) {
+      changes.push(`department: ${existing.department || 'null'} → ${newData.department || 'null'}`);
+    }
+
+    // Interview fields (only relevant for INTERVIEW status)
+    if (newData.status === 'INTERVIEW') {
+      const existingDate = existing.interview_date ? new Date(existing.interview_date).toISOString() : null;
+      const newDate = newData.interview_date;
+      
+      if (existingDate !== newDate) {
+        changes.push(`interview_date: ${existingDate || 'null'} → ${newDate || 'null'}`);
+      }
+      
+      if (existing.interview_location !== newData.interview_location) {
+        changes.push(`interview_location: ${existing.interview_location || 'null'} → ${newData.interview_location || 'null'}`);
+      }
+      
+      if (existing.interviewer !== newData.interviewer) {
+        changes.push(`interviewer: ${existing.interviewer || 'null'} → ${newData.interviewer || 'null'}`);
+      }
+      
+      if (existing.interview_type !== newData.interview_type) {
+        changes.push(`interview_type: ${existing.interview_type || 'null'} → ${newData.interview_type || 'null'}`);
+      }
+    }
+
+    // Accept fields (only relevant for ACCEPT status)
+    if (newData.status === 'ACCEPT') {
+      if (existing.salary_offer !== newData.salary_offer) {
+        changes.push(`salary_offer: ${existing.salary_offer || 'null'} → ${newData.salary_offer || 'null'}`);
+      }
+      
+      const existingStartDate = existing.start_date ? new Date(existing.start_date).toISOString() : null;
+      const newStartDate = newData.start_date;
+      
+      if (existingStartDate !== newStartDate) {
+        changes.push(`start_date: ${existingStartDate || 'null'} → ${newStartDate || 'null'}`);
+      }
+    }
+
+    // Reject fields (only relevant for REJECT status)
+    if (newData.status === 'REJECT') {
+      if (existing.decision_reason !== newData.decision_reason) {
+        changes.push(`decision_reason: ${existing.decision_reason || 'null'} → ${newData.decision_reason || 'null'}`);
+      }
+    }
+
+    // General fields
+    if (existing.notes !== newData.notes) {
+      changes.push(`notes: changed`);
+    }
+    
+    if (existing.priority !== newData.priority) {
+      changes.push(`priority: ${existing.priority || 'null'} → ${newData.priority || 'null'}`);
+    }
+    
+    if (existing.hr_handler !== newData.hr_handler) {
+      changes.push(`hr_handler: ${existing.hr_handler || 'null'} → ${newData.hr_handler || 'null'}`);
+    }
+
+    return changes;
+  }
+
+  /**
+   * Smart update: only update if there are actual changes
+   * and handle email queue intelligently
+   */
+  static async intelligentUpdate(
+    candidateId: string, 
+    applicationData: ApplicationFormData
+  ): Promise<UpdateResult> {
+    try {
+      // Step 1: Get existing application
+      const existing = await this.getExistingApplication(candidateId);
+      
+      if (!existing) {
+        // No existing application - create new one
+        const { data, error } = await supabase
+          .from('applications')
+          .insert({
+            candidate_id: candidateId,
+            ...applicationData
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        return {
+          success: true,
+          message: 'Tạo mới application thành công. Email sẽ được gửi tự động.',
+          data,
+          emailQueued: true,
+          changes: ['created_new_application']
+        };
+      }
+
+      // Step 2: Detect actual changes
+      const changes = this.detectChanges(existing, applicationData);
+      
+      if (changes.length === 0) {
+        return {
+          success: true,
+          message: 'Không có thay đổi nào cần cập nhật.',
+          data: existing,
+          emailQueued: false,
+          changes: []
+        };
+      }
+
+      // Step 3: Update only if there are changes
+      const { data, error } = await supabase
+        .from('applications')
+        .update({
+          ...applicationData,
+          updated_at: new Date().toISOString()
+        })
+        .eq('candidate_id', candidateId)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Step 4: Check if status changed (triggers email)
+      const statusChanged = changes.some(change => change.startsWith('status:'));
+      
+      return {
+        success: true,
+        message: `Cập nhật thành công. ${statusChanged ? 'Email sẽ được gửi tự động.' : 'Không gửi email do status không đổi.'}`,
+        data,
+        emailQueued: statusChanged,
+        changes
+      };
+
+    } catch (error) {
+      console.error('Error in intelligentUpdate:', error);
+      
+      return {
+        success: false,
+        message: `Lỗi cập nhật: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        changes: []
+      };
+    }
+  }
+
+  /**
+   * Force send email for existing application
+   */
+  static async forceQueueEmail(applicationId: string): Promise<UpdateResult> {
+    try {
+      const { data, error } = await supabase.rpc('queue_status_email', {
+        p_application_id: applicationId,
+        p_force_send: true
+      });
+
+      if (error) throw error;
+
+      if (data?.success) {
+        return {
+          success: true,
+          message: `Email đã được thêm vào queue cho ${data.candidate_name}`,
+          data,
+          emailQueued: true,
+          changes: ['manual_email_queue']
+        };
+      } else {
+        return {
+          success: false,
+          message: data?.error || 'Không thể queue email',
+          changes: []
+        };
+      }
+    } catch (error) {
+      console.error('Error in forceQueueEmail:', error);
+      return {
+        success: false,
+        message: `Lỗi queue email: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        changes: []
+      };
+    }
+  }
+
+  /**
+   * Get email queue status for application
+   */
+  static async getEmailQueueStatus(applicationId: string) {
+    try {
+      const { data, error } = await supabase
+        .from('email_queue_status')
+        .select('*')
+        .eq('application_id', applicationId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      return data || [];
+    } catch (error) {
+      console.error('Error getting email queue status:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get pending emails count
+   */
+  static async getPendingEmailsCount(): Promise<number> {
+    try {
+      const { data, error } = await supabase.rpc('get_pending_emails_count');
+      
+      if (error) throw error;
+      
+      return data || 0;
+    } catch (error) {
+      console.error('Error getting pending emails count:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Validate application data before update
+   */
+  static validateApplicationData(data: ApplicationFormData): { valid: boolean; errors: string[] } {
+    const errors: string[] = [];
+
+    // Required fields
+    if (!data.status) {
+      errors.push('Status là bắt buộc');
+    }
+
+    if (!data.position?.trim()) {
+      errors.push('Position là bắt buộc');
+    }
+
+    // Status-specific validation
+    if (data.status === 'INTERVIEW') {
+      if (data.interview_date && !data.interviewer) {
+        errors.push('Phải chọn interviewer khi có interview_date');
+      }
+    }
+
+    if (data.status === 'ACCEPT') {
+      if (data.start_date) {
+        const startDate = new Date(data.start_date);
+        const minDate = new Date();
+        minDate.setDate(minDate.getDate() + 7); // Minimum 7 days from now
+        
+        if (startDate < minDate) {
+          errors.push('Start date phải ít nhất 7 ngày từ hôm nay');
+        }
+      }
+    }
+
+    return {
+      valid: errors.length === 0,
+      errors
+    };
+  }
+}
