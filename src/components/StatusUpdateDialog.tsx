@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication, ApplicationFormData } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
+import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface StatusUpdateDialogProps {
@@ -294,29 +295,6 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       return;
     }
 
-    // Additional validation for specific statuses
-    if (status === 'INTERVIEW' && interviewDate && !interviewer) {
-      toast({
-        title: "Lỗi",
-        description: "Vui lòng chọn người phỏng vấn khi có ngày phỏng vấn",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Validate start_date for ACCEPT status
-    if (status === 'ACCEPT') {
-      const finalStartDate = startDate || getDefaultStartDate();
-      if (!isStartDateValid(finalStartDate)) {
-        toast({
-          title: "Lỗi",
-          description: `Ngày bắt đầu làm việc phải sau ngày ${format(getMinStartDate(), 'dd/MM/yyyy')} (tối thiểu 7 ngày từ hôm nay)`,
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
     setIsLoading(true);
     try {
       // Handle start_date for ACCEPT status with proper default value
@@ -348,15 +326,36 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         })
       };
 
-      const result = await CandidateService.updateApplicationStatus(candidate.id, applicationData);
+      // Validate data before update
+      const validation = IntelligentUpdateService.validateApplicationData(applicationData);
+      if (!validation.valid) {
+        toast({
+          title: "Lỗi validation",
+          description: validation.errors.join('. '),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Use intelligent update service
+      const result = await IntelligentUpdateService.intelligentUpdate(candidate.id, applicationData);
       
-      toast({
-        title: "Cập nhật thành công",
-        description: `Trạng thái của ${candidate.full_name} đã được cập nhật và email tự động sẽ được gửi.`,
-      });
-      
-      onUpdate();
-      handleOpenChange(false);
+      if (result.success) {
+        toast({
+          title: "Cập nhật thành công",
+          description: result.message + (result.changes && result.changes.length > 0 ? ` (${result.changes.length} thay đổi)` : ''),
+        });
+        
+        // Log changes for debugging
+        if (result.changes && result.changes.length > 0) {
+          console.log('Application changes:', result.changes);
+        }
+        
+        onUpdate();
+        handleOpenChange(false);
+      } else {
+        throw new Error(result.message);
+      }
     } catch (error) {
       console.error('Error in handleSubmit:', error);
       
