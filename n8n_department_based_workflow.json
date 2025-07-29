@@ -1,0 +1,492 @@
+{
+  "name": "hr-automation-department-based",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hr-automation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-dept",
+      "name": "Webhook Trigger (Department Based)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        0
+      ],
+      "webhookId": "dept-based-hr-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// NORMALIZE PAYLOAD - GIỐNG Y CHANG logic cũ\n// =============================================================================\n\nconst input = $input.first();\nconst payload = input.json;\n\nconsole.log('🔍 Department-based normalization starting...');\nconsole.log('📋 Payload keys:', Object.keys(payload));\n\n// ✅ GIỐNG Y CHANG logic extract cũ\nlet actualData;\nlet extractionMethod = 'unknown';\n\nif (payload.body?.record?.payload?.new_record) {\n    actualData = payload.body.record.payload.new_record;\n    extractionMethod = 'webhook_queue_new_record';\n    console.log('✅ EXTRACTED FROM: body.record.payload.new_record');\n} else if (payload.body?.record?.payload) {\n    actualData = payload.body.record.payload;\n    extractionMethod = 'webhook_queue_payload';\n} else if (payload.body?.record) {\n    actualData = payload.body.record;\n    extractionMethod = 'body_record';\n} else if (payload.record) {\n    actualData = payload.record;\n    extractionMethod = 'direct_record';\n} else {\n    actualData = payload;\n    extractionMethod = 'fallback_root';\n}\n\nif (!actualData) {\n    throw new Error('Failed to extract data from payload');\n}\n\n// ✅ CLEAN UUID function - giống y chang\nfunction cleanUUID(uuid) {\n    if (!uuid) return null;\n    const cleaned = uuid.toString().trim().replace(/[^a-fA-F0-9-]/g, '');\n    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n    return uuidRegex.test(cleaned) ? cleaned : null;\n}\n\n// ✅ NORMALIZE - GIỐNG Y CHANG structure\nconst normalizedData = {\n    id: cleanUUID(actualData.id),\n    status: actualData.status ? actualData.status.toString().trim().toUpperCase() : 'UNKNOWN-STATUS',\n    candidate_id: cleanUUID(actualData.candidate_id),\n    email_sent: Boolean(actualData.email_sent || false),\n    position: actualData.position || 'unknown-position',\n    department: actualData.department || 'General', // Quan trọng cho department-based logic\n    hr_handler: actualData.hr_handler || null,\n    priority: actualData.priority || null,\n    notes: actualData.notes || null,\n    interview_date: actualData.interview_date || null,\n    interview_location: actualData.interview_location || null,\n    interviewer: actualData.interviewer || null,\n    interview_type: actualData.interview_type || null\n};\n\nconsole.log('✅ DEPARTMENT-BASED NORMALIZED DATA:', {\n    id: normalizedData.id,\n    status: normalizedData.status,\n    department: normalizedData.department, // Log department\n    position: normalizedData.position\n});\n\n// ✅ VALIDATION - giống y chang\nif (!normalizedData.id) {\n    throw new Error('Failed to extract valid ID from payload');\n}\n\nif (normalizedData.status === 'UNKNOWN-STATUS') {\n    throw new Error('Failed to extract status from payload');\n}\n\nreturn [{\n    json: {\n        record: normalizedData,\n        original_payload: payload,\n        extraction_method: extractionMethod,\n        processing_timestamp: new Date().toISOString()\n    }\n}];"
+      },
+      "id": "normalize-payload-dept",
+      "name": "Normalize Payload (Dept Based)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// VALIDATE STATUS - GIỐNG Y CHANG logic cũ\n// =============================================================================\n\nconst data = $input.first().json;\nconst status = data.record?.status;\n\n// ✅ GIỐNG Y CHANG - 4 status chính\nconst validStatuses = ['PENDING', 'INTERVIEW', 'ACCEPT', 'REJECT', 'WITHDRAWN'];\n\nconsole.log('📋 Status validation (department-based):', {\n    receivedStatus: status,\n    isValid: validStatuses.includes(status),\n    department: data.record?.department\n});\n\nif (!status || !validStatuses.includes(status)) {\n    throw new Error(`Invalid status: \"${status}\". Valid: ${validStatuses.join(', ')}`);\n}\n\nconsole.log('✅ Status validation passed:', status);\n\nreturn [{\n    json: {\n        ...data,\n        record: {\n            ...data.record,\n            status: status\n        }\n    }\n}];"
+      },
+      "id": "validate-status-dept",
+      "name": "Validate Status (Dept Based)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "applications",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.record.id }}"
+            }
+          ]
+        }
+      },
+      "id": "get-application-dept",
+      "name": "Get Application (Dept Based)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// VALIDATE APPLICATION - GIỐNG Y CHANG + LOG department\n// =============================================================================\n\nconst applications = $input.all();\nconst requestedStatus = $('Validate Status (Dept Based)').first().json.record.status;\n\nif (applications.length === 0) {\n    throw new Error('❌ Application not found in database');\n}\n\nconst application = applications[0].json;\n\nif (!application.candidate_id) {\n    throw new Error('❌ Application has no associated candidate');\n}\n\nif (!application.id) {\n    throw new Error('❌ Application has no valid ID');\n}\n\nconsole.log('✅ Application validation passed (dept-based):', {\n    applicationId: application.id,\n    candidateId: application.candidate_id,\n    department: application.department, // Log department\n    position: application.position,\n    currentStatus: application.status,\n    requestedStatus: requestedStatus\n});\n\nreturn [{\n    json: {\n        application: application,\n        requested_status: requestedStatus,\n        validation_passed: true,\n        validation_timestamp: new Date().toISOString()\n    }\n}];"
+      },
+      "id": "validate-application-dept",
+      "name": "Validate Application (Dept Based)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "candidates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.application.candidate_id }}"
+            }
+          ]
+        }
+      },
+      "id": "get-candidate-dept",
+      "name": "Get Candidate (Dept Based)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        320,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// VALIDATE CANDIDATE + GET INTERVIEW FLOW METADATA\n// =============================================================================\n\nconst candidates = $input.all();\nconst applicationData = $('Validate Application (Dept Based)').first().json;\n\nif (candidates.length === 0) {\n  throw new Error('Candidate not found');\n}\n\nconst candidate = candidates[0].json;\nif (!candidate.email) {\n  throw new Error('Candidate has no email');\n}\n\n// ✅ LẤY interview flow metadata\nconst interviewFlowMetadata = candidate.interview_flow_metadata || {};\nconst currentRound = parseInt(interviewFlowMetadata.current_round || '1');\nconst department = applicationData.application.department || 'General';\n\nconsole.log('📋 Candidate validation (dept-based + flow metadata):', {\n    candidateId: candidate.id,\n    candidateName: candidate.full_name,\n    candidateEmail: candidate.email,\n    department: department,\n    currentRound: currentRound,\n    hasFlowMetadata: !!candidate.interview_flow_metadata,\n    currentInterviewer: interviewFlowMetadata.current_interviewer\n});\n\nreturn [{\n  json: {\n    application: applicationData.application,\n    candidate: candidate,\n    requested_status: applicationData.requested_status,\n    \n    // FLOW METADATA\n    interview_flow_metadata: interviewFlowMetadata,\n    current_round: currentRound,\n    department: department\n  }\n}];"
+      },
+      "id": "validate-candidate-dept",
+      "name": "Validate Candidate (Dept Based)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// GENERATE EMAIL - TẬN DỤNG TEMPLATE + DEPARTMENT LOGIC\n// =============================================================================\n\nconst data = $input.first().json;\nconst application = data.application;\nconst candidate = data.candidate;\nconst status = (data.requested_status || '').toUpperCase().trim();\nconst department = data.department || 'General';\nconst currentRound = data.current_round || 1;\n\n// ✅ GIỐNG Y CHANG - Title detection\nconst femaleKeys = ['Thị', 'Hồng', 'Mai', 'Trang', 'Lan', 'Nga'];\nconst maleKeys = ['Văn', 'Minh', 'Quốc', 'Tuấn', 'Đức'];\nfunction detectTitle(name, gender) {\n  if (gender) {\n    const g = gender.toLowerCase();\n    if (['female', 'nữ', 'f'].includes(g)) return 'Chị';\n    if (['male', 'nam', 'm'].includes(g)) return 'Anh';\n  }\n  if (maleKeys.some(k => name.includes(k))) return 'Anh';\n  if (femaleKeys.some(k => name.includes(k))) return 'Chị';\n  return 'Anh';\n}\nconst title = detectTitle(candidate.full_name || '', candidate.gender);\n\n// ✅ TẬN DỤNG TEMPLATE LOGIC - ENHANCED với department\nlet templateCode;\n\nif (status === 'INTERVIEW') {\n    // TẬN DỤNG template hiện tại cho round 1, thêm template mới cho round 2,3\n    switch(currentRound) {\n        case 1:\n            templateCode = 'TEMPLATE_INTERVIEW_INVITATION'; // ✅ TẬN DỤNG template hiện tại\n            break;\n        case 2:\n            templateCode = 'TEMPLATE_INTERVIEW_ROUND_2'; // Template mới với người PV khác\n            break;\n        case 3:\n            templateCode = 'TEMPLATE_INTERVIEW_ROUND_3'; // Template mới với BGĐ\n            break;\n        default:\n            templateCode = 'TEMPLATE_INTERVIEW_INVITATION'; // Fallback về template cũ\n    }\n} else {\n    // ✅ GIỐNG Y CHANG - logic template cũ cho status khác\n    const statusToTemplate = {\n      'ACCEPT': 'TEMPLATE_JOB_OFFER',\n      'REJECT': 'TEMPLATE_POLITE_REJECTION'\n    };\n    templateCode = statusToTemplate[status] || 'TEMPLATE_INTERVIEW_INVITATION';\n}\n\nif (!templateCode) {\n    throw new Error(`No template defined for status: ${status}`);\n}\n\nconsole.log('✅ Department-based email generation:', {\n    status: status,\n    department: department,\n    currentRound: currentRound,\n    templateCode: templateCode,\n    candidateName: candidate.full_name,\n    applicationId: application.id,\n    usingExistingTemplate: templateCode === 'TEMPLATE_INTERVIEW_INVITATION'\n});\n\n// ✅ OUTPUT - GIỐNG Y CHANG structure + department info\nreturn [{\n  json: {\n    template_code: templateCode,\n    status,\n    candidate_title: title,\n    candidate,\n    application,\n    \n    // ENHANCED: department + round info\n    current_round: currentRound,\n    department: department,\n    interview_flow_metadata: data.interview_flow_metadata\n  }\n}];"
+      },
+      "id": "generate-email-dept",
+      "name": "Generate Email (Dept Based)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "email_templates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "template_code",
+              "keyValue": "={{ $json.template_code }}"
+            },
+            {
+              "keyName": "is_active",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "id": "get-email-template-dept",
+      "name": "Get Email Template (Dept Based)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        992,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// PROCESS TEMPLATE - TẬN DỤNG logic cũ + ENHANCED variables\n// =============================================================================\n\nconst templates = $input.all();\nconst emailData = $('Generate Email (Dept Based)').first().json;\n\nif (!templates[0] || !templates[0].json) {\n    throw new Error('No template found in database');\n}\n\nconst templateData = templates[0].json;\nconsole.log('📧 Department-based template processing:', {\n    templateName: templateData.template_name,\n    templateCode: templateData.template_code,\n    department: emailData.department,\n    currentRound: emailData.current_round,\n    usingExistingTemplate: templateData.template_code === 'TEMPLATE_INTERVIEW_INVITATION'\n});\n\nif (!emailData.candidate || !emailData.candidate.email) {\n    throw new Error('Missing candidate email data');\n}\n\n// ✅ VARIABLES - GIỐNG Y CHANG + ENHANCED với department info\nconst variables = {\n    candidateName: emailData.candidate.full_name || 'Ứng viên',\n    candidateTitle: emailData.candidate_title || 'Anh/Chị',\n    position: emailData.application.position || 'Vị trí tuyển dụng',\n    \n    // Interview info - có thể từ flow metadata hoặc application\n    interviewer: emailData.interview_flow_metadata?.current_interviewer || emailData.application.interviewer || 'HR Team',\n    interviewDate: emailData.application.interview_date \n        ? new Date(emailData.application.interview_date).toLocaleDateString('vi-VN')\n        : 'Sẽ thông báo chi tiết',\n    interviewTime: '10h00',\n    interviewLocation: emailData.application.interview_location || '66 An Dương Vương, P. An Lạc, TP. HCM',\n    interview_type: emailData.application.interview_type || 'Trực tiếp',\n    \n    // Company info - giống y chang\n    hrManagerName: emailData.application.hr_handler || 'Phòng Nhân sự',\n    companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',\n    companyEmail: 'nhansu@kienthanhtin.com',\n    companyPhone: '0919 534 349',\n    contactPerson: 'Chị Ngọc',\n    contactPhone: '0919 534 349',\n    \n    // ENHANCED: Department & round specific\n    department: emailData.department || 'General',\n    currentRound: emailData.current_round || 1,\n    \n    // Dynamic interviewer title based on round and department\n    interviewerTitle: (() => {\n        const round = emailData.current_round || 1;\n        const dept = emailData.department || 'General';\n        \n        if (round === 1) return 'HR Manager';\n        if (round === 2) {\n            switch(dept) {\n                case 'IT': return 'Technical Lead';\n                case 'Sales': return 'Sales Manager';\n                case 'Marketing': return 'Marketing Manager';\n                case 'Finance': return 'Finance Manager';\n                default: return 'Department Manager';\n            }\n        }\n        if (round === 3) {\n            switch(dept) {\n                case 'IT': return 'IT Director';\n                case 'Sales': return 'Sales Director';\n                case 'Marketing': return 'Marketing Director';\n                case 'Finance': return 'Finance Director';\n                default: return 'Director';\n            }\n        }\n        return 'Team Lead';\n    })()\n};\n\n// ✅ TEMPLATE PROCESSING - giống y chang function\nfunction fillVariables(templateStr = '', variableMap = {}) {\n    if (!templateStr) return '';\n    \n    let result = templateStr.toString();\n    \n    Object.entries(variableMap).forEach(([key, value]) => {\n        const regex = new RegExp(`{{${key}}}`, 'g');\n        result = result.replace(regex, value || '');\n    });\n    \n    result = result.replace(/{{[^}]+}}/g, '');\n    return result.trim();\n}\n\nconst subject = fillVariables(templateData.subject_template, variables);\nconst body = fillVariables(templateData.body_template, variables);\n\nconsole.log('✅ Department-based template processing results:', {\n    subjectLength: subject.length,\n    bodyLength: body.length,\n    department: emailData.department,\n    currentRound: emailData.current_round,\n    interviewer: variables.interviewer,\n    interviewerTitle: variables.interviewerTitle,\n    templateUsed: emailData.template_code\n});\n\nif (!subject || subject.length < 10) {\n    throw new Error('Generated subject is too short or empty');\n}\nif (!body || body.length < 50) {\n    throw new Error('Generated body is too short or empty');\n}\n\n// ✅ OUTPUT - GIỐNG Y CHANG structure + department info\nconst result = {\n    to: emailData.candidate.email,\n    subject: subject,\n    text: body,\n    candidate_name: emailData.candidate.full_name,\n    application_id: emailData.application.id,\n    template_used: emailData.template_code,\n    position: emailData.application.position,\n    template_source: 'database_processed',\n    \n    // ENHANCED: department tracking\n    department: emailData.department,\n    current_round: emailData.current_round,\n    interviewer_name: variables.interviewer,\n    interviewer_title: variables.interviewerTitle,\n    interview_flow_metadata: emailData.interview_flow_metadata\n};\n\nreturn [{ json: result }];"
+      },
+      "id": "process-template-dept",
+      "name": "Process Template (Dept Based)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "andang0376435133@gmail.com",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.text }}",
+        "options": {
+          "replyTo": ""
+        }
+      },
+      "id": "send-email-dept",
+      "name": "Send Email (Dept Based)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "WP88RHV0TMOv5n4d",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "email_logs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "application_id",
+              "fieldValue": "={{ $json.application_id }}"
+            },
+            {
+              "fieldId": "candidate_email",
+              "fieldValue": "={{ $json.to }}"
+            },
+            {
+              "fieldId": "template_used",
+              "fieldValue": "={{ $json.template_used }}"
+            },
+            {
+              "fieldId": "subject",
+              "fieldValue": "={{ $json.subject }}"
+            },
+            {
+              "fieldId": "email_body",
+              "fieldValue": "={{ $json.text }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "SENT"
+            },
+            {
+              "fieldId": "sent_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "metadata",
+              "fieldValue": "={{ JSON.stringify({department: $json.department, current_round: $json.current_round, interviewer: $json.interviewer_name}) }}"
+            }
+          ]
+        }
+      },
+      "id": "log-email-dept",
+      "name": "Log Email (Dept Based)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "applications",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Generate Email (Dept Based)').first().json.application.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_sent",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "email_template",
+              "fieldValue": "={{ $('Process Template (Dept Based)').first().json.template_used }}"
+            },
+            {
+              "fieldId": "last_action_date",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $('Validate Status (Dept Based)').first().json.record.status }}"
+            },
+            {
+              "fieldId": "interviewer",
+              "fieldValue": "={{ $('Process Template (Dept Based)').first().json.interviewer_name }}"
+            }
+          ]
+        }
+      },
+      "id": "update-application-dept",
+      "name": "Update Application (Dept Based)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"✅ Department-based HR email sent successfully\", \"details\": { \"email_sent_to\": $json.to, \"candidate_name\": $json.candidate_name, \"template_used\": $json.template_used, \"position\": $json.position, \"department\": $json.department, \"current_round\": $json.current_round, \"interviewer\": $json.interviewer_name, \"interviewer_title\": $json.interviewer_title, \"execution_id\": $execution.id, \"timestamp\": new Date().toISOString() } } }}",
+        "options": {}
+      },
+      "id": "success-response-dept",
+      "name": "Success Response (Dept Based)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger (Department Based)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Payload (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Payload (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Validate Status (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Status (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Get Application (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Application (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Validate Application (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Application (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Get Candidate (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Candidate (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Validate Candidate (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Candidate (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Generate Email (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Email (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Get Email Template (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email Template (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Process Template (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Template (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Send Email (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Log Email (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Email (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Update Application (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Application (Dept Based)": {
+      "main": [
+        [
+          {
+            "node": "Success Response (Dept Based)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "pinData": {}
+}
