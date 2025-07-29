@@ -10,6 +10,43 @@ import {
 } from "@/types/database";
 
 export class CandidateService {
+  
+  // Helper function to log HR actions
+  static async logHRAction(
+    applicationId: string,
+    actionType: string,
+    oldValue: string | null = null,
+    newValue: string | null = null,
+    performedBy: string = 'SYSTEM',
+    source: string = 'manual',
+    metadata: any = {}
+  ) {
+    try {
+      const { data: hrActionResult, error: hrActionError } = await supabase
+        .from('hr_actions')
+        .insert({
+          application_id: applicationId,
+          action_type: actionType,
+          old_value: oldValue,
+          new_value: newValue,
+          performed_by: performedBy,
+          performed_at: new Date().toISOString(),
+          source: source,
+          metadata: metadata
+        });
+      
+      if (hrActionError) {
+        console.error('Error logging hr_action:', hrActionError);
+        return { success: false, error: hrActionError };
+      } else {
+        console.log('HR action logged successfully:', hrActionResult);
+        return { success: true, data: hrActionResult };
+      }
+    } catch (error) {
+      console.error('Exception while logging hr_action:', error);
+      return { success: false, error };
+    }
+  }
   // Fetch all candidates with their applications
   static async getCandidatesWithApplications(): Promise<CandidateWithApplication[]> {
     try {
@@ -277,30 +314,22 @@ export class CandidateService {
         const actionType = existingApplication ? 'STATUS_CHANGE' : 'APPLICATION_CREATED';
         const oldValue = existingApplication ? existingApplication.status : null;
         
-        try {
-          await supabase
-            .from('hr_actions')
-            .insert({
-              application_id: data.id,
-              action_type: actionType,
-              old_value: oldValue,
-              new_value: applicationData.status,
-              performed_by: 'SYSTEM',
-              performed_at: new Date().toISOString(),
-              source: existingApplication ? 'application_update' : 'application_creation',
-              metadata: {
-                candidate_id: candidateId,
-                position: applicationData.position,
-                previous_status: oldValue,
-                new_status: applicationData.status,
-                changed_at: new Date().toISOString(),
-                email_will_be_sent: true
-              }
-            });
-        } catch (hrActionError) {
-          console.error('Error logging hr_action:', hrActionError);
-          // Don't throw here, as the main operation succeeded
-        }
+        await CandidateService.logHRAction(
+          data.id,
+          actionType,
+          oldValue,
+          applicationData.status,
+          'SYSTEM',
+          existingApplication ? 'application_update' : 'application_creation',
+          {
+            candidate_id: candidateId,
+            position: applicationData.position,
+            previous_status: oldValue,
+            new_status: applicationData.status,
+            changed_at: new Date().toISOString(),
+            email_will_be_sent: true
+          }
+        );
       }
 
       return data;
