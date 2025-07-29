@@ -73,7 +73,7 @@ export function EmailTemplateManager() {
     fetchTemplates();
   }, [fetchTemplates]);
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setFormData({
       template_name: '',
       template_code: '',
@@ -81,7 +81,7 @@ export function EmailTemplateManager() {
       body_template: '',
       is_active: true,
     });
-  };
+  }, []);
 
   const handleCreate = async () => {
     try {
@@ -110,17 +110,18 @@ export function EmailTemplateManager() {
   };
 
   const handleEdit = useCallback((template: EmailTemplate) => {
-    // Batch state updates to prevent multiple re-renders
-    setEditingTemplate(template);
-    const newFormData = {
-      template_name: template.template_name,
-      template_code: template.template_code,
-      subject_template: template.subject_template,
-      body_template: template.body_template,
-      is_active: template.is_active,
-    };
-    setFormData(newFormData);
-    setIsEditDialogOpen(true);
+    // Use flushSync to batch all state updates and prevent flickering
+    React.startTransition(() => {
+      setEditingTemplate(template);
+      setFormData({
+        template_name: template.template_name,
+        template_code: template.template_code,
+        subject_template: template.subject_template,
+        body_template: template.body_template,
+        is_active: template.is_active,
+      });
+      setIsEditDialogOpen(true);
+    });
   }, []);
 
   const handleUpdate = useCallback(async () => {
@@ -154,9 +155,7 @@ export function EmailTemplateManager() {
         description: "Cập nhật mẫu email thành công.",
       });
 
-      setIsEditDialogOpen(false);
-      setEditingTemplate(null);
-      resetForm();
+      handleCloseEditDialog();
     } catch (error: any) {
       console.error('Error updating template:', error);
       toast({
@@ -166,6 +165,20 @@ export function EmailTemplateManager() {
       });
     }
   }, [editingTemplate, formData, toast]);
+
+  const handleCloseEditDialog = useCallback(() => {
+    // Batch all state cleanup to prevent flickering
+    React.startTransition(() => {
+      setIsEditDialogOpen(false);
+      setEditingTemplate(null);
+      resetForm();
+    });
+  }, [resetForm]);
+
+  const handleCloseCreateDialog = useCallback(() => {
+    setIsCreateDialogOpen(false);
+    resetForm();
+  }, [resetForm]);
 
   const handleDelete = async (template: EmailTemplate) => {
     if (!confirm('Bạn có chắc chắn muốn xóa mẫu email này?')) return;
@@ -289,15 +302,7 @@ export function EmailTemplateManager() {
       <div className="flex justify-end space-x-2">
         <Button 
           variant="outline" 
-          onClick={() => {
-            resetForm();
-            if (isEdit) {
-              setIsEditDialogOpen(false);
-              setEditingTemplate(null);
-            } else {
-              setIsCreateDialogOpen(false);
-            }
-          }}
+          onClick={isEdit ? handleCloseEditDialog : handleCloseCreateDialog}
         >
           <X className="h-4 w-4 mr-2" />
           Hủy
@@ -403,7 +408,11 @@ export function EmailTemplateManager() {
       </CardContent>
 
       {/* Edit Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+        if (!open) {
+          handleCloseEditDialog();
+        }
+      }}>
         <TemplateDialog isEdit={true} />
       </Dialog>
     </Card>
