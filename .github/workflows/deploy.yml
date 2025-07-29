@@ -24,7 +24,18 @@ jobs:
           node-version: '18'
           cache: 'npm'
 
+      # ✅ FIX: Kiểm tra package.json tồn tại trước khi install
+      - name: Check if package.json exists
+        id: check_package
+        run: |
+          if [ -f "package.json" ]; then
+            echo "has_package=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_package=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Install dependencies
+        if: steps.check_package.outputs.has_package == 'true'
         run: npm ci
 
       - name: Setup Supabase CLI
@@ -35,33 +46,126 @@ jobs:
       - name: Verify Supabase CLI installation
         run: supabase --version
 
+      # ✅ FIX: Verify environment variables
+      - name: Verify environment variables
+        run: |
+          echo "Checking required environment variables..."
+          if [ -z "${{ secrets.SUPABASE_ACCESS_TOKEN }}" ]; then
+            echo "❌ SUPABASE_ACCESS_TOKEN is not set"
+            exit 1
+          fi
+          if [ -z "${{ secrets.SUPABASE_PROJECT_REF }}" ]; then
+            echo "❌ SUPABASE_PROJECT_REF is not set"
+            exit 1
+          fi
+          if [ -z "${{ secrets.SUPABASE_DB_PASSWORD }}" ]; then
+            echo "❌ SUPABASE_DB_PASSWORD is not set"
+            exit 1
+          fi
+          echo "✅ All required environment variables are set"
+
+      # ✅ FIX: Set database URL environment variable  
+      - name: Set Database URL
+        run: |
+          echo "DATABASE_URL=postgresql://postgres:${{ secrets.SUPABASE_DB_PASSWORD }}@db.${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co:5432/postgres" >> $GITHUB_ENV
+          echo "SUPABASE_DB_URL=postgresql://postgres:${{ secrets.SUPABASE_DB_PASSWORD }}@db.${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co:5432/postgres" >> $GITHUB_ENV
+
+      # ✅ FIX: Test connection trước khi link
+      - name: Test database connection
+        run: |
+          echo "Testing database connection..."
+          timeout 30 bash -c 'until nc -z db.${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co 5432; do sleep 1; done'
+          echo "✅ Database is reachable"
+        continue-on-error: false
+
       - name: Link Supabase project
         run: |
-          supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
+          echo "Linking to project: ${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} --debug
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
+      # ✅ FIX: Verify link status
+      - name: Verify project link
+        run: |
+          echo "Verifying project link..."
+          supabase status --debug
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      # ✅ FIX: Check migration status với retry logic
       - name: Check migration status
-        run: supabase migration list
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-
-      - name: Run database migrations
-        run: supabase db push --include-all
+        run: |
+          echo "Checking migration status..."
+          for i in {1..3}; do
+            if supabase migration list --debug; then
+              echo "✅ Migration list successful"
+              break
+            else
+              echo "❌ Attempt $i failed, retrying in 10 seconds..."
+              sleep 10
+              if [ $i -eq 3 ]; then
+                echo "❌ Failed to get migration list after 3 attempts"
+                exit 1
+              fi
+            fi
+          done
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
 
-      - name: Deploy functions (if any)
-        run: supabase functions deploy --no-verify-jwt
+      - name: Run database migrations
+        run: |
+          echo "Running database migrations..."
+          supabase db push --include-all --debug
+          echo "✅ Migrations completed successfully"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        continue-on-error: true # Functions có thể không có hoặc có lỗi
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      # ✅ FIX: Deploy functions với better checking  
+      - name: Check if functions exist
+        id: check_functions
+        run: |
+          if [ -d "supabase/functions" ] && [ "$(ls -A supabase/functions 2>/dev/null)" ]; then
+            echo "has_functions=true" >> $GITHUB_OUTPUT
+            echo "✅ Functions directory found with content"
+          else
+            echo "has_functions=false" >> $GITHUB_OUTPUT
+            echo "ℹ️ No functions directory or empty"
+          fi
+
+      - name: Deploy functions
+        if: steps.check_functions.outputs.has_functions == 'true'
+        run: |
+          echo "Deploying functions..."
+          supabase functions deploy --no-verify-jwt --debug
+          echo "✅ Functions deployed successfully"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        continue-on-error: true
 
       - name: Verify deployment
         run: |
-          echo "✅ Deployment completed successfully!"
-          echo "📊 Migration status:"
+          echo "🎉 Deployment completed successfully!"
+          echo ""
+          echo "📊 Final Migration Status:"
           supabase migration list
+          echo ""
+          echo "🔗 Project Status:"
+          supabase status
+          echo ""
+          echo "✅ All operations completed!"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      # ✅ THÊM: Notification steps
+      - name: Notify success
+        if: success()
+        run: |
+          echo "::notice title=Deployment Success::Supabase deployment completed successfully for project ${{ secrets.SUPABASE_PROJECT_REF }}"
+
+      - name: Notify failure
+        if: failure()
+        run: |
+          echo "::error title=Deployment Failed::Supabase deployment failed. Check logs for details."
