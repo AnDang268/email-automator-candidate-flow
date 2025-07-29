@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,57 +74,51 @@ function Dashboard() {
   };
 
   // Fetch candidates from Supabase
-  const fetchCandidates = async () => {
-    setLoading(true);
+  const fetchCandidates = useCallback(async () => {
     try {
-      let allCandidates: CandidateWithApplication[] = [];
-      
+      setLoading(true);
+      let data: CandidateWithApplication[];
+
       if (searchTerm.trim()) {
-        allCandidates = await CandidateService.searchCandidates(searchTerm);
-      } else if (selectedStatus !== 'all') {
-        allCandidates = await CandidateService.getCandidatesByStatus(selectedStatus);
+        data = await CandidateService.searchCandidates(searchTerm.trim());
+      } else if (selectedStatus && selectedStatus !== 'all') {
+        data = await CandidateService.getCandidatesByStatus(selectedStatus);
       } else {
-        allCandidates = await CandidateService.getCandidatesWithApplications();
+        data = await CandidateService.getCandidatesWithApplications();
       }
 
-      // Apply date filtering
-      let filteredCandidates = allCandidates;
+      // Apply date filters if provided
       if (fromDate || toDate) {
-        filteredCandidates = allCandidates.filter(candidate => {
-          const candidateDate = new Date(candidate.application?.applied_date || candidate.created_at);
+        data = data.filter(candidate => {
+          const candidateDate = candidate.application?.applied_date || candidate.created_at ? new Date(candidate.application?.applied_date || candidate.created_at) : null;
+          if (!candidateDate) return false;
+
+          const from = fromDate ? new Date(fromDate) : null;
+          const to = toDate ? new Date(toDate) : null;
+
+          if (from && candidateDate < from) return false;
+          if (to && candidateDate > to) return false;
           
-          let matchesDateRange = true;
-          if (fromDate) {
-            const fromDateStart = new Date(fromDate);
-            fromDateStart.setHours(0, 0, 0, 0);
-            matchesDateRange = matchesDateRange && candidateDate >= fromDateStart;
-          }
-          if (toDate) {
-            const toDateEnd = new Date(toDate);
-            toDateEnd.setHours(23, 59, 59, 999);
-            matchesDateRange = matchesDateRange && candidateDate <= toDateEnd;
-          }
-          
-          return matchesDateRange;
+          return true;
         });
       }
 
-      setCandidates(filteredCandidates);
+      setCandidates(data);
     } catch (error) {
       console.error('Error fetching candidates:', error);
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách ứng viên. Vui lòng thử lại.",
+        title: "Lỗi",
+        description: "Không thể tải danh sách ứng viên",
         variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchTerm, selectedStatus, fromDate, toDate, toast]);
 
   useEffect(() => {
     fetchCandidates();
-  }, []);
+  }, [fetchCandidates]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -132,7 +126,7 @@ function Dashboard() {
     }, 500);
 
     return () => clearTimeout(debounceTimer);
-  }, [searchTerm, selectedStatus, fromDate, toDate]);
+  }, [fetchCandidates]);
 
   // Calculate statistics
   const stats = {

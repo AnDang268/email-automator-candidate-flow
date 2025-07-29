@@ -58,8 +58,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const [startDate, setStartDate] = useState<Date>();
   const [notes, setNotes] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [interviewers, setInterviewers] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<{id: string, name: string, is_active: boolean, sort_order: number}[]>([]);
+  const [interviewers, setInterviewers] = useState<{id: string, name: string, title: string, is_active: boolean, sort_order: number}[]>([]);
   const { toast } = useToast();
 
   // Debug state changes
@@ -213,7 +213,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       console.log('=== About to call CandidateService.updateApplicationStatus ===');
       
       const applicationData: ApplicationFormData = {
-        status: status as any,
+        status: status as 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT',
         position,
         department,
         notes,
@@ -248,17 +248,24 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       console.error('Error hint:', error?.hint);
       console.error('Error code:', error?.code);
       
-      // More detailed error handling
+      // More detailed error handling with better type checking
       let errorMessage = 'Không thể cập nhật trạng thái. Vui lòng thử lại.';
       
-      if (error?.message?.includes('RLS')) {
-        errorMessage = 'Lỗi quyền truy cập. Vui lòng đăng nhập lại.';
-      } else if (error?.message?.includes('Network')) {
+      const errorObj = error as any;
+      const message = errorObj?.message || '';
+      
+      if (message.includes('RLS') || message.includes('permission') || message.includes('policy')) {
+        errorMessage = 'Lỗi quyền truy cập. Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.';
+      } else if (message.includes('Network') || message.includes('network') || message.includes('connection')) {
         errorMessage = 'Lỗi kết nối mạng. Kiểm tra internet và thử lại.';
-      } else if (error?.message?.includes('duplicate')) {
-        errorMessage = 'Thông tin trùng lặp. Vui lòng kiểm tra lại.';
-      } else if (error?.message) {
-        errorMessage = `Chi tiết lỗi: ${error.message}`;
+      } else if (message.includes('duplicate') || message.includes('unique') || message.includes('already exists')) {
+        errorMessage = 'Thông tin trùng lặp. Vui lòng kiểm tra lại dữ liệu.';
+      } else if (message.includes('validation') || message.includes('invalid')) {
+        errorMessage = 'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại các trường bắt buộc.';
+      } else if (message.includes('timeout')) {
+        errorMessage = 'Yêu cầu quá thời gian. Vui lòng thử lại.';
+      } else if (message) {
+        errorMessage = `Chi tiết lỗi: ${message}`;
       }
 
       toast({
@@ -326,7 +333,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                 {statusOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     <div className="flex items-center space-x-2">
-                      <Badge variant={option.color as any} className="text-xs">
+                      <Badge variant={option.color as "default" | "secondary" | "destructive" | "outline"} className="text-xs">
                         {option.label}
                       </Badge>
                     </div>

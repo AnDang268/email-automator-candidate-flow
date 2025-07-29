@@ -43,31 +43,35 @@ export function EmailTemplateManager() {
     is_active: true,
   });
 
-  const fetchTemplates = async () => {
-    setLoading(true);
+  const fetchTemplates = useCallback(async () => {
     try {
+      setLoading(true);
+      console.log('Fetching email templates...');
+      
       const { data, error } = await supabase
         .from('email_templates')
         .select('*')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+      
+      console.log('Templates fetched:', data);
       setTemplates(data || []);
     } catch (error) {
       console.error('Error fetching templates:', error);
       toast({
-        title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách mẫu email.",
+        title: "Lỗi",
+        description: "Không thể tải danh sách template",
         variant: "destructive",
       });
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     fetchTemplates();
-  }, []);
+  }, [fetchTemplates]);
 
   const resetForm = () => {
     setFormData({
