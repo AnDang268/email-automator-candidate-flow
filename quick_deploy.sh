@@ -11,6 +11,25 @@ export SUPABASE_ACCESS_TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzd
 export SUPABASE_PROJECT_REF="gfsokdunlgahmjdarwaf"
 export SUPABASE_DB_PASSWORD="Kh0iNguyenAn@"
 
+# Database Connection Configurations (Based on Supabase Pooler Settings)
+# Direct Connection - For persistent, long-lived connections
+export SUPABASE_DIRECT_URL="postgresql://postgres.gfsokdunlgahmjdarwaf:${SUPABASE_DB_PASSWORD}@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
+
+# Transaction Pooler - For serverless functions (brief interactions)
+export SUPABASE_TRANSACTION_URL="postgresql://postgres.gfsokdunlgahmjdarwaf:${SUPABASE_DB_PASSWORD}@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+
+# Session Pooler - For traditional applications (many connected clients)  
+export SUPABASE_SESSION_URL="postgresql://postgres.gfsokdunlgahmjdarwaf:${SUPABASE_DB_PASSWORD}@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
+
+# Default to Transaction Pooler for migrations (recommended for deployments)
+export DATABASE_URL="$SUPABASE_TRANSACTION_URL"
+
+echo "✅ Database pooler configurations set:"
+echo "  📡 Direct URL: $SUPABASE_DIRECT_URL"
+echo "  ⚡ Transaction URL: $SUPABASE_TRANSACTION_URL"
+echo "  🌐 Session URL: $SUPABASE_SESSION_URL"
+echo "  🎯 Using Transaction Pooler for deployment"
+
 # Check if we have npx or supabase CLI
 if command -v supabase >/dev/null 2>&1; then
     SUPABASE_CMD="supabase"
@@ -45,3 +64,13 @@ echo "1. Go to: https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf"
 echo "2. Check Tables: webhook_queue, email_templates should exist"
 echo "3. Check Functions: trigger_candidate_status_email should exist"
 echo "4. Test the email automation in your app"
+echo
+echo "🔗 Database Connection Information:"
+echo "   Direct Connection (persistent):     $SUPABASE_DIRECT_URL"
+echo "   Transaction Pooler (serverless):    $SUPABASE_TRANSACTION_URL"
+echo "   Session Pooler (web apps):          $SUPABASE_SESSION_URL"
+echo
+echo "💡 Connection Usage Guidelines:"
+echo "   • Use Direct Connection for long-running applications"
+echo "   • Use Transaction Pooler for serverless functions"
+echo "   • Use Session Pooler for traditional web applications"

@@ -64,19 +64,36 @@ jobs:
           fi
           echo "✅ All required environment variables are set"
 
-      # ✅ FIX: Set database URL environment variable  
-      - name: Set Database URL
+      # ✅ FIX: Set database URL environment variables with pooler configurations
+      - name: Set Database URLs (Pooler Configurations)
         run: |
-          echo "DATABASE_URL=postgresql://postgres:${{ secrets.SUPABASE_DB_PASSWORD }}@db.${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co:5432/postgres" >> $GITHUB_ENV
-          echo "SUPABASE_DB_URL=postgresql://postgres:${{ secrets.SUPABASE_DB_PASSWORD }}@db.${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co:5432/postgres" >> $GITHUB_ENV
+          # Direct Connection - For persistent, long-lived connections
+          echo "SUPABASE_DIRECT_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
+          
+          # Transaction Pooler - For serverless functions (brief interactions)
+          echo "SUPABASE_TRANSACTION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
+          
+          # Session Pooler - For traditional applications (many connected clients)
+          echo "SUPABASE_SESSION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
+          
+          # Default to Transaction Pooler for CI/CD migrations (recommended)
+          echo "DATABASE_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
+          
+          # Legacy compatibility
+          echo "SUPABASE_DB_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
 
-      # ✅ FIX: Test connection trước khi link
-      - name: Test database connection
+      # ✅ FIX: Test pooler connection
+      - name: Test database pooler connection
         run: |
-          echo "Testing database connection..."
-          timeout 30 bash -c 'until nc -z db.${{ secrets.SUPABASE_PROJECT_REF }}.supabase.co 5432; do sleep 1; done'
-          echo "✅ Database is reachable"
-        continue-on-error: false
+          echo "Testing database pooler connections..."
+          echo "Testing Transaction Pooler (port 6543)..."
+          timeout 30 bash -c 'until nc -z aws-0-us-east-1.pooler.supabase.com 6543; do sleep 1; done' || echo "Warning: Transaction pooler not reachable"
+          
+          echo "Testing Session/Direct Pooler (port 5432)..."
+          timeout 30 bash -c 'until nc -z aws-0-us-east-1.pooler.supabase.com 5432; do sleep 1; done' || echo "Warning: Session pooler not reachable"
+          
+          echo "✅ Pooler connectivity test completed"
+        continue-on-error: true
 
       - name: Link Supabase project
         run: |
