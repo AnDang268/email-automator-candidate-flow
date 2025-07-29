@@ -87,6 +87,24 @@ export class CandidateService {
     }
   }
 
+  // Status transition validation
+  private static validateStatusTransition(oldStatus: string | null, newStatus: string): boolean {
+    const validTransitions: Record<string, string[]> = {
+      // New applications
+      'null': ['PENDING'],
+      // From PENDING
+      'PENDING': ['PENDING', 'INTERVIEW', 'REJECT'],
+      // From INTERVIEW  
+      'INTERVIEW': ['INTERVIEW', 'ACCEPT', 'REJECT', 'PENDING'], // Allow back to PENDING
+      // Terminal states (allow self-updates for field changes)
+      'ACCEPT': ['ACCEPT', 'INTERVIEW'], // Allow back to INTERVIEW for corrections
+      'REJECT': ['REJECT', 'INTERVIEW'] // Allow back to INTERVIEW for corrections
+    };
+    
+    const key = oldStatus || 'null';
+    return validTransitions[key]?.includes(newStatus) || false;
+  }
+
   // Update application status and details
   static async updateApplicationStatus(
     candidateId: string, 
@@ -105,6 +123,7 @@ export class CandidateService {
         console.error('No authenticated user found');
         throw new Error('User must be authenticated to update application');
       }
+      
       // First, check if an application exists for this candidate
       const { data: applications, error: fetchError } = await supabase
         .from('applications')
@@ -119,6 +138,19 @@ export class CandidateService {
       }
 
       const existingApplication = applications && applications.length > 0 ? applications[0] : null;
+
+      // Validate status transition
+      if (existingApplication) {
+        const isValidTransition = this.validateStatusTransition(
+          existingApplication.status, 
+          applicationData.status
+        );
+        if (!isValidTransition) {
+          throw new Error(
+            `Invalid status transition from ${existingApplication.status} to ${applicationData.status}`
+          );
+        }
+      }
 
       // Check if status is actually changing to trigger email
       const statusChanged = existingApplication && existingApplication.status !== applicationData.status;
@@ -159,11 +191,17 @@ export class CandidateService {
         finalUpsertData.email_template = templateCode;
       }
 
-      // Reset email_sent to false when status changes to allow new email to be sent
-      // This is critical for the trigger to fire properly
-      if (statusChanged) {
+      // Email handling - CRITICAL PART for triggering automation
+      if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
+        // Reset email flags to ensure trigger fires
         finalUpsertData.email_sent = false;
-        console.log('Status changed - resetting email_sent to false to trigger automation');
+        finalUpsertData.auto_processed = false;
+        finalUpsertData.email_template = null; // Will be set by trigger
+        
+        console.log(`Status changed from ${existingApplication.status} to ${applicationData.status} - email will be triggered`);
+      } else if (statusChanged) {
+        // For other status changes (like back to PENDING), don't trigger emails
+        console.log(`Status changed to ${applicationData.status} - no email will be sent`);
       }
 
       // For new applications, set initial values
@@ -197,6 +235,7 @@ export class CandidateService {
         }
         
         data = updateData;
+        console.log('Application updated successfully:', data);
       } else {
         // Create new application
         const { data: insertData, error: insertError } = await supabase
@@ -217,6 +256,7 @@ export class CandidateService {
         }
         
         data = insertData;
+        console.log('Application created successfully:', data);
       }
 
       // Log hr_action for tracking (only for email-triggering statuses)
