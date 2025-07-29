@@ -242,6 +242,10 @@ WHERE table_name = 'webhook_queue'
 AND table_schema = 'public'
 ORDER BY ordinal_position;
 
-RAISE NOTICE '✅ Webhook queue monitoring and testing complete!';
-RAISE NOTICE '📊 Use SELECT * FROM public.webhook_dashboard; for real-time status';
-RAISE NOTICE '🔧 Use SELECT * FROM public.manual_webhook_recovery(); to recover stuck webhooks';
+-- Final summary messages
+DO $$
+BEGIN
+    RAISE NOTICE '✅ Webhook queue monitoring and testing complete!';
+    RAISE NOTICE '📊 Use SELECT * FROM public.webhook_dashboard; for real-time status';
+    RAISE NOTICE '🔧 Use SELECT * FROM public.manual_webhook_recovery(); to recover stuck webhooks';
+END $$;
