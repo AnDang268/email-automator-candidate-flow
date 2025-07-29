@@ -152,59 +152,31 @@ export class CandidateService {
 
         if (error) throw error;
 
-        // If status changed, manually insert webhook for email automation
+        // Database trigger will automatically handle webhook creation for email automation
+        // when status changes, so we don't need to manually create webhooks here
         if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
-          console.log('Status changed to:', applicationData.status, 'Creating webhook...');
+          console.log('Status changed to:', applicationData.status, 'Database trigger will handle email automation');
           
-          const { data: candidate, error: candidateError } = await supabase
-            .from('candidates')
-            .select('*')
-            .eq('id', candidateId)
-            .single();
-
-          if (!candidateError && candidate) {
-            const webhookResult = await supabase
-              .from('webhook_queue')
-              .insert({
-                table_name: 'email_automation',
-                operation: 'SEND_EMAIL',
-                payload: {
-                  application_id: data.id,
-                  candidate_email: candidate.email,
-                  template_code: templateCode,
-                  status: applicationData.status,
-                  position: applicationData.position,
-                  candidate_name: candidate.full_name
-                },
-                created_at: new Date().toISOString(),
-                processed: false
-              });
-            
-            console.log('Webhook creation result:', webhookResult);
-            
-            // Also log hr_action for status change
-            await supabase
-              .from('hr_actions')
-              .insert({
-                application_id: data.id,
-                action_type: 'STATUS_CHANGE',
-                old_value: existingApplication.status,
-                new_value: applicationData.status,
-                performed_by: 'SYSTEM',
-                performed_at: new Date().toISOString(),
-                source: 'application_update',
-                metadata: {
-                  candidate_id: candidateId,
-                  candidate_name: candidate.full_name,
-                  position: applicationData.position,
-                  previous_status: existingApplication.status,
-                  new_status: applicationData.status,
-                  changed_at: new Date().toISOString()
-                }
-              });
-          } else {
-            console.error('Error fetching candidate for webhook:', candidateError);
-          }
+          // Log hr_action for status change tracking
+          await supabase
+            .from('hr_actions')
+            .insert({
+              application_id: data.id,
+              action_type: 'STATUS_CHANGE',
+              old_value: existingApplication.status,
+              new_value: applicationData.status,
+              performed_by: 'SYSTEM',
+              performed_at: new Date().toISOString(),
+              source: 'application_update',
+              metadata: {
+                candidate_id: candidateId,
+                candidate_name: data.position, // Use available data
+                position: applicationData.position,
+                previous_status: existingApplication.status,
+                new_status: applicationData.status,
+                changed_at: new Date().toISOString()
+              }
+            });
         } else {
           console.log('No status change detected or status not email-triggering. StatusChanged:', statusChanged, 'Status:', applicationData.status);
         }
