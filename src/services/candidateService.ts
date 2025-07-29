@@ -97,6 +97,20 @@ export class CandidateService {
     console.log('applicationData:', applicationData);
     
     try {
+      // Check auth state first
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      console.log('Current auth user:', user);
+      console.log('Auth error:', authError);
+      
+      if (authError) {
+        console.error('Auth error:', authError);
+        throw new Error(`Authentication error: ${authError.message}`);
+      }
+      
+      if (!user) {
+        console.error('No authenticated user found');
+        throw new Error('User must be authenticated to update application');
+      }
       // First, check if an application exists for this candidate
       console.log('Checking for existing application for candidate:', candidateId);
       const { data: applications, error: fetchError } = await supabase
