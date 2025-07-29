@@ -1,5 +1,23 @@
 name: Deploy to Supabase
 
+# 🚀 FIXED: AWS CLI Hosting Configuration
+# =======================================
+# This workflow has been updated to fix AWS region configuration issues:
+# 
+# 1. ✅ FIXED: AWS Region Configuration
+#    - Now uses configurable SUPABASE_AWS_REGION secret (defaults to us-east-1)
+#    - Proper pooler URL format: aws-0-[REGION].pooler.supabase.com
+#    - Supports all AWS regions listed in Supabase docs
+#
+# 2. 🔧 SETUP: Required GitHub Secrets
+#    - SUPABASE_ACCESS_TOKEN: Your Supabase access token
+#    - SUPABASE_PROJECT_REF: Your project reference ID 
+#    - SUPABASE_DB_PASSWORD: Your database password
+#    - SUPABASE_AWS_REGION: AWS region (optional, defaults to us-east-1)
+#
+# 3. 📍 SUPPORTED REGIONS: us-east-1, us-west-1, eu-west-1, ap-southeast-1, etc.
+#    Visit: https://supabase.com/docs/guides/platform/regions
+
 on:
   push:
     branches: [main]
@@ -67,30 +85,35 @@ jobs:
       # ✅ FIX: Set database URL environment variables with pooler configurations
       - name: Set Database URLs (Pooler Configurations)
         run: |
+          # Set AWS region (default to us-east-1 if not specified)
+          AWS_REGION="${{ secrets.SUPABASE_AWS_REGION || 'us-east-1' }}"
+          echo "Using AWS region: $AWS_REGION"
+          
           # Direct Connection - For persistent, long-lived connections
-          echo "SUPABASE_DIRECT_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
+          echo "SUPABASE_DIRECT_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
           
           # Transaction Pooler - For serverless functions (brief interactions)
-          echo "SUPABASE_TRANSACTION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
+          echo "SUPABASE_TRANSACTION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
           
           # Session Pooler - For traditional applications (many connected clients)
-          echo "SUPABASE_SESSION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
+          echo "SUPABASE_SESSION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
           
           # Default to Transaction Pooler for CI/CD migrations (recommended)
-          echo "DATABASE_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
+          echo "DATABASE_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
           
           # Legacy compatibility
-          echo "SUPABASE_DB_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-us-east-1.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
+          echo "SUPABASE_DB_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
 
       # ✅ FIX: Test pooler connection
       - name: Test database pooler connection
         run: |
-          echo "Testing database pooler connections..."
+          AWS_REGION="${{ secrets.SUPABASE_AWS_REGION || 'us-east-1' }}"
+          echo "Testing database pooler connections for region: $AWS_REGION"
           echo "Testing Transaction Pooler (port 6543)..."
-          timeout 30 bash -c 'until nc -z aws-0-us-east-1.pooler.supabase.com 6543; do sleep 1; done' || echo "Warning: Transaction pooler not reachable"
+          timeout 30 bash -c "until nc -z aws-0-${AWS_REGION}.pooler.supabase.com 6543; do sleep 1; done" || echo "Warning: Transaction pooler not reachable"
           
           echo "Testing Session/Direct Pooler (port 5432)..."
-          timeout 30 bash -c 'until nc -z aws-0-us-east-1.pooler.supabase.com 5432; do sleep 1; done' || echo "Warning: Session pooler not reachable"
+          timeout 30 bash -c "until nc -z aws-0-${AWS_REGION}.pooler.supabase.com 5432; do sleep 1; done" || echo "Warning: Session pooler not reachable"
           
           echo "✅ Pooler connectivity test completed"
         continue-on-error: true
