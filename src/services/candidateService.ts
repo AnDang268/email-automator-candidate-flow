@@ -229,18 +229,22 @@ export class CandidateService {
         finalUpsertData.email_template = templateCode;
       }
 
-      // Email handling - CRITICAL PART for triggering automation
+      // Enhanced email handling - integrates with new webhook queue system
       if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
-        // Reset email flags to ensure trigger fires
-        finalUpsertData.email_sent = false;
-        finalUpsertData.auto_processed = false;
-        finalUpsertData.email_template = null; // Will be set by trigger
+        // The enhanced trigger will automatically:
+        // 1. Check if email was already sent for this status
+        // 2. Insert new row into webhook_queue if not sent
+        // 3. Include all necessary data in the payload
+        console.log(`Status changed from ${existingApplication.status} to ${applicationData.status} - enhanced email trigger will handle webhook queue insertion`);
         
-        console.log(`Status changed from ${existingApplication.status} to ${applicationData.status} - email will be triggered`);
-        console.log('Email flags reset:', { email_sent: false, auto_processed: false });
+        // Note: The enhanced_email_trigger function will handle:
+        // - Duplicate prevention via email_status_sent tracking
+        // - Automatic webhook queue row insertion
+        // - Template selection based on status
+        // - Payload construction with all candidate and application data
       } else if (statusChanged) {
-        // For other status changes (like back to PENDING), don't trigger emails
-        console.log(`Status changed to ${applicationData.status} - no email will be sent`);
+        // For other status changes (like back to PENDING), no emails will be triggered
+        console.log(`Status changed to ${applicationData.status} - no email will be sent (not an email-triggering status)`);
       }
 
       // For new applications, set initial values

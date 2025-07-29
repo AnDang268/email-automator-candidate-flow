@@ -6,6 +6,8 @@ export type CandidateProfile = Database['public']['Tables']['candidate_profiles'
 export type Application = Database['public']['Tables']['applications']['Row'];
 export type EmailLog = Database['public']['Tables']['email_logs']['Row'];
 export type EmailTemplate = Database['public']['Tables']['email_templates']['Row'];
+export type WebhookQueue = Database['public']['Tables']['webhook_queue']['Row'];
+export type EmailQueueStatus = Database['public']['Views']['v_email_queue_status']['Row'];
 
 // Insert types
 export type CandidateInsert = Database['public']['Tables']['candidates']['Insert'];

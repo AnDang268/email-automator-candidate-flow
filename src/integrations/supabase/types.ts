@@ -65,6 +65,7 @@ export type Database = {
           decision_reason: string | null
           department: string | null
           email_sent: boolean | null
+          email_status_sent: Json | null
           email_template: string | null
           hr_handler: string | null
           id: string
@@ -77,6 +78,7 @@ export type Database = {
           position: string
           priority: string | null
           salary_offer: number | null
+          start_date: string | null
           status: string | null
           updated_at: string | null
         }
@@ -89,6 +91,7 @@ export type Database = {
           decision_reason?: string | null
           department?: string | null
           email_sent?: boolean | null
+          email_status_sent?: Json | null
           email_template?: string | null
           hr_handler?: string | null
           id?: string
@@ -101,6 +104,7 @@ export type Database = {
           position: string
           priority?: string | null
           salary_offer?: number | null
+          start_date?: string | null
           status?: string | null
           updated_at?: string | null
         }
@@ -113,6 +117,7 @@ export type Database = {
           decision_reason?: string | null
           department?: string | null
           email_sent?: boolean | null
+          email_status_sent?: Json | null
           email_template?: string | null
           hr_handler?: string | null
           id?: string
@@ -125,6 +130,7 @@ export type Database = {
           position?: string
           priority?: string | null
           salary_offer?: number | null
+          start_date?: string | null
           status?: string | null
           updated_at?: string | null
         }
@@ -700,6 +706,27 @@ export type Database = {
           total_emails_24h: number | null
           total_emails_7d: number | null
           variable_completion_pct: number | null
+        }
+        Relationships: []
+      }
+      v_email_queue_status: {
+        Row: {
+          application_id: string | null
+          attempts: number | null
+          candidate_email: string | null
+          candidate_name: string | null
+          created_at: string | null
+          email_status: string | null
+          error_message: string | null
+          max_attempts: number | null
+          position: string | null
+          processed: boolean | null
+          processed_at: string | null
+          status_from: string | null
+          status_to: string | null
+          target_status: string | null
+          template_code: string | null
+          webhook_id: string
         }
         Relationships: []
       }
