@@ -7,7 +7,7 @@ echo "🚀 Quick Deploy - Email Automator"
 echo "================================="
 
 # Set up environment
-export SUPABASE_ACCESS_TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1MjEzNDg3MiwiZXhwIjoyMDY3NzEwODcyfQ.O9w2yjwFr9ClmmjsGQxbd7Nu7D15mxrokZ4iD15dnRw"
+export SUPABASE_ACCESS_TOKEN="sbp_355efb6400ee8b04104f533ccdb1f78e385a693e"
 export SUPABASE_PROJECT_REF="gfsokdunlgahmjdarwaf"
 export SUPABASE_DB_PASSWORD="Kh0iNguyenAn@"
 

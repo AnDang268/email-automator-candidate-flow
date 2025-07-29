@@ -14,7 +14,7 @@ NC='\033[0m' # No Color
 
 # Configuration
 SUPABASE_PROJECT_REF="gfsokdunlgahmjdarwaf"
-SUPABASE_ACCESS_TOKEN="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1MjEzNDg3MiwiZXhwIjoyMDY3NzEwODcyfQ.O9w2yjwFr9ClmmjsGQxbd7Nu7D15mxrokZ4iD15dnRw"
+SUPABASE_ACCESS_TOKEN="sbp_355efb6400ee8b04104f533ccdb1f78e385a693e"
 SUPABASE_DB_PASSWORD="Kh0iNguyenAn@"
 
 # Database Connection Configurations (Based on Supabase Pooler Settings)
@@ -294,7 +294,7 @@ fix_github_actions() {
     print_info "Required GitHub Secrets:"
     echo "  1. SUPABASE_PROJECT_REF = gfsokdunlgahmjdarwaf"
     echo "  2. SUPABASE_DB_PASSWORD = Kh0iNguyenAn@"
-    echo "  3. SUPABASE_ACCESS_TOKEN = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    echo "  3. SUPABASE_ACCESS_TOKEN = sbp_355efb6400ee8b04104f533ccdb1f78e385a693e"
     echo
     echo "Add these at: https://github.com/AnDang268/email-automator-candidate-flow/settings/secrets/actions"
     echo
