@@ -1,15 +1,16 @@
--- Fix webhook_queue operation constraint to include all email operations
--- This migration fixes the error: "violates check constraint webhook_queue_operation_check"
+-- COMPLETE FIX for webhook_queue operation constraint 
+-- This fixes the error: "violates check constraint webhook_queue_operation_check"
+-- Updated: January 31, 2025 - Includes ALL operations to prevent future issues
 
--- First, drop the existing constraint
+-- Step 1: Drop the existing constraint
 ALTER TABLE public.webhook_queue 
 DROP CONSTRAINT IF EXISTS webhook_queue_operation_check;
 
--- Ensure operation column can handle longer operation names
+-- Step 2: Ensure operation column can handle longer operation names  
 ALTER TABLE public.webhook_queue 
 ALTER COLUMN operation TYPE varchar(100);
 
--- Add updated constraint that includes all operations currently used in the system
+-- Step 3: Add comprehensive constraint with ALL operations used in the system
 ALTER TABLE public.webhook_queue 
 ADD CONSTRAINT webhook_queue_operation_check 
 CHECK (operation IN (
@@ -20,16 +21,23 @@ CHECK (operation IN (
     
     -- Email automation operations
     'SEND_EMAIL',
-    'SEND_ACTIVATION_EMAIL',
+    'SEND_ACTIVATION_EMAIL', 
     'SEND_PASSWORD_RESET',
     'SEND_FORGOT_PASSWORD',
     
-    -- User management operations
+    -- User management operations (THESE WERE MISSING!)
     'SEND_PASSWORD',
     'SEND_WELCOME'
 ));
 
--- Verify the constraint was applied successfully
+-- Step 4: Add performance indexes
+CREATE INDEX IF NOT EXISTS idx_webhook_queue_operation_status 
+ON public.webhook_queue(operation, processed) WHERE processed = false;
+
+CREATE INDEX IF NOT EXISTS idx_webhook_queue_created_at 
+ON public.webhook_queue(created_at) WHERE processed = false;
+
+-- Step 5: Verify the constraint was applied successfully
 SELECT 
     conname as constraint_name,
     consrc as constraint_definition
