@@ -1,0 +1,484 @@
+{
+  "name": "hr-automation-compatible",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hr-automation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-compatible",
+      "name": "Webhook Trigger (Compatible)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        0
+      ],
+      "webhookId": "compatible-hr-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// TƯƠNG THÍCH HOÀN TOÀN - Normalize Payload giữ nguyên luồng hiện tại\n// =============================================================================\n\nconst input = $input.first();\nconst payload = input.json;\n\nconsole.log('🔍 Compatible normalization starting...');\nconsole.log('📋 Payload structure:', Object.keys(payload));\n\n// ✅ GIỐNG Y CHANG logic cũ - extract từ webhook queue\nlet actualData;\nlet extractionMethod = 'unknown';\n\nif (payload.body?.record?.payload?.new_record) {\n    actualData = payload.body.record.payload.new_record;\n    extractionMethod = 'webhook_queue_new_record';\n    console.log('✅ EXTRACTED FROM: body.record.payload.new_record (chính xác như cũ)');\n} else if (payload.body?.record?.payload) {\n    actualData = payload.body.record.payload;\n    extractionMethod = 'webhook_queue_payload';\n} else if (payload.body?.record) {\n    actualData = payload.body.record;\n    extractionMethod = 'body_record';\n} else if (payload.record) {\n    actualData = payload.record;\n    extractionMethod = 'direct_record';\n} else {\n    actualData = payload;\n    extractionMethod = 'fallback_root';\n}\n\nif (!actualData) {\n    throw new Error('Failed to extract data from payload');\n}\n\nconsole.log('📋 Raw data keys:', Object.keys(actualData));\nconsole.log('📋 Status value:', actualData.status);\nconsole.log('📋 ID value:', actualData.id);\n\n// ✅ CLEAN UUID - giống y chang function cũ\nfunction cleanUUID(uuid) {\n    if (!uuid) return null;\n    const cleaned = uuid.toString().trim().replace(/[^a-fA-F0-9-]/g, '');\n    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n    return uuidRegex.test(cleaned) ? cleaned : null;\n}\n\n// ✅ NORMALIZE - GIỐNG Y CHANG structure cũ\nconst normalizedData = {\n    id: cleanUUID(actualData.id),\n    status: actualData.status ? actualData.status.toString().trim().toUpperCase() : 'UNKNOWN-STATUS',\n    candidate_id: cleanUUID(actualData.candidate_id),\n    email_sent: Boolean(actualData.email_sent || false),\n    position: actualData.position || 'unknown-position',\n    department: actualData.department || null,\n    hr_handler: actualData.hr_handler || null,\n    priority: actualData.priority || null,\n    notes: actualData.notes || null,\n    applied_date: actualData.applied_date || null,\n    last_action_date: actualData.last_action_date || null,\n    interview_date: actualData.interview_date || null,\n    interview_location: actualData.interview_location || null,\n    interviewer: actualData.interviewer || null,\n    interview_type: actualData.interview_type || null\n};\n\nconsole.log('✅ COMPATIBLE NORMALIZED DATA:', {\n    id: normalizedData.id,\n    status: normalizedData.status,\n    candidate_id: normalizedData.candidate_id,\n    position: normalizedData.position,\n    extraction_method: extractionMethod\n});\n\n// ✅ VALIDATE - giống y chang logic cũ\nif (!normalizedData.id) {\n    throw new Error('Failed to extract valid ID from payload');\n}\n\nif (normalizedData.status === 'UNKNOWN-STATUS') {\n    throw new Error('Failed to extract status from payload');\n}\n\nreturn [{\n    json: {\n        record: normalizedData,\n        original_payload: payload,\n        extraction_method: extractionMethod,\n        processing_timestamp: new Date().toISOString()\n    }\n}];"
+      },
+      "id": "normalize-payload-compatible",
+      "name": "Normalize Payload (Compatible)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// VALIDATE STATUS - GIỐNG Y CHANG logic cũ, chỉ log thêm\n// =============================================================================\n\nconst data = $input.first().json;\nconst status = data.record?.status;\n\n// ✅ GIỐNG Y CHANG - 4 status chính như cũ\nconst validStatuses = ['PENDING', 'INTERVIEW', 'ACCEPT', 'REJECT', 'WITHDRAWN'];\n\nconsole.log('📋 Status validation (compatible mode):', {\n    receivedStatus: status,\n    isValid: validStatuses.includes(status),\n    applicationId: data.record?.id\n});\n\n// ✅ VALIDATION - giống y chang\nif (!status || !validStatuses.includes(status)) {\n    throw new Error(`Invalid status: \"${status}\". Valid statuses: ${validStatuses.join(', ')}`);\n}\n\nconsole.log('✅ Status validation passed (compatible):', status);\n\n// ✅ OUTPUT - giống y chang structure cũ\nreturn [{\n    json: {\n        ...data,\n        record: {\n            ...data.record,\n            status: status\n        }\n    }\n}];"
+      },
+      "id": "validate-status-compatible",
+      "name": "Validate Status (Compatible)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "applications",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.record.id }}"
+            }
+          ]
+        }
+      },
+      "id": "get-application-compatible",
+      "name": "Get Application (Compatible)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// VALIDATE APPLICATION - GIỐNG Y CHANG logic cũ\n// =============================================================================\n\nconst applications = $input.all();\nconst requestedStatus = $('Validate Status (Compatible)').first().json.record.status;\n\nconsole.log('📋 Validate Application (compatible mode):', {\n    applicationsFound: applications.length,\n    requestedStatus: requestedStatus\n});\n\n// ✅ VALIDATION - giống y chang\nif (applications.length === 0) {\n    throw new Error('❌ Application not found in database');\n}\n\nconst application = applications[0].json;\n\nif (!application.candidate_id) {\n    throw new Error('❌ Application has no associated candidate');\n}\n\nif (!application.id) {\n    throw new Error('❌ Application has no valid ID');\n}\n\nconsole.log('✅ Application validation passed (compatible):', {\n    applicationId: application.id,\n    candidateId: application.candidate_id,\n    currentStatus: application.status,\n    requestedStatus: requestedStatus,\n    position: application.position\n});\n\n// ✅ OUTPUT - giống y chang structure cũ\nreturn [{\n    json: {\n        application: application,\n        requested_status: requestedStatus,\n        validation_passed: true,\n        validation_timestamp: new Date().toISOString()\n    }\n}];"
+      },
+      "id": "validate-application-compatible",
+      "name": "Validate Application (Compatible)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "candidates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.application.candidate_id }}"
+            }
+          ]
+        }
+      },
+      "id": "get-candidate-compatible",
+      "name": "Get Candidate (Compatible)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        320,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// VALIDATE CANDIDATE - GIỐNG Y CHANG + BỔ SUNG interview metadata\n// =============================================================================\n\nconst candidates = $input.all();\nconst applicationData = $('Validate Application (Compatible)').first().json;\n\nif (candidates.length === 0) {\n  throw new Error('Candidate not found');\n}\n\nconst candidate = candidates[0].json;\nif (!candidate.email) {\n  throw new Error('Candidate has no email');\n}\n\n// ✅ BỔ SUNG: Lấy interview metadata từ candidate (KHÔNG ảnh hưởng luồng cũ)\nconst interviewMetadata = candidate.interview_metadata || {};\nconst currentRound = parseInt(interviewMetadata.current_round || '1');\n\nconsole.log('📋 Candidate validation (compatible + enhanced):', {\n    candidateId: candidate.id,\n    candidateName: candidate.full_name,\n    candidateEmail: candidate.email,\n    currentRound: currentRound,\n    hasInterviewMetadata: !!candidate.interview_metadata\n});\n\n// ✅ OUTPUT - GIỐNG Y CHANG structure cũ + BỔ SUNG metadata\nreturn [{\n  json: {\n    application: applicationData.application,\n    candidate: candidate,\n    requested_status: applicationData.requested_status,\n    \n    // BỔ SUNG: thông tin interview rounds (không ảnh hưởng logic cũ)\n    interview_metadata: interviewMetadata,\n    current_round: currentRound\n  }\n}];"
+      },
+      "id": "validate-candidate-compatible",
+      "name": "Validate Candidate (Compatible)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// GENERATE EMAIL - TƯƠNG THÍCH + NÂNG CẤP template selection\n// =============================================================================\n\nconst data = $input.first().json;\nconst application = data.application;\nconst candidate = data.candidate;\nconst status = (data.requested_status || '').toUpperCase().trim();\n\n// ✅ GIỐNG Y CHANG - Title detection như cũ\nconst femaleKeys = ['Thị', 'Hồng', 'Mai', 'Trang', 'Lan', 'Nga'];\nconst maleKeys = ['Văn', 'Minh', 'Quốc', 'Tuấn', 'Đức'];\nfunction detectTitle(name, gender) {\n  if (gender) {\n    const g = gender.toLowerCase();\n    if (['female', 'nữ', 'f'].includes(g)) return 'Chị';\n    if (['male', 'nam', 'm'].includes(g)) return 'Anh';\n  }\n  if (maleKeys.some(k => name.includes(k))) return 'Anh';\n  if (femaleKeys.some(k => name.includes(k))) return 'Chị';\n  return 'Anh';\n}\nconst title = detectTitle(candidate.full_name || '', candidate.gender);\n\n// ✅ NÂNG CẤP: Enhanced template selection dựa trên round\nlet templateCode;\nconst currentRound = data.current_round || 1;\n\nif (status === 'INTERVIEW') {\n    // Chọn template dựa trên vòng phỏng vấn hiện tại\n    switch(currentRound) {\n        case 1:\n            templateCode = 'TEMPLATE_INTERVIEW_ROUND_1';\n            break;\n        case 2:\n            templateCode = 'TEMPLATE_INTERVIEW_ROUND_2';\n            break;\n        case 3:\n            templateCode = 'TEMPLATE_INTERVIEW_ROUND_3';\n            break;\n        default:\n            templateCode = 'TEMPLATE_INTERVIEW_INVITATION'; // fallback về template cũ\n    }\n} else {\n    // ✅ GIỐNG Y CHANG - logic template cũ cho các status khác\n    const statusToTemplate = {\n      'ACCEPT': 'TEMPLATE_JOB_OFFER',\n      'REJECT': 'TEMPLATE_POLITE_REJECTION'\n    };\n    templateCode = statusToTemplate[status] || 'TEMPLATE_INTERVIEW_INVITATION';\n}\n\nif (!templateCode) {\n    throw new Error(`No template defined for status: ${status}`);\n}\n\nconsole.log('✅ Enhanced email generation:', {\n    status: status,\n    currentRound: currentRound,\n    templateCode: templateCode,\n    candidateName: candidate.full_name,\n    applicationId: application.id\n});\n\n// ✅ OUTPUT - GIỐNG Y CHANG structure cũ + BỔ SUNG round info\nreturn [{\n  json: {\n    template_code: templateCode,\n    status,\n    candidate_title: title,\n    candidate,\n    application,\n    \n    // BỔ SUNG: thông tin round (không ảnh hưởng logic cũ)\n    current_round: currentRound,\n    interview_metadata: data.interview_metadata\n  }\n}];"
+      },
+      "id": "generate-email-compatible",
+      "name": "Generate Email (Compatible)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "email_templates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "template_code",
+              "keyValue": "={{ $json.template_code }}"
+            },
+            {
+              "keyName": "is_active",
+              "keyValue": "true"
+            }
+          ]
+        }
+      },
+      "id": "get-email-template-compatible",
+      "name": "Get Email Template (Compatible)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        992,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// PROCESS TEMPLATE - GIỐNG Y CHANG logic cũ + BỔ SUNG round variables\n// =============================================================================\n\n// ✅ GET DATA - giống y chang\nconst templates = $input.all();\nconst emailData = $('Generate Email (Compatible)').first().json;\n\nif (!templates[0] || !templates[0].json) {\n    throw new Error('No template found in database');\n}\n\nconst templateData = templates[0].json;\nconsole.log('📧 Compatible template processing:', {\n    templateName: templateData.template_name,\n    templateCode: templateData.template_code,\n    currentRound: emailData.current_round\n});\n\n// ✅ VALIDATE - giống y chang\nif (!emailData.candidate || !emailData.candidate.email) {\n    throw new Error('Missing candidate email data');\n}\n\n// ✅ VARIABLES - GIỐNG Y CHANG + BỔ SUNG round info\nconst variables = {\n    candidateName: emailData.candidate.full_name || 'Ứng viên',\n    candidateTitle: emailData.candidate_title || 'Anh/Chị',\n    position: emailData.application.position || 'Vị trí tuyển dụng',\n    interviewDate: emailData.application.interview_date \n        ? new Date(emailData.application.interview_date).toLocaleDateString('vi-VN')\n        : 'Sẽ thông báo chi tiết',\n    interviewTime: '10h00',\n    interviewLocation: emailData.application.interview_location || '66 An Dương Vương, P. An Lạc, TP. HCM',\n    interviewer: emailData.application.interviewer || 'Ban Giám đốc',\n    hrManagerName: emailData.application.hr_handler || 'Phòng Nhân sự',\n    hrManagerTitle: 'HR Manager',\n    companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',\n    companyEmail: 'nhansu@kienthanhtin.com',\n    companyPhone: '0919 534 349',\n    companyWebsite: 'www.kienthanhtin.com',\n    contactPerson: 'Chị Ngọc',\n    contactPhone: '0919 534 349',\n    \n    // BỔ SUNG: round-specific variables\n    currentRound: emailData.current_round || 1,\n    roundType: emailData.current_round === 1 ? 'Sơ tuyển' : \n               emailData.current_round === 2 ? 'Chuyên môn' : \n               emailData.current_round === 3 ? 'Cuối cùng' : 'Phỏng vấn'\n};\n\n// ✅ TEMPLATE PROCESSING - giống y chang function\nfunction fillVariables(templateStr = '', variableMap = {}) {\n    if (!templateStr) return '';\n    \n    let result = templateStr.toString();\n    \n    Object.entries(variableMap).forEach(([key, value]) => {\n        const regex = new RegExp(`{{${key}}}`, 'g');\n        result = result.replace(regex, value || '');\n    });\n    \n    result = result.replace(/{{[^}]+}}/g, '');\n    return result.trim();\n}\n\n// ✅ PROCESS - giống y chang\nconst subject = fillVariables(templateData.subject_template, variables);\nconst body = fillVariables(templateData.body_template, variables);\n\nconsole.log('✅ Compatible template processing results:', {\n    subjectLength: subject.length,\n    bodyLength: body.length,\n    currentRound: emailData.current_round,\n    templateUsed: emailData.template_code\n});\n\n// ✅ VALIDATE - giống y chang\nif (!subject || subject.length < 10) {\n    throw new Error('Generated subject is too short or empty');\n}\nif (!body || body.length < 50) {\n    throw new Error('Generated body is too short or empty');\n}\n\n// ✅ OUTPUT - GIỐNG Y CHANG structure cũ + BỔ SUNG round info\nconst result = {\n    to: emailData.candidate.email,\n    subject: subject,\n    text: body,\n    candidate_name: emailData.candidate.full_name,\n    application_id: emailData.application.id,\n    template_used: emailData.template_code,\n    position: emailData.application.position,\n    template_source: 'database_processed',\n    \n    // BỔ SUNG: round tracking (không ảnh hưởng logic cũ)\n    current_round: emailData.current_round,\n    interview_metadata: emailData.interview_metadata\n};\n\nreturn [{ json: result }];"
+      },
+      "id": "process-template-compatible",
+      "name": "Process Template (Compatible)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "andang0376435133@gmail.com",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "text": "={{ $json.text }}",
+        "options": {
+          "replyTo": ""
+        }
+      },
+      "id": "send-email-compatible",
+      "name": "Send Email (Compatible)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "WP88RHV0TMOv5n4d",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "email_logs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "application_id",
+              "fieldValue": "={{ $json.application_id }}"
+            },
+            {
+              "fieldId": "candidate_email",
+              "fieldValue": "={{ $json.to }}"
+            },
+            {
+              "fieldId": "template_used",
+              "fieldValue": "={{ $json.template_used }}"
+            },
+            {
+              "fieldId": "subject",
+              "fieldValue": "={{ $json.subject }}"
+            },
+            {
+              "fieldId": "email_body",
+              "fieldValue": "={{ $json.text }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "SENT"
+            },
+            {
+              "fieldId": "sent_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "log-email-compatible",
+      "name": "Log Email (Compatible)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "applications",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Generate Email (Compatible)').first().json.application.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_sent",
+              "fieldValue": "true"
+            },
+            {
+              "fieldId": "email_template",
+              "fieldValue": "={{ $('Process Template (Compatible)').first().json.template_used }}"
+            },
+            {
+              "fieldId": "last_action_date",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $('Validate Status (Compatible)').first().json.record.status }}"
+            }
+          ]
+        }
+      },
+      "id": "update-application-compatible",
+      "name": "Update Application (Compatible)",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        0
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"message\": \"✅ Compatible HR email sent successfully\", \"details\": { \"email_sent_to\": $json.to, \"candidate_name\": $json.candidate_name, \"template_used\": $json.template_used, \"position\": $json.position, \"current_round\": $json.current_round || null, \"execution_id\": $execution.id, \"timestamp\": new Date().toISOString() } } }}",
+        "options": {}
+      },
+      "id": "success-response-compatible",
+      "name": "Success Response (Compatible)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Payload (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Payload (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Validate Status (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Status (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Get Application (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Application (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Validate Application (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Application (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Get Candidate (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Candidate (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Validate Candidate (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Candidate (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Generate Email (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Email (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Get Email Template (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email Template (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Process Template (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Template (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Send Email (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Log Email (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Email (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Update Application (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Application (Compatible)": {
+      "main": [
+        [
+          {
+            "node": "Success Response (Compatible)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": [],
+  "pinData": {}
+}
