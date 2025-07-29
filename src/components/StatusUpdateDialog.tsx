@@ -60,88 +60,73 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const [isLoading, setIsLoading] = useState(false);
   const [departments, setDepartments] = useState<{id: string, name: string, is_active: boolean, sort_order: number}[]>([]);
   const [interviewers, setInterviewers] = useState<{id: string, name: string, title: string, is_active: boolean, sort_order: number}[]>([]);
+  const [hrHandler, setHrHandler] = useState('');
+  const [interviewType, setInterviewType] = useState('');
+  const [decisionReason, setDecisionReason] = useState('');
+  const [priority, setPriority] = useState('medium');
   const { toast } = useToast();
 
-  // Debug state changes
+  // Use effect to track state changes for debugging
   useEffect(() => {
-    console.log('=== State changed ===');
-    console.log('status:', status);
-    console.log('position:', position);
-    console.log('isLoading:', isLoading);
-    console.log('Button should be disabled?', !status || !position || isLoading);
+    // Only log in development mode
+    if (process.env.NODE_ENV === 'development') {
+      console.log('State changed - status:', status, 'position:', position, 'isLoading:', isLoading);
+    }
   }, [status, position, isLoading]);
 
   // Load candidate data when dialog opens
   useEffect(() => {
-    if (open && candidate) {
-      console.log('=== Loading candidate data via useEffect ===');
-      console.log('candidate:', candidate);
-      console.log('candidate.application:', candidate.application);
-      
-      const loadedStatus = candidate.application?.status || 'PENDING';
-      // If no application exists, start with empty position for user to fill
-      const loadedPosition = candidate.application?.position || '';
-      
-      console.log('Setting status to:', loadedStatus);
-      console.log('Setting position to:', loadedPosition);
-      console.log('Has application?', !!candidate.application);
-      
-      setStatus(loadedStatus);
-      setPosition(loadedPosition);
-      setDepartment(candidate.application?.department || '');
-      setNotes(candidate.application?.notes || '');
-      
-      // Load interview data if exists
-      if (candidate.application?.interview_date) {
-        setInterviewDate(new Date(candidate.application.interview_date));
-      } else {
-        setInterviewDate(undefined);
-      }
-      setInterviewLocation(candidate.application?.interview_location || '');
-      setInterviewer(candidate.application?.interviewer || '');
-      
-      // Load salary offer if exists
-      if (candidate.application?.salary_offer) {
-        setSalaryOffer(candidate.application.salary_offer.toString());
-      } else {
-        setSalaryOffer('');
-      }
-      
-      console.log('=== After setting state via useEffect ===');
-      console.log('status state should be:', loadedStatus);
-      console.log('position state should be:', loadedPosition);
-      console.log('This is a', candidate.application ? 'status update' : 'new application creation');
-    }
-  }, [open, candidate]);
+    if (!candidate || !open) return;
 
-  // Fetch departments and interviewers
+    const loadedStatus = candidate.application?.status || 'PENDING';
+    const loadedPosition = candidate.application?.position || '';
+
+    setStatus(loadedStatus);
+    setPosition(loadedPosition);
+    setDepartment(candidate.application?.department || '');
+    setHrHandler(candidate.application?.hr_handler || '');
+    setInterviewDate(candidate.application?.interview_date || '');
+    setInterviewLocation(candidate.application?.interview_location || '');
+    setInterviewer(candidate.application?.interviewer || '');
+    setInterviewType(candidate.application?.interview_type || '');
+    setSalaryOffer(candidate.application?.salary_offer || '');
+    setDecisionReason(candidate.application?.decision_reason || '');
+    setNotes(candidate.application?.notes || '');
+    setPriority(candidate.application?.priority || 'medium');
+
+    // Only log in development mode
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Loaded candidate application data');
+    }
+  }, [candidate, open]);
+
+  // Load departments and interviewers
   useEffect(() => {
-    const fetchData = async () => {
+    const loadOptions = async () => {
       try {
-        console.log('Fetching departments and interviewers...');
         const [deptResult, interviewersResult] = await Promise.all([
-          supabase.from('departments').select('*').eq('is_active', true).order('sort_order'),
-          supabase.from('interviewers').select('*').eq('is_active', true).order('sort_order')
+          supabase.from('departments').select('id, name, is_active, sort_order').eq('is_active', true).order('sort_order'),
+          supabase.from('profiles').select('id, full_name, title, is_active, sort_order').eq('is_active', true).order('sort_order')
         ]);
-        
-        console.log('Departments result:', deptResult);
-        console.log('Interviewers result:', interviewersResult);
-        
-        if (deptResult.data) {
-          console.log('Setting departments:', deptResult.data);
-          setDepartments(deptResult.data);
-        }
+
+        if (deptResult.data) setDepartments(deptResult.data);
         if (interviewersResult.data) {
-          console.log('Setting interviewers:', interviewersResult.data);
-          setInterviewers(interviewersResult.data);
+          const mappedInterviewers = interviewersResult.data.map(profile => ({
+            id: profile.id,
+            name: profile.full_name,
+            title: profile.title || 'Staff',
+            is_active: profile.is_active,
+            sort_order: profile.sort_order || 0
+          }));
+          setInterviewers(mappedInterviewers);
         }
       } catch (error) {
-        console.error('Error fetching dropdown data:', error);
+        console.error('Error loading options:', error);
       }
     };
 
     if (open) {
-      fetchData();
+      loadOptions();
     }
   }, [open]);
 
@@ -162,15 +147,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       resetForm();
     } else if (candidate) {
       // Load full existing data when opening for edit
-      console.log('=== Loading existing candidate data ===');
-      console.log('candidate:', candidate);
-      console.log('candidate.application:', candidate.application);
-      
       const loadedStatus = candidate.application?.status || 'PENDING';
       const loadedPosition = candidate.application?.position || '';
-      
-      console.log('Setting status to:', loadedStatus);
-      console.log('Setting position to:', loadedPosition);
       
       setStatus(loadedStatus);
       setPosition(loadedPosition);
@@ -188,30 +166,22 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       if (candidate.application?.salary_offer) {
         setSalaryOffer(candidate.application.salary_offer.toString());
       }
-      
-      console.log('=== After setting state ===');
-      console.log('status state should be:', loadedStatus);
-      console.log('position state should be:', loadedPosition);
     }
     onOpenChange(newOpen);
   };
 
   const handleSubmit = async () => {
-    console.log('=== handleSubmit called ===');
-    console.log('candidate:', candidate);
-    console.log('status:', status);
-    console.log('position:', position);
-    console.log('department:', department);
-    
     if (!candidate || !status || !position) {
-      console.log('Validation failed:', { candidate: !!candidate, status: !!status, position: !!position });
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng điền đầy đủ thông tin",
+        variant: "destructive",
+      });
       return;
     }
 
     setIsLoading(true);
     try {
-      console.log('=== About to call CandidateService.updateApplicationStatus ===');
-      
       const applicationData: ApplicationFormData = {
         status: status as 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT',
         position,
@@ -227,10 +197,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         })
       };
 
-      console.log('Application data to send:', applicationData);
-      
       const result = await CandidateService.updateApplicationStatus(candidate.id, applicationData);
-      console.log('CandidateService.updateApplicationStatus result:', result);
       
       toast({
         title: "Cập nhật thành công",
@@ -240,13 +207,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       onUpdate();
       handleOpenChange(false);
     } catch (error) {
-      console.error('=== DETAILED ERROR in handleSubmit ===');
-      console.error('Error object:', error);
-      console.error('Error message:', error?.message);
-      console.error('Error stack:', error?.stack);
-      console.error('Error details:', error?.details);
-      console.error('Error hint:', error?.hint);
-      console.error('Error code:', error?.code);
+      console.error('Error in handleSubmit:', error);
       
       // More detailed error handling with better type checking
       let errorMessage = 'Không thể cập nhật trạng thái. Vui lòng thử lại.';
@@ -460,11 +421,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             Hủy
           </Button>
           <Button 
-            onClick={() => {
-              console.log('Button clicked! State values:', { status, position, isLoading });
-              console.log('Button disabled?', !status || !position || isLoading);
-              handleSubmit();
-            }} 
+                      onClick={handleSubmit} 
             disabled={!status || !position || isLoading}
           >
             {isLoading ? (
