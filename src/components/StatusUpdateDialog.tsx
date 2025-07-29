@@ -85,11 +85,13 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     setPosition(loadedPosition);
     setDepartment(candidate.application?.department || '');
     setHrHandler(candidate.application?.hr_handler || '');
-    setInterviewDate(candidate.application?.interview_date || '');
+    // Fix: Properly handle interview_date as Date object
+    setInterviewDate(candidate.application?.interview_date ? new Date(candidate.application.interview_date) : undefined);
     setInterviewLocation(candidate.application?.interview_location || '');
     setInterviewer(candidate.application?.interviewer || '');
     setInterviewType(candidate.application?.interview_type || '');
-    setSalaryOffer(candidate.application?.salary_offer || '');
+    // Fix: Properly handle salary_offer as string
+    setSalaryOffer(candidate.application?.salary_offer ? candidate.application.salary_offer.toString() : '');
     setDecisionReason(candidate.application?.decision_reason || '');
     setNotes(candidate.application?.notes || '');
     setPriority(candidate.application?.priority || 'medium');
@@ -131,15 +133,36 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   }, [open]);
 
   const resetForm = () => {
-    setStatus(candidate?.application?.status || 'PENDING');
-    setPosition(candidate?.application?.position || '');
-    setDepartment(candidate?.application?.department || '');
-    setInterviewDate(candidate?.application?.interview_date ? new Date(candidate.application.interview_date) : undefined);
-    setInterviewLocation(candidate?.application?.interview_location || '');
-    setInterviewer(candidate?.application?.interviewer || '');
-    setSalaryOffer(candidate?.application?.salary_offer?.toString() || '');
+    if (!candidate) {
+      setStatus('PENDING');
+      setPosition('');
+      setDepartment('');
+      setHrHandler('');
+      setInterviewDate(undefined);
+      setInterviewLocation('');
+      setInterviewer('');
+      setInterviewType('');
+      setSalaryOffer('');
+      setStartDate(undefined);
+      setDecisionReason('');
+      setNotes('');
+      setPriority('medium');
+      return;
+    }
+
+    setStatus(candidate.application?.status || 'PENDING');
+    setPosition(candidate.application?.position || '');
+    setDepartment(candidate.application?.department || '');
+    setHrHandler(candidate.application?.hr_handler || '');
+    setInterviewDate(candidate.application?.interview_date ? new Date(candidate.application.interview_date) : undefined);
+    setInterviewLocation(candidate.application?.interview_location || '');
+    setInterviewer(candidate.application?.interviewer || '');
+    setInterviewType(candidate.application?.interview_type || '');
+    setSalaryOffer(candidate.application?.salary_offer ? candidate.application.salary_offer.toString() : '');
     setStartDate(undefined);
-    setNotes(candidate?.application?.notes || '');
+    setDecisionReason(candidate.application?.decision_reason || '');
+    setNotes(candidate.application?.notes || '');
+    setPriority(candidate.application?.priority || 'medium');
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -171,10 +194,20 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   };
 
   const handleSubmit = async () => {
-    if (!candidate || !status || !position) {
+    if (!candidate || !status || !position.trim()) {
       toast({
         title: "Lỗi",
-        description: "Vui lòng điền đầy đủ thông tin",
+        description: "Vui lòng điền đầy đủ thông tin bắt buộc (trạng thái và vị trí)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Additional validation for specific statuses
+    if (status === 'INTERVIEW' && interviewDate && !interviewer) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng chọn người phỏng vấn khi có ngày phỏng vấn",
         variant: "destructive",
       });
       return;
@@ -187,13 +220,21 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         position,
         department,
         notes,
+        priority: priority as 'HIGH' | 'NORMAL' | 'LOW',
+        hr_handler: hrHandler,
         ...(status === 'INTERVIEW' && {
           interview_date: interviewDate?.toISOString(),
           interview_location: interviewLocation,
-          interviewer: interviewer
+          interviewer: interviewer,
+          interview_type: interviewType
         }),
         ...(status === 'ACCEPT' && {
-          salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined
+          salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
+          // Add start_date if provided
+          ...(startDate && { start_date: startDate.toISOString() })
+        }),
+        ...(status === 'REJECT' && {
+          decision_reason: decisionReason
         })
       };
 
@@ -421,8 +462,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             Hủy
           </Button>
           <Button 
-                      onClick={handleSubmit} 
-            disabled={!status || !position || isLoading}
+            onClick={handleSubmit} 
+            disabled={!status || !position.trim() || isLoading}
           >
             {isLoading ? (
               <>

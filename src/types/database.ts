@@ -73,6 +73,7 @@ export interface ApplicationFormData {
   interviewer?: string;
   interview_type?: string;
   salary_offer?: number;
+  start_date?: string;
   decision_reason?: string;
   // Add proper types for metadata
   metadata?: {

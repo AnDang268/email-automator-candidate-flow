@@ -184,6 +184,7 @@ export class CandidateService {
       if (applicationData.interviewer) finalUpsertData.interviewer = applicationData.interviewer;
       if (applicationData.interview_type) finalUpsertData.interview_type = applicationData.interview_type;
       if (applicationData.salary_offer) finalUpsertData.salary_offer = applicationData.salary_offer;
+      if (applicationData.start_date) finalUpsertData.start_date = applicationData.start_date;
       if (applicationData.decision_reason) finalUpsertData.decision_reason = applicationData.decision_reason;
 
       // Set email template based on status (only for email-triggering statuses)
