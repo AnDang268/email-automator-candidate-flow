@@ -1,90 +1,80 @@
-# Webhook Constraint Fix Summary
+# 🔧 Webhook Constraint Fix Summary
 
-## Problem
-The system is showing a Vietnamese error message:
+## ❌ Problem
+The Vietnamese error "violates check constraint webhook_queue_operation_check" occurs when the system tries to insert webhook operations that are not allowed by the current database constraint.
+
+### Root Cause
+The current constraint in migration `20250729035100-webhook-fixes.sql` only allows these operations:
+- `INSERT`, `UPDATE`, `DELETE`
+- `SEND_EMAIL`, `SEND_ACTIVATION_EMAIL`, `SEND_PASSWORD_RESET`, `SEND_FORGOT_PASSWORD`
+
+**But** the system is trying to use additional operations:
+- `SEND_PASSWORD` (temporary password emails for new users)
+- `SEND_WELCOME` (welcome emails with activation/password info)
+
+## ✅ Solution
+
+### 1. New Migration Created
+File: `supabase/migrations/20250131000005_fix_webhook_constraint_complete.sql`
+
+This migration:
+- Drops the restrictive constraint
+- Ensures the operation column can handle up to 100 characters
+- Adds a comprehensive constraint that includes **ALL 9 operations**
+
+### 2. Quick Fix Script Created  
+File: `apply_webhook_constraint_fix.sh`
+
+Run this script to apply the fix immediately:
+```bash
+./apply_webhook_constraint_fix.sh
 ```
-Lỗi cập nhật
-Chi tiết lỗi: new row for relation "webhook_queue"
-violates check constraint "webhook_queue_operation_check"
+
+### 3. Complete List of Allowed Operations
+After applying the fix, these operations will be allowed:
+1. `INSERT` - Database insert operations
+2. `UPDATE` - Database update operations  
+3. `DELETE` - Database delete operations
+4. `SEND_EMAIL` - General email sending
+5. `SEND_ACTIVATION_EMAIL` - User activation emails
+6. `SEND_PASSWORD_RESET` - Password reset emails
+7. `SEND_FORGOT_PASSWORD` - Forgot password emails
+8. `SEND_PASSWORD` - **Newly added**: Temporary password emails
+9. `SEND_WELCOME` - **Newly added**: Welcome emails
+
+## 🎯 Expected Result
+- ✅ No more Vietnamese constraint violation errors
+- ✅ All email automation operations will work properly
+- ✅ Candidate status updates will work without errors
+- ✅ System can handle temporary password and welcome email operations
+
+## 🚀 How to Apply
+
+### Option 1: Run the Script (Recommended)
+```bash
+# Set your database URL
+export DATABASE_URL="your_database_connection_string"
+
+# Run the fix
+./apply_webhook_constraint_fix.sh
 ```
 
-**English Translation**: "Update Error - Details: new row for relation 'webhook_queue' violates check constraint 'webhook_queue_operation_check'"
+### Option 2: Apply the Migration
+If using Supabase migrations:
+```bash
+supabase db reset  # or supabase db push
+```
 
-## Root Cause
-The `webhook_queue_operation_check` constraint was not comprehensive enough. It was missing some operations that are being used in the system:
-
-### Current Constraint (Incomplete)
-The constraint from migration `20250729035100-webhook-fixes.sql` only allowed:
-- 'INSERT', 'UPDATE', 'DELETE'
-- 'SEND_EMAIL', 'SEND_ACTIVATION_EMAIL', 'SEND_PASSWORD_RESET', 'SEND_FORGOT_PASSWORD'
-
-### Missing Operations Found in Codebase
-- 'SEND_PASSWORD' (used in multiple migrations)
-- 'SEND_WELCOME' (used in multiple migrations)
-
-## Solution
-Updated the constraint to include ALL operations currently used in the system.
-
-### Files Created for Fix
-1. **`webhook_constraint_quick_fix.sql`** - Simple SQL script to run directly
-2. **`fix_webhook_constraint_complete.sql`** - Comprehensive SQL with testing
-3. **`fix_webhook_constraint.js`** - Node.js script using Supabase client
-4. **`supabase/migrations/20250131180000_fix_webhook_constraint_final.sql`** - Migration file
-
-### New Comprehensive Constraint
+## 📋 Verification
+After applying the fix, verify it worked by checking the constraint:
 ```sql
-ALTER TABLE public.webhook_queue 
-ADD CONSTRAINT webhook_queue_operation_check 
-CHECK (operation IN (
-    'INSERT', 'UPDATE', 'DELETE',
-    'SEND_EMAIL', 'SEND_ACTIVATION_EMAIL', 'SEND_PASSWORD_RESET', 
-    'SEND_FORGOT_PASSWORD', 'SEND_PASSWORD', 'SEND_WELCOME'
-));
+SELECT conname, consrc 
+FROM pg_constraint 
+WHERE conname = 'webhook_queue_operation_check';
 ```
 
-## How to Apply the Fix
+You should see all 9 operations listed in the constraint definition.
 
-### Option 1: Direct SQL Execution
-If you have direct database access:
-```bash
-psql "$DATABASE_URL" -f webhook_constraint_quick_fix.sql
-```
+---
 
-### Option 2: Supabase CLI Migration
-```bash
-cd /workspace
-npx supabase db push --linked
-```
-
-### Option 3: Node.js Script
-```bash
-cd /workspace
-node fix_webhook_constraint.js
-```
-
-### Option 4: Manual Execution
-Copy and paste the SQL from `webhook_constraint_quick_fix.sql` into your database query tool.
-
-## Verification
-After applying the fix, the constraint should allow all these operations:
-- ✅ INSERT, UPDATE, DELETE
-- ✅ SEND_EMAIL
-- ✅ SEND_ACTIVATION_EMAIL  
-- ✅ SEND_PASSWORD_RESET
-- ✅ SEND_FORGOT_PASSWORD
-- ✅ SEND_PASSWORD
-- ✅ SEND_WELCOME
-
-## Prevention
-To prevent this issue in the future:
-1. Always update the constraint when adding new operations
-2. Test all operations before deployment
-3. Keep a comprehensive list of all allowed operations
-4. Review the constraint in code reviews when adding new email functionality
-
-## Related Files
-- `/workspace/supabase/functions/process-email-automation/index.ts` - Processes webhook operations
-- Multiple migration files containing webhook_queue insertions
-- Various migrations that attempted to fix this constraint previously
-
-The fix ensures that the Vietnamese error message will no longer appear when the system tries to insert webhook queue entries with any of the operations currently used in the codebase.
+**Note**: This fix is comprehensive and should resolve the recurring Vietnamese error permanently by ensuring all email automation operations are properly allowed by the database constraint.
