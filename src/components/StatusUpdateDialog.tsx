@@ -108,17 +108,17 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       try {
         const [deptResult, interviewersResult] = await Promise.all([
           supabase.from('departments').select('id, name, is_active, sort_order').eq('is_active', true).order('sort_order'),
-          supabase.from('profiles').select('id, full_name, title, is_active, sort_order').eq('is_active', true).order('sort_order')
+          supabase.from('interviewers').select('id, code, name, title, is_active, sort_order').eq('is_active', true).order('sort_order')
         ]);
 
         if (deptResult.data) setDepartments(deptResult.data);
         if (interviewersResult.data) {
-          const mappedInterviewers = interviewersResult.data.map(profile => ({
-            id: profile.id,
-            name: profile.full_name,
-            title: profile.title || 'Staff',
-            is_active: profile.is_active,
-            sort_order: profile.sort_order || 0
+          const mappedInterviewers = interviewersResult.data.map(interviewer => ({
+            id: interviewer.code, // Use code as id for consistency with how it's stored in applications
+            name: interviewer.name,
+            title: interviewer.title || 'Staff',
+            is_active: interviewer.is_active,
+            sort_order: interviewer.sort_order || 0
           }));
           setInterviewers(mappedInterviewers);
         }
