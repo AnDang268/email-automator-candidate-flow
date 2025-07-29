@@ -56,8 +56,9 @@ serve(async (req) => {
         console.log(`🔄 Processing webhook ${webhook.id}: ${webhook.operation} on ${webhook.table_name}`);
         
         // Check if this webhook should trigger email processing
+        // Enhanced logic to support new webhook queue system
         const shouldProcessEmail = (
-          (webhook.table_name === 'applications' && webhook.operation === 'UPDATE') ||
+          (webhook.table_name === 'applications' && webhook.operation === 'SEND_EMAIL') ||
           (webhook.table_name === 'email_automation' && webhook.operation === 'SEND_EMAIL') ||
           webhook.operation === 'SEND_ACTIVATION_EMAIL' ||
           webhook.operation === 'SEND_PASSWORD_RESET' ||
@@ -151,7 +152,7 @@ serve(async (req) => {
 async function forwardWebhookToN8n(webhook: any) {
   console.log(`📤 Forwarding webhook ${webhook.id} to n8n...`);
   
-  // Prepare payload in the format n8n expects
+  // Prepare payload in the format n8n expects for enhanced webhook queue system
   const n8nPayload = {
     type: 'INSERT',
     table: 'webhook_queue',
@@ -161,10 +162,21 @@ async function forwardWebhookToN8n(webhook: any) {
       operation: webhook.operation,
       table_name: webhook.table_name,
       created_at: webhook.created_at,
-      processed: false
+      processed: false,
+      attempts: webhook.attempts || 0,
+      max_attempts: webhook.max_attempts || 3
     },
     schema: 'public',
-    old_record: null
+    old_record: null,
+    // Enhanced metadata for better email processing
+    enhanced_metadata: {
+      webhook_type: webhook.payload?.webhook_type || 'unknown',
+      email_purpose: webhook.payload?.email_purpose || 'notification',
+      template_code: webhook.payload?.template_code,
+      candidate_email: webhook.payload?.candidate_email,
+      candidate_name: webhook.payload?.candidate_name,
+      status_transition: webhook.payload?.transition
+    }
   };
 
   console.log(`📋 n8n payload structure:`, {
