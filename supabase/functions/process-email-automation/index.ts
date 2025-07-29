@@ -56,13 +56,15 @@ serve(async (req) => {
         console.log(`🔄 Processing webhook ${webhook.id}: ${webhook.operation} on ${webhook.table_name}`);
         
         // Check if this webhook should trigger email processing
-        // Enhanced logic to support new webhook queue system
+        // Enhanced logic to support new webhook queue system with sendmail operation
         const shouldProcessEmail = (
           (webhook.table_name === 'applications' && webhook.operation === 'SEND_EMAIL') ||
           (webhook.table_name === 'email_automation' && webhook.operation === 'SEND_EMAIL') ||
+          (webhook.table_name === 'email_automation' && webhook.operation === 'sendmail') ||
           webhook.operation === 'SEND_ACTIVATION_EMAIL' ||
           webhook.operation === 'SEND_PASSWORD_RESET' ||
-          webhook.operation === 'SEND_FORGOT_PASSWORD'
+          webhook.operation === 'SEND_FORGOT_PASSWORD' ||
+          webhook.operation === 'sendmail'
         );
 
         if (shouldProcessEmail) {
