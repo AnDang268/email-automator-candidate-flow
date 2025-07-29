@@ -8,6 +8,10 @@
 - **Database Password**: `Kh0iNguyenAn@`
 - **Database Host**: `db.gfsokdunlgahmjdarwaf.supabase.co`
 
+✅ **API Keys đã có:**
+- **Publishable Key**: `sb_publishable_QiI8yd0LzsIphfo_ryZefw_UeXeuYck`
+- **Secret Key**: `sb_secret_huXWRGat6aOMtZGPTdeUTg_b3MAACSw`
+
 ## 🎯 **GitHub Secrets cần thêm:**
 
 ### 📍 **Truy cập GitHub Secrets:**
@@ -28,27 +32,32 @@ Value: Kh0iNguyenAn@
 ```
 
 ### 🔑 **Secret #3: SUPABASE_ACCESS_TOKEN**
+
+⚠️ **LƯU Ý**: Cần **Service Role key** cho GitHub Actions, không phải publishable key!
+
+#### **Option A: Sử dụng Service Role Key (Khuyến nghị)**
 ```
 Name: SUPABASE_ACCESS_TOKEN
-Value: [Cần lấy từ Supabase Dashboard]
+Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... (Service Role key)
 ```
 
-## 🎫 **Cách lấy SUPABASE_ACCESS_TOKEN:**
+**Cách lấy Service Role Key:**
+1. Vào Supabase Dashboard: https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/settings/api
+2. Tìm **"Service Role"** section (không phải anon public)
+3. Copy **Service Role secret** key
+4. Key này có nhiều quyền hơn và cần thiết cho migrations
 
-### 📝 **Bước 1: Tạo Access Token**
-1. Vào Supabase Dashboard: https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf
-2. **Settings** → **Access Tokens** (sidebar trái)
-3. Click **"Create token"** 
-4. **Name**: `GitHub Actions Deployment`
-5. **Scopes**: Chọn tất cả (hoặc ít nhất là `write:all`)
-6. Click **"Create token"**
-7. **Copy token** (dạng `sbp_xxxxxxxxxxxx`)
-
-### 📝 **Bước 2: Thêm vào GitHub**
+#### **Option B: Tạo Personal Access Token**
 ```
 Name: SUPABASE_ACCESS_TOKEN
-Value: sbp_xxxxxxxxxxxx (token vừa tạo)
+Value: sbp_xxxxxxxxxxxx (Personal Access Token)
 ```
+
+**Cách tạo Personal Access Token:**
+1. Vào: https://supabase.com/dashboard/account/tokens
+2. **Create new token** → Name: `GitHub Actions Deploy`
+3. **Scopes**: `all` hoặc `write:projects`
+4. Copy token (dạng `sbp_xxx...`)
 
 ## ✅ **Tóm tắt 3 Secrets:**
 
@@ -56,7 +65,7 @@ Value: sbp_xxxxxxxxxxxx (token vừa tạo)
 |-------------|-------|--------|
 | `SUPABASE_PROJECT_REF` | `gfsokdunlgahmjdarwaf` | ✅ Ready |
 | `SUPABASE_DB_PASSWORD` | `Kh0iNguyenAn@` | ✅ Ready |
-| `SUPABASE_ACCESS_TOKEN` | `sbp_xxx...` | ⚠️ Cần tạo |
+| `SUPABASE_ACCESS_TOKEN` | Service Role key hoặc Personal token | ⚠️ Cần chọn option |
 
 ## 🧪 **Test Setup:**
 
@@ -67,6 +76,10 @@ Sau khi thêm đầy đủ 3 secrets:
 3. Click **"Run workflow"** → **"Run workflow"**
 4. Đợi kết quả → phải PASS tất cả steps
 
+### 🔍 **Nếu test FAIL:**
+- Thử **Option A** trước (Service Role key)
+- Nếu vẫn lỗi, thử **Option B** (Personal Access Token)
+
 ## 🚀 **Auto-Deploy sẽ chạy:**
 
 Sau khi test PASS, mọi thay đổi trong `supabase/migrations/` sẽ tự động deploy!
@@ -75,14 +88,16 @@ Sau khi test PASS, mọi thay đổi trong `supabase/migrations/` sẽ tự đ�
 
 - ❌ **KHÔNG** commit password hoặc tokens vào code
 - ✅ **CHỈ** sử dụng GitHub Secrets
-- ✅ **Kiểm tra** permissions của Access Token
+- ✅ **Service Role key** có nhiều quyền - cẩn thận bảo mật
 
 ---
 
-## 📞 **Ready to go!**
+## 📞 **Quick Start:**
 
-**Next steps:**
-1. Tạo SUPABASE_ACCESS_TOKEN (5 phút)
-2. Thêm 3 secrets vào GitHub (2 phút)
-3. Run test workflow (1 phút)
-4. Verify auto-deployment works! 🎉
+### 🎯 **Thử ngay Option A (nhanh nhất):**
+
+1. **Service Role Key**: https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/settings/api
+2. **Add 3 secrets**: https://github.com/AnDang268/email-automator-candidate-flow/settings/secrets/actions  
+3. **Test workflow**: https://github.com/AnDang268/email-automator-candidate-flow/actions
+
+**🎉 Total time: ~5 phút!**
