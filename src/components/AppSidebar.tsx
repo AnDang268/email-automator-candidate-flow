@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Home, Users, UserSearch, LogOut } from "lucide-react";
+import { Home, Users, UserSearch, LogOut, GitFlow } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -26,6 +26,12 @@ const menuItems = [
     title: "Talent Pool",
     url: "/talent-pool",
     icon: UserSearch,
+    adminOnly: false,
+  },
+  {
+    title: "Flow Phỏng vấn",
+    url: "/interview-flow",
+    icon: GitFlow,
     adminOnly: false,
   },
   {

@@ -12,6 +12,7 @@ import Auth from "./pages/Auth";
 import TalentPool from "./pages/TalentPool";
 import UserManagement from "./pages/UserManagement";
 import NotFound from "./pages/NotFound";
+import InterviewFlowManager from "./components/InterviewFlowManager";
 
 const queryClient = new QueryClient();
 
@@ -73,6 +74,13 @@ const App = () => (
               <ProtectedRoute>
                 <AppLayout>
                   <TalentPool />
+                </AppLayout>
+              </ProtectedRoute>
+            } />
+            <Route path="/interview-flow" element={
+              <ProtectedRoute>
+                <AppLayout>
+                  <InterviewFlowManager />
                 </AppLayout>
               </ProtectedRoute>
             } />

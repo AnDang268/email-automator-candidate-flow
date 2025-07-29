@@ -76,6 +76,9 @@ const InterviewFlowManager: React.FC = () => {
   const [selectedFlow, setSelectedFlow] = useState<InterviewFlowData | null>(null);
   const [advanceNotes, setAdvanceNotes] = useState('');
   const [nextInterviewer, setNextInterviewer] = useState('');
+  const [updateStatusDialog, setUpdateStatusDialog] = useState<{ flow: InterviewFlowData; round: number; } | null>(null);
+  const [newRoundStatus, setNewRoundStatus] = useState('');
+  const [filterDepartment, setFilterDepartment] = useState<string>('all');
 
   useEffect(() => {
     fetchInterviewFlows();
@@ -161,14 +164,15 @@ const InterviewFlowManager: React.FC = () => {
     try {
       // Gọi stored procedure để advance round
       const { data, error } = await supabase.rpc('advance_interview_to_next_round', {
-        application_id_param: selectedFlow.application_id,
-        current_round_notes: advanceNotes || null
+        p_application_id: selectedFlow.application_id,
+        p_round_notes: advanceNotes || null
       });
 
       if (error) throw error;
 
-      if (data?.success) {
-        toast.success(`✅ Đã chuyển sang vòng ${data.current_round}`);
+      if (data && data.length > 0 && data[0].success) {
+        const result = data[0];
+        toast.success(`✅ ${result.message}`);
         
         // Refresh data
         await fetchInterviewFlows();
@@ -178,7 +182,8 @@ const InterviewFlowManager: React.FC = () => {
         setAdvanceNotes('');
         setNextInterviewer('');
       } else {
-        toast.error(data?.message || 'Có lỗi xảy ra');
+        const errorMsg = data && data.length > 0 ? data[0].message : 'Có lỗi xảy ra';
+        toast.error(errorMsg);
       }
     } catch (error) {
       console.error('Error advancing to next round:', error);
@@ -207,6 +212,65 @@ const InterviewFlowManager: React.FC = () => {
     }
   };
 
+  const updateRoundStatus = async (flow: InterviewFlowData, round: number, newStatus: string) => {
+    try {
+      let updateField = '';
+      switch (round) {
+        case 1: updateField = 'round1_status'; break;
+        case 2: updateField = 'round2_status'; break;
+        case 3: updateField = 'round3_status'; break;
+        default: throw new Error('Invalid round number');
+      }
+
+      const updateData = {
+        [updateField]: newStatus,
+        updated_at: new Date().toISOString()
+      };
+
+      // If marking as completed, set completed date
+      if (newStatus === 'COMPLETED') {
+        const completedField = `round${round}_completed_date`;
+        updateData[completedField] = new Date().toISOString();
+      }
+
+      const { error } = await supabase
+        .from('interview_flow_tracking')
+        .update(updateData)
+        .eq('application_id', flow.application_id);
+
+      if (error) throw error;
+
+      toast.success(`✅ Đã cập nhật trạng thái vòng ${round} thành ${newStatus}`);
+      
+      // Refresh data
+      await fetchInterviewFlows();
+      
+      // Close dialog
+      setUpdateStatusDialog(null);
+      setNewRoundStatus('');
+    } catch (error) {
+      console.error('Error updating round status:', error);
+      toast.error('Không thể cập nhật trạng thái');
+    }
+  };
+
+  const openStatusUpdateDialog = (flow: InterviewFlowData, round: number) => {
+    setUpdateStatusDialog({ flow, round });
+    const currentStatus = round === 1 ? flow.round1_status : 
+                         round === 2 ? flow.round2_status : 
+                         flow.round3_status;
+    setNewRoundStatus(currentStatus || 'PENDING');
+  };
+
+  const getDepartments = () => {
+    const departments = [...new Set(flows.map(flow => flow.department))];
+    return departments.filter(dept => dept);
+  };
+
+  const filteredFlows = filterDepartment === 'all' 
+    ? flows 
+    : flows.filter(flow => flow.department === filterDepartment);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -221,13 +285,39 @@ const InterviewFlowManager: React.FC = () => {
   return (
     <div className="container mx-auto p-6">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">🎯 Quản lý Flow Phỏng vấn</h1>
-        <p className="text-muted-foreground">
-          Theo dõi và quản lý quy trình phỏng vấn nhiều vòng theo từng phòng ban
-        </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">🎯 Quản lý Flow Phỏng vấn</h1>
+            <p className="text-muted-foreground">
+              Theo dõi và quản lý quy trình phỏng vấn nhiều vòng theo từng phòng ban
+            </p>
+          </div>
+          
+          {/* Department Filter */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Building className="h-4 w-4" />
+              <Select value={filterDepartment} onValueChange={setFilterDepartment}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Lọc theo phòng ban" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả phòng ban</SelectItem>
+                  {getDepartments().map(dept => (
+                    <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <Badge variant="secondary">
+              {filteredFlows.length} flow
+            </Badge>
+          </div>
+        </div>
       </div>
 
-      {flows.length === 0 ? (
+      {filteredFlows.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center p-8">
             <Users className="h-12 w-12 text-muted-foreground mb-4" />
@@ -239,7 +329,7 @@ const InterviewFlowManager: React.FC = () => {
         </Card>
       ) : (
         <div className="grid gap-6">
-          {flows.map((flow) => (
+          {filteredFlows.map((flow) => (
             <Card key={flow.application_id} className="overflow-hidden">
               <CardHeader className="pb-4">
                 <div className="flex items-start justify-between">
@@ -282,15 +372,24 @@ const InterviewFlowManager: React.FC = () => {
                   <div className={`p-4 rounded-lg border ${flow.current_round === 1 ? 'border-blue-500 bg-blue-50' : flow.round1_status === 'PASSED' ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold">Vòng 1 - Sơ tuyển</h4>
-                      <Badge variant={getStatusBadgeVariant(flow.round1_status)}>
-                        {getStatusIcon(flow.round1_status)}
-                        {flow.round1_status || 'Pending'}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge 
+                          variant={getStatusBadgeVariant(flow.round1_status)}
+                          className="cursor-pointer"
+                          onClick={() => openStatusUpdateDialog(flow, 1)}
+                        >
+                          {getStatusIcon(flow.round1_status)}
+                          {flow.round1_status || 'Pending'}
+                        </Badge>
+                      </div>
                     </div>
                     <div className="space-y-1 text-sm text-muted-foreground">
                       <p><strong>Người PV:</strong> {flow.round1_interviewer || 'Chưa xác định'}</p>
                       {flow.round1_scheduled_date && (
                         <p><strong>Ngày PV:</strong> {new Date(flow.round1_scheduled_date).toLocaleDateString('vi-VN')}</p>
+                      )}
+                      {flow.round1_status === 'PASSED' && (
+                        <p className="text-green-600 font-medium">✅ Đã đạt vòng 1</p>
                       )}
                     </div>
                   </div>
@@ -299,15 +398,24 @@ const InterviewFlowManager: React.FC = () => {
                   <div className={`p-4 rounded-lg border ${flow.current_round === 2 ? 'border-blue-500 bg-blue-50' : flow.round2_status === 'PASSED' ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold">Vòng 2 - Chuyên môn</h4>
-                      <Badge variant={getStatusBadgeVariant(flow.round2_status)}>
-                        {getStatusIcon(flow.round2_status)}
-                        {flow.round2_status || 'Pending'}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge 
+                          variant={getStatusBadgeVariant(flow.round2_status)}
+                          className="cursor-pointer"
+                          onClick={() => openStatusUpdateDialog(flow, 2)}
+                        >
+                          {getStatusIcon(flow.round2_status)}
+                          {flow.round2_status || 'Pending'}
+                        </Badge>
+                      </div>
                     </div>
                     <div className="space-y-1 text-sm text-muted-foreground">
                       <p><strong>Người PV:</strong> {flow.round2_interviewer || 'Chưa xác định'}</p>
                       {flow.round2_scheduled_date && (
                         <p><strong>Ngày PV:</strong> {new Date(flow.round2_scheduled_date).toLocaleDateString('vi-VN')}</p>
+                      )}
+                      {flow.round2_status === 'PASSED' && (
+                        <p className="text-green-600 font-medium">✅ Đã đạt vòng 2</p>
                       )}
                     </div>
                   </div>
@@ -316,15 +424,24 @@ const InterviewFlowManager: React.FC = () => {
                   <div className={`p-4 rounded-lg border ${flow.current_round === 3 ? 'border-blue-500 bg-blue-50' : flow.round3_status === 'PASSED' ? 'border-green-500 bg-green-50' : 'border-gray-200'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-semibold">Vòng 3 - Cuối cùng</h4>
-                      <Badge variant={getStatusBadgeVariant(flow.round3_status)}>
-                        {getStatusIcon(flow.round3_status)}
-                        {flow.round3_status || 'Pending'}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge 
+                          variant={getStatusBadgeVariant(flow.round3_status)}
+                          className="cursor-pointer"
+                          onClick={() => openStatusUpdateDialog(flow, 3)}
+                        >
+                          {getStatusIcon(flow.round3_status)}
+                          {flow.round3_status || 'Pending'}
+                        </Badge>
+                      </div>
                     </div>
                     <div className="space-y-1 text-sm text-muted-foreground">
                       <p><strong>Người PV:</strong> {flow.round3_interviewer || 'Chưa xác định'}</p>
                       {flow.round3_scheduled_date && (
                         <p><strong>Ngày PV:</strong> {new Date(flow.round3_scheduled_date).toLocaleDateString('vi-VN')}</p>
+                      )}
+                      {flow.round3_status === 'PASSED' && (
+                        <p className="text-green-600 font-medium">🎉 Đã hoàn thành tất cả vòng!</p>
                       )}
                     </div>
                   </div>
@@ -415,6 +532,56 @@ const InterviewFlowManager: React.FC = () => {
             </Card>
           ))}
         </div>
+      )}
+      
+      {/* Status Update Dialog */}
+      {updateStatusDialog && (
+        <Dialog open={!!updateStatusDialog} onOpenChange={() => setUpdateStatusDialog(null)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                Cập nhật trạng thái vòng {updateStatusDialog.round} - {updateStatusDialog.flow.candidate_name}
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium">Trạng thái vòng {updateStatusDialog.round}:</label>
+                <Select value={newRoundStatus} onValueChange={setNewRoundStatus}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Chọn trạng thái..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PENDING">Đang chờ</SelectItem>
+                    <SelectItem value="SCHEDULED">Đã lên lịch</SelectItem>
+                    <SelectItem value="COMPLETED">Hoàn thành</SelectItem>
+                    <SelectItem value="PASSED">Đạt (chuyển vòng)</SelectItem>
+                    <SelectItem value="FAILED">Không đạt</SelectItem>
+                    <SelectItem value="CANCELLED">Hủy bỏ</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="text-sm text-muted-foreground">
+                <p><strong>Lưu ý:</strong></p>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Chọn "Đạt (chuyển vòng)" để tự động chuyển sang vòng tiếp theo</li>
+                  <li>Chọn "Hoàn thành" để đánh dấu vòng đã xong nhưng chưa có kết quả</li>
+                  <li>Chọn "Không đạt" để kết thúc quy trình phỏng vấn</li>
+                </ul>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setUpdateStatusDialog(null)}>
+                Hủy
+              </Button>
+              <Button onClick={() => updateRoundStatus(updateStatusDialog.flow, updateStatusDialog.round, newRoundStatus)}>
+                Cập nhật trạng thái
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

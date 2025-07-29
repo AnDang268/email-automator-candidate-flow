@@ -1,0 +1,512 @@
+{
+  "name": "hr-automation-department-enhanced",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hr-automation-enhanced",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-enhanced",
+      "name": "Webhook Trigger Enhanced",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        0
+      ],
+      "webhookId": "enhanced-dept-hr-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED PAYLOAD NORMALIZATION - Department-based with Round Support\n// =============================================================================\n\nconst input = $input.first();\nconst payload = input.json;\n\nconsole.log('🔍 Enhanced department-based normalization starting...');\nconsole.log('📋 Payload keys:', Object.keys(payload));\n\n// ✅ EXTRACT DATA - Enhanced logic for multiple sources\nlet actualData;\nlet extractionMethod = 'unknown';\n\nif (payload.body?.record?.payload?.new_record) {\n    actualData = payload.body.record.payload.new_record;\n    extractionMethod = 'webhook_queue_new_record';\n    console.log('✅ EXTRACTED FROM: body.record.payload.new_record');\n} else if (payload.body?.record?.payload) {\n    actualData = payload.body.record.payload;\n    extractionMethod = 'webhook_queue_payload';\n} else if (payload.body?.record) {\n    actualData = payload.body.record;\n    extractionMethod = 'body_record';\n} else if (payload.record) {\n    actualData = payload.record;\n    extractionMethod = 'direct_record';\n} else {\n    actualData = payload;\n    extractionMethod = 'fallback_root';\n}\n\nif (!actualData) {\n    throw new Error('Failed to extract data from payload');\n}\n\n// ✅ CLEAN UUID function\nfunction cleanUUID(uuid) {\n    if (!uuid) return null;\n    const cleaned = uuid.toString().trim().replace(/[^a-fA-F0-9-]/g, '');\n    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n    return uuidRegex.test(cleaned) ? cleaned : null;\n}\n\n// ✅ ENHANCED NORMALIZATION - Support for interview rounds\nconst normalizedData = {\n    id: cleanUUID(actualData.id),\n    status: actualData.status ? actualData.status.toString().trim().toUpperCase() : 'UNKNOWN-STATUS',\n    candidate_id: cleanUUID(actualData.candidate_id),\n    email_sent: Boolean(actualData.email_sent || false),\n    position: actualData.position || 'unknown-position',\n    department: actualData.department || 'General', // Essential for department-based flow\n    hr_handler: actualData.hr_handler || null,\n    priority: actualData.priority || null,\n    notes: actualData.notes || null,\n    interview_date: actualData.interview_date || null,\n    interview_location: actualData.interview_location || null,\n    interviewer: actualData.interviewer || null,\n    interview_type: actualData.interview_type || null,\n    // Enhanced fields for round tracking\n    current_interview_round: actualData.current_interview_round || 1,\n    interview_flow_metadata: actualData.interview_flow_metadata || null\n};\n\nconsole.log('✅ ENHANCED DEPARTMENT-BASED NORMALIZED DATA:', {\n    id: normalizedData.id,\n    status: normalizedData.status,\n    department: normalizedData.department,\n    position: normalizedData.position,\n    current_round: normalizedData.current_interview_round\n});\n\n// ✅ VALIDATION - Enhanced\nif (!normalizedData.id) {\n    throw new Error('Failed to extract valid application ID from payload');\n}\n\nif (normalizedData.status === 'UNKNOWN-STATUS') {\n    throw new Error('Failed to extract status from payload');\n}\n\n// Validate department\nif (!normalizedData.department || normalizedData.department === 'undefined') {\n    console.warn('⚠️ No department specified, defaulting to General');\n    normalizedData.department = 'General';\n}\n\nreturn [{\n    json: {\n        record: normalizedData,\n        original_payload: payload,\n        extraction_method: extractionMethod,\n        processing_timestamp: new Date().toISOString()\n    }\n}];"
+      },
+      "id": "normalize-payload-enhanced",
+      "name": "Normalize Payload Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED STATUS VALIDATION - Support for Interview Rounds\n// =============================================================================\n\nconst data = $input.first().json;\nconst status = data.record?.status;\n\n// ✅ Enhanced valid statuses including round-specific ones\nconst validStatuses = ['PENDING', 'INTERVIEW', 'ACCEPT', 'REJECT', 'WITHDRAWN'];\n\nconsole.log('📋 Enhanced status validation:', {\n    receivedStatus: status,\n    isValid: validStatuses.includes(status),\n    department: data.record?.department,\n    current_round: data.record?.current_interview_round\n});\n\nif (!status || !validStatuses.includes(status)) {\n    throw new Error(`Invalid status: \"${status}\". Valid: ${validStatuses.join(', ')}`);\n}\n\n// ✅ Additional validation for interview round logic\nif (status === 'INTERVIEW') {\n    const currentRound = data.record?.current_interview_round || 1;\n    if (currentRound < 1 || currentRound > 3) {\n        console.warn(`⚠️ Invalid round number: ${currentRound}, defaulting to 1`);\n        data.record.current_interview_round = 1;\n    }\n}\n\nconsole.log('✅ Enhanced status validation passed:', status);\n\nreturn [{\n    json: {\n        ...data,\n        record: {\n            ...data.record,\n            status: status\n        }\n    }\n}];"
+      },
+      "id": "validate-status-enhanced",
+      "name": "Validate Status Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -352,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "applications",
+        "options": {
+          "where": "id=eq.{{ $json.record.id }}"
+        }
+      },
+      "id": "get-application-enhanced",
+      "name": "Get Application Enhanced",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED APPLICATION VALIDATION - Department & Round Support\n// =============================================================================\n\nconst requestData = $input.first().json;\nconst supabaseResponse = $input.all();\n\nconsole.log('📋 Enhanced application validation starting...');\n\n// Find application data from Supabase response\nlet applicationData = null;\nfor (const response of supabaseResponse) {\n    if (response.json && Array.isArray(response.json) && response.json.length > 0) {\n        applicationData = response.json[0];\n        break;\n    }\n}\n\nif (!applicationData) {\n    throw new Error(`Application not found with ID: ${requestData.record.id}`);\n}\n\nconsole.log('✅ Application found:', {\n    id: applicationData.id,\n    status: applicationData.status,\n    candidate_id: applicationData.candidate_id,\n    department: applicationData.department,\n    position: applicationData.position\n});\n\n// ✅ Enhanced validation\nif (!applicationData.candidate_id) {\n    throw new Error('Application missing candidate_id');\n}\n\nif (!applicationData.position || applicationData.position.trim() === '') {\n    throw new Error('Application missing position');\n}\n\n// ✅ Department validation and defaulting\nif (!applicationData.department) {\n    console.warn('⚠️ Application missing department, defaulting to General');\n    applicationData.department = 'General';\n}\n\n// ✅ Email sending validation\nif (applicationData.email_sent === true) {\n    console.log('⚠️ Email already sent for this application - proceeding anyway for testing');\n}\n\nconsole.log('✅ Enhanced application validation passed');\n\nreturn [{\n    json: {\n        request: requestData,\n        application: applicationData,\n        validation_passed: true,\n        processing_timestamp: new Date().toISOString()\n    }\n}];"
+      },
+      "id": "validate-application-enhanced",
+      "name": "Validate Application Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "candidates",
+        "options": {
+          "where": "id=eq.{{ $json.application.candidate_id }}"
+        }
+      },
+      "id": "get-candidate-enhanced",
+      "name": "Get Candidate Enhanced",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED CANDIDATE VALIDATION - Support for Flow Metadata\n// =============================================================================\n\nconst requestData = $input.first().json;\nconst supabaseResponse = $input.all();\n\nconsole.log('📋 Enhanced candidate validation starting...');\n\n// Find candidate data\nlet candidateData = null;\nfor (const response of supabaseResponse) {\n    if (response.json && Array.isArray(response.json) && response.json.length > 0) {\n        candidateData = response.json[0];\n        break;\n    }\n}\n\nif (!candidateData) {\n    throw new Error(`Candidate not found with ID: ${requestData.application.candidate_id}`);\n}\n\nconsole.log('✅ Candidate found:', {\n    id: candidateData.id,\n    full_name: candidateData.full_name,\n    email: candidateData.email,\n    department: candidateData.department,\n    interview_flow_metadata: candidateData.interview_flow_metadata\n});\n\n// ✅ Enhanced validation\nif (!candidateData.full_name || candidateData.full_name.trim() === '') {\n    throw new Error('Candidate missing full_name');\n}\n\nif (!candidateData.email || candidateData.email.trim() === '') {\n    throw new Error('Candidate missing email');\n}\n\n// ✅ Email format validation\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nif (!emailRegex.test(candidateData.email)) {\n    throw new Error(`Invalid email format: ${candidateData.email}`);\n}\n\n// ✅ Extract interview flow metadata if available\nlet currentRound = 1;\nif (candidateData.interview_flow_metadata && candidateData.interview_flow_metadata.current_round) {\n    currentRound = parseInt(candidateData.interview_flow_metadata.current_round) || 1;\n}\n\nconsole.log('✅ Enhanced candidate validation passed');\nconsole.log('📋 Current interview round:', currentRound);\n\nreturn [{\n    json: {\n        ...requestData,\n        candidate: candidateData,\n        current_interview_round: currentRound,\n        validation_passed: true\n    }\n}];"
+      },
+      "id": "validate-candidate-enhanced",
+      "name": "Validate Candidate Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// GET ENHANCED TEMPLATE CODE - Department & Round Based Selection\n// =============================================================================\n\nconst data = $input.first().json;\nconst applicationStatus = data.application.status;\nconst applicationId = data.application.id;\nconst department = data.application.department || data.candidate.department || 'General';\nconst currentRound = data.current_interview_round || 1;\n\nconsole.log('🎯 Enhanced template selection starting...');\nconsole.log('📋 Template selection criteria:', {\n    applicationId: applicationId,\n    status: applicationStatus,\n    department: department,\n    currentRound: currentRound\n});\n\n// ✅ ENHANCED TEMPLATE SELECTION LOGIC\nlet templateCode = 'TEMPLATE_INTERVIEW_INVITATION'; // Default fallback\n\nif (applicationStatus === 'INTERVIEW') {\n    // For INTERVIEW status, select template based on round\n    switch (currentRound) {\n        case 1:\n            templateCode = 'TEMPLATE_INTERVIEW_INVITATION'; // Reuse existing template for Round 1\n            break;\n        case 2:\n            templateCode = 'TEMPLATE_INTERVIEW_ROUND_2';\n            break;\n        case 3:\n            templateCode = 'TEMPLATE_INTERVIEW_ROUND_3';\n            break;\n        default:\n            templateCode = 'TEMPLATE_INTERVIEW_INVITATION';\n            console.warn(`⚠️ Invalid round ${currentRound}, using default template`);\n    }\n} else if (applicationStatus === 'ACCEPT') {\n    templateCode = 'TEMPLATE_JOB_OFFER';\n} else if (applicationStatus === 'REJECT') {\n    templateCode = 'TEMPLATE_POLITE_REJECTION';\n} else {\n    // For other statuses, use the original template\n    templateCode = 'TEMPLATE_INTERVIEW_INVITATION';\n}\n\nconsole.log('✅ Enhanced template selected:', {\n    templateCode: templateCode,\n    reason: `Status: ${applicationStatus}, Round: ${currentRound}, Department: ${department}`\n});\n\n// ✅ Additional metadata for template processing\nconst enhancedData = {\n    ...data,\n    template_code: templateCode,\n    department: department,\n    current_round: currentRound,\n    template_selection_reason: {\n        status: applicationStatus,\n        round: currentRound,\n        department: department,\n        timestamp: new Date().toISOString()\n    }\n};\n\nreturn [{ json: enhancedData }];"
+      },
+      "id": "get-template-code-enhanced",
+      "name": "Get Template Code Enhanced",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "email_templates",
+        "options": {
+          "where": "template_code=eq.{{ $json.template_code }}&is_active=eq.true"
+        }
+      },
+      "id": "get-email-template-enhanced",
+      "name": "Get Email Template Enhanced",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        992,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "interview_flow_tracking",
+        "options": {
+          "where": "application_id=eq.{{ $json.application.id }}"
+        }
+      },
+      "id": "get-interview-flow",
+      "name": "Get Interview Flow",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "department_interviewers",
+        "options": {
+          "where": "department=eq.{{ $json.department }}&round_number=eq.{{ $json.current_round }}&is_active=eq.true"
+        }
+      },
+      "id": "get-department-interviewer",
+      "name": "Get Department Interviewer",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED EMAIL DATA GENERATION - Department & Round Based\n// =============================================================================\n\nconst mainData = $input.first().json;\nconst allInputs = $input.all();\n\nconsole.log('📧 Enhanced email data generation starting...');\n\n// ✅ GET TEMPLATE DATA\nlet templateData = null;\nfor (const input of allInputs) {\n    if (input.json && Array.isArray(input.json) && input.json.length > 0 && input.json[0].template_code) {\n        templateData = input.json[0];\n        break;\n    }\n}\n\nif (!templateData) {\n    throw new Error(`Email template not found: ${mainData.template_code}`);\n}\n\n// ✅ GET INTERVIEW FLOW DATA\nlet flowData = null;\nfor (const input of allInputs) {\n    if (input.json && Array.isArray(input.json) && input.json.length > 0 && input.json[0].application_id) {\n        flowData = input.json[0];\n        break;\n    }\n}\n\n// ✅ GET DEPARTMENT INTERVIEWER DATA\nlet interviewerData = null;\nfor (const input of allInputs) {\n    if (input.json && Array.isArray(input.json) && input.json.length > 0 && input.json[0].interviewer_name) {\n        interviewerData = input.json[0];\n        break;\n    }\n}\n\nconsole.log('📋 Enhanced data collected:', {\n    template: templateData ? templateData.template_code : 'not found',\n    flow: flowData ? 'found' : 'not found',\n    interviewer: interviewerData ? interviewerData.interviewer_name : 'not found'\n});\n\n// ✅ ENHANCED VARIABLE MAPPING with Department & Round Support\nconst candidateTitle = mainData.candidate.gender === 'female' ? 'Chị' : 'Anh';\n\n// Enhanced interviewer selection logic\nlet interviewer = mainData.application.interviewer || 'HR Department';\nlet interviewerTitle = 'HR Manager';\n\nif (interviewerData) {\n    interviewer = interviewerData.interviewer_name;\n    interviewerTitle = interviewerData.interviewer_title || 'Manager';\n} else if (flowData) {\n    // Get interviewer from flow data based on current round\n    const currentRound = mainData.current_round;\n    if (currentRound === 1 && flowData.round1_interviewer) {\n        interviewer = flowData.round1_interviewer;\n    } else if (currentRound === 2 && flowData.round2_interviewer) {\n        interviewer = flowData.round2_interviewer;\n    } else if (currentRound === 3 && flowData.round3_interviewer) {\n        interviewer = flowData.round3_interviewer;\n    }\n}\n\n// Enhanced date formatting\nconst formatDateTime = (dateStr) => {\n    if (!dateStr) return 'Sẽ thông báo sau';\n    const date = new Date(dateStr);\n    return date.toLocaleDateString('vi-VN', {\n        weekday: 'long',\n        year: 'numeric',\n        month: 'long',\n        day: 'numeric'\n    });\n};\n\nconst formatTime = (dateStr) => {\n    if (!dateStr) return '9:00 AM';\n    const date = new Date(dateStr);\n    return date.toLocaleTimeString('vi-VN', {\n        hour: '2-digit',\n        minute: '2-digit'\n    });\n};\n\n// ✅ ENHANCED VARIABLES with Round & Department Support\nconst emailVariables = {\n    candidateName: mainData.candidate.full_name,\n    candidateTitle: candidateTitle,\n    position: mainData.application.position,\n    department: mainData.department,\n    currentRound: mainData.current_round,\n    interviewDate: formatDateTime(mainData.application.interview_date),\n    interviewTime: formatTime(mainData.application.interview_date),\n    interviewLocation: mainData.application.interview_location || 'Sẽ thông báo sau',\n    interviewer: interviewer,\n    interviewerTitle: interviewerTitle,\n    hrManagerName: 'Phòng Nhân sự',\n    companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',\n    companyEmail: 'nhansu@kienthanhtin.com',\n    companyPhone: '0919 534 349',\n    contactPerson: 'Chị Ngọc',\n    contactPhone: '0919 534 349',\n    // Round-specific variables\n    roundType: mainData.current_round === 1 ? 'Sơ tuyển' : \n               mainData.current_round === 2 ? 'Chuyên môn' : 'Cuối cùng'\n};\n\nconsole.log('✅ Enhanced email variables prepared:', {\n    candidateName: emailVariables.candidateName,\n    position: emailVariables.position,\n    department: emailVariables.department,\n    currentRound: emailVariables.currentRound,\n    interviewer: emailVariables.interviewer,\n    template: templateData.template_code\n});\n\nreturn [{\n    json: {\n        ...mainData,\n        template: templateData,\n        variables: emailVariables,\n        recipient_email: mainData.candidate.email,\n        recipient_name: mainData.candidate.full_name,\n        enhanced_processing: {\n            department: mainData.department,\n            round: mainData.current_round,\n            interviewer_source: interviewerData ? 'department_config' : 'application_data',\n            flow_data_available: !!flowData\n        }\n    }\n}];"
+      },
+      "id": "generate-enhanced-email-data",
+      "name": "Generate Enhanced Email Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED TEMPLATE PROCESSING - Department & Round Support\n// =============================================================================\n\nconst data = $input.first().json;\nconst template = data.template;\nconst variables = data.variables;\n\nconsole.log('🔧 Enhanced template processing starting...');\nconsole.log('📋 Template:', template.template_code);\nconsole.log('📋 Variables available:', Object.keys(variables));\n\n// ✅ ENHANCED TEMPLATE PROCESSING function\nfunction processTemplate(templateStr, vars) {\n    if (!templateStr) return '';\n    \n    let processed = templateStr;\n    \n    // Process all variables\n    Object.entries(vars).forEach(([key, value]) => {\n        const regex = new RegExp(`{{\\\\s*${key}\\\\s*}}`, 'g');\n        processed = processed.replace(regex, value || '');\n    });\n    \n    // Clean up any remaining unprocessed variables\n    processed = processed.replace(/{{\\s*[^}]+\\s*}}/g, '[Chưa cấu hình]');\n    \n    return processed;\n}\n\n// ✅ Process subject and body\nconst processedSubject = processTemplate(template.subject_template, variables);\nconst processedBody = processTemplate(template.body_template, variables);\n\n// ✅ Enhanced validation\nif (!processedSubject || processedSubject.trim().length < 5) {\n    throw new Error('Generated subject is too short or empty');\n}\n\nif (!processedBody || processedBody.trim().length < 20) {\n    throw new Error('Generated email body is too short or empty');\n}\n\nconsole.log('✅ Enhanced template processing completed');\nconsole.log('📧 Subject:', processedSubject.substring(0, 100) + '...');\nconsole.log('📧 Body length:', processedBody.length);\n\n// ✅ ENHANCED EMAIL DATA\nconst enhancedEmailData = {\n    recipient_email: data.recipient_email,\n    recipient_name: data.recipient_name,\n    subject: processedSubject,\n    body: processedBody,\n    template_used: template.template_code,\n    department: data.enhanced_processing.department,\n    round: data.enhanced_processing.round,\n    position: variables.position,\n    application_id: data.application.id,\n    candidate_id: data.candidate.id,\n    processing_metadata: {\n        template_code: template.template_code,\n        department: variables.department,\n        current_round: variables.currentRound,\n        interviewer: variables.interviewer,\n        interview_date: variables.interviewDate,\n        processed_at: new Date().toISOString(),\n        round_type: variables.roundType\n    }\n};\n\nreturn [{ json: enhancedEmailData }];"
+      },
+      "id": "process-enhanced-template",
+      "name": "Process Enhanced Template",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "generic",
+        "genericAuthType": "httpBasicAuth",
+        "httpBasicAuth": "smtp_credentials",
+        "fromEmail": "nhansu@kienthanhtin.com",
+        "toEmail": "={{ $json.recipient_email }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "send-enhanced-email",
+      "name": "Send Enhanced Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "tableId": "email_logs",
+        "body": {
+          "application_id": "={{ $json.application_id }}",
+          "candidate_id": "={{ $json.candidate_id }}",
+          "recipient_email": "={{ $json.recipient_email }}",
+          "recipient_name": "={{ $json.recipient_name }}",
+          "subject": "={{ $json.subject }}",
+          "body": "={{ $json.body }}",
+          "template_used": "={{ $json.template_used }}",
+          "sent_at": "={{ new Date().toISOString() }}",
+          "status": "sent",
+          "metadata": "={{ JSON.stringify($json.processing_metadata) }}"
+        }
+      },
+      "id": "log-enhanced-email",
+      "name": "Log Enhanced Email",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1888,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "applications",
+        "body": {
+          "email_sent": true,
+          "auto_processed": true,
+          "last_action_date": "={{ new Date().toISOString() }}"
+        },
+        "options": {
+          "where": "id=eq.{{ $json.application_id }}"
+        }
+      },
+      "id": "update-application-enhanced",
+      "name": "Update Application Enhanced",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED SUCCESS RESPONSE - Department & Round Based\n// =============================================================================\n\nconst emailData = $input.first().json;\n\nconst enhancedSuccessResponse = {\n    success: true,\n    message: '✅ Enhanced department-based HR email sent successfully',\n    details: {\n        email_sent_to: emailData.recipient_email,\n        recipient_name: emailData.recipient_name,\n        template_used: emailData.template_used,\n        department: emailData.department,\n        interview_round: emailData.round,\n        position: emailData.position,\n        processing_type: 'enhanced_department_based',\n        round_type: emailData.processing_metadata?.round_type,\n        interviewer: emailData.processing_metadata?.interviewer,\n        execution_id: $execution.id,\n        timestamp: new Date().toISOString()\n    }\n};\n\nconsole.log('🎉 Enhanced email sent successfully!');\nconsole.log('📧 Recipient:', emailData.recipient_email);\nconsole.log('🏢 Department:', emailData.department);\nconsole.log('🔄 Round:', emailData.round);\nconsole.log('📄 Template:', emailData.template_used);\n\nreturn [{ json: enhancedSuccessResponse }];"
+      },
+      "id": "enhanced-success-response",
+      "name": "Enhanced Success Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "webhook-response-enhanced",
+      "name": "Webhook Response Enhanced",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// =============================================================================\n// ENHANCED ERROR HANDLER - Department & Round Based\n// =============================================================================\n\nconst error = $input.first().json.error || $input.first().json;\nconst originalData = $input.first().json;\n\nconsole.error('❌ Enhanced workflow error:', error);\n\nconst enhancedErrorResponse = {\n    error: true,\n    message: error.message || 'Unknown error in enhanced department-based workflow',\n    details: {\n        error_type: error.name || 'WorkflowError',\n        step_failed: 'enhanced_department_processing',\n        department: originalData.department || 'unknown',\n        round: originalData.current_round || 'unknown',\n        template_code: originalData.template_code || 'unknown',\n        execution_id: $execution.id,\n        timestamp: new Date().toISOString(),\n        original_error: error\n    }\n};\n\nreturn [{ json: enhancedErrorResponse }];"
+      },
+      "id": "enhanced-error-handler",
+      "name": "Enhanced Error Handler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "webhook-trigger-enhanced": {
+      "main": [
+        [
+          {
+            "node": "normalize-payload-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "normalize-payload-enhanced": {
+      "main": [
+        [
+          {
+            "node": "validate-status-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validate-status-enhanced": {
+      "main": [
+        [
+          {
+            "node": "get-application-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-application-enhanced": {
+      "main": [
+        [
+          {
+            "node": "validate-application-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validate-application-enhanced": {
+      "main": [
+        [
+          {
+            "node": "get-candidate-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-candidate-enhanced": {
+      "main": [
+        [
+          {
+            "node": "validate-candidate-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validate-candidate-enhanced": {
+      "main": [
+        [
+          {
+            "node": "get-template-code-enhanced",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "get-interview-flow",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "get-department-interviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-template-code-enhanced": {
+      "main": [
+        [
+          {
+            "node": "get-email-template-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-email-template-enhanced": {
+      "main": [
+        [
+          {
+            "node": "generate-enhanced-email-data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-interview-flow": {
+      "main": [
+        [
+          {
+            "node": "generate-enhanced-email-data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get-department-interviewer": {
+      "main": [
+        [
+          {
+            "node": "generate-enhanced-email-data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "generate-enhanced-email-data": {
+      "main": [
+        [
+          {
+            "node": "process-enhanced-template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "process-enhanced-template": {
+      "main": [
+        [
+          {
+            "node": "send-enhanced-email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send-enhanced-email": {
+      "main": [
+        [
+          {
+            "node": "log-enhanced-email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "log-enhanced-email": {
+      "main": [
+        [
+          {
+            "node": "update-application-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update-application-enhanced": {
+      "main": [
+        [
+          {
+            "node": "enhanced-success-response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "enhanced-success-response": {
+      "main": [
+        [
+          {
+            "node": "webhook-response-enhanced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "staticData": {},
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2025-01-15T10:30:00.000Z",
+  "versionId": "enhanced-dept-v1.0"
+}
