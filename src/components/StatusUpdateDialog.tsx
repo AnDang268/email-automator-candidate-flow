@@ -24,7 +24,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { format } from "date-fns";
+import { format, addDays, isAfter, isBefore } from "date-fns";
 import { CalendarIcon, Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -66,6 +66,12 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const [priority, setPriority] = useState('medium');
   const { toast } = useToast();
 
+  // Calculate minimum allowed start date (7 days from today)
+  const getMinStartDate = () => addDays(new Date(), 7);
+  
+  // Get default start date (current date)
+  const getDefaultStartDate = () => new Date();
+
   // Use effect to track state changes for debugging
   useEffect(() => {
     // Only log in development mode
@@ -95,12 +101,66 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     setDecisionReason(candidate.application?.decision_reason || '');
     setNotes(candidate.application?.notes || '');
     setPriority(candidate.application?.priority || 'medium');
+    
+    // Handle start_date properly with validation and defaults
+    if (candidate.application?.start_date) {
+      const existingStartDate = new Date(candidate.application.start_date);
+      // Validate existing start date isn't too far in the past
+      const minDate = getMinStartDate();
+      if (isAfter(existingStartDate, minDate) || loadedStatus === 'ACCEPT') {
+        setStartDate(existingStartDate);
+      } else {
+        // If existing date is too old, reset to minimum allowed date
+        setStartDate(minDate);
+      }
+    } else if (loadedStatus === 'ACCEPT') {
+      // Auto-set start date for accepted candidates if not already set
+      setStartDate(getMinStartDate());
+    } else {
+      setStartDate(undefined);
+    }
 
     // Only log in development mode
     if (process.env.NODE_ENV === 'development') {
-      console.log('Loaded candidate application data');
+      console.log('Loaded candidate data:', {
+        status: loadedStatus,
+        position: loadedPosition,
+        startDate: candidate.application?.start_date
+      });
     }
   }, [candidate, open]);
+
+  // Reset fields when status changes
+  useEffect(() => {
+    if (status !== 'INTERVIEW') {
+      setInterviewDate(undefined);
+      setInterviewLocation('');
+      setInterviewer('');
+      setInterviewType('');
+    }
+    if (status !== 'ACCEPT') {
+      setSalaryOffer('');
+      // Don't clear start date if it's already set and valid
+      if (!startDate || isBefore(startDate, getMinStartDate())) {
+        setStartDate(undefined);
+      }
+    } else {
+      // When status becomes ACCEPT, auto-set start date if not already set
+      if (!startDate) {
+        setStartDate(getMinStartDate());
+      }
+    }
+    if (status !== 'REJECT') {
+      setDecisionReason('');
+    }
+  }, [status]);
+
+  // Validate start date when it changes
+  const isStartDateValid = (date: Date | undefined): boolean => {
+    if (!date) return true; // Optional field
+    const minDate = getMinStartDate();
+    return isAfter(date, minDate) || format(date, 'yyyy-MM-dd') === format(minDate, 'yyyy-MM-dd');
+  };
 
   // Load departments and interviewers
   useEffect(() => {
@@ -159,7 +219,23 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     setInterviewer(candidate.application?.interviewer || '');
     setInterviewType(candidate.application?.interview_type || '');
     setSalaryOffer(candidate.application?.salary_offer ? candidate.application.salary_offer.toString() : '');
-    setStartDate(undefined);
+    
+    // Handle start_date properly with validation and defaults
+    const loadedStatus = candidate.application?.status || 'PENDING';
+    if (candidate.application?.start_date) {
+      const existingStartDate = new Date(candidate.application.start_date);
+      // Validate existing start date isn't too far in the past
+      const minDate = getMinStartDate();
+      if (isAfter(existingStartDate, minDate) || loadedStatus === 'ACCEPT') {
+        setStartDate(existingStartDate);
+      } else {
+        // If existing date is too old, reset to minimum allowed date
+        setStartDate(minDate);
+      }
+    } else {
+      setStartDate(undefined);
+    }
+    
     setDecisionReason(candidate.application?.decision_reason || '');
     setNotes(candidate.application?.notes || '');
     setPriority(candidate.application?.priority || 'medium');
@@ -189,6 +265,21 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       if (candidate.application?.salary_offer) {
         setSalaryOffer(candidate.application.salary_offer.toString());
       }
+      
+      // Load start_date with validation
+      if (candidate.application?.start_date) {
+        const existingStartDate = new Date(candidate.application.start_date);
+        const minDate = getMinStartDate();
+        if (isAfter(existingStartDate, minDate) || loadedStatus === 'ACCEPT') {
+          setStartDate(existingStartDate);
+        } else {
+          setStartDate(minDate);
+        }
+      } else if (loadedStatus === 'ACCEPT') {
+        setStartDate(getMinStartDate());
+      } else {
+        setStartDate(undefined);
+      }
     }
     onOpenChange(newOpen);
   };
@@ -213,8 +304,27 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       return;
     }
 
+    // Validate start_date for ACCEPT status
+    if (status === 'ACCEPT') {
+      const finalStartDate = startDate || getDefaultStartDate();
+      if (!isStartDateValid(finalStartDate)) {
+        toast({
+          title: "Lỗi",
+          description: `Ngày bắt đầu làm việc phải sau ngày ${format(getMinStartDate(), 'dd/MM/yyyy')} (tối thiểu 7 ngày từ hôm nay)`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     setIsLoading(true);
     try {
+      // Handle start_date for ACCEPT status with proper default value
+      let finalStartDate = startDate;
+      if (status === 'ACCEPT' && !finalStartDate) {
+        finalStartDate = getDefaultStartDate();
+      }
+
       const applicationData: ApplicationFormData = {
         status: status as 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT',
         position,
@@ -230,8 +340,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         }),
         ...(status === 'ACCEPT' && {
           salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
-          // Add start_date if provided
-          ...(startDate && { start_date: startDate.toISOString() })
+          // Add start_date with default value if not provided
+          start_date: finalStartDate?.toISOString() || getDefaultStartDate().toISOString()
         }),
         ...(status === 'REJECT' && {
           decision_reason: decisionReason
@@ -417,17 +527,21 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                 </div>
                 <div className="grid gap-2">
                   <Label>Ngày bắt đầu làm việc</Label>
+                  <div className="text-xs text-muted-foreground mb-1">
+                    Tối thiểu {format(getMinStartDate(), 'dd/MM/yyyy')} (7 ngày từ hôm nay)
+                  </div>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
                         className={cn(
                           "justify-start text-left font-normal",
-                          !startDate && "text-muted-foreground"
+                          !startDate && "text-muted-foreground",
+                          startDate && !isStartDateValid(startDate) && "border-red-500 text-red-500"
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {startDate ? format(startDate, "dd/MM/yyyy") : "Chọn ngày"}
+                        {startDate ? format(startDate, "dd/MM/yyyy") : "Chọn ngày hoặc để trống (sẽ dùng ngày hiện tại)"}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
@@ -435,11 +549,20 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                         mode="single"
                         selected={startDate}
                         onSelect={setStartDate}
+                        disabled={(date) => {
+                          const minDate = getMinStartDate();
+                          return isBefore(date, minDate);
+                        }}
                         initialFocus
                         className="pointer-events-auto"
                       />
                     </PopoverContent>
                   </Popover>
+                  {startDate && !isStartDateValid(startDate) && (
+                    <div className="text-xs text-red-500">
+                      Ngày bắt đầu phải sau {format(getMinStartDate(), 'dd/MM/yyyy')}
+                    </div>
+                  )}
                 </div>
               </div>
             </>
