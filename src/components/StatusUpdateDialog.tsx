@@ -210,6 +210,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
 
     setIsLoading(true);
     try {
+      console.log('=== About to call CandidateService.updateApplicationStatus ===');
+      
       const applicationData: ApplicationFormData = {
         status: status as any,
         position,
@@ -225,7 +227,10 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         })
       };
 
-      await CandidateService.updateApplicationStatus(candidate.id, applicationData);
+      console.log('Application data to send:', applicationData);
+      
+      const result = await CandidateService.updateApplicationStatus(candidate.id, applicationData);
+      console.log('CandidateService.updateApplicationStatus result:', result);
       
       toast({
         title: "Cập nhật thành công",
@@ -235,10 +240,17 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       onUpdate();
       handleOpenChange(false);
     } catch (error) {
-      console.error('Error updating application status:', error);
+      console.error('=== DETAILED ERROR in handleSubmit ===');
+      console.error('Error object:', error);
+      console.error('Error message:', error?.message);
+      console.error('Error stack:', error?.stack);
+      console.error('Error details:', error?.details);
+      console.error('Error hint:', error?.hint);
+      console.error('Error code:', error?.code);
+      
       toast({
         title: "Lỗi cập nhật",
-        description: "Không thể cập nhật trạng thái. Vui lòng thử lại.",
+        description: `Chi tiết lỗi: ${error?.message || 'Không thể cập nhật trạng thái. Vui lòng thử lại.'}`,
         variant: "destructive",
       });
     } finally {
