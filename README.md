@@ -1,73 +1,123 @@
-# Welcome to your Lovable project
+# 🎯 Candidate Management System - Email Automation
 
-## Project info
+A comprehensive HR candidate management system with automated email workflows, built with React, TypeScript, and Supabase.
 
-**URL**: https://lovable.dev/projects/4cb681d0-741c-4028-86c7-765ec0d09700
+## 🚀 Quick Start
 
-## How can I edit this code?
+### For New Users:
+1. **[📚 Documentation](docs/README.md)** - Complete project documentation
+2. **[⚡ Setup Guide](docs/setup/github-actions-setup.md)** - Get started in 5 minutes
+3. **[🚀 Deployment](docs/deployment/README.md)** - Deploy to production
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/4cb681d0-741c-4028-86c7-765ec0d09700) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
+### For Developers:
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+# Clone and setup
+git clone https://github.com/AnDang268/email-automator-candidate-flow.git
+cd email-automator-candidate-flow
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# Install dependencies  
+npm install
 
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Start development server
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+## 🏗️ Technology Stack
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS, shadcn-ui
+- **Backend**: Supabase (PostgreSQL, Auth, Functions)
+- **Email Automation**: N8N Webhooks
+- **Deployment**: GitHub Actions CI/CD
 
-**Use GitHub Codespaces**
+## 📊 Features
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### ✅ Core Functionality
+- **Candidate Management** - Create, update, track candidates
+- **Email Automation** - Automated interview invites, status updates
+- **Status Workflow** - PENDING → INTERVIEW → ACCEPTED/REJECTED
+- **User Management** - Authentication, permissions, roles
 
-## What technologies are used for this project?
+### ✅ Email Operations
+- Interview invitation emails
+- Application status notifications  
+- User activation emails
+- Password reset workflows
+- Welcome emails for new users
 
-This project is built with:
+### ✅ DevOps Features
+- Automated deployment with GitHub Actions
+- Database migrations and schema management
+- Real-time webhook processing
+- Comprehensive error handling and logging
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## 🔗 Key Links
 
-## How can I deploy this project?
+### 🌐 Live Application
+- **Production**: [Deployed Application](https://lovable.dev/projects/4cb681d0-741c-4028-86c7-765ec0d09700)
+- **Supabase Dashboard**: [Database Console](https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf)
+- **GitHub Actions**: [CI/CD Workflows](https://github.com/AnDang268/email-automator-candidate-flow/actions)
 
-Simply open [Lovable](https://lovable.dev/projects/4cb681d0-741c-4028-86c7-765ec0d09700) and click on Share -> Publish.
+### 📚 Documentation
+- **[Complete Documentation](docs/README.md)** - All guides and references
+- **[System Architecture](docs/architecture/system-overview.md)** - Technical overview
+- **[Troubleshooting](docs/fixes/)** - Common issues and solutions
 
-## Can I connect a custom domain to my Lovable project?
+## 🛠️ Development
 
-Yes, you can!
+### Local Development
+```sh
+# Start development server
+npm run dev
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+# Run linting
+npm run lint
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+# Type checking
+npm run type-check
+
+# Build for production
+npm run build
+```
+
+### Database Development
+```sh
+# Link to Supabase project
+npx supabase link --project-ref gfsokdunlgahmjdarwaf
+
+# Pull latest schema
+npx supabase db pull
+
+# Apply migrations
+npx supabase db push
+```
+
+## 🚀 Deployment
+
+### Automatic Deployment (Recommended)
+- Push to `main` branch → Auto-deploys via GitHub Actions
+- Migrations automatically applied to Supabase
+- Real-time monitoring and rollback capabilities
+
+### Manual Deployment
+See [Deployment Guide](docs/deployment/README.md) for detailed instructions.
+
+## 📞 Support
+
+### 🐛 Issues & Bugs
+- Check [troubleshooting docs](docs/fixes/)
+- Review [GitHub Actions logs](https://github.com/AnDang268/email-automator-candidate-flow/actions)
+- Verify [Supabase console](https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf)
+
+### 📧 Email Problems
+- **Not sending?** → [Webhook Constraint Fix](docs/fixes/webhook-constraint-fix.md)
+- **Wrong templates?** → Check email_templates table
+- **Queue stuck?** → Check webhook_queue table
+
+### 🔧 Development Help
+- **Setup issues** → [GitHub Actions Setup](docs/setup/github-actions-setup.md)
+- **Architecture questions** → [System Overview](docs/architecture/system-overview.md)
+- **Database schema** → [Migration files](supabase/migrations/)
+
+---
+
+**🎯 Built for efficient HR candidate management with seamless email automation**
