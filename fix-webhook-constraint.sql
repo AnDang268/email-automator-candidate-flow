@@ -5,17 +5,28 @@
 ALTER TABLE public.webhook_queue 
 DROP CONSTRAINT IF EXISTS webhook_queue_operation_check;
 
+-- Ensure operation column can handle longer operation names
+ALTER TABLE public.webhook_queue 
+ALTER COLUMN operation TYPE varchar(100);
+
 -- Add updated constraint that includes all operations currently used in the system
 ALTER TABLE public.webhook_queue 
 ADD CONSTRAINT webhook_queue_operation_check 
 CHECK (operation IN (
+    -- Standard database operations
     'INSERT', 
     'UPDATE', 
     'DELETE', 
+    
+    -- Email automation operations
     'SEND_EMAIL',
     'SEND_ACTIVATION_EMAIL',
     'SEND_PASSWORD_RESET',
-    'SEND_FORGOT_PASSWORD'
+    'SEND_FORGOT_PASSWORD',
+    
+    -- User management operations
+    'SEND_PASSWORD',
+    'SEND_WELCOME'
 ));
 
 -- Verify the constraint was applied successfully
