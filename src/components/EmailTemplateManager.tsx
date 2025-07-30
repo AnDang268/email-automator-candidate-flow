@@ -37,9 +37,12 @@ import { getEmailTemplateContent, getEmailSubjectTemplate, getEmailTemplateHTML 
 type EditingState = {
   id: string;
   data: {
-    template_code: string;
-    subject: string;
-    content: string;
+    template_code?: string;
+    template_name?: string;
+    subject?: string;
+    subject_template?: string;
+    content?: string;
+    body_template?: string;
     is_active: boolean;
   };
 };

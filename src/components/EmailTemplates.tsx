@@ -1,4 +1,5 @@
 import React from 'react';
+import { EmailTemplateHTML } from './EmailTemplateHTML';
 
 interface EmailTemplateProps {
   candidateName: string;
