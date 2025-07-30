@@ -116,6 +116,7 @@ Email: {{companyEmail}} | Điện thoại: {{companyPhone}} | Website: {{company
 
     case 'TEMPLATE_USER_ACTIVATION':
       return `CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG!
+════════════════════════════════════════════════════════════════════════════════
 
 Xin chào {{full_name}},
 
@@ -126,11 +127,13 @@ Cảm ơn bạn đã đăng ký tài khoản với chúng tôi!
 🔗 KÍCH HOẠT TÀI KHOẢN: {{activation_url}}
 
 Sau khi kích hoạt, bạn có thể:
+════════════════════════════════════════════════════════════════════════════════
 ✓ Đăng nhập vào hệ thống
 ✓ Quản lý hồ sơ cá nhân
 ✓ Sử dụng đầy đủ các tính năng
 
 THÔNG TIN TÀI KHOẢN:
+════════════════════════════════════════════════════════════════════════════════
 • Email: {{email}}
 • Tên: {{full_name}}
 • Ngày đăng ký: {{registration_date}}
@@ -141,10 +144,12 @@ Trân trọng,
 Đội ngũ hỗ trợ
 {{company_name}}
 
+════════════════════════════════════════════════════════════════════════════════
 Email: {{support_email}} | Website: {{company_website}}`;
 
     case 'TEMPLATE_PASSWORD_RESET':
       return `YÊU CẦU ĐẶT LẠI MẬT KHẨU
+════════════════════════════════════════════════════════════════════════════════
 
 Xin chào {{full_name}},
 
@@ -152,13 +157,14 @@ Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu cho tài k
 
 Để đặt lại mật khẩu, vui lòng nhấp vào liên kết bên dưới:
 
-🔗 ĐẶT LẠI MẬT KHẨU: {{reset_url}}
+🔗 ĐẶTT LẠI MẬT KHẨU: {{reset_url}}
 
 Liên kết này sẽ hết hạn sau 24 giờ vì lý do bảo mật.
 
 Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.
 
 HƯỚNG DẪN:
+════════════════════════════════════════════════════════════════════════════════
 1. Nhấp vào liên kết trên
 2. Nhập mật khẩu mới
 3. Xác nhận mật khẩu mới
@@ -168,10 +174,12 @@ Trân trọng,
 Đội ngũ hỗ trợ
 {{company_name}}
 
+════════════════════════════════════════════════════════════════════════════════
 Email: {{support_email}} | Website: {{company_website}}`;
 
     case 'TEMPLATE_FORGOT_PASSWORD':
       return `KHÔI PHỤC MẬT KHẨU
+════════════════════════════════════════════════════════════════════════════════
 
 Xin chào {{full_name}},
 
@@ -184,12 +192,14 @@ Chúng tôi nhận được yêu cầu khôi phục mật khẩu cho tài khoả
 Liên kết này chỉ có hiệu lực trong 1 giờ.
 
 BƯỚC THỰC HIỆN:
+════════════════════════════════════════════════════════════════════════════════
 1. Nhấp vào liên kết khôi phục
 2. Nhập mật khẩu mới (tối thiểu 8 ký tự)
 3. Xác nhận mật khẩu
 4. Đăng nhập với mật khẩu mới
 
 LƯU Ý BẢO MẬT:
+════════════════════════════════════════════════════════════════════════════════
 • Không chia sẻ liên kết này với ai khác
 • Nếu không phải bạn yêu cầu, vui lòng bỏ qua email này
 • Liên hệ ngay nếu nghi ngờ tài khoản bị xâm phạm
@@ -198,6 +208,7 @@ Trân trọng,
 Đội ngũ bảo mật
 {{company_name}}
 
+════════════════════════════════════════════════════════════════════════════════
 Hotline: {{support_phone}} | Email: {{support_email}}`;
 
     default:
