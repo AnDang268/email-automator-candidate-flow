@@ -460,7 +460,7 @@ export function EmailTemplateManager() {
           </div>
         </CardHeader>
 
-      <CardContent>
+        <CardContent>
         {loading ? (
           <div className="text-center py-8">Đang tải...</div>
         ) : templates.length === 0 ? (
@@ -639,5 +639,6 @@ export function EmailTemplateManager() {
         )}
       </CardContent>
     </Card>
+    </>
   );
 }
