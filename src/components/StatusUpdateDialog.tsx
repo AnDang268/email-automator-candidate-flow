@@ -532,7 +532,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                 <div className="grid gap-2">
                   <Label>Ngày bắt đầu làm việc</Label>
                   <div className="text-xs text-muted-foreground mb-1">
-                    Tối thiểu {format(getMinStartDate(), 'dd/MM/yyyy')} (7 ngày từ hôm nay)
+                    Tối thiểu {format(getMinStartDate(), 'dd/MM/yyyy')} (từ hôm nay trở đi)
                   </div>
                   <Popover>
                     <PopoverTrigger asChild>
