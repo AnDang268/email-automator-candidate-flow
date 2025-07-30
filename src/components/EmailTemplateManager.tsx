@@ -639,6 +639,47 @@ export function EmailTemplateManager() {
         )}
       </CardContent>
     </Card>
-    </>
+    
+    {/* HTML Preview Dialog */}
+    {previewTemplate && (
+      <Dialog open={!!previewTemplate} onOpenChange={() => setPreviewTemplate(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Preview HTML Template</DialogTitle>
+            <DialogDescription>
+              Xem trước template HTML
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="border rounded-lg p-4 bg-gray-50">
+              <div 
+                dangerouslySetInnerHTML={{ __html: previewTemplate }}
+                className="prose max-w-none"
+              />
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  navigator.clipboard.writeText(previewTemplate);
+                  toast({
+                    title: "Đã copy",
+                    description: "HTML đã được copy vào clipboard",
+                  });
+                }}
+              >
+                Copy HTML
+              </Button>
+              <Button onClick={() => setPreviewTemplate(null)}>
+                Đóng
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    )}
+    
+    <CreateTemplateDialog />
+  </>
   );
 }
