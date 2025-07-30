@@ -148,6 +148,8 @@ export class IntelligentUpdateService {
     applicationData: ApplicationFormData
   ): Promise<UpdateResult> {
     try {
+      console.log('🔍 intelligentUpdate called with:', { candidateId, applicationData });
+      
       // Step 1: Get existing application
       const existing = await this.getExistingApplication(candidateId);
       
@@ -187,6 +189,8 @@ export class IntelligentUpdateService {
       }
 
       // Step 3: Update only if there are changes
+      console.log('🔄 Attempting to update application with data:', applicationData);
+      
       const { data, error } = await supabase
         .from('applications')
         .update({
@@ -197,7 +201,12 @@ export class IntelligentUpdateService {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Supabase update error:', error);
+        throw error;
+      }
+      
+      console.log('✅ Update successful:', data);
 
       // Step 4: Check if status changed (triggers email)
       const statusChanged = changes.some(change => change.startsWith('status:'));
