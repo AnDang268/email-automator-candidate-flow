@@ -3,110 +3,116 @@ export const getEmailTemplateContent = (templateCode: string): string => {
   switch (templateCode) {
     case 'TEMPLATE_INTERVIEW_INVITATION':
       return `THƯ MỜI PHỎNG VẤN
-
+════════════════════════════════════════════════════════════════════════════════
 CÔNG TY TNHH KIÊN THÀNH TÍN
 
-Kính gửi: {{candidateTitle}} {{candidateName}},
+Thân gửi {{candidateTitle}} {{candidateName}},
 
-Bộ phận Hành chính – Nhân sự CÔNG TY TNHH KIÊN THÀNH TÍN xin gửi lời chúc mừng đến {{candidateName}} đã được chọn để tham gia phỏng vấn cho vị trí công việc.
-
->>> {{position}} <<<
-
-CHI TIẾT PHỎNG VẤN:
-• Thời gian: {{interviewDate}}
-• Địa điểm: {{interviewLocation}}
+Công ty TNHH KIÊN THÀNH TÍN trân trọng gửi lời chào đến {{candidateTitle}}.
+Chúng tôi gửi lời cảm ơn đến {{candidateTitle}} vì sự quan tâm và thời gian {{candidateTitle}} đã dành cho việc ứng tuyển vào vị trí {{position}} tại công ty chúng tôi.
+THÔNG TIN BUỔI PHỎNG VẤN
+════════════════════════════════════════════════════════════════════════════════
+• Vị trí tuyển dụng: {{position}}
+• Thời gian: {{interviewTime}}, ngày {{interviewDate}}
+• Địa điểm: {{interviewLocation}}  
 • Người phỏng vấn: {{interviewer}}
-• Liên hệ: {{contactPerson}} – {{contactPhone}}
 
-Lưu ý:
-- Vui lòng đến trước 15 phút so với giờ hẹn
-- Mang theo CV và các giấy tờ liên quan
-- Trang phục lịch sự, chuyên nghiệp
-- Nếu có thay đổi, vui lòng liên hệ sớm
+HƯỚNG DẪN ĐẾN ĐỊA ĐIỂM:
+════════════════════════════════════════════════════════════════════════════════
+{{interviewLocation}}
+(Đối diện cổng sau công viên Phú Lâm – phía trước cổng có bảng giữ xe ô tô 24/7, cổng màu xanh, vào cổng quẹo trái ngay)
 
-Chúng tôi rất mong được gặp {{candidateName}} và hy vọng buổi phỏng vấn sẽ diễn ra tốt đẹp.
+VUI LÒNG XÁC NHẬN THAM DỰ
+{{candidateTitle}} vui lòng xác nhận lại thời gian tham dự qua email này để chúng tôi có thể chuẩn bị tốt nhất cho buổi phỏng vấn.
+LIÊN HỆ HỖ TRỢ:
+════════════════════════════════════════════════════════════════════════════════
+Nếu {{candidateTitle}} có bất kỳ thay đổi nào hoặc cần hỗ trợ thêm, vui lòng liên hệ với {{contactPerson}} theo số điện thoại {{contactPhone}}
+
+CHÚNG TÔI CHÚC {{candidateTitle}} MỘT BUỔI PHỎNG VẤN SUÔN SẺ VÀ THÀNH CÔNG
 
 Trân trọng,
-Phòng Nhân sự
-Bộ phận Hành chính – Nhân sự
-CÔNG TY TNHH KIÊN THÀNH TÍN
 
-Chào mừng bạn đến với Kiên Thành Tín!
-Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.kienthanhtin.com`;
+{{hrManagerName}}, {{hrManagerTitle}}
+Bộ phận Hành chính – Nhân sự
+{{companyName}}
+
+════════════════════════════════════════════════════════════════════════════════
+Chúng tôi rất mong được gặp bạn!
+Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{companyWebsite}}`;
 
     case 'TEMPLATE_JOB_OFFER':
       return `THƯ MỜI NHẬN VIỆC
-
+════════════════════════════════════════════════════════════════════════════════
 CÔNG TY TNHH KIÊN THÀNH TÍN
 
-Chúc mừng {{candidateName}}
-Kính gửi: {{candidateName}},
-
-Bộ phận Hành chính – Nhân sự CÔNG TY TNHH KIÊN THÀNH TÍN xin gửi lời chúc mừng đến {{candidateName}} đã được đánh giá cao về kỹ năng, thái độ và sự phù hợp với vị trí công việc.
-
->>> {{position}} <<<
-
-Chúng tôi trân trọng mời {{candidateName}} gia nhập đội ngũ nhân viên Kiên Thành Tín để cùng phát triển bền vững.
-
-THÔNG TIN NHẬN VIỆC CỤ THỂ:
-• Thời gian nhận việc: {{startDate}}
-• Địa điểm: {{interviewLocation}}
-• Người liên hệ: {{contactPerson}} – {{contactPhone}}
-• Mức lương: {{salary}}
-
-HỒ SƠ CẦN BỔ SUNG KHI NHẬN VIỆC:
-01 Đơn xin việc (bản chính)
-01 Sơ yếu lý lịch có xác nhận của địa phương
-01 Bản sao CCCD (sao y công chứng)
-01 Giấy khám sức khỏe (bản chính, trong vòng 6 tháng)
-01 Bản sao bằng cấp/chứng chỉ liên quan
-01 Ảnh thẻ 3x4 (file hoặc bản in)
-Tài khoản ngân hàng Sacombank - công ty chuyển lương qua ngân hàng này
-
-GHI CHÚ QUAN TRỌNG:
-Nếu có thắc mắc hoặc cần điều chỉnh thông tin, vui lòng phản hồi sớm để chúng tôi hỗ trợ.
-
-CHÚNG TÔI RẤT MONG ĐƯỢC CHÀO ĐÓN {{candidateName}} GIA NHẬP ĐẠI GIA ĐÌNH KIÊN THÀNH TÍN!
-
-Chúc {{candidateName}} thành công!
-
-Trân trọng,
-Phòng Nhân sự, HR Manager
-Bộ phận Hành chính – Nhân sự
-CÔNG TY TNHH KIÊN THÀNH TÍN
-
-Chào mừng bạn đến với Kiên Thành Tín!
-Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.kienthanhtin.com`;
-
-    case 'TEMPLATE_POLITE_REJECTION':
-      return `THÔNG BÁO KẾT QUẢ ỨNG TUYỂN
-
-CÔNG TY TNHH KIÊN THÀNH TÍN
+CHÚC MỪNG {{candidateTitle}} {{candidateName}}
 
 Kính gửi: {{candidateTitle}} {{candidateName}},
 
-Cảm ơn {{candidateName}} đã quan tâm đến vị trí công việc tại CÔNG TY TNHH KIÊN THÀNH TÍN.
+Bộ phận Hành chính – Nhân sự thay mặt CÔNG TY TNHH KIÊN THÀNH TÍN trân trọng gửi lời "Chúc mừng" đến {{candidateTitle}} vì đã được Ban Phỏng vấn đánh giá cao về kỹ năng, thái độ và sự phù hợp với tiêu chí tuyển dụng cho vị trí:
 
 >>> {{position}} <<<
 
-Sau khi xem xét kỹ lưỡng hồ sơ và quá trình phỏng vấn của {{candidateName}}, chúng tôi rất tiếc phải thông báo rằng chúng tôi không thể tiến hành với đơn ứng tuyển của {{candidateName}} vào lúc này.
+Thông qua thư mời này, Công ty kính mời {{candidateTitle}} {{candidateName}} gia nhập đội ngũ nhân sự của Kiên Thành Tín, cùng đồng hành và phát triển bền vững.
+THÔNG TIN NHẬN VIỆC CỤ THỂ:
+════════════════════════════════════════════════════════════════════════════════
+• Thời gian nhận việc: {{startDate}} {{startTime}}
+• Địa điểm: {{workLocation}}
+• Người liên hệ: {{contactPerson}} – {{contactPhone}}
+• Mức lương: {{salaryOffer}}
 
-Chúng tôi đánh giá cao:
-- Sự quan tâm của {{candidateName}} đến công ty chúng tôi
-- Thời gian và công sức {{candidateName}} đã dành cho quá trình ứng tuyển
-- Những kỹ năng và kinh nghiệm {{candidateName}} đã chia sẻ
+HỒ SƠ CẦN BỔ SUNG KHI NHẬN VIỆC:
+════════════════════════════════════════════════════════════════════════════════
+- 01 Đơn xin việc (bản chính)
+- 01 Sơ yếu lý lịch có xác nhận của địa phương
+- 01 Bản sao CCCD (sao y công chứng)
+- 01 Giấy khám sức khỏe (bản chính, trong vòng 6 tháng)
+- 01 Bản sao bằng cấp/chứng chỉ liên quan
+- 01 Ảnh thẻ 3x4 (file hoặc bản in)
+- Tài khoản ngân hàng Sacombank - công ty chuyển lương qua ngân hàng này
 
-Chúng tôi sẽ lưu hồ sơ của {{candidateName}} và có thể liên hệ lại trong tương lai khi có vị trí phù hợp.
-
-Chúng tôi chúc {{candidateName}} thành công trong sự nghiệp và tìm được cơ hội phù hợp.
+GHI CHÚ QUAN TRỌNG:
+════════════════════════════════════════════════════════════════════════════════
+Nếu có bất kỳ thắc mắc hoặc cần điều chỉnh thông tin, {{candidateTitle}} vui lòng phản hồi sớm để Phòng Hành chính – Nhân sự hỗ trợ kịp thời.
+CHÚNG TÔI RẤT MONG ĐƯỢC CHÀO ĐÓN {{candidateTitle}} {{candidateName}} GIA NHẬP ĐẠI GIA ĐÌNH KIÊN THÀNH TÍN!
+Chúc {{candidateTitle}} luôn thành công và nhiều thuận lợi trong hành trình mới.
 
 Trân trọng,
-Phòng Nhân sự
+
+{{hrManagerName}}, {{hrManagerTitle}}
 Bộ phận Hành chính – Nhân sự
+{{companyName}}
+
+════════════════════════════════════════════════════════════════════════════════
+Chào mừng bạn đến với Kiên Thành Tín!
+Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{companyWebsite}}`;
+
+    case 'TEMPLATE_POLITE_REJECTION':
+      return `THÔNG BÁO KẾT QUẢ TRAO ĐỔI
+════════════════════════════════════════════════════════════════════════════════
 CÔNG TY TNHH KIÊN THÀNH TÍN
 
-Cảm ơn bạn đã quan tâm đến Kiên Thành Tín!
-Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.kienthanhtin.com`;
+Kính gửi {{candidateTitle}} {{candidateName}},
+
+CÔNG TY TNHH KIÊN THÀNH TÍN chân thành cảm ơn {{candidateTitle}} đã dành thời gian trao đổi cùng đại diện công ty trong thời gian vừa qua.
+
+Chúng tôi rất trân trọng những chia sẻ thẳng thắn và góc nhìn chuyên môn của {{candidateTitle}} trong buổi trao đổi về vị trí:
+
+>>> {{position}} <<<
+
+Sau khi cân nhắc các yếu tố liên quan đến định hướng hiện tại của doanh nghiệp, rất tiếc là ở thời điểm này, công ty chưa thể sắp xếp cơ hội hợp tác phù hợp cùng {{candidateTitle}}.
+
+Rất mong sẽ có dịp khác phù hợp hơn để được đồng hành cùng {{candidateTitle}} trong tương lai.
+KÍNH CHÚC {{candidateTitle}} LUÔN MẠNH KHỎE VÀ THÀNH CÔNG TRÊN CON ĐƯỜNG SỰ NGHIỆP!
+
+Trân trọng,
+
+{{hrManagerName}}, {{hrManagerTitle}}
+Bộ phận Hành chính – Nhân sự
+{{companyName}}
+
+════════════════════════════════════════════════════════════════════════════════
+Email: {{companyEmail}} | Điện thoại: {{companyPhone}} | Website: {{companyWebsite}}`;
 
     case 'TEMPLATE_USER_ACTIVATION':
       return `CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG!
