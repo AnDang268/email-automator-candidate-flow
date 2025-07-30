@@ -4,7 +4,7 @@
  * and manages email queue properly
  */
 
-import { supabase } from '../integrations/supabase';
+import { supabase } from '../integrations/supabase/client';
 import { ApplicationFormData } from '../types/candidate';
 
 export interface UpdateResult {
