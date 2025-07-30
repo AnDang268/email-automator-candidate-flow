@@ -28,10 +28,11 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Edit, Trash2, Save, X, Check, RotateCcw } from "lucide-react";
+import { Plus, Edit, Trash2, Save, X, Check, RotateCcw, Code, Eye, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmailTemplate } from "@/types/database";
 import { useToast } from "@/hooks/use-toast";
+import { getEmailTemplateContent, getEmailSubjectTemplate, getEmailTemplateHTML } from "@/utils/emailTemplateContent";
 
 type EditingState = {
   id: string;
@@ -48,6 +49,7 @@ export function EmailTemplateManager() {
   const [loading, setLoading] = useState(true);
   const [editingInline, setEditingInline] = useState<EditingState | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
   const { toast } = useToast();
 
   const [createFormData, setCreateFormData] = useState({
@@ -188,6 +190,75 @@ export function EmailTemplateManager() {
         [field]: value
       }
     });
+  };
+
+  const handleUpdateToHTML = (template: EmailTemplate) => {
+    const htmlContent = getEmailTemplateHTML(template.template_code);
+    const subjectContent = getEmailSubjectTemplate(template.template_code);
+    
+    if (htmlContent) {
+      setEditingInline({
+        id: template.id,
+        data: {
+          template_name: template.template_name,
+          subject_template: subjectContent,
+          body_template: htmlContent,
+          is_active: template.is_active,
+        }
+      });
+      
+      toast({
+        title: "Đã cập nhật",
+        description: "Template đã được cập nhật sang HTML format",
+      });
+    } else {
+      toast({
+        title: "Lỗi",
+        description: "Không tìm thấy template HTML cho mã này",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePreviewHTML = (template: EmailTemplate) => {
+    const htmlContent = getEmailTemplateHTML(template.template_code);
+    if (htmlContent) {
+      setPreviewTemplate(htmlContent);
+    } else {
+      toast({
+        title: "Lỗi",
+        description: "Không tìm thấy template HTML để preview",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleConvertToPlaintext = (template: EmailTemplate) => {
+    const plaintextContent = getEmailTemplateContent(template.template_code);
+    const subjectContent = getEmailSubjectTemplate(template.template_code);
+    
+    if (plaintextContent) {
+      setEditingInline({
+        id: template.id,
+        data: {
+          template_name: template.template_name,
+          subject_template: subjectContent,
+          body_template: plaintextContent,
+          is_active: template.is_active,
+        }
+      });
+      
+      toast({
+        title: "Đã chuyển đổi",
+        description: "Template đã được chuyển về plaintext format",
+      });
+    } else {
+      toast({
+        title: "Lỗi",
+        description: "Không tìm thấy template plaintext cho mã này",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleDelete = async (template: EmailTemplate) => {
@@ -336,18 +407,58 @@ export function EmailTemplateManager() {
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex justify-between items-center">
-          <div>
-            <CardTitle>Quản lý mẫu email</CardTitle>
-            <CardDescription>
-              Tạo và quản lý các mẫu email tự động cho hệ thống. Nhấn vào tên mẫu để chỉnh sửa nhanh.
-            </CardDescription>
+    <>
+      {/* HTML Preview Dialog */}
+      {previewTemplate && (
+        <Dialog open={!!previewTemplate} onOpenChange={() => setPreviewTemplate(null)}>
+          <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Preview Email Template</DialogTitle>
+              <DialogDescription>
+                Xem trước template email HTML
+              </DialogDescription>
+            </DialogHeader>
+            <div className="border rounded-lg overflow-hidden">
+              <div 
+                dangerouslySetInnerHTML={{ __html: previewTemplate }}
+                className="max-h-96 overflow-y-auto"
+              />
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setPreviewTemplate(null)}
+              >
+                Đóng
+              </Button>
+              <Button 
+                onClick={() => {
+                  navigator.clipboard.writeText(previewTemplate);
+                  toast({
+                    title: "Đã copy",
+                    description: "HTML đã được copy vào clipboard",
+                  });
+                }}
+              >
+                Copy HTML
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Quản lý mẫu email</CardTitle>
+              <CardDescription>
+                Tạo và quản lý các mẫu email tự động cho hệ thống. Nhấn vào tên mẫu để chỉnh sửa nhanh.
+              </CardDescription>
+            </div>
+            <CreateTemplateDialog />
           </div>
-          <CreateTemplateDialog />
-        </div>
-      </CardHeader>
+        </CardHeader>
 
       <CardContent>
         {loading ? (
@@ -409,6 +520,30 @@ export function EmailTemplateManager() {
                               checked={template.is_active}
                               onCheckedChange={(checked) => handleToggleActive(template, checked)}
                             />
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handlePreviewHTML(template)}
+                              title="Xem preview HTML"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleUpdateToHTML(template)}
+                              title="Cập nhật sang HTML"
+                            >
+                              <Code className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleConvertToPlaintext(template)}
+                              title="Chuyển về Plaintext"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </Button>
                             <Button
                               variant="outline"
                               size="sm"
