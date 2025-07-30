@@ -155,12 +155,27 @@ export class IntelligentUpdateService {
       
       if (!existing) {
         // No existing application - create new one
+        // Only send fields that exist in the database table
+        const insertData = {
+          candidate_id: candidateId,
+          status: applicationData.status,
+          position: applicationData.position,
+          department: applicationData.department,
+          priority: applicationData.priority,
+          hr_handler: applicationData.hr_handler,
+          notes: applicationData.notes,
+          interview_date: applicationData.interview_date,
+          interview_location: applicationData.interview_location,
+          interviewer: applicationData.interviewer,
+          interview_type: applicationData.interview_type,
+          salary_offer: applicationData.salary_offer,
+          start_date: applicationData.start_date,
+          decision_reason: applicationData.decision_reason
+        };
+
         const { data, error } = await supabase
           .from('applications')
-          .insert({
-            candidate_id: candidateId,
-            ...applicationData
-          })
+          .insert(insertData)
           .select()
           .single();
 
@@ -191,12 +206,27 @@ export class IntelligentUpdateService {
       // Step 3: Update only if there are changes
       console.log('🔄 Attempting to update application with data:', applicationData);
       
+      // Only send fields that exist in the database table
+      const updateData = {
+        status: applicationData.status,
+        position: applicationData.position,
+        department: applicationData.department,
+        priority: applicationData.priority,
+        hr_handler: applicationData.hr_handler,
+        notes: applicationData.notes,
+        interview_date: applicationData.interview_date,
+        interview_location: applicationData.interview_location,
+        interviewer: applicationData.interviewer,
+        interview_type: applicationData.interview_type,
+        salary_offer: applicationData.salary_offer,
+        start_date: applicationData.start_date,
+        decision_reason: applicationData.decision_reason,
+        updated_at: new Date().toISOString()
+      };
+
       const { data, error } = await supabase
         .from('applications')
-        .update({
-          ...applicationData,
-          updated_at: new Date().toISOString()
-        })
+        .update(updateData)
         .eq('candidate_id', candidateId)
         .select()
         .single();

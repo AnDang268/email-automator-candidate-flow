@@ -77,16 +77,4 @@ export interface ApplicationFormData {
   salary_offer?: number;
   start_date?: string;
   decision_reason?: string;
-  // Add proper types for metadata
-  metadata?: {
-    candidate_id?: string;
-    position?: string;
-    previous_status?: string;
-    new_status?: string;
-    changed_at?: string;
-    email_will_be_sent?: boolean;
-    [key: string]: unknown;
-  };
-  additional_data?: Record<string, unknown>;
-  template_variables?: Record<string, unknown>;
 }
