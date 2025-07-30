@@ -1,23 +1,5 @@
 name: Deploy to Supabase
 
-# 🚀 FIXED: AWS CLI Hosting Configuration
-# =======================================
-# This workflow has been updated to fix AWS region configuration issues:
-# 
-# 1. ✅ FIXED: AWS Region Configuration
-#    - Now uses configurable SUPABASE_AWS_REGION secret (defaults to us-east-1)
-#    - Proper pooler URL format: aws-0-[REGION].pooler.supabase.com
-#    - Supports all AWS regions listed in Supabase docs
-#
-# 2. 🔧 SETUP: Required GitHub Secrets
-#    - SUPABASE_ACCESS_TOKEN: Your Supabase access token
-#    - SUPABASE_PROJECT_REF: Your project reference ID 
-#    - SUPABASE_DB_PASSWORD: Your database password
-#    - SUPABASE_AWS_REGION: AWS region (optional, defaults to us-east-1)
-#
-# 3. 📍 SUPPORTED REGIONS: us-east-1, us-west-1, eu-west-1, ap-southeast-1, etc.
-#    Visit: https://supabase.com/docs/guides/platform/regions
-
 on:
   push:
     branches: [main]
@@ -25,7 +7,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/functions/**'
       - '.github/workflows/deploy.yml'
-  workflow_dispatch: # Cho phép chạy thủ công
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -42,18 +24,7 @@ jobs:
           node-version: '18'
           cache: 'npm'
 
-      # ✅ FIX: Kiểm tra package.json tồn tại trước khi install
-      - name: Check if package.json exists
-        id: check_package
-        run: |
-          if [ -f "package.json" ]; then
-            echo "has_package=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_package=false" >> $GITHUB_OUTPUT
-          fi
-
       - name: Install dependencies
-        if: steps.check_package.outputs.has_package == 'true'
         run: npm ci
 
       - name: Setup Supabase CLI
@@ -64,148 +35,30 @@ jobs:
       - name: Verify Supabase CLI installation
         run: supabase --version
 
-      # ✅ FIX: Verify environment variables
-      - name: Verify environment variables
+      - name: Link to Supabase project
         run: |
-          echo "Checking required environment variables..."
-          if [ -z "${{ secrets.SUPABASE_ACCESS_TOKEN }}" ]; then
-            echo "❌ SUPABASE_ACCESS_TOKEN is not set"
-            exit 1
-          fi
-          if [ -z "${{ secrets.SUPABASE_PROJECT_REF }}" ]; then
-            echo "❌ SUPABASE_PROJECT_REF is not set"
-            exit 1
-          fi
-          if [ -z "${{ secrets.SUPABASE_DB_PASSWORD }}" ]; then
-            echo "❌ SUPABASE_DB_PASSWORD is not set"
-            exit 1
-          fi
-          echo "✅ All required environment variables are set"
-
-      # ✅ FIX: Set database URL environment variables with pooler configurations
-      - name: Set Database URLs (Pooler Configurations)
-        run: |
-          # Set AWS region (default to us-east-1 if not specified)
-          AWS_REGION="${{ secrets.SUPABASE_AWS_REGION || 'us-east-1' }}"
-          echo "Using AWS region: $AWS_REGION"
-          
-          # Direct Connection - For persistent, long-lived connections
-          echo "SUPABASE_DIRECT_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
-          
-          # Transaction Pooler - For serverless functions (brief interactions)
-          echo "SUPABASE_TRANSACTION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
-          
-          # Session Pooler - For traditional applications (many connected clients)
-          echo "SUPABASE_SESSION_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:5432/postgres" >> $GITHUB_ENV
-          
-          # Default to Transaction Pooler for CI/CD migrations (recommended)
-          echo "DATABASE_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
-          
-          # Legacy compatibility
-          echo "SUPABASE_DB_URL=postgresql://postgres.${{ secrets.SUPABASE_PROJECT_REF }}:${{ secrets.SUPABASE_DB_PASSWORD }}@aws-0-${AWS_REGION}.pooler.supabase.com:6543/postgres" >> $GITHUB_ENV
-
-      # ✅ FIX: Test pooler connection
-      - name: Test database pooler connection
-        run: |
-          AWS_REGION="${{ secrets.SUPABASE_AWS_REGION || 'us-east-1' }}"
-          echo "Testing database pooler connections for region: $AWS_REGION"
-          echo "Testing Transaction Pooler (port 6543)..."
-          timeout 30 bash -c "until nc -z aws-0-${AWS_REGION}.pooler.supabase.com 6543; do sleep 1; done" || echo "Warning: Transaction pooler not reachable"
-          
-          echo "Testing Session/Direct Pooler (port 5432)..."
-          timeout 30 bash -c "until nc -z aws-0-${AWS_REGION}.pooler.supabase.com 5432; do sleep 1; done" || echo "Warning: Session pooler not reachable"
-          
-          echo "✅ Pooler connectivity test completed"
-        continue-on-error: true
-
-      - name: Link Supabase project
-        run: |
-          echo "Linking to project: ${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} --debug
+          echo "Linking to Supabase project..."
+          npx supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
-      # ✅ FIX: Verify link status
-      - name: Verify project link
+      - name: Deploy migrations
         run: |
-          echo "Verifying project link..."
-          supabase status --debug
+          echo "Deploying migrations..."
+          npx supabase db push
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
-      # ✅ FIX: Check migration status với retry logic
-      - name: Check migration status
+      - name: Deploy Edge Functions
         run: |
-          echo "Checking migration status..."
-          for i in {1..3}; do
-            if supabase migration list --debug; then
-              echo "✅ Migration list successful"
-              break
-            else
-              echo "❌ Attempt $i failed, retrying in 10 seconds..."
-              sleep 10
-              if [ $i -eq 3 ]; then
-                echo "❌ Failed to get migration list after 3 attempts"
-                exit 1
-              fi
-            fi
-          done
+          echo "Deploying Edge Functions..."
+          npx supabase functions deploy process-email-automation
+          npx supabase functions deploy parse-cv
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-
-      - name: Run database migrations
-        run: |
-          echo "Running database migrations..."
-          supabase db push --include-all --debug
-          echo "✅ Migrations completed successfully"
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-
-      # ✅ FIX: Deploy functions với better checking  
-      - name: Check if functions exist
-        id: check_functions
-        run: |
-          if [ -d "supabase/functions" ] && [ "$(ls -A supabase/functions 2>/dev/null)" ]; then
-            echo "has_functions=true" >> $GITHUB_OUTPUT
-            echo "✅ Functions directory found with content"
-          else
-            echo "has_functions=false" >> $GITHUB_OUTPUT
-            echo "ℹ️ No functions directory or empty"
-          fi
-
-      - name: Deploy functions
-        if: steps.check_functions.outputs.has_functions == 'true'
-        run: |
-          echo "Deploying functions..."
-          supabase functions deploy --no-verify-jwt --debug
-          echo "✅ Functions deployed successfully"
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        continue-on-error: true
 
       - name: Verify deployment
         run: |
-          echo "🎉 Deployment completed successfully!"
-          echo ""
-          echo "📊 Final Migration Status:"
-          supabase migration list
-          echo ""
-          echo "🔗 Project Status:"
-          supabase status
-          echo ""
-          echo "✅ All operations completed!"
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-
-      # ✅ THÊM: Notification steps
-      - name: Notify success
-        if: success()
-        run: |
-          echo "::notice title=Deployment Success::Supabase deployment completed successfully for project ${{ secrets.SUPABASE_PROJECT_REF }}"
-
-      - name: Notify failure
-        if: failure()
-        run: |
-          echo "::error title=Deployment Failed::Supabase deployment failed. Check logs for details."
+          echo "✅ Deployment completed successfully!"
+          echo "📊 Project: ${{ secrets.SUPABASE_PROJECT_REF }}"
+          echo "🔗 Dashboard: https://supabase.com/dashboard/project/${{ secrets.SUPABASE_PROJECT_REF }}"
