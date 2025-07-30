@@ -4,13 +4,13 @@
  * and manages email queue properly
  */
 
-import { supabase } from '../integrations/supabase/client';
-import { ApplicationFormData } from '../types/candidate';
+import { supabase } from '@/integrations/supabase/client';
+import { ApplicationFormData } from '@/types/database';
 
 export interface UpdateResult {
   success: boolean;
   message: string;
-  data?: any;
+  data?: unknown;
   emailQueued?: boolean;
   changes?: string[];
 }
