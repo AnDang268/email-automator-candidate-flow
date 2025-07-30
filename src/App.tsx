@@ -11,7 +11,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import TalentPool from "./pages/TalentPool";
 import UserManagement from "./pages/UserManagement";
-import EmailTemplateDemo from "./pages/EmailTemplateDemo";
+
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -84,13 +84,7 @@ const App = () => (
                 </AppLayout>
               </ProtectedRoute>
             } />
-            <Route path="/email-templates" element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <EmailTemplateDemo />
-                </AppLayout>
-              </ProtectedRoute>
-            } />
+
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

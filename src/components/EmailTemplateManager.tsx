@@ -37,9 +37,9 @@ import { getEmailTemplateContent, getEmailSubjectTemplate, getEmailTemplateHTML 
 type EditingState = {
   id: string;
   data: {
-    template_name: string;
-    subject_template: string;
-    body_template: string;
+    template_code: string;
+    subject: string;
+    content: string;
     is_active: boolean;
   };
 };
@@ -53,10 +53,9 @@ export function EmailTemplateManager() {
   const { toast } = useToast();
 
   const [createFormData, setCreateFormData] = useState({
-    template_name: '',
     template_code: '',
-    subject_template: '',
-    body_template: '',
+    subject: '',
+    content: '',
     is_active: true,
   });
 
@@ -92,10 +91,9 @@ export function EmailTemplateManager() {
 
   const resetCreateForm = useCallback(() => {
     setCreateFormData({
-      template_name: '',
       template_code: '',
-      subject_template: '',
-      body_template: '',
+      subject: '',
+      content: '',
       is_active: true,
     });
   }, []);
@@ -130,9 +128,9 @@ export function EmailTemplateManager() {
     setEditingInline({
       id: template.id,
       data: {
-        template_name: template.template_name,
-        subject_template: template.subject_template,
-        body_template: template.body_template,
+        template_code: template.template_code,
+        subject: template.subject,
+        content: template.content,
         is_active: template.is_active,
       }
     });
@@ -335,15 +333,7 @@ export function EmailTemplateManager() {
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label htmlFor="create_template_name">Tên mẫu</Label>
-            <Input
-              id="create_template_name"
-              value={createFormData.template_name}
-              onChange={(e) => setCreateFormData(prev => ({ ...prev, template_name: e.target.value }))}
-              placeholder="VD: Thư mời phỏng vấn"
-            />
-          </div>
+
 
           <div className="grid gap-2">
             <Label htmlFor="create_template_code">Mã mẫu</Label>
@@ -359,8 +349,8 @@ export function EmailTemplateManager() {
             <Label htmlFor="create_subject_template">Tiêu đề email</Label>
             <Input
               id="create_subject_template"
-              value={createFormData.subject_template}
-              onChange={(e) => setCreateFormData(prev => ({ ...prev, subject_template: e.target.value }))}
+              value={createFormData.subject}
+              onChange={(e) => setCreateFormData(prev => ({ ...prev, subject: e.target.value }))}
               placeholder="VD: Thư mời phỏng vấn - {{position}}"
             />
           </div>
@@ -369,8 +359,8 @@ export function EmailTemplateManager() {
             <Label htmlFor="create_body_template">Nội dung email</Label>
             <Textarea
               id="create_body_template"
-              value={createFormData.body_template}
-              onChange={(e) => setCreateFormData(prev => ({ ...prev, body_template: e.target.value }))}
+              value={createFormData.content}
+              onChange={(e) => setCreateFormData(prev => ({ ...prev, content: e.target.value }))}
               placeholder="Nhập nội dung email (có thể sử dụng {{variable}} để thay thế động)"
               rows={8}
             />
@@ -480,17 +470,17 @@ export function EmailTemplateManager() {
                         {isEditing ? (
                           <div className="flex-1 space-y-2">
                             <Input
-                              value={editingInline.data.template_name}
-                              onChange={(e) => updateEditingData('template_name', e.target.value)}
+                              value={editingInline.data.template_code}
+                              onChange={(e) => updateEditingData('template_code', e.target.value)}
                               className="font-semibold"
-                              placeholder="Tên mẫu"
+                              placeholder="Mã mẫu"
                             />
                           </div>
                         ) : (
                           <div>
                             <CardTitle className="text-lg cursor-pointer hover:text-blue-600 transition-colors" 
                                       onClick={() => startInlineEdit(template)}>
-                              {template.template_name}
+                              {template.template_code}
                             </CardTitle>
                             <div className="flex items-center space-x-2 mt-1">
                               <code className="text-sm bg-muted px-2 py-1 rounded">
@@ -580,14 +570,14 @@ export function EmailTemplateManager() {
                               </Label>
                               {isEditing ? (
                                 <Input
-                                  value={editingInline.data.subject_template}
-                                  onChange={(e) => updateEditingData('subject_template', e.target.value)}
+                                  value={editingInline.data.subject}
+                                  onChange={(e) => updateEditingData('subject', e.target.value)}
                                   placeholder="Tiêu đề email"
                                   className="mt-1"
                                 />
                               ) : (
                                 <p className="mt-1 p-2 bg-muted rounded-md text-sm">
-                                  {template.subject_template || 'Chưa có tiêu đề'}
+                                  {template.subject || 'Chưa có tiêu đề'}
                                 </p>
                               )}
                             </div>
@@ -598,15 +588,15 @@ export function EmailTemplateManager() {
                               </Label>
                               {isEditing ? (
                                 <Textarea
-                                  value={editingInline.data.body_template}
-                                  onChange={(e) => updateEditingData('body_template', e.target.value)}
+                                  value={editingInline.data.content}
+                                  onChange={(e) => updateEditingData('content', e.target.value)}
                                   placeholder="Nội dung email"
                                   rows={6}
                                   className="mt-1"
                                 />
                               ) : (
                                 <div className="mt-1 p-3 bg-muted rounded-md text-sm whitespace-pre-wrap max-h-40 overflow-y-auto">
-                                  {template.body_template || 'Chưa có nội dung'}
+                                  {template.content || 'Chưa có nội dung'}
                                 </div>
                               )}
                             </div>

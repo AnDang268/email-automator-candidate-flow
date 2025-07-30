@@ -291,6 +291,16 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   };
 
   const handleSubmit = async () => {
+    // Prevent status change for ACCEPT applications
+    if (candidate?.application?.status === 'ACCEPT') {
+      toast({
+        title: "Không thể thay đổi trạng thái",
+        description: "Ứng viên đã được chấp nhận, không thể thay đổi trạng thái",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!candidate || !status || !position.trim()) {
       toast({
         title: "Lỗi",
@@ -441,22 +451,35 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
 
           <div className="grid gap-2">
             <Label htmlFor="status">Trạng thái mới *</Label>
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger>
-                <SelectValue placeholder="Chọn trạng thái" />
-              </SelectTrigger>
-              <SelectContent className="bg-background border shadow-md z-50">
-                {statusOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={option.color as "default" | "secondary" | "destructive" | "outline"} className="text-xs">
-                        {option.label}
-                      </Badge>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {candidate?.application?.status === 'ACCEPT' ? (
+              <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+                <div className="flex items-center space-x-2">
+                  <Badge variant="success" className="text-xs">
+                    Chấp nhận
+                  </Badge>
+                  <span className="text-sm text-yellow-800">
+                    Không thể thay đổi trạng thái của ứng viên đã được chấp nhận
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn trạng thái" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border shadow-md z-50">
+                  {statusOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      <div className="flex items-center space-x-2">
+                        <Badge variant={option.color as "default" | "secondary" | "destructive" | "outline"} className="text-xs">
+                          {option.label}
+                        </Badge>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           {status === 'INTERVIEW' && (
@@ -590,7 +613,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
           </Button>
           <Button 
             onClick={handleSubmit} 
-            disabled={!status || !position.trim() || isLoading}
+            disabled={!status || !position.trim() || isLoading || candidate?.application?.status === 'ACCEPT'}
           >
             {isLoading ? (
               <>

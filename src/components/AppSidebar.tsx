@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Home, Users, UserSearch, LogOut, Mail } from "lucide-react";
+import { Home, Users, UserSearch, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -28,12 +28,7 @@ const menuItems = [
     icon: UserSearch,
     adminOnly: false,
   },
-  {
-    title: "Email Templates",
-    url: "/email-templates",
-    icon: Mail,
-    adminOnly: false,
-  },
+
   {
     title: "Quản lý người dùng",
     url: "/users",
