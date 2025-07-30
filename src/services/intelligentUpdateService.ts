@@ -331,14 +331,9 @@ export class IntelligentUpdateService {
         const today = new Date();
         today.setHours(0, 0, 0, 0); // Reset time to start of day
         
-        // Allow today or future dates (minimum 7 days from today)
-        const minDate = new Date(today);
-        minDate.setDate(minDate.getDate() + 7);
-        
+        // Allow today or future dates (>= getdate())
         if (startDate < today) {
           errors.push('Start date không thể là ngày trong quá khứ');
-        } else if (startDate < minDate) {
-          errors.push('Start date phải ít nhất 7 ngày từ hôm nay');
         }
       }
     }

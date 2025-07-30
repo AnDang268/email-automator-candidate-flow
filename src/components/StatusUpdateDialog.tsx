@@ -67,8 +67,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const [priority, setPriority] = useState('medium');
   const { toast } = useToast();
 
-  // Calculate minimum allowed start date (7 days from today)
-  const getMinStartDate = () => addDays(new Date(), 7);
+  // Calculate minimum allowed start date (today)
+  const getMinStartDate = () => new Date();
   
   // Get default start date (current date)
   const getDefaultStartDate = () => new Date();
@@ -159,9 +159,13 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   // Validate start date when it changes
   const isStartDateValid = (date: Date | undefined): boolean => {
     if (!date) return true; // Optional field
-    const minDate = getMinStartDate();
-    // Allow today's date or future dates
-    return isAfter(date, minDate) || format(date, 'yyyy-MM-dd') === format(minDate, 'yyyy-MM-dd') || format(date, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Reset time to start of day
+    const dateToCheck = new Date(date);
+    dateToCheck.setHours(0, 0, 0, 0);
+    
+    // Allow today or future dates (>= getdate())
+    return dateToCheck >= today;
   };
 
   // Load departments and interviewers
