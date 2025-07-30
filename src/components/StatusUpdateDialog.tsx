@@ -160,7 +160,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const isStartDateValid = (date: Date | undefined): boolean => {
     if (!date) return true; // Optional field
     const minDate = getMinStartDate();
-    return isAfter(date, minDate) || format(date, 'yyyy-MM-dd') === format(minDate, 'yyyy-MM-dd');
+    // Allow today's date or future dates
+    return isAfter(date, minDate) || format(date, 'yyyy-MM-dd') === format(minDate, 'yyyy-MM-dd') || format(date, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
   };
 
   // Load departments and interviewers

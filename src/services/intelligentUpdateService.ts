@@ -328,10 +328,16 @@ export class IntelligentUpdateService {
     if (data.status === 'ACCEPT') {
       if (data.start_date) {
         const startDate = new Date(data.start_date);
-        const minDate = new Date();
-        minDate.setDate(minDate.getDate() + 7); // Minimum 7 days from now
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Reset time to start of day
         
-        if (startDate < minDate) {
+        // Allow today or future dates (minimum 7 days from today)
+        const minDate = new Date(today);
+        minDate.setDate(minDate.getDate() + 7);
+        
+        if (startDate < today) {
+          errors.push('Start date không thể là ngày trong quá khứ');
+        } else if (startDate < minDate) {
           errors.push('Start date phải ít nhất 7 ngày từ hôm nay');
         }
       }
