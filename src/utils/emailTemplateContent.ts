@@ -108,6 +108,92 @@ CÔNG TY TNHH KIÊN THÀNH TÍN
 Cảm ơn bạn đã quan tâm đến Kiên Thành Tín!
 Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.kienthanhtin.com`;
 
+    case 'TEMPLATE_USER_ACTIVATION':
+      return `CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG!
+
+Xin chào {{full_name}},
+
+Cảm ơn bạn đã đăng ký tài khoản với chúng tôi!
+
+Để hoàn tất quá trình đăng ký và kích hoạt tài khoản, vui lòng nhấp vào liên kết bên dưới:
+
+🔗 KÍCH HOẠT TÀI KHOẢN: {{activation_url}}
+
+Sau khi kích hoạt, bạn có thể:
+✓ Đăng nhập vào hệ thống
+✓ Quản lý hồ sơ cá nhân
+✓ Sử dụng đầy đủ các tính năng
+
+THÔNG TIN TÀI KHOẢN:
+• Email: {{email}}
+• Tên: {{full_name}}
+• Ngày đăng ký: {{registration_date}}
+
+Nếu bạn gặp khó khăn trong việc kích hoạt tài khoản, vui lòng liên hệ với chúng tôi.
+
+Trân trọng,
+Đội ngũ hỗ trợ
+{{company_name}}
+
+Email: {{support_email}} | Website: {{company_website}}`;
+
+    case 'TEMPLATE_PASSWORD_RESET':
+      return `YÊU CẦU ĐẶT LẠI MẬT KHẨU
+
+Xin chào {{full_name}},
+
+Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.
+
+Để đặt lại mật khẩu, vui lòng nhấp vào liên kết bên dưới:
+
+🔗 ĐẶT LẠI MẬT KHẨU: {{reset_url}}
+
+Liên kết này sẽ hết hạn sau 24 giờ vì lý do bảo mật.
+
+Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.
+
+HƯỚNG DẪN:
+1. Nhấp vào liên kết trên
+2. Nhập mật khẩu mới
+3. Xác nhận mật khẩu mới
+4. Hoàn tất
+
+Trân trọng,
+Đội ngũ hỗ trợ
+{{company_name}}
+
+Email: {{support_email}} | Website: {{company_website}}`;
+
+    case 'TEMPLATE_FORGOT_PASSWORD':
+      return `KHÔI PHỤC MẬT KHẨU
+
+Xin chào {{full_name}},
+
+Chúng tôi nhận được yêu cầu khôi phục mật khẩu cho tài khoản của bạn.
+
+Để tạo mật khẩu mới, vui lòng nhấp vào liên kết bên dưới:
+
+🔗 TẠO MẬT KHẨU MỚI: {{recovery_url}}
+
+Liên kết này chỉ có hiệu lực trong 1 giờ.
+
+BƯỚC THỰC HIỆN:
+1. Nhấp vào liên kết khôi phục
+2. Nhập mật khẩu mới (tối thiểu 8 ký tự)
+3. Xác nhận mật khẩu
+4. Đăng nhập với mật khẩu mới
+
+LƯU Ý BẢO MẬT:
+• Không chia sẻ liên kết này với ai khác
+• Nếu không phải bạn yêu cầu, vui lòng bỏ qua email này
+• Liên hệ ngay nếu nghi ngờ tài khoản bị xâm phạm
+
+Trân trọng,
+Đội ngũ bảo mật
+{{company_name}}
+
+Hotline: {{support_phone}} | Email: {{support_email}}`;
+
     default:
       return '';
   }
@@ -600,6 +686,402 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
 </body>
 </html>`;
 
+    case 'TEMPLATE_USER_ACTIVATION':
+      return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kích hoạt tài khoản</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #ffffff;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            color: #000;
+        }
+        .divider {
+            border-top: 2px solid #000;
+            margin: 20px 0;
+        }
+        .welcome-message {
+            background-color: #e3f2fd;
+            border: 1px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .activation-link {
+            background-color: #4caf50;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .activation-link a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .features-list {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .account-info {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .signature {
+            margin-top: 30px;
+        }
+        .signature-line {
+            margin: 5px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">Chào mừng bạn đến với hệ thống!</div>
+        <div class="divider"></div>
+    </div>
+
+    <div class="welcome-message">
+        <p><strong>Xin chào {{full_name}},</strong></p>
+        <p>Cảm ơn bạn đã đăng ký tài khoản với chúng tôi!</p>
+    </div>
+
+    <p>
+        Để hoàn tất quá trình đăng ký và kích hoạt tài khoản, vui lòng nhấp vào liên kết bên dưới:
+    </p>
+
+    <div class="activation-link">
+        <a href="{{activation_url}}">🔗 KÍCH HOẠT TÀI KHOẢN</a>
+    </div>
+
+    <div class="features-list">
+        <p><strong>Sau khi kích hoạt, bạn có thể:</strong></p>
+        <ul>
+            <li>✓ Đăng nhập vào hệ thống</li>
+            <li>✓ Quản lý hồ sơ cá nhân</li>
+            <li>✓ Sử dụng đầy đủ các tính năng</li>
+        </ul>
+    </div>
+
+    <div class="account-info">
+        <p><strong>THÔNG TIN TÀI KHOẢN:</strong></p>
+        <ul>
+            <li>• Email: {{email}}</li>
+            <li>• Tên: {{full_name}}</li>
+            <li>• Ngày đăng ký: {{registration_date}}</li>
+        </ul>
+    </div>
+
+    <p>
+        Nếu bạn gặp khó khăn trong việc kích hoạt tài khoản, vui lòng liên hệ với chúng tôi.
+    </p>
+
+    <div class="signature">
+        <div class="signature-line">Trân trọng,</div>
+        <div class="signature-line">Đội ngũ hỗ trợ</div>
+        <div class="signature-line"><strong>{{company_name}}</strong></div>
+    </div>
+
+    <div class="footer">
+        <div>Email: {{support_email}} | Website: {{company_website}}</div>
+    </div>
+</body>
+</html>`;
+
+    case 'TEMPLATE_PASSWORD_RESET':
+      return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt lại mật khẩu</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #ffffff;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            color: #000;
+        }
+        .divider {
+            border-top: 2px solid #000;
+            margin: 20px 0;
+        }
+        .reset-link {
+            background-color: #ff9800;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .reset-link a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .instructions {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .security-note {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .signature {
+            margin-top: 30px;
+        }
+        .signature-line {
+            margin: 5px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">Yêu cầu đặt lại mật khẩu</div>
+        <div class="divider"></div>
+    </div>
+
+    <p><strong>Xin chào {{full_name}},</strong></p>
+
+    <p>
+        Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn.
+    </p>
+
+    <p>
+        Để đặt lại mật khẩu, vui lòng nhấp vào liên kết bên dưới:
+    </p>
+
+    <div class="reset-link">
+        <a href="{{reset_url}}">🔗 ĐẶT LẠI MẬT KHẨU</a>
+    </div>
+
+    <div class="security-note">
+        <p><strong>Lưu ý bảo mật:</strong></p>
+        <p>Liên kết này sẽ hết hạn sau 24 giờ vì lý do bảo mật.</p>
+        <p>Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
+    </div>
+
+    <div class="instructions">
+        <p><strong>HƯỚNG DẪN:</strong></p>
+        <ol>
+            <li>Nhấp vào liên kết trên</li>
+            <li>Nhập mật khẩu mới</li>
+            <li>Xác nhận mật khẩu mới</li>
+            <li>Hoàn tất</li>
+        </ol>
+    </div>
+
+    <div class="signature">
+        <div class="signature-line">Trân trọng,</div>
+        <div class="signature-line">Đội ngũ hỗ trợ</div>
+        <div class="signature-line"><strong>{{company_name}}</strong></div>
+    </div>
+
+    <div class="footer">
+        <div>Email: {{support_email}} | Website: {{company_website}}</div>
+    </div>
+</body>
+</html>`;
+
+    case 'TEMPLATE_FORGOT_PASSWORD':
+      return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khôi phục mật khẩu</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #ffffff;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            color: #000;
+        }
+        .divider {
+            border-top: 2px solid #000;
+            margin: 20px 0;
+        }
+        .recovery-link {
+            background-color: #e91e63;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .recovery-link a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .steps {
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .security-notes {
+            background-color: #ffebee;
+            border: 1px solid #f44336;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .time-limit {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .signature {
+            margin-top: 30px;
+        }
+        .signature-line {
+            margin: 5px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">Khôi phục mật khẩu</div>
+        <div class="divider"></div>
+    </div>
+
+    <p><strong>Xin chào {{full_name}},</strong></p>
+
+    <p>
+        Chúng tôi nhận được yêu cầu khôi phục mật khẩu cho tài khoản của bạn.
+    </p>
+
+    <p>
+        Để tạo mật khẩu mới, vui lòng nhấp vào liên kết bên dưới:
+    </p>
+
+    <div class="recovery-link">
+        <a href="{{recovery_url}}">🔗 TẠO MẬT KHẨU MỚI</a>
+    </div>
+
+    <div class="time-limit">
+        <p><strong>⏰ Thời hạn:</strong></p>
+        <p>Liên kết này chỉ có hiệu lực trong 1 giờ.</p>
+    </div>
+
+    <div class="steps">
+        <p><strong>BƯỚC THỰC HIỆN:</strong></p>
+        <ol>
+            <li>Nhấp vào liên kết khôi phục</li>
+            <li>Nhập mật khẩu mới (tối thiểu 8 ký tự)</li>
+            <li>Xác nhận mật khẩu</li>
+            <li>Đăng nhập với mật khẩu mới</li>
+        </ol>
+    </div>
+
+    <div class="security-notes">
+        <p><strong>LƯU Ý BẢO MẬT:</strong></p>
+        <ul>
+            <li>• Không chia sẻ liên kết này với ai khác</li>
+            <li>• Nếu không phải bạn yêu cầu, vui lòng bỏ qua email này</li>
+            <li>• Liên hệ ngay nếu nghi ngờ tài khoản bị xâm phạm</li>
+        </ul>
+    </div>
+
+    <div class="signature">
+        <div class="signature-line">Trân trọng,</div>
+        <div class="signature-line">Đội ngũ bảo mật</div>
+        <div class="signature-line"><strong>{{company_name}}</strong></div>
+    </div>
+
+    <div class="footer">
+        <div>Hotline: {{support_phone}} | Email: {{support_email}}</div>
+    </div>
+</body>
+</html>`;
+
     default:
       return '';
   }
@@ -614,6 +1096,12 @@ export const getEmailSubjectTemplate = (templateCode: string): string => {
       return 'THƯ MỜI NHẬN VIỆC - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín';
     case 'TEMPLATE_POLITE_REJECTION':
       return 'THÔNG BÁO KẾT QUẢ ỨNG TUYỂN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín';
+    case 'TEMPLATE_USER_ACTIVATION':
+      return 'Chào mừng {{full_name}} - Kích hoạt tài khoản';
+    case 'TEMPLATE_PASSWORD_RESET':
+      return 'Yêu cầu đặt lại mật khẩu - {{full_name}}';
+    case 'TEMPLATE_FORGOT_PASSWORD':
+      return 'Hướng dẫn khôi phục mật khẩu - {{full_name}}';
     default:
       return '';
   }
