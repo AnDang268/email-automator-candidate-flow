@@ -1,7 +1,10 @@
 -- Fix app.settings.supabase_anon_key error
 -- ======================================
 
--- Drop the problematic function first
+-- Drop the dependent trigger first
+DROP TRIGGER IF EXISTS trigger_webhook_email_automation ON public.webhook_queue;
+
+-- Drop the problematic function
 DROP FUNCTION IF EXISTS public.trigger_email_automation();
 
 -- Create the corrected function with hardcoded anon key
@@ -21,6 +24,13 @@ BEGIN
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Recreate the trigger
+CREATE TRIGGER trigger_webhook_email_automation
+    AFTER UPDATE ON public.webhook_queue
+    FOR EACH ROW
+    WHEN (NEW.operation = 'SEND_EMAIL' AND NEW.processed = true)
+    EXECUTE FUNCTION public.trigger_email_automation();
 
 -- Add comment for documentation
 COMMENT ON FUNCTION public.trigger_email_automation() IS 'Fixed function that no longer uses app.settings.supabase_anon_key'; 
