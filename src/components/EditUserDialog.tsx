@@ -38,41 +38,42 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
     setLoading(true);
 
     try {
-      // Update profile with enhanced security
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          full_name: formData.full_name,
-          role: formData.role,
-          is_active: formData.is_active,
-          email: formData.email // Update email in profiles table too
-        })
-        .eq('id', profile.id);
-
-      if (profileError) {
-        console.error("Profile update error:", profileError);
-        // Show user-friendly error message
-        if (profileError.message.includes('Access denied')) {
-          toast.error("Bạn không có quyền thực hiện thao tác này");
-        } else if (profileError.message.includes('Cannot change your own role')) {
-          toast.error("Không thể thay đổi quyền của chính mình");
-        } else {
-          toast.error("Lỗi cập nhật: " + profileError.message);
-        }
+      // SECURITY FIX: Use secure Edge Function instead of client-side admin operations
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session) {
+        toast.error("Phiên đăng nhập đã hết hạn");
         return;
       }
 
-      // Update auth user email if changed
-      if (formData.email !== profile.email) {
-        const { error: emailError } = await supabase.auth.admin.updateUserById(
-          profile.id,
-          { email: formData.email }
-        );
+      // Prevent updating the system admin user
+      if (profile.email === 'andang0376435133@gmail.com') {
+        toast.error("Không thể chỉnh sửa tài khoản quản trị hệ thống");
+        return;
+      }
 
-        if (emailError) {
-          console.error("Email update error:", emailError);
-          toast.error("Cập nhật profile thành công nhưng lỗi cập nhật email");
+      // Use secure Edge Function for user updates
+      const response = await fetch('/functions/v1/admin-update-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.session.access_token}`,
+        },
+        body: JSON.stringify({
+          user_id: profile.id,
+          email: formData.email,
+          role: formData.role,
+          full_name: formData.full_name
+        })
+      });
+
+      const result = await response.json();
+
+      if (!result.success) {
+        toast.error("Lỗi cập nhật: " + result.error);
+        if (result.warning) {
+          toast.warning(result.warning);
         }
+        return;
       }
 
       toast.success("Cập nhật người dùng thành công");

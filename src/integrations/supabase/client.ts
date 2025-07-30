@@ -16,15 +16,11 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   }
 });
 
-// Service role client for operations requiring elevated permissions
-// Note: This should only be used server-side or in secure contexts
-export const supabaseServiceRole = createClient(
-  SUPABASE_URL, 
-  process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLISHABLE_KEY,
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    }
-  }
-);
+// SECURITY FIX: Removed supabaseServiceRole client export
+// Service role operations should only be performed server-side via Edge Functions
+// This prevents accidental exposure of service role credentials to the browser
+
+// If you need admin operations, use the secure Edge Functions instead:
+// - /functions/admin-create-user
+// - /functions/admin-update-user
+// - /functions/admin-delete-user

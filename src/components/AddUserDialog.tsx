@@ -31,39 +31,37 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
 
     setLoading(true);
     try {
-      // Create user in auth
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: formData.email,
-        password: formData.password,
-        email_confirm: false,
-        user_metadata: {
-          full_name: formData.full_name
-        }
-      });
-
-      if (authError) {
-        toast.error("Lỗi tạo tài khoản: " + authError.message);
+      // SECURITY FIX: Use secure Edge Function instead of client-side admin API
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session) {
+        toast.error("Phiên đăng nhập đã hết hạn");
         return;
       }
 
-      // Update profile
-      if (authData.user) {
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .update({ 
-            full_name: formData.full_name,
-            role: formData.role 
-          })
-          .eq('id', authData.user.id);
+      const response = await fetch('/functions/v1/admin-create-user', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.session.access_token}`,
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+          role: formData.role,
+          full_name: formData.full_name
+        })
+      });
 
-        if (profileError) {
-          console.error("Profile update error:", profileError);
-        }
+      const result = await response.json();
+
+      if (!result.success) {
+        toast.error("Lỗi tạo tài khoản: " + result.error);
+        return;
       }
 
       toast.success("Tạo người dùng thành công");
-      setFormData({ email: "", full_name: "", role: "user", password: "" });
       setOpen(false);
+      setFormData({ email: "", password: "", role: "user", full_name: "" });
       onUserAdded();
     } catch (error: any) {
       toast.error("Có lỗi xảy ra: " + error.message);
