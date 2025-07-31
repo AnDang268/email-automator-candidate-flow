@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -34,14 +34,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [loading, setLoading] = useState(true);
   const [lastActivity, setLastActivity] = useState(Date.now());
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
     setProfile(null);
-  };
+  }, []);
 
-  const fetchProfile = async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     } catch (error) {
       console.error('Error in fetchProfile:', error);
     }
-  };
+  }, []);
 
   // Auto logout after 5 minutes of inactivity
   useEffect(() => {
@@ -68,12 +68,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setLastActivity(Date.now());
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => {
-        // Use session parameter instead of closure to avoid stale reference
-        const currentSession = session;
-        if (currentSession) {
-          signOut();
-          toast.info("Phiên đăng nhập đã hết hạn do không hoạt động");
-        }
+        // Check session state at the time of timeout
+        supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
+          if (currentSession) {
+            signOut();
+            toast.info("Phiên đăng nhập đã hết hạn do không hoạt động");
+          }
+        });
       }, 5 * 60 * 1000); // 5 minutes
     };
 
@@ -92,7 +93,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         document.removeEventListener(event, resetTimeout, true);
       });
     };
-  }, [session, signOut]); // Added signOut to dependencies to ensure fresh closure
+  }, [session, signOut]);
 
   useEffect(() => {
     // Set up auth state listener
@@ -127,7 +128,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [fetchProfile]);
 
   return (
     <AuthContext.Provider value={{
