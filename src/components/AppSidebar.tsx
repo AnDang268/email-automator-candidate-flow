@@ -14,7 +14,7 @@ import {
 import { Home, Users, UserSearch, LogOut, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import usePermissions from "@/hooks/usePermissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const menuItems = [
   {
@@ -117,7 +117,12 @@ export function AppSidebar() {
           {!isCollapsed && (
             <div className="mb-3">
               <p className="text-sm font-medium">{profile?.full_name || "Người dùng"}</p>
-              <p className="text-xs text-muted-foreground">{profile?.role === 'admin' ? 'Quản trị viên' : 'Người dùng'}</p>
+              <p className="text-xs text-muted-foreground">
+                {profile?.role_code === 'super_admin' ? '👑 Super Admin' :
+                 profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' :
+                 profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' :
+                 profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
+              </p>
             </div>
           )}
           <Button
