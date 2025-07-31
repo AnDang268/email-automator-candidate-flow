@@ -595,6 +595,19 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             </>
           )}
 
+          {status === 'REJECT' && (
+            <div className="grid gap-2">
+              <Label htmlFor="decision-reason">Lý do từ chối *</Label>
+              <Textarea
+                id="decision-reason"
+                value={decisionReason}
+                onChange={(e) => setDecisionReason(e.target.value)}
+                placeholder="Vui lòng nêu rõ lý do từ chối ứng viên..."
+                className="min-h-[80px]"
+              />
+            </div>
+          )}
+
           <div className="grid gap-2">
             <Label htmlFor="notes">Ghi chú</Label>
             <Textarea
@@ -613,7 +626,13 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
           </Button>
           <Button 
             onClick={handleSubmit} 
-            disabled={!status || !position.trim() || isLoading || candidate?.application?.status === 'ACCEPT'}
+            disabled={
+              !status || 
+              !position.trim() || 
+              (status === 'REJECT' && !decisionReason.trim()) ||
+              isLoading || 
+              candidate?.application?.status === 'ACCEPT'
+            }
           >
             {isLoading ? (
               <>
