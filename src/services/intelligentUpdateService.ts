@@ -260,39 +260,62 @@ export class IntelligentUpdateService {
         updateData.notes = null;
       }
       
-      if (applicationData.interview_date) {
-        updateData.interview_date = applicationData.interview_date;
-      }
-      
-      if (applicationData.interview_location?.trim()) {
-        updateData.interview_location = applicationData.interview_location;
-      } else if (applicationData.interview_location === '') {
+      // Handle interview fields based on status
+      if (applicationData.status === 'INTERVIEW') {
+        // Only set interview fields for INTERVIEW status
+        if (applicationData.interview_date) {
+          updateData.interview_date = applicationData.interview_date;
+        }
+        
+        if (applicationData.interview_location?.trim()) {
+          updateData.interview_location = applicationData.interview_location;
+        } else if (applicationData.interview_location === '') {
+          updateData.interview_location = null;
+        }
+        
+        if (applicationData.interviewer?.trim()) {
+          updateData.interviewer = applicationData.interviewer;
+        } else if (applicationData.interviewer === '') {
+          updateData.interviewer = null;
+        }
+        
+        if (applicationData.interview_type?.trim()) {
+          updateData.interview_type = applicationData.interview_type;
+        } else if (applicationData.interview_type === '') {
+          updateData.interview_type = null;
+        }
+      } else {
+        // Clear interview fields for non-INTERVIEW status
+        updateData.interview_date = null;
         updateData.interview_location = null;
-      }
-      
-      if (applicationData.interviewer?.trim()) {
-        updateData.interviewer = applicationData.interviewer;
-      } else if (applicationData.interviewer === '') {
         updateData.interviewer = null;
-      }
-      
-      if (applicationData.interview_type?.trim()) {
-        updateData.interview_type = applicationData.interview_type;
-      } else if (applicationData.interview_type === '') {
         updateData.interview_type = null;
       }
       
-      if (applicationData.salary_offer !== undefined && applicationData.salary_offer !== null) {
-        updateData.salary_offer = applicationData.salary_offer;
+      // Handle ACCEPT fields
+      if (applicationData.status === 'ACCEPT') {
+        if (applicationData.salary_offer !== undefined && applicationData.salary_offer !== null) {
+          updateData.salary_offer = applicationData.salary_offer;
+        }
+        
+        if (applicationData.start_date) {
+          updateData.start_date = applicationData.start_date;
+        }
+      } else {
+        // Clear ACCEPT fields for non-ACCEPT status
+        updateData.salary_offer = null;
+        updateData.start_date = null;
       }
       
-      if (applicationData.start_date) {
-        updateData.start_date = applicationData.start_date;
-      }
-      
-      if (applicationData.decision_reason?.trim()) {
-        updateData.decision_reason = applicationData.decision_reason;
-      } else if (applicationData.decision_reason === '') {
+      // Handle REJECT fields
+      if (applicationData.status === 'REJECT') {
+        if (applicationData.decision_reason?.trim()) {
+          updateData.decision_reason = applicationData.decision_reason;
+        } else if (applicationData.decision_reason === '') {
+          updateData.decision_reason = null;
+        }
+      } else {
+        // Clear decision reason for non-REJECT status
         updateData.decision_reason = null;
       }
 
