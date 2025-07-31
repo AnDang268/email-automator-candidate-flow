@@ -18,9 +18,21 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 
 // Service role client for operations requiring elevated permissions
 // Note: This should only be used server-side or in secure contexts
+// In browser environments, we'll use the regular client with anon key
+const getServiceRoleKey = () => {
+  // Use import.meta.env for Vite instead of process.env
+  // Only use service role key if it's available and we're in a secure context
+  if (typeof window === 'undefined') {
+    // Server-side context (SSR, etc.)
+    return import.meta.env.VITE_SUPABASE_SERVICE_ROLE_KEY;
+  }
+  // Browser context - don't expose service role key
+  return null;
+};
+
 export const supabaseServiceRole = createClient(
   SUPABASE_URL, 
-  process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLISHABLE_KEY,
+  getServiceRoleKey() || SUPABASE_PUBLISHABLE_KEY,
   {
     auth: {
       autoRefreshToken: false,
