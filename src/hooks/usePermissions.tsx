@@ -120,21 +120,11 @@ export const usePermissions = () => {
     // Special checks
     editAcceptedApplication: () => {
       const role_code = profile?.role_code;
-      console.log('🔍 editAcceptedApplication check:', {
-        profile,
-        role_code,
-        result: role_code === 'super_admin' || role_code === 'hr_admin'
-      });
       return role_code === 'super_admin' || role_code === 'hr_admin';
     },
 
     accessAdminFeatures: () => {
       const role_code = profile?.role_code;
-      console.log('🔍 accessAdminFeatures check:', {
-        profile,
-        role_code,
-        result: role_code === 'super_admin' || role_code === 'hr_admin'
-      });
       return role_code === 'super_admin' || role_code === 'hr_admin';
     }
   }), [permissions, profile?.role_code]);

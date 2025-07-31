@@ -375,8 +375,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         return;
       }
 
-      // Use intelligent update service
-      const result = await IntelligentUpdateService.intelligentUpdate(candidate.id, applicationData);
+      // Use intelligent update service with permissions
+      const result = await IntelligentUpdateService.intelligentUpdate(candidate.id, applicationData, can);
       
       if (result.success) {
         toast({

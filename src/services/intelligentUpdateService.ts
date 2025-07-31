@@ -145,10 +145,32 @@ export class IntelligentUpdateService {
    */
   static async intelligentUpdate(
     candidateId: string, 
-    applicationData: ApplicationFormData
+    applicationData: ApplicationFormData,
+    userPermissions?: any
   ): Promise<UpdateResult> {
     try {
       console.log('🔍 intelligentUpdate called with:', { candidateId, applicationData });
+      
+      // Step 0: Permission checks
+      if (userPermissions) {
+        // Check general permission to change status
+        if (!userPermissions.changeStatus()) {
+          return {
+            success: false,
+            message: 'Bạn không có quyền thay đổi trạng thái ứng viên',
+            changes: []
+          };
+        }
+
+        // Special check for ACCEPT status editing
+        if (applicationData.status === 'ACCEPT' && !userPermissions.editAcceptedApplication()) {
+          return {
+            success: false,
+            message: 'Bạn không có quyền thay đổi trạng thái CHẤP NHẬN',
+            changes: []
+          };
+        }
+      }
       
       // Step 1: Get existing application
       const existing = await this.getExistingApplication(candidateId);
