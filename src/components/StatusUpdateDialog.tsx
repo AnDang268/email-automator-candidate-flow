@@ -373,14 +373,35 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       }
     } catch (error) {
       console.error('Error in handleSubmit:', error);
+      console.log('Error details:', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : 'No stack trace',
+        error: error
+      });
       
       // More detailed error handling with better type checking
       let errorMessage = 'Không thể cập nhật trạng thái. Vui lòng thử lại.';
       
       const errorObj = error as any;
-      const message = errorObj?.message || '';
+      const message = errorObj?.message || errorObj?.error?.message || errorObj?.error_description || '';
       
-      if (message.includes('RLS') || message.includes('permission') || message.includes('policy')) {
+      // Check for specific Supabase errors
+      if (errorObj?.code) {
+        console.log('Supabase error code:', errorObj.code);
+        switch (errorObj.code) {
+          case 'PGRST116':
+            errorMessage = 'Không tìm thấy dữ liệu. Vui lòng làm mới trang và thử lại.';
+            break;
+          case 'PGRST301':
+            errorMessage = 'Lỗi quyền truy cập. Vui lòng đăng nhập lại.';
+            break;
+          case '42501':
+            errorMessage = 'Không có quyền thực hiện thao tác này.';
+            break;
+          default:
+            errorMessage = `Lỗi hệ thống (${errorObj.code}): ${message}`;
+        }
+      } else if (message.includes('RLS') || message.includes('permission') || message.includes('policy')) {
         errorMessage = 'Lỗi quyền truy cập. Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.';
       } else if (message.includes('Network') || message.includes('network') || message.includes('connection')) {
         errorMessage = 'Lỗi kết nối mạng. Kiểm tra internet và thử lại.';
@@ -392,6 +413,9 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         errorMessage = 'Yêu cầu quá thời gian. Vui lòng thử lại.';
       } else if (message) {
         errorMessage = `Chi tiết lỗi: ${message}`;
+      } else {
+        // If no message, try to extract more info
+        errorMessage = 'Lỗi không xác định. Vui lòng kiểm tra console để biết thêm chi tiết.';
       }
 
       toast({
