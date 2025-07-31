@@ -33,7 +33,7 @@ import { CandidateWithApplication, ApplicationFormData } from "@/types/database"
 import { CandidateService } from "@/services/candidateService";
 import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { supabase } from "@/integrations/supabase/client";
-import usePermissions from "@/hooks/usePermissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface StatusUpdateDialogProps {
   candidate: CandidateWithApplication | null;
@@ -304,7 +304,18 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     }
 
     // Special check for ACCEPT status - only hr_admin+ can change to/from ACCEPT
-    if ((status === 'ACCEPT' || candidate?.application?.status === 'ACCEPT') && !can.editAcceptedApplication()) {
+    const canEditAccept = can.editAcceptedApplication();
+    console.log('🔍 ACCEPT Permission Debug:', {
+      status,
+      currentStatus: candidate?.application?.status,
+      canEditAccept,
+      permissionsLoading,
+      permissions,
+      role,
+      isAcceptRelated: status === 'ACCEPT' || candidate?.application?.status === 'ACCEPT'
+    });
+    
+    if ((status === 'ACCEPT' || candidate?.application?.status === 'ACCEPT') && !canEditAccept) {
       toast({
         title: "Không có quyền",
         description: "Chỉ HR Admin trở lên mới có thể thay đổi trạng thái ACCEPT",

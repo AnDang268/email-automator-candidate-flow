@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import usePermissions, { Role, UserPermissions } from "@/hooks/usePermissions";
+import { usePermissions, Role, UserPermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, Shield, Settings, Save, Plus, Edit, Trash2, Eye } from "lucide-react";
 import {
@@ -207,17 +207,25 @@ const PermissionManagement = () => {
 
   const getRoleBadge = (roleCode: string) => {
     const role = roles.find(r => r.role_code === roleCode);
-    const colors = {
-      super_admin: "bg-red-100 text-red-800",
-      hr_admin: "bg-orange-100 text-orange-800", 
-      hr_manager: "bg-blue-100 text-blue-800",
-      hr_staff: "bg-green-100 text-green-800",
+    const badgeClasses = {
+      super_admin: "badge-super-admin",
+      hr_admin: "badge-hr-admin", 
+      hr_manager: "badge-hr-admin",
+      hr_staff: "badge-hr-staff",
       viewer: "bg-gray-100 text-gray-800"
     };
 
+    const displayNames = {
+      super_admin: "👑 Super Admin",
+      hr_admin: "🛡️ HR Admin", 
+      hr_manager: "👨‍💼 HR Manager",
+      hr_staff: "👥 HR Staff",
+      viewer: "👀 Viewer"
+    };
+
     return (
-      <Badge className={colors[roleCode as keyof typeof colors] || "bg-gray-100 text-gray-800"}>
-        {role?.role_name || roleCode}
+      <Badge className={badgeClasses[roleCode as keyof typeof badgeClasses] || "bg-gray-100 text-gray-800"}>
+        {displayNames[roleCode as keyof typeof displayNames] || role?.role_name || roleCode}
       </Badge>
     );
   };

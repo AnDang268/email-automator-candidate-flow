@@ -382,22 +382,22 @@ function Dashboard() {
 
         {/* Main Tabs */}
         <Tabs defaultValue="candidates" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="candidates">Ứng viên</TabsTrigger>
+          <TabsList className="enhanced-tabs-list">
+            <TabsTrigger value="candidates" className="enhanced-tab-trigger">🏃‍♂️ Ứng viên</TabsTrigger>
             {can.viewTalentPool() && (
-              <TabsTrigger value="talent-pool">Talent Pool</TabsTrigger>
+              <TabsTrigger value="talent-pool" className="enhanced-tab-trigger">💎 Talent Pool</TabsTrigger>
             )}
-            <TabsTrigger value="workflow">Workflow</TabsTrigger>
-            <TabsTrigger value="emails">Email Logs</TabsTrigger>
-            <TabsTrigger value="templates">Templates</TabsTrigger>
-            <TabsTrigger value="automation">Email Test</TabsTrigger>
+            <TabsTrigger value="workflow" className="enhanced-tab-trigger">⚡ Workflow</TabsTrigger>
+            <TabsTrigger value="emails" className="enhanced-tab-trigger">📧 Email Logs</TabsTrigger>
+            <TabsTrigger value="templates" className="enhanced-tab-trigger">📝 Templates</TabsTrigger>
+            <TabsTrigger value="automation" className="enhanced-tab-trigger">🚀 Email Test</TabsTrigger>
           </TabsList>
 
           <TabsContent value="candidates" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Danh sách ứng viên</CardTitle>
-                <CardDescription>
+            <Card className="hr-card fade-in">
+              <CardHeader className="hr-card-header">
+                <CardTitle className="hr-card-title">🎯 Danh sách ứng viên</CardTitle>
+                <CardDescription className="hr-card-description">
                   Quản lý và theo dõi tiến trình của các ứng viên
                 </CardDescription>
               </CardHeader>
@@ -531,11 +531,11 @@ function Dashboard() {
 
           {can.viewTalentPool() && (
             <TabsContent value="talent-pool" className="space-y-6">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+              <Card className="hr-card fade-in">
+                <CardHeader className="hr-card-header">
                   <div>
-                    <CardTitle>Talent Pool</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="hr-card-title">💎 Talent Pool</CardTitle>
+                    <CardDescription className="hr-card-description">
                       Quản lý ứng viên tiềm năng chưa có đơn ứng tuyển
                     </CardDescription>
                   </div>
