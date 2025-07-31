@@ -145,6 +145,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
+    console.error('useAuth hook called outside of AuthProvider context');
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
