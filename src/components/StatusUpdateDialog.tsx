@@ -33,6 +33,7 @@ import { CandidateWithApplication, ApplicationFormData } from "@/types/database"
 import { CandidateService } from "@/services/candidateService";
 import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { supabase } from "@/integrations/supabase/client";
+import usePermissions from "@/hooks/usePermissions";
 
 interface StatusUpdateDialogProps {
   candidate: CandidateWithApplication | null;
@@ -66,6 +67,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   const [decisionReason, setDecisionReason] = useState('');
   const [priority, setPriority] = useState('medium');
   const { toast } = useToast();
+  const { can } = usePermissions();
 
   // Calculate minimum allowed start date (today)
   const getMinStartDate = () => new Date();
@@ -291,11 +293,21 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   };
 
   const handleSubmit = async () => {
-    // Prevent status change for ACCEPT applications
-    if (candidate?.application?.status === 'ACCEPT') {
+    // Check permissions before allowing status change
+    if (!can.changeStatus()) {
       toast({
-        title: "Không thể thay đổi trạng thái",
-        description: "Ứng viên đã được chấp nhận, không thể thay đổi trạng thái",
+        title: "Không có quyền",
+        description: "Bạn không có quyền thay đổi trạng thái ứng viên",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Special check for ACCEPT status - only hr_admin+ can change to/from ACCEPT
+    if ((status === 'ACCEPT' || candidate?.application?.status === 'ACCEPT') && !can.editAcceptedApplication()) {
+      toast({
+        title: "Không có quyền",
+        description: "Chỉ HR Admin trở lên mới có thể thay đổi trạng thái ACCEPT",
         variant: "destructive",
       });
       return;

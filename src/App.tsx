@@ -11,6 +11,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import TalentPool from "./pages/TalentPool";
 import UserManagement from "./pages/UserManagement";
+import PermissionManagement from "./pages/PermissionManagement";
 
 import NotFound from "./pages/NotFound";
 
@@ -71,17 +72,17 @@ const App = () => {
             <Routes>
               <Route path="/auth" element={<Auth />} />
               <Route path="/" element={<RootRoute />} />
-              <Route path="/talent-pool" element={
-                <ProtectedRoute>
-                  <AppLayout>
-                    <TalentPool />
-                  </AppLayout>
-                </ProtectedRoute>
-              } />
               <Route path="/users" element={
                 <ProtectedRoute adminOnly>
                   <AppLayout>
                     <UserManagement />
+                  </AppLayout>
+                </ProtectedRoute>
+              } />
+              <Route path="/permissions" element={
+                <ProtectedRoute adminOnly>
+                  <AppLayout>
+                    <PermissionManagement />
                   </AppLayout>
                 </ProtectedRoute>
               } />

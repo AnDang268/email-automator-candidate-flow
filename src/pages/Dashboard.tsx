@@ -41,13 +41,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CandidateWithApplication } from "@/types/database";
+import { CandidateWithApplication, TalentPoolCandidate } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { useToast } from "@/hooks/use-toast";
+import usePermissions from "@/hooks/usePermissions";
 
 function Dashboard() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const { can } = usePermissions();
+  
+  // Candidates state
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,6 +67,13 @@ function Dashboard() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
   const [toDate, setToDate] = useState<Date | undefined>(undefined);
+  
+  // Talent Pool state
+  const [talentPoolCandidates, setTalentPoolCandidates] = useState<TalentPoolCandidate[]>([]);
+  const [talentPoolLoading, setTalentPoolLoading] = useState(false);
+  const [talentPoolSearchTerm, setTalentPoolSearchTerm] = useState('');
+  const [selectedTalentPoolCandidate, setSelectedTalentPoolCandidate] = useState<TalentPoolCandidate | null>(null);
+  
   const { toast } = useToast();
 
   const handleSignOut = async () => {
@@ -127,6 +138,55 @@ function Dashboard() {
 
     return () => clearTimeout(debounceTimer);
   }, [fetchCandidates]);
+
+  // Fetch Talent Pool candidates (those without applications)
+  const fetchTalentPool = useCallback(async () => {
+    try {
+      setTalentPoolLoading(true);
+      
+      // Get candidates without applications
+      const allCandidates = await CandidateService.getCandidatesWithApplications();
+      const talentPoolCandidates = allCandidates.filter(candidate => !candidate.application);
+      
+      setTalentPoolCandidates(talentPoolCandidates);
+    } catch (error) {
+      console.error('Error fetching talent pool:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tải dữ liệu talent pool",
+        variant: "destructive",
+      });
+    } finally {
+      setTalentPoolLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    if (can.viewTalentPool()) {
+      fetchTalentPool();
+    }
+  }, [fetchTalentPool, can]);
+
+  // Talent Pool handlers
+  const handleCreateApplication = async (candidateId: string) => {
+    // Create application logic - similar to existing logic
+    navigate(`/?candidate=${candidateId}&action=create-app`);
+  };
+
+  const handleViewTalentPoolCandidate = (candidate: TalentPoolCandidate) => {
+    setSelectedTalentPoolCandidate(candidate);
+    setViewDialogOpen(true);
+  };
+
+  const handleDeleteTalentPoolCandidate = (candidate: TalentPoolCandidate) => {
+    setSelectedTalentPoolCandidate(candidate);
+    setDeleteDialogOpen(true);
+  };
+
+  const filteredTalentPoolCandidates = talentPoolCandidates.filter(candidate =>
+    candidate.full_name.toLowerCase().includes(talentPoolSearchTerm.toLowerCase()) ||
+    candidate.email.toLowerCase().includes(talentPoolSearchTerm.toLowerCase())
+  );
 
   // Calculate statistics
   const stats = {
@@ -328,6 +388,9 @@ function Dashboard() {
         <Tabs defaultValue="candidates" className="space-y-6">
           <TabsList>
             <TabsTrigger value="candidates">Ứng viên</TabsTrigger>
+            {can.viewTalentPool() && (
+              <TabsTrigger value="talent-pool">Talent Pool</TabsTrigger>
+            )}
             <TabsTrigger value="workflow">Workflow</TabsTrigger>
             <TabsTrigger value="emails">Email Logs</TabsTrigger>
             <TabsTrigger value="templates">Templates</TabsTrigger>
@@ -469,6 +532,169 @@ function Dashboard() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          {can.viewTalentPool() && (
+            <TabsContent value="talent-pool" className="space-y-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle>Talent Pool</CardTitle>
+                    <CardDescription>
+                      Quản lý ứng viên tiềm năng chưa có đơn ứng tuyển
+                    </CardDescription>
+                  </div>
+                  {can.addToTalentPool() && (
+                    <Button onClick={() => setShowAddDialog(true)}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Thêm ứng viên
+                    </Button>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Search */}
+                  <div className="flex gap-4">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                      <Input
+                        placeholder="Tìm kiếm theo tên hoặe mail..."
+                        value={talentPoolSearchTerm}
+                        onChange={(e) => setTalentPoolSearchTerm(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Stats */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardDescription>Tổng ứng viên</CardDescription>
+                        <CardTitle className="text-2xl">{talentPoolCandidates.length}</CardTitle>
+                      </CardHeader>
+                    </Card>
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardDescription>Có profile đầy đủ</CardDescription>
+                        <CardTitle className="text-2xl">
+                          {talentPoolCandidates.filter(c => c.candidate_profiles).length}
+                        </CardTitle>
+                      </CardHeader>
+                    </Card>
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardDescription>Chưa có profile</CardDescription>
+                        <CardTitle className="text-2xl">
+                          {talentPoolCandidates.filter(c => !c.candidate_profiles).length}
+                        </CardTitle>
+                      </CardHeader>
+                    </Card>
+                  </div>
+
+                  {/* Candidates Grid */}
+                  {talentPoolLoading ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {[...Array(6)].map((_, i) => (
+                        <Card key={i} className="animate-pulse">
+                          <CardContent className="p-6">
+                            <div className="flex items-center space-x-4">
+                              <div className="w-12 h-12 bg-muted rounded-full"></div>
+                              <div className="space-y-2 flex-1">
+                                <div className="h-4 bg-muted rounded w-3/4"></div>
+                                <div className="h-3 bg-muted rounded w-1/2"></div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : filteredTalentPoolCandidates.length === 0 ? (
+                    <Card>
+                      <CardContent className="p-12 text-center">
+                        <div className="text-muted-foreground">
+                          {talentPoolSearchTerm ? "Không tìm thấy ứng viên nào" : "Chưa có ứng viên trong talent pool"}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {filteredTalentPoolCandidates.map((candidate) => (
+                        <Card key={candidate.id} className="hover:shadow-md transition-shadow">
+                          <CardContent className="p-6">
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center space-x-4 flex-1">
+                                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                                  <span className="text-sm font-semibold">
+                                    {candidate.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                                  </span>
+                                </div>
+                                <div className="space-y-1 flex-1">
+                                  <h3 className="font-semibold">{candidate.full_name}</h3>
+                                  <p className="text-sm text-muted-foreground">{candidate.email}</p>
+                                  {candidate.phone && (
+                                    <p className="text-sm text-muted-foreground">{candidate.phone}</p>
+                                  )}
+                                  
+                                  <div className="flex flex-wrap gap-1 mt-2">
+                                    <Badge variant="secondary">{candidate.source || 'website'}</Badge>
+                                    {candidate.candidate_profiles ? (
+                                      <Badge variant="default">Có profile</Badge>
+                                    ) : (
+                                      <Badge variant="outline">Chưa có profile</Badge>
+                                    )}
+                                  </div>
+
+                                  {candidate.candidate_profiles && (
+                                    <div className="text-xs text-muted-foreground mt-2">
+                                      {candidate.candidate_profiles.experience_years && (
+                                        <div>Kinh nghiệm: {candidate.candidate_profiles.experience_years} năm</div>
+                                      )}
+                                      {candidate.candidate_profiles.preferred_location && (
+                                        <div>Địa điểm: {candidate.candidate_profiles.preferred_location}</div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex gap-2 mt-4">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleViewTalentPoolCandidate(candidate)}
+                              >
+                                <Eye className="h-4 w-4 mr-1" />
+                                Xem
+                              </Button>
+                              {can.addApplication() && (
+                                <Button 
+                                  size="sm"
+                                  onClick={() => handleCreateApplication(candidate.id)}
+                                >
+                                  <Plus className="h-4 w-4 mr-1" />
+                                  Tạo đơn
+                                </Button>
+                              )}
+                              {can.deleteFromTalentPool() && (
+                                <Button 
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleDeleteTalentPoolCandidate(candidate)}
+                                  className="hover:bg-destructive hover:text-destructive-foreground"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
 
           <TabsContent value="workflow">
             <WorkflowVisualization />

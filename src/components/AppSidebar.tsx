@@ -11,9 +11,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Home, Users, UserSearch, LogOut } from "lucide-react";
+import { Home, Users, UserSearch, LogOut, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import usePermissions from "@/hooks/usePermissions";
 
 const menuItems = [
   {
@@ -23,16 +24,15 @@ const menuItems = [
     adminOnly: false,
   },
   {
-    title: "Talent Pool",
-    url: "/talent-pool",
-    icon: UserSearch,
-    adminOnly: false,
-  },
-
-  {
     title: "Quản lý người dùng",
     url: "/users",
     icon: Users,
+    adminOnly: true,
+  },
+  {
+    title: "Phân quyền",
+    url: "/permissions",
+    icon: Shield,
     adminOnly: true,
   },
 ];
@@ -41,6 +41,7 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const location = useLocation();
   const { profile, signOut } = useAuth();
+  const { can } = usePermissions();
   const { toast } = useToast();
   const currentPath = location.pathname;
   
@@ -54,10 +55,10 @@ export function AppSidebar() {
     });
   };
 
-  // Filter menu items based on user role
+  // Filter menu items based on user permissions
   const visibleMenuItems = menuItems.filter(item => {
     if (item.adminOnly) {
-      return profile?.role === 'admin';
+      return can.accessAdminFeatures();
     }
     return true;
   });
