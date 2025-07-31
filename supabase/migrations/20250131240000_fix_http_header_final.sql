@@ -29,12 +29,12 @@ BEGIN
             'timestamp', now()
         );
         
-        -- Call n8n webhook without any headers (simplest approach)
+        -- Call n8n webhook with explicit type casting for empty array
         SELECT status, content INTO response_status, response_body
         FROM http((
             'POST',
             'https://n8n.kienthanhtin.com/webhook/hr-automation',
-            ARRAY[],
+            ARRAY[]::http_header[],
             'application/json',
             payload::text
         ));

@@ -155,23 +155,47 @@ export class IntelligentUpdateService {
       
       if (!existing) {
         // No existing application - create new one
-        // Only send fields that exist in the database table
-        const insertData = {
+        // Only send fields that exist in the database table and are not empty
+        const insertData: Record<string, unknown> = {
           candidate_id: candidateId,
           status: applicationData.status,
           position: applicationData.position,
-          department: applicationData.department,
-          priority: applicationData.priority,
-          hr_handler: applicationData.hr_handler,
-          notes: applicationData.notes,
-          interview_date: applicationData.interview_date,
-          interview_location: applicationData.interview_location,
-          interviewer: applicationData.interviewer,
-          interview_type: applicationData.interview_type,
-          salary_offer: applicationData.salary_offer,
-          start_date: applicationData.start_date,
-          decision_reason: applicationData.decision_reason
         };
+
+        // Only add non-empty fields
+        if (applicationData.department?.trim()) {
+          insertData.department = applicationData.department;
+        }
+        if (applicationData.priority) {
+          insertData.priority = applicationData.priority;
+        }
+        if (applicationData.hr_handler?.trim()) {
+          insertData.hr_handler = applicationData.hr_handler;
+        }
+        if (applicationData.notes?.trim()) {
+          insertData.notes = applicationData.notes;
+        }
+        if (applicationData.interview_date) {
+          insertData.interview_date = applicationData.interview_date;
+        }
+        if (applicationData.interview_location?.trim()) {
+          insertData.interview_location = applicationData.interview_location;
+        }
+        if (applicationData.interviewer?.trim()) {
+          insertData.interviewer = applicationData.interviewer;
+        }
+        if (applicationData.interview_type?.trim()) {
+          insertData.interview_type = applicationData.interview_type;
+        }
+        if (applicationData.salary_offer !== undefined && applicationData.salary_offer !== null) {
+          insertData.salary_offer = applicationData.salary_offer;
+        }
+        if (applicationData.start_date) {
+          insertData.start_date = applicationData.start_date;
+        }
+        if (applicationData.decision_reason?.trim()) {
+          insertData.decision_reason = applicationData.decision_reason;
+        }
 
         const { data, error } = await supabase
           .from('applications')
@@ -206,23 +230,73 @@ export class IntelligentUpdateService {
       // Step 3: Update only if there are changes
       console.log('🔄 Attempting to update application with data:', applicationData);
       
-      // Only send fields that exist in the database table
-      const updateData = {
+      // Only send fields that exist in the database table and are not empty
+      const updateData: Record<string, unknown> = {
         status: applicationData.status,
         position: applicationData.position,
-        department: applicationData.department,
-        priority: applicationData.priority,
-        hr_handler: applicationData.hr_handler,
-        notes: applicationData.notes,
-        interview_date: applicationData.interview_date,
-        interview_location: applicationData.interview_location,
-        interviewer: applicationData.interviewer,
-        interview_type: applicationData.interview_type,
-        salary_offer: applicationData.salary_offer,
-        start_date: applicationData.start_date,
-        decision_reason: applicationData.decision_reason,
         updated_at: new Date().toISOString()
       };
+
+      // Only add non-empty fields
+      if (applicationData.department?.trim()) {
+        updateData.department = applicationData.department;
+      } else if (applicationData.department === '') {
+        updateData.department = null; // Explicitly set to null for empty string
+      }
+      
+      if (applicationData.priority) {
+        updateData.priority = applicationData.priority;
+      }
+      
+      if (applicationData.hr_handler?.trim()) {
+        updateData.hr_handler = applicationData.hr_handler;
+      } else if (applicationData.hr_handler === '') {
+        updateData.hr_handler = null;
+      }
+      
+      if (applicationData.notes?.trim()) {
+        updateData.notes = applicationData.notes;
+      } else if (applicationData.notes === '') {
+        updateData.notes = null;
+      }
+      
+      if (applicationData.interview_date) {
+        updateData.interview_date = applicationData.interview_date;
+      }
+      
+      if (applicationData.interview_location?.trim()) {
+        updateData.interview_location = applicationData.interview_location;
+      } else if (applicationData.interview_location === '') {
+        updateData.interview_location = null;
+      }
+      
+      if (applicationData.interviewer?.trim()) {
+        updateData.interviewer = applicationData.interviewer;
+      } else if (applicationData.interviewer === '') {
+        updateData.interviewer = null;
+      }
+      
+      if (applicationData.interview_type?.trim()) {
+        updateData.interview_type = applicationData.interview_type;
+      } else if (applicationData.interview_type === '') {
+        updateData.interview_type = null;
+      }
+      
+      if (applicationData.salary_offer !== undefined && applicationData.salary_offer !== null) {
+        updateData.salary_offer = applicationData.salary_offer;
+      }
+      
+      if (applicationData.start_date) {
+        updateData.start_date = applicationData.start_date;
+      }
+      
+      if (applicationData.decision_reason?.trim()) {
+        updateData.decision_reason = applicationData.decision_reason;
+      } else if (applicationData.decision_reason === '') {
+        updateData.decision_reason = null;
+      }
+
+      console.log('🔄 Final updateData:', updateData);
 
       const { data, error } = await supabase
         .from('applications')

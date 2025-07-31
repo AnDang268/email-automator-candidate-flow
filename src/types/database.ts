@@ -26,9 +26,9 @@ export interface CandidateProfile {
   preferred_location?: string;
   preferred_industries?: string;
   career_objectives?: string;
-  language_skills?: Record<string, any>;
-  certs?: Record<string, any>;
-  education?: Record<string, any>;
+  language_skills?: Record<string, unknown>;
+  certs?: Record<string, unknown>;
+  education?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -85,7 +85,7 @@ export interface EmailTemplate {
   body_template: string;
   subject?: string; // alias for subject_template
   content?: string; // alias for body_template
-  variables?: Record<string, any>;
+  variables?: Record<string, unknown>;
   is_active?: boolean;
   created_by?: string;
   created_at: string;
@@ -96,8 +96,8 @@ export interface WebhookQueue {
   id: string;
   table_name?: string;
   operation: string;
-  payload?: Record<string, any>;
-  data?: Record<string, any>;
+  payload?: Record<string, unknown>;
+  data?: Record<string, unknown>;
   processed?: boolean;
   processed_at?: string;
   attempts?: number;

@@ -1,7 +1,9 @@
--- Fix http_header type issue - remove it completely from function
--- The http_header type doesn't exist in this Supabase instance
+-- Fix http_header type issue
+-- This should resolve the 42704 error
 
--- Update function to work without any http_header references
+-- Drop and recreate the function with proper type casting
+DROP FUNCTION IF EXISTS public.call_n8n_webhook() CASCADE;
+
 CREATE OR REPLACE FUNCTION public.call_n8n_webhook()
 RETURNS TRIGGER AS $$
 DECLARE
@@ -27,12 +29,12 @@ BEGIN
             'timestamp', now()
         );
         
-        -- Call n8n webhook without any headers (simplest approach)
+        -- Call n8n webhook with explicit type casting for empty array
         SELECT status, content INTO response_status, response_body
         FROM http((
             'POST',
             'https://n8n.kienthanhtin.com/webhook/hr-automation',
-            ARRAY[],
+            ARRAY[]::http_header[],
             'application/json',
             payload::text
         ));
@@ -52,6 +54,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
+-- Recreate the trigger
+CREATE TRIGGER trigger_call_n8n_webhook
+    AFTER INSERT ON public.webhook_queue
+    FOR EACH ROW
+    EXECUTE FUNCTION public.call_n8n_webhook();
+
 -- Add comment
 COMMENT ON FUNCTION public.call_n8n_webhook() IS 
-'Calls n8n webhook when email is queued (no http_header dependency)'; 
+'Calls n8n webhook when email is queued (fixed type casting)'; 
