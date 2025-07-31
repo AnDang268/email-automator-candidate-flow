@@ -368,6 +368,12 @@ export class IntelligentUpdateService {
       }
     }
 
+    if (data.status === 'REJECT') {
+      if (!data.decision_reason?.trim()) {
+        errors.push('Lý do từ chối là bắt buộc khi từ chối ứng viên');
+      }
+    }
+
     return {
       valid: errors.length === 0,
       errors
