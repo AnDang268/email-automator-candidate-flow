@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from './useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -73,8 +73,8 @@ export const usePermissions = () => {
     }
   };
 
-  // Helper functions for common permission checks
-  const can = {
+  // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
+  const can = useMemo(() => ({
     // Candidates
     viewCandidates: () => permissions?.candidates?.view || false,
     addCandidate: () => permissions?.candidates?.add || false,
@@ -127,7 +127,7 @@ export const usePermissions = () => {
       const role_code = profile?.role_code;
       return role_code === 'super_admin' || role_code === 'hr_admin';
     }
-  };
+  }), [permissions, profile?.role_code]);
 
   return {
     permissions,

@@ -8,6 +8,7 @@ interface Profile {
   email: string;
   full_name: string;
   role: string;
+  role_code?: string;  // Added for permission system
   is_active: boolean;
   created_at: string;
   updated_at: string;

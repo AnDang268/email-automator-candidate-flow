@@ -49,7 +49,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 function Dashboard() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
-  const { can } = usePermissions();
+  const { can, loading: permissionsLoading } = usePermissions();
   
   // Candidates state
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
@@ -158,10 +158,10 @@ function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (can.viewTalentPool()) {
+    if (!permissionsLoading && can.viewTalentPool()) {
       fetchTalentPool();
     }
-  }, [can.viewTalentPool]);
+  }, [permissionsLoading, fetchTalentPool]);
 
   // Talent Pool handlers
   const handleCreateApplication = async (candidateId: string) => {
