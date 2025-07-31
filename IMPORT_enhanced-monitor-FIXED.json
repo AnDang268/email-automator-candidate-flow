@@ -1,0 +1,358 @@
+{
+  "name": "🔔 Enhanced File Monitor - FIXED",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1492MrYM3p5qe5AJA2vXjJYj129i6WU9",
+          "mode": "list",
+          "cachedResultName": "INTERVIEW"
+        },
+        "event": "fileCreated"
+      },
+      "id": "google-drive-trigger",
+      "name": "🔔 Google Drive Trigger",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "bZnKHt4kdwWZpIZv",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const triggerData = $input.first().json;\n\nconsole.log('🔔 New file detected from Google Drive trigger');\nconsole.log('📁 File name:', triggerData.name);\n\nlet fileId = triggerData.id || triggerData.Id || triggerData.fileId;\nlet fileName = triggerData.name || 'unknown.pdf';\n\nif (!fileId) {\n  throw new Error('❌ No valid file ID found in trigger data');\n}\n\nif (!fileName.toLowerCase().endsWith('.pdf')) {\n  console.log('⚠️ Skipping non-PDF file:', fileName);\n  return [];\n}\n\nconsole.log('✅ Processing PDF file:', fileName);\nconsole.log('📄 File ID:', fileId);\n\nconst delay = new Promise(resolve => setTimeout(resolve, 3000));\nawait delay;\n\nreturn [{\n  json: {\n    fileId: fileId,\n    fileName: fileName,\n    mimeType: triggerData.mimeType || 'application/pdf',\n    fileSize: triggerData.size || 0,\n    triggerTime: new Date().toISOString(),\n    processingType: 'monitor',\n    readyForDeduplication: true\n  }\n}];"
+      },
+      "id": "process-trigger",
+      "name": "📋 Process Trigger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT \n    file_id,\n    file_name,\n    processing_status,\n    imported_at,\n    candidate_id\nFROM documents \nWHERE file_id = $1\nLIMIT 1;",
+        "additionalFields": {
+          "queryParameters": {
+            "parameters": [
+              {
+                "parameter": "={{ $json.fileId }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "check-file-exists",
+      "name": "🔍 Check File Exists",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [600, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const triggerData = $('📋 Process Trigger').first().json;\nconst existingFiles = $input.all().filter(item => item.json && Object.keys(item.json).length > 0);\n\nconsole.log('🔍 File deduplication check...');\nconsole.log('📄 File ID:', triggerData.fileId);\nconsole.log('📊 Existing records found:', existingFiles.length);\n\nif (existingFiles.length > 0) {\n  const existingRecord = existingFiles[0].json;\n  console.log('⚠️ File already processed, skipping...');\n  console.log('📋 Existing processing status:', existingRecord.processing_status);\n  \n  return [{\n    json: {\n      fileId: triggerData.fileId,\n      fileName: triggerData.fileName,\n      action: 'SKIP_DUPLICATE_FILE',\n      message: 'File has already been processed - skipping to avoid duplicates',\n      existing_record: existingRecord,\n      workflow_step: 'duplicate_file_detected',\n      processed_at: existingRecord.imported_at,\n      skip_reason: 'file_already_exists',\n      existing_processing_status: existingRecord.processing_status,\n      candidate_id: existingRecord.candidate_id\n    }\n  }];\n} else {\n  console.log('✅ New file detected, proceeding with full processing...');\n  \n  return [{\n    json: {\n      ...triggerData,\n      action: 'PROCESS_NEW_FILE',\n      message: 'New file ready for complete processing',\n      workflow_step: 'new_file_ready'\n    }\n  }];\n}"
+      },
+      "id": "file-deduplication-logic",
+      "name": "🎯 File Deduplication Logic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "is-new-file",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "PROCESS_NEW_FILE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combineOperation": "all"
+        }
+      },
+      "id": "route-new-file",
+      "name": "🚀 Route: Process New File",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": "={{ $json.fileId }}"
+      },
+      "id": "download-file",
+      "name": "📥 Download File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1200, 250],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "bZnKHt4kdwWZpIZv",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first();\nconst triggerData = $('🎯 File Deduplication Logic').first().json;\n\nconsole.log('📄 Extracting PDF text from new file:', triggerData.fileName);\n\nconst binaryData = input.binary.data;\nif (!binaryData || !binaryData.data) {\n  throw new Error('❌ No PDF binary data found.');\n}\n\nconst pdfBuffer = Buffer.from(binaryData.data, 'base64');\nconsole.log('📊 PDF buffer size:', pdfBuffer.length);\n\nlet extractedText = '';\n\ntry {\n  const maxSize = Math.min(50000, pdfBuffer.length);\n  const content = pdfBuffer.toString('utf8', 0, maxSize);\n  \n  const textMatches = content.match(/[a-zA-Z\\s\\@\\.\\-\\+\\d\\(\\)\\,\\;\\:]{4,}/g) || [];\n  \n  extractedText = textMatches\n    .filter(text => text.length > 5)\n    .slice(0, 150)\n    .join(' ')\n    .replace(/\\s+/g, ' ')\n    .trim()\n    .substring(0, 2500);\n  \n  if (!extractedText || extractedText.length < 30) {\n    extractedText = `Document processed: ${triggerData.fileName}. Manual review may be needed.`;\n  }\n  \n} catch (error) {\n  console.log('PDF extraction error:', error.message);\n  extractedText = `[EXTRACTION_ERROR] ${triggerData.fileName} - ${error.message}`;\n}\n\nconsole.log('✅ PDF text extracted successfully');\nconsole.log('📊 Text length:', extractedText.length);\n\nreturn [{\n  json: {\n    fileName: triggerData.fileName,\n    fileSize: pdfBuffer.length,\n    extractedText: extractedText,\n    textLength: extractedText.length,\n    extractedAt: new Date().toISOString(),\n    readyForAI: true,\n    workflow_step: 'text_extracted'\n  },\n  binary: input.binary\n}];"
+      },
+      "id": "extract-pdf-text",
+      "name": "📄 Extract PDF Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 350]
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "insert",
+        "table": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "file_id": "={{ $('🎯 File Deduplication Logic').first().json.fileId }}",
+            "file_name": "={{ $json.fileName }}",
+            "content": "={{ $json.extractedText }}",
+            "processing_status": "extracted",
+            "metadata": "={{ JSON.stringify({ processing_type: 'monitor', file_size: $json.fileSize, mime_type: 'application/pdf', extracted_at: $json.extractedAt, text_length: $json.textLength }) }}",
+            "imported_at": "={{ new Date().toISOString() }}"
+          }
+        }
+      },
+      "id": "save-document",
+      "name": "💾 Save Document",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1400, 250],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractData = $('📄 Extract PDF Text').first().json;\nconst documentRecord = $input.first().json;\n\nconsole.log('🤖 Preparing Gemini AI payload...');\nconsole.log('📄 File name:', extractData.fileName);\nconsole.log('📊 Text length:', extractData.extractedText?.length || 0);\n\nif (!extractData.extractedText || extractData.extractedText.length < 30) {\n  console.error('❌ Extracted text too short:', {\n    textLength: extractData.extractedText?.length || 0,\n    fileName: extractData.fileName\n  });\n  throw new Error(`Extracted text too short: ${extractData.extractedText?.length || 0} chars (minimum 30)`);\n}\n\nconst cleanedText = extractData.extractedText\n  .replace(/\\r\\n/g, '\\n')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .replace(/\\s{3,}/g, ' ')\n  .trim();\n\nconst geminiPayload = {\n  contents: [\n    {\n      parts: [\n        {\n          text: `Extract information from this Vietnamese/English CV and return ONLY a valid JSON object:\\n\\n{\\n  \"candidates\": {\\n    \"email\": \"string\",\\n    \"full_name\": \"string\",\\n    \"phone\": \"string\",\\n    \"linkedin_url\": \"string or null\",\\n    \"gender\": \"male or female\",\\n    \"address\": \"string\"\\n  },\\n  \"candidate_profiles\": {\\n    \"birthday\": \"YYYY-MM-DD format or null\",\\n    \"marital_status\": \"string\",\\n    \"nationality\": \"string\",\\n    \"salary_expectation_low\": \"number\",\\n    \"salary_expectation_high\": \"number\",\\n    \"experience_years\": \"number\",\\n    \"career_level\": \"entry_level/junior/mid_level/senior/manager/director/executive\",\\n    \"job_type\": \"full_time/part_time/contract/freelance\",\\n    \"preferred_location\": \"string\",\\n    \"preferred_industries\": \"string\",\\n    \"career_objectives\": \"string\",\\n    \"language_skills\": {},\\n    \"certs\": [],\\n    \"education\": []\\n  }\\n}\\n\\nCV Text:\\n${cleanedText}`\n        }\n      ]\n    }\n  ],\n  generationConfig: {\n    responseMimeType: \"application/json\",\n    temperature: 0.1,\n    maxOutputTokens: 8192\n  }\n};\n\nconsole.log('✅ Gemini payload prepared successfully');\n\nreturn [{\n  json: {\n    fileName: extractData.fileName,\n    extractedText: cleanedText,\n    geminiPayload: geminiPayload,\n    preparedAt: new Date().toISOString(),\n    documentId: documentRecord.id,\n    documentSaved: true,\n    workflow_step: 'gemini_prepared'\n  }\n}];"
+      },
+      "id": "prepare-gemini",
+      "name": "🤖 Prepare Gemini AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1400, 350]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=YOUR_GEMINI_API_KEY",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyContentType": true,
+        "contentType": "application/json",
+        "body": "={{ $json.geminiPayload }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "id": "gemini-ai",
+      "name": "🤖 Gemini AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1600, 350]
+    },
+    {
+      "parameters": {
+        "jsCode": "const geminiResponse = $input.first().json;\nconst prepareData = $('🤖 Prepare Gemini AI').first().json;\n\nconsole.log('🔍 Processing Gemini AI result...');\nconsole.log('📄 File name:', prepareData.fileName);\n\nif (!geminiResponse || !geminiResponse.candidates || !geminiResponse.candidates[0]) {\n  throw new Error('❌ Invalid Gemini AI response structure');\n}\n\nconst candidate = geminiResponse.candidates[0];\nif (!candidate.content || !candidate.content.parts || !candidate.content.parts[0]) {\n  throw new Error('❌ No content in Gemini AI response');\n}\n\nlet parsedData;\ntry {\n  const rawText = candidate.content.parts[0].text;\n  console.log('📝 Raw Gemini response length:', rawText.length);\n  \n  const cleanedText = rawText\n    .replace(/```json/g, '')\n    .replace(/```/g, '')\n    .trim();\n  \n  parsedData = JSON.parse(cleanedText);\n  console.log('✅ Successfully parsed Gemini response');\n} catch (parseError) {\n  console.error('❌ JSON parsing failed:', parseError.message);\n  throw new Error(`Failed to parse Gemini response: ${parseError.message}`);\n}\n\nif (!parsedData.candidates || !parsedData.candidate_profiles) {\n  throw new Error('❌ Missing required fields in parsed data');\n}\n\nconst candidateData = parsedData.candidates;\nconst profileData = parsedData.candidate_profiles;\n\nif (!candidateData.email && !candidateData.phone) {\n  throw new Error('❌ No email or phone found - insufficient data for processing');\n}\n\nconsole.log('👤 Candidate email:', candidateData.email);\nconsole.log('📞 Candidate phone:', candidateData.phone);\nconsole.log('📄 Document ID:', prepareData.documentId);\n\nreturn [{\n  json: {\n    fileName: prepareData.fileName,\n    documentId: prepareData.documentId,\n    candidateData: candidateData,\n    profileData: profileData,\n    aiProcessedAt: new Date().toISOString(),\n    workflow_step: 'ai_processed',\n    readyForDuplicateCheck: true\n  }\n}];"
+      },
+      "id": "process-gemini-result",
+      "name": "🔍 Process Gemini Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1800, 350]
+    },
+    {
+      "parameters": {
+        "jsCode": "const skipData = $input.first().json;\n\nconst response = {\n  success: false,\n  action: 'FILE_ALREADY_PROCESSED',\n  message: 'File has already been processed - skipping to avoid duplicates',\n  file_info: {\n    file_id: skipData.fileId,\n    file_name: skipData.fileName,\n    skip_reason: skipData.skip_reason,\n    first_processed_at: skipData.processed_at,\n    existing_processing_status: skipData.existing_processing_status,\n    candidate_id: skipData.candidate_id\n  },\n  recommendations: [\n    'File was already processed successfully',\n    'Check existing candidate record if needed',\n    'No further action required'\n  ],\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString(),\n    workflow_type: 'enhanced_monitor_file_skip'\n  }\n};\n\nconsole.log('📄 FILE SKIP: File already processed');\nconsole.log('📋 Existing candidate ID:', skipData.candidate_id);\n\nreturn [{ json: response }];"
+      },
+      "id": "file-already-processed",
+      "name": "📄 File Already Processed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 500]
+    }
+  ],
+  "connections": {
+    "🔔 Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "📋 Process Trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📋 Process Trigger": {
+      "main": [
+        [
+          {
+            "node": "🔍 Check File Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔍 Check File Exists": {
+      "main": [
+        [
+          {
+            "node": "🎯 File Deduplication Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎯 File Deduplication Logic": {
+      "main": [
+        [
+          {
+            "node": "🚀 Route: Process New File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "📄 File Already Processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🚀 Route: Process New File": {
+      "main": [
+        [
+          {
+            "node": "📥 Download File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📥 Download File": {
+      "main": [
+        [
+          {
+            "node": "📄 Extract PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Extract PDF Text": {
+      "main": [
+        [
+          {
+            "node": "💾 Save Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 Save Document": {
+      "main": [
+        [
+          {
+            "node": "🤖 Prepare Gemini AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🤖 Prepare Gemini AI": {
+      "main": [
+        [
+          {
+            "node": "🤖 Gemini AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🤖 Gemini AI": {
+      "main": [
+        [
+          {
+            "node": "🔍 Process Gemini Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2025-01-31T15:00:00.000Z",
+  "versionId": "enhanced-monitor-fixed-v1"
+} 

@@ -1,0 +1,12 @@
+{
+  "contents": [{
+    "parts": [{
+      "text": "QUICK CV PARSE - Extract essential info only:\n\nFile: {{ $json.fileName }}\nEmails found: {{ $json.quickData?.emails?.[0] || 'none' }}\nPhones found: {{ $json.quickData?.phones?.[0] || 'none' }}\n\nText sample (first 500 chars):\n{{ $json.extractedText.substring(0, 500) }}\n\nExtract JSON (essential fields only):\n{\n  \"full_name\": \"Name\",\n  \"email\": \"email@example.com\",\n  \"phone\": \"+84123456789\",\n  \"experience_years\": 5\n}\n\nRespond with JSON only, no explanation."
+    }]
+  }],
+  "generationConfig": {
+    "maxOutputTokens": 200,
+    "temperature": 0.1,
+    "topP": 0.8
+  }
+} 

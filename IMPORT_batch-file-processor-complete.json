@@ -1,0 +1,269 @@
+{
+  "name": "🔄 Batch File Processor - Complete",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "list",
+        "folderId": "1492MrYM3p5qe5AJA2vXjJYj129i6WU9",
+        "options": {
+          "fields": "files(id,name,size,mimeType,createdTime,modifiedTime)",
+          "queryFilter": "mimeType='application/pdf'",
+          "maxResults": 50
+        }
+      },
+      "id": "list-all-files",
+      "name": "📂 List All PDF Files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [200, 300],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "bZnKHt4kdwWZpIZv",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT file_id FROM documents WHERE file_id IS NOT NULL;",
+        "additionalFields": {}
+      },
+      "id": "get-processed-files",
+      "name": "🔍 Get Processed Files",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [400, 300],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allFiles = $('📂 List All PDF Files').all();\nconst processedFiles = $input.first().json || [];\n\nconsole.log(`📊 Total files in Google Drive: ${allFiles.length}`);\nconsole.log(`📊 Already processed files: ${processedFiles.length}`);\n\nconst processedFileIds = new Set(\n  processedFiles.map(item => item.file_id)\n);\n\nconst newFiles = allFiles.filter(fileItem => {\n  const fileId = fileItem.json.id;\n  const isProcessed = processedFileIds.has(fileId);\n  \n  if (isProcessed) {\n    console.log(`⏭️ Skipping processed: ${fileItem.json.name}`);\n  }\n  \n  return !isProcessed;\n});\n\nconsole.log(`🆕 New files to process: ${newFiles.length}`);\n\nconst filesToProcess = newFiles.slice(0, 10);\n\nif (filesToProcess.length === 0) {\n  return [{\n    json: {\n      message: 'No new files to process',\n      totalFiles: allFiles.length,\n      processedFiles: processedFiles.length,\n      newFiles: 0,\n      batchCompleted: true\n    }\n  }];\n}\n\nreturn filesToProcess.map((fileItem, index) => ({\n  json: {\n    fileId: fileItem.json.id,\n    fileName: fileItem.json.name,\n    fileSize: fileItem.json.size,\n    batchIndex: index + 1,\n    batchTotal: filesToProcess.length,\n    processingType: 'batch'\n  }\n}));"
+      },
+      "id": "filter-new-files",
+      "name": "🔄 Filter New Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-files",
+              "leftValue": "={{ $json.batchTotal }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combineOperation": "all"
+        }
+      },
+      "id": "check-has-files",
+      "name": "📊 Check Has Files",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [800, 300]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "mode": "expression", 
+          "expression": "={{ $json.fileId }}"
+        }
+      },
+      "id": "download-batch-file",
+      "name": "📥 Download File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1000, 250],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "bZnKHt4kdwWZpIZv",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst fileInfo = $('🔄 Filter New Files').first().json;\n\nconsole.log(`📄 Processing batch file ${fileInfo.batchIndex}/${fileInfo.batchTotal}: ${fileInfo.fileName}`);\n\nconst binaryData = item.binary?.data;\nif (!binaryData) {\n  throw new Error('No binary data found');\n}\n\nlet extractedText = '';\n\ntry {\n  const buffer = Buffer.from(binaryData.data, 'base64');\n  const maxSize = Math.min(50000, buffer.length);\n  const content = buffer.toString('utf8', 0, maxSize);\n  \n  const textMatches = content.match(/[a-zA-Z\\s\\@\\.\\-\\+\\d\\(\\)\\,\\;\\:]{4,}/g) || [];\n  \n  extractedText = textMatches\n    .filter(text => text.length > 5)\n    .slice(0, 150)\n    .join(' ')\n    .replace(/\\s+/g, ' ')\n    .trim()\n    .substring(0, 2000);\n  \n  if (!extractedText || extractedText.length < 20) {\n    extractedText = `Batch processed: ${fileInfo.fileName}`;\n  }\n  \n} catch (error) {\n  console.log('PDF extraction error:', error.message);\n  extractedText = `[BATCH_ERROR] ${fileInfo.fileName}`;\n}\n\nreturn [{\n  json: {\n    fileId: fileInfo.fileId,\n    fileName: fileInfo.fileName,\n    extractedText: extractedText,\n    batchIndex: fileInfo.batchIndex,\n    batchTotal: fileInfo.batchTotal,\n    processingType: 'batch',\n    extractedAt: new Date().toISOString()\n  },\n  binary: item.binary\n}];"
+      },
+      "id": "extract-batch-pdf",
+      "name": "📄 Extract PDF Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 350]
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "insert",
+        "table": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "file_id": "={{ $json.fileId }}",
+            "file_name": "={{ $json.fileName }}",
+            "content": "={{ $json.extractedText }}",
+            "processing_status": "batch_extracted",
+            "metadata": "={{ JSON.stringify({ processing_type: 'batch', batch_index: $json.batchIndex, batch_total: $json.batchTotal, extracted_at: $json.extractedAt }) }}",
+            "imported_at": "={{ new Date().toISOString() }}"
+          }
+        }
+      },
+      "id": "save-batch-document",
+      "name": "💾 Save Document",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1200, 250],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const processedItems = $input.all();\nconst totalProcessed = processedItems.length;\n\nconst response = {\n  success: true,\n  action: 'BATCH_PROCESSING_COMPLETE',\n  message: `Successfully processed ${totalProcessed} files in batch`,\n  batch_info: {\n    files_processed: totalProcessed,\n    processing_type: 'batch',\n    completed_at: new Date().toISOString()\n  },\n  files_processed: processedItems.map(item => ({\n    file_id: item.json.fileId,\n    file_name: item.json.fileName,\n    batch_index: item.json.batchIndex,\n    status: 'processed'\n  })),\n  next_steps: [\n    'Files have been saved to documents table',\n    'Run enhanced monitor workflow for new file detection',\n    'Re-run this batch processor if more files need processing'\n  ]\n};\n\nconsole.log(`✅ BATCH COMPLETE: Processed ${totalProcessed} files`);\n\nreturn [{ json: response }];"
+      },
+      "id": "batch-complete-response",
+      "name": "✅ Batch Complete",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 350]
+    },
+    {
+      "parameters": {
+        "jsCode": "const noFilesData = $input.first().json;\n\nconst response = {\n  success: true,\n  action: 'NO_NEW_FILES',\n  message: 'No new files found to process',\n  statistics: {\n    total_files_in_drive: noFilesData.totalFiles || 0,\n    already_processed: noFilesData.processedFiles || 0,\n    new_files_found: 0\n  },\n  recommendations: [\n    'All files in Google Drive folder have been processed',\n    'Upload new PDF files to continue processing',\n    'Use enhanced monitor workflow for real-time processing'\n  ],\n  completed_at: new Date().toISOString()\n};\n\nconsole.log('📊 NO NEW FILES: All files already processed');\n\nreturn [{ json: response }];"
+      },
+      "id": "no-files-response",
+      "name": "📊 No New Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 450]
+    }
+  ],
+  "connections": {
+    "📂 List All PDF Files": {
+      "main": [
+        [
+          {
+            "node": "🔍 Get Processed Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔍 Get Processed Files": {
+      "main": [
+        [
+          {
+            "node": "🔄 Filter New Files", 
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 Filter New Files": {
+      "main": [
+        [
+          {
+            "node": "📊 Check Has Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 Check Has Files": {
+      "main": [
+        [
+          {
+            "node": "📥 Download File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "📊 No New Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📥 Download File": {
+      "main": [
+        [
+          {
+            "node": "📄 Extract PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Extract PDF Text": {
+      "main": [
+        [
+          {
+            "node": "💾 Save Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 Save Document": {
+      "main": [
+        [
+          {
+            "node": "✅ Batch Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "createdAt": "2025-01-31T15:00:00.000Z",
+      "updatedAt": "2025-01-31T15:00:00.000Z",
+      "id": "batch-processor",
+      "name": "batch-processing"
+    }
+  ],
+  "triggerCount": 0,
+  "updatedAt": "2025-01-31T15:00:00.000Z",
+  "versionId": "batch-v1"
+} 

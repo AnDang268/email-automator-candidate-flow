@@ -1,0 +1,39 @@
+# Custom N8N Dockerfile with pdf-parse pre-installed
+FROM n8nio/n8n:latest
+
+# Switch to root to install packages
+USER root
+
+# Install system dependencies for pdf-parse
+RUN apk add --no-cache \
+    cairo-dev \
+    jpeg-dev \
+    pango-dev \
+    musl-dev \
+    gcc \
+    g++ \
+    make \
+    python3
+
+# Switch to node user
+USER node
+
+# Install pdf-parse globally in container
+RUN npm install -g pdf-parse
+
+# Install in local node_modules  
+WORKDIR /home/node/.n8n
+RUN npm init -y && npm install pdf-parse
+
+# Also install in the app directory
+WORKDIR /usr/local/lib/node_modules/n8n
+RUN npm install pdf-parse
+
+# Back to default working directory
+WORKDIR /home/node
+
+# Expose N8N port
+EXPOSE 5678
+
+# Start N8N
+CMD ["n8n"] 

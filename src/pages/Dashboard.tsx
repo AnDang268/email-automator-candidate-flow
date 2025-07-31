@@ -44,7 +44,7 @@ import {
 import { CandidateWithApplication, TalentPoolCandidate } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { useToast } from "@/hooks/use-toast";
-import usePermissions from "@/hooks/usePermissions";
+import { usePermissions } from "@/hooks/usePermissions";
 
 function Dashboard() {
   const { user, profile, signOut } = useAuth();
@@ -125,11 +125,7 @@ function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }, [searchTerm, selectedStatus, fromDate, toDate, toast]);
-
-  useEffect(() => {
-    fetchCandidates();
-  }, [fetchCandidates]);
+  }, [searchTerm, selectedStatus, fromDate, toDate]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -137,7 +133,7 @@ function Dashboard() {
     }, 500);
 
     return () => clearTimeout(debounceTimer);
-  }, [fetchCandidates]);
+  }, [searchTerm, selectedStatus, fromDate, toDate]);
 
   // Fetch Talent Pool candidates (those without applications)
   const fetchTalentPool = useCallback(async () => {
@@ -159,13 +155,13 @@ function Dashboard() {
     } finally {
       setTalentPoolLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     if (can.viewTalentPool()) {
       fetchTalentPool();
     }
-  }, [fetchTalentPool, can]);
+  }, [can.viewTalentPool]);
 
   // Talent Pool handlers
   const handleCreateApplication = async (candidateId: string) => {
