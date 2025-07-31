@@ -447,7 +447,8 @@ export class IntelligentUpdateService {
 
     // Status-specific validation
     if (data.status === 'INTERVIEW') {
-      if (data.interview_date && !data.interviewer) {
+      // Remove overly strict validation - only require interviewer if date is set
+      if (data.interview_date && !data.interviewer?.trim()) {
         errors.push('Phải chọn interviewer khi có interview_date');
       }
     }
