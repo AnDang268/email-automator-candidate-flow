@@ -170,7 +170,12 @@ function Dashboard() {
   };
 
   const handleViewTalentPoolCandidate = (candidate: TalentPoolCandidate) => {
-    setSelectedTalentPoolCandidate(candidate);
+    // Convert TalentPoolCandidate to CandidateWithApplication format for dialog
+    const candidateWithApp: CandidateWithApplication = {
+      ...candidate,
+      application: null // Talent pool candidates don't have applications
+    };
+    setSelectedCandidate(candidateWithApp);
     setViewDialogOpen(true);
   };
 
