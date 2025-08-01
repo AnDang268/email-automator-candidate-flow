@@ -240,12 +240,20 @@ const PermissionManagement = () => {
     action: string; 
     permissions: UserPermissions;
     onChange: (resource: string, action: string, value: boolean) => void;
-  }) => (
-    <Switch
-      checked={permissions?.[resource as keyof UserPermissions]?.[action as keyof any] || false}
-      onCheckedChange={(checked) => onChange(resource, action, checked)}
-    />
-  );
+  }) => {
+    const isChecked = permissions?.[resource as keyof UserPermissions]?.[action as keyof any] || false;
+    console.log('🔍 Switch state:', { resource, action, isChecked, permissions });
+    
+    return (
+      <Switch
+        checked={isChecked}
+        onCheckedChange={(checked) => {
+          console.log('🎛️ Switch clicked:', { resource, action, checked });
+          onChange(resource, action, checked);
+        }}
+      />
+    );
+  };
 
   if (loading) {
     return (
@@ -420,10 +428,27 @@ const PermissionManagement = () => {
                                       action={action}
                                       permissions={newRoleData.permissions as UserPermissions || {} as UserPermissions}
                                       onChange={(res, act, value) => {
-                                        const newPermissions = { ...newRoleData.permissions } as any;
-                                        if (!newPermissions[res]) newPermissions[res] = {};
+                                        console.log('🔄 Permission toggle:', { res, act, value });
+                                        
+                                        // Deep clone the current permissions
+                                        const currentPermissions = newRoleData.permissions || {};
+                                        const newPermissions = JSON.parse(JSON.stringify(currentPermissions));
+                                        
+                                        // Ensure resource exists
+                                        if (!newPermissions[res]) {
+                                          newPermissions[res] = {};
+                                        }
+                                        
+                                        // Set the new value
                                         newPermissions[res][act] = value;
-                                        setNewRoleData({...newRoleData, permissions: newPermissions});
+                                        
+                                        console.log('📝 Updated permissions:', newPermissions);
+                                        
+                                        // Update state with new object reference
+                                        setNewRoleData(prev => ({
+                                          ...prev,
+                                          permissions: newPermissions
+                                        }));
                                       }}
                                     />
                                   </div>
