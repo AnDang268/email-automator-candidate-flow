@@ -23,6 +23,7 @@ interface Profile {
 const UserManagement = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState<Set<string>>(new Set()); // Track updating profiles
   const { user, profile } = useAuth();
 
   useEffect(() => {
@@ -50,17 +51,31 @@ const UserManagement = () => {
   };
 
   const toggleUserStatus = async (userId: string, currentStatus: boolean) => {
+    // Prevent concurrent requests
+    if (updating.has(userId)) {
+      toast.warning("Đang cập nhật, vui lòng chờ...");
+      return;
+    }
+
     try {
+      setUpdating(prev => new Set(prev).add(userId));
+      
       const { error } = await supabase
         .from('profiles')
         .update({ is_active: !currentStatus })
         .eq('id', userId);
 
       if (error) {
-        toast.error("Lỗi khi cập nhật trạng thái người dùng");
+        console.error("Toggle user status error:", error);
+        if (error.message.includes('duplicate') || error.code === '409') {
+          toast.error("Có conflict khi cập nhật. Vui lòng thử lại.");
+        } else {
+          toast.error("Lỗi khi cập nhật trạng thái người dùng");
+        }
         return;
       }
 
+      // Update local state immediately for better UX
       setProfiles(profiles.map(profile => 
         profile.id === userId 
           ? { ...profile, is_active: !currentStatus }
@@ -69,22 +84,43 @@ const UserManagement = () => {
 
       toast.success(`Đã ${!currentStatus ? 'kích hoạt' : 'vô hiệu hóa'} người dùng`);
     } catch (error) {
+      console.error("Exception in toggleUserStatus:", error);
       toast.error("Có lỗi xảy ra");
+    } finally {
+      setUpdating(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(userId);
+        return newSet;
+      });
     }
   };
 
   const updateUserRole = async (userId: string, newRole: string) => {
+    // Prevent concurrent requests
+    if (updating.has(userId)) {
+      toast.warning("Đang cập nhật, vui lòng chờ...");
+      return;
+    }
+
     try {
+      setUpdating(prev => new Set(prev).add(userId));
+      
       const { error } = await supabase
         .from('profiles')
         .update({ role: newRole })
         .eq('id', userId);
 
       if (error) {
-        toast.error("Lỗi khi cập nhật quyền người dùng");
+        console.error("Update user role error:", error);
+        if (error.message.includes('duplicate') || error.code === '409') {
+          toast.error("Có conflict khi cập nhật quyền. Vui lòng thử lại.");
+        } else {
+          toast.error("Lỗi khi cập nhật quyền người dùng");
+        }
         return;
       }
 
+      // Update local state
       setProfiles(profiles.map(profile => 
         profile.id === userId 
           ? { ...profile, role: newRole }
@@ -93,7 +129,14 @@ const UserManagement = () => {
 
       toast.success("Đã cập nhật quyền người dùng");
     } catch (error) {
+      console.error("Exception in updateUserRole:", error);
       toast.error("Có lỗi xảy ra");
+    } finally {
+      setUpdating(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(userId);
+        return newSet;
+      });
     }
   };
 
@@ -186,8 +229,11 @@ const UserManagement = () => {
                         {profile.id !== user?.id && (
                           <>
                             <Switch
+                              id={`user-status-${profile.id}`}
+                              name={`user-status-${profile.id}`}
                               checked={profile.is_active}
                               onCheckedChange={() => toggleUserStatus(profile.id, profile.is_active)}
+                              disabled={updating.has(profile.id)}
                             />
                             <EditUserDialog 
                               profile={profile} 
@@ -200,7 +246,7 @@ const UserManagement = () => {
                                 profile.id, 
                                 profile.role === 'admin' ? 'user' : 'admin'
                               )}
-                              disabled={false}
+                              disabled={updating.has(profile.id)}
                             >
                               {profile.role === 'admin' ? 'Hạ quyền' : 'Nâng quyền'}
                             </Button>
