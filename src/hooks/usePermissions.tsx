@@ -40,16 +40,20 @@ export const usePermissions = () => {
   const [permissions, setPermissions] = useState<UserPermissions | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (profile?.role_code) {
       fetchUserPermissions();
+    } else {
+      setLoading(false);
     }
   }, [profile?.role_code]);
 
   const fetchUserPermissions = async () => {
     try {
       setLoading(true);
+      setError(null);
       
       // Get role with permissions
       const { data: roleData, error } = await supabase
@@ -61,6 +65,7 @@ export const usePermissions = () => {
 
       if (error) {
         console.error('Error fetching permissions:', error);
+        setError(`Không thể tải quyền người dùng: ${error.message}`);
         return;
       }
 
@@ -68,6 +73,7 @@ export const usePermissions = () => {
       setPermissions(roleData.permissions as UserPermissions);
     } catch (error) {
       console.error('Error in fetchUserPermissions:', error);
+      setError('Có lỗi xảy ra khi tải quyền người dùng');
     } finally {
       setLoading(false);
     }
@@ -103,6 +109,9 @@ export const usePermissions = () => {
     editEmailTemplate: () => permissions?.email_templates?.edit || false,
     deleteEmailTemplate: () => permissions?.email_templates?.delete || false,
 
+    // Email Logs
+    viewEmailLogs: () => permissions?.email_logs?.view || false,
+
     // Reports
     viewReports: () => permissions?.reports?.view || false,
     exportReports: () => permissions?.reports?.export || false,
@@ -116,25 +125,79 @@ export const usePermissions = () => {
     // System
     systemBackup: () => permissions?.system?.backup || false,
     systemSettings: () => permissions?.system?.settings || false,
+    viewWorkflow: () => permissions?.system?.view || false,
+    viewEmailAutomation: () => permissions?.email_templates?.view || false,
 
     // Special checks
     editAcceptedApplication: () => {
       const role_code = profile?.role_code;
-      return role_code === 'super_admin' || role_code === 'hr_admin';
+      const hasSpecialPermission = role_code === 'super_admin' || role_code === 'hr_admin';
+      const hasApplicationEditPermission = permissions?.applications?.edit || false;
+      return hasSpecialPermission && hasApplicationEditPermission;
     },
 
     accessAdminFeatures: () => {
       const role_code = profile?.role_code;
       return role_code === 'super_admin' || role_code === 'hr_admin';
+    },
+
+    // Consistency checks for UI elements
+    canAccessUserManagement: () => {
+      return can.viewUsers() || can.addUser() || can.editUser() || can.changeRole();
+    },
+
+    canAccessPermissionManagement: () => {
+      return can.accessAdminFeatures() && can.viewUsers();
+    },
+
+    canAccessEmailManagement: () => {
+      return can.viewEmailTemplates() || can.viewEmailLogs();
+    },
+
+    // Tab visibility checks for Dashboard
+    canAccessTalentPoolTab: () => can.viewTalentPool(),
+    canAccessWorkflowTab: () => can.viewWorkflow(),
+    canAccessEmailLogsTab: () => can.viewEmailLogs(),
+    canAccessTemplatesTab: () => can.viewEmailTemplates(),
+    canAccessAutomationTab: () => can.viewEmailAutomation(),
+
+    // Action permission shortcuts
+    canCreateApplication: () => can.addApplication(),
+    canEditAnyApplication: () => can.editApplication(),
+    canDeleteAnyCandidate: () => can.deleteCandidate(),
+    canExportData: () => can.exportCandidates() || can.exportReports(),
+    canImportData: () => can.importCandidates(),
+
+    // Multi-screen consistency helpers
+    canManageUser: (userId: string) => {
+      // Users can't manage themselves unless they're super admin
+      if (profile?.id === userId && profile?.role_code !== 'super_admin') {
+        return false;
+      }
+      return can.editUser() || can.changeRole();
+    },
+
+    canToggleUserStatus: (userId: string) => {
+      if (profile?.id === userId && profile?.role_code !== 'super_admin') {
+        return false;
+      }
+      return can.editUser();
     }
-  }), [permissions, profile?.role_code]);
+  }), [permissions, profile?.role_code, profile?.id]);
 
   return {
     permissions,
     role,
     loading,
+    error,
     can,
-    fetchUserPermissions
+    fetchUserPermissions,
+    // Helper method to check if user has any permissions
+    hasAnyPermissions: () => Boolean(permissions && Object.keys(permissions).length > 0),
+    // Helper method to check role
+    isRole: (roleCode: string) => profile?.role_code === roleCode,
+    isSuperAdmin: () => profile?.role_code === 'super_admin',
+    isAdmin: () => profile?.role_code === 'hr_admin' || profile?.role_code === 'super_admin'
   };
 };
 

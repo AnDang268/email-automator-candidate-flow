@@ -80,8 +80,9 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
-        redirectTo: `${window.location.origin}/auth`
+      // Use custom password reset function that goes through N8N templates
+      const { data, error } = await supabase.rpc('send_custom_password_reset_email', {
+        user_email: formData.email
       });
 
       if (error) {

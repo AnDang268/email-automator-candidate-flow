@@ -117,18 +117,22 @@ const Auth = () => {
     setMessage("");
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+      // Use custom password reset function that goes through N8N templates
+      const { data, error } = await supabase.rpc('send_custom_password_reset_email', {
+        user_email: email
       });
 
       if (error) {
         setMessage(error.message);
-      } else {
+      } else if (data) {
         setResetSent(true);
-        setMessage("Link đặt lại mật khẩu đã được gửi đến email của bạn!");
-        toast.success("Link đặt lại mật khẩu đã được gửi!");
+        setMessage("Link đặt lại mật khẩu đã được gửi đến email của bạn qua hệ thống template!");
+        toast.success("Email đặt lại mật khẩu đã được gửi qua N8N!");
+      } else {
+        setMessage("Không thể gửi email. Vui lòng kiểm tra lại địa chỉ email.");
       }
     } catch (error) {
+      console.error('Password reset error:', error);
       setMessage("Có lỗi xảy ra khi gửi email đặt lại mật khẩu");
     } finally {
       setLoading(false);
