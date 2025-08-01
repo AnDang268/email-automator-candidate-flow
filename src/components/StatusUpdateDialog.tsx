@@ -498,14 +498,14 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
 
           <div className="grid gap-2">
             <Label htmlFor="status">Trạng thái mới *</Label>
-            {candidate?.application?.status === 'ACCEPT' ? (
+            {candidate?.application?.status === 'ACCEPT' && !can.editAcceptedApplication() ? (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
                 <div className="flex items-center space-x-2">
                   <Badge variant="success" className="text-xs">
                     Chấp nhận
                   </Badge>
                   <span className="text-sm text-yellow-800">
-                    Không thể thay đổi trạng thái của ứng viên đã được chấp nhận
+                    Chỉ HR Admin trở lên mới có thể thay đổi trạng thái ACCEPT
                   </span>
                 </div>
               </div>
