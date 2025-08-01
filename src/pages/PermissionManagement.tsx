@@ -113,6 +113,8 @@ const PermissionManagement = () => {
 
   const updateUserRole = async (userId: string, newRoleCode: string) => {
     try {
+      console.log('🔄 Updating user role:', { userId, newRoleCode });
+      
       const { error } = await supabase
         .from('profiles')
         .update({ role_code: newRoleCode })
@@ -138,6 +140,8 @@ const PermissionManagement = () => {
 
   const toggleUserStatus = async (userId: string, isActive: boolean) => {
     try {
+      console.log('🔄 Toggling user status:', { userId, isActive });
+      
       const { error } = await supabase
         .from('profiles')
         .update({ is_active: isActive })
@@ -171,6 +175,8 @@ const PermissionManagement = () => {
         });
         return;
       }
+
+      console.log('💾 Saving role:', newRoleData);
 
       const { error } = await supabase
         .from('roles')
@@ -230,6 +236,7 @@ const PermissionManagement = () => {
     );
   };
 
+  // Simplified permission switch that always works
   const PermissionSwitch = ({ 
     resource, 
     action, 
@@ -238,22 +245,48 @@ const PermissionManagement = () => {
   }: { 
     resource: string; 
     action: string; 
-    permissions: UserPermissions;
+    permissions: any;
     onChange: (resource: string, action: string, value: boolean) => void;
   }) => {
-    const isChecked = permissions?.[resource as keyof UserPermissions]?.[action as keyof any] || false;
-    console.log('🔍 Switch state:', { resource, action, isChecked, permissions });
+    // Use nested optional chaining to safely access permissions
+    const isChecked = Boolean(permissions?.[resource]?.[action]);
     
     return (
       <Switch
         checked={isChecked}
         onCheckedChange={(checked) => {
-          console.log('🎛️ Switch clicked:', { resource, action, checked });
           onChange(resource, action, checked);
         }}
       />
     );
   };
+
+  // Enhanced permission change handler
+  const handlePermissionChange = (resource: string, action: string, value: boolean) => {
+    console.log('🔄 Permission change:', { resource, action, value });
+    
+    setNewRoleData(prev => {
+      // Create a deep copy of current permissions
+      const currentPermissions = prev.permissions || {};
+      const updatedPermissions = {
+        ...currentPermissions,
+        [resource]: {
+          ...currentPermissions[resource],
+          [action]: value
+        }
+      };
+
+      console.log('📝 Updated permissions:', updatedPermissions);
+
+      return {
+        ...prev,
+        permissions: updatedPermissions
+      };
+    });
+  };
+
+  // Admin check for Super Admin only
+  const isAdmin = profile?.role_code === 'super_admin';
 
   if (loading) {
     return (
@@ -318,7 +351,7 @@ const PermissionManagement = () => {
                         <Select
                           value={user.role_code}
                           onValueChange={(value) => updateUserRole(user.id, value)}
-                          disabled={!can.changeRole()}
+                          disabled={!isAdmin}
                         >
                           <SelectTrigger className="w-40">
                             <SelectValue />
@@ -336,7 +369,7 @@ const PermissionManagement = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => toggleUserStatus(user.id, !user.is_active)}
-                          disabled={!can.editUser()}
+                          disabled={!isAdmin}
                         >
                           {user.is_active ? 'Vô hiệu' : 'Kích hoạt'}
                         </Button>
@@ -358,9 +391,14 @@ const PermissionManagement = () => {
                   <Button 
                     onClick={() => {
                       setSelectedRole(null);
-                      setNewRoleData({});
+                      setNewRoleData({
+                        role_code: '',
+                        role_name: '',
+                        description: '',
+                        permissions: {}
+                      });
                     }}
-                    disabled={!can.systemSettings()}
+                    disabled={!isAdmin}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Thêm Role
@@ -411,10 +449,20 @@ const PermissionManagement = () => {
                     <div className="space-y-4">
                       <h4 className="font-semibold">Permissions</h4>
                       <div className="grid gap-4">
-                        {['candidates', 'applications', 'users', 'email_templates', 'reports', 'talent_pool', 'system'].map((resource) => (
+                        {[
+                          'candidates', 
+                          'applications', 
+                          'users', 
+                          'email_templates', 
+                          'reports', 
+                          'talent_pool', 
+                          'system'
+                        ].map((resource) => (
                           <Card key={resource}>
                             <CardHeader className="pb-2">
-                              <CardTitle className="text-sm capitalize">{resource.replace('_', ' ')}</CardTitle>
+                              <CardTitle className="text-sm capitalize">
+                                {resource.replace('_', ' ')}
+                              </CardTitle>
                             </CardHeader>
                             <CardContent>
                               <div className="grid grid-cols-4 gap-2">
@@ -426,30 +474,8 @@ const PermissionManagement = () => {
                                     <PermissionSwitch
                                       resource={resource}
                                       action={action}
-                                      permissions={newRoleData.permissions as UserPermissions || {} as UserPermissions}
-                                      onChange={(res, act, value) => {
-                                        console.log('🔄 Permission toggle:', { res, act, value });
-                                        
-                                        // Deep clone the current permissions
-                                        const currentPermissions = newRoleData.permissions || {};
-                                        const newPermissions = JSON.parse(JSON.stringify(currentPermissions));
-                                        
-                                        // Ensure resource exists
-                                        if (!newPermissions[res]) {
-                                          newPermissions[res] = {};
-                                        }
-                                        
-                                        // Set the new value
-                                        newPermissions[res][act] = value;
-                                        
-                                        console.log('📝 Updated permissions:', newPermissions);
-                                        
-                                        // Update state with new object reference
-                                        setNewRoleData(prev => ({
-                                          ...prev,
-                                          permissions: newPermissions
-                                        }));
-                                      }}
+                                      permissions={newRoleData.permissions || {}}
+                                      onChange={handlePermissionChange}
                                     />
                                   </div>
                                 ))}
@@ -492,10 +518,13 @@ const PermissionManagement = () => {
                           size="sm"
                           onClick={() => {
                             setSelectedRole(role);
-                            setNewRoleData(role);
+                            setNewRoleData({
+                              ...role,
+                              permissions: role.permissions || {}
+                            });
                             setIsEditRoleDialogOpen(true);
                           }}
-                          disabled={!can.systemSettings()}
+                          disabled={!isAdmin}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
