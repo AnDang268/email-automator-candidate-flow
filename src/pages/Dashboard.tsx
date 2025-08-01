@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus, CalendarIcon, X, LogOut, Settings, Eye } from "lucide-react";
+import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus, CalendarIcon, X, LogOut, Settings, Eye, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import {
