@@ -136,7 +136,7 @@ function Dashboard() {
   }, [searchTerm, selectedStatus, fromDate, toDate]);
 
   // Fetch Talent Pool candidates (those without applications)
-  const fetchTalentPool = useCallback(async () => {
+  const fetchTalentPoolCandidates = useCallback(async () => {
     try {
       setTalentPoolLoading(true);
       
@@ -159,14 +159,65 @@ function Dashboard() {
 
   useEffect(() => {
     if (!permissionsLoading && can.viewTalentPool()) {
-      fetchTalentPool();
+      fetchTalentPoolCandidates();
     }
-  }, [permissionsLoading, fetchTalentPool]);
+  }, [permissionsLoading, fetchTalentPoolCandidates]);
 
   // Talent Pool handlers
   const handleCreateApplication = async (candidateId: string) => {
-    // Create application logic - similar to existing logic
-    navigate(`/?candidate=${candidateId}&action=create-app`);
+    try {
+      // Create a new application for this talent pool candidate
+      const response = await supabase
+        .from('applications')
+        .insert([
+          {
+            candidate_id: candidateId,
+            position: '',
+            department: '',
+            status: 'PENDING',
+            applied_date: new Date().toISOString(),
+            last_action_date: new Date().toISOString()
+          }
+        ])
+        .select()
+        .single();
+
+      if (response.error) throw response.error;
+
+      toast({
+        title: "Tạo đơn thành công",
+        description: "Đã tạo đơn ứng tuyển cho ứng viên. Bạn có thể cập nhật thông tin vị trí và phòng ban.",
+      });
+
+      // Refresh both talent pool and candidates list
+      fetchTalentPoolCandidates();
+      fetchCandidates();
+
+      // Open edit dialog for the new application
+      const newCandidate = await supabase
+        .from('candidates')
+        .select(`
+          *,
+          application:applications(*)
+        `)
+        .eq('id', candidateId)
+        .single();
+
+      if (newCandidate.data) {
+        setSelectedCandidate({
+          ...newCandidate.data,
+          application: response.data
+        });
+        setEditDialogOpen(true);
+      }
+    } catch (error) {
+      console.error('Error creating application:', error);
+      toast({
+        title: "Lỗi tạo đơn",
+        description: "Không thể tạo đơn ứng tuyển. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleViewTalentPoolCandidate = (candidate: TalentPoolCandidate) => {
@@ -180,7 +231,12 @@ function Dashboard() {
   };
 
   const handleDeleteTalentPoolCandidate = (candidate: TalentPoolCandidate) => {
-    setSelectedTalentPoolCandidate(candidate);
+    // Convert to CandidateWithApplication format for delete dialog compatibility
+    const candidateWithApp: CandidateWithApplication = {
+      ...candidate,
+      application: null
+    };
+    setSelectedCandidate(candidateWithApp);
     setDeleteDialogOpen(true);
   };
 
@@ -229,7 +285,10 @@ function Dashboard() {
       });
       setDeleteDialogOpen(false);
       setSelectedCandidate(null);
-      fetchCandidates(); // Refresh list
+      
+      // Refresh both lists since candidate could be in either
+      fetchCandidates();
+      fetchTalentPoolCandidates();
     } catch (error) {
       console.error('Error deleting candidate:', error);
       toast({
