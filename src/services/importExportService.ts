@@ -41,6 +41,8 @@ export class ImportExportService {
       }
 
       let candidates: ParsedCandidate[] = [];
+      let filePath: string | null = null;
+      let extractedText: string | null = null;
 
       // Parse based on file type
       const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
@@ -58,8 +60,10 @@ export class ImportExportService {
           break;
         case '.pdf': {
           // Upload PDF and process with edge function
-          const filePath = await this.uploadFile(file);
-          candidates = await this.processPDFCV(filePath);
+          filePath = await this.uploadFile(file);
+          const pdfResult = await this.processPDFCV(filePath);
+          candidates = pdfResult.candidates || [];
+          extractedText = pdfResult.extractedText || null;
           break;
         }
         default:
@@ -77,8 +81,8 @@ export class ImportExportService {
             continue;
           }
 
-          // Create candidate
-          await CandidateService.createCandidate({
+          // 1. Create candidate (basic info)
+          const newCandidate = await CandidateService.createCandidate({
             full_name: candidateData.full_name,
             email: candidateData.email,
             phone: candidateData.phone || null,
@@ -87,6 +91,16 @@ export class ImportExportService {
             source: candidateData.source || 'import',
             gender: candidateData.gender || null,
           });
+
+          // 2. Create candidate profile (detailed CV data) if we have parsed info
+          if (candidateData.experience_years || candidateData.skills || candidateData.education) {
+            await this.createCandidateProfile(newCandidate.id, candidateData, extractedText);
+          }
+
+          // 3. Create document record (PDF content + metadata) for PDF imports
+          if (fileExtension === '.pdf' && filePath && extractedText) {
+            await this.createDocumentRecord(newCandidate.id, file.name, filePath, extractedText);
+          }
 
           result.success++;
         } catch (error) {
@@ -104,17 +118,94 @@ export class ImportExportService {
   }
 
   // Process PDF CV using edge function
-  static async processPDFCV(filePath: string): Promise<ParsedCandidate[]> {
+  static async processPDFCV(filePath: string): Promise<{candidates: ParsedCandidate[], extractedText: string}> {
     try {
       const { data, error } = await supabase.functions.invoke('parse-cv', {
         body: { filePath }
       });
 
       if (error) throw error;
-      return data.candidates || [];
+      return {
+        candidates: data.candidates || [],
+        extractedText: data.extractedText || ''
+      };
     } catch (error) {
       console.error('Error processing PDF CV:', error);
-      return [];
+      return {
+        candidates: [],
+        extractedText: ''
+      };
+    }
+  }
+
+  // Create candidate profile from parsed PDF data
+  static async createCandidateProfile(candidateId: string, candidateData: any, extractedText: string | null) {
+    try {
+      const profileData = {
+        candidate_id: candidateId,
+        experience_years: candidateData.experience_years || null,
+        skills: candidateData.skills || null,
+        education: candidateData.education || null,
+        certs: candidateData.certifications || null,
+        language_skills: candidateData.languages || null,
+        preferred_salary: candidateData.expected_salary || null,
+        preferred_location: candidateData.preferred_location || null,
+        availability_date: candidateData.availability_date || null,
+        cv_summary: extractedText ? extractedText.substring(0, 1000) : null, // First 1000 chars as summary
+        current_position: candidateData.current_position || null,
+        current_company: candidateData.current_company || null,
+      };
+
+      const { error } = await supabase
+        .from('candidate_profiles')
+        .insert(profileData);
+
+      if (error) {
+        console.error('Error creating candidate profile:', error);
+        throw error;
+      }
+
+      console.log(`✅ Created candidate profile for candidate ${candidateId}`);
+    } catch (error) {
+      console.error('Error in createCandidateProfile:', error);
+      throw error;
+    }
+  }
+
+  // Create document record for PDF import
+  static async createDocumentRecord(candidateId: string, fileName: string, filePath: string, extractedText: string) {
+    try {
+      const documentData = {
+        candidate_id: candidateId,
+        file_name: fileName,
+        file_id: filePath,
+        content: extractedText, // Store extracted text, NOT raw PDF binary
+        metadata: {
+          file_type: 'pdf',
+          file_path: filePath,
+          processing_method: 'edge_function',
+          imported_via: 'web_upload',
+          file_size_bytes: null // Could add file size if needed
+        },
+        processing_status: 'completed',
+        processing_type: 'cv_parsing',
+        imported_at: new Date().toISOString(),
+        processed_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from('documents')
+        .insert(documentData);
+
+      if (error) {
+        console.error('Error creating document record:', error);
+        throw error;
+      }
+
+      console.log(`✅ Created document record for candidate ${candidateId}, file: ${fileName}`);
+    } catch (error) {
+      console.error('Error in createDocumentRecord:', error);
+      throw error;
     }
   }
 

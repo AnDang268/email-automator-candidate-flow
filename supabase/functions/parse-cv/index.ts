@@ -88,27 +88,83 @@ const handler = async (req: Request): Promise<Response> => {
 };
 
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
-  // This is a simplified PDF text extraction
-  // In production, you'd use a proper PDF parsing library like pdf-parse
-  // For now, we'll return a placeholder that simulates extracted text
-  
   try {
-    // Convert ArrayBuffer to Uint8Array
+    // Convert ArrayBuffer to Uint8Array for processing
     const uint8Array = new Uint8Array(arrayBuffer);
     
-    // Simple text extraction (this is very basic and won't work for all PDFs)
-    const decoder = new TextDecoder('utf-8');
-    let text = decoder.decode(uint8Array);
+    // Basic PDF text extraction using stream parsing
+    // Look for text objects in PDF structure
+    let text = '';
     
-    // Remove binary content and keep only readable text
-    text = text.replace(/[^\x20-\x7E\n\r]/g, ' ');
-    text = text.replace(/\s+/g, ' ');
+    // Convert to string for pattern matching
+    const pdfString = Array.from(uint8Array)
+      .map(byte => String.fromCharCode(byte))
+      .join('');
     
-    return text;
+    // Extract text from PDF text objects
+    // Look for patterns like: BT...ET (BeginText...EndText)
+    const textObjectRegex = /BT\s*(.*?)\s*ET/gs;
+    const textMatches = pdfString.match(textObjectRegex);
+    
+    if (textMatches) {
+      for (const match of textMatches) {
+        // Extract text commands like: Tj, TJ, ' " etc.
+                 const textCommandRegex = /\((.*?)\)\s*(?:Tj|'|\")/g;
+        let textCommand;
+        while ((textCommand = textCommandRegex.exec(match)) !== null) {
+          // Clean up the extracted text
+          let extractedText = textCommand[1];
+          
+          // Handle escape sequences
+          extractedText = extractedText
+            .replace(/\\n/g, ' ')
+            .replace(/\\r/g, ' ')
+            .replace(/\\t/g, ' ')
+            .replace(/\\(/g, '(')
+            .replace(/\\)/g, ')')
+            .replace(/\\\\/g, '\\');
+            
+          text += extractedText + ' ';
+        }
+      }
+    }
+    
+    // If no text objects found, try alternative extraction
+    if (!text.trim()) {
+      // Look for readable text patterns in the PDF
+      const readableTextRegex = /[a-zA-Z0-9@._\-\s]{10,}/g;
+      const readableMatches = pdfString.match(readableTextRegex);
+      
+      if (readableMatches) {
+        // Filter out PDF structure noise
+        text = readableMatches
+          .filter(match => {
+            // Exclude PDF structural elements
+            return !match.includes('obj') && 
+                   !match.includes('endobj') && 
+                   !match.includes('stream') &&
+                   !match.includes('endstream') &&
+                   !match.includes('xref') &&
+                   match.length > 5;
+          })
+          .join(' ');
+      }
+    }
+    
+    // Clean up extracted text
+    text = text
+      .replace(/\s+/g, ' ')  // Normalize whitespace
+      .replace(/[^\x20-\x7E\n\r]/g, ' ')  // Remove non-printable chars
+      .trim();
+    
+    console.log(`📄 PDF text extraction result: ${text.length} characters`);
+    console.log(`📝 First 200 chars: ${text.substring(0, 200)}`);
+    
+    return text || 'Unable to extract text from PDF';
+    
   } catch (error) {
-    console.error('Error extracting text from PDF:', error);
-    // Return empty string if extraction fails
-    return '';
+    console.error('❌ Error extracting text from PDF:', error);
+    return 'PDF text extraction failed';
   }
 }
 
