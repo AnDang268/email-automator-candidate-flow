@@ -491,18 +491,22 @@ export function CandidateDetailDialog({
                        </CardTitle>
                      </CardHeader>
                      <CardContent className="space-y-3">
-                       {(profile.education as any[]).map((edu: any, index: number) => (
+                       {Array.isArray(profile.education) ? profile.education.map((edu: any, index: number) => (
                          <div key={index} className="p-3 bg-muted/50 rounded-lg">
                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
                              <div>
-                               <span className="font-medium">{edu.degree}</span> - {edu.major}
-                             </div>
-                             <div className="text-muted-foreground">
-                               {edu.university} ({edu.completion_date})
+                               <p className="font-medium">
+                                 <span className="font-medium">{String(edu?.degree || 'Bằng cấp')}</span> - {String(edu?.major || 'Chuyên ngành')}
+                               </p>
+                               <p className="text-sm text-muted-foreground mt-1">
+                                 {String(edu?.university || 'Trường học')} ({String(edu?.completion_date || 'Thời gian')})
+                               </p>
                              </div>
                            </div>
                          </div>
-                       ))}
+                       )) : (
+                         <p className="text-sm text-muted-foreground">Chưa có thông tin học vấn</p>
+                       )}
                      </CardContent>
                    </Card>
                  )}
@@ -517,17 +521,32 @@ export function CandidateDetailDialog({
                        </CardTitle>
                      </CardHeader>
                      <CardContent className="space-y-2">
-                       {(profile.certs as any[]).map((cert: any, index: number) => (
+                       {Array.isArray(profile.certs) ? profile.certs.map((cert: any, index: number) => (
                          <div key={index} className="p-3 bg-muted/50 rounded-lg">
                            <div className="flex justify-between items-start">
                              <div>
-                               <p className="font-medium">{cert.name || cert}</p>
-                               {cert.issuer && <p className="text-sm text-muted-foreground">{cert.issuer}</p>}
+                               <p className="font-medium">
+                                 {typeof cert === 'object' && cert?.name 
+                                   ? String(cert.name)
+                                   : typeof cert === 'string' 
+                                     ? cert 
+                                     : 'Chứng chỉ'}
+                               </p>
+                               {typeof cert === 'object' && cert?.issuer && (
+                                 <p className="text-sm text-muted-foreground">{String(cert.issuer)}</p>
+                               )}
+                               {typeof cert === 'object' && cert?.description && (
+                                 <p className="text-sm">{String(cert.description)}</p>
+                               )}
+                               {typeof cert === 'object' && cert?.date && (
+                                 <p className="text-sm text-muted-foreground">{String(cert.date)}</p>
+                               )}
                              </div>
-                             {cert.date && <p className="text-sm text-muted-foreground">{cert.date}</p>}
                            </div>
                          </div>
-                       ))}
+                       )) : (
+                         <p className="text-sm text-muted-foreground">Chưa có chứng chỉ</p>
+                       )}
                      </CardContent>
                    </Card>
                  )}
@@ -542,24 +561,20 @@ export function CandidateDetailDialog({
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
-                        {Array.isArray(profile.language_skills) ? (
-                          <div className="flex flex-wrap gap-2">
-                            {(profile.language_skills as any[]).map((skill: any, index: number) => (
-                              <Badge key={index} variant="secondary">
-                                {typeof skill === 'object' ? `${skill.language}: ${skill.level}` : skill}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : typeof profile.language_skills === 'object' && Object.keys(profile.language_skills).length > 0 ? (
-                          <div className="flex flex-wrap gap-2">
-                            {Object.entries(profile.language_skills as Record<string, any>).map(([language, level]) => (
-                              <Badge key={language} variant="secondary">
-                                {language}: {level}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-sm text-muted-foreground">{profile.language_skills}</p>
+                        {Array.isArray(profile.language_skills) ? profile.language_skills.map((skill: any, index: number) => (
+                          <Badge key={index} variant="secondary">
+                            {typeof skill === 'object' && skill?.language && skill?.level
+                              ? `${String(skill.language)}: ${String(skill.level)}`
+                              : typeof skill === 'string' 
+                                ? skill
+                                : String(skill || 'Kỹ năng')}
+                          </Badge>
+                        )) : typeof profile.language_skills === 'object' && profile.language_skills ? Object.entries(profile.language_skills).map(([language, level]) => (
+                          <Badge key={language} variant="secondary">
+                            {String(language)}: {String(level)}
+                          </Badge>
+                        )) : (
+                          <p className="text-sm text-muted-foreground">{String(profile.language_skills || 'Chưa cập nhật')}</p>
                         )}
                       </CardContent>
                     </Card>
