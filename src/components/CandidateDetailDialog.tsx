@@ -250,7 +250,7 @@ export function CandidateDetailDialog({
                       <Phone className="h-4 w-4 text-primary" />
                       <div>
                         <p className="text-sm text-muted-foreground">Điện thoại</p>
-                        <p className="font-medium">{candidate.phone}</p>
+                                                    <p className="font-medium">{String(candidate.phone || 'Chưa cập nhật')}</p>
                       </div>
                     </div>
                   )}
@@ -260,7 +260,7 @@ export function CandidateDetailDialog({
                       <MapPin className="h-4 w-4 text-primary" />
                       <div>
                         <p className="text-sm text-muted-foreground">Địa chỉ</p>
-                        <p className="font-medium">{candidate.address}</p>
+                                                    <p className="font-medium">{String(candidate.address || 'Chưa cập nhật')}</p>
                       </div>
                     </div>
                   )}
@@ -270,7 +270,7 @@ export function CandidateDetailDialog({
                       <User className="h-4 w-4 text-primary" />
                       <div>
                         <p className="text-sm text-muted-foreground">Giới tính</p>
-                        <p className="font-medium">{candidate.gender}</p>
+                                                    <p className="font-medium">{String(candidate.gender || 'Chưa cập nhật')}</p>
                       </div>
                     </div>
                   )}
@@ -287,7 +287,7 @@ export function CandidateDetailDialog({
                     <Globe className="h-4 w-4 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Nguồn</p>
-                      <p className="font-medium">{candidate.source || 'Website'}</p>
+                                                <p className="font-medium">{String(candidate.source || 'Website')}</p>
                     </div>
                   </div>
                 </div>
@@ -392,7 +392,7 @@ export function CandidateDetailDialog({
                           <Globe className="h-4 w-4 text-primary" />
                           <div>
                             <p className="text-sm text-muted-foreground">Quốc tịch</p>
-                            <p className="font-medium">{profile.nationality}</p>
+                            <p className="font-medium">{String(profile.nationality || 'Chưa cập nhật')}</p>
                           </div>
                         </div>
                       )}
@@ -402,7 +402,7 @@ export function CandidateDetailDialog({
                           <Heart className="h-4 w-4 text-primary" />
                           <div>
                             <p className="text-sm text-muted-foreground">Tình trạng hôn nhân</p>
-                            <p className="font-medium">{profile.marital_status}</p>
+                            <p className="font-medium">{String(profile.marital_status || 'Chưa cập nhật')}</p>
                           </div>
                         </div>
                       )}
@@ -421,7 +421,7 @@ export function CandidateDetailDialog({
                     {profile.career_objectives && (
                       <div>
                         <p className="text-sm text-muted-foreground mb-2">Mục tiêu nghề nghiệp</p>
-                        <p className="text-sm bg-muted/50 p-3 rounded">{profile.career_objectives}</p>
+                        <p className="text-sm bg-muted/50 p-3 rounded">{String(profile.career_objectives || 'Chưa cập nhật')}</p>
                       </div>
                     )}
                   </CardContent>
@@ -439,28 +439,28 @@ export function CandidateDetailDialog({
                       {profile.preferred_industries && (
                         <div>
                           <p className="text-sm text-muted-foreground">Ngành ưa thích</p>
-                          <p className="font-medium">{profile.preferred_industries}</p>
+                                                      <p className="font-medium">{String(profile.preferred_industries || 'Chưa cập nhật')}</p>
                         </div>
                       )}
 
                       {profile.preferred_location && (
                         <div>
                           <p className="text-sm text-muted-foreground">Địa điểm làm việc</p>
-                          <p className="font-medium">{profile.preferred_location}</p>
+                                                      <p className="font-medium">{String(profile.preferred_location || 'Chưa cập nhật')}</p>
                         </div>
                       )}
 
                       {profile.job_type && (
                         <div>
                           <p className="text-sm text-muted-foreground">Loại công việc</p>
-                          <p className="font-medium">{profile.job_type}</p>
+                                                      <p className="font-medium">{String(profile.job_type || 'Chưa cập nhật')}</p>
                         </div>
                       )}
 
                       {profile.career_level && (
                         <div>
                           <p className="text-sm text-muted-foreground">Cấp độ</p>
-                          <p className="font-medium">{profile.career_level}</p>
+                                                      <p className="font-medium">{String(profile.career_level || 'Chưa cập nhật')}</p>
                         </div>
                       )}
                     </div>
@@ -472,7 +472,7 @@ export function CandidateDetailDialog({
                           <div>
                             <p className="text-sm text-muted-foreground">Mức lương mong muốn</p>
                             <p className="font-medium">
-                              {formatCurrency(profile.salary_expectation_low)} - {formatCurrency(profile.salary_expectation_high)}
+                              {String(formatCurrency(profile.salary_expectation_low) || '0')} - {String(formatCurrency(profile.salary_expectation_high) || '0')}
                             </p>
                           </div>
                         </div>
