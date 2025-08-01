@@ -28,6 +28,7 @@ import { EmailLogsTable } from "@/components/EmailLogsTable";
 import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
+import { BatchImportDialog } from "@/components/BatchImportDialog";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
@@ -61,6 +62,7 @@ function Dashboard() {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const [isBatchImportDialogOpen, setIsBatchImportDialogOpen] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -322,7 +324,7 @@ function Dashboard() {
           <p className="text-xl opacity-90 mb-6">
             Hệ thống quản lý ứng viên và tự động hóa quy trình tuyển dụng
           </p>
-          <div className="flex gap-4">
+          <div className="flex gap-4 flex-wrap">
             <Button 
               variant="outline" 
               onClick={() => setIsImportDialogOpen(true)}
@@ -330,6 +332,14 @@ function Dashboard() {
             >
               <Upload className="mr-2 h-4 w-4" />
               Import ứng viên
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsBatchImportDialogOpen(true)}
+              className="border-foreground/20 text-foreground hover:bg-foreground/10 bg-orange-50/20"
+            >
+              <Users className="mr-2 h-4 w-4" />
+              Import Batch (10 files)
             </Button>
             <Button 
               variant="outline" 
@@ -786,6 +796,13 @@ function Dashboard() {
       <ImportCandidatesDialog
         open={isImportDialogOpen}
         onOpenChange={setIsImportDialogOpen}
+        onImportComplete={fetchCandidates}
+      />
+
+      {/* Batch Import Dialog */}
+      <BatchImportDialog
+        open={isBatchImportDialogOpen}
+        onOpenChange={setIsBatchImportDialogOpen}
         onImportComplete={fetchCandidates}
       />
 

@@ -189,6 +189,9 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               <p className="text-sm text-muted-foreground mb-4">
                 Hỗ trợ: CSV, Excel (.xlsx/.xls), JSON, PDF (tối đa 10MB)
               </p>
+              <p className="text-xs text-orange-600 mb-2">
+                💡 Muốn import nhiều file cùng lúc? Sử dụng "Import Batch" (tối đa 10 files)
+              </p>
               <Button variant="outline" type="button">
                 <FileText className="mr-2 h-4 w-4" />
                 Chọn file

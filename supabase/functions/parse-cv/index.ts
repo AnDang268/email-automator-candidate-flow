@@ -4,6 +4,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Max-Age': '86400',
 };
 
 interface ParseRequest {
@@ -42,46 +44,82 @@ const handler = async (req: Request): Promise<Response> => {
       .download(filePath);
 
     if (downloadError) {
-      throw new Error(`Failed to download file: ${downloadError.message}`);
+      console.error('Download error:', downloadError);
+      return new Response(
+        JSON.stringify({ 
+          error: `Failed to download file: ${downloadError.message}`,
+          candidates: [],
+          extractedText: ''
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400
+        }
+      );
     }
 
-    // Convert PDF to text (simplified extraction)
-    // In a real implementation, you might use a PDF parsing library
+    // Convert PDF to text
     const arrayBuffer = await fileData.arrayBuffer();
-    const text = await extractTextFromPDF(arrayBuffer);
+    const extractedText = await extractTextFromPDF(arrayBuffer);
 
-    // Parse candidate information from extracted text
-    const candidate = await parseTextForCandidateInfo(text, filePath);
+    console.log('Extracted text length:', extractedText.length);
 
+    if (!extractedText || extractedText.length < 10) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Could not extract meaningful text from PDF',
+          candidates: [],
+          extractedText: extractedText || ''
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400
+        }
+      );
+    }
+
+    // Parse text for candidate information
+    const candidate = await parseTextForCandidateInfo(extractedText, filePath);
+
+    if (!candidate) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Could not extract candidate information from CV',
+          candidates: [],
+          extractedText
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400
+        }
+      );
+    }
+
+    // Return successful result
     return new Response(
-      JSON.stringify({ 
-        success: true, 
-        candidates: candidate ? [candidate] : [],
-        extractedText: text.substring(0, 500) // First 500 chars for debugging
+      JSON.stringify({
+        candidates: [candidate],
+        extractedText,
+        success: true
       }),
-      {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-          ...corsHeaders,
-        },
+      { 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200
       }
     );
 
-  } catch (error: any) {
-    console.error('Error parsing CV:', error);
+  } catch (error) {
+    console.error('Handler error:', error);
+    
     return new Response(
       JSON.stringify({ 
-        success: false, 
-        error: error.message,
-        candidates: []
+        error: `Processing failed: ${error.message}`,
+        candidates: [],
+        extractedText: ''
       }),
-      {
-        status: 500,
-        headers: { 
-          'Content-Type': 'application/json',
-          ...corsHeaders 
-        },
+      { 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500
       }
     );
   }
@@ -90,32 +128,29 @@ const handler = async (req: Request): Promise<Response> => {
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
   try {
     // Convert ArrayBuffer to Uint8Array for processing
-    const uint8Array = new Uint8Array(arrayBuffer);
+    const pdfData = new Uint8Array(arrayBuffer);
     
-    // Basic PDF text extraction using stream parsing
-    // Look for text objects in PDF structure
+    // Convert to string for text extraction
+    const pdfString = String.fromCharCode.apply(null, Array.from(pdfData));
+    
     let text = '';
     
-    // Convert to string for pattern matching
-    const pdfString = Array.from(uint8Array)
-      .map(byte => String.fromCharCode(byte))
-      .join('');
+    // Look for text objects in PDF (basic extraction)
+    const textObjectRegex = /BT\s+([^E]*?)\s+ET/g;
+    let match;
     
-    // Extract text from PDF text objects
-    // Look for patterns like: BT...ET (BeginText...EndText)
-    const textObjectRegex = /BT\s*(.*?)\s*ET/gs;
-    const textMatches = pdfString.match(textObjectRegex);
-    
-    if (textMatches) {
-      for (const match of textMatches) {
-        // Extract text commands like: Tj, TJ, ' " etc.
-                 const textCommandRegex = /\((.*?)\)\s*(?:Tj|'|\")/g;
-        let textCommand;
-        while ((textCommand = textCommandRegex.exec(match)) !== null) {
-          // Clean up the extracted text
-          let extractedText = textCommand[1];
+    while ((match = textObjectRegex.exec(pdfString)) !== null) {
+      const textContent = match[1];
+      
+      if (textContent) {
+        // Look for text commands like Tj, TJ, '
+        const textCommands = /\(([^)]*)\)\s*(?:Tj|')/g;
+        let textMatch;
+        
+        while ((textMatch = textCommands.exec(textContent)) !== null) {
+          let extractedText = textMatch[1];
           
-          // Handle escape sequences
+          // Clean up extracted text
           extractedText = extractedText
             .replace(/\\n/g, ' ')
             .replace(/\\r/g, ' ')
@@ -154,7 +189,7 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
     // Clean up extracted text
     text = text
       .replace(/\s+/g, ' ')  // Normalize whitespace
-      .replace(/[^\x20-\x7E\n\r]/g, ' ')  // Remove non-printable chars
+      .replace(/[^\x20-\x7E\n\r]/g, ' ')  // Remove non-printable chars except newlines
       .trim();
     
     console.log(`📄 PDF text extraction result: ${text.length} characters`);
@@ -182,8 +217,7 @@ async function parseTextForCandidateInfo(text: string, filePath: string): Promis
     const linkedinRegex = /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9-]+/g;
     const linkedinUrls = text.match(linkedinRegex);
     
-    // Name extraction (this is very basic - in production you'd use NLP)
-    // Look for capitalized words that might be names
+    // Name extraction (basic - look for capitalized words that might be names)
     const nameRegex = /\b[A-Z][a-z]+ [A-Z][a-z]+(?:\s[A-Z][a-z]+)*/g;
     const potentialNames = text.match(nameRegex);
     
@@ -196,7 +230,7 @@ async function parseTextForCandidateInfo(text: string, filePath: string): Promis
     const email = emails[0];
     
     // Try to find the best name match (exclude common words)
-    const excludeWords = ['Experience', 'Education', 'Skills', 'Work', 'University', 'Company'];
+    const excludeWords = ['Experience', 'Education', 'Skills', 'Work', 'University', 'Company', 'Address', 'Email', 'Phone'];
     const filteredNames = potentialNames?.filter(name => 
       !excludeWords.some(word => name.includes(word))
     );
@@ -208,7 +242,7 @@ async function parseTextForCandidateInfo(text: string, filePath: string): Promis
       email,
       phone: phones?.[0] || '',
       linkedin_url: linkedinUrls?.[0] || '',
-      cv_url: `https://gfsokdunlgahmjdarwaf.supabase.co/storage/v1/object/public/candidate-files/${filePath}`,
+      cv_url: filePath,
       source: 'cv_upload',
     };
 
