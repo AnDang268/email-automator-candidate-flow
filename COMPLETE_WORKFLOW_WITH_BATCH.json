@@ -1,0 +1,1488 @@
+{
+  "name": "Enhanced CV Processing with Batch Support",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "batch-process-files",
+        "options": {}
+      },
+      "id": "batch-webhook-trigger",
+      "name": "🔄 Batch Process Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -18500,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "queryString": "mimeType='application/pdf' and '1492Mj-YM3p5qe5AJA2vXjJYj129i6WU9' in parents",
+        "limit": 100
+      },
+      "id": "list-google-drive-files",
+      "name": "📁 List All PDF Files",
+      "type": "n8n-nodes-base.googleDrive", 
+      "typeVersion": 3,
+      "position": [
+        -18276,
+        -96
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "bZnKHt4kdwWZpIZv",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT file_id FROM documents WHERE file_id IS NOT NULL"
+      },
+      "id": "get-processed-files", 
+      "name": "🗄️ Get Processed Files",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -18052,
+        -96
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// 🔍 SMART FILE FILTERING - Only process NEW files\n// ============================================================================\n\nconst googleFiles = $('📁 List All PDF Files').all() || [];\nconst processedFiles = $('🗄️ Get Processed Files').all() || [];\n\nconsole.log('📊 Google Drive files found:', googleFiles.length);\nconsole.log('📊 Already processed files:', processedFiles.length);\n\n// Extract processed file IDs into a Set for fast lookup\nconst processedFileIds = new Set();\nprocessedFiles.forEach(item => {\n  if (item.json && item.json.file_id) {\n    processedFileIds.add(item.json.file_id);\n  }\n});\n\nconsole.log('🔍 Processed file IDs:', Array.from(processedFileIds));\n\n// Filter out already processed files\nconst newFiles = [];\nconst skippedFiles = [];\n\ngoogleFiles.forEach(fileItem => {\n  const fileData = fileItem.json;\n  const fileId = fileData.id;\n  \n  if (processedFileIds.has(fileId)) {\n    skippedFiles.push({\n      id: fileId,\n      name: fileData.name,\n      status: 'already_processed'\n    });\n    console.log('⏭️ SKIP:', fileData.name, '(already processed)');\n  } else {\n    newFiles.push({\n      json: {\n        fileId: fileId,\n        fileName: fileData.name,\n        mimeType: fileData.mimeType,\n        size: fileData.size,\n        createdAt: fileData.createdTime,\n        status: 'new_file',\n        readyForProcessing: true\n      }\n    });\n    console.log('✅ NEW:', fileData.name, '(will process)');\n  }\n});\n\nconsole.log('📈 Summary:');\nconsole.log('  - New files to process:', newFiles.length);\nconsole.log('  - Files skipped:', skippedFiles.length);\nconsole.log('  - Total files checked:', googleFiles.length);\n\nif (newFiles.length === 0) {\n  console.log('🎉 All files already processed! No work needed.');\n  return [{\n    json: {\n      status: 'no_new_files',\n      message: 'All files have been processed',\n      total_files: googleFiles.length,\n      processed_files: skippedFiles.length,\n      new_files: 0,\n      summary: {\n        skipped: skippedFiles\n      }\n    }\n  }];\n}\n\n// Return new files for processing\nreturn newFiles;"
+      },
+      "id": "filter-new-files",
+      "name": "🔄 Filter New Files", 
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -17828,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $input.all().length }}",
+              "value2": 0,
+              "operation": "larger"
+            }
+          ]
+        }
+      },
+      "id": "check-has-new-files",
+      "name": "❓ Has New Files?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -17604,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = {\n  success: true,\n  status: 'no_new_files',\n  message: '🎉 All files have been processed already!',\n  details: {\n    total_files_checked: $('🔄 Filter New Files').first().json?.total_files || 0,\n    already_processed: $('🔄 Filter New Files').first().json?.processed_files || 0,\n    new_files: 0\n  },\n  timestamp: new Date().toISOString()\n};\n\nconsole.log('✅ BATCH COMPLETE: No new files to process');\nreturn [{ json: response }];"
+      },
+      "id": "no-new-files-response",
+      "name": "✅ No New Files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -17380,
+        -288
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "split-into-batches",
+      "name": "📦 Process One by One",
+      "type": "n8n-nodes-base.splitInBatches", 
+      "typeVersion": 3,
+      "position": [
+        -17380,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// 🔄 PREPARE SINGLE FILE FOR EXISTING WORKFLOW\n// ============================================================================\n\nconst currentFile = $input.first().json;\n\nconsole.log('🔄 Processing file:', currentFile.fileName);\nconsole.log('📄 File ID:', currentFile.fileId);\n\n// Wait 2 seconds between files to avoid rate limits\nconst delay = new Promise(resolve => setTimeout(resolve, 2000));\nawait delay;\n\n// Format exactly like the original trigger for compatibility\nreturn [{\n  json: {\n    fileId: currentFile.fileId,\n    fileName: currentFile.fileName,\n    mimeType: currentFile.mimeType || 'application/pdf',\n    triggerTime: new Date().toISOString(),\n    readyForDownload: true,\n    batchProcessing: true,\n    batchInfo: {\n      current: $('📦 Process One by One').first().json?.['SplitInBatches.index'] + 1 || 1,\n      total: $('📦 Process One by One').first().json?.['SplitInBatches.total'] || 1\n    }\n  }\n}];"
+      },
+      "id": "prepare-file-for-workflow",
+      "name": "🎯 Prepare File Data",
+      "type": "n8n-nodes-base.code", 
+      "typeVersion": 2,
+      "position": [
+        -17156,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1492Mj-YM3p5qe5AJA2vXjJYj129i6WU9",
+          "mode": "list",
+          "cachedResultName": "INTERVIEW"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "id": "b2f8d4a9-322d-4f0e-b360-7679dbc3da34",
+      "name": "Google Drive Trigger1",
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -17360,
+        -1200
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "bZnKHt4kdwWZpIZv",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const triggerData = $input.first().json;\n\nconsole.log('Processing Google Drive file trigger...');\n\nlet fileId = triggerData.id || triggerData.Id || triggerData.fileId;\n\nif (!fileId) {\n  throw new Error('No valid file ID found');\n}\n\nconsole.log('File ID:', fileId);\nconsole.log('File name:', triggerData.name);\n\nconst delay = new Promise(resolve => setTimeout(resolve, 3000));\nawait delay;\n\nreturn [{\n  json: {\n    fileId: fileId,\n    fileName: triggerData.name || 'unknown.pdf',\n    mimeType: triggerData.mimeType || 'application/pdf',\n    triggerTime: new Date().toISOString(),\n    readyForDownload: true\n  }\n}];"
+      },
+      "id": "b5d0af5d-88c0-449d-a8af-65d3df1994cd",
+      "name": "Process Trigger1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -17136,
+        -1200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.fileId }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "f192814c-7177-4a44-9bbc-87349660cae5",
+      "name": "Download File1",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -16912,
+        -600
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetween": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "bZnKHt4kdwWZpIZv",
+          "name": "Google Drive account"
+        }
+      },
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ceb79595-58e0-4ad6-bd09-26eb851be868",
+              "name": "fileId",
+              "value": "={{ $('Process Trigger1').first()?.json?.fileId || $('🎯 Prepare File Data').first()?.json?.fileId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -16688,
+        -600
+      ],
+      "id": "9bd16e06-cce8-48dd-be26-242d9e86a3ec",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.error }}",
+              "operation": "isEmpty"
+            }
+          ]
+        }
+      },
+      "id": "0b841e97-a80c-4e30-9b7d-5dd9c9104551",
+      "name": "Check Download Success1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -16464,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first();\n\n// 🔍 Truy cập đúng đường dẫn binary\nconst binaryData = input.binary.data;\n\n// 🛡️ Kiểm tra dữ liệu tồn tại\nif (!binaryData || !binaryData.data) {\n  throw new Error('❌ Không tìm thấy dữ liệu binary PDF.');\n}\n\n// 🧠 Convert từ base64 → Buffer\nconst pdfBuffer = Buffer.from(binaryData.data, 'base64');\n\n// Gọi thư viện pdf-parse\nconst pdfParse = require('pdf-parse');\n\n// Trích xuất text\nreturn pdfParse(pdfBuffer)\n  .then(data => {\n    const extractedText = data.text?.trim() || '';\n\n    if (extractedText.length < 30) {\n      throw new Error('⚠️ Nội dung PDF trống hoặc quá ngắn.');\n    }\n\n    return [{\n      json: {\n        fileName: input.json?.fileName || 'unknown.pdf',\n        fileSize: pdfBuffer.length,\n        extractedText,\n        textLength: extractedText.length,\n        extractedAt: new Date().toISOString(),\n        readyForAI: true\n      }\n    }];\n  })\n  .catch(error => {\n    throw new Error(`❌ PDF Extract Error: ${error.message}`);\n  });\n"
+      },
+      "id": "01093f45-2bd7-46c9-aa79-925d4b2373d6",
+      "name": "Extract PDF Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16240,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "documents",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "file_id",
+              "fieldValue": "={{ $('Edit Fields').first().json.fileId }}"
+            },
+            {
+              "fieldId": "content",
+              "fieldValue": "={{ $json.extractedText }}"
+            },
+            {
+              "fieldId": "metadata",
+              "fieldValue": "={{ JSON.stringify({ file_name: $json.fileName, mime_type: $json.mimeType || 'application/pdf', extracted_at: $json.extractedAt }) }}"
+            },
+            {
+              "fieldId": "imported_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "07032472-82b6-443b-a70f-58e3fae1372b",
+      "name": "Insert to Supabase: documents",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -16016,
+        -600
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "executeOnce": false,
+      "notesInFlow": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// 🔧 HANDLE DOCUMENT INSERT RESULT - Continue on Success/Fail\n// ============================================================================\n\nconst documentInsert = $input.first();\nconst extractData = $('Extract PDF Text').first().json;\n\nconsole.log('📄 Checking document insert result...');\n\n// Check if insert failed due to duplicate\nif (documentInsert.json && documentInsert.json.error) {\n  \n  // Check if it's a duplicate key error\n  const isDuplicateError = documentInsert.json.error.message && \n    documentInsert.json.error.message.includes('duplicate key value violates unique constraint');\n  \n  if (isDuplicateError) {\n    console.log('📄 Document already exists (duplicate file_id), continuing...');\n    \n    return [{\n      json: {\n        ...extractData,\n        documentStatus: 'already_exists',\n        documentId: null, // Existing document, don't know ID\n        continueProcessing: true,\n        message: 'Document exists in DB, proceeding to candidate/profile processing',\n        skipReason: 'duplicate_file_id'\n      }\n    }];\n  } else {\n    // Other error - might want to handle differently\n    console.log('❌ Document insert failed with error:', documentInsert.json.error);\n    \n    return [{\n      json: {\n        ...extractData,\n        documentStatus: 'insert_failed',\n        documentId: null,\n        continueProcessing: true, // Still continue to candidate processing\n        message: 'Document insert failed but continuing processing',\n        error: documentInsert.json.error\n      }\n    }];\n  }\n  \n} else if (documentInsert.json && documentInsert.json.id) {\n  // Success - new document inserted\n  console.log('✅ New document inserted successfully:', documentInsert.json.id);\n  \n  return [{\n    json: {\n      ...extractData,\n      documentStatus: 'newly_inserted',\n      documentId: documentInsert.json.id,\n      continueProcessing: true,\n      message: 'New document created, proceeding to candidate/profile processing'\n    }\n  }];\n  \n} else {\n  // Unexpected result\n  console.log('⚠️ Unexpected document insert result:', documentInsert);\n  \n  return [{\n    json: {\n      ...extractData,\n      documentStatus: 'unknown_result',\n      documentId: null,\n      continueProcessing: true, // Still continue\n      message: 'Unexpected document result, but continuing processing'\n    }\n  }];\n}"
+      },
+      "id": "handle-document-result",
+      "name": "🔄 Handle Document Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -15792,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// QUICK FIX: Update \"Prepare Gemini\" node code\n// ============================================================================\n\nconst extractData = $input.first().json;\nconst documentInsert = $input.first().json;\n\nconsole.log('🔍 DEBUG: Preparing Gemini AI payload...');\nconsole.log('📄 File name:', extractData.fileName);\nconsole.log('📊 Text length:', extractData.extractedText?.length || 0);\nconsole.log('📝 Text preview (first 200 chars):', extractData.extractedText?.substring(0, 200) || 'NO TEXT');\n\n// ⚡ LOWERED THRESHOLD: 100 → 30 characters\nif (!extractData.extractedText || extractData.extractedText.length < 30) {\n  console.error('❌ Extracted text too short:', {\n    textLength: extractData.extractedText?.length || 0,\n    textPreview: extractData.extractedText?.substring(0, 50) || 'EMPTY',\n    fileName: extractData.fileName\n  });\n  throw new Error(`Extracted text too short: ${extractData.extractedText?.length || 0} chars (minimum 30)`);\n}\n\n// Clean text more aggressively\nconst cleanedText = extractData.extractedText\n  .replace(/\\r\\n/g, '\\n')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .replace(/\\s{3,}/g, ' ')  // ← ADD: Replace multiple spaces\n  .trim();\n\nconsole.log('✅ Cleaned text length:', cleanedText.length);\nconsole.log('📝 Cleaned text preview:', cleanedText.substring(0, 200));\n\nconst geminiPayload = {\n  contents: [\n    {\n      parts: [\n        {\n          text: `Extract information from this Vietnamese/English CV and return ONLY a valid JSON object:\n\n{\n  \"candidates\": {\n    \"email\": \"string\",\n    \"full_name\": \"string\",\n    \"phone\": \"string\",\n    \"linkedin_url\": \"string or null\",\n    \"gender\": \"male or female\",\n    \"address\": \"string\"\n  },\n  \"candidate_profiles\": {\n    \"birthday\": \"YYYY-MM-DD format or null\",\n    \"marital_status\": \"string\",\n    \"nationality\": \"string\",\n    \"salary_expectation_low\": \"number\",\n    \"salary_expectation_high\": \"number\",\n    \"experience_years\": \"number\",\n    \"career_level\": \"entry_level/junior/mid_level/senior/manager/director/executive\",\n    \"job_type\": \"full_time/part_time/contract/freelance\",\n    \"preferred_location\": \"string\",\n    \"preferred_industries\": \"string\",\n    \"career_objectives\": \"string\",\n    \"language_skills\": {},\n    \"certs\": [],\n    \"education\": []\n  }\n}\n\nCV Text:\n${cleanedText}`\n        }\n      ]\n    }\n  ],\n  generationConfig: {\n    responseMimeType: \"application/json\",\n    temperature: 0.1,\n    maxOutputTokens: 8192\n  }\n};\n\nconsole.log('✅ Gemini payload prepared successfully');\n\nreturn [{\n  json: {\n    fileName: extractData.fileName,\n    extractedText: cleanedText,\n    geminiPayload: geminiPayload,\n    preparedAt: new Date().toISOString(),\n    documentId: documentInsert.documentId,\n    documentStatus: extractData.documentStatus || 'processed',\n    debugInfo: {\n      originalTextLength: extractData.extractedText?.length || 0,\n      cleanedTextLength: cleanedText.length,\n      textPreview: cleanedText.substring(0, 100)\n    }\n  }\n}];"
+      },
+      "id": "06a31fd3-3b76-4ff6-b0db-6f57bf928b3c",
+      "name": "Prepare Gemini",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -15568,
+        -600
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "AIzaSyCAnU_4gksR9IJ5Np-gZ25XLKo2DadzaQ0"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.geminiPayload }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "78dcea20-3a73-4b67-b71f-e1a6a4c1da69",
+      "name": "Gemini AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -15344,
+        -600
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetween": 3000,
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first();\nconst jsonData = input.json;\n\nconsole.log('Processing Gemini AI response...');\n\nif (jsonData.error) {\n  throw new Error('Gemini API Error: ' + JSON.stringify(jsonData.error));\n}\n\nif (!jsonData.candidates || !jsonData.candidates[0]) {\n  throw new Error('Invalid Gemini response structure');\n}\n\ntry {\n  const aiText = jsonData.candidates[0].content.parts[0].text;\n  \n  let cleanedResponse = aiText\n    .replace(/```json\\n?/gi, '')\n    .replace(/```\\n?/gi, '')\n    .trim();\n  \n  const firstBrace = cleanedResponse.indexOf('{');\n  const lastBrace = cleanedResponse.lastIndexOf('}');\n  \n  if (firstBrace === -1 || lastBrace === -1) {\n    throw new Error('No valid JSON found in AI response');\n  }\n  \n  cleanedResponse = cleanedResponse.substring(firstBrace, lastBrace + 1);\n  const parsedData = JSON.parse(cleanedResponse);\n  \n  if (!parsedData.candidates || !parsedData.candidate_profiles) {\n    throw new Error('Missing required sections in parsed data');\n  }\n  \n  const candidatesData = {\n    email: (parsedData.candidates.email || '').toLowerCase().trim(),\n    full_name: (parsedData.candidates.full_name || '').trim(),\n    phone: (parsedData.candidates.phone || '').replace(/[^\\d+\\-\\s()]/g, ''),\n    gender: ['female', 'nữ'].includes((parsedData.candidates.gender || '').toLowerCase()) ? 'female' : 'male',\n    linkedin_url: parsedData.candidates.linkedin_url || null,\n    address: (parsedData.candidates.address || '').trim() || null\n  };\n  \n  const profileData = {\n    birthday: parsedData.candidate_profiles.birthday || null,\n    marital_status: parsedData.candidate_profiles.marital_status || null,\n    nationality: parsedData.candidate_profiles.nationality || 'Vietnamese',\n    salary_expectation_low: parseInt(parsedData.candidate_profiles.salary_expectation_low) || null,\n    salary_expectation_high: parseInt(parsedData.candidate_profiles.salary_expectation_high) || null,\n    experience_years: parseInt(parsedData.candidate_profiles.experience_years) || 0,\n    career_level: parsedData.candidate_profiles.career_level || 'senior',\n    job_type: parsedData.candidate_profiles.job_type || 'full_time',\n    preferred_location: parsedData.candidate_profiles.preferred_location || null,\n    preferred_industries: parsedData.candidate_profiles.preferred_industries || null,\n    career_objectives: parsedData.candidate_profiles.career_objectives || null,\n    language_skills: JSON.stringify(parsedData.candidate_profiles.language_skills || {}),\n    certs: JSON.stringify(parsedData.candidate_profiles.certs || []),\n    education: JSON.stringify(parsedData.candidate_profiles.education || [])\n  };\n  \n  let confidence = 0.4;\n  if (candidatesData.email && candidatesData.email.includes('@')) confidence += 0.25;\n  if (candidatesData.full_name && candidatesData.full_name.length > 3) confidence += 0.2;\n  if (candidatesData.phone && candidatesData.phone.length >= 10) confidence += 0.15;\n  \n  confidence = Math.min(1.0, confidence);\n  \n  console.log('Gemini processing successful');\n  \n  return [{\n    json: {\n      success: true,\n      candidates_data: candidatesData,\n      candidate_profiles_data: profileData,\n      ai_confidence: confidence,\n      requires_review: confidence < 0.8,\n      ready_for_database: confidence >= 0.8,\n      timestamp: new Date().toISOString()\n    }\n  }];\n  \n} catch (error) {\n  console.error('Error processing Gemini response:', error.message);\n  \n  return [{\n    json: {\n      success: false,\n      error: {\n        message: error.message,\n        timestamp: new Date().toISOString()\n      },\n      requires_review: true\n    }\n  }];\n}"
+      },
+      "id": "6d3fc21e-4543-463d-af44-cf332051883d",
+      "name": "Process Gemini Result1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -15120,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.success }}",
+              "value2": true
+            },
+            {
+              "value1": "={{ $json.ready_for_database }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "4b622bca-4750-4a7f-a79e-f385c133d592",
+      "name": "Quality Check1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -14896,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// 🔍 COMPREHENSIVE DUPLICATE CHECK (Replace \"Check Duplicate Email\" node)\n// ============================================================================\n\nconst aiResult = $input.first().json;\nconst candidateData = aiResult.candidates_data;\n\nconsole.log('🔍 Starting COMPREHENSIVE duplicate check...');\nconsole.log('📧 Email:', candidateData.email);\nconsole.log('👤 Name:', candidateData.full_name);\nconsole.log('📱 Phone:', candidateData.phone);\n\n// Validate input data\nif (!candidateData || !candidateData.email) {\n    throw new Error('❌ Missing candidate email for duplicate check');\n}\n\n// Clean and normalize data for comparison\nconst cleanData = {\n    email: candidateData.email.toLowerCase().trim(),\n    phone: candidateData.phone ? candidateData.phone.replace(/[^0-9]/g, '') : null,\n    full_name: candidateData.full_name?.trim(),\n    original_data: candidateData\n};\n\nconsole.log('✅ Cleaned data prepared for duplicate checking:');\nconsole.log('  - Clean email:', cleanData.email);\nconsole.log('  - Clean phone:', cleanData.phone);\nconsole.log('  - Clean name:', cleanData.full_name);\n\nreturn [{\n    json: {\n        ...aiResult,\n        duplicate_check: {\n            ...cleanData,\n            check_initiated: new Date().toISOString(),\n            workflow_step: 'comprehensive_duplicate_check'\n        }\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -14672,
+        -600
+      ],
+      "id": "641b4d94-fd94-4de9-8132-908e3f97a25c",
+      "name": "Comprehensive Duplicate Chec"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "candidates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $json.duplicate_check.email }}"
+            }
+          ]
+        }
+      },
+      "id": "cb38d619-c443-4ec2-85e5-fdc9da93fcc7",
+      "name": "Check Email Duplicate",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -14448,
+        -600
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": false,
+      "executeOnce": false,
+      "notesInFlow": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "candidates",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "phone",
+              "condition": "eq",
+              "keyValue": "={{ $json.duplicate_check.phone }}"
+            }
+          ]
+        }
+      },
+      "id": "a32b3e56-298a-4fc4-b2cd-148c16d507e9",
+      "name": "Check Phone Duplicate",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -14224,
+        -600
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const emailDuplicates = ($('Check Email Duplicate').all() || [])\n  .filter(item => item.json && Object.keys(item.json).length > 0)\n  .map(item => item.json);\n\nconst phoneDuplicates = ($('Check Phone Duplicate').all() || [])\n  .filter(item => item.json && Object.keys(item.json).length > 0)\n  .map(item => item.json);\n\nlet duplicateAnalysis = {\n  has_email_duplicate: emailDuplicates.length > 0,\n  has_phone_duplicate: phoneDuplicates.length > 0,\n  email_matches: emailDuplicates,\n  phone_matches: phoneDuplicates,\n  recommended_action: 'create_new',\n  existing_candidate: null\n};\n\n// Kiểm tra trùng trên cả 2 trường email & phone người dùng muốn KHÔNG insert candidate mới nếu candidate đã có cùng email & phone\nif (duplicateAnalysis.has_email_duplicate && duplicateAnalysis.has_phone_duplicate) {\n  duplicateAnalysis.recommended_action = 'duplicate_stop';  // dừng luôn\n  duplicateAnalysis.existing_candidate = emailDuplicates[0]; // ưu tiên lấy candidate email trùng\n} else if (duplicateAnalysis.has_email_duplicate || duplicateAnalysis.has_phone_duplicate) {\n  // Nếu chỉ trùng 1 trong 2 (email hoặc phone) thì check profile\n  duplicateAnalysis.recommended_action = 'check_profile_exists';\n  duplicateAnalysis.existing_candidate = duplicateAnalysis.has_email_duplicate ? emailDuplicates[0] : phoneDuplicates[0];\n} else {\n  duplicateAnalysis.recommended_action = 'create_new';\n}\n\nreturn [{\n  json: {\n    ...$('Comprehensive Duplicate Chec').first().json,\n    duplicate_analysis: duplicateAnalysis\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -14000,
+        -600
+      ],
+      "id": "527fa61f-ea81-4336-9483-0a7ed8b03c1c",
+      "name": "Analyze Duplicates"
+    },
+    {
+      "parameters": {
+        "jsCode": "const analysisData = $input.first().json;\nconst duplicateAnalysis = analysisData.duplicate_analysis;\n\nif (duplicateAnalysis.recommended_action === 'create_new') {\n  // Tạo mới candidate + profile\n  return [{\n    json: {\n      flow_decision: 'CREATE_NEW_CANDIDATE',\n      candidates_data: analysisData.candidates_data,\n      candidate_profiles_data: analysisData.candidate_profiles_data,\n      message: 'New candidate - will create both records'\n    }\n  }];\n}\n\nif (duplicateAnalysis.recommended_action === 'duplicate_stop') {\n  return [{\n    json: {\n      flow_decision: 'DUPLICATE_EXISTS',\n      existing_candidate: duplicateAnalysis.existing_candidate,\n      message: 'Candidate exists with both email and phone - stop processing'\n    }\n  }];\n}\n\n// Trường hợp còn lại: check profile exists\nconst existingCandidate = duplicateAnalysis.existing_candidate;\nif (!existingCandidate || !existingCandidate.id) {\n  throw new Error('Existing candidate ID is missing');\n}\n\nreturn [{\n  json: {\n    flow_decision: 'CHECK_PROFILE_EXISTS',\n    existing_candidate: existingCandidate,\n    candidate_profiles_data: analysisData.candidate_profiles_data,\n    candidate_id: existingCandidate.id,\n    message: 'Existing candidate found - checking profile'\n  }\n}];\n"
+      },
+      "id": "614c524e-f2fc-4702-a47a-79f742ad677a",
+      "name": "Candidate Logic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -13776,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.flow_decision }}",
+              "value2": "CREATE_NEW_CANDIDATE"
+            }
+          ]
+        }
+      },
+      "id": "56185a43-756b-496c-b7f1-dde7adbad2e2",
+      "name": "Route New Candidate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -13552,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.flow_decision }}",
+              "value2": "CHECK_PROFILE_EXISTS"
+            }
+          ]
+        }
+      },
+      "id": "696cae70-ad6c-4956-bff8-f52ed706d977",
+      "name": "Route Check Profile",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -13552,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.flow_decision }}",
+              "value2": "DUPLICATE_EXISTS"
+            }
+          ]
+        }
+      },
+      "id": "route-duplicate-main",
+      "name": "Route Duplicate Main",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -13552,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "candidates",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $json.candidates_data.email }}"
+            },
+            {
+              "fieldId": "full_name",
+              "fieldValue": "={{ $json.candidates_data.full_name }}"
+            },
+            {
+              "fieldId": "phone",
+              "fieldValue": "={{ $json.candidates_data.phone }}"
+            },
+            {
+              "fieldId": "gender",
+              "fieldValue": "={{ $json.candidates_data.gender }}"
+            },
+            {
+              "fieldId": "linkedin_url",
+              "fieldValue": "={{ $json.candidates_data.linkedin_url }}"
+            },
+            {
+              "fieldId": "address",
+              "fieldValue": "={{ $json.candidates_data.address }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "google_drive"
+            }
+          ]
+        }
+      },
+      "id": "6b4af057-9b68-46ab-80ad-8ebd3cf2888f",
+      "name": "Insert Candidate1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -13328,
+        -800
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "candidate_profiles",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "candidate_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.candidate_id }}"
+            }
+          ]
+        }
+      },
+      "id": "5b64b507-e994-4f69-8c7e-3590059ec715",
+      "name": "Check Profile",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -13328,
+        -600
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const profileResults = $input.all();\nconst candidateLogic = $('Candidate Logic').first().json;\n\nconst hasProfile = profileResults.length > 0 && profileResults[0].json && Object.keys(profileResults[0].json).length > 0;\n\nif (hasProfile) {\n  // Candidate và Profile đều tồn tại -> dừng xử lý\n  return [{\n    json: {\n      flow_decision: 'DUPLICATE_EXISTS',\n      existing_candidate: candidateLogic.existing_candidate,\n      existing_profile: profileResults[0].json,\n      message: 'Complete duplicate detected: candidate & profile exist'\n    }\n  }];\n} else {\n  // Candidate có, profile chưa có → insert profile mới\n  return [{\n    json: {\n      flow_decision: 'CREATE_PROFILE_ONLY',\n      existing_candidate: candidateLogic.existing_candidate,\n      candidate_profiles_data: candidateLogic.candidate_profiles_data,\n      message: 'Candidate exists but no profile - will create profile only'\n    }\n  }];\n}\n"
+      },
+      "id": "47ce1cde-c86c-4da9-8d78-a16830499ffd",
+      "name": "Profile Logic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -13104,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.flow_decision }}",
+              "value2": "CREATE_PROFILE_ONLY"
+            }
+          ]
+        }
+      },
+      "id": "70dd84fa-4b12-4ac1-81f0-64f908cbbe20",
+      "name": "Route Profile Only",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -12880,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.flow_decision }}",
+              "value2": "DUPLICATE_EXISTS"
+            }
+          ]
+        }
+      },
+      "id": "ede0e9a2-79f4-4432-82ab-69857e99253e",
+      "name": "Route Duplicate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -12880,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "candidate_profiles",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "candidate_id",
+              "fieldValue": "={{ $json.id }}"
+            },
+            {
+              "fieldId": "birthday",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.birthday }}"
+            },
+            {
+              "fieldId": "marital_status",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.marital_status }}"
+            },
+            {
+              "fieldId": "nationality",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.nationality }}"
+            },
+            {
+              "fieldId": "salary_expectation_low",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.salary_expectation_low }}"
+            },
+            {
+              "fieldId": "salary_expectation_high",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.salary_expectation_high }}"
+            },
+            {
+              "fieldId": "experience_years",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.experience_years }}"
+            },
+            {
+              "fieldId": "career_level",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.career_level }}"
+            },
+            {
+              "fieldId": "job_type",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.job_type }}"
+            },
+            {
+              "fieldId": "preferred_location",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.preferred_location }}"
+            },
+            {
+              "fieldId": "preferred_industries",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.preferred_industries }}"
+            },
+            {
+              "fieldId": "career_objectives",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.career_objectives }}"
+            },
+            {
+              "fieldId": "language_skills",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.language_skills }}"
+            },
+            {
+              "fieldId": "certs",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.certs }}"
+            },
+            {
+              "fieldId": "education",
+              "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.education }}"
+            }
+          ]
+        }
+      },
+      "id": "618d2369-31cc-4c50-ba4a-f00fbbd91727",
+      "name": "Insert Profile New",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -12656,
+        -800
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "candidate_profiles",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "candidate_id",
+              "fieldValue": "={{ $json.existing_candidate.id }}"
+            },
+            {
+              "fieldId": "birthday",
+              "fieldValue": "={{ $json.candidate_profiles_data.birthday }}"
+            },
+            {
+              "fieldId": "marital_status",
+              "fieldValue": "={{ $json.candidate_profiles_data.marital_status }}"
+            },
+            {
+              "fieldId": "nationality",
+              "fieldValue": "={{ $json.candidate_profiles_data.nationality }}"
+            },
+            {
+              "fieldId": "salary_expectation_low",
+              "fieldValue": "={{ $json.candidate_profiles_data.salary_expectation_low }}"
+            },
+            {
+              "fieldId": "salary_expectation_high",
+              "fieldValue": "={{ $json.candidate_profiles_data.salary_expectation_high }}"
+            },
+            {
+              "fieldId": "experience_years",
+              "fieldValue": "={{ $json.candidate_profiles_data.experience_years }}"
+            },
+            {
+              "fieldId": "career_level",
+              "fieldValue": "={{ $json.candidate_profiles_data.career_level }}"
+            },
+            {
+              "fieldId": "job_type",
+              "fieldValue": "={{ $json.candidate_profiles_data.job_type }}"
+            },
+            {
+              "fieldId": "preferred_location",
+              "fieldValue": "={{ $json.candidate_profiles_data.preferred_location }}"
+            },
+            {
+              "fieldId": "preferred_industries",
+              "fieldValue": "={{ $json.candidate_profiles_data.preferred_industries }}"
+            },
+            {
+              "fieldId": "career_objectives",
+              "fieldValue": "={{ $json.candidate_profiles_data.career_objectives }}"
+            },
+            {
+              "fieldId": "language_skills",
+              "fieldValue": "={{ $json.candidate_profiles_data.language_skills }}"
+            },
+            {
+              "fieldId": "certs",
+              "fieldValue": "={{ $json.candidate_profiles_data.certs }}"
+            },
+            {
+              "fieldId": "education",
+              "fieldValue": "={{ $json.candidate_profiles_data.education }}"
+            }
+          ]
+        }
+      },
+      "id": "8d50c2f4-1182-4373-b306-a5f234e5d933",
+      "name": "Insert Profile Existing",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -12656,
+        -600
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidate = $('Insert Candidate1').first().json;\nconst profile = $('Insert Profile New').first().json;\n\nconst response = {\n  success: true,\n  message: 'Successfully created new candidate and profile',\n  candidate: {\n    id: candidate.id,\n    full_name: candidate.full_name,\n    email: candidate.email,\n    created_at: candidate.created_at\n  },\n  profile: {\n    id: profile.id,\n    candidate_id: profile.candidate_id,\n    experience_years: profile.experience_years,\n    created_at: profile.created_at\n  },\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('SUCCESS: New candidate created');\nreturn [{ json: response }];"
+      },
+      "id": "b0a05ef5-d8f4-4043-bd71-d7cd550fdd77",
+      "name": "Success New",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -12432,
+        -800
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const profile = $('Insert Profile Existing').first().json;\nconst profileLogic = $('Profile Logic').first().json;\n\nconst response = {\n  success: true,\n  message: 'Successfully created profile for existing candidate',\n  existing_candidate: profileLogic.existing_candidate,\n  new_profile: {\n    id: profile.id,\n    candidate_id: profile.candidate_id,\n    experience_years: profile.experience_years,\n    created_at: profile.created_at\n  },\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('SUCCESS: Profile created');\nreturn [{ json: response }];"
+      },
+      "id": "113acd22-247f-4a97-80de-a670740e2d90",
+      "name": "Success Profile",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -12432,
+        -600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const profileLogic = $('Profile Logic').first().json;\n\nconst response = {\n  success: false,\n  message: 'Complete duplicate detected',\n  existing_candidate: profileLogic.existing_candidate,\n  existing_profile: profileLogic.existing_profile,\n  resolution_options: [\n    'update_existing_profile',\n    'create_new_application',\n    'manual_review'\n  ],\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('DUPLICATE: Complete duplicate detected');\nreturn [{ json: response }];"
+      },
+      "id": "165e15e1-a0cd-41b9-85dc-810c0ef9c998",
+      "name": "Duplicate Response1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -12432,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidateLogicResult = $('Candidate Logic').first().json;\n\nconst response = {\n  success: false,\n  message: 'Complete duplicate detected - both email and phone exist',\n  existing_candidate: candidateLogicResult.existing_candidate,\n  resolution_options: [\n    'update_existing_profile',\n    'create_new_application', \n    'manual_review'\n  ],\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('DUPLICATE: Complete duplicate detected from main route');\nreturn [{ json: response }];"
+      },
+      "id": "duplicate-response-main",
+      "name": "Duplicate Response Main",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -13328,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const geminiResult = $input.first().json;\n\nconst response = {\n  success: false,\n  message: 'CV processing requires manual review',\n  quality_issues: {\n    ai_confidence: Math.round((geminiResult.ai_confidence || 0) * 100) + '%',\n    requires_review: true,\n    error_details: geminiResult.error || null\n  },\n  next_steps: [\n    'hr_manual_review_required',\n    'verify_extracted_data',\n    'manual_data_entry_if_needed'\n  ],\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('MANUAL REVIEW: Low confidence or error');\nreturn [{ json: response }];"
+      },
+      "id": "e19b7d36-8094-4387-b51c-0ce041e5aa5a",
+      "name": "Review Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -14672,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const downloadError = $input.first().json;\nconst triggerData = $('Process Trigger1').first().json;\n\nconst response = {\n  success: false,\n  message: 'Failed to download file from Google Drive',\n  error: {\n    file_id: triggerData.fileId,\n    file_name: triggerData.fileName,\n    details: downloadError.error || 'Download failed'\n  },\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('DOWNLOAD ERROR');\nreturn [{ json: response }];"
+      },
+      "id": "e095a269-88dd-4a64-9722-ad06c058d445",
+      "name": "Download Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16240,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "4bb5486d-cb18-4d77-b168-e394ad67d438",
+      "name": "Webhook Response1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        -12208,
+        -600
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "🔄 Batch Process Trigger": {
+      "main": [
+        [
+          {
+            "node": "📁 List All PDF Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📁 List All PDF Files": {
+      "main": [
+        [
+          {
+            "node": "🗄️ Get Processed Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗄️ Get Processed Files": {
+      "main": [
+        [
+          {
+            "node": "🔄 Filter New Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 Filter New Files": {
+      "main": [
+        [
+          {
+            "node": "❓ Has New Files?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "❓ Has New Files?": {
+      "main": [
+        [
+          {
+            "node": "📦 Process One by One",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "✅ No New Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📦 Process One by One": {
+      "main": [
+        [
+          {
+            "node": "🎯 Prepare File Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎯 Prepare File Data": {
+      "main": [
+        [
+          {
+            "node": "Download File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Process Trigger1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Download File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download File1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Check Download Success1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Download Success1": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Insert to Supabase: documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert to Supabase: documents": {
+      "main": [
+        [
+          {
+            "node": "🔄 Handle Document Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 Handle Document Result": {
+      "main": [
+        [
+          {
+            "node": "Prepare Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Gemini": {
+      "main": [
+        [
+          {
+            "node": "Gemini AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini AI": {
+      "main": [
+        [
+          {
+            "node": "Process Gemini Result1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Gemini Result1": {
+      "main": [
+        [
+          {
+            "node": "Quality Check1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Check1": {
+      "main": [
+        [
+          {
+            "node": "Comprehensive Duplicate Chec",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprehensive Duplicate Chec": {
+      "main": [
+        [
+          {
+            "node": "Check Email Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Email Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Check Phone Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Phone Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Analyze Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Candidate Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidate Logic": {
+      "main": [
+        [
+          {
+            "node": "Route New Candidate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Check Profile",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Duplicate Main",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route New Candidate": {
+      "main": [
+        [
+          {
+            "node": "Insert Candidate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Check Profile": {
+      "main": [
+        [
+          {
+            "node": "Check Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Duplicate Main": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Response Main",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Candidate1": {
+      "main": [
+        [
+          {
+            "node": "Insert Profile New",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Profile": {
+      "main": [
+        [
+          {
+            "node": "Profile Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profile Logic": {
+      "main": [
+        [
+          {
+            "node": "Route Profile Only",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route Duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Profile Only": {
+      "main": [
+        [
+          {
+            "node": "Insert Profile Existing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Duplicate": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Profile New": {
+      "main": [
+        [
+          {
+            "node": "Success New",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Profile Existing": {
+      "main": [
+        [
+          {
+            "node": "Success Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success New": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Success Profile": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Response1": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Response Main": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Response": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Error": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✅ No New Files": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "enhanced-cv-processing-with-batch",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "enhanced-workflow-with-batch-processing"
+  },
+  "id": "enhanced-cv-processing-batch",
+  "tags": [
+    {
+      "name": "Batch Processing",
+      "id": "batch-processing-tag"
+    },
+    {
+      "name": "Smart Filtering", 
+      "id": "smart-filtering-tag"
+    },
+    {
+      "name": "Continue on Fail",
+      "id": "continue-on-fail-tag"
+    }
+  ]
+} 
