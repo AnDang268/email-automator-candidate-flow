@@ -200,7 +200,7 @@ const UserManagement = () => {
                                 profile.id, 
                                 profile.role === 'admin' ? 'user' : 'admin'
                               )}
-                              disabled={profile.email === 'andang0376435133@gmail.com'}
+                              disabled={false}
                             >
                               {profile.role === 'admin' ? 'Hạ quyền' : 'Nâng quyền'}
                             </Button>
