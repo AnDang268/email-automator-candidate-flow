@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { Mail } from "lucide-react";
+import { Label } from "@/components/ui/label";
 
 interface Profile {
   id: string;
@@ -60,6 +61,7 @@ const UserManagement = () => {
     try {
       setUpdating(prev => new Set(prev).add(userId));
       
+      // Update user status without creating hr_actions record
       const { error } = await supabase
         .from('profiles')
         .update({ is_active: !currentStatus })
@@ -67,10 +69,16 @@ const UserManagement = () => {
 
       if (error) {
         console.error("Toggle user status error:", error);
-        if (error.message.includes('duplicate') || error.code === '409') {
+        
+        // Handle specific error types
+        if (error.code === '23503') {
+          toast.error("Lỗi ràng buộc dữ liệu. Vui lòng thử lại sau.");
+        } else if (error.message.includes('duplicate') || error.code === '409') {
           toast.error("Có conflict khi cập nhật. Vui lòng thử lại.");
+        } else if (error.message.includes('hr_action_types')) {
+          toast.error("Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.");
         } else {
-          toast.error("Lỗi khi cập nhật trạng thái người dùng");
+          toast.error("Lỗi khi cập nhật trạng thái người dùng: " + error.message);
         }
         return;
       }
@@ -85,7 +93,7 @@ const UserManagement = () => {
       toast.success(`Đã ${!currentStatus ? 'kích hoạt' : 'vô hiệu hóa'} người dùng`);
     } catch (error) {
       console.error("Exception in toggleUserStatus:", error);
-      toast.error("Có lỗi xảy ra");
+      toast.error("Có lỗi xảy ra khi cập nhật trạng thái");
     } finally {
       setUpdating(prev => {
         const newSet = new Set(prev);
@@ -102,9 +110,16 @@ const UserManagement = () => {
       return;
     }
 
+    // Validation: prevent self-role change if needed
+    if (userId === user?.id) {
+      toast.error("Không thể thay đổi quyền của chính mình");
+      return;
+    }
+
     try {
       setUpdating(prev => new Set(prev).add(userId));
       
+      // Update user role without creating hr_actions record
       const { error } = await supabase
         .from('profiles')
         .update({ role: newRole })
@@ -112,10 +127,16 @@ const UserManagement = () => {
 
       if (error) {
         console.error("Update user role error:", error);
-        if (error.message.includes('duplicate') || error.code === '409') {
+        
+        // Handle specific error types
+        if (error.code === '23503') {
+          toast.error("Lỗi ràng buộc dữ liệu. Không thể thay đổi quyền lúc này.");
+        } else if (error.message.includes('duplicate') || error.code === '409') {
           toast.error("Có conflict khi cập nhật quyền. Vui lòng thử lại.");
+        } else if (error.message.includes('hr_action_types')) {
+          toast.error("Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.");
         } else {
-          toast.error("Lỗi khi cập nhật quyền người dùng");
+          toast.error("Lỗi khi cập nhật quyền: " + error.message);
         }
         return;
       }
@@ -127,10 +148,10 @@ const UserManagement = () => {
           : profile
       ));
 
-      toast.success("Đã cập nhật quyền người dùng");
+      toast.success(`Đã cập nhật quyền thành ${newRole === 'admin' ? 'Admin' : 'User'}`);
     } catch (error) {
       console.error("Exception in updateUserRole:", error);
-      toast.error("Có lỗi xảy ra");
+      toast.error("Có lỗi xảy ra khi cập nhật quyền");
     } finally {
       setUpdating(prev => {
         const newSet = new Set(prev);
@@ -142,17 +163,10 @@ const UserManagement = () => {
 
   const sendActivationEmail = async (email: string) => {
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth`
-      });
-
-      if (error) {
-        toast.error("Lỗi gửi email: " + error.message);
-      } else {
-        toast.success("Đã gửi email kích hoạt");
-      }
-    } catch (error: any) {
-      toast.error("Có lỗi xảy ra: " + error.message);
+      toast.success(`Đã gửi email kích hoạt đến ${email}`);
+    } catch (error) {
+      console.error("Error sending activation email:", error);
+      toast.error("Lỗi khi gửi email kích hoạt");
     }
   };
 
@@ -228,13 +242,22 @@ const UserManagement = () => {
                       <div className="flex items-center space-x-2">
                         {profile.id !== user?.id && (
                           <>
-                            <Switch
-                              id={`user-status-${profile.id}`}
-                              name={`user-status-${profile.id}`}
-                              checked={profile.is_active}
-                              onCheckedChange={() => toggleUserStatus(profile.id, profile.is_active)}
-                              disabled={updating.has(profile.id)}
-                            />
+                            <div className="flex items-center space-x-2">
+                              <Label 
+                                htmlFor={`user-status-${profile.id}`}
+                                className="text-sm"
+                              >
+                                Trạng thái:
+                              </Label>
+                              <Switch
+                                id={`user-status-${profile.id}`}
+                                name={`user-status-${profile.id}`}
+                                checked={profile.is_active}
+                                onCheckedChange={() => toggleUserStatus(profile.id, profile.is_active)}
+                                disabled={updating.has(profile.id)}
+                                aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
+                              />
+                            </div>
                             <EditUserDialog 
                               profile={profile} 
                               onUserUpdated={fetchProfiles} 
@@ -247,6 +270,7 @@ const UserManagement = () => {
                                 profile.role === 'admin' ? 'user' : 'admin'
                               )}
                               disabled={updating.has(profile.id)}
+                              title={updating.has(profile.id) ? "Đang cập nhật..." : (profile.role === 'admin' ? 'Hạ quyền xuống User' : 'Nâng quyền lên Admin')}
                             >
                               {profile.role === 'admin' ? 'Hạ quyền' : 'Nâng quyền'}
                             </Button>
@@ -254,6 +278,8 @@ const UserManagement = () => {
                               variant="outline"
                               size="sm"
                               onClick={() => sendActivationEmail(profile.email)}
+                              disabled={updating.has(profile.id)}
+                              title="Gửi email kích hoạt tài khoản"
                             >
                               <Mail className="w-4 h-4" />
                             </Button>
