@@ -195,7 +195,7 @@ export function CandidateDetailDialog({
                 </Badge>
                 {candidate.application?.position && (
                   <Badge variant="outline">
-                    {candidate.application.position}
+                                              {String(candidate.application.position || 'Chưa xác định')}
                   </Badge>
                 )}
               </div>
@@ -279,7 +279,7 @@ export function CandidateDetailDialog({
                     <Calendar className="h-4 w-4 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Ngày tạo</p>
-                      <p className="font-medium">{formatDate(candidate.created_at)}</p>
+                                                  <p className="font-medium">{String(formatDate(candidate.created_at))}</p>
                     </div>
                   </div>
 
@@ -337,21 +337,21 @@ export function CandidateDetailDialog({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <p className="text-sm text-muted-foreground">Vị trí</p>
-                      <p className="font-medium">{candidate.application.position}</p>
+                                                  <p className="font-medium">{String(candidate.application.position || 'Chưa xác định')}</p>
                     </div>
                     {candidate.application.department && (
                       <div>
                         <p className="text-sm text-muted-foreground">Phòng ban</p>
-                        <p className="font-medium">{candidate.application.department}</p>
+                                                    <p className="font-medium">{String(candidate.application.department || 'Chưa xác định')}</p>
                       </div>
                     )}
                     <div>
                       <p className="text-sm text-muted-foreground">Ngày ứng tuyển</p>
-                      <p className="font-medium">{formatDate(candidate.application.applied_date)}</p>
+                                                  <p className="font-medium">{String(formatDate(candidate.application.applied_date))}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Cập nhật cuối</p>
-                      <p className="font-medium">{formatDate(candidate.application.last_action_date)}</p>
+                                                  <p className="font-medium">{String(formatDate(candidate.application.last_action_date))}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -382,7 +382,7 @@ export function CandidateDetailDialog({
                           <Calendar className="h-4 w-4 text-primary" />
                           <div>
                             <p className="text-sm text-muted-foreground">Ngày sinh</p>
-                            <p className="font-medium">{formatDate(profile.birthday)}</p>
+                            <p className="font-medium">{String(formatDate(profile.birthday))}</p>
                           </div>
                         </div>
                       )}
@@ -412,7 +412,7 @@ export function CandidateDetailDialog({
                           <Clock className="h-4 w-4 text-primary" />
                           <div>
                             <p className="text-sm text-muted-foreground">Kinh nghiệm</p>
-                            <p className="font-medium">{profile.experience_years} năm</p>
+                            <p className="font-medium">{String(profile.experience_years || 0)} năm</p>
                           </div>
                         </div>
                       )}
