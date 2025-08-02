@@ -146,7 +146,9 @@ export class EnhancedImportService {
             suggested_position: categorization.primary.position,
             career_level: categorization.primary.level,
             department: categorization.primary.department,
-            ai_confidence: categorization.primary.confidence
+            ai_confidence: categorization.primary.confidence,
+            // Use valid source from candidate_sources table
+            source: 'enhanced_import'
           };
 
           const newCandidate = await CandidateService.createCandidate(enhancedCandidateData);

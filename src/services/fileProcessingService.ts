@@ -27,7 +27,7 @@ export class FileProcessingService {
               phone: row.phone || row.Phone || row['Phone Number'] || '',
               linkedin_url: row.linkedin_url || row['LinkedIn URL'] || row.linkedin || '',
               cv_url: row.cv_url || row['CV URL'] || '',
-              source: row.source || row.Source || 'import',
+              source: row.source || row.Source || 'import', // Valid source from candidate_sources
               gender: row.gender || row.Gender || '',
             })).filter((candidate: ParsedCandidate) => 
               candidate.full_name && candidate.email
@@ -62,7 +62,7 @@ export class FileProcessingService {
             phone: row.phone || row.Phone || row['Phone Number'] || '',
             linkedin_url: row.linkedin_url || row['LinkedIn URL'] || row.linkedin || '',
             cv_url: row.cv_url || row['CV URL'] || '',
-            source: row.source || row.Source || 'import',
+            source: row.source || row.Source || 'import', // Valid source from candidate_sources
             gender: row.gender || row.Gender || '',
           })).filter((candidate: ParsedCandidate) => 
             candidate.full_name && candidate.email
@@ -93,7 +93,7 @@ export class FileProcessingService {
             phone: row.phone || row.phoneNumber || '',
             linkedin_url: row.linkedin_url || row.linkedinUrl || row.linkedin || '',
             cv_url: row.cv_url || row.cvUrl || '',
-            source: row.source || 'import',
+            source: row.source || 'import', // Valid source from candidate_sources
             gender: row.gender || '',
           })).filter((candidate: ParsedCandidate) => 
             candidate.full_name && candidate.email

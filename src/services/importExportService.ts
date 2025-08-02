@@ -295,7 +295,7 @@ export class ImportExportService {
       phone: '',
       linkedin_url: null,
       cv_url: filePath,
-      source: 'pdf_fallback',
+      source: 'pdf_fallback', // This will be valid after migration
       gender: null
     };
   }
