@@ -888,4 +888,39 @@ export class ClientSidePDFParser {
     console.log(`✅ Name validation passed: "${name}"`);
     return true;
   }
+
+  /**
+   * Main method to process PDF file and extract candidate data
+   * Used as fallback when Edge Function fails
+   */
+  static async processPDFFile(file: File): Promise<ExtractedCVData> {
+    try {
+      console.log(`🔍 Client-side PDF processing (regex-based): ${file.name}`);
+      
+      // Extract text from PDF
+      const extractedText = await this.extractTextFromPDF(file);
+      
+      if (!extractedText || extractedText.length < 30) {
+        throw new Error('Could not extract meaningful text from PDF');
+      }
+
+      console.log(`📄 Text extracted: ${extractedText.length} characters`);
+      
+      // Use regex extraction only
+      const candidateInfo = this.extractCandidateInfo(extractedText, file.name);
+      
+      console.log(`✅ Regex extraction completed:`, {
+        name: candidateInfo.full_name,
+        email: candidateInfo.email,
+        phone: candidateInfo.phone,
+        textLength: candidateInfo.extractedText.length
+      });
+      
+      return candidateInfo;
+      
+    } catch (error) {
+      console.error('Client-side PDF processing failed:', error);
+      throw error;
+    }
+  }
 } 
