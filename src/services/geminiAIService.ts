@@ -8,6 +8,8 @@ export interface GeminiCandidateData {
   linkedin_url?: string;
   gender?: string;
   address?: string;
+  cv_url?: string;
+  source?: string;
 }
 
 export interface GeminiProfileData {

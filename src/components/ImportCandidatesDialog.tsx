@@ -62,6 +62,7 @@ export function ImportCandidatesDialog({
   // Use ref to track if aiMode change is programmatic (to avoid save loop)
   const isManualChangeRef = useRef(false);
   const isInitializedRef = useRef(false);
+  const isSavingRef = useRef(false); // Prevent concurrent saves
 
   // Check AI availability when dialog opens or AI config changes
   useEffect(() => {
@@ -80,6 +81,7 @@ export function ImportCandidatesDialog({
             setAiMode(shouldUseAI);
           }
           isInitializedRef.current = true;
+          console.log('🔄 AI Mode initialized:', { shouldUseAI, available, configEnabled: config.enabled });
         } else {
           // Subsequent checks: disable if AI becomes unavailable
           if (!available && aiMode) {
@@ -104,29 +106,24 @@ export function ImportCandidatesDialog({
     }
   }, [open, toast]); // REMOVED aiMode dependency to prevent loop
 
-  // Update AI config when aiMode changes (only for manual changes, with debouncing)
+  // DISABLED: Auto-save config to prevent infinite loops
+  // Only save when user explicitly clicks the toggle
   useEffect(() => {
-    if (open && isManualChangeRef.current && isInitializedRef.current) {
-      // Debounce to prevent rapid saves
-      const saveTimeout = setTimeout(() => {
-        const currentConfig = AIConfigService.getConfig();
-        if (currentConfig.enabled !== aiMode) {
-          const updatedConfig = { ...currentConfig, enabled: aiMode };
-          AIConfigService.saveConfig(updatedConfig);
-          
-          toast({
-            title: aiMode ? "Đã bật AI Mode" : "Đã tắt AI Mode",
-            description: aiMode 
-              ? "Các file PDF sẽ được xử lý bằng AI" 
-              : "Các file sẽ được xử lý bằng phương pháp thông thường",
-          });
-        }
-        isManualChangeRef.current = false; // Reset flag
-      }, 300); // 300ms debounce
-      
-      return () => clearTimeout(saveTimeout);
+    // Temporarily disable auto-save to debug loop issue
+    console.log('🔍 AI Mode changed:', { 
+      aiMode, 
+      isManual: isManualChangeRef.current, 
+      isInitialized: isInitializedRef.current,
+      isSaving: isSavingRef.current 
+    });
+    
+    // Reset manual flag after logging
+    if (isManualChangeRef.current) {
+      setTimeout(() => {
+        isManualChangeRef.current = false;
+      }, 100);
     }
-  }, [aiMode, open, toast]);
+  }, [aiMode]);
 
   // Handle manual AI mode toggle from UI
   const handleAIModeToggle = (checked: boolean) => {
@@ -141,8 +138,50 @@ export function ImportCandidatesDialog({
       return;
     }
     
+    // Prevent concurrent operations
+    if (isSavingRef.current) {
+      console.warn('⚠️ Save operation in progress, ignoring toggle');
+      return;
+    }
+    
+    console.log('👆 User toggled AI mode:', { from: aiMode, to: checked });
     isManualChangeRef.current = true; // Mark as manual change
+    isSavingRef.current = true;
+    
+    // Save config immediately on user action
+    try {
+      const currentConfig = AIConfigService.getConfig();
+      if (currentConfig.enabled !== checked) {
+        const updatedConfig = { ...currentConfig, enabled: checked };
+        AIConfigService.saveConfig(updatedConfig);
+        
+        toast({
+          title: checked ? "Đã bật AI Mode" : "Đã tắt AI Mode",
+          description: checked 
+            ? "Các file PDF sẽ được xử lý bằng AI" 
+            : "Các file sẽ được xử lý bằng phương pháp thông thường",
+        });
+        
+        console.log('💾 AI config saved manually:', updatedConfig);
+      }
+    } catch (error) {
+      console.error('❌ Failed to save AI config:', error);
+      toast({
+        title: "Lỗi lưu cấu hình",
+        description: "Không thể lưu cấu hình AI",
+        variant: "destructive",
+      });
+      isSavingRef.current = false;
+      return;
+    }
+    
+    // Update state after successful save
     setAiMode(checked);
+    
+    // Reset saving flag after delay
+    setTimeout(() => {
+      isSavingRef.current = false;
+    }, 500);
   };
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
