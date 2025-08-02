@@ -1,0 +1,269 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export interface GeminiCandidateData {
+  email: string;
+  full_name: string;
+  phone: string;
+  linkedin_url?: string;
+  gender?: string;
+  address?: string;
+}
+
+export interface GeminiProfileData {
+  birthday?: string;
+  marital_status?: string;
+  nationality?: string;
+  salary_expectation_low?: number;
+  salary_expectation_high?: number;
+  experience_years?: number;
+  career_level?: string;
+  job_type?: string;
+  preferred_location?: string;
+  preferred_industries?: string;
+  career_objectives?: string;
+  language_skills?: any;
+  certs?: any;
+  education?: any;
+}
+
+export interface GeminiExtractionResult {
+  candidates: GeminiCandidateData;
+  candidate_profiles: GeminiProfileData;
+  ai_confidence: number;
+  extractedText: string;
+}
+
+/**
+ * Gemini AI Service for CV Data Extraction
+ * Based on successful N8N workflow approach
+ * Separate from client-side parser for optional AI processing
+ */
+export class GeminiAIService {
+  
+  private static readonly GEMINI_API_KEY = 'AIzaSyCAnU_4gksR9IJ5Np-gZ25XLKo2DadzaQ0';
+  private static readonly GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent';
+  
+  /**
+   * Call Gemini AI to extract structured data (based on N8N workflow)
+   */
+  static async extractStructuredData(extractedText: string): Promise<GeminiExtractionResult> {
+    try {
+      console.log(`🤖 Calling Gemini AI for structured extraction...`);
+      
+      // Clean text like N8N workflow
+      const cleanedText = extractedText
+        .replace(/\r\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/\s{3,}/g, ' ')
+        .trim();
+
+      console.log(`📊 Cleaned text length: ${cleanedText.length}`);
+      console.log(`📝 Cleaned text preview: ${cleanedText.substring(0, 200)}...`);
+
+      if (cleanedText.length < 30) {
+        throw new Error(`Extracted text too short: ${cleanedText.length} chars (minimum 30)`);
+      }
+
+      const geminiPayload = {
+        contents: [
+          {
+            parts: [
+              {
+                text: `Extract information from this Vietnamese/English CV and return ONLY a valid JSON object:
+
+{
+  "candidates": {
+    "email": "string",
+    "full_name": "string", 
+    "phone": "string",
+    "linkedin_url": "string or null",
+    "gender": "male or female",
+    "address": "string"
+  },
+  "candidate_profiles": {
+    "birthday": "YYYY-MM-DD format or null",
+    "marital_status": "string",
+    "nationality": "string",
+    "salary_expectation_low": "number",
+    "salary_expectation_high": "number", 
+    "experience_years": "number",
+    "career_level": "entry_level/junior/mid_level/senior/manager/director/executive",
+    "job_type": "full_time/part_time/contract/freelance",
+    "preferred_location": "string",
+    "preferred_industries": "string",
+    "career_objectives": "string",
+    "language_skills": {},
+    "certs": [],
+    "education": []
+  }
+}
+
+CV Text:
+${cleanedText}`
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.1,
+          maxOutputTokens: 8192
+        }
+      };
+
+      console.log('✅ Gemini payload prepared successfully');
+
+      // Make API call to Gemini
+      const response = await fetch(
+        `${this.GEMINI_ENDPOINT}?key=${this.GEMINI_API_KEY}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(geminiPayload)
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Gemini API error: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      
+      if (!data.candidates || !data.candidates[0]) {
+        throw new Error('Invalid Gemini response structure');
+      }
+
+      // Process response like N8N workflow
+      const aiText = data.candidates[0].content.parts[0].text;
+      
+      let cleanedResponse = aiText
+        .replace(/```json\n?/gi, '')
+        .replace(/```\n?/gi, '')
+        .trim();
+      
+      const firstBrace = cleanedResponse.indexOf('{');
+      const lastBrace = cleanedResponse.lastIndexOf('}');
+      
+      if (firstBrace === -1 || lastBrace === -1) {
+        throw new Error('No valid JSON found in AI response');
+      }
+      
+      cleanedResponse = cleanedResponse.substring(firstBrace, lastBrace + 1);
+      const parsedData = JSON.parse(cleanedResponse);
+      
+      if (!parsedData.candidates || !parsedData.candidate_profiles) {
+        throw new Error('Missing required sections in parsed data');
+      }
+
+      // Process and clean data like N8N workflow
+      const candidatesData: GeminiCandidateData = {
+        email: (parsedData.candidates.email || '').toLowerCase().trim(),
+        full_name: (parsedData.candidates.full_name || '').trim(),
+        phone: (parsedData.candidates.phone || '').replace(/[^\d+\-\s()]/g, ''),
+        gender: ['female', 'nữ'].includes((parsedData.candidates.gender || '').toLowerCase()) ? 'female' : 'male',
+        linkedin_url: parsedData.candidates.linkedin_url || null,
+        address: (parsedData.candidates.address || '').trim() || null
+      };
+
+      const profileData: GeminiProfileData = {
+        birthday: parsedData.candidate_profiles.birthday || null,
+        marital_status: parsedData.candidate_profiles.marital_status || null,
+        nationality: parsedData.candidate_profiles.nationality || 'Vietnamese',
+        salary_expectation_low: parseInt(parsedData.candidate_profiles.salary_expectation_low) || null,
+        salary_expectation_high: parseInt(parsedData.candidate_profiles.salary_expectation_high) || null,
+        experience_years: parseInt(parsedData.candidate_profiles.experience_years) || 0,
+        career_level: parsedData.candidate_profiles.career_level || 'mid_level',
+        job_type: parsedData.candidate_profiles.job_type || 'full_time',
+        preferred_location: parsedData.candidate_profiles.preferred_location || null,
+        preferred_industries: parsedData.candidate_profiles.preferred_industries || null,
+        career_objectives: parsedData.candidate_profiles.career_objectives || null,
+        language_skills: JSON.stringify(parsedData.candidate_profiles.language_skills || {}),
+        certs: JSON.stringify(parsedData.candidate_profiles.certs || []),
+        education: JSON.stringify(parsedData.candidate_profiles.education || [])
+      };
+
+      // Calculate confidence like N8N workflow
+      let confidence = 0.4;
+      if (candidatesData.email && candidatesData.email.includes('@')) confidence += 0.25;
+      if (candidatesData.full_name && candidatesData.full_name.length > 3) confidence += 0.2;
+      if (candidatesData.phone && candidatesData.phone.length >= 10) confidence += 0.15;
+      confidence = Math.min(1.0, confidence);
+
+      console.log(`✅ Gemini AI extraction successful with confidence: ${Math.round(confidence * 100)}%`);
+      console.log('📋 Extracted data:', {
+        name: candidatesData.full_name,
+        email: candidatesData.email,
+        phone: candidatesData.phone,
+        experience: profileData.experience_years,
+        career_level: profileData.career_level
+      });
+
+      return {
+        candidates: candidatesData,
+        candidate_profiles: profileData,
+        ai_confidence: confidence,
+        extractedText: cleanedText
+      };
+      
+    } catch (error) {
+      console.error('Gemini AI extraction failed:', error);
+      throw new Error(`Gemini AI processing failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Process PDF file with AI extraction
+   */
+  static async processPDFWithAI(file: File): Promise<GeminiExtractionResult> {
+    try {
+      console.log(`🤖 AI PDF processing: ${file.name}`);
+      
+      // First extract text using client-side parser
+      const { ClientSidePDFParser } = await import('./clientSidePDFParser');
+      const extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
+      
+      if (!extractedText || extractedText.length < 30) {
+        throw new Error('Could not extract meaningful text from PDF for AI processing');
+      }
+
+      // Then process with Gemini AI
+      const aiResult = await this.extractStructuredData(extractedText);
+      
+      return aiResult;
+      
+    } catch (error) {
+      console.error('AI PDF processing failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Validate AI extraction quality
+   */
+  static validateAIExtraction(result: GeminiExtractionResult): { isValid: boolean; issues: string[] } {
+    const issues: string[] = [];
+    
+    if (!result.candidates.full_name || result.candidates.full_name.length < 3) {
+      issues.push('AI could not extract valid candidate name');
+    }
+    
+    if (!result.candidates.email || !result.candidates.email.includes('@')) {
+      issues.push('AI could not extract valid email');
+    }
+    
+    if (!result.candidates.phone || result.candidates.phone.length < 8) {
+      issues.push('AI could not extract valid phone number');
+    }
+    
+    if (result.ai_confidence < 0.6) {
+      issues.push(`Low AI confidence: ${Math.round(result.ai_confidence * 100)}%`);
+    }
+
+    return {
+      isValid: issues.length === 0 && result.ai_confidence >= 0.8,
+      issues
+    };
+  }
+} 

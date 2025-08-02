@@ -5,20 +5,25 @@ export interface ExtractedCVData {
   email: string;
   phone: string;
   address?: string;
+  linkedin_url?: string;
+  gender?: string;
   skills?: string;
   experience?: string;
   education?: string;
   extractedText: string;
 }
 
+
+
 /**
  * Client-side PDF text extraction service
  * Used as fallback when Edge Function fails
+ * Pure regex-based extraction (No AI)
  */
 export class ClientSidePDFParser {
   
   /**
-   * Extract text from PDF file using browser APIs
+   * Extract text from PDF file (based on N8N pdf-parse approach)
    */
   static async extractTextFromPDF(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -28,102 +33,114 @@ export class ClientSidePDFParser {
         try {
           const arrayBuffer = e.target?.result as ArrayBuffer;
           const uint8Array = new Uint8Array(arrayBuffer);
+          
+          console.log(`📄 Processing PDF buffer: ${uint8Array.length} bytes`);
+          
+          // Try to simulate pdf-parse approach from N8N workflow
+          // Look for text content in PDF structure
           let text = '';
           
-          // Enhanced PDF text extraction with multiple approaches
+          // Convert buffer to string for pattern matching (browser-compatible)
+          const pdfString = Array.from(uint8Array)
+            .map(byte => String.fromCharCode(byte))
+            .join('');
           
-          // Approach 1: Look for text streams in PDF
-          const textDecoder = new TextDecoder('utf-8', { fatal: false });
-          const pdfContent = textDecoder.decode(uint8Array);
+          // Method 1: Extract text from PDF text objects
+          // Look for text between BT (Begin Text) and ET (End Text) operators
+          const textObjectRegex = /BT\s+(.*?)\s+ET/gs;
+          const textObjects = pdfString.match(textObjectRegex);
           
-          // Extract text from stream objects
-          const streamMatches = pdfContent.match(/stream\s*\n([\s\S]*?)\nendstream/g);
-          if (streamMatches) {
-            streamMatches.forEach(stream => {
-              const streamContent = stream.replace(/^stream\s*\n/, '').replace(/\nendstream$/, '');
-              // Try to extract readable text
-              const readableText = streamContent.match(/[a-zA-ZÀ-ỹ0-9@.\-\s]{3,}/g);
-              if (readableText) {
-                text += readableText.join(' ') + ' ';
+          if (textObjects) {
+            textObjects.forEach(textObj => {
+              // Extract text from Tj and TJ operators
+              const tjMatches = textObj.match(/\(([^)]*)\)\s*Tj/g);
+              if (tjMatches) {
+                tjMatches.forEach(match => {
+                  const textMatch = match.match(/\(([^)]*)\)/);
+                  if (textMatch && textMatch[1]) {
+                    text += textMatch[1] + ' ';
+                  }
+                });
+              }
+              
+              // Extract text from TJ operators (arrays)
+              const tjArrayMatches = textObj.match(/\[(.*?)\]\s*TJ/g);
+              if (tjArrayMatches) {
+                tjArrayMatches.forEach(match => {
+                  const arrayContent = match.match(/\[(.*?)\]/);
+                  if (arrayContent && arrayContent[1]) {
+                    // Extract strings from array
+                    const stringMatches = arrayContent[1].match(/\(([^)]*)\)/g);
+                    if (stringMatches) {
+                      stringMatches.forEach(str => {
+                        const cleanStr = str.replace(/[()]/g, '');
+                        text += cleanStr + ' ';
+                      });
+                    }
+                  }
+                });
               }
             });
           }
           
-          // Approach 2: Look for text objects with improved patterns
-          for (let i = 0; i < uint8Array.length - 10; i++) {
-            // Pattern 1: Text in parentheses
+          // Method 2: Extract from stream objects (like N8N)
+          const streamRegex = /stream\s*\n([\s\S]*?)\nendstream/g;
+          const streams = pdfString.match(streamRegex);
+          
+          if (streams) {
+            streams.forEach(stream => {
+              const streamContent = stream.replace(/^stream\s*\n/, '').replace(/\nendstream$/, '');
+              
+              // Try to decode common text encodings in streams
+              try {
+                // Look for readable text patterns
+                const readableChunks = streamContent.match(/[a-zA-ZÀ-ỹ0-9@.\-\s]{4,}/g);
+                if (readableChunks) {
+                  text += readableChunks.join(' ') + ' ';
+                }
+              } catch (e) {
+                // Skip problematic streams
+              }
+            });
+          }
+          
+          // Method 3: Direct binary search for text patterns
+          for (let i = 0; i < uint8Array.length - 20; i++) {
+            // Look for parentheses (text strings in PDF)
             if (uint8Array[i] === 0x28) { // "("
               let j = i + 1;
               let extractedString = '';
-              while (j < uint8Array.length && uint8Array[j] !== 0x29 && j - i < 200) { // until ")" or max length
-                if (uint8Array[j] >= 32 && uint8Array[j] <= 126) { // printable ASCII
-                  extractedString += String.fromCharCode(uint8Array[j]);
-                } else if (uint8Array[j] >= 192 && uint8Array[j] <= 255) { // Extended ASCII (Vietnamese)
+              while (j < uint8Array.length && uint8Array[j] !== 0x29 && j - i < 300) {
+                if (uint8Array[j] >= 32 && uint8Array[j] <= 126) {
                   extractedString += String.fromCharCode(uint8Array[j]);
                 }
                 j++;
               }
-              if (extractedString.length > 2 && extractedString.match(/[a-zA-ZÀ-ỹ]/)) {
+              if (extractedString.length > 3 && /[a-zA-ZÀ-ỹ]/.test(extractedString)) {
                 text += extractedString + ' ';
               }
             }
-            
-            // Pattern 2: Look for email patterns directly in bytes
-            if (uint8Array[i] === 0x40) { // "@" symbol
-              let start = Math.max(0, i - 30);
-              let end = Math.min(uint8Array.length, i + 30);
-              let emailChunk = '';
-              for (let k = start; k < end; k++) {
-                if (uint8Array[k] >= 32 && uint8Array[k] <= 126) {
-                  emailChunk += String.fromCharCode(uint8Array[k]);
-                }
-              }
-              text += emailChunk + ' ';
-            }
           }
           
-          // Approach 3: Decode and extract Vietnamese text patterns
-          const vietnameseText = pdfContent.match(/[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]+/g);
-          if (vietnameseText) {
-            text += vietnameseText.join(' ') + ' ';
+          // Clean text like N8N workflow
+          text = text
+            .replace(/\r\n/g, '\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .replace(/\s{3,}/g, ' ')
+            .trim();
+          
+          console.log(`📄 PDF extraction result: ${text.length} characters`);
+          console.log(`📝 Text preview: ${text.substring(0, 200)}...`);
+          
+          if (text.length < 30) {
+            throw new Error('⚠️ Extracted text too short (less than 30 characters)');
           }
           
-          // Clean up the extracted text
-          text = text.replace(/\s+/g, ' ')
-                    .replace(/[^\w\sÀ-ỹ@.\-+()]/g, ' ')
-                    .trim();
-          
-          // If still not enough text, try binary search for patterns
-          if (text.length < 100) {
-            const binaryString = Array.from(uint8Array)
-              .map(byte => String.fromCharCode(byte))
-              .join('');
-            
-            // Extract email patterns
-            const emailMatches = binaryString.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g);
-            if (emailMatches) {
-              text += emailMatches.join(' ') + ' ';
-            }
-            
-            // Extract phone patterns
-            const phoneMatches = binaryString.match(/0[0-9]{8,10}/g);
-            if (phoneMatches) {
-              text += phoneMatches.join(' ') + ' ';
-            }
-            
-            // Extract name patterns
-            const nameMatches = binaryString.match(/[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*){1,4}/g);
-            if (nameMatches) {
-              text += nameMatches.join(' ') + ' ';
-            }
-          }
-          
-          console.log(`📄 PDF extraction result: ${text.length} characters extracted`);
           resolve(text);
           
         } catch (error) {
           console.error('Error extracting PDF text:', error);
-          reject(new Error('Failed to extract text from PDF'));
+          reject(new Error(`Failed to extract text from PDF: ${error.message}`));
         }
       };
       
@@ -259,24 +276,28 @@ export class ClientSidePDFParser {
     };
   }
   
+
+
   /**
-   * Process PDF file and extract candidate data
+   * Process PDF file and extract candidate data (Pure regex - No AI)
    */
   static async processPDFFile(file: File): Promise<ExtractedCVData> {
     try {
-      console.log(`🔍 Client-side PDF processing: ${file.name}`);
+      console.log(`🔍 Client-side PDF processing (regex-based): ${file.name}`);
       
       // Extract text from PDF
       const extractedText = await this.extractTextFromPDF(file);
       
-      if (!extractedText || extractedText.length < 20) {
+      if (!extractedText || extractedText.length < 30) {
         throw new Error('Could not extract meaningful text from PDF');
       }
+
+      console.log(`📄 Text extracted: ${extractedText.length} characters`);
       
-      // Extract candidate information
+      // Use regex extraction only
       const candidateInfo = this.extractCandidateInfo(extractedText, file.name);
       
-      console.log(`✅ Extracted info:`, {
+      console.log(`✅ Regex extraction completed:`, {
         name: candidateInfo.full_name,
         email: candidateInfo.email,
         phone: candidateInfo.phone,

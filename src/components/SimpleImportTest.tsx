@@ -4,10 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Upload, CheckCircle, XCircle, Brain, Zap } from 'lucide-react';
+import { Upload, CheckCircle, XCircle, Brain, Zap, Settings } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { SmartDuplicateDetectionService } from '@/services/smartDuplicateDetectionService';
 import { AutoCategorizationService } from '@/services/autoCategorizationService';
 import { CandidateService } from '@/services/candidateService';
+import { GeminiAIService } from '@/services/geminiAIService';
 import { toast } from 'sonner';
 
 interface TestResult {
@@ -26,6 +29,7 @@ export function SimpleImportTest() {
   const [progress, setProgress] = useState(0);
   const [currentStage, setCurrentStage] = useState('');
   const [results, setResults] = useState<TestResult[]>([]);
+  const [useAI, setUseAI] = useState(false);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(event.target.files || []);
@@ -161,17 +165,61 @@ export function SimpleImportTest() {
         await new Promise(resolve => setTimeout(resolve, 500));
         setProgress(((i + 0.2) / files.length) * 100);
 
-        // Stage 2: Text Extraction (simulated)
-        setCurrentStage('Extracting text...');
-        const extractedText = simulateTextExtraction(file);
-        await new Promise(resolve => setTimeout(resolve, 800));
-        setProgress(((i + 0.4) / files.length) * 100);
+        // Stage 2: Text Extraction - Real PDF or Simulated
+        setCurrentStage(useAI ? 'Real PDF extraction...' : 'Simulated text extraction...');
+        let extractedText: string;
+        let candidateData: any;
+        
+        if (useAI) {
+          // Use real PDF processing
+          try {
+            const { ClientSidePDFParser } = await import('@/services/clientSidePDFParser');
+            extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
+            setProgress(((i + 0.3) / files.length) * 100);
+            
+            // Stage 3: AI Processing
+            setCurrentStage('AI processing with Gemini...');
+            const aiResult = await GeminiAIService.extractStructuredData(extractedText);
+            candidateData = {
+              full_name: aiResult.candidates.full_name,
+              email: aiResult.candidates.email,
+              phone: aiResult.candidates.phone,
+              linkedin_url: aiResult.candidates.linkedin_url,
+              cv_url: null,
+              source: 'enhanced_import',
+              gender: aiResult.candidates.gender,
+              address: aiResult.candidates.address
+            };
+            setProgress(((i + 0.5) / files.length) * 100);
+          } catch (aiError) {
+            console.warn('AI processing failed, falling back to regex:', aiError);
+            // Fallback to regex
+            const { ClientSidePDFParser } = await import('@/services/clientSidePDFParser');
+            const pdfData = await ClientSidePDFParser.processPDFFile(file);
+            extractedText = pdfData.extractedText;
+            candidateData = {
+              full_name: pdfData.full_name,
+              email: pdfData.email,
+              phone: pdfData.phone,
+              linkedin_url: pdfData.linkedin_url,
+              cv_url: null,
+              source: 'enhanced_import',
+              gender: pdfData.gender,
+              address: pdfData.address
+            };
+          }
+        } else {
+          // Use simulated extraction
+          extractedText = simulateTextExtraction(file);
+          await new Promise(resolve => setTimeout(resolve, 800));
+          setProgress(((i + 0.4) / files.length) * 100);
 
-        // Stage 3: Parse candidate data
-        setCurrentStage('Parsing candidate data...');
-        const candidateData = extractCandidateFromText(extractedText);
-        await new Promise(resolve => setTimeout(resolve, 300));
-        setProgress(((i + 0.5) / files.length) * 100);
+          // Stage 3: Parse candidate data
+          setCurrentStage('Parsing candidate data...');
+          candidateData = extractCandidateFromText(extractedText);
+          await new Promise(resolve => setTimeout(resolve, 300));
+          setProgress(((i + 0.5) / files.length) * 100);
+        }
 
         // Stage 4: Duplicate Detection
         setCurrentStage('Smart duplicate detection...');
@@ -270,10 +318,34 @@ export function SimpleImportTest() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Brain className="w-5 h-5 text-blue-500" />
-          Enhanced AI Import Test (No Edge Function)
+          {useAI ? 'AI Import Test (Gemini + Real PDF)' : 'Standard Import Test (Regex + Simulated)'}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* AI Mode Toggle */}
+        <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
+          <div className="flex items-center space-x-3">
+            <Settings className="w-5 h-5 text-blue-600" />
+            <div>
+              <Label htmlFor="ai-mode" className="text-sm font-medium">
+                {useAI ? '🤖 AI Mode (Gemini + Real PDF)' : '📄 Standard Mode (Regex + Simulated)'}
+              </Label>
+              <p className="text-xs text-gray-600">
+                {useAI 
+                  ? 'Uses real PDF extraction + Gemini AI for structured data'
+                  : 'Uses simulated data + regex extraction for testing'
+                }
+              </p>
+            </div>
+          </div>
+          <Switch
+            id="ai-mode"
+            checked={useAI}
+            onCheckedChange={setUseAI}
+            disabled={testing}
+          />
+        </div>
+
         {/* File Selection */}
         <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
           <input
@@ -288,7 +360,10 @@ export function SimpleImportTest() {
             <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
             <p className="text-lg font-medium">Select PDF Files (Max 3 for testing)</p>
             <p className="text-sm text-gray-500">
-              Tests: Compression → Text Extraction → Duplicate Detection → AI Categorization → Database Save
+              {useAI 
+                ? 'Real workflow: PDF extraction → Gemini AI → Duplicate Detection → Database Save'
+                : 'Test workflow: Simulated data → Regex extraction → Duplicate Detection → Database Save'
+              }
             </p>
           </label>
         </div>
@@ -391,15 +466,17 @@ export function SimpleImportTest() {
             disabled={files.length === 0 || testing}
             className="bg-gradient-to-r from-blue-500 to-purple-600"
           >
-            {testing ? 'Testing...' : '🧪 Test Enhanced AI Import'}
+            {testing ? 'Testing...' : useAI ? '🤖 Test AI Import' : '📄 Test Standard Import'}
           </Button>
         </div>
 
         <Alert>
           <Brain className="w-4 h-4" />
           <AlertDescription>
-            <strong>Test Features:</strong> This test simulates the Enhanced AI Import workflow without requiring Edge Function deployment. 
-            It tests Smart Duplicate Detection, AI Categorization, and Database insertion with simulated PDF text extraction.
+            <strong>{useAI ? 'AI Mode:' : 'Standard Mode:'}</strong> {useAI 
+              ? 'Tests real PDF extraction with Gemini AI processing. Uses actual Gemini API for structured data extraction.'
+              : 'Tests with simulated data and regex extraction. No external API calls - perfect for development testing.'
+            }
           </AlertDescription>
         </Alert>
       </CardContent>
