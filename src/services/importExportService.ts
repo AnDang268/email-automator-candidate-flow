@@ -551,7 +551,7 @@ export class ImportExportService {
       }
         
       case 'excel': {
-        const excelContent = FileProcessingService.exportToExcel(candidateData);
+        const excelContent = await FileProcessingService.exportToExcel(candidateData);
         FileProcessingService.downloadFile(
           excelContent,
           `candidates_export_${timestamp}.xlsx`,

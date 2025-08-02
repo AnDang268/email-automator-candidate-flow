@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import * as ExcelJS from 'exceljs';
 import Papa from 'papaparse';
 import { CandidateFormData } from '@/types/database';
 
@@ -44,29 +44,61 @@ export class FileProcessingService {
     });
   }
 
-  // Parse Excel file
+  // Parse Excel file using ExcelJS (secure replacement for XLSX)
   static async parseExcel(file: File): Promise<ParsedCandidate[]> {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
-          const data = new Uint8Array(e.target?.result as ArrayBuffer);
-          const workbook = XLSX.read(data, { type: 'array' });
-          const sheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[sheetName];
-          const jsonData = XLSX.utils.sheet_to_json(worksheet);
+          const buffer = e.target?.result as ArrayBuffer;
+          const workbook = new ExcelJS.Workbook();
+          
+          // Read the Excel file
+          await workbook.xlsx.load(buffer);
+          
+          // Get the first worksheet
+          const worksheet = workbook.worksheets[0];
+          if (!worksheet) {
+            throw new Error('No worksheet found in Excel file');
+          }
 
-          const candidates = jsonData.map((row: any) => ({
-            full_name: row.full_name || row['Full Name'] || row.name || '',
-            email: row.email || row.Email || '',
-            phone: row.phone || row.Phone || row['Phone Number'] || '',
-            linkedin_url: row.linkedin_url || row['LinkedIn URL'] || row.linkedin || '',
-            cv_url: row.cv_url || row['CV URL'] || '',
-            source: row.source || row.Source || 'import', // Valid source from candidate_sources
-            gender: row.gender || row.Gender || '',
-          })).filter((candidate: ParsedCandidate) => 
-            candidate.full_name && candidate.email
-          );
+          const candidates: ParsedCandidate[] = [];
+          const headers: string[] = [];
+          
+          // Get headers from first row
+          const firstRow = worksheet.getRow(1);
+          firstRow.eachCell((cell, colNumber) => {
+            headers[colNumber - 1] = cell.text.toLowerCase();
+          });
+
+          // Process data rows (starting from row 2)
+          worksheet.eachRow((row, rowNumber) => {
+            if (rowNumber === 1) return; // Skip header row
+            
+            const rowData: any = {};
+            row.eachCell((cell, colNumber) => {
+              const header = headers[colNumber - 1];
+              if (header) {
+                rowData[header] = cell.text;
+              }
+            });
+
+            // Map to candidate format
+            const candidate: ParsedCandidate = {
+              full_name: rowData.full_name || rowData['full name'] || rowData.name || '',
+              email: rowData.email || '',
+              phone: rowData.phone || rowData['phone number'] || '',
+              linkedin_url: rowData.linkedin_url || rowData['linkedin url'] || rowData.linkedin || '',
+              cv_url: rowData.cv_url || rowData['cv url'] || '',
+              source: rowData.source || 'import',
+              gender: rowData.gender || '',
+            };
+
+            // Only add if has required fields
+            if (candidate.full_name && candidate.email) {
+              candidates.push(candidate);
+            }
+          });
 
           resolve(candidates);
         } catch (error) {
@@ -137,13 +169,62 @@ export class FileProcessingService {
     return csvContent;
   }
 
-  // Export candidates to Excel
-  static exportToExcel(candidates: CandidateFormData[]): ArrayBuffer {
-    const worksheet = XLSX.utils.json_to_sheet(candidates);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'Candidates');
-    
-    return XLSX.write(workbook, { type: 'array', bookType: 'xlsx' });
+  // Export candidates to Excel using ExcelJS (secure replacement for XLSX)
+  static async exportToExcel(candidates: CandidateFormData[]): Promise<ArrayBuffer> {
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Candidates');
+
+    // Define headers
+    const headers = [
+      'full_name',
+      'email', 
+      'phone',
+      'linkedin_url',
+      'cv_url',
+      'source',
+      'gender'
+    ];
+
+    // Add header row
+    worksheet.addRow(headers);
+
+    // Add data rows
+    candidates.forEach(candidate => {
+      worksheet.addRow([
+        candidate.full_name,
+        candidate.email,
+        candidate.phone || '',
+        candidate.linkedin_url || '',
+        candidate.cv_url || '',
+        candidate.source || '',
+        candidate.gender || ''
+      ]);
+    });
+
+    // Style the header row
+    const headerRow = worksheet.getRow(1);
+    headerRow.font = { bold: true };
+    headerRow.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' }
+    };
+
+    // Auto-size columns
+    worksheet.columns.forEach(column => {
+      let maxLength = 0;
+      column.eachCell({ includeEmpty: false }, (cell) => {
+        const columnLength = cell.value ? cell.value.toString().length : 10;
+        if (columnLength > maxLength) {
+          maxLength = columnLength;
+        }
+      });
+      column.width = maxLength < 10 ? 10 : maxLength + 2;
+    });
+
+    // Generate buffer
+    const buffer = await workbook.xlsx.writeBuffer();
+    return buffer as ArrayBuffer;
   }
 
   // Export candidates to JSON
