@@ -53,17 +53,15 @@ export function ImportCandidatesDialog({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  // FIXED: Load AI mode from persistent config instead of defaulting to false
-  const [aiMode, setAiMode] = useState(() => {
-    const config = AIConfigService.getConfig();
-    return config.enabled && AIConfigService.isAIAvailable();
-  });
+  // FIXED: More conservative AI mode initialization 
+  const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [aiConfigOpen, setAiConfigOpen] = useState(false);
   const { toast } = useToast();
 
   // Use ref to track if aiMode change is programmatic (to avoid save loop)
   const isManualChangeRef = useRef(false);
+  const isInitializedRef = useRef(false);
 
   // Check AI availability when dialog opens or AI config changes
   useEffect(() => {
@@ -73,48 +71,60 @@ export function ImportCandidatesDialog({
         const config = AIConfigService.getConfig();
         setIsAIAvailable(available);
         
-        // Update AI mode based on config and availability (programmatic change)
-        const shouldUseAI = config.enabled && available;
-        if (shouldUseAI !== aiMode) {
-          isManualChangeRef.current = false; // Mark as programmatic
-          setAiMode(shouldUseAI);
-        }
-        
-        // If AI becomes unavailable, switch back to standard mode
-        if (!available && aiMode) {
-          isManualChangeRef.current = false; // Mark as programmatic
-          setAiMode(false);
-          toast({
-            title: "AI không khả dụng",
-            description: "Đã chuyển sang chế độ Standard",
-            variant: "destructive",
-          });
+        // Only update AI mode if this is initialization or availability changed
+        if (!isInitializedRef.current) {
+          // Initial load: only enable if both config.enabled AND available
+          const shouldUseAI = config.enabled && available;
+          if (shouldUseAI !== aiMode) {
+            isManualChangeRef.current = false; // Mark as programmatic
+            setAiMode(shouldUseAI);
+          }
+          isInitializedRef.current = true;
+        } else {
+          // Subsequent checks: disable if AI becomes unavailable
+          if (!available && aiMode) {
+            isManualChangeRef.current = false; // Mark as programmatic
+            setAiMode(false);
+            toast({
+              title: "AI không khả dụng",
+              description: "Đã chuyển sang chế độ Standard",
+              variant: "destructive",
+            });
+          }
         }
       };
       checkAI();
       
       // Listen for storage changes (AI config updates)
       window.addEventListener('storage', checkAI);
-      return () => window.removeEventListener('storage', checkAI);
+      return () => {
+        window.removeEventListener('storage', checkAI);
+        isInitializedRef.current = false; // Reset on dialog close
+      };
     }
   }, [open, toast]); // REMOVED aiMode dependency to prevent loop
 
-  // Update AI config when aiMode changes (only for manual changes)
+  // Update AI config when aiMode changes (only for manual changes, with debouncing)
   useEffect(() => {
-    if (open && isManualChangeRef.current) {
-      const currentConfig = AIConfigService.getConfig();
-      if (currentConfig.enabled !== aiMode) {
-        const updatedConfig = { ...currentConfig, enabled: aiMode };
-        AIConfigService.saveConfig(updatedConfig);
-        
-        toast({
-          title: aiMode ? "Đã bật AI Mode" : "Đã tắt AI Mode",
-          description: aiMode 
-            ? "Các file PDF sẽ được xử lý bằng AI" 
-            : "Các file sẽ được xử lý bằng phương pháp thông thường",
-        });
-      }
-      isManualChangeRef.current = false; // Reset flag
+    if (open && isManualChangeRef.current && isInitializedRef.current) {
+      // Debounce to prevent rapid saves
+      const saveTimeout = setTimeout(() => {
+        const currentConfig = AIConfigService.getConfig();
+        if (currentConfig.enabled !== aiMode) {
+          const updatedConfig = { ...currentConfig, enabled: aiMode };
+          AIConfigService.saveConfig(updatedConfig);
+          
+          toast({
+            title: aiMode ? "Đã bật AI Mode" : "Đã tắt AI Mode",
+            description: aiMode 
+              ? "Các file PDF sẽ được xử lý bằng AI" 
+              : "Các file sẽ được xử lý bằng phương pháp thông thường",
+          });
+        }
+        isManualChangeRef.current = false; // Reset flag
+      }, 300); // 300ms debounce
+      
+      return () => clearTimeout(saveTimeout);
     }
   }, [aiMode, open, toast]);
 

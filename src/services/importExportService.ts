@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CandidateService } from "./candidateService";
 import { FileProcessingService, ParsedCandidate } from "./fileProcessingService";
 import { CandidateFormData, CandidateWithApplication } from "@/types/database";
+import { ClientSidePDFParser } from "./clientSidePDFParser";
 
 export interface ImportResult {
   success: number;
@@ -72,7 +73,6 @@ export class ImportExportService {
               
               try {
                 // Import client-side PDF parser
-                const { ClientSidePDFParser } = await import('./clientSidePDFParser');
                 const clientExtracted = await ClientSidePDFParser.processPDFFile(file);
                 
                 // Validate extracted data
