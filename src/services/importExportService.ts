@@ -70,17 +70,29 @@ export class ImportExportService {
             // If Edge Function fails, try client-side PDF processing
             if (!candidates || candidates.length === 0) {
               console.warn('⚠️ Edge Function failed, trying client-side PDF processing...');
+              console.log('🔍 PDF File Details:', {
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                lastModified: file.lastModified
+              });
               
               try {
-                // Import client-side PDF parser
+                console.log('🚀 Starting client-side PDF extraction...');
                 const clientExtracted = await ClientSidePDFParser.processPDFFile(file);
+                console.log('📋 Raw client extraction result:', clientExtracted);
                 
                 // Validate extracted data
+                console.log('🔍 Validating extracted data...');
                 const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
+                console.log('📊 Validation result:', validation);
                 
                 if (validation.isValid) {
+                  console.log('✅ Client extraction passed validation');
+                  
                   // Use client-extracted data
                   let finalEmail = clientExtracted.email;
+                  console.log('📧 Original extracted email:', finalEmail);
                   
                   // Generate fallback email if needed
                   if (!finalEmail && clientExtracted.full_name && clientExtracted.full_name !== 'Unknown Name') {
@@ -89,10 +101,14 @@ export class ImportExportService {
                       const lastName = nameParts[nameParts.length - 1].replace(/[^\w]/g, '');
                       const firstName = nameParts[0].replace(/[^\w]/g, '');
                       finalEmail = `${firstName}.${lastName}@candidate.local`;
-                      console.log(`📧 Generated fallback email: ${finalEmail}`);
+                      console.log(`📧 Generated name-based fallback email: ${finalEmail}`);
                     } else {
                       finalEmail = `candidate.${Date.now()}@candidate.local`;
+                      console.log(`📧 Generated timestamp fallback email: ${finalEmail}`);
                     }
+                  } else if (!finalEmail) {
+                    finalEmail = `candidate.${Date.now()}@candidate.local`;
+                    console.log(`📧 Generated default fallback email: ${finalEmail}`);
                   }
                   
                   const candidateFromClient = {
@@ -100,11 +116,13 @@ export class ImportExportService {
                     email: finalEmail || `candidate.${Date.now()}@candidate.local`,
                     phone: clientExtracted.phone || '',
                     address: clientExtracted.address || null,
-                    linkedin_url: null,
+                    linkedin_url: clientExtracted.linkedin_url || null,
                     cv_url: filePath,
                     source: 'cv_upload', // Better source than pdf_fallback
-                    gender: null
+                    gender: clientExtracted.gender || null
                   };
+                  
+                  console.log('👤 Final candidate data from client:', candidateFromClient);
                   
                   candidates = [candidateFromClient];
                   extractedText = clientExtracted.extractedText;
@@ -113,25 +131,41 @@ export class ImportExportService {
                     name: clientExtracted.full_name,
                     email: candidateFromClient.email,
                     phone: clientExtracted.phone,
-                    generatedEmail: !clientExtracted.email
+                    generatedEmail: !clientExtracted.email,
+                    textLength: extractedText?.length || 0
                   });
                   
                   // Only add warnings, not block the import
                   if (validation.issues.length > 0) {
                     result.errors.push(`PDF processing info for ${file.name}: ${validation.issues.join(', ')}`);
+                    console.log('⚠️ Added validation warnings:', validation.issues);
                   }
                 } else {
+                  console.error('❌ Client-side extraction failed validation:', validation.issues);
                   throw new Error(`Client-side extraction failed validation: ${validation.issues.join(', ')}`);
                 }
                 
               } catch (clientError) {
-                console.error('📄 Client-side PDF processing also failed:', clientError);
+                console.error('📄 Client-side PDF processing failed with error:', clientError);
+                console.error('📄 Error stack:', clientError.stack);
+                console.error('📄 Error details:', {
+                  message: clientError.message,
+                  name: clientError.name,
+                  fileName: file.name,
+                  timestamp: new Date().toISOString()
+                });
+                
                 // Final fallback: create basic candidate record
+                console.warn('🔄 Falling back to basic candidate creation...');
                 const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
+                console.log('👤 Basic candidate fallback:', basicCandidate);
+                
                 candidates = [basicCandidate];
                 extractedText = `PDF file: ${file.name} (both server and client extraction failed)`;
                 result.errors.push(`PDF processing failed for ${file.name}: ${clientError.message} (created basic record)`);
               }
+            } else {
+              console.log('✅ Edge Function extraction successful, skipping client-side processing');
             }
           } catch (error) {
             console.error('📄 PDF processing failed:', error);

@@ -72,63 +72,67 @@ export function ImportCandidatesDialog({
         const config = AIConfigService.getConfig();
         setIsAIAvailable(available);
         
-        // Only update AI mode if this is initialization or availability changed
+        console.log('🔍 AI Config Check:', { 
+          available, 
+          configEnabled: config.enabled, 
+          currentAiMode: aiMode,
+          initialized: isInitializedRef.current 
+        });
+        
+        // Only update AI mode if this is initialization
         if (!isInitializedRef.current) {
           // Initial load: only enable if both config.enabled AND available
           const shouldUseAI = config.enabled && available;
+          console.log('🔄 Initial AI Mode setup:', { shouldUseAI, available, configEnabled: config.enabled });
+          
+          // Only set if different to avoid unnecessary re-renders
           if (shouldUseAI !== aiMode) {
             isManualChangeRef.current = false; // Mark as programmatic
             setAiMode(shouldUseAI);
+            console.log('⚡ Setting AI mode:', shouldUseAI);
           }
           isInitializedRef.current = true;
-          console.log('🔄 AI Mode initialized:', { shouldUseAI, available, configEnabled: config.enabled });
-        } else {
-          // Subsequent checks: disable if AI becomes unavailable
-          if (!available && aiMode) {
-            isManualChangeRef.current = false; // Mark as programmatic
-            setAiMode(false);
-            toast({
-              title: "AI không khả dụng",
-              description: "Đã chuyển sang chế độ Standard",
-              variant: "destructive",
-            });
-          }
         }
+        // Removed automatic disabling when AI becomes unavailable to prevent loops
       };
+      
       checkAI();
       
-      // Listen for storage changes (AI config updates)
-      window.addEventListener('storage', checkAI);
+      // Don't listen to storage events to prevent external triggers
       return () => {
-        window.removeEventListener('storage', checkAI);
         isInitializedRef.current = false; // Reset on dialog close
+        console.log('🚪 Dialog closed, reset state');
       };
     }
-  }, [open, toast]); // REMOVED aiMode dependency to prevent loop
+  }, [open]); // Removed toast dependency to minimize triggers
 
-  // DISABLED: Auto-save config to prevent infinite loops
-  // Only save when user explicitly clicks the toggle
+  // COMPLETELY DISABLED: Auto-save to prevent any loops
   useEffect(() => {
-    // Temporarily disable auto-save to debug loop issue
-    console.log('🔍 AI Mode changed:', { 
+    // Only log changes, never save automatically
+    console.log('📊 AI Mode State Changed:', { 
       aiMode, 
       isManual: isManualChangeRef.current, 
       isInitialized: isInitializedRef.current,
-      isSaving: isSavingRef.current 
+      isSaving: isSavingRef.current,
+      timestamp: new Date().toISOString()
     });
     
-    // Reset manual flag after logging
+    // Always reset manual flag to prevent side effects
     if (isManualChangeRef.current) {
       setTimeout(() => {
         isManualChangeRef.current = false;
+        console.log('🔄 Reset manual flag');
       }, 100);
     }
   }, [aiMode]);
 
   // Handle manual AI mode toggle from UI
   const handleAIModeToggle = (checked: boolean) => {
+    console.log('👆 User clicked AI toggle:', { from: aiMode, to: checked, timestamp: new Date().toISOString() });
+    
     // Check if trying to enable AI when it's not available
     if (checked && !isAIAvailable) {
+      console.log('❌ AI not available, opening config');
       toast({
         title: "AI chưa được cấu hình",
         description: "Vui lòng cấu hình AI trước khi sử dụng.",
@@ -144,44 +148,51 @@ export function ImportCandidatesDialog({
       return;
     }
     
-    console.log('👆 User toggled AI mode:', { from: aiMode, to: checked });
+    // Update state immediately for UI responsiveness
+    setAiMode(checked);
     isManualChangeRef.current = true; // Mark as manual change
     isSavingRef.current = true;
     
-    // Save config immediately on user action
-    try {
-      const currentConfig = AIConfigService.getConfig();
-      if (currentConfig.enabled !== checked) {
-        const updatedConfig = { ...currentConfig, enabled: checked };
-        AIConfigService.saveConfig(updatedConfig);
-        
-        toast({
-          title: checked ? "Đã bật AI Mode" : "Đã tắt AI Mode",
-          description: checked 
-            ? "Các file PDF sẽ được xử lý bằng AI" 
-            : "Các file sẽ được xử lý bằng phương pháp thông thường",
-        });
-        
-        console.log('💾 AI config saved manually:', updatedConfig);
-      }
-    } catch (error) {
-      console.error('❌ Failed to save AI config:', error);
-      toast({
-        title: "Lỗi lưu cấu hình",
-        description: "Không thể lưu cấu hình AI",
-        variant: "destructive",
-      });
-      isSavingRef.current = false;
-      return;
-    }
-    
-    // Update state after successful save
-    setAiMode(checked);
-    
-    // Reset saving flag after delay
+    // Save config with extensive error handling
     setTimeout(() => {
-      isSavingRef.current = false;
-    }, 500);
+      try {
+        const currentConfig = AIConfigService.getConfig();
+        console.log('💾 Current config before save:', currentConfig);
+        
+        if (currentConfig.enabled !== checked) {
+          const updatedConfig = { ...currentConfig, enabled: checked };
+          AIConfigService.saveConfig(updatedConfig);
+          
+          // Verify save
+          const verifyConfig = AIConfigService.getConfig();
+          console.log('✅ Config saved and verified:', verifyConfig);
+          
+          toast({
+            title: checked ? "Đã bật AI Mode" : "Đã tắt AI Mode",
+            description: checked 
+              ? "Các file PDF sẽ được xử lý bằng AI" 
+              : "Các file sẽ được xử lý bằng phương pháp thông thường",
+          });
+        } else {
+          console.log('ℹ️ Config already up to date, no save needed');
+        }
+      } catch (error) {
+        console.error('❌ Failed to save AI config:', error);
+        // Revert state on error
+        setAiMode(!checked);
+        toast({
+          title: "Lỗi lưu cấu hình",
+          description: "Không thể lưu cấu hình AI",
+          variant: "destructive",
+        });
+      } finally {
+        // Reset saving flag
+        setTimeout(() => {
+          isSavingRef.current = false;
+          console.log('🔓 Save operation completed');
+        }, 200);
+      }
+    }, 50); // Small delay to ensure state is updated
   };
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
