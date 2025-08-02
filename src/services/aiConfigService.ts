@@ -16,6 +16,9 @@ export interface AIConfigValidation {
 /**
  * AI Configuration Service
  * Manages AI settings that users can configure
+ * 
+ * SECURITY NOTE: This service handles sensitive API keys.
+ * Always use getMaskedConfig() for logging to prevent key exposure.
  */
 export class AIConfigService {
   
@@ -32,6 +35,42 @@ export class AIConfigService {
   };
 
   /**
+   * Mask sensitive data for logging (security)
+   * CRITICAL: Always use this for any console output
+   */
+  private static maskSensitiveData(config: AIConfig): Partial<AIConfig> {
+    const masked = { ...config };
+    
+    // Mask API key - only show first 3 and last 3 characters
+    if (masked.apiKey && masked.apiKey.length > 6) {
+      const first = masked.apiKey.substring(0, 3);
+      const last = masked.apiKey.substring(masked.apiKey.length - 3);
+      const middle = '*'.repeat(Math.max(0, masked.apiKey.length - 6));
+      masked.apiKey = `${first}${middle}${last}`;
+    } else if (masked.apiKey) {
+      masked.apiKey = '*'.repeat(masked.apiKey.length);
+    }
+    
+    return masked;
+  }
+
+  /**
+   * Secure console logging (production safe)
+   */
+  private static secureLog(message: string, data?: any) {
+    // In production, minimize logging of sensitive operations
+    if (process.env.NODE_ENV === 'production') {
+      // Only log errors and critical info in production
+      if (message.includes('❌') || message.includes('CRITICAL')) {
+        console.log(message, data);
+      }
+    } else {
+      // Full logging in development
+      console.log(message, data);
+    }
+  }
+
+  /**
    * Get current AI configuration
    */
   static getConfig(): AIConfig {
@@ -42,21 +81,30 @@ export class AIConfigService {
         return { ...this.DEFAULT_CONFIG, ...config };
       }
     } catch (error) {
-      console.warn('Failed to load AI config from storage:', error);
+      this.secureLog('❌ Failed to load AI config from storage:', error);
     }
     return { ...this.DEFAULT_CONFIG };
   }
 
   /**
-   * Save AI configuration
+   * Get masked configuration for logging (security safe)
+   * USE THIS for all console output instead of getConfig()
+   */
+  static getMaskedConfig(): Partial<AIConfig> {
+    const config = this.getConfig();
+    return this.maskSensitiveData(config);
+  }
+
+  /**
+   * Save AI configuration (with security logging)
    */
   static saveConfig(config: AIConfig): void {
     try {
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(config));
-      console.log('✅ AI config saved successfully');
+      this.secureLog('✅ AI config saved successfully (masked):', this.maskSensitiveData(config));
     } catch (error) {
-      console.error('Failed to save AI config:', error);
-      throw new Error('Failed to save AI configuration');
+      this.secureLog('❌ CRITICAL: Failed to save AI config:', error);
+      throw error;
     }
   }
 
@@ -153,7 +201,7 @@ export class AIConfigService {
       }
 
     } catch (error) {
-      console.error('AI config test failed:', error);
+      this.secureLog('❌ AI config test failed:', error);
       if (error.name === 'TimeoutError') {
         return { success: false, message: 'Connection timeout - check endpoint and network' };
       }

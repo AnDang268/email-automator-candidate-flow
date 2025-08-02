@@ -38,6 +38,12 @@ import { GeminiAIService, GeminiCandidateData } from "@/services/geminiAIService
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 
+/**
+ * SECURITY WARNING FOR DEVELOPERS:
+ * This component handles sensitive API keys. 
+ * NEVER log actual config data to console - always use AIConfigService.getMaskedConfig()
+ * API keys must be masked in all console output to prevent exposure via F12.
+ */
 interface ImportCandidatesDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -70,13 +76,15 @@ export function ImportCandidatesDialog({
       const checkAI = () => {
         const available = AIConfigService.isAIAvailable();
         const config = AIConfigService.getConfig();
+        const maskedConfig = AIConfigService.getMaskedConfig(); // For secure logging
         setIsAIAvailable(available);
         
         console.log('🔍 AI Config Check:', { 
           available, 
           configEnabled: config.enabled, 
           currentAiMode: aiMode,
-          initialized: isInitializedRef.current 
+          initialized: isInitializedRef.current,
+          maskedConfig // Hide API key in logs
         });
         
         // Only update AI mode if this is initialization
@@ -157,15 +165,16 @@ export function ImportCandidatesDialog({
     setTimeout(() => {
       try {
         const currentConfig = AIConfigService.getConfig();
-        console.log('💾 Current config before save:', currentConfig);
+        const maskedCurrentConfig = AIConfigService.getMaskedConfig(); // For secure logging
+        console.log('💾 Current config before save:', maskedCurrentConfig);
         
         if (currentConfig.enabled !== checked) {
           const updatedConfig = { ...currentConfig, enabled: checked };
           AIConfigService.saveConfig(updatedConfig);
           
-          // Verify save
-          const verifyConfig = AIConfigService.getConfig();
-          console.log('✅ Config saved and verified:', verifyConfig);
+          // Verify save with masked data
+          const maskedVerifyConfig = AIConfigService.getMaskedConfig();
+          console.log('✅ Config saved and verified:', maskedVerifyConfig);
           
           toast({
             title: checked ? "Đã bật AI Mode" : "Đã tắt AI Mode",
