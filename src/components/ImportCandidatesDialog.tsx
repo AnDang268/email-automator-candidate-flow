@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useDropzone } from "react-dropzone";
 import {
   Dialog,
@@ -34,7 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ImportExportService, ImportResult } from "@/services/importExportService";
 import { AIConfigDialog } from "./AIConfigDialog";
 import { AIConfigService } from "@/services/aiConfigService";
-import { GeminiAIService } from "@/services/geminiAIService";
+import { GeminiAIService, GeminiCandidateData } from "@/services/geminiAIService";
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -62,6 +62,9 @@ export function ImportCandidatesDialog({
   const [aiConfigOpen, setAiConfigOpen] = useState(false);
   const { toast } = useToast();
 
+  // Use ref to track if aiMode change is programmatic (to avoid save loop)
+  const isManualChangeRef = useRef(false);
+
   // Check AI availability when dialog opens or AI config changes
   useEffect(() => {
     if (open) {
@@ -70,12 +73,16 @@ export function ImportCandidatesDialog({
         const config = AIConfigService.getConfig();
         setIsAIAvailable(available);
         
-        // Update AI mode based on config and availability
+        // Update AI mode based on config and availability (programmatic change)
         const shouldUseAI = config.enabled && available;
-        setAiMode(shouldUseAI);
+        if (shouldUseAI !== aiMode) {
+          isManualChangeRef.current = false; // Mark as programmatic
+          setAiMode(shouldUseAI);
+        }
         
         // If AI becomes unavailable, switch back to standard mode
         if (!available && aiMode) {
+          isManualChangeRef.current = false; // Mark as programmatic
           setAiMode(false);
           toast({
             title: "AI không khả dụng",
@@ -90,11 +97,11 @@ export function ImportCandidatesDialog({
       window.addEventListener('storage', checkAI);
       return () => window.removeEventListener('storage', checkAI);
     }
-  }, [open, aiMode, toast]);
+  }, [open, toast]); // REMOVED aiMode dependency to prevent loop
 
-  // Update AI config when aiMode changes
+  // Update AI config when aiMode changes (only for manual changes)
   useEffect(() => {
-    if (open) {
+    if (open && isManualChangeRef.current) {
       const currentConfig = AIConfigService.getConfig();
       if (currentConfig.enabled !== aiMode) {
         const updatedConfig = { ...currentConfig, enabled: aiMode };
@@ -107,8 +114,26 @@ export function ImportCandidatesDialog({
             : "Các file sẽ được xử lý bằng phương pháp thông thường",
         });
       }
+      isManualChangeRef.current = false; // Reset flag
     }
   }, [aiMode, open, toast]);
+
+  // Handle manual AI mode toggle from UI
+  const handleAIModeToggle = (checked: boolean) => {
+    // Check if trying to enable AI when it's not available
+    if (checked && !isAIAvailable) {
+      toast({
+        title: "AI chưa được cấu hình",
+        description: "Vui lòng cấu hình AI trước khi sử dụng.",
+        variant: "destructive",
+      });
+      setAiConfigOpen(true);
+      return;
+    }
+    
+    isManualChangeRef.current = true; // Mark as manual change
+    setAiMode(checked);
+  };
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
@@ -232,7 +257,7 @@ export function ImportCandidatesDialog({
   };
 
   // Helper method to import AI-extracted candidate data
-  const importAICandidate = async (candidateData: any): Promise<ImportResult> => {
+  const importAICandidate = async (candidateData: GeminiCandidateData): Promise<ImportResult> => {
     const result: ImportResult = {
       success: 0,
       failed: 0,
@@ -397,18 +422,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 <Switch
                   id="ai-mode"
                   checked={aiMode}
-                  onCheckedChange={(enabled) => {
-                    if (enabled && !isAIAvailable) {
-                      toast({
-                        title: "AI chưa được cấu hình",
-                        description: "Vui lòng cấu hình AI trước khi sử dụng.",
-                        variant: "destructive",
-                      });
-                      setAiConfigOpen(true);
-                      return;
-                    }
-                    setAiMode(enabled);
-                  }}
+                  onCheckedChange={handleAIModeToggle}
                   disabled={isUploading}
                 />
                 <Label htmlFor="ai-mode" className="text-sm">
