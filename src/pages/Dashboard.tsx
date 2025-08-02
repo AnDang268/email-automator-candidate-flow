@@ -29,7 +29,6 @@ import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { BatchImportDialog } from "@/components/BatchImportDialog";
-import { SimpleImportTest } from "@/components/SimpleImportTest";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
@@ -812,7 +811,7 @@ function Dashboard() {
       {/* Test Dialog */}
       <Dialog open={showTestDialog} onOpenChange={setShowTestDialog}>
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-auto">
-          <SimpleImportTest />
+          <EmailAutomationTest />
         </DialogContent>
       </Dialog>
 

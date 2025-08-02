@@ -150,6 +150,166 @@ export class ClientSidePDFParser {
   }
   
   /**
+   * Enhanced contact extraction
+   */
+  static extractEnhancedContact(text: string): {
+    email: string;
+    phone: string;
+    address: string;
+    linkedin_url: string;
+  } {
+    // Enhanced email patterns - more conservative to avoid false matches
+    const emailPatterns = [
+      // Direct email pattern - strict validation
+      /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g,
+      // Labeled email pattern  
+      /(?:Email|E-mail|Gmail|Mail|email)[:\s]*([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi
+    ];
+    
+    let email = '';
+    for (const pattern of emailPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanEmail = match.replace(/^(Email|E-mail|Gmail|Mail|email)[:\s]*/i, '').trim();
+          // Validate email format more strictly
+          if (cleanEmail.includes('@') && cleanEmail.includes('.') && 
+              cleanEmail.length > 5 && cleanEmail.length < 50 &&
+              !cleanEmail.includes(' ') && 
+              /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})$/.test(cleanEmail)) {
+            email = cleanEmail;
+            break;
+          }
+        }
+        if (email) break;
+      }
+    }
+    
+    // Enhanced phone patterns - more conservative
+    const phonePatterns = [
+      // Vietnamese phone patterns
+      /(?:\+84|84)?[\s\-\.]?0[1-9]\d{8,9}\b/g,
+      /0[1-9]\d{8,9}\b/g,
+      // Labeled phone pattern
+      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*(\+?[0-9][\d\s\-\(\)\.]{7,14})/gi
+    ];
+    
+    let phone = '';
+    for (const pattern of phonePatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanPhone = match.replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*/i, '')
+                                 .replace(/[^\d+]/g, ''); // Keep only digits and +
+          // Validate phone number
+          if (cleanPhone.length >= 9 && cleanPhone.length <= 15 && 
+              (cleanPhone.startsWith('0') || cleanPhone.startsWith('+84') || cleanPhone.startsWith('84'))) {
+            phone = cleanPhone;
+            break;
+          }
+        }
+        if (phone) break;
+      }
+    }
+    
+    // Enhanced address extraction - more specific
+    const addressPatterns = [
+      /(?:Address|Địa chỉ|Nơi ở|Chỗ ở)[:\s]*([^,\n]{15,100})/gi,
+      /(?:Tỉnh|Thành phố|TP|Quận|Huyện|Phường|Xã)\s+[A-Za-zÀ-ỹ\s,]+/gi
+    ];
+    
+    let address = '';
+    for (const pattern of addressPatterns) {
+      const match = text.match(pattern);
+      if (match && match[0]) {
+        address = match[0].replace(/^(Address|Địa chỉ|Nơi ở|Chỗ ở)[:\s]*/i, '').trim();
+        if (address.length > 10) break; // Only accept meaningful addresses
+      }
+    }
+    
+    // LinkedIn extraction - more conservative
+    const linkedinPatterns = [
+      /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-zA-Z0-9\-]+)/gi,
+      /(?:LinkedIn|linkedin)[:\s]*([a-zA-Z0-9\-]+)/gi
+    ];
+    
+    let linkedin_url = '';
+    for (const pattern of linkedinPatterns) {
+      const match = text.match(pattern);
+      if (match && match[0]) {
+        const linkedinMatch = match[0];
+        if (linkedinMatch.includes('linkedin.com')) {
+          linkedin_url = linkedinMatch;
+        } else {
+          const username = linkedinMatch.replace(/^(LinkedIn|linkedin)[:\s]*/i, '').trim();
+          if (username.length > 2 && username.length < 50) {
+            linkedin_url = `https://linkedin.com/in/${username}`;
+          }
+        }
+        break;
+      }
+    }
+    
+    return { email, phone, address, linkedin_url };
+  }
+  
+  /**
+   * Enhanced name extraction with multiple strategies
+   */
+  static extractEnhancedName(text: string, fileName: string): string {
+    let full_name = '';
+    
+    // Strategy 1: Look for labeled names first (most reliable)
+    const labeledNamePatterns = [
+      /(?:Họ tên|Tên|Name|Full name|Candidate|CANDIDATE|Họ và tên)[:\s]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ\s]{3,40})/gi
+    ];
+    
+    for (const pattern of labeledNamePatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanMatch = match.replace(/^(Họ tên|Tên|Name|Full name|Candidate|CANDIDATE|Họ và tên)[:\s]*/i, '').trim();
+          // Validate name: should have at least 2 words, reasonable length, no numbers/special chars
+          if (cleanMatch.length > 3 && cleanMatch.length < 50 && 
+              cleanMatch.split(' ').length >= 2 && 
+              !/[\d@#$%^&*()_+=\[\]{};':"\\|,.<>?/]/.test(cleanMatch) &&
+              cleanMatch.split(' ').every(word => word.length > 0)) {
+            full_name = this.capitalizeName(cleanMatch);
+            break;
+          }
+        }
+        if (full_name) break;
+      }
+    }
+    
+    // Strategy 2: Look for name at beginning of document (often CV header)
+    if (!full_name) {
+      const lines = text.split('\n').slice(0, 5); // Check first 5 lines only
+      for (const line of lines) {
+        const cleanLine = line.trim();
+        // Look for capitalized Vietnamese names at start
+        const nameMatch = cleanLine.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ]*){1,4})/);
+        if (nameMatch && nameMatch[1]) {
+          const candidate = nameMatch[1];
+          if (candidate.length > 3 && candidate.length < 50 && 
+              candidate.split(' ').length >= 2 &&
+              !/[\d@#$%^&*()_+=\[\]{};':"\\|,.<>?/]/.test(candidate)) {
+            full_name = this.capitalizeName(candidate);
+            break;
+          }
+        }
+      }
+    }
+    
+    // Strategy 3: Extract from filename if no name found
+    if (!full_name) {
+      full_name = this.extractNameFromFilename(fileName);
+    }
+    
+    return full_name || 'Unknown Name';
+  }
+  
+  /**
    * Extract candidate information from text
    */
   static extractCandidateInfo(text: string, fileName: string): ExtractedCVData {
