@@ -78,12 +78,27 @@ export class ImportExportService {
                 // Validate extracted data
                 const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
                 
-                if (validation.isValid || clientExtracted.email.includes('@')) {
+                if (validation.isValid) {
                   // Use client-extracted data
+                  let finalEmail = clientExtracted.email;
+                  
+                  // Generate fallback email if needed
+                  if (!finalEmail && clientExtracted.full_name && clientExtracted.full_name !== 'Unknown Name') {
+                    const nameParts = clientExtracted.full_name.toLowerCase().split(' ');
+                    if (nameParts.length >= 2) {
+                      const lastName = nameParts[nameParts.length - 1].replace(/[^\w]/g, '');
+                      const firstName = nameParts[0].replace(/[^\w]/g, '');
+                      finalEmail = `${firstName}.${lastName}@candidate.local`;
+                      console.log(`📧 Generated fallback email: ${finalEmail}`);
+                    } else {
+                      finalEmail = `candidate.${Date.now()}@candidate.local`;
+                    }
+                  }
+                  
                   const candidateFromClient = {
                     full_name: clientExtracted.full_name,
-                    email: clientExtracted.email,
-                    phone: clientExtracted.phone,
+                    email: finalEmail || `candidate.${Date.now()}@candidate.local`,
+                    phone: clientExtracted.phone || '',
                     address: clientExtracted.address || null,
                     linkedin_url: null,
                     cv_url: filePath,
@@ -96,15 +111,17 @@ export class ImportExportService {
                   
                   console.log('✅ Client-side extraction successful:', {
                     name: clientExtracted.full_name,
-                    email: clientExtracted.email,
-                    phone: clientExtracted.phone
+                    email: candidateFromClient.email,
+                    phone: clientExtracted.phone,
+                    generatedEmail: !clientExtracted.email
                   });
                   
-                  if (!validation.isValid) {
-                    result.errors.push(`PDF processing warning for ${file.name}: ${validation.issues.join(', ')}`);
+                  // Only add warnings, not block the import
+                  if (validation.issues.length > 0) {
+                    result.errors.push(`PDF processing info for ${file.name}: ${validation.issues.join(', ')}`);
                   }
                 } else {
-                  throw new Error('Client-side extraction failed validation');
+                  throw new Error(`Client-side extraction failed validation: ${validation.issues.join(', ')}`);
                 }
                 
               } catch (clientError) {

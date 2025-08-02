@@ -27,49 +27,98 @@ export class ClientSidePDFParser {
       reader.onload = async (e) => {
         try {
           const arrayBuffer = e.target?.result as ArrayBuffer;
-          
-          // Try to use PDF.js if available (you'd need to add pdf.js library)
-          // For now, we'll try a basic approach
-          
-          // Convert to text (this is a simplified approach)
-          // In production, you'd want to use pdf.js or similar library
           const uint8Array = new Uint8Array(arrayBuffer);
           let text = '';
           
-          // Basic PDF text extraction (very limited)
-          // Look for text between specific PDF markers
+          // Enhanced PDF text extraction with multiple approaches
+          
+          // Approach 1: Look for text streams in PDF
+          const textDecoder = new TextDecoder('utf-8', { fatal: false });
+          const pdfContent = textDecoder.decode(uint8Array);
+          
+          // Extract text from stream objects
+          const streamMatches = pdfContent.match(/stream\s*\n([\s\S]*?)\nendstream/g);
+          if (streamMatches) {
+            streamMatches.forEach(stream => {
+              const streamContent = stream.replace(/^stream\s*\n/, '').replace(/\nendstream$/, '');
+              // Try to extract readable text
+              const readableText = streamContent.match(/[a-zA-ZÀ-ỹ0-9@.\-\s]{3,}/g);
+              if (readableText) {
+                text += readableText.join(' ') + ' ';
+              }
+            });
+          }
+          
+          // Approach 2: Look for text objects with improved patterns
           for (let i = 0; i < uint8Array.length - 10; i++) {
-            // Look for text objects in PDF
-            if (uint8Array[i] === 0x28 && uint8Array[i-1] === 0x20) { // "(" preceded by space
+            // Pattern 1: Text in parentheses
+            if (uint8Array[i] === 0x28) { // "("
               let j = i + 1;
               let extractedString = '';
-              while (j < uint8Array.length && uint8Array[j] !== 0x29) { // until ")"
+              while (j < uint8Array.length && uint8Array[j] !== 0x29 && j - i < 200) { // until ")" or max length
                 if (uint8Array[j] >= 32 && uint8Array[j] <= 126) { // printable ASCII
+                  extractedString += String.fromCharCode(uint8Array[j]);
+                } else if (uint8Array[j] >= 192 && uint8Array[j] <= 255) { // Extended ASCII (Vietnamese)
                   extractedString += String.fromCharCode(uint8Array[j]);
                 }
                 j++;
               }
-              if (extractedString.length > 2) {
+              if (extractedString.length > 2 && extractedString.match(/[a-zA-ZÀ-ỹ]/)) {
                 text += extractedString + ' ';
               }
             }
-          }
-          
-          // Clean up the extracted text
-          text = text.replace(/\s+/g, ' ').trim();
-          
-          if (text.length < 50) {
-            // Fallback: Try to extract any readable text
-            const decoder = new TextDecoder('utf-8', { fatal: false });
-            const fullText = decoder.decode(uint8Array);
             
-            // Extract readable parts
-            const readableMatches = fullText.match(/[a-zA-Z0-9\s@.-]{10,}/g);
-            if (readableMatches) {
-              text = readableMatches.join(' ').replace(/\s+/g, ' ').trim();
+            // Pattern 2: Look for email patterns directly in bytes
+            if (uint8Array[i] === 0x40) { // "@" symbol
+              let start = Math.max(0, i - 30);
+              let end = Math.min(uint8Array.length, i + 30);
+              let emailChunk = '';
+              for (let k = start; k < end; k++) {
+                if (uint8Array[k] >= 32 && uint8Array[k] <= 126) {
+                  emailChunk += String.fromCharCode(uint8Array[k]);
+                }
+              }
+              text += emailChunk + ' ';
             }
           }
           
+          // Approach 3: Decode and extract Vietnamese text patterns
+          const vietnameseText = pdfContent.match(/[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]+/g);
+          if (vietnameseText) {
+            text += vietnameseText.join(' ') + ' ';
+          }
+          
+          // Clean up the extracted text
+          text = text.replace(/\s+/g, ' ')
+                    .replace(/[^\w\sÀ-ỹ@.\-+()]/g, ' ')
+                    .trim();
+          
+          // If still not enough text, try binary search for patterns
+          if (text.length < 100) {
+            const binaryString = Array.from(uint8Array)
+              .map(byte => String.fromCharCode(byte))
+              .join('');
+            
+            // Extract email patterns
+            const emailMatches = binaryString.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g);
+            if (emailMatches) {
+              text += emailMatches.join(' ') + ' ';
+            }
+            
+            // Extract phone patterns
+            const phoneMatches = binaryString.match(/0[0-9]{8,10}/g);
+            if (phoneMatches) {
+              text += phoneMatches.join(' ') + ' ';
+            }
+            
+            // Extract name patterns
+            const nameMatches = binaryString.match(/[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*){1,4}/g);
+            if (nameMatches) {
+              text += nameMatches.join(' ') + ' ';
+            }
+          }
+          
+          console.log(`📄 PDF extraction result: ${text.length} characters extracted`);
           resolve(text);
           
         } catch (error) {
@@ -87,40 +136,95 @@ export class ClientSidePDFParser {
    * Extract candidate information from text
    */
   static extractCandidateInfo(text: string, fileName: string): ExtractedCVData {
-    // Email extraction
-    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-    const emails = text.match(emailRegex);
-    const email = emails?.[0] || '';
+    console.log(`🔍 Extracting info from text (${text.length} chars):`, text.substring(0, 200));
     
-    // Phone extraction (Vietnamese format)
-    const phoneRegex = /(?:0|\+84)[0-9]{8,10}/g;
-    const phones = text.match(phoneRegex);
-    const phone = phones?.[0] || '';
-    
-    // Name extraction (try different patterns)
-    let full_name = '';
-    
-    // Try to extract name from common CV patterns
-    const namePatterns = [
-      /(?:Name|Tên|Họ tên|Full name|Họ và tên)[:\s]*([A-Z][a-zA-Z\s]{3,50})/i,
-      /^([A-Z][a-z]+ [A-Z][a-z]+(?:\s[A-Z][a-z]+)*)/m, // First line name pattern
-      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*){1,3})/
+    // Enhanced email extraction with multiple patterns
+    const emailPatterns = [
+      /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
+      /(?:Email|E-mail|Mail)[:\s]*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi,
+      /Contact[:\s]*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi
     ];
     
-    for (const pattern of namePatterns) {
-      const match = text.match(pattern);
-      if (match && match[1]) {
-        full_name = match[1].trim();
+    let email = '';
+    for (const pattern of emailPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        email = matches[0].includes('@') ? matches[0] : matches[1] || matches[0];
         break;
       }
     }
     
-    // Fallback: extract from filename
+    // Enhanced phone extraction (Vietnamese + international formats)
+    const phonePatterns = [
+      /(?:\+84|84|0)[0-9]{8,10}/g,
+      /(?:Phone|Tel|Mobile|Điện thoại|SĐT)[:\s]*([+]?[0-9]{8,15})/gi,
+      /(?:Contact|Liên hệ)[:\s]*([+]?[0-9]{8,15})/gi,
+      /[0-9]{8,12}/g // Simple number pattern
+    ];
+    
+    let phone = '';
+    for (const pattern of phonePatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        // Get the longest phone number found
+        const phoneMatch = matches.reduce((longest, current) => 
+          current.length > longest.length ? current : longest, '');
+        if (phoneMatch.length >= 8) {
+          phone = phoneMatch.replace(/[^\d+]/g, '');
+          if (phone.length >= 8) break;
+        }
+      }
+    }
+    
+    // Enhanced name extraction with multiple approaches
+    let full_name = '';
+    
+    // Pattern 1: Look for name field labels
+    const labeledNamePatterns = [
+      /(?:Name|Tên|Họ tên|Full name|Họ và tên|Candidate)[:\s]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ\s]{3,50})/gi,
+      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*){1,4})/g
+    ];
+    
+    for (const pattern of labeledNamePatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanMatch = match.replace(/^(Name|Tên|Họ tên|Full name|Họ và tên|Candidate)[:\s]*/i, '').trim();
+          if (cleanMatch.length > 3 && cleanMatch.split(' ').length >= 2) {
+            full_name = cleanMatch;
+            break;
+          }
+        }
+        if (full_name) break;
+      }
+    }
+    
+    // Pattern 2: Extract from filename if no name found in text
     if (!full_name) {
-      full_name = fileName
+      const filenameName = fileName
         .replace(/\.(pdf|PDF)$/, '')
         .replace(/[_-]/g, ' ')
-        .replace(/\b\w/g, l => l.toUpperCase()) || 'Unknown Name';
+        .replace(/\b\w/g, l => l.toUpperCase())
+        .trim();
+      
+      // Clean up common filename patterns
+      full_name = filenameName
+        .replace(/^[0-9]+\.?\s*/, '') // Remove leading numbers
+        .replace(/\s+AC$/, '') // Remove AC suffix
+        .replace(/\s+CV$/, '') // Remove CV suffix
+        .trim() || 'Unknown Name';
+    }
+    
+    console.log(`✅ Extracted basic info:`, { full_name, email, phone });
+    
+    // If no email found, try to construct from name
+    if (!email && full_name && full_name !== 'Unknown Name') {
+      const nameParts = full_name.toLowerCase().split(' ');
+      if (nameParts.length >= 2) {
+        // Create potential email from name
+        const potentialEmail = `${nameParts[nameParts.length-1]}.${nameParts[0]}@email.com`;
+        console.log(`📧 Generated fallback email: ${potentialEmail}`);
+      }
     }
     
     // Address extraction
@@ -188,30 +292,53 @@ export class ClientSidePDFParser {
   }
   
   /**
-   * Validate extracted data quality
+   * Validate extracted data quality (Less strict validation)
    */
   static validateExtractedData(data: ExtractedCVData): { isValid: boolean; issues: string[] } {
     const issues: string[] = [];
+    const warnings: string[] = [];
     
-    if (!data.full_name || data.full_name === 'Unknown Name') {
+    // Check name (required)
+    if (!data.full_name || data.full_name === 'Unknown Name' || data.full_name.length < 3) {
       issues.push('Could not extract candidate name');
     }
     
-    if (!data.email || !data.email.includes('@')) {
-      issues.push('Could not extract valid email');
+    // Check contact info (at least one required: email OR phone)
+    const hasEmail = data.email && data.email.includes('@') && data.email.length > 5;
+    const hasPhone = data.phone && data.phone.length >= 8;
+    
+    if (!hasEmail && !hasPhone) {
+      issues.push('Could not extract valid email or phone number');
+    } else {
+      if (!hasEmail) warnings.push('No email found');
+      if (!hasPhone) warnings.push('No phone number found');
     }
     
-    if (!data.phone || data.phone.length < 8) {
-      issues.push('Could not extract valid phone number');
+    // Check extracted text (warning only)
+    if (!data.extractedText || data.extractedText.length < 20) {
+      warnings.push('Extracted text is very short');
     }
     
-    if (!data.extractedText || data.extractedText.length < 50) {
-      issues.push('Extracted text is too short');
-    }
+    // Less strict validation - accept if we have name + (email OR phone)
+    const isValid = (
+      data.full_name && 
+      data.full_name !== 'Unknown Name' && 
+      data.full_name.length >= 3 &&
+      (hasEmail || hasPhone)
+    );
+    
+    console.log(`🔍 Validation result:`, {
+      isValid,
+      hasName: !!data.full_name && data.full_name !== 'Unknown Name',
+      hasEmail,
+      hasPhone,
+      issues,
+      warnings
+    });
     
     return {
-      isValid: issues.length === 0,
-      issues
+      isValid,
+      issues: [...issues, ...warnings.map(w => `Warning: ${w}`)]
     };
   }
 } 
