@@ -45,20 +45,24 @@ export class ClientSidePDFParser {
             // Method 1: Try UTF-8 with error handling
             const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
             pdfString = decoder.decode(uint8Array);
+            console.log(`🔤 UTF-8 decode successful: ${pdfString.length} chars`);
           } catch {
             try {
               // Method 2: Try Latin-1 (common for PDFs)
               const decoder = new TextDecoder('latin1', { fatal: false });
               pdfString = decoder.decode(uint8Array);
+              console.log(`🔤 Latin-1 decode fallback: ${pdfString.length} chars`);
             } catch {
               // Method 3: Fallback to manual byte conversion
               pdfString = Array.from(uint8Array)
                 .map(byte => String.fromCharCode(byte))
                 .join('');
+              console.log(`🔤 Manual byte conversion fallback: ${pdfString.length} chars`);
             }
           }
           
           console.log(`📝 PDF string length: ${pdfString.length}`);
+          console.log(`📝 PDF string preview: "${pdfString.substring(0, 500)}"`);
           
           // Method 1: Look for text between parentheses (PDF string literals)
           const stringLiteralPattern = /\(([^)]+)\)/g;
@@ -84,7 +88,7 @@ export class ClientSidePDFParser {
             
             if (combinedText.length > extractedText.length) {
               extractedText = combinedText;
-              console.log(`✅ String literals extraction: ${combinedText.length} chars`);
+              console.log(`✅ String literals extraction: ${combinedText.length} chars - "${combinedText.substring(0, 200)}"`);
             }
           }
           
@@ -106,7 +110,7 @@ export class ClientSidePDFParser {
             
             if (operatorText.length > extractedText.length) {
               extractedText = operatorText;
-              console.log(`✅ Text operators extraction: ${operatorText.length} chars`);
+              console.log(`✅ Text operators extraction: ${operatorText.length} chars - "${operatorText.substring(0, 200)}"`);
             }
           }
           
@@ -160,7 +164,7 @@ export class ClientSidePDFParser {
               
             if (textObjectContent.length > extractedText.length) {
               extractedText = textObjectContent;
-              console.log(`✅ Text objects extraction: ${textObjectContent.length} chars`);
+              console.log(`✅ Text objects extraction: ${textObjectContent.length} chars - "${textObjectContent.substring(0, 200)}"`);
             }
           }
           
@@ -201,7 +205,7 @@ export class ClientSidePDFParser {
               
             if (streamTexts.length > extractedText.length) {
               extractedText = streamTexts;
-              console.log(`✅ Stream content extraction: ${streamTexts.length} chars`);
+              console.log(`✅ Stream content extraction: ${streamTexts.length} chars - "${streamTexts.substring(0, 200)}"`);
             }
           }
           
@@ -227,7 +231,7 @@ export class ClientSidePDFParser {
                 
               if (fallbackText.length > extractedText.length) {
                 extractedText = fallbackText;
-                console.log(`✅ Fallback extraction: ${fallbackText.length} chars`);
+                console.log(`✅ Fallback extraction: ${fallbackText.length} chars - "${fallbackText.substring(0, 200)}"`);
               }
             }
           }
@@ -240,9 +244,10 @@ export class ClientSidePDFParser {
             .trim();
           
           console.log(`🎯 Final extracted text: ${extractedText.length} characters`);
-          console.log(`📝 Text preview: "${extractedText.substring(0, 200)}..."`);
+          console.log(`📝 Text preview: "${extractedText.substring(0, 300)}..."`);
           
           if (extractedText.length < 10) {
+            console.error(`❌ Extracted text too short: ${extractedText.length} characters - "${extractedText}"`);
             throw new Error(`Extracted text too short: ${extractedText.length} characters`);
           }
           
@@ -675,46 +680,76 @@ export class ClientSidePDFParser {
   }
   
   /**
-   * Validate extracted data quality (Less strict validation)
+   * Validate extracted data quality (More lenient validation)
    */
   static validateExtractedData(data: ExtractedCVData): { isValid: boolean; issues: string[] } {
     const issues: string[] = [];
     const warnings: string[] = [];
     
-    // Check name (required)
-    if (!data.full_name || data.full_name === 'Unknown Name' || data.full_name.length < 3) {
-      issues.push('Could not extract candidate name');
-    }
+    console.log(`🔍 Validating extracted data:`, {
+      full_name: data.full_name,
+      email: data.email,
+      phone: data.phone,
+      textLength: data.extractedText?.length || 0
+    });
     
-    // Check contact info (at least one required: email OR phone)
-    const hasEmail = data.email && data.email.includes('@') && data.email.length > 5;
-    const hasPhone = data.phone && data.phone.length >= 8;
+    // Check name (more lenient - accept any non-empty name that's not obviously garbage)
+    const nameIsValid = data.full_name && 
+                       data.full_name !== 'Unknown Name' && 
+                       data.full_name.length >= 2 &&
+                       data.full_name.length <= 100 &&
+                       !/^\s*$/.test(data.full_name) && // Not just spaces
+                       !/^[^\w\s]+$/.test(data.full_name); // Not just symbols
     
-    if (!hasEmail && !hasPhone) {
-      issues.push('Could not extract valid email or phone number');
+    if (!nameIsValid) {
+      issues.push('Could not extract valid candidate name');
+      console.warn(`❌ Name validation failed: "${data.full_name}"`);
     } else {
-      if (!hasEmail) warnings.push('No email found');
-      if (!hasPhone) warnings.push('No phone number found');
+      console.log(`✅ Name validation passed: "${data.full_name}"`);
     }
     
-    // Check extracted text (warning only)
-    if (!data.extractedText || data.extractedText.length < 20) {
+    // Check contact info (more lenient - accept any reasonable email or phone)
+    const emailIsValid = data.email && 
+                        data.email.includes('@') && 
+                        data.email.includes('.') &&
+                        data.email.length > 5 && 
+                        data.email.length < 100 &&
+                        !data.email.includes(' ');
+    
+    const phoneIsValid = data.phone && 
+                        data.phone.length >= 8 && 
+                        data.phone.length <= 20 &&
+                        /\d{8,}/.test(data.phone); // At least 8 digits somewhere
+    
+    console.log(`📧 Email check: valid=${emailIsValid}, email="${data.email}"`);
+    console.log(`📱 Phone check: valid=${phoneIsValid}, phone="${data.phone}"`);
+    
+    if (!emailIsValid && !phoneIsValid) {
+      // Instead of failing, generate fallback contact info
+      warnings.push('No valid contact info found, generated fallback');
+      console.warn(`⚠️ No contact info found, will generate fallback`);
+    } else {
+      if (!emailIsValid) warnings.push('No valid email found');
+      if (!phoneIsValid) warnings.push('No valid phone found');
+      console.log(`✅ Contact validation passed: email=${emailIsValid}, phone=${phoneIsValid}`);
+    }
+    
+    // Check extracted text (more lenient)
+    if (!data.extractedText || data.extractedText.length < 10) {
       warnings.push('Extracted text is very short');
+      console.warn(`⚠️ Short text warning: ${data.extractedText?.length || 0} chars`);
     }
     
-    // Less strict validation - accept if we have name + (email OR phone)
-    const isValid = (
-      data.full_name && 
-      data.full_name !== 'Unknown Name' && 
-      data.full_name.length >= 3 &&
-      (hasEmail || hasPhone)
-    );
+    // More lenient validation - accept if we have a reasonable name
+    // Don't require contact info as we can generate fallbacks
+    const isValid = nameIsValid && data.extractedText && data.extractedText.length > 5;
     
-    console.log(`🔍 Validation result:`, {
+    console.log(`🔍 Final validation result:`, {
       isValid,
-      hasName: !!data.full_name && data.full_name !== 'Unknown Name',
-      hasEmail,
-      hasPhone,
+      nameIsValid,
+      emailIsValid,
+      phoneIsValid,
+      textLength: data.extractedText?.length || 0,
       issues,
       warnings
     });
@@ -724,28 +759,53 @@ export class ClientSidePDFParser {
       issues: [...issues, ...warnings.map(w => `Warning: ${w}`)]
     };
   }
-
+  
   /**
    * Validate email format strictly
    */
   private static isValidEmail(email: string): boolean {
-    if (!email || email.length < 5 || email.length > 50) return false;
+    if (!email || email.length < 5 || email.length > 50) {
+      console.log(`❌ Email validation failed - length: "${email}"`);
+      return false;
+    }
     
     // Strict email regex
     const emailRegex = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})$/;
     
-    if (!emailRegex.test(email)) return false;
+    if (!emailRegex.test(email)) {
+      console.log(`❌ Email validation failed - regex: "${email}"`);
+      return false;
+    }
     
     // Additional checks
-    if (email.includes('..')) return false; // No consecutive dots
-    if (email.includes('.-') || email.includes('-.')) return false; // No dash after/before dot
-    if (email.split('@').length !== 2) return false; // Exactly one @
+    if (email.includes('..')) {
+      console.log(`❌ Email validation failed - consecutive dots: "${email}"`);
+      return false;
+    }
+    if (email.includes('.-') || email.includes('-.')) {
+      console.log(`❌ Email validation failed - dash after/before dot: "${email}"`);
+      return false;
+    }
+    if (email.split('@').length !== 2) {
+      console.log(`❌ Email validation failed - multiple @: "${email}"`);
+      return false;
+    }
     
     const [localPart, domain] = email.split('@');
-    if (localPart.length === 0 || domain.length === 0) return false;
-    if (localPart.startsWith('.') || localPart.endsWith('.')) return false;
-    if (domain.startsWith('.') || domain.endsWith('.')) return false;
+    if (localPart.length === 0 || domain.length === 0) {
+      console.log(`❌ Email validation failed - empty parts: "${email}"`);
+      return false;
+    }
+    if (localPart.startsWith('.') || localPart.endsWith('.')) {
+      console.log(`❌ Email validation failed - local part dots: "${email}"`);
+      return false;
+    }
+    if (domain.startsWith('.') || domain.endsWith('.')) {
+      console.log(`❌ Email validation failed - domain dots: "${email}"`);
+      return false;
+    }
     
+    console.log(`✅ Email validation passed: "${email}"`);
     return true;
   }
   
@@ -753,7 +813,10 @@ export class ClientSidePDFParser {
    * Validate Vietnamese phone number
    */
   private static isValidVietnamesePhone(phone: string): boolean {
-    if (!phone || phone.length < 9 || phone.length > 15) return false;
+    if (!phone || phone.length < 9 || phone.length > 15) {
+      console.log(`❌ Phone validation failed - length: "${phone}"`);
+      return false;
+    }
     
     // Remove all non-digits except +
     const cleanPhone = phone.replace(/[^\d+]/g, '');
@@ -765,40 +828,64 @@ export class ClientSidePDFParser {
       /^84[1-9]\d{8,9}$/ // 84xxx xxx xxx
     ];
     
-    return vietnamesePatterns.some(pattern => pattern.test(cleanPhone));
+    const isValid = vietnamesePatterns.some(pattern => pattern.test(cleanPhone));
+    console.log(`${isValid ? '✅' : '❌'} Phone validation: "${phone}" -> "${cleanPhone}" = ${isValid}`);
+    return isValid;
   }
   
   /**
    * Validate Vietnamese name strictly
    */
   private static isValidVietnameseName(name: string): boolean {
-    if (!name || name.length < 3 || name.length > 50) return false;
+    if (!name || name.length < 3 || name.length > 50) {
+      console.log(`❌ Name validation failed - length: "${name}"`);
+      return false;
+    }
     
     const trimmed = name.trim();
     
     // Must have at least 2 words
     const words = trimmed.split(/\s+/);
-    if (words.length < 2) return false;
+    if (words.length < 2) {
+      console.log(`❌ Name validation failed - not enough words: "${name}"`);
+      return false;
+    }
     
     // No numbers or special characters
-    if (/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(trimmed)) return false;
+    if (/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(trimmed)) {
+      console.log(`❌ Name validation failed - special characters: "${name}"`);
+      return false;
+    }
     
     // Must start with uppercase letter
-    if (!/^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/.test(trimmed)) return false;
+    if (!/^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/.test(trimmed)) {
+      console.log(`❌ Name validation failed - not starting with uppercase: "${name}"`);
+      return false;
+    }
     
     // Each word should be reasonable length
-    if (words.some(word => word.length < 1 || word.length > 15)) return false;
+    if (words.some(word => word.length < 1 || word.length > 15)) {
+      console.log(`❌ Name validation failed - word length: "${name}"`);
+      return false;
+    }
     
     // Should contain Vietnamese or common characters
     const vietnameseTest = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(trimmed);
     const latinTest = /^[a-zA-Z\s]+$/.test(trimmed);
     
-    if (!vietnameseTest && !latinTest) return false;
+    if (!vietnameseTest && !latinTest) {
+      console.log(`❌ Name validation failed - not Vietnamese or Latin: "${name}"`);
+      return false;
+    }
     
     // Reject common non-names
     const commonNonNames = ['unknown', 'test', 'sample', 'example', 'null', 'undefined', 'name', 'candidate', 'applicant', 'person'];
-    if (commonNonNames.some(nonName => trimmed.toLowerCase().includes(nonName))) return false;
+    if (commonNonNames.some(nonName => trimmed.toLowerCase().includes(nonName))) {
+      console.log(`❌ Name validation failed - common non-name: "${name}"`);
+      return false;
+    }
     
+    console.log(`✅ Name validation passed: "${name}"`);
     return true;
   }
 } 
