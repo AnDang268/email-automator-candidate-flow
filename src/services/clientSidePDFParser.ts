@@ -867,6 +867,20 @@ export class ClientSidePDFParser {
     }
     
     const trimmed = name.trim();
+    console.log(`🔍 Validating name: "${trimmed}"`);
+    
+    // EXPLICIT: Reject common font metadata patterns first
+    const fontPatterns = [
+      /arial/i, /times/i, /calibri/i, /helvetica/i, /verdana/i,
+      /font/i, /bold/i, /italic/i, /flags/i, /mt\b/i
+    ];
+    
+    for (const pattern of fontPatterns) {
+      if (pattern.test(trimmed)) {
+        console.log(`❌ Name matches font pattern ${pattern}: "${name}"`);
+        return false;
+      }
+    }
     
     // CRITICAL: Reject font and technical terms immediately
     const technicalTerms = [
@@ -878,6 +892,8 @@ export class ClientSidePDFParser {
     ];
     
     const lowerName = trimmed.toLowerCase();
+    console.log(`🔍 Checking against technical terms: "${lowerName}"`);
+    
     for (const term of technicalTerms) {
       if (lowerName.includes(term)) {
         console.log(`❌ Name contains technical term "${term}": "${name}"`);
@@ -885,12 +901,28 @@ export class ClientSidePDFParser {
       }
     }
     
+    // Additional explicit checks for problematic combinations
+    if (lowerName.includes('arial') || lowerName.includes('flags')) {
+      console.log(`❌ Name contains font metadata (arial/flags): "${name}"`);
+      return false;
+    }
+    
     const words = trimmed.split(/\s+/);
+    console.log(`🔍 Name words: [${words.join(', ')}]`);
     
     // Must have at least 2 words (Vietnamese names typically have family + given names)
     if (words.length < 2 || words.length > 6) {
       console.log(`❌ Name word count invalid: "${name}" (${words.length} words)`);
       return false;
+    }
+    
+    // Check each word individually for technical terms
+    for (const word of words) {
+      const lowerWord = word.toLowerCase();
+      if (technicalTerms.includes(lowerWord)) {
+        console.log(`❌ Word is technical term: "${word}" in "${name}"`);
+        return false;
+      }
     }
     
     // No numbers or special characters
@@ -923,9 +955,19 @@ export class ClientSidePDFParser {
       }
     }
     
-    // Must contain Vietnamese or standard Latin characters only
-    if (!/^[A-Za-zÀ-ỹ\s]+$/.test(trimmed)) {
-      console.log(`❌ Name contains invalid characters: "${name}"`);
+    // Should contain Vietnamese or common characters
+    const vietnameseTest = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(trimmed);
+    const latinTest = /^[a-zA-Z\s]+$/.test(trimmed);
+    
+    if (!vietnameseTest && !latinTest) {
+      console.log(`❌ Name not Vietnamese or Latin: "${name}"`);
+      return false;
+    }
+    
+    // Reject common non-names
+    const commonNonNames = ['unknown', 'test', 'sample', 'example', 'null', 'undefined', 'name', 'candidate', 'applicant', 'person'];
+    if (commonNonNames.some(nonName => trimmed.toLowerCase().includes(nonName))) {
+      console.log(`❌ Name contains non-name terms: "${name}"`);
       return false;
     }
     
