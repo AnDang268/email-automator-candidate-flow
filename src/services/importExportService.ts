@@ -66,12 +66,55 @@ export class ImportExportService {
             candidates = pdfResult.candidates || [];
             extractedText = pdfResult.extractedText || null;
             
-            // If Edge Function fails, create basic candidate from filename
+            // If Edge Function fails, try client-side PDF processing
             if (!candidates || candidates.length === 0) {
-              console.warn('⚠️ Edge Function failed, creating basic candidate record');
-              const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
-              candidates = [basicCandidate];
-              extractedText = `PDF file: ${file.name} (text extraction failed)`;
+              console.warn('⚠️ Edge Function failed, trying client-side PDF processing...');
+              
+              try {
+                // Import client-side PDF parser
+                const { ClientSidePDFParser } = await import('./clientSidePDFParser');
+                const clientExtracted = await ClientSidePDFParser.processPDFFile(file);
+                
+                // Validate extracted data
+                const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
+                
+                if (validation.isValid || clientExtracted.email.includes('@')) {
+                  // Use client-extracted data
+                  const candidateFromClient = {
+                    full_name: clientExtracted.full_name,
+                    email: clientExtracted.email,
+                    phone: clientExtracted.phone,
+                    address: clientExtracted.address || null,
+                    linkedin_url: null,
+                    cv_url: filePath,
+                    source: 'cv_upload', // Better source than pdf_fallback
+                    gender: null
+                  };
+                  
+                  candidates = [candidateFromClient];
+                  extractedText = clientExtracted.extractedText;
+                  
+                  console.log('✅ Client-side extraction successful:', {
+                    name: clientExtracted.full_name,
+                    email: clientExtracted.email,
+                    phone: clientExtracted.phone
+                  });
+                  
+                  if (!validation.isValid) {
+                    result.errors.push(`PDF processing warning for ${file.name}: ${validation.issues.join(', ')}`);
+                  }
+                } else {
+                  throw new Error('Client-side extraction failed validation');
+                }
+                
+              } catch (clientError) {
+                console.error('📄 Client-side PDF processing also failed:', clientError);
+                // Final fallback: create basic candidate record
+                const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
+                candidates = [basicCandidate];
+                extractedText = `PDF file: ${file.name} (both server and client extraction failed)`;
+                result.errors.push(`PDF processing failed for ${file.name}: ${clientError.message} (created basic record)`);
+              }
             }
           } catch (error) {
             console.error('📄 PDF processing failed:', error);
