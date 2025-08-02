@@ -29,6 +29,7 @@ import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { BatchImportDialog } from "@/components/BatchImportDialog";
+import { SimpleImportTest } from "@/components/SimpleImportTest";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
@@ -63,6 +64,7 @@ function Dashboard() {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isBatchImportDialogOpen, setIsBatchImportDialogOpen] = useState(false);
+  const [showTestDialog, setShowTestDialog] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -340,6 +342,14 @@ function Dashboard() {
             >
               <Users className="mr-2 h-4 w-4" />
               Import Batch (10 files)
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowTestDialog(true)}
+              className="border-purple-500/50 text-purple-600 hover:bg-purple-50/50 bg-purple-50/20"
+            >
+              <Settings className="mr-2 h-4 w-4" />
+              🧪 Test AI Import
             </Button>
             <Button 
               variant="outline" 
@@ -799,11 +809,22 @@ function Dashboard() {
         onImportComplete={fetchCandidates}
       />
 
+      {/* Test Dialog */}
+      <Dialog open={showTestDialog} onOpenChange={setShowTestDialog}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-auto">
+          <SimpleImportTest />
+        </DialogContent>
+      </Dialog>
+
       {/* Batch Import Dialog */}
       <BatchImportDialog
         open={isBatchImportDialogOpen}
         onOpenChange={setIsBatchImportDialogOpen}
-        onImportComplete={fetchCandidates}
+        onComplete={(result) => {
+          console.log('Batch import completed:', result);
+          fetchCandidates();
+          fetchTalentPoolCandidates();
+        }}
       />
 
       {/* Export Dialog */}
