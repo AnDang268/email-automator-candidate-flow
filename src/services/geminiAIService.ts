@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { AIConfigService } from "./aiConfigService";
 
 export interface GeminiCandidateData {
   email: string;
@@ -40,15 +41,24 @@ export interface GeminiExtractionResult {
  */
 export class GeminiAIService {
   
-  private static readonly GEMINI_API_KEY = 'AIzaSyCAnU_4gksR9IJ5Np-gZ25XLKo2DadzaQ0';
-  private static readonly GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent';
-  
   /**
    * Call Gemini AI to extract structured data (based on N8N workflow)
    */
   static async extractStructuredData(extractedText: string): Promise<GeminiExtractionResult> {
     try {
       console.log(`🤖 Calling Gemini AI for structured extraction...`);
+      
+      // Get AI configuration
+      const config = AIConfigService.getConfig();
+      
+      if (!config.enabled) {
+        throw new Error('AI processing is disabled. Please enable AI in configuration.');
+      }
+      
+      const validation = AIConfigService.validateConfig(config);
+      if (!validation.isValid) {
+        throw new Error(`AI configuration invalid: ${validation.errors.join(', ')}`);
+      }
       
       // Clean text like N8N workflow
       const cleanedText = extractedText
@@ -106,22 +116,23 @@ ${cleanedText}`
         ],
         generationConfig: {
           responseMimeType: "application/json",
-          temperature: 0.1,
-          maxOutputTokens: 8192
+          temperature: config.temperature,
+          maxOutputTokens: config.maxTokens
         }
       };
 
       console.log('✅ Gemini payload prepared successfully');
 
-      // Make API call to Gemini
+      // Make API call to Gemini using user configuration
       const response = await fetch(
-        `${this.GEMINI_ENDPOINT}?key=${this.GEMINI_API_KEY}`,
+        `${config.endpoint}?key=${config.apiKey}`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(geminiPayload)
+          body: JSON.stringify(geminiPayload),
+          signal: AbortSignal.timeout(config.timeout)
         }
       );
 

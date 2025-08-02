@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import {
   Dialog,
@@ -13,6 +13,10 @@ import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { 
   Upload, 
   FileText, 
@@ -21,10 +25,18 @@ import {
   AlertTriangle,
   Download,
   Users,
-  UserCheck
+  UserCheck,
+  Brain,
+  Settings,
+  Info
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImportExportService, ImportResult } from "@/services/importExportService";
+import { AIConfigDialog } from "./AIConfigDialog";
+import { AIConfigService } from "@/services/aiConfigService";
+import { GeminiAIService } from "@/services/geminiAIService";
+import { CandidateService } from "@/services/candidateService";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ImportCandidatesDialogProps {
   open: boolean;
@@ -41,7 +53,29 @@ export function ImportCandidatesDialog({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [aiMode, setAiMode] = useState(false);
+  const [isAIAvailable, setIsAIAvailable] = useState(false);
+  const [aiConfigOpen, setAiConfigOpen] = useState(false);
   const { toast } = useToast();
+
+  // Check AI availability when dialog opens or AI config changes
+  useEffect(() => {
+    if (open) {
+      const checkAI = () => {
+        const available = AIConfigService.isAIAvailable();
+        setIsAIAvailable(available);
+        // If AI becomes unavailable, switch back to standard mode
+        if (!available && aiMode) {
+          setAiMode(false);
+        }
+      };
+      checkAI();
+      
+      // Listen for storage changes (AI config updates)
+      window.addEventListener('storage', checkAI);
+      return () => window.removeEventListener('storage', checkAI);
+    }
+  }, [open, aiMode]);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
@@ -82,7 +116,56 @@ export function ImportCandidatesDialog({
         });
       }, 200);
 
-      const result = await ImportExportService.importCandidates(selectedFile);
+      let result: ImportResult;
+
+      if (aiMode && isAIAvailable && selectedFile.type === 'application/pdf') {
+        // AI PDF processing
+        try {
+          console.log('🤖 Using AI mode for PDF import');
+          toast({
+            title: "Đang xử lý với AI",
+            description: "Đang trích xuất dữ liệu từ PDF bằng AI...",
+          });
+          
+          // Use AI service for PDF processing
+          const aiResult = await GeminiAIService.processPDFWithAI(selectedFile);
+          
+          // Convert AI result to standard import format
+          const candidateData = {
+            full_name: aiResult.candidates.full_name,
+            email: aiResult.candidates.email,
+            phone: aiResult.candidates.phone,
+            linkedin_url: aiResult.candidates.linkedin_url,
+            address: aiResult.candidates.address,
+            gender: aiResult.candidates.gender,
+            cv_url: null,
+            source: 'ai_import'
+          };
+
+          // Import AI-extracted candidate data manually
+          result = await importAICandidate(candidateData);
+          
+          toast({
+            title: "AI xử lý thành công",
+            description: `Đã trích xuất dữ liệu với độ tin cậy ${Math.round(aiResult.ai_confidence * 100)}%`,
+          });
+          
+        } catch (aiError) {
+          console.warn('AI import failed, falling back to standard:', aiError);
+          toast({
+            title: "AI thất bại, chuyển sang chế độ thường",
+            description: "Đang xử lý với phương pháp thông thường...",
+            variant: "destructive",
+          });
+          
+          // Fallback to standard import
+          result = await ImportExportService.importCandidates(selectedFile);
+        }
+      } else {
+        // Standard import
+        console.log('📄 Using standard mode for import');
+        result = await ImportExportService.importCandidates(selectedFile);
+      }
       
       clearInterval(progressInterval);
       setUploadProgress(100);
@@ -91,7 +174,7 @@ export function ImportCandidatesDialog({
       if (result.success > 0) {
         toast({
           title: "Import thành công",
-          description: `Đã import ${result.success} ứng viên thành công.`,
+          description: `Đã import ${result.success} ứng viên thành công${aiMode ? ' (với AI)' : ''}.`,
         });
         onImportComplete();
       }
@@ -113,6 +196,68 @@ export function ImportCandidatesDialog({
     } finally {
       setIsUploading(false);
     }
+  };
+
+  // Helper method to import AI-extracted candidate data
+  const importAICandidate = async (candidateData: any): Promise<ImportResult> => {
+    const result: ImportResult = {
+      success: 0,
+      failed: 0,
+      errors: [],
+      duplicates: 0
+    };
+
+    try {
+      // Enhanced duplicate checking (similar to ImportExportService)
+      const { data: existingCandidates, error: checkError } = await supabase
+        .from('candidates')
+        .select('id, full_name, email, phone')
+        .or(`email.eq.${candidateData.email},full_name.eq.${candidateData.full_name}`);
+
+      if (checkError) {
+        throw checkError;
+      }
+
+      // Check for duplicates
+      if (existingCandidates && existingCandidates.length > 0) {
+        const emailMatch = existingCandidates.find(c => c.email === candidateData.email);
+        const nameMatch = existingCandidates.find(c => c.full_name === candidateData.full_name);
+        
+        if (emailMatch) {
+          result.duplicates++;
+          result.errors.push(`Duplicate email: ${candidateData.email} already exists`);
+          return result;
+        }
+        
+        if (nameMatch) {
+          result.duplicates++;
+          result.errors.push(`Duplicate name: ${candidateData.full_name} already exists`);
+          return result;
+        }
+      }
+
+      // Create candidate using CandidateService
+      const newCandidate = await CandidateService.createCandidate({
+        full_name: candidateData.full_name,
+        email: candidateData.email,
+        phone: candidateData.phone || null,
+        linkedin_url: candidateData.linkedin_url || null,
+        cv_url: candidateData.cv_url || null,
+        source: candidateData.source || 'ai_import',
+        gender: candidateData.gender || null,
+        address: candidateData.address || null,
+      });
+
+      result.success++;
+      console.log('✅ AI candidate imported successfully:', newCandidate.id);
+      
+    } catch (error) {
+      console.error('AI candidate import failed:', error);
+      result.failed++;
+      result.errors.push(`Failed to import AI candidate: ${error.message}`);
+    }
+
+    return result;
   };
 
   const downloadTemplate = () => {
@@ -162,15 +307,112 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
-            <Upload className="h-5 w-5" />
-            <span>Import Ứng viên</span>
+            {aiMode ? (
+              <Brain className="h-5 w-5 text-blue-500" />
+            ) : (
+              <Upload className="h-5 w-5" />
+            )}
+            <span>
+              {aiMode ? 'AI Import Ứng viên' : 'Import Ứng viên'}
+            </span>
           </DialogTitle>
           <DialogDescription>
-            Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống.
+            {aiMode 
+              ? 'Upload PDF để AI trích xuất dữ liệu có cấu trúc và import vào hệ thống.'
+              : 'Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống.'
+            }
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Processing Mode Selector */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  {aiMode ? (
+                    <>
+                      <Brain className="w-4 h-4 text-blue-500" />
+                      AI Mode {isAIAvailable ? '' : '(Chưa cấu hình)'}
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="w-4 h-4 text-gray-500" />
+                      Standard Mode
+                    </>
+                  )}
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Badge variant={isAIAvailable ? "default" : "secondary"}>
+                    {isAIAvailable ? 'AI Ready' : 'AI Inactive'}
+                  </Badge>
+                  <AIConfigDialog
+                    open={aiConfigOpen}
+                    onOpenChange={setAiConfigOpen}
+                    trigger={
+                      <Button variant="outline" size="sm">
+                        <Settings className="w-4 h-4 mr-1" />
+                        Config
+                      </Button>
+                    }
+                  />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="ai-mode"
+                  checked={aiMode}
+                  onCheckedChange={(enabled) => {
+                    if (enabled && !isAIAvailable) {
+                      toast({
+                        title: "AI chưa được cấu hình",
+                        description: "Vui lòng cấu hình AI trước khi sử dụng.",
+                        variant: "destructive",
+                      });
+                      setAiConfigOpen(true);
+                      return;
+                    }
+                    setAiMode(enabled);
+                  }}
+                  disabled={isUploading}
+                />
+                <Label htmlFor="ai-mode" className="text-sm">
+                  Sử dụng AI để trích xuất dữ liệu từ PDF
+                </Label>
+              </div>
+              
+              {aiMode && selectedFile?.type === 'application/pdf' && (
+                <Alert>
+                  <Brain className="w-4 h-4" />
+                  <AlertDescription className="text-sm">
+                    🤖 AI sẽ trích xuất dữ liệu có cấu trúc từ PDF này. Độ chính xác cao hơn nhưng có thể mất phí API.
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              {aiMode && selectedFile && selectedFile.type !== 'application/pdf' && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="w-4 h-4" />
+                  <AlertDescription className="text-sm">
+                    AI mode chỉ hỗ trợ file PDF. File này sẽ được xử lý bằng phương pháp thông thường.
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              {!aiMode && (
+                <Alert>
+                  <Info className="w-4 h-4" />
+                  <AlertDescription className="text-sm">
+                    📄 Sử dụng phương pháp regex để trích xuất dữ liệu. Miễn phí nhưng độ chính xác thấp hơn.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+          </Card>
+
+          <Separator />
           {/* File Upload Area */}
           {!selectedFile && !importResult && (
             <div
