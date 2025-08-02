@@ -60,10 +60,28 @@ export class ImportExportService {
           break;
         case '.pdf': {
           // Upload PDF and process with edge function
-          filePath = await this.uploadFile(file);
-          const pdfResult = await this.processPDFCV(filePath);
-          candidates = pdfResult.candidates || [];
-          extractedText = pdfResult.extractedText || null;
+          try {
+            filePath = await this.uploadFile(file);
+            const pdfResult = await this.processPDFCV(filePath);
+            candidates = pdfResult.candidates || [];
+            extractedText = pdfResult.extractedText || null;
+            
+            // If Edge Function fails, create basic candidate from filename
+            if (!candidates || candidates.length === 0) {
+              console.warn('⚠️ Edge Function failed, creating basic candidate record');
+              const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
+              candidates = [basicCandidate];
+              extractedText = `PDF file: ${file.name} (text extraction failed)`;
+            }
+          } catch (error) {
+            console.error('📄 PDF processing failed:', error);
+            // Fallback: create basic candidate record
+            filePath = await this.uploadFile(file);
+            const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
+            candidates = [basicCandidate];
+            extractedText = `PDF file: ${file.name} (parsing failed: ${error.message})`;
+            result.errors.push(`PDF parsing warning for ${file.name}: ${error.message} (created basic record)`);
+          }
           break;
         }
         default:
@@ -73,11 +91,11 @@ export class ImportExportService {
       // Process each candidate
       for (const candidateData of candidates) {
         try {
-          // Check for duplicate email
-          const existing = await this.checkDuplicateEmail(candidateData.email);
-          if (existing) {
+          // Enhanced duplicate checking
+          const duplicateCheck = await this.checkDuplicates(candidateData, file.name, extractedText);
+          if (duplicateCheck.isDuplicate) {
             result.duplicates++;
-            result.errors.push(`Duplicate email: ${candidateData.email}`);
+            result.errors.push(duplicateCheck.reason!);
             continue;
           }
 
@@ -93,28 +111,27 @@ export class ImportExportService {
           });
 
           // 2. Create candidate profile (detailed CV data) if we have parsed info
-          if (candidateData.experience_years || candidateData.skills || candidateData.education) {
+          if (candidateData.experience_years || candidateData.skills || candidateData.education || extractedText) {
             await this.createCandidateProfile(newCandidate.id, candidateData, extractedText);
           }
 
           // 3. Create document record (PDF content + metadata) for PDF imports
-          if (fileExtension === '.pdf' && filePath && extractedText) {
+          if (filePath && extractedText) {
             await this.createDocumentRecord(newCandidate.id, file.name, filePath, extractedText);
           }
 
           result.success++;
         } catch (error) {
           result.failed++;
-          result.errors.push(`Failed to create ${candidateData.full_name}: ${error}`);
+          result.errors.push(`Failed to process candidate ${candidateData.full_name}: ${error}`);
         }
       }
-
-      return result;
     } catch (error) {
       result.failed++;
       result.errors.push(`Import failed: ${error}`);
-      return result;
     }
+
+    return result;
   }
 
   // Process PDF CV using edge function
@@ -141,19 +158,40 @@ export class ImportExportService {
   // Create candidate profile from parsed PDF data
   static async createCandidateProfile(candidateId: string, candidateData: any, extractedText: string | null) {
     try {
+      // Enhanced profile data mapping
       const profileData = {
         candidate_id: candidateId,
-        experience_years: candidateData.experience_years || null,
-        skills: candidateData.skills || null,
+        experience_years: candidateData.experience_years || 0,
+        skills: candidateData.skills || candidateData.technical_skills || null,
         education: candidateData.education || null,
-        certs: candidateData.certifications || null,
-        language_skills: candidateData.languages || null,
-        preferred_salary: candidateData.expected_salary || null,
+        certs: candidateData.certifications || candidateData.certs || null,
+        language_skills: candidateData.languages || candidateData.language_skills || null,
+        
+        // Salary expectations
+        salary_expectation_low: candidateData.salary_expectation_low || candidateData.expected_salary_min || null,
+        salary_expectation_high: candidateData.salary_expectation_high || candidateData.expected_salary_max || null,
+        
+        // Career info
+        career_level: candidateData.career_level || 'mid_level',
+        job_type: candidateData.job_type || 'full_time',
         preferred_location: candidateData.preferred_location || null,
-        availability_date: candidateData.availability_date || null,
-        cv_summary: extractedText ? extractedText.substring(0, 1000) : null, // First 1000 chars as summary
+        preferred_industries: candidateData.preferred_industries || null,
+        career_objectives: candidateData.career_objectives || null,
+        
+        // Personal info
+        birthday: candidateData.birthday || null,
+        marital_status: candidateData.marital_status || null,
+        nationality: candidateData.nationality || 'Vietnamese',
+        
+        // CV summary from extracted text
+        cv_summary: extractedText ? extractedText.substring(0, 2000) : null, // Increase to 2000 chars
+        
+        // Current position
         current_position: candidateData.current_position || null,
         current_company: candidateData.current_company || null,
+        
+        // Contact preferences
+        availability_date: candidateData.availability_date || null,
       };
 
       const { error } = await supabase
@@ -165,30 +203,54 @@ export class ImportExportService {
         throw error;
       }
 
-      console.log(`✅ Created candidate profile for candidate ${candidateId}`);
+      console.log(`✅ Created candidate profile for candidate ${candidateId} with ${extractedText?.length || 0} chars of CV text`);
     } catch (error) {
       console.error('Error in createCandidateProfile:', error);
       throw error;
     }
   }
 
-  // Create document record for PDF import
+  // Create document record for PDF import (lưu text extracted, KHÔNG lưu PDF gốc)
   static async createDocumentRecord(candidateId: string, fileName: string, filePath: string, extractedText: string) {
     try {
+      // Calculate text statistics for metadata
+      const wordCount = extractedText.split(/\s+/).filter(w => w.length > 0).length;
+      const characterCount = extractedText.length;
+      const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(extractedText);
+      const hasPhone = /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(extractedText);
+      
       const documentData = {
         candidate_id: candidateId,
         file_name: fileName,
-        file_id: filePath,
-        content: extractedText, // Store extracted text, NOT raw PDF binary
+        file_id: filePath, // Reference to Supabase Storage (for file tracking, not content)
+        content: extractedText, // 🎯 ONLY extracted text, NO raw PDF binary
         metadata: {
+          // File info
           file_type: 'pdf',
           file_path: filePath,
-          processing_method: 'edge_function',
+          original_filename: fileName,
+          
+          // Processing info
+          processing_method: 'supabase_edge_function',
+          extraction_engine: 'custom_pdf_parser',
           imported_via: 'web_upload',
-          file_size_bytes: null // Could add file size if needed
+          
+          // Content statistics
+          text_stats: {
+            word_count: wordCount,
+            character_count: characterCount,
+            has_email: hasEmail,
+            has_phone: hasPhone,
+            text_preview: extractedText.substring(0, 200) // First 200 chars preview
+          },
+          
+          // Processing metadata
+          processed_at: new Date().toISOString(),
+          content_type: 'extracted_text', // 🎯 Chỉ text, không phải binary
+          storage_optimization: 'text_only_no_pdf_binary'
         },
         processing_status: 'completed',
-        processing_type: 'cv_parsing',
+        processing_type: 'cv_text_extraction',
         imported_at: new Date().toISOString(),
         processed_at: new Date().toISOString()
       };
@@ -203,6 +265,7 @@ export class ImportExportService {
       }
 
       console.log(`✅ Created document record for candidate ${candidateId}, file: ${fileName}`);
+      console.log(`📊 Text stats: ${wordCount} words, ${characterCount} chars, email: ${hasEmail}, phone: ${hasPhone}`);
     } catch (error) {
       console.error('Error in createDocumentRecord:', error);
       throw error;
@@ -219,6 +282,123 @@ export class ImportExportService {
 
     if (error) throw error;
     return !!data;
+  }
+
+  // Create basic candidate from filename (fallback for PDF processing failures)
+  private static createBasicCandidateFromFilename(filename: string, filePath: string): ParsedCandidate {
+    // Try to extract name from filename
+    const nameMatch = filename.replace(/\.(pdf|PDF)$/, '').replace(/[_-]/g, ' ');
+    
+    return {
+      full_name: nameMatch || 'Unknown Name',
+      email: `unknown_${Date.now()}@example.com`, // Temporary email to avoid duplicates
+      phone: '',
+      linkedin_url: null,
+      cv_url: filePath,
+      source: 'pdf_fallback',
+      gender: null
+    };
+  }
+
+  // Enhanced duplicate checking: email, phone, and document content
+  static async checkDuplicates(
+    candidateData: ParsedCandidate, 
+    fileName: string, 
+    extractedText: string | null
+  ): Promise<{isDuplicate: boolean, reason?: string}> {
+    try {
+      // 1. Check email duplicate
+      if (candidateData.email && candidateData.email !== `unknown_${Date.now()}@example.com`) {
+        const emailExists = await this.checkDuplicateEmail(candidateData.email);
+        if (emailExists) {
+          return { isDuplicate: true, reason: `Duplicate email: ${candidateData.email}` };
+        }
+      }
+
+      // 2. Check phone duplicate  
+      if (candidateData.phone) {
+        const phoneExists = await this.checkDuplicatePhone(candidateData.phone);
+        if (phoneExists) {
+          return { isDuplicate: true, reason: `Duplicate phone: ${candidateData.phone}` };
+        }
+      }
+
+      // 3. Check document content similarity (for PDF files)
+      if (extractedText && extractedText.length > 50) {
+        const contentExists = await this.checkDuplicateContent(extractedText, fileName);
+        if (contentExists) {
+          return { isDuplicate: true, reason: `Similar document content found for: ${fileName}` };
+        }
+      }
+
+      return { isDuplicate: false };
+    } catch (error) {
+      console.error('Error checking duplicates:', error);
+      return { isDuplicate: false }; // On error, allow import
+    }
+  }
+
+  // Check duplicate phone numbers
+  static async checkDuplicatePhone(phone: string): Promise<boolean> {
+    try {
+      const { data, error } = await supabase
+        .from('candidates')
+        .select('id')
+        .eq('phone', phone)
+        .limit(1);
+
+      return !error && data && data.length > 0;
+    } catch (error) {
+      console.error('Error checking phone duplicate:', error);
+      return false;
+    }
+  }
+
+  // Check duplicate document content (basic text similarity)
+  static async checkDuplicateContent(extractedText: string, fileName: string): Promise<boolean> {
+    try {
+      // Get first 500 chars for comparison (basic similarity check)
+      const textSample = extractedText.substring(0, 500).trim().toLowerCase();
+      
+      if (textSample.length < 50) return false; // Too short to compare
+      
+      const { data, error } = await supabase
+        .from('documents')
+        .select('content, file_name')
+        .not('content', 'is', null)
+        .limit(100); // Check recent documents
+
+      if (error || !data) return false;
+
+      // Simple similarity check: if 80% of words match, consider duplicate
+      for (const doc of data) {
+        if (doc.content && doc.file_name !== fileName) {
+          const existingTextSample = doc.content.substring(0, 500).trim().toLowerCase();
+          const similarity = this.calculateTextSimilarity(textSample, existingTextSample);
+          
+          if (similarity > 0.8) {
+            console.log(`📄 High content similarity (${Math.round(similarity * 100)}%) with ${doc.file_name}`);
+            return true;
+          }
+        }
+      }
+
+      return false;
+    } catch (error) {
+      console.error('Error checking content duplicate:', error);
+      return false;
+    }
+  }
+
+  // Calculate basic text similarity (Jaccard similarity on words)
+  private static calculateTextSimilarity(text1: string, text2: string): number {
+    const words1 = new Set(text1.split(/\s+/).filter(w => w.length > 3));
+    const words2 = new Set(text2.split(/\s+/).filter(w => w.length > 3));
+    
+    const intersection = new Set([...words1].filter(w => words2.has(w)));
+    const union = new Set([...words1, ...words2]);
+    
+    return union.size > 0 ? intersection.size / union.size : 0;
   }
 
   // Export candidates to various formats

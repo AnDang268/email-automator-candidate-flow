@@ -249,14 +249,14 @@ const UserManagement = () => {
                               >
                                 Trạng thái:
                               </Label>
-                              <Switch
+                            <Switch
                                 id={`user-status-${profile.id}`}
                                 name={`user-status-${profile.id}`}
-                                checked={profile.is_active}
-                                onCheckedChange={() => toggleUserStatus(profile.id, profile.is_active)}
+                              checked={profile.is_active}
+                              onCheckedChange={() => toggleUserStatus(profile.id, profile.is_active)}
                                 disabled={updating.has(profile.id)}
                                 aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
-                              />
+                            />
                             </div>
                             <EditUserDialog 
                               profile={profile} 

@@ -562,17 +562,17 @@ export function CandidateDetailDialog({
                       </CardHeader>
                       <CardContent>
                         {Array.isArray(profile.language_skills) ? profile.language_skills.map((skill: any, index: number) => (
-                          <Badge key={index} variant="secondary">
+                              <Badge key={index} variant="secondary">
                             {typeof skill === 'object' && skill?.language && skill?.level
                               ? `${String(skill.language)}: ${String(skill.level)}`
                               : typeof skill === 'string' 
                                 ? skill
                                 : String(skill || 'Kỹ năng')}
-                          </Badge>
+                              </Badge>
                         )) : typeof profile.language_skills === 'object' && profile.language_skills ? Object.entries(profile.language_skills).map(([language, level]) => (
-                          <Badge key={language} variant="secondary">
+                              <Badge key={language} variant="secondary">
                             {String(language)}: {String(level)}
-                          </Badge>
+                              </Badge>
                         )) : (
                           <p className="text-sm text-muted-foreground">{String(profile.language_skills || 'Chưa cập nhật')}</p>
                         )}

@@ -1,0 +1,488 @@
+import { supabase } from "@/integrations/supabase/client";
+import { CandidateService } from "./candidateService";
+import { FileProcessingService, ParsedCandidate } from "./fileProcessingService";
+import { RealTimeProcessingService, ProcessingProgress } from "./realTimeProcessingService";
+import { SmartDuplicateDetectionService, DuplicateResult } from "./smartDuplicateDetectionService";
+import { AutoCategorizationService, CategorizationResult } from "./autoCategorizationService";
+import { FileOptimizationService } from "./fileOptimizationService";
+import { toast } from "sonner";
+
+export interface EnhancedImportResult {
+  success: number;
+  failed: number;
+  duplicates: number;
+  errors: string[];
+  processed_files: Array<{
+    fileName: string;
+    status: 'success' | 'failed' | 'duplicate';
+    candidate?: any;
+    duplicateResult?: DuplicateResult;
+    categorization?: CategorizationResult;
+    processing_time: number;
+    file_size: {
+      original: number;
+      compressed?: number;
+    };
+  }>;
+  total_processing_time: number;
+  storage_optimization: {
+    files_compressed: number;
+    space_saved: number;
+    cleanup_performed: boolean;
+  };
+}
+
+export class EnhancedImportService {
+
+  /**
+   * 🚀 ENHANCED PDF IMPORT với tất cả tính năng AI
+   */
+  static async importPDFWithAI(
+    file: File,
+    onProgress?: (progress: ProcessingProgress) => void
+  ): Promise<EnhancedImportResult> {
+    const startTime = Date.now();
+    const fileId = `import_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
+    // Initialize real-time processing
+    await RealTimeProcessingService.initialize();
+    if (onProgress) {
+      RealTimeProcessingService.subscribe(fileId, onProgress);
+    }
+
+    const result: EnhancedImportResult = {
+      success: 0,
+      failed: 0,
+      duplicates: 0,
+      errors: [],
+      processed_files: [],
+      total_processing_time: 0,
+      storage_optimization: {
+        files_compressed: 0,
+        space_saved: 0,
+        cleanup_performed: false
+      }
+    };
+
+    try {
+      // Use the enhanced processing workflow
+      const processedResult = await RealTimeProcessingService.trackProcessingWorkflow(
+        fileId,
+        file.name,
+        async (updateProgress) => {
+          // STAGE 1: COMPRESSION
+          await updateProgress('compressing', 10, 'Compressing PDF file...', { fileSize: file.size });
+          const compressedFile = await FileOptimizationService.compressPDFFile(file);
+          const compressionSaved = file.size - compressedFile.size;
+          if (compressionSaved > 0) {
+            result.storage_optimization.files_compressed++;
+            result.storage_optimization.space_saved += compressionSaved;
+          }
+
+          // STAGE 2: UPLOAD
+          await updateProgress('uploading', 20, 'Uploading to storage...', { 
+            compressedSize: compressedFile.size 
+          });
+          const filePath = await this.uploadFile(compressedFile);
+
+          // STAGE 3: TEXT EXTRACTION
+          await updateProgress('extracting', 35, 'Extracting text from PDF...');
+          const pdfResult = await this.processPDFCV(filePath);
+          const extractedText = pdfResult.extractedText || '';
+          
+          await updateProgress('extracting', 50, 'Text extraction completed', {
+            extractedTextLength: extractedText.length
+          });
+
+          // STAGE 4: DUPLICATE DETECTION
+          await updateProgress('checking_duplicates', 60, 'Running smart duplicate detection...');
+          const candidates = pdfResult.candidates || [];
+          if (candidates.length === 0) {
+            throw new Error('Could not extract candidate information from PDF');
+          }
+
+          const candidateData = candidates[0];
+          const duplicateResult = await SmartDuplicateDetectionService.detectDuplicates(
+            candidateData,
+            extractedText,
+            file.name
+          );
+
+          await updateProgress('checking_duplicates', 70, 
+            `Duplicate check: ${duplicateResult.recommendation}`, {
+            duplicateScore: duplicateResult.confidence
+          });
+
+          // Handle duplicates based on recommendation
+          if (duplicateResult.recommendation === 'block') {
+            result.duplicates++;
+            result.processed_files.push({
+              fileName: file.name,
+              status: 'duplicate',
+              duplicateResult,
+              processing_time: Date.now() - startTime,
+              file_size: { original: file.size, compressed: compressedFile.size }
+            });
+            return { blocked: true, reason: duplicateResult.matches[0]?.reason };
+          }
+
+          // STAGE 5: AI CATEGORIZATION  
+          await updateProgress('categorizing', 75, 'Auto-categorizing CV...'); 
+          const categorization = await AutoCategorizationService.categorizeCV(extractedText, candidateData);
+          
+          await updateProgress('categorizing', 85, 
+            `Categorized as: ${categorization.primary.position}`, {
+            category: categorization.primary.position,
+            level: categorization.primary.level
+          });
+
+          // STAGE 6: SAVE TO DATABASE
+          await updateProgress('saving', 90, 'Saving candidate data...');
+          
+          // Create candidate with enhanced data
+          const enhancedCandidateData = {
+            ...candidateData,
+            // Add categorization results to candidate
+            suggested_position: categorization.primary.position,
+            career_level: categorization.primary.level,
+            department: categorization.primary.department,
+            ai_confidence: categorization.primary.confidence
+          };
+
+          const newCandidate = await CandidateService.createCandidate(enhancedCandidateData);
+
+          // Create enhanced profile with categorization
+          await this.createEnhancedCandidateProfile(newCandidate.id, candidateData, extractedText, categorization);
+
+          // Create document with optimization metadata
+          await this.createOptimizedDocumentRecord(
+            newCandidate.id, 
+            file.name, 
+            filePath, 
+            extractedText,
+            {
+              original_size: file.size,
+              compressed_size: compressedFile.size,
+              compression_ratio: compressionSaved / file.size,
+              categorization: categorization.primary,
+              duplicate_check: duplicateResult
+            }
+          );
+
+          // Apply categorization to profile
+          await AutoCategorizationService.applyCategorization(newCandidate.id, categorization);
+
+          await updateProgress('saving', 100, 'Candidate saved successfully!');
+
+          result.success++;
+          result.processed_files.push({
+            fileName: file.name,
+            status: 'success',
+            candidate: newCandidate,
+            categorization,
+            duplicateResult,
+            processing_time: Date.now() - startTime,
+            file_size: { original: file.size, compressed: compressedFile.size }
+          });
+
+          return { 
+            candidate: newCandidate, 
+            categorization, 
+            duplicateResult,
+            metadata: {
+              extractedTextLength: extractedText.length,
+              category: categorization.primary.position,
+              level: categorization.primary.level,
+              compressionSaved
+            }
+          };
+        }
+      );
+
+      // STAGE 7: AUTO-CLEANUP CHECK
+      const storageCheck = await FileOptimizationService.checkStorageUsage();
+      if (storageCheck.needsCleanup) {
+        toast.info('Performing storage cleanup...');
+        const cleanupResult = await FileOptimizationService.performSmartCleanup();
+        result.storage_optimization.cleanup_performed = true;
+        result.storage_optimization.space_saved += cleanupResult.spaceFreed;
+        
+        if (cleanupResult.filesRemoved > 0) {
+          toast.success(`Cleaned up ${cleanupResult.filesRemoved} old files`);
+        }
+      }
+
+    } catch (error) {
+      console.error('❌ Enhanced import failed:', error);
+      result.failed++;
+      result.errors.push(`Import failed: ${error.message}`);
+      
+      result.processed_files.push({
+        fileName: file.name,
+        status: 'failed',
+        processing_time: Date.now() - startTime,
+        file_size: { original: file.size }
+      });
+    } finally {
+      result.total_processing_time = Date.now() - startTime;
+      RealTimeProcessingService.unsubscribe(fileId);
+    }
+
+    return result;
+  }
+
+  /**
+   * 🎯 BATCH IMPORT với AI Processing
+   */
+  static async importFilesBatchWithAI(
+    files: File[],
+    onProgress?: (fileProgress: ProcessingProgress, batchProgress: { completed: number, total: number }) => void
+  ): Promise<EnhancedImportResult> {
+    const startTime = Date.now();
+    
+    await RealTimeProcessingService.initialize();
+
+    const batchResult: EnhancedImportResult = {
+      success: 0,
+      failed: 0,
+      duplicates: 0,
+      errors: [],
+      processed_files: [],
+      total_processing_time: 0,
+      storage_optimization: {
+        files_compressed: 0,
+        space_saved: 0,
+        cleanup_performed: false
+      }
+    };
+
+    console.log(`🚀 Starting enhanced batch import of ${files.length} files...`);
+
+    // Process files sequentially with AI features
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      
+      try {
+        const fileResult = await this.importPDFWithAI(file, (progress) => {
+          if (onProgress) {
+            onProgress(progress, { completed: i, total: files.length });
+          }
+        });
+
+        // Merge results
+        batchResult.success += fileResult.success;
+        batchResult.failed += fileResult.failed;
+        batchResult.duplicates += fileResult.duplicates;
+        batchResult.errors.push(...fileResult.errors);
+        batchResult.processed_files.push(...fileResult.processed_files);
+        batchResult.storage_optimization.files_compressed += fileResult.storage_optimization.files_compressed;
+        batchResult.storage_optimization.space_saved += fileResult.storage_optimization.space_saved;
+        
+        if (fileResult.storage_optimization.cleanup_performed) {
+          batchResult.storage_optimization.cleanup_performed = true;
+        }
+
+      } catch (error) {
+        console.error(`❌ Failed to process ${file.name}:`, error);
+        batchResult.failed++;
+        batchResult.errors.push(`${file.name}: ${error.message}`);
+      }
+    }
+
+    batchResult.total_processing_time = Date.now() - startTime;
+
+    console.log(`🎉 Enhanced batch import completed: ${batchResult.success} success, ${batchResult.failed} failed, ${batchResult.duplicates} duplicates`);
+    console.log(`📊 Optimization: ${batchResult.storage_optimization.files_compressed} compressed, ${this.formatFileSize(batchResult.storage_optimization.space_saved)} saved`);
+
+    return batchResult;
+  }
+
+  /**
+   * Upload file with enhanced metadata
+   */
+  private static async uploadFile(file: File): Promise<string> {
+    const timestamp = Date.now();
+    const fileName = `enhanced_${timestamp}_${file.name}`;
+    
+    const { data, error } = await supabase.storage
+      .from('candidate-files')
+      .upload(fileName, file, {
+        metadata: {
+          original_name: file.name,
+          upload_method: 'enhanced_import',
+          file_size: file.size.toString(),
+          compressed: 'true'
+        }
+      });
+
+    if (error) throw error;
+    return data.path;
+  }
+
+  /**
+   * Process PDF with fallback handling
+   */
+  private static async processPDFCV(filePath: string): Promise<{candidates: ParsedCandidate[], extractedText: string}> {
+    try {
+      const { data, error } = await supabase.functions.invoke('parse-cv', {
+        body: { filePath }
+      });
+
+      if (error) throw error;
+      return {
+        candidates: data.candidates || [],
+        extractedText: data.extractedText || ''
+      };
+    } catch (error) {
+      console.error('Error processing PDF CV:', error);
+      // Return fallback data
+      return {
+        candidates: [],
+        extractedText: ''
+      };
+    }
+  }
+
+  /**
+   * Create enhanced candidate profile with AI categorization
+   */
+  private static async createEnhancedCandidateProfile(
+    candidateId: string, 
+    candidateData: any, 
+    extractedText: string,
+    categorization: CategorizationResult
+  ) {
+    const profileData = {
+      candidate_id: candidateId,
+      experience_years: candidateData.experience_years || 0,
+      skills: categorization.keywords_found.join(', ') || candidateData.skills || null,
+      education: candidateData.education || null,
+      certs: candidateData.certifications || candidateData.certs || null,
+      language_skills: candidateData.languages || candidateData.language_skills || null,
+      
+      // AI-enhanced fields
+      career_level: categorization.primary.level,
+      job_type: candidateData.job_type || 'full_time',
+      preferred_location: candidateData.preferred_location || null,
+      preferred_industries: categorization.primary.department,
+      career_objectives: candidateData.career_objectives || null,
+      
+      // Auto-detected position
+      suggested_position: categorization.primary.position,
+      
+      // Personal info
+      birthday: candidateData.birthday || null,
+      marital_status: candidateData.marital_status || null,
+      nationality: candidateData.nationality || 'Vietnamese',
+      
+      // CV content
+      cv_summary: extractedText ? extractedText.substring(0, 2000) : null,
+      
+      // AI metadata
+      ai_categorization: {
+        primary: categorization.primary,
+        alternatives: categorization.alternatives,
+        keywords: categorization.keywords_found,
+        experience_indicators: categorization.experience_indicators,
+        confidence: categorization.primary.confidence,
+        processed_at: new Date().toISOString()
+      }
+    };
+
+    const { error } = await supabase
+      .from('candidate_profiles')
+      .insert(profileData);
+
+    if (error) {
+      console.error('Error creating enhanced candidate profile:', error);
+      throw error;
+    }
+
+    console.log(`✅ Created enhanced profile for candidate ${candidateId} with AI categorization`);
+  }
+
+  /**
+   * Create optimized document record with all metadata
+   */
+  private static async createOptimizedDocumentRecord(
+    candidateId: string,
+    fileName: string,
+    filePath: string,
+    extractedText: string,
+    optimizationData: any
+  ) {
+    const wordCount = extractedText.split(/\s+/).filter(w => w.length > 0).length;
+    const characterCount = extractedText.length;
+    const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(extractedText);
+    const hasPhone = /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(extractedText);
+    
+    const documentData = {
+      candidate_id: candidateId,
+      file_name: fileName,
+      file_id: filePath,
+      content: extractedText, // 🎯 ONLY text, NO binary
+      metadata: {
+        // File optimization
+        file_optimization: {
+          original_size: optimizationData.original_size,
+          compressed_size: optimizationData.compressed_size,
+          compression_ratio: optimizationData.compression_ratio,
+          space_saved: optimizationData.original_size - optimizationData.compressed_size
+        },
+        
+        // AI categorization results
+        ai_categorization: optimizationData.categorization,
+        
+        // Duplicate detection results
+        duplicate_analysis: {
+          confidence: optimizationData.duplicate_check.confidence,
+          recommendation: optimizationData.duplicate_check.recommendation,
+          matches_found: optimizationData.duplicate_check.matches.length
+        },
+        
+        // Content analysis
+        content_analysis: {
+          word_count: wordCount,
+          character_count: characterCount,
+          has_email: hasEmail,
+          has_phone: hasPhone,
+          text_preview: extractedText.substring(0, 200)
+        },
+        
+        // Processing metadata
+        processing_info: {
+          method: 'enhanced_ai_import',
+          engine: 'supabase_edge_function_with_ai',
+          features_used: ['compression', 'duplicate_detection', 'auto_categorization'],
+          processed_at: new Date().toISOString()
+        }
+      },
+      processing_status: 'completed',
+      processing_type: 'enhanced_cv_processing',
+      imported_at: new Date().toISOString(),
+      processed_at: new Date().toISOString()
+    };
+
+    const { error } = await supabase
+      .from('documents')
+      .insert(documentData);
+
+    if (error) {
+      console.error('Error creating optimized document record:', error);
+      throw error;
+    }
+
+    console.log(`✅ Created optimized document record: ${fileName} (${this.formatFileSize(optimizationData.original_size)} → ${this.formatFileSize(optimizationData.compressed_size)})`);
+  }
+
+  /**
+   * Format file size helper
+   */
+  private static formatFileSize(bytes: number): string {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+} 
