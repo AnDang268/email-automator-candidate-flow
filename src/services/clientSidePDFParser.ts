@@ -36,147 +36,217 @@ export class ClientSidePDFParser {
           
           console.log(`📄 Processing PDF buffer: ${uint8Array.length} bytes`);
           
-          let text = '';
+          let extractedText = '';
           
-          // Convert buffer to string with proper encoding handling
-          const decoder = new TextDecoder('utf-8', { fatal: false });
+          // Convert buffer to string with multiple encoding attempts
           let pdfString = '';
           
           try {
-            // Try UTF-8 first
+            // Method 1: Try UTF-8 with error handling
+            const decoder = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
             pdfString = decoder.decode(uint8Array);
           } catch {
-            // Fallback to manual byte-to-char conversion
-            pdfString = Array.from(uint8Array)
-              .map(byte => String.fromCharCode(byte))
-              .join('');
+            try {
+              // Method 2: Try Latin-1 (common for PDFs)
+              const decoder = new TextDecoder('latin1', { fatal: false });
+              pdfString = decoder.decode(uint8Array);
+            } catch {
+              // Method 3: Fallback to manual byte conversion
+              pdfString = Array.from(uint8Array)
+                .map(byte => String.fromCharCode(byte))
+                .join('');
+            }
           }
           
           console.log(`📝 PDF string length: ${pdfString.length}`);
           
-          // Method 1: Extract text from PDF streams with Vietnamese support
-          const streamPattern = /stream\s*(.*?)\s*endstream/gs;
-          const streamMatches = pdfString.match(streamPattern);
+          // Method 1: Look for text between parentheses (PDF string literals)
+          const stringLiteralPattern = /\(([^)]+)\)/g;
+          const stringMatches = pdfString.match(stringLiteralPattern);
           
-          if (streamMatches) {
-            console.log(`🔍 Found ${streamMatches.length} streams`);
+          if (stringMatches && stringMatches.length > 0) {
+            console.log(`🔍 Found ${stringMatches.length} string literals`);
             
-            for (const stream of streamMatches) {
-              const streamContent = stream.replace(/^stream\s*/, '').replace(/\s*endstream$/, '');
-              
-              // Try to decode stream content
-              try {
-                // Look for Vietnamese text patterns in streams
-                const vietnameseTextPattern = /[A-Za-zÀ-ỹ\s\d@._-]{3,}/g;
-                const vietnameseMatches = streamContent.match(vietnameseTextPattern);
-                
-                if (vietnameseMatches) {
-                  const cleanText = vietnameseMatches
-                    .filter(match => match.length > 2)
-                    .join(' ')
-                    .replace(/\s+/g, ' ')
-                    .trim();
-                  
-                  if (cleanText.length > text.length) {
-                    text = cleanText;
-                  }
-                }
-              } catch (error) {
-                console.warn('Stream decode error:', error);
-              }
+            const combinedText = stringMatches
+              .map(match => match.slice(1, -1)) // Remove parentheses
+              .filter(text => text.length > 2)
+              .map(text => this.decodeVietnamescPDFText(text))
+              .filter(text => {
+                // Filter out garbage - keep only meaningful Vietnamese text
+                const vietnameseTest = /[a-zA-ZÀ-ỹ]{3,}/.test(text);
+                const hasLetters = /[a-zA-Z]/.test(text);
+                const notAllSymbols = !/^[^\w\s]*$/.test(text);
+                return vietnameseTest && hasLetters && notAllSymbols;
+              })
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            
+            if (combinedText.length > extractedText.length) {
+              extractedText = combinedText;
+              console.log(`✅ String literals extraction: ${combinedText.length} chars`);
             }
           }
           
-          // Method 2: Look for text between BT/ET operators with Vietnamese support
+          // Method 2: Look for Tj/TJ operators (PDF text showing operators)
+          const textOperatorPattern = /\(([^)]+)\)\s*(?:Tj|TJ)/g;
+          let match;
+          const textSegments = [];
+          
+          while ((match = textOperatorPattern.exec(pdfString)) !== null) {
+            const text = this.decodeVietnamescPDFText(match[1]);
+            if (text.length > 2 && /[a-zA-ZÀ-ỹ]/.test(text)) {
+              textSegments.push(text);
+            }
+          }
+          
+          if (textSegments.length > 0) {
+            const operatorText = textSegments.join(' ').replace(/\s+/g, ' ').trim();
+            console.log(`🔍 Found ${textSegments.length} text operators`);
+            
+            if (operatorText.length > extractedText.length) {
+              extractedText = operatorText;
+              console.log(`✅ Text operators extraction: ${operatorText.length} chars`);
+            }
+          }
+          
+          // Method 3: Look for text between BT/ET operators with enhanced filtering
           const textObjectPattern = /BT\s+(.*?)\s+ET/gs;
           const textMatches = pdfString.match(textObjectPattern);
           
-          if (textMatches) {
+          if (textMatches && textMatches.length > 0) {
             console.log(`🔍 Found ${textMatches.length} text objects`);
             
-            const textContent = textMatches
+            const textObjectContent = textMatches
               .map(match => {
-                // Extract text from PDF text objects
                 const content = match.replace(/^BT\s+/, '').replace(/\s+ET$/, '');
                 
-                // Look for Vietnamese text in parentheses or after Tj commands
-                const textCommands = content.match(/\((.*?)\)|\/[A-Za-z]+\s+(\d+)\s+Tf\s+(.*?)(?=\/|\s|$)/g);
+                // Extract text from various PDF operations
+                const textParts = [];
                 
-                if (textCommands) {
-                  return textCommands
-                    .map(cmd => {
-                      // Extract text from parentheses
-                      const parenMatch = cmd.match(/\((.*?)\)/);
-                      if (parenMatch) {
-                        return this.decodeVietnamescPDFText(parenMatch[1]);
-                      }
-                      return '';
+                // Extract from parentheses
+                const parenthesesMatches = content.match(/\(([^)]+)\)/g);
+                if (parenthesesMatches) {
+                  parenthesesMatches.forEach(pm => {
+                    const text = this.decodeVietnamescPDFText(pm.slice(1, -1));
+                    if (text.length > 2 && /[a-zA-ZÀ-ỹ]/.test(text)) {
+                      textParts.push(text);
+                    }
+                  });
+                }
+                
+                // Extract from array notation [(...) (...)]
+                const arrayMatches = content.match(/\[.*?\]/g);
+                if (arrayMatches) {
+                  arrayMatches.forEach(am => {
+                    const innerMatches = am.match(/\(([^)]+)\)/g);
+                    if (innerMatches) {
+                      innerMatches.forEach(im => {
+                        const text = this.decodeVietnamescPDFText(im.slice(1, -1));
+                        if (text.length > 2 && /[a-zA-ZÀ-ỹ]/.test(text)) {
+                          textParts.push(text);
+                        }
+                      });
+                    }
+                  });
+                }
+                
+                return textParts.join(' ');
+              })
+              .filter(text => text.length > 5)
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+              
+            if (textObjectContent.length > extractedText.length) {
+              extractedText = textObjectContent;
+              console.log(`✅ Text objects extraction: ${textObjectContent.length} chars`);
+            }
+          }
+          
+          // Method 4: Search for stream content with improved filtering  
+          const streamPattern = /stream\s*(.*?)\s*endstream/gs;
+          const streamMatches = pdfString.match(streamPattern);
+          
+          if (streamMatches && streamMatches.length > 0) {
+            console.log(`🔍 Found ${streamMatches.length} streams`);
+            
+            const streamTexts = streamMatches
+              .map(stream => {
+                const streamContent = stream.replace(/^stream\s*/, '').replace(/\s*endstream$/, '');
+                
+                // Look for Vietnamese text patterns in streams
+                const readableTextPattern = /[a-zA-ZÀ-ỹ\s]{4,}/g;
+                const matches = streamContent.match(readableTextPattern);
+                
+                if (matches) {
+                  return matches
+                    .filter(match => {
+                      // Filter criteria for Vietnamese text
+                      const hasVowels = /[aeiouàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹ]/i.test(match);
+                      const notAllUppercase = !/^[A-Z\s]+$/.test(match);
+                      const meaningfulLength = match.trim().length > 3;
+                      const notRepeating = !/(.)\1{3,}/.test(match);
+                      
+                      return hasVowels && notAllUppercase && meaningfulLength && notRepeating;
                     })
-                    .filter(t => t.length > 0)
                     .join(' ');
                 }
                 return '';
               })
-              .filter(content => content.length > 0)
+              .filter(text => text.length > 10)
               .join(' ')
               .replace(/\s+/g, ' ')
               .trim();
-            
-            if (textContent.length > text.length) {
-              text = textContent;
+              
+            if (streamTexts.length > extractedText.length) {
+              extractedText = streamTexts;
+              console.log(`✅ Stream content extraction: ${streamTexts.length} chars`);
             }
           }
           
-          // Method 3: Direct Vietnamese text extraction with comprehensive patterns
-          const directVietnamesePattern = /[\u0041-\u005A\u0061-\u007A\u00C0-\u024F\u1E00-\u1EFF\s\d@._-]{5,}/g;
-          const directMatches = pdfString.match(directVietnamesePattern);
-          
-          if (directMatches) {
-            console.log(`🔍 Found ${directMatches.length} direct Vietnamese text matches`);
+          // Final validation and cleanup
+          if (extractedText.length < 20) {
+            console.warn('⚠️ Very short text extracted, trying fallback method...');
             
-            const directText = directMatches
-              .filter(match => {
-                // Filter out binary junk and keep meaningful Vietnamese text
-                return match.length > 4 && 
-                       /[A-Za-zÀ-ỹ]/.test(match) && 
-                       !match.includes('\\') &&
-                       !match.includes('?') &&
-                       !/^\d+$/.test(match.trim());
-              })
-              .join(' ')
-              .replace(/\s+/g, ' ')
-              .trim();
+            // Fallback: Look for any readable Vietnamese text in the entire PDF
+            const fallbackPattern = /[a-zA-ZÀ-ỹ][a-zA-ZÀ-ỹ\s]{10,}/g;
+            const fallbackMatches = pdfString.match(fallbackPattern);
             
-            if (directText.length > text.length) {
-              text = directText;
+            if (fallbackMatches) {
+              const fallbackText = fallbackMatches
+                .filter(match => {
+                  const trimmed = match.trim();
+                  const hasVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(trimmed);
+                  const notGarbage = !/[^\w\s\u00C0-\u017F\u1EA0-\u1EF9]/.test(trimmed);
+                  return trimmed.length > 5 && (hasVietnamese || notGarbage);
+                })
+                .join(' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+                
+              if (fallbackText.length > extractedText.length) {
+                extractedText = fallbackText;
+                console.log(`✅ Fallback extraction: ${fallbackText.length} chars`);
+              }
             }
           }
           
-          // Method 4: Fallback - extract all readable characters with Vietnamese support
-          if (text.length < 50) {
-            console.log('📄 Using fallback extraction method');
-            
-            const fallbackText = pdfString
-              .replace(/[^\u0020-\u007E\u00C0-\u024F\u1E00-\u1EFF]/g, ' ') // Keep ASCII + Vietnamese
-              .replace(/\s+/g, ' ')
-              .split(' ')
-              .filter(word => word.length > 1 && /[A-Za-zÀ-ỹ]/.test(word))
-              .join(' ')
-              .trim();
-            
-            if (fallbackText.length > text.length) {
-              text = fallbackText;
-            }
+          // Clean up final text
+          extractedText = extractedText
+            .replace(/\s+/g, ' ')
+            .replace(/[^\w\s\u00C0-\u017F\u1EA0-\u1EF9@._-]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          
+          console.log(`🎯 Final extracted text: ${extractedText.length} characters`);
+          console.log(`📝 Text preview: "${extractedText.substring(0, 200)}..."`);
+          
+          if (extractedText.length < 10) {
+            throw new Error(`Extracted text too short: ${extractedText.length} characters`);
           }
           
-          console.log(`✅ Extracted text length: ${text.length} characters`);
-          console.log(`📝 Text preview: ${text.substring(0, 200)}...`);
-          
-          if (text.length < 20) {
-            throw new Error('Could not extract meaningful Vietnamese text from PDF');
-          }
-          
-          resolve(text);
+          resolve(extractedText);
           
         } catch (error) {
           console.error('PDF text extraction failed:', error);
@@ -184,10 +254,7 @@ export class ClientSidePDFParser {
         }
       };
       
-      reader.onerror = () => {
-        reject(new Error('Failed to read PDF file'));
-      };
-      
+      reader.onerror = () => reject(new Error('Failed to read PDF file'));
       reader.readAsArrayBuffer(file);
     });
   }
@@ -250,10 +317,7 @@ export class ClientSidePDFParser {
         for (const match of matches) {
           const cleanEmail = match.replace(/^(Email|E-mail|Gmail|Mail|email)[:\s]*/i, '').trim();
           // Validate email format more strictly
-          if (cleanEmail.includes('@') && cleanEmail.includes('.') && 
-              cleanEmail.length > 5 && cleanEmail.length < 50 &&
-              !cleanEmail.includes(' ') && 
-              /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})$/.test(cleanEmail)) {
+          if (this.isValidEmail(cleanEmail)) {
             email = cleanEmail;
             break;
           }
@@ -265,10 +329,10 @@ export class ClientSidePDFParser {
     // Enhanced phone patterns - more conservative
     const phonePatterns = [
       // Vietnamese phone patterns
-      /(?:\+84|84)?[\s\-\.]?0[1-9]\d{8,9}\b/g,
+      /(?:\+84|84)?[\s\-.?]?0[1-9]\d{8,9}\b/g,
       /0[1-9]\d{8,9}\b/g,
       // Labeled phone pattern
-      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*(\+?[0-9][\d\s\-\(\)\.]{7,14})/gi
+      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*(\+?[0-9][\d\s\-()]{7,14})/gi
     ];
     
     let phone = '';
@@ -279,8 +343,7 @@ export class ClientSidePDFParser {
           const cleanPhone = match.replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*/i, '')
                                  .replace(/[^\d+]/g, ''); // Keep only digits and +
           // Validate phone number
-          if (cleanPhone.length >= 9 && cleanPhone.length <= 15 && 
-              (cleanPhone.startsWith('0') || cleanPhone.startsWith('+84') || cleanPhone.startsWith('84'))) {
+          if (this.isValidVietnamesePhone(cleanPhone)) {
             phone = cleanPhone;
             break;
           }
@@ -306,8 +369,8 @@ export class ClientSidePDFParser {
     
     // LinkedIn extraction - more conservative
     const linkedinPatterns = [
-      /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-zA-Z0-9\-]+)/gi,
-      /(?:LinkedIn|linkedin)[:\s]*([a-zA-Z0-9\-]+)/gi
+      /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-zA-Z0-9-]+)/gi,
+      /(?:LinkedIn|linkedin)[:\s]*([a-zA-Z0-9-]+)/gi
     ];
     
     let linkedin_url = '';
@@ -349,7 +412,7 @@ export class ClientSidePDFParser {
           // Validate Vietnamese name: should have at least 2 words, reasonable length, no numbers/special chars
           if (cleanMatch.length > 3 && cleanMatch.length < 50 && 
               cleanMatch.split(' ').length >= 2 && 
-              !/[\d@#$%^&*()_+=\[\]{};':"\\|,.<>?/]/.test(cleanMatch) &&
+              !/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(cleanMatch) &&
               cleanMatch.split(' ').every(word => word.length > 0)) {
             full_name = this.formatVietnameseName(cleanMatch);
             break;
@@ -370,7 +433,7 @@ export class ClientSidePDFParser {
           const candidate = nameMatch[1];
           if (candidate.length > 3 && candidate.length < 50 && 
               candidate.split(' ').length >= 2 &&
-              !/[\d@#$%^&*()_+=\[\]{};':"\\|,.<>?/]/.test(candidate)) {
+              !/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(candidate)) {
             full_name = this.formatVietnameseName(candidate);
             break;
           }
@@ -419,65 +482,76 @@ export class ClientSidePDFParser {
   }
   
   /**
-   * Extract candidate information from text
+   * Extract candidate information from text using enhanced regex patterns with strict validation
    */
   static extractCandidateInfo(text: string, fileName: string): ExtractedCVData {
     console.log(`🔍 Extracting info from text (${text.length} chars):`, text.substring(0, 200));
     
-    // Enhanced email extraction with multiple patterns
+    // Enhanced email extraction with strict validation
     const emailPatterns = [
-      /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
-      /(?:Email|E-mail|Mail)[:\s]*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi,
-      /Contact[:\s]*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi
+      // Direct email pattern - strict validation
+      /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g,
+      // Labeled email pattern  
+      /(?:Email|E-mail|Gmail|Mail|email)[:\s]*([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi
     ];
     
     let email = '';
     for (const pattern of emailPatterns) {
       const matches = text.match(pattern);
       if (matches) {
-        email = matches[0].includes('@') ? matches[0] : matches[1] || matches[0];
-        break;
+        for (const match of matches) {
+          const cleanEmail = match.replace(/^(Email|E-mail|Gmail|Mail|email)[:\s]*/i, '').trim();
+          // Strict email validation
+          if (this.isValidEmail(cleanEmail)) {
+            email = cleanEmail;
+            break;
+          }
+        }
+        if (email) break;
       }
     }
     
-    // Enhanced phone extraction (Vietnamese + international formats)
+    // Enhanced phone extraction with strict Vietnamese validation
     const phonePatterns = [
-      /(?:\+84|84|0)[0-9]{8,10}/g,
-      /(?:Phone|Tel|Mobile|Điện thoại|SĐT)[:\s]*([+]?[0-9]{8,15})/gi,
-      /(?:Contact|Liên hệ)[:\s]*([+]?[0-9]{8,15})/gi,
-      /[0-9]{8,12}/g // Simple number pattern
+      // Vietnamese phone patterns - strict
+      /(?:\+84|84)?[\s\-.?]?0[1-9]\d{8,9}\b/g,
+      /0[1-9]\d{8,9}\b/g,
+      // Labeled phone pattern
+      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*(\+?[0-9][\d\s\-()]{7,14})/gi
     ];
     
     let phone = '';
     for (const pattern of phonePatterns) {
       const matches = text.match(pattern);
       if (matches) {
-        // Get the longest phone number found
-        const phoneMatch = matches.reduce((longest, current) => 
-          current.length > longest.length ? current : longest, '');
-        if (phoneMatch.length >= 8) {
-          phone = phoneMatch.replace(/[^\d+]/g, '');
-          if (phone.length >= 8) break;
+        for (const match of matches) {
+          const cleanPhone = match.replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*/i, '')
+                                 .replace(/[^\d+]/g, ''); // Keep only digits and +
+          // Strict phone validation
+          if (this.isValidVietnamesePhone(cleanPhone)) {
+            phone = cleanPhone;
+            break;
+          }
         }
+        if (phone) break;
       }
     }
     
-    // Enhanced name extraction with multiple approaches
+    // Enhanced name extraction with strict Vietnamese validation
     let full_name = '';
     
-    // Pattern 1: Look for name field labels
+    // Strategy 1: Look for labeled name patterns
     const labeledNamePatterns = [
-      /(?:Name|Tên|Họ tên|Full name|Họ và tên|Candidate)[:\s]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ\s]{3,50})/gi,
-      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*){1,4})/g
+      /(?:Họ tên|Tên|Name|Full name|Candidate|CANDIDATE|Họ và tên)[:\s]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ\s]{3,45})/gi
     ];
     
     for (const pattern of labeledNamePatterns) {
       const matches = text.match(pattern);
       if (matches) {
         for (const match of matches) {
-          const cleanMatch = match.replace(/^(Name|Tên|Họ tên|Full name|Họ và tên|Candidate)[:\s]*/i, '').trim();
-          if (cleanMatch.length > 3 && cleanMatch.split(' ').length >= 2) {
-            full_name = cleanMatch;
+          const cleanMatch = match.replace(/^(Họ tên|Tên|Name|Full name|Candidate|CANDIDATE|Họ và tên)[:\s]*/i, '').trim();
+          if (this.isValidVietnameseName(cleanMatch)) {
+            full_name = this.formatVietnameseName(cleanMatch);
             break;
           }
         }
@@ -485,100 +559,119 @@ export class ClientSidePDFParser {
       }
     }
     
-    // Pattern 2: Extract from filename if no name found in text
+    // Strategy 2: Look for Vietnamese name at beginning of document
     if (!full_name) {
-      const filenameName = fileName
-        .replace(/\.(pdf|PDF)$/, '')
-        .replace(/[_-]/g, ' ')
-        .replace(/\b\w/g, l => l.toUpperCase())
-        .trim();
-      
-      // Clean up common filename patterns
-      full_name = filenameName
-        .replace(/^[0-9]+\.?\s*/, '') // Remove leading numbers
-        .replace(/\s+AC$/, '') // Remove AC suffix
-        .replace(/\s+CV$/, '') // Remove CV suffix
-        .trim() || 'Unknown Name';
-    }
-    
-    console.log(`✅ Extracted basic info:`, { full_name, email, phone });
-    
-    // If no email found, try to construct from name
-    if (!email && full_name && full_name !== 'Unknown Name') {
-      const nameParts = full_name.toLowerCase().split(' ');
-      if (nameParts.length >= 2) {
-        // Create potential email from name
-        const potentialEmail = `${nameParts[nameParts.length-1]}.${nameParts[0]}@email.com`;
-        console.log(`📧 Generated fallback email: ${potentialEmail}`);
+      const lines = text.split('\n').slice(0, 5); // Check first 5 lines only
+      for (const line of lines) {
+        const cleanLine = line.trim();
+        // Look for Vietnamese names - strict pattern
+        const nameMatch = cleanLine.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ]*){1,4})/);
+        if (nameMatch && nameMatch[1]) {
+          const candidate = nameMatch[1];
+          if (this.isValidVietnameseName(candidate)) {
+            full_name = this.formatVietnameseName(candidate);
+            break;
+          }
+        }
       }
     }
     
-    // Address extraction
-    const addressRegex = /(?:Address|Địa chỉ|Nơi ở)[:\s]*([^,\n]{10,100})/i;
-    const addressMatch = text.match(addressRegex);
-    const address = addressMatch?.[1]?.trim() || '';
+    // Strategy 3: Extract from filename if no name found in text
+    if (!full_name) {
+      const filenameName = this.extractNameFromFilename(fileName);
+      if (filenameName && this.isValidVietnameseName(filenameName)) {
+        full_name = this.formatVietnameseName(filenameName);
+      }
+    }
     
-    // Skills extraction
-    const skillsRegex = /(?:Skills|Kỹ năng|Technical Skills)[:\s]*([^.]{20,200})/i;
-    const skillsMatch = text.match(skillsRegex);
-    const skills = skillsMatch?.[1]?.trim() || '';
+    // Enhanced address extraction (optional)
+    let address = '';
+    const addressPatterns = [
+      /(?:Address|Địa chỉ|Nơi ở|Chỗ ở)[:\s]*([^,\n]{15,100})/gi,
+      /(?:Tỉnh|Thành phố|TP|Quận|Huyện|Phường|Xã)\s+[A-Za-zÀ-ỹ\s,]{5,}/gi
+    ];
     
-    // Experience extraction
-    const experienceRegex = /(?:Experience|Kinh nghiệm|Work Experience)[:\s]*([^.]{20,300})/i;
-    const experienceMatch = text.match(experienceRegex);
-    const experience = experienceMatch?.[1]?.trim() || '';
+    for (const pattern of addressPatterns) {
+      const match = text.match(pattern);
+      if (match && match[0]) {
+        const cleanAddress = match[0].replace(/^(Address|Địa chỉ|Nơi ở|Chỗ ở)[:\s]*/i, '').trim();
+        if (cleanAddress.length > 10 && cleanAddress.length < 150) {
+          address = cleanAddress;
+          break;
+        }
+      }
+    }
     
-    // Education extraction
-    const educationRegex = /(?:Education|Học vấn|University|Đại học)[:\s]*([^.]{10,200})/i;
-    const educationMatch = text.match(educationRegex);
-    const education = educationMatch?.[1]?.trim() || '';
+    // Enhanced LinkedIn extraction (optional)
+    let linkedin_url = '';
+    const linkedinPatterns = [
+      /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-zA-Z0-9-]+)/gi,
+      /(?:LinkedIn|linkedin)[:\s]*([a-zA-Z0-9-]+)/gi
+    ];
+    
+    for (const pattern of linkedinPatterns) {
+      const match = text.match(pattern);
+      if (match && match[0]) {
+        const linkedinMatch = match[0];
+        if (linkedinMatch.includes('linkedin.com')) {
+          linkedin_url = linkedinMatch;
+        } else {
+          const username = linkedinMatch.replace(/^(LinkedIn|linkedin)[:\s]*/i, '').trim();
+          if (username.length > 2 && username.length < 50) {
+            linkedin_url = `https://linkedin.com/in/${username}`;
+          }
+        }
+        break;
+      }
+    }
+    
+    // Extract additional fields with basic patterns
+    const skillsMatch = text.match(/(?:Skills|Kỹ năng|Skill)[:\s]*([^,\n]{10,200})/gi);
+    const skills = skillsMatch ? skillsMatch[0].replace(/^(Skills|Kỹ năng|Skill)[:\s]*/i, '').trim() : '';
+    
+    const experienceMatch = text.match(/(?:Experience|Kinh nghiệm|Exp)[:\s]*([^,\n]{10,200})/gi);
+    const experience = experienceMatch ? experienceMatch[0].replace(/^(Experience|Kinh nghiệm|Exp)[:\s]*/i, '').trim() : '';
+    
+    const educationMatch = text.match(/(?:Education|Học vấn|Degree)[:\s]*([^,\n]{10,200})/gi);
+    const education = educationMatch ? educationMatch[0].replace(/^(Education|Học vấn|Degree)[:\s]*/i, '').trim() : '';
+    
+    // Fallback for name if still empty
+    if (!full_name) {
+      full_name = 'Unknown Name';
+      console.warn('⚠️ Could not extract valid name from PDF');
+    }
+    
+    // Generate fallback email if none found
+    if (!email) {
+      const nameForEmail = full_name !== 'Unknown Name' ? 
+        full_name.toLowerCase().replace(/\s+/g, '.').replace(/[^\w.]/g, '') : 
+        'candidate';
+      email = `${nameForEmail}.${Date.now()}@candidate.local`;
+      console.warn('⚠️ Generated fallback email:', email);
+    }
+    
+    console.log('📋 Extracted candidate info:', {
+      full_name,
+      email,
+      phone,
+      address: address || 'Not found',
+      linkedin_url: linkedin_url || 'Not found',
+      skills: skills || 'Not found',
+      experience: experience || 'Not found',
+      education: education || 'Not found'
+    });
     
     return {
       full_name,
       email,
       phone,
       address,
+      linkedin_url,
       skills,
       experience,
       education,
       extractedText: text
     };
-  }
-  
-
-
-  /**
-   * Process PDF file and extract candidate data (Pure regex - No AI)
-   */
-  static async processPDFFile(file: File): Promise<ExtractedCVData> {
-    try {
-      console.log(`🔍 Client-side PDF processing (regex-based): ${file.name}`);
-      
-      // Extract text from PDF
-      const extractedText = await this.extractTextFromPDF(file);
-      
-      if (!extractedText || extractedText.length < 30) {
-        throw new Error('Could not extract meaningful text from PDF');
-      }
-
-      console.log(`📄 Text extracted: ${extractedText.length} characters`);
-      
-      // Use regex extraction only
-      const candidateInfo = this.extractCandidateInfo(extractedText, file.name);
-      
-      console.log(`✅ Regex extraction completed:`, {
-        name: candidateInfo.full_name,
-        email: candidateInfo.email,
-        phone: candidateInfo.phone,
-        textLength: candidateInfo.extractedText.length
-      });
-      
-      return candidateInfo;
-      
-    } catch (error) {
-      console.error('Client-side PDF processing failed:', error);
-      throw error;
-    }
   }
   
   /**
@@ -630,5 +723,82 @@ export class ClientSidePDFParser {
       isValid,
       issues: [...issues, ...warnings.map(w => `Warning: ${w}`)]
     };
+  }
+
+  /**
+   * Validate email format strictly
+   */
+  private static isValidEmail(email: string): boolean {
+    if (!email || email.length < 5 || email.length > 50) return false;
+    
+    // Strict email regex
+    const emailRegex = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})$/;
+    
+    if (!emailRegex.test(email)) return false;
+    
+    // Additional checks
+    if (email.includes('..')) return false; // No consecutive dots
+    if (email.includes('.-') || email.includes('-.')) return false; // No dash after/before dot
+    if (email.split('@').length !== 2) return false; // Exactly one @
+    
+    const [localPart, domain] = email.split('@');
+    if (localPart.length === 0 || domain.length === 0) return false;
+    if (localPart.startsWith('.') || localPart.endsWith('.')) return false;
+    if (domain.startsWith('.') || domain.endsWith('.')) return false;
+    
+    return true;
+  }
+  
+  /**
+   * Validate Vietnamese phone number
+   */
+  private static isValidVietnamesePhone(phone: string): boolean {
+    if (!phone || phone.length < 9 || phone.length > 15) return false;
+    
+    // Remove all non-digits except +
+    const cleanPhone = phone.replace(/[^\d+]/g, '');
+    
+    // Vietnamese phone patterns
+    const vietnamesePatterns = [
+      /^0[1-9]\d{8,9}$/, // 0xxx xxx xxx or 0xxx xxxx xxx
+      /^\+84[1-9]\d{8,9}$/, // +84xxx xxx xxx
+      /^84[1-9]\d{8,9}$/ // 84xxx xxx xxx
+    ];
+    
+    return vietnamesePatterns.some(pattern => pattern.test(cleanPhone));
+  }
+  
+  /**
+   * Validate Vietnamese name strictly
+   */
+  private static isValidVietnameseName(name: string): boolean {
+    if (!name || name.length < 3 || name.length > 50) return false;
+    
+    const trimmed = name.trim();
+    
+    // Must have at least 2 words
+    const words = trimmed.split(/\s+/);
+    if (words.length < 2) return false;
+    
+    // No numbers or special characters
+    if (/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(trimmed)) return false;
+    
+    // Must start with uppercase letter
+    if (!/^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/.test(trimmed)) return false;
+    
+    // Each word should be reasonable length
+    if (words.some(word => word.length < 1 || word.length > 15)) return false;
+    
+    // Should contain Vietnamese or common characters
+    const vietnameseTest = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(trimmed);
+    const latinTest = /^[a-zA-Z\s]+$/.test(trimmed);
+    
+    if (!vietnameseTest && !latinTest) return false;
+    
+    // Reject common non-names
+    const commonNonNames = ['unknown', 'test', 'sample', 'example', 'null', 'undefined', 'name', 'candidate', 'applicant', 'person'];
+    if (commonNonNames.some(nonName => trimmed.toLowerCase().includes(nonName))) return false;
+    
+    return true;
   }
 } 

@@ -53,7 +53,11 @@ export function ImportCandidatesDialog({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [aiMode, setAiMode] = useState(false);
+  // FIXED: Load AI mode from persistent config instead of defaulting to false
+  const [aiMode, setAiMode] = useState(() => {
+    const config = AIConfigService.getConfig();
+    return config.enabled && AIConfigService.isAIAvailable();
+  });
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [aiConfigOpen, setAiConfigOpen] = useState(false);
   const { toast } = useToast();
@@ -63,10 +67,21 @@ export function ImportCandidatesDialog({
     if (open) {
       const checkAI = () => {
         const available = AIConfigService.isAIAvailable();
+        const config = AIConfigService.getConfig();
         setIsAIAvailable(available);
+        
+        // Update AI mode based on config and availability
+        const shouldUseAI = config.enabled && available;
+        setAiMode(shouldUseAI);
+        
         // If AI becomes unavailable, switch back to standard mode
         if (!available && aiMode) {
           setAiMode(false);
+          toast({
+            title: "AI không khả dụng",
+            description: "Đã chuyển sang chế độ Standard",
+            variant: "destructive",
+          });
         }
       };
       checkAI();
@@ -75,7 +90,25 @@ export function ImportCandidatesDialog({
       window.addEventListener('storage', checkAI);
       return () => window.removeEventListener('storage', checkAI);
     }
-  }, [open, aiMode]);
+  }, [open, aiMode, toast]);
+
+  // Update AI config when aiMode changes
+  useEffect(() => {
+    if (open) {
+      const currentConfig = AIConfigService.getConfig();
+      if (currentConfig.enabled !== aiMode) {
+        const updatedConfig = { ...currentConfig, enabled: aiMode };
+        AIConfigService.saveConfig(updatedConfig);
+        
+        toast({
+          title: aiMode ? "Đã bật AI Mode" : "Đã tắt AI Mode",
+          description: aiMode 
+            ? "Các file PDF sẽ được xử lý bằng AI" 
+            : "Các file sẽ được xử lý bằng phương pháp thông thường",
+        });
+      }
+    }
+  }, [aiMode, open, toast]);
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
