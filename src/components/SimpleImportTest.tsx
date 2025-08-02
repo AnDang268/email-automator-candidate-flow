@@ -116,14 +116,25 @@ export function SimpleImportTest() {
     const phoneMatch = text.match(/0[0-9]{9,10}/);
     const nameMatch = text.match(/^([A-Z][a-z]+ [A-Z][a-z]+)/m);
     
+    // Simulate address extraction (for testing)
+    const addresses = [
+      'Ho Chi Minh City, Vietnam',
+      'Hanoi, Vietnam', 
+      'Da Nang, Vietnam',
+      'Can Tho, Vietnam',
+      'Hai Phong, Vietnam'
+    ];
+    const randomAddress = addresses[Math.floor(Math.random() * addresses.length)];
+    
     return {
       full_name: nameMatch?.[1] || 'Unknown Name',
       email: emailMatch?.[0] || `test_${Date.now()}@example.com`,
       phone: phoneMatch?.[0] || '',
+      address: randomAddress,
       linkedin_url: null,
       cv_url: null,
       source: 'enhanced_import',
-      gender: null
+      gender: Math.random() > 0.5 ? 'male' : 'female'
     };
   };
 
@@ -194,6 +205,17 @@ export function SimpleImportTest() {
           suggested_position: categorization.primary.position,
           career_level: categorization.primary.level,
           department: categorization.primary.department,
+          ai_confidence_score: categorization.primary.confidence,
+          processing_metadata: {
+            categorization_results: categorization,
+            duplicate_check: duplicateResult,
+            processing_timestamp: new Date().toISOString(),
+            file_metadata: {
+              original_name: file.name,
+              file_size: file.size,
+              simulated_processing: true
+            }
+          },
           source: 'enhanced_import'
         };
 
@@ -320,7 +342,11 @@ export function SimpleImportTest() {
                     <br />
                     🏢 <strong>Department:</strong> {result.categorization.primary.department}
                     <br />
-                    📊 <strong>Confidence:</strong> {Math.round(result.categorization.primary.confidence * 100)}%
+                    📊 <strong>AI Confidence:</strong> {Math.round(result.categorization.primary.confidence * 100)}%
+                    <br />
+                    📍 <strong>Address:</strong> {result.candidate?.address || 'Not extracted'}
+                    <br />
+                    👤 <strong>Gender:</strong> {result.candidate?.gender || 'Not specified'}
                   </div>
                 )}
 
