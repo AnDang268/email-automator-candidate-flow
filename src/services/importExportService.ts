@@ -217,15 +217,42 @@ export class ImportExportService {
           result.success++;
         } catch (error) {
           result.failed++;
-          result.errors.push(`Failed to process candidate ${candidateData.full_name}: ${error}`);
+          // Enhanced error handling to prevent TypeError issues
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          const candidateName = candidateData?.full_name || 'Unknown candidate';
+          
+          console.error(`❌ Failed to process candidate "${candidateName}":`, {
+            error: errorMessage,
+            candidateData: candidateData,
+            stack: error instanceof Error ? error.stack : undefined
+          });
+          
+          result.errors.push(`Failed to process candidate ${candidateName}: ${errorMessage}`);
         }
       }
-    } catch (error) {
-      result.failed++;
-      result.errors.push(`Import failed: ${error}`);
-    }
 
-    return result;
+      console.log('✅ Import process completed:', {
+        success: result.success,
+        failed: result.failed,
+        duplicates: result.duplicates,
+        totalErrors: result.errors.length
+      });
+
+      return result;
+    } catch (error) {
+      // Top-level error handling with comprehensive logging
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error('💥 Import process failed completely:', {
+        error: errorMessage,
+        fileName: file?.name || 'Unknown file',
+        fileSize: file?.size || 0,
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      
+      result.failed++;
+      result.errors.push(`Import failed: ${errorMessage}`);
+      return result;
+    }
   }
 
   // Process PDF CV using edge function
