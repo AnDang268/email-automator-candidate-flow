@@ -342,14 +342,7 @@ function Dashboard() {
               <Users className="mr-2 h-4 w-4" />
               Import Batch (10 files)
             </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => setShowTestDialog(true)}
-              className="border-purple-500/50 text-purple-600 hover:bg-purple-50/50 bg-purple-50/20"
-            >
-              <Settings className="mr-2 h-4 w-4" />
-              🧪 Test AI Import
-            </Button>
+
             <Button 
               variant="outline" 
               onClick={() => setIsExportDialogOpen(true)}

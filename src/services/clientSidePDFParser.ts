@@ -23,7 +23,7 @@ export interface ExtractedCVData {
 export class ClientSidePDFParser {
   
   /**
-   * Extract text from PDF file (based on N8N pdf-parse approach)
+   * Extract text from PDF file with proper Vietnamese Unicode support
    */
   static async extractTextFromPDF(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -36,117 +36,194 @@ export class ClientSidePDFParser {
           
           console.log(`📄 Processing PDF buffer: ${uint8Array.length} bytes`);
           
-          // Try to simulate pdf-parse approach from N8N workflow
-          // Look for text content in PDF structure
           let text = '';
           
-          // Convert buffer to string for pattern matching (browser-compatible)
-          const pdfString = Array.from(uint8Array)
-            .map(byte => String.fromCharCode(byte))
-            .join('');
+          // Convert buffer to string with proper encoding handling
+          const decoder = new TextDecoder('utf-8', { fatal: false });
+          let pdfString = '';
           
-          // Method 1: Extract text from PDF text objects
-          // Look for text between BT (Begin Text) and ET (End Text) operators
-          const textObjectRegex = /BT\s+(.*?)\s+ET/gs;
-          const textObjects = pdfString.match(textObjectRegex);
-          
-          if (textObjects) {
-            textObjects.forEach(textObj => {
-              // Extract text from Tj and TJ operators
-              const tjMatches = textObj.match(/\(([^)]*)\)\s*Tj/g);
-              if (tjMatches) {
-                tjMatches.forEach(match => {
-                  const textMatch = match.match(/\(([^)]*)\)/);
-                  if (textMatch && textMatch[1]) {
-                    text += textMatch[1] + ' ';
-                  }
-                });
-              }
-              
-              // Extract text from TJ operators (arrays)
-              const tjArrayMatches = textObj.match(/\[(.*?)\]\s*TJ/g);
-              if (tjArrayMatches) {
-                tjArrayMatches.forEach(match => {
-                  const arrayContent = match.match(/\[(.*?)\]/);
-                  if (arrayContent && arrayContent[1]) {
-                    // Extract strings from array
-                    const stringMatches = arrayContent[1].match(/\(([^)]*)\)/g);
-                    if (stringMatches) {
-                      stringMatches.forEach(str => {
-                        const cleanStr = str.replace(/[()]/g, '');
-                        text += cleanStr + ' ';
-                      });
-                    }
-                  }
-                });
-              }
-            });
+          try {
+            // Try UTF-8 first
+            pdfString = decoder.decode(uint8Array);
+          } catch {
+            // Fallback to manual byte-to-char conversion
+            pdfString = Array.from(uint8Array)
+              .map(byte => String.fromCharCode(byte))
+              .join('');
           }
           
-          // Method 2: Extract from stream objects (like N8N)
-          const streamRegex = /stream\s*\n([\s\S]*?)\nendstream/g;
-          const streams = pdfString.match(streamRegex);
+          console.log(`📝 PDF string length: ${pdfString.length}`);
           
-          if (streams) {
-            streams.forEach(stream => {
-              const streamContent = stream.replace(/^stream\s*\n/, '').replace(/\nendstream$/, '');
+          // Method 1: Extract text from PDF streams with Vietnamese support
+          const streamPattern = /stream\s*(.*?)\s*endstream/gs;
+          const streamMatches = pdfString.match(streamPattern);
+          
+          if (streamMatches) {
+            console.log(`🔍 Found ${streamMatches.length} streams`);
+            
+            for (const stream of streamMatches) {
+              const streamContent = stream.replace(/^stream\s*/, '').replace(/\s*endstream$/, '');
               
-              // Try to decode common text encodings in streams
+              // Try to decode stream content
               try {
-                // Look for readable text patterns
-                const readableChunks = streamContent.match(/[a-zA-ZÀ-ỹ0-9@.\-\s]{4,}/g);
-                if (readableChunks) {
-                  text += readableChunks.join(' ') + ' ';
+                // Look for Vietnamese text patterns in streams
+                const vietnameseTextPattern = /[A-Za-zÀ-ỹ\s\d@._-]{3,}/g;
+                const vietnameseMatches = streamContent.match(vietnameseTextPattern);
+                
+                if (vietnameseMatches) {
+                  const cleanText = vietnameseMatches
+                    .filter(match => match.length > 2)
+                    .join(' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                  
+                  if (cleanText.length > text.length) {
+                    text = cleanText;
+                  }
                 }
-              } catch (e) {
-                // Skip problematic streams
-              }
-            });
-          }
-          
-          // Method 3: Direct binary search for text patterns
-          for (let i = 0; i < uint8Array.length - 20; i++) {
-            // Look for parentheses (text strings in PDF)
-            if (uint8Array[i] === 0x28) { // "("
-              let j = i + 1;
-              let extractedString = '';
-              while (j < uint8Array.length && uint8Array[j] !== 0x29 && j - i < 300) {
-                if (uint8Array[j] >= 32 && uint8Array[j] <= 126) {
-                  extractedString += String.fromCharCode(uint8Array[j]);
-                }
-                j++;
-              }
-              if (extractedString.length > 3 && /[a-zA-ZÀ-ỹ]/.test(extractedString)) {
-                text += extractedString + ' ';
+              } catch (error) {
+                console.warn('Stream decode error:', error);
               }
             }
           }
           
-          // Clean text like N8N workflow
-          text = text
-            .replace(/\r\n/g, '\n')
-            .replace(/\n{3,}/g, '\n\n')
-            .replace(/\s{3,}/g, ' ')
-            .trim();
+          // Method 2: Look for text between BT/ET operators with Vietnamese support
+          const textObjectPattern = /BT\s+(.*?)\s+ET/gs;
+          const textMatches = pdfString.match(textObjectPattern);
           
-          console.log(`📄 PDF extraction result: ${text.length} characters`);
+          if (textMatches) {
+            console.log(`🔍 Found ${textMatches.length} text objects`);
+            
+            const textContent = textMatches
+              .map(match => {
+                // Extract text from PDF text objects
+                const content = match.replace(/^BT\s+/, '').replace(/\s+ET$/, '');
+                
+                // Look for Vietnamese text in parentheses or after Tj commands
+                const textCommands = content.match(/\((.*?)\)|\/[A-Za-z]+\s+(\d+)\s+Tf\s+(.*?)(?=\/|\s|$)/g);
+                
+                if (textCommands) {
+                  return textCommands
+                    .map(cmd => {
+                      // Extract text from parentheses
+                      const parenMatch = cmd.match(/\((.*?)\)/);
+                      if (parenMatch) {
+                        return this.decodeVietnamescPDFText(parenMatch[1]);
+                      }
+                      return '';
+                    })
+                    .filter(t => t.length > 0)
+                    .join(' ');
+                }
+                return '';
+              })
+              .filter(content => content.length > 0)
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            
+            if (textContent.length > text.length) {
+              text = textContent;
+            }
+          }
+          
+          // Method 3: Direct Vietnamese text extraction with comprehensive patterns
+          const directVietnamesePattern = /[\u0041-\u005A\u0061-\u007A\u00C0-\u024F\u1E00-\u1EFF\s\d@._-]{5,}/g;
+          const directMatches = pdfString.match(directVietnamesePattern);
+          
+          if (directMatches) {
+            console.log(`🔍 Found ${directMatches.length} direct Vietnamese text matches`);
+            
+            const directText = directMatches
+              .filter(match => {
+                // Filter out binary junk and keep meaningful Vietnamese text
+                return match.length > 4 && 
+                       /[A-Za-zÀ-ỹ]/.test(match) && 
+                       !match.includes('\\') &&
+                       !match.includes('?') &&
+                       !/^\d+$/.test(match.trim());
+              })
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            
+            if (directText.length > text.length) {
+              text = directText;
+            }
+          }
+          
+          // Method 4: Fallback - extract all readable characters with Vietnamese support
+          if (text.length < 50) {
+            console.log('📄 Using fallback extraction method');
+            
+            const fallbackText = pdfString
+              .replace(/[^\u0020-\u007E\u00C0-\u024F\u1E00-\u1EFF]/g, ' ') // Keep ASCII + Vietnamese
+              .replace(/\s+/g, ' ')
+              .split(' ')
+              .filter(word => word.length > 1 && /[A-Za-zÀ-ỹ]/.test(word))
+              .join(' ')
+              .trim();
+            
+            if (fallbackText.length > text.length) {
+              text = fallbackText;
+            }
+          }
+          
+          console.log(`✅ Extracted text length: ${text.length} characters`);
           console.log(`📝 Text preview: ${text.substring(0, 200)}...`);
           
-          if (text.length < 30) {
-            throw new Error('⚠️ Extracted text too short (less than 30 characters)');
+          if (text.length < 20) {
+            throw new Error('Could not extract meaningful Vietnamese text from PDF');
           }
           
           resolve(text);
           
         } catch (error) {
-          console.error('Error extracting PDF text:', error);
-          reject(new Error(`Failed to extract text from PDF: ${error.message}`));
+          console.error('PDF text extraction failed:', error);
+          reject(error);
         }
       };
       
-      reader.onerror = () => reject(new Error('Failed to read PDF file'));
+      reader.onerror = () => {
+        reject(new Error('Failed to read PDF file'));
+      };
+      
       reader.readAsArrayBuffer(file);
     });
+  }
+
+  /**
+   * Decode Vietnamese PDF text with proper character handling
+   */
+  static decodeVietnamescPDFText(encodedText: string): string {
+    try {
+      // Handle common PDF text encoding issues for Vietnamese
+      let decoded = encodedText
+        .replace(/\\(\d{3})/g, (match, octal) => {
+          // Convert octal codes to characters
+          const charCode = parseInt(octal, 8);
+          return String.fromCharCode(charCode);
+        })
+        .replace(/\\u([0-9A-Fa-f]{4})/g, (match, hex) => {
+          // Convert Unicode escape sequences
+          const charCode = parseInt(hex, 16);
+          return String.fromCharCode(charCode);
+        })
+        .replace(/\\n/g, ' ')
+        .replace(/\\r/g, ' ')
+        .replace(/\\t/g, ' ')
+        .replace(/\\/g, '\\')
+        .replace(/'/g, "'")
+        .replace(/"/g, '"');
+      
+      // Clean up extra spaces
+      decoded = decoded.replace(/\s+/g, ' ').trim();
+      
+      return decoded;
+    } catch (error) {
+      console.warn('Vietnamese text decode error:', error);
+      return encodedText;
+    }
   }
   
   /**
@@ -254,12 +331,12 @@ export class ClientSidePDFParser {
   }
   
   /**
-   * Enhanced name extraction with multiple strategies
+   * Enhanced name extraction with multiple strategies for Vietnamese names
    */
   static extractEnhancedName(text: string, fileName: string): string {
     let full_name = '';
     
-    // Strategy 1: Look for labeled names first (most reliable)
+    // Strategy 1: Look for labeled names first (most reliable)  
     const labeledNamePatterns = [
       /(?:Họ tên|Tên|Name|Full name|Candidate|CANDIDATE|Họ và tên)[:\s]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ\s]{3,40})/gi
     ];
@@ -269,12 +346,12 @@ export class ClientSidePDFParser {
       if (matches) {
         for (const match of matches) {
           const cleanMatch = match.replace(/^(Họ tên|Tên|Name|Full name|Candidate|CANDIDATE|Họ và tên)[:\s]*/i, '').trim();
-          // Validate name: should have at least 2 words, reasonable length, no numbers/special chars
+          // Validate Vietnamese name: should have at least 2 words, reasonable length, no numbers/special chars
           if (cleanMatch.length > 3 && cleanMatch.length < 50 && 
               cleanMatch.split(' ').length >= 2 && 
               !/[\d@#$%^&*()_+=\[\]{};':"\\|,.<>?/]/.test(cleanMatch) &&
               cleanMatch.split(' ').every(word => word.length > 0)) {
-            full_name = this.capitalizeName(cleanMatch);
+            full_name = this.formatVietnameseName(cleanMatch);
             break;
           }
         }
@@ -282,19 +359,19 @@ export class ClientSidePDFParser {
       }
     }
     
-    // Strategy 2: Look for name at beginning of document (often CV header)
+    // Strategy 2: Look for Vietnamese name at beginning of document
     if (!full_name) {
       const lines = text.split('\n').slice(0, 5); // Check first 5 lines only
       for (const line of lines) {
         const cleanLine = line.trim();
-        // Look for capitalized Vietnamese names at start
+        // Look for Vietnamese names - broader pattern
         const nameMatch = cleanLine.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ]+(?:\s[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-ZÀ-ỹ]*){1,4})/);
         if (nameMatch && nameMatch[1]) {
           const candidate = nameMatch[1];
           if (candidate.length > 3 && candidate.length < 50 && 
               candidate.split(' ').length >= 2 &&
               !/[\d@#$%^&*()_+=\[\]{};':"\\|,.<>?/]/.test(candidate)) {
-            full_name = this.capitalizeName(candidate);
+            full_name = this.formatVietnameseName(candidate);
             break;
           }
         }
@@ -307,6 +384,38 @@ export class ClientSidePDFParser {
     }
     
     return full_name || 'Unknown Name';
+  }
+
+  /**
+   * Format Vietnamese name properly
+   */
+  static formatVietnameseName(name: string): string {
+    return name.split(' ')
+      .map(word => {
+        if (word.length === 0) return '';
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      })
+      .filter(word => word.length > 0)
+      .join(' ');
+  }
+
+  /**
+   * Extract name from filename with Vietnamese support
+   */
+  static extractNameFromFilename(fileName: string): string {
+    return fileName
+      .replace(/\.(pdf|PDF)$/, '')
+      .replace(/[_-]/g, ' ')
+      .replace(/^[0-9]+\.?\s*/, '') // Remove leading numbers
+      .replace(/\s+(AC|CV|Resume)$/i, '') // Remove suffixes
+      .split(' ')
+      .map(word => {
+        if (word.length === 0) return '';
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      })
+      .filter(word => word.length > 0)
+      .join(' ')
+      .trim() || 'Unknown Name';
   }
   
   /**
