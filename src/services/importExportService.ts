@@ -6,6 +6,7 @@ import {
 } from "./fileProcessingService";
 import { CandidateFormData, CandidateWithApplication } from "@/types/database";
 import { ClientSidePDFParser } from "./clientSidePDFParser";
+import { mapToValidCandidateSource } from "./candidateSourceUtils";
 
 export interface ImportResult {
   success: number;
@@ -230,7 +231,7 @@ export class ImportExportService {
             phone: candidateData.phone || null,
             linkedin_url: candidateData.linkedin_url || null,
             cv_url: isPDF ? filePath : null,
-            source: candidateData.source || "import",
+            source: mapToValidCandidateSource(candidateData.source),
             gender: candidateData.gender || null,
           });
 
@@ -503,7 +504,7 @@ export class ImportExportService {
 
   // Export candidates to various formats
   static async exportCandidates(
-    candidates: any[],
+    candidates: CandidateFormData[],
     format: "csv" | "excel" | "json"
   ): Promise<void> {
     const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, "-");
@@ -518,23 +519,23 @@ export class ImportExportService {
     }
   }
 
-  private static async exportToCSV(candidates: any[], fileName: string): Promise<void> {
+  private static async exportToCSV(candidates: CandidateFormData[], fileName: string): Promise<void> {
     const csvContent = this.convertToCSV(candidates);
     this.downloadFile(csvContent, `${fileName}.csv`, "text/csv");
   }
 
-  private static async exportToExcel(candidates: any[], fileName: string): Promise<void> {
+  private static async exportToExcel(candidates: CandidateFormData[], fileName: string): Promise<void> {
     // Simple Excel export using CSV format for now
     const csvContent = this.convertToCSV(candidates);
     this.downloadFile(csvContent, `${fileName}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
 
-  private static async exportToJSON(candidates: any[], fileName: string): Promise<void> {
+  private static async exportToJSON(candidates: CandidateFormData[], fileName: string): Promise<void> {
     const jsonContent = JSON.stringify(candidates, null, 2);
     this.downloadFile(jsonContent, `${fileName}.json`, "application/json");
   }
 
-  private static convertToCSV(candidates: any[]): string {
+  private static convertToCSV(candidates: CandidateFormData[]): string {
     if (candidates.length === 0) return "";
 
     const headers = Object.keys(candidates[0]);
