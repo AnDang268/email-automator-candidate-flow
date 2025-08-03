@@ -105,14 +105,20 @@ export class ClientSidePDFParser {
       if (extractedText.length > 0) {
         console.log(
           `📝 Final preview: "${extractedText.substring(0, 200)}..."`,
+        );      // Check for Vietnamese content
+      const vietnameseContent =
+        /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+          extractedText,
         );
+      console.log(`🇻🇳 Contains Vietnamese characters: ${vietnameseContent}`);
 
-        // Check for Vietnamese content
-        const vietnameseContent =
-          /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
-            extractedText,
-          );
-        console.log(`🇻🇳 Contains Vietnamese characters: ${vietnameseContent}`);
+      // Normalize Unicode for consistent processing
+      try {
+        extractedText = extractedText.normalize('NFC');
+        console.log("✅ Unicode normalization applied");
+      } catch (normError) {
+        console.warn("⚠️ Unicode normalization failed:", normError);
+      }
 
         // Check for potential names in first lines
         const firstLines = extractedText.split("\n").slice(0, 10);
@@ -157,8 +163,15 @@ export class ClientSidePDFParser {
         .replace(/'/g, "'")
         .replace(/"/g, '"');
 
-      // Clean up extra spaces
+      // Clean up extra spaces and normalize Unicode
       decoded = decoded.replace(/\s+/g, " ").trim();
+
+      // Normalize Unicode to prevent JSON serialization issues
+      try {
+        decoded = decoded.normalize('NFC');
+      } catch (normError) {
+        console.warn("Unicode normalization failed:", normError);
+      }
 
       return decoded;
     } catch (error) {

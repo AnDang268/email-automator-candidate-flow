@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { AIConfigService } from "./aiConfigService";
+import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 
 export interface GeminiCandidateData {
   email: string;
@@ -24,9 +25,9 @@ export interface GeminiProfileData {
   preferred_location?: string;
   preferred_industries?: string;
   career_objectives?: string;
-  language_skills?: any;
-  certs?: any;
-  education?: any;
+  language_skills?: Record<string, unknown>;
+  certs?: Array<Record<string, unknown>>;
+  education?: Array<Record<string, unknown>>;
 }
 
 export interface GeminiExtractionResult {
@@ -67,8 +68,8 @@ export class GeminiAIService {
         );
       }
 
-      // Clean text like N8N workflow
-      const cleanedText = extractedText
+      // Clean text like N8N workflow with Unicode sanitization
+      const cleanedText = UnicodeSanitizer.sanitizeForJSON(extractedText)
         .replace(/\r\n/g, "\n")
         .replace(/\n{3,}/g, "\n\n")
         .replace(/\s{3,}/g, " ")
@@ -156,10 +157,10 @@ ${cleanedText}`,
         throw new Error("Invalid Gemini response structure");
       }
 
-      // Process response like N8N workflow
+      // Process response like N8N workflow with Unicode handling
       const aiText = data.candidates[0].content.parts[0].text;
 
-      let cleanedResponse = aiText
+      let cleanedResponse = UnicodeSanitizer.sanitizeForJSON(aiText)
         .replace(/```json\n?/gi, "")
         .replace(/```\n?/gi, "")
         .trim();
@@ -172,16 +173,19 @@ ${cleanedText}`,
       }
 
       cleanedResponse = cleanedResponse.substring(firstBrace, lastBrace + 1);
-      const parsedData = JSON.parse(cleanedResponse);
+      
+      // Sanitize JSON before parsing to prevent Unicode errors
+      const safeCleaned = UnicodeSanitizer.sanitizeForJSON(cleanedResponse);
+      const parsedData = JSON.parse(safeCleaned);
 
       if (!parsedData.candidates || !parsedData.candidate_profiles) {
         throw new Error("Missing required sections in parsed data");
       }
 
-      // Process and clean data like N8N workflow
+      // Process and clean data like N8N workflow with Unicode sanitization
       const candidatesData: GeminiCandidateData = {
-        email: (parsedData.candidates.email || "").toLowerCase().trim(),
-        full_name: (parsedData.candidates.full_name || "").trim(),
+        email: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.email || "").toLowerCase().trim(),
+        full_name: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.full_name || "").trim(),
         phone: (parsedData.candidates.phone || "").replace(/[^\d+\-\s()]/g, ""),
         gender: ["female", "nữ"].includes(
           (parsedData.candidates.gender || "").toLowerCase(),
@@ -189,13 +193,13 @@ ${cleanedText}`,
           ? "female"
           : "male",
         linkedin_url: parsedData.candidates.linkedin_url || null,
-        address: (parsedData.candidates.address || "").trim() || null,
+        address: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.address || "").trim() || null,
       };
 
       const profileData: GeminiProfileData = {
         birthday: parsedData.candidate_profiles.birthday || null,
-        marital_status: parsedData.candidate_profiles.marital_status || null,
-        nationality: parsedData.candidate_profiles.nationality || "Vietnamese",
+        marital_status: UnicodeSanitizer.sanitizeForJSON(parsedData.candidate_profiles.marital_status || "").trim() || null,
+        nationality: UnicodeSanitizer.sanitizeForJSON(parsedData.candidate_profiles.nationality || "Vietnamese"),
         salary_expectation_low:
           parseInt(parsedData.candidate_profiles.salary_expectation_low) ||
           null,
@@ -206,19 +210,18 @@ ${cleanedText}`,
           parseInt(parsedData.candidate_profiles.experience_years) || 0,
         career_level: parsedData.candidate_profiles.career_level || "mid_level",
         job_type: parsedData.candidate_profiles.job_type || "full_time",
-        preferred_location:
-          parsedData.candidate_profiles.preferred_location || null,
-        preferred_industries:
-          parsedData.candidate_profiles.preferred_industries || null,
-        career_objectives:
-          parsedData.candidate_profiles.career_objectives || null,
-        language_skills: JSON.stringify(
-          parsedData.candidate_profiles.language_skills || {},
-        ),
-        certs: JSON.stringify(parsedData.candidate_profiles.certs || []),
-        education: JSON.stringify(
-          parsedData.candidate_profiles.education || [],
-        ),
+        preferred_location: UnicodeSanitizer.sanitizeForJSON(
+          parsedData.candidate_profiles.preferred_location || ""
+        ).trim() || null,
+        preferred_industries: UnicodeSanitizer.sanitizeForJSON(
+          parsedData.candidate_profiles.preferred_industries || ""
+        ).trim() || null,
+        career_objectives: UnicodeSanitizer.sanitizeForJSON(
+          parsedData.candidate_profiles.career_objectives || ""
+        ).trim() || null,
+        language_skills: parsedData.candidate_profiles.language_skills || {},
+        certs: parsedData.candidate_profiles.certs || [],
+        education: parsedData.candidate_profiles.education || [],
       };
 
       // Calculate confidence like N8N workflow
@@ -246,7 +249,7 @@ ${cleanedText}`,
         candidates: candidatesData,
         candidate_profiles: profileData,
         ai_confidence: confidence,
-        extractedText: cleanedText,
+        extractedText: UnicodeSanitizer.sanitizeExtractedText(cleanedText),
       };
     } catch (error) {
       console.error("Gemini AI extraction failed:", error);

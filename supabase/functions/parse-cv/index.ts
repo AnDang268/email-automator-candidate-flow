@@ -168,6 +168,7 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
           if (extractedText && extractedText.length > 0) {
             // Clean up extracted text - fix Unicode escapes safely
             try {
+              // Enhanced Unicode handling - convert instead of removing
               extractedText = extractedText
                 .replace(/\\n/g, " ")
                 .replace(/\\r/g, " ")
@@ -176,9 +177,24 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
                 .replace(/\\\(/g, "(")
                 .replace(/\\\)/g, ")")
                 .replace(/\\\\/g, "\\")
-                .replace(/\\[0-9]{3}/g, " ") // Remove octal sequences
-                .replace(/\\u[0-9a-fA-F]{4}/g, " ") // Remove unicode sequences
-                .replace(/\\x[0-9a-fA-F]{2}/g, " ") // Remove hex sequences
+                // Convert Unicode escape sequences instead of removing them
+                .replace(/\\u([0-9a-fA-F]{4})/g, (match, hex) => {
+                  try {
+                    return String.fromCharCode(parseInt(hex, 16));
+                  } catch {
+                    return " ";
+                  }
+                })
+                // Convert hex sequences
+                .replace(/\\x([0-9a-fA-F]{2})/g, (match, hex) => {
+                  try {
+                    return String.fromCharCode(parseInt(hex, 16));
+                  } catch {
+                    return " ";
+                  }
+                })
+                // Remove remaining octal sequences
+                .replace(/\\[0-9]{3}/g, " ")
                 .trim();
 
               if (extractedText.length > 1) {
@@ -240,6 +256,13 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
       .replace(/[\x00-\x1F\x7F-\x9F]/g, " ") // Remove control characters
       .replace(/[^\x20-\x7E\u00A0-\uFFFF]/g, " ") // Keep printable ASCII and Unicode
       .trim();
+
+    // Normalize Unicode characters to prevent serialization issues
+    try {
+      text = text.normalize('NFC');
+    } catch (normError) {
+      console.warn("Unicode normalization failed:", normError);
+    }
 
     console.log(`📄 PDF text extraction result: ${text.length} characters`);
     console.log(`📝 First 200 chars: ${text.substring(0, 200)}`);

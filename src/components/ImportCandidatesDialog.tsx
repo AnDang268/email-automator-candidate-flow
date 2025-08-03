@@ -50,6 +50,7 @@ import {
 } from "@/services/geminiAIService";
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
+import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -418,13 +419,12 @@ export function ImportCandidatesDialog({
           if (!existingProfile && profileData) {
             await createCandidateProfile(existingId, profileData, extractedText);
             console.log("✅ Created missing profile for existing candidate:", existingId);
-          }
-
-          // Create document record if extractedText is available
-          if (extractedText) {
-            await createDocumentRecord(existingId, "AI Import CV", null, extractedText);
-            console.log("✅ Created document record for existing candidate:", existingId);
-          }
+          }        // Create document record if extractedText is available
+        if (extractedText) {
+          const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+          await createDocumentRecord(existingId, "AI Import CV", null, sanitizedText);
+          console.log("✅ Created document record for existing candidate:", existingId);
+        }
 
           result.duplicates++;
           result.errors.push(
@@ -459,7 +459,8 @@ export function ImportCandidatesDialog({
 
       // Create document record if we have extracted text
       if (extractedText) {
-        await createDocumentRecord(newCandidate.id, "AI Import CV", null, extractedText);
+        const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+        await createDocumentRecord(newCandidate.id, "AI Import CV", null, sanitizedText);
       }
 
       result.success++;
@@ -497,7 +498,7 @@ export function ImportCandidatesDialog({
         birthday: profileData?.birthday || null,
         marital_status: profileData?.marital_status || null,
         nationality: profileData?.nationality || "Vietnamese",
-        cv_summary: extractedText ? extractedText.substring(0, 2000) : null,
+        cv_summary: extractedText ? UnicodeSanitizer.sanitizeForJSON(extractedText).substring(0, 2000) : null,
         current_position: null, // Not available in GeminiProfileData
         current_company: null, // Not available in GeminiProfileData
         availability_date: null, // Not available in GeminiProfileData
@@ -543,7 +544,7 @@ export function ImportCandidatesDialog({
         candidate_id: candidateId,
         file_name: fileName,
         file_id: filePath, // Can be null for AI imports
-        content: extractedText,
+        content: UnicodeSanitizer.sanitizeExtractedText(extractedText),
         metadata: {
           file_type: "ai_import",
           file_path: filePath,
@@ -556,7 +557,7 @@ export function ImportCandidatesDialog({
             character_count: characterCount,
             has_email: hasEmail,
             has_phone: hasPhone,
-            text_preview: extractedText.substring(0, 200),
+            text_preview: UnicodeSanitizer.getSafePreview(extractedText, 200),
           },
           processed_at: new Date().toISOString(),
           content_type: "extracted_text",

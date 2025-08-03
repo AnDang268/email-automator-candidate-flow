@@ -1,6 +1,72 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
 
+// Unicode sanitization utility for webhook payloads
+function sanitizeForJSON(text: string): string {
+  if (!text || typeof text !== 'string') {
+    return '';
+  }
+
+  try {
+    // Normalize Unicode and fix common issues
+    let sanitized = text.normalize('NFC');
+    
+    // Remove problematic Unicode escape sequences
+    sanitized = sanitized
+      .replace(/\\u([0-9a-fA-F]{1,3})(?![0-9a-fA-F])/g, (match, hex) => {
+        const paddedHex = hex.padStart(4, '0');
+        try {
+          return String.fromCharCode(parseInt(paddedHex, 16));
+        } catch {
+          return '';
+        }
+      })
+      .replace(/\\u[^0-9a-fA-F]/g, '')
+      .replace(/\\([0-7]{1,3})/g, (match, octal) => {
+        try {
+          const charCode = parseInt(octal, 8);
+          if (charCode <= 127) {
+            return String.fromCharCode(charCode);
+          }
+          return match;
+        } catch {
+          return '';
+        }
+      })
+      .replace(/\\x[0-9a-fA-F]{0,2}/g, '')
+      .replace(/\\[^nrtbfav"'\\]/g, '')
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .replace(/[ ]{2,}/g, ' ')
+      .trim();
+
+    // Verify JSON safety
+    JSON.stringify({ test: sanitized });
+    return sanitized;
+  } catch {
+    return text.replace(/[^\x20-\x7E\u00C0-\u1EF9]/g, '').trim();
+  }
+}
+
+function sanitizeWebhookPayload(payload: any): any {
+  if (!payload || typeof payload !== 'object') {
+    return payload;
+  }
+
+  try {
+    return JSON.parse(JSON.stringify(payload, (key, value) => {
+      if (typeof value === 'string') {
+        return sanitizeForJSON(value);
+      }
+      return value;
+    }));
+  } catch (error) {
+    console.error('Webhook payload sanitization failed:', error);
+    return payload;
+  }
+}port { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -178,7 +244,7 @@ async function forwardWebhookToN8n(webhook: any) {
   console.log(`📤 Forwarding webhook ${webhook.id} to n8n...`);
 
   // Prepare payload in the format n8n expects for enhanced webhook queue system
-  const n8nPayload = {
+  const n8nPayload = sanitizeWebhookPayload({
     type: "INSERT",
     table: "webhook_queue",
     record: {
@@ -202,7 +268,7 @@ async function forwardWebhookToN8n(webhook: any) {
       candidate_name: webhook.payload?.candidate_name,
       status_transition: webhook.payload?.transition,
     },
-  };
+  });
 
   console.log(`📋 n8n payload structure:`, {
     webhookId: webhook.id,
