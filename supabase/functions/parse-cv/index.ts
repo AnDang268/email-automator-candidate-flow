@@ -155,8 +155,8 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
             .replace(/\\n/g, " ")
             .replace(/\\r/g, " ")
             .replace(/\\t/g, " ")
-            .replace(/\\(/g, "(")
-            .replace(/\\)/g, ")")
+            .replace(/\\\(/g, "(")
+            .replace(/\\\)/g, ")")
             .replace(/\\\\/g, "\\");
 
           text += extractedText + " ";
@@ -259,7 +259,7 @@ async function parseTextForCandidateInfo(
       phone: phones?.[0] || "",
       linkedin_url: linkedinUrls?.[0] || "",
       cv_url: filePath,
-      source: "cv_upload",
+      source: "CV_UPLOAD",
     };
 
     console.log("Parsed candidate:", candidate);
