@@ -35,6 +35,7 @@ export interface GeminiExtractionResult {
   candidate_profiles: GeminiProfileData;
   ai_confidence: number;
   extractedText: string;
+  processingMethod?: string;
 }
 
 /**
@@ -258,15 +259,59 @@ ${cleanedText}`,
   }
 
   /**
-   * Process PDF file with AI extraction
+   * Process PDF file with AI extraction and OCR progress callbacks
    */
-  static async processPDFWithAI(file: File): Promise<GeminiExtractionResult> {
+  static async processPDFWithAI(
+    file: File,
+    options?: {
+      onOCRProgress?: (progress: number, stage: string, confidence?: number) => void;
+    }
+  ): Promise<GeminiExtractionResult> {
     try {
       console.log(`🤖 AI PDF processing: ${file.name}`);
 
-      // First extract text using client-side parser
+      // Create OCR progress handler
+      const handleOCRProgress = (progress: number, stage: string, confidence?: number) => {
+        console.log(`📊 OCR Progress: ${progress}% - ${stage}${confidence ? ` (confidence: ${Math.round(confidence * 100)}%)` : ''}`);
+        options?.onOCRProgress?.(progress, stage, confidence);
+      };
+
+      // First extract text using enhanced client-side parser with OCR support
       const { ClientSidePDFParser } = await import("./clientSidePDFParser");
-      const extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
+      
+      // Check if this might be an image-based PDF first
+      let extractedText: string;
+      let processingMethod = "text-based";
+      
+      try {
+        // Try enhanced processing first (includes automatic OCR detection)
+        if (options?.onOCRProgress) {
+          handleOCRProgress(5, "Starting text extraction...");
+        }
+        
+        const candidateData = await ClientSidePDFParser.processEnhancedPDFFile(file);
+        extractedText = candidateData.extractedText;
+        
+        // Check if OCR was used based on the extracted text
+        if (extractedText.includes("[Processing Method: OCR]")) {
+          processingMethod = "OCR";
+          if (options?.onOCRProgress) {
+            handleOCRProgress(60, "OCR processing completed");
+          }
+        } else {
+          if (options?.onOCRProgress) {
+            handleOCRProgress(30, "Text extraction completed");
+          }
+        }
+      } catch (enhancedError) {
+        console.warn("⚠️ Enhanced processing failed, falling back to basic extraction:", enhancedError);
+        
+        if (options?.onOCRProgress) {
+          handleOCRProgress(15, "Enhanced processing failed, using fallback");
+        }
+        
+        extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
+      }
 
       if (!extractedText || extractedText.length < 30) {
         throw new Error(
@@ -274,12 +319,33 @@ ${cleanedText}`,
         );
       }
 
+      if (options?.onOCRProgress) {
+        handleOCRProgress(70, "Starting AI processing...");
+      }
+
       // Then process with Gemini AI
       const aiResult = await this.extractStructuredData(extractedText);
 
-      return aiResult;
+      if (options?.onOCRProgress) {
+        handleOCRProgress(100, `AI processing completed (${processingMethod})`);
+      }
+
+      // Add processing method information to the result
+      const enhancedResult = {
+        ...aiResult,
+        extractedText: extractedText,
+        processingMethod
+      };
+
+      console.log(`✅ AI PDF processing completed using ${processingMethod} method`);
+      return enhancedResult;
     } catch (error) {
       console.error("AI PDF processing failed:", error);
+      
+      if (options?.onOCRProgress) {
+        options.onOCRProgress(0, `Processing failed: ${error.message}`);
+      }
+      
       throw error;
     }
   }

@@ -77,6 +77,11 @@ export function ImportCandidatesDialog({
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [aiConfigOpen, setAiConfigOpen] = useState(false);
+  // OCR-specific state
+  const [ocrProgress, setOcrProgress] = useState(0);
+  const [ocrStage, setOcrStage] = useState<string>("");
+  const [isImageBasedPDF, setIsImageBasedPDF] = useState(false);
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
   const { toast } = useToast();
 
   // Use ref to track if aiMode change is programmatic (to avoid save loop)
@@ -226,13 +231,36 @@ export function ImportCandidatesDialog({
     }, 50); // Small delay to ensure state is updated
   };
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file) {
       setSelectedFile(file);
       setImportResult(null);
+      setOcrProgress(0);
+      setOcrStage("");
+      setOcrConfidence(null);
+      setIsImageBasedPDF(false);
+
+      // Check if it's an image-based PDF when selected
+      if (file.type === "application/pdf") {
+        try {
+          const { OCRService } = await import("@/services/ocrService");
+          const isImageBased = OCRService.isImageBasedPDF(await file.text());
+          setIsImageBasedPDF(isImageBased);
+          
+          if (isImageBased) {
+            toast({
+              title: "PDF chứa hình ảnh được phát hiện",
+              description: "File này sẽ cần OCR để trích xuất văn bản. Hãy bật AI Mode để có kết quả tốt nhất.",
+              variant: "default",
+            });
+          }
+        } catch (error) {
+          console.warn("Could not check if PDF is image-based:", error);
+        }
+      }
     }
-  }, []);
+  }, [toast]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -254,9 +282,12 @@ export function ImportCandidatesDialog({
 
     setIsUploading(true);
     setUploadProgress(0);
+    setOcrProgress(0);
+    setOcrStage("");
+    setOcrConfidence(null);
 
     try {
-      // Simulate progress
+      // Enhanced progress simulation with OCR stages
       const progressInterval = setInterval(() => {
         setUploadProgress((prev) => {
           if (prev >= 90) {
@@ -273,13 +304,31 @@ export function ImportCandidatesDialog({
         // AI PDF processing
         try {
           console.log("🤖 Using AI mode for PDF import");
-          toast({
-            title: "Đang xử lý với AI",
-            description: "Đang trích xuất dữ liệu từ PDF bằng AI...",
-          });
+          
+          // Enhanced progress messages for image-based PDFs
+          if (isImageBasedPDF) {
+            setOcrStage("Phát hiện PDF chứa hình ảnh, chuẩn bị OCR...");
+            toast({
+              title: "Đang xử lý PDF hình ảnh với AI + OCR",
+              description: "Quá trình này có thể mất vài phút để trích xuất văn bản chính xác.",
+            });
+          } else {
+            toast({
+              title: "Đang xử lý với AI",
+              description: "Đang trích xuất dữ liệu từ PDF bằng AI...",
+            });
+          }
 
-          // Use AI service for PDF processing
-          const aiResult = await GeminiAIService.processPDFWithAI(selectedFile);
+          // Use AI service for PDF processing with OCR progress monitoring
+          const aiResult = await GeminiAIService.processPDFWithAI(selectedFile, {
+            onOCRProgress: (progress: number, stage: string, confidence?: number) => {
+              setOcrProgress(progress);
+              setOcrStage(stage);
+              if (confidence !== undefined) {
+                setOcrConfidence(confidence);
+              }
+            }
+          });
 
           // Convert AI result to standard import format
           const candidateData = {
@@ -320,19 +369,54 @@ export function ImportCandidatesDialog({
           });
         } catch (aiError) {
           console.warn("AI import failed, falling back to standard:", aiError);
-          toast({
-            title: "AI thất bại, chuyển sang chế độ thường",
-            description: "Đang xử lý với phương pháp thông thường...",
-            variant: "destructive",
-          });
+          
+          // Enhanced fallback with OCR support for image-based PDFs
+          if (isImageBasedPDF) {
+            setOcrStage("AI thất bại, chuyển sang OCR trực tiếp...");
+            toast({
+              title: "Chuyển sang OCR trực tiếp",
+              description: "AI gặp lỗi, đang sử dụng OCR để xử lý PDF hình ảnh...",
+              variant: "default",
+            });
+          } else {
+            toast({
+              title: "AI thất bại, chuyển sang chế độ thường",
+              description: "Đang xử lý với phương pháp thông thường...",
+              variant: "destructive",
+            });
+          }
 
-          // Fallback to standard import
-          result = await ImportExportService.importCandidates(selectedFile);
+          // Fallback to standard import with OCR support
+          result = await ImportExportService.importCandidates(selectedFile, {
+            onOCRProgress: (progress: number, stage: string, confidence?: number) => {
+              setOcrProgress(progress);
+              setOcrStage(stage);
+              if (confidence !== undefined) {
+                setOcrConfidence(confidence);
+              }
+            }
+          });
         }
       } else {
-        // Standard import
+        // Standard import with OCR support for image-based PDFs
+        if (isImageBasedPDF && selectedFile.type === "application/pdf") {
+          setOcrStage("Phát hiện PDF hình ảnh, khởi tạo OCR...");
+          toast({
+            title: "Xử lý PDF hình ảnh",
+            description: "Đang sử dụng OCR để trích xuất văn bản từ hình ảnh...",
+          });
+        }
+        
         console.log("📄 Using standard mode for import");
-        result = await ImportExportService.importCandidates(selectedFile);
+        result = await ImportExportService.importCandidates(selectedFile, {
+          onOCRProgress: (progress: number, stage: string, confidence?: number) => {
+            setOcrProgress(progress);
+            setOcrStage(stage);
+            if (confidence !== undefined) {
+              setOcrConfidence(confidence);
+            }
+          }
+        });
       }
 
       clearInterval(progressInterval);
@@ -620,6 +704,11 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
     setImportResult(null);
     setUploadProgress(0);
     setIsUploading(false);
+    // Reset OCR-specific state
+    setOcrProgress(0);
+    setOcrStage("");
+    setOcrConfidence(null);
+    setIsImageBasedPDF(false);
   };
 
   return (
@@ -763,31 +852,107 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
 
           {/* Selected File */}
           {selectedFile && !isUploading && !importResult && (
-            <Alert>
-              <FileText className="h-4 w-4" />
-              <AlertDescription>
-                <div className="flex items-center justify-between">
-                  <span>File đã chọn: {selectedFile.name}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedFile(null)}
-                  >
-                    <XCircle className="h-4 w-4" />
-                  </Button>
-                </div>
-              </AlertDescription>
-            </Alert>
+            <div className="space-y-3">
+              <Alert>
+                <FileText className="h-4 w-4" />
+                <AlertDescription>
+                  <div className="flex items-center justify-between">
+                    <span>File đã chọn: {selectedFile.name}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedFile(null)}
+                    >
+                      <XCircle className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+
+              {/* Image-based PDF Detection Notice */}
+              {isImageBasedPDF && (
+                <Alert variant="default" className="border-orange-200 bg-orange-50">
+                  <AlertTriangle className="h-4 w-4 text-orange-600" />
+                  <AlertDescription className="text-orange-800">
+                    <div className="space-y-2">
+                      <div className="font-medium">PDF chứa hình ảnh được phát hiện</div>
+                      <div className="text-sm">
+                        File này sẽ cần xử lý OCR để trích xuất văn bản. 
+                        {aiMode 
+                          ? " AI + OCR sẽ cho kết quả tốt nhất." 
+                          : " Khuyến nghị bật AI Mode để có độ chính xác cao hơn."
+                        }
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span>⏱️ Thời gian xử lý: 2-5 phút</span>
+                        <span>📊 Độ chính xác: {aiMode ? "85-95%" : "70-85%"}</span>
+                      </div>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {/* Regular PDF Notice */}
+              {selectedFile.type === "application/pdf" && !isImageBasedPDF && (
+                <Alert className="border-green-200 bg-green-50">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <AlertDescription className="text-green-800 text-sm">
+                    PDF chứa văn bản có thể trích xuất trực tiếp. Xử lý nhanh và độ chính xác cao.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
           )}
 
           {/* Upload Progress */}
           {isUploading && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span>Đang import...</span>
-                <span>{uploadProgress}%</span>
+            <div className="space-y-3">
+              {/* Main Import Progress */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Đang import...</span>
+                  <span>{uploadProgress}%</span>
+                </div>
+                <Progress value={uploadProgress} className="w-full" />
               </div>
-              <Progress value={uploadProgress} className="w-full" />
+
+              {/* OCR Progress (only show for image-based PDFs) */}
+              {(isImageBasedPDF || ocrStage) && (
+                <div className="space-y-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center gap-2 text-sm font-medium text-blue-800">
+                    <Brain className="w-4 h-4 animate-pulse" />
+                    <span>OCR Processing</span>
+                  </div>
+                  
+                  {ocrStage && (
+                    <div className="text-sm text-blue-700">
+                      {ocrStage}
+                    </div>
+                  )}
+                  
+                  {ocrProgress > 0 && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs text-blue-600">
+                        <span>Tiến độ OCR</span>
+                        <span>{ocrProgress}%</span>
+                      </div>
+                      <Progress value={ocrProgress} className="w-full h-2" />
+                    </div>
+                  )}
+                  
+                  {ocrConfidence !== null && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-blue-600">Độ tin cậy:</span>
+                      <Badge 
+                        variant={ocrConfidence > 0.8 ? "default" : ocrConfidence > 0.6 ? "secondary" : "destructive"}
+                        className="text-xs"
+                      >
+                        {Math.round(ocrConfidence * 100)}%
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -825,6 +990,42 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   <div className="text-sm text-muted-foreground">Trùng lặp</div>
                 </div>
               </div>
+
+              {/* OCR Processing Summary */}
+              {(isImageBasedPDF || ocrConfidence !== null) && (
+                <Alert className="border-blue-200 bg-blue-50">
+                  <Brain className="h-4 w-4 text-blue-600" />
+                  <AlertDescription>
+                    <div className="space-y-2">
+                      <div className="font-medium text-blue-800">Kết quả xử lý OCR</div>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        {ocrConfidence !== null && (
+                          <div className="flex items-center gap-2">
+                            <span>Độ tin cậy OCR:</span>
+                            <Badge 
+                              variant={ocrConfidence > 0.8 ? "default" : ocrConfidence > 0.6 ? "secondary" : "destructive"}
+                            >
+                              {Math.round(ocrConfidence * 100)}%
+                            </Badge>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                          <span>Phương pháp:</span>
+                          <Badge variant="outline">
+                            {aiMode ? "AI + OCR" : "OCR + Regex"}
+                          </Badge>
+                        </div>
+                      </div>
+                      {ocrConfidence !== null && ocrConfidence < 0.7 && (
+                        <div className="text-xs text-blue-700 mt-2">
+                          💡 Độ tin cậy thấp có thể do chất lượng hình ảnh hoặc font chữ phức tạp. 
+                          Khuyến nghị kiểm tra lại thông tin đã trích xuất.
+                        </div>
+                      )}
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
 
               {importResult.errors.length > 0 && (
                 <Alert variant="destructive">

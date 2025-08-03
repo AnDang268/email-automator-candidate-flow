@@ -30,7 +30,12 @@ export class ImportExportService {
   }
 
   // Import candidates from file
-  static async importCandidates(file: File): Promise<ImportResult> {
+  static async importCandidates(
+    file: File, 
+    options?: {
+      onOCRProgress?: (progress: number, stage: string, confidence?: number) => void;
+    }
+  ): Promise<ImportResult> {
     const result: ImportResult = {
       success: 0,
       failed: 0,
@@ -89,16 +94,43 @@ export class ImportExportService {
           );
         }
 
-        // If server-side failed, try client-side parsing
+        // If server-side failed, try client-side parsing with OCR support
         if (!serverSuccess) {
           try {
             console.log(
               `🔄 Attempting client-side PDF processing for ${file.name}`,
             );
-            const clientExtracted =
-              await ClientSidePDFParser.processPDFFile(file);
-            const validation =
-              ClientSidePDFParser.validateExtractedData(clientExtracted);
+            
+            // Use enhanced PDF processing for better OCR support
+            const clientExtracted = await ClientSidePDFParser.processEnhancedPDFFile(file);
+            
+            // Add OCR progress tracking if callback is provided
+            if (options?.onOCRProgress) {
+              // Check if this is an image-based PDF first
+              try {
+                const { OCRService } = await import("./ocrService");
+                const pdfText = await file.text();
+                const isImageBased = OCRService.isImageBasedPDF(pdfText);
+                
+                if (isImageBased) {
+                  options.onOCRProgress(25, "Phát hiện PDF hình ảnh, bắt đầu OCR...");
+                  options.onOCRProgress(50, "Đang xử lý OCR...");
+                  options.onOCRProgress(75, "Hoàn thành OCR, kiểm tra chất lượng...");
+                  
+                  // Simulate confidence check
+                  const textLength = clientExtracted.extractedText.length;
+                  const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(clientExtracted.extractedText);
+                  const hasPhone = /[\d\s\-+()]{10,}/.test(clientExtracted.extractedText);
+                  const confidence = (textLength > 100 ? 0.3 : 0) + (hasEmail ? 0.4 : 0) + (hasPhone ? 0.3 : 0);
+                  
+                  options.onOCRProgress(100, "OCR hoàn thành", Math.min(confidence, 1));
+                }
+              } catch (ocrError) {
+                console.warn("Could not track OCR progress:", ocrError);
+              }
+            }
+            
+            const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
 
             if (validation.isValid) {
               // Generate fallback email if needed

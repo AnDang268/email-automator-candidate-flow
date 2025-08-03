@@ -42,7 +42,8 @@ export class ClientSidePDFParser {
 
         try {
           // Step 3: Process with OCR
-          const ocrResult = await OCRService.processImageBasedPDF(file);
+          const ocrService = OCRService.getInstance();
+          const ocrResult = await ocrService.processImageBasedPDF(file);
 
           // Validate OCR results
           const validation = OCRService.validateOCRResult(ocrResult);
