@@ -1,6 +1,7 @@
 # Fix for Status Change and Email Automation Issues
 
 ## Problem Identified
+
 The main issue is that the `auto_email_trigger` function exists in the database but was **never attached to the applications table**. This means:
 
 1. When application status changes, no webhook queue entries are created
@@ -8,13 +9,16 @@ The main issue is that the `auto_email_trigger` function exists in the database 
 3. Users see the "Lỗi cập nhật" (Update Error) message
 
 ## Root Cause
+
 The migration files contain:
+
 - ✅ `auto_email_trigger()` function definition
 - ❌ Missing `CREATE TRIGGER` statement to attach the function to the applications table
 
 ## Solution
 
 ### 1. Apply Database Migration
+
 Execute this SQL in your Supabase database (SQL Editor):
 
 ```sql
@@ -33,30 +37,34 @@ CREATE TRIGGER trigger_auto_email
     EXECUTE FUNCTION public.auto_email_trigger();
 
 -- Add comment to document the fix
-COMMENT ON TRIGGER trigger_auto_email ON public.applications IS 
+COMMENT ON TRIGGER trigger_auto_email ON public.applications IS
 'Triggers email automation when application status changes. Fixed missing trigger attachment.';
 ```
 
 ### 2. Verify the Fix
+
 After applying the SQL:
 
 1. **Check trigger exists:**
+
 ```sql
-SELECT * FROM information_schema.triggers 
-WHERE trigger_name = 'trigger_auto_email' 
+SELECT * FROM information_schema.triggers
+WHERE trigger_name = 'trigger_auto_email'
 AND event_object_table = 'applications';
 ```
 
 2. **Test status change:**
    - Update a candidate's status in the UI
    - Check if webhook_queue entries are created:
+
 ```sql
-SELECT * FROM webhook_queue 
-WHERE operation = 'SEND_EMAIL' 
+SELECT * FROM webhook_queue
+WHERE operation = 'SEND_EMAIL'
 ORDER BY created_at DESC LIMIT 5;
 ```
 
 ### 3. Test Email Automation
+
 1. Go to the Email Automation Test component
 2. Click "Kiểm tra Queue" to see unprocessed webhooks
 3. Click "Xử lý Email" to process the queue
@@ -65,14 +73,18 @@ ORDER BY created_at DESC LIMIT 5;
 ## Additional Improvements Made
 
 ### Enhanced Error Handling
+
 Updated `StatusUpdateDialog.tsx` with better error messages:
+
 - RLS permission errors
 - Network connection issues
 - Duplicate data errors
 - Generic error fallbacks
 
 ### Debugging
+
 The app has extensive console logging. Check browser DevTools Console for:
+
 - Status update flow
 - Authentication state
 - Database operation results

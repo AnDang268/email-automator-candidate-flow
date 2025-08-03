@@ -1,5 +1,5 @@
-import React from 'react';
-import { EmailTemplateHTML } from './EmailTemplateHTML';
+import React from "react";
+import { EmailTemplateHTML } from "./EmailTemplateHTML";
 
 interface EmailTemplateProps {
   candidateName: string;
@@ -17,11 +17,11 @@ interface EmailTemplateProps {
 export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
   candidateName,
   position,
-  interviewDate = 'Sẽ thông báo sau',
-  interviewLocation = '66 An Dương Vương, P. An Lạc, TP. HCM',
-  interviewer = 'HR Manager',
-  contactPerson = 'Chị Ngọc',
-  contactPhone = '0919 534 349'
+  interviewDate = "Sẽ thông báo sau",
+  interviewLocation = "66 An Dương Vương, P. An Lạc, TP. HCM",
+  interviewer = "HR Manager",
+  contactPerson = "Chị Ngọc",
+  contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>
@@ -179,13 +179,13 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
   return (
     <div>
       <h3>Interview Invitation Email Template</h3>
-      <div 
+      <div
         dangerouslySetInnerHTML={{ __html: htmlContent }}
-        style={{ 
-          border: '1px solid #ddd', 
-          padding: '20px', 
-          borderRadius: '8px',
-          backgroundColor: '#fff'
+        style={{
+          border: "1px solid #ddd",
+          padding: "20px",
+          borderRadius: "8px",
+          backgroundColor: "#fff",
         }}
       />
     </div>
@@ -196,8 +196,8 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
 export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
   candidateName,
   position,
-  contactPerson = 'Chị Ngọc',
-  contactPhone = '0919 534 349'
+  contactPerson = "Chị Ngọc",
+  contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>
@@ -345,13 +345,13 @@ export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
   return (
     <div>
       <h3>Rejection Email Template</h3>
-      <div 
+      <div
         dangerouslySetInnerHTML={{ __html: htmlContent }}
-        style={{ 
-          border: '1px solid #ddd', 
-          padding: '20px', 
-          borderRadius: '8px',
-          backgroundColor: '#fff'
+        style={{
+          border: "1px solid #ddd",
+          padding: "20px",
+          borderRadius: "8px",
+          backgroundColor: "#fff",
         }}
       />
     </div>
@@ -361,34 +361,34 @@ export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
 // Component chính để hiển thị tất cả templates
 export const EmailTemplates: React.FC = () => {
   const sampleData = {
-    candidateName: 'Khôi Minh Đặng',
-    position: 'IT Staff',
-    interviewDate: '15/08/2025 - 14:00',
-    interviewLocation: '66 An Dương Vương, P. An Lạc, TP. HCM',
-    interviewer: 'HR Manager',
-    startDate: '01/09/2025',
-    salary: '15,000,000 VNĐ/tháng',
-    contactPerson: 'Chị Ngọc',
-    contactPhone: '0919 534 349'
+    candidateName: "Khôi Minh Đặng",
+    position: "IT Staff",
+    interviewDate: "15/08/2025 - 14:00",
+    interviewLocation: "66 An Dương Vương, P. An Lạc, TP. HCM",
+    interviewer: "HR Manager",
+    startDate: "01/09/2025",
+    salary: "15,000,000 VNĐ/tháng",
+    contactPerson: "Chị Ngọc",
+    contactPhone: "0919 534 349",
   };
 
   return (
-    <div style={{ padding: '20px' }}>
+    <div style={{ padding: "20px" }}>
       <h2>Email Templates Preview</h2>
-      
-      <div style={{ marginBottom: '40px' }}>
+
+      <div style={{ marginBottom: "40px" }}>
         <InterviewInvitationTemplate {...sampleData} />
       </div>
-      
-      <div style={{ marginBottom: '40px' }}>
+
+      <div style={{ marginBottom: "40px" }}>
         <EmailTemplateHTML {...sampleData} />
       </div>
-      
-      <div style={{ marginBottom: '40px' }}>
+
+      <div style={{ marginBottom: "40px" }}>
         <RejectionTemplate {...sampleData} />
       </div>
     </div>
   );
 };
 
-export default EmailTemplates; 
+export default EmailTemplates;

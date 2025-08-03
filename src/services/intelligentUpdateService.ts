@@ -4,8 +4,8 @@
  * and manages email queue properly
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { ApplicationFormData } from '@/types/database';
+import { supabase } from "@/integrations/supabase/client";
+import { ApplicationFormData } from "@/types/database";
 
 export interface UpdateResult {
   success: boolean;
@@ -39,22 +39,25 @@ export class IntelligentUpdateService {
   /**
    * Check if application exists and get current data
    */
-  static async getExistingApplication(candidateId: string): Promise<ApplicationExisting | null> {
+  static async getExistingApplication(
+    candidateId: string,
+  ): Promise<ApplicationExisting | null> {
     try {
       const { data, error } = await supabase
-        .from('applications')
-        .select('*')
-        .eq('candidate_id', candidateId)
+        .from("applications")
+        .select("*")
+        .eq("candidate_id", candidateId)
         .single();
 
-      if (error && error.code !== 'PGRST116') { // PGRST116 = no rows found
-        console.error('Error fetching existing application:', error);
+      if (error && error.code !== "PGRST116") {
+        // PGRST116 = no rows found
+        console.error("Error fetching existing application:", error);
         throw error;
       }
 
       return data || null;
     } catch (error) {
-      console.error('Error in getExistingApplication:', error);
+      console.error("Error in getExistingApplication:", error);
       return null;
     }
   }
@@ -62,7 +65,10 @@ export class IntelligentUpdateService {
   /**
    * Compare current data with new data to detect actual changes
    */
-  static detectChanges(existing: ApplicationExisting, newData: ApplicationFormData): string[] {
+  static detectChanges(
+    existing: ApplicationExisting,
+    newData: ApplicationFormData,
+  ): string[] {
     const changes: string[] = [];
 
     // Status change (most important)
@@ -77,49 +83,69 @@ export class IntelligentUpdateService {
 
     // Department change
     if (existing.department !== newData.department) {
-      changes.push(`department: ${existing.department || 'null'} → ${newData.department || 'null'}`);
+      changes.push(
+        `department: ${existing.department || "null"} → ${newData.department || "null"}`,
+      );
     }
 
     // Interview fields (only relevant for INTERVIEW status)
-    if (newData.status === 'INTERVIEW') {
-      const existingDate = existing.interview_date ? new Date(existing.interview_date).toISOString() : null;
+    if (newData.status === "INTERVIEW") {
+      const existingDate = existing.interview_date
+        ? new Date(existing.interview_date).toISOString()
+        : null;
       const newDate = newData.interview_date;
-      
+
       if (existingDate !== newDate) {
-        changes.push(`interview_date: ${existingDate || 'null'} → ${newDate || 'null'}`);
+        changes.push(
+          `interview_date: ${existingDate || "null"} → ${newDate || "null"}`,
+        );
       }
-      
+
       if (existing.interview_location !== newData.interview_location) {
-        changes.push(`interview_location: ${existing.interview_location || 'null'} → ${newData.interview_location || 'null'}`);
+        changes.push(
+          `interview_location: ${existing.interview_location || "null"} → ${newData.interview_location || "null"}`,
+        );
       }
-      
+
       if (existing.interviewer !== newData.interviewer) {
-        changes.push(`interviewer: ${existing.interviewer || 'null'} → ${newData.interviewer || 'null'}`);
+        changes.push(
+          `interviewer: ${existing.interviewer || "null"} → ${newData.interviewer || "null"}`,
+        );
       }
-      
+
       if (existing.interview_type !== newData.interview_type) {
-        changes.push(`interview_type: ${existing.interview_type || 'null'} → ${newData.interview_type || 'null'}`);
+        changes.push(
+          `interview_type: ${existing.interview_type || "null"} → ${newData.interview_type || "null"}`,
+        );
       }
     }
 
     // Accept fields (only relevant for ACCEPT status)
-    if (newData.status === 'ACCEPT') {
+    if (newData.status === "ACCEPT") {
       if (existing.salary_offer !== newData.salary_offer) {
-        changes.push(`salary_offer: ${existing.salary_offer || 'null'} → ${newData.salary_offer || 'null'}`);
+        changes.push(
+          `salary_offer: ${existing.salary_offer || "null"} → ${newData.salary_offer || "null"}`,
+        );
       }
-      
-      const existingStartDate = existing.start_date ? new Date(existing.start_date).toISOString() : null;
+
+      const existingStartDate = existing.start_date
+        ? new Date(existing.start_date).toISOString()
+        : null;
       const newStartDate = newData.start_date;
-      
+
       if (existingStartDate !== newStartDate) {
-        changes.push(`start_date: ${existingStartDate || 'null'} → ${newStartDate || 'null'}`);
+        changes.push(
+          `start_date: ${existingStartDate || "null"} → ${newStartDate || "null"}`,
+        );
       }
     }
 
     // Reject fields (only relevant for REJECT status)
-    if (newData.status === 'REJECT') {
+    if (newData.status === "REJECT") {
       if (existing.decision_reason !== newData.decision_reason) {
-        changes.push(`decision_reason: ${existing.decision_reason || 'null'} → ${newData.decision_reason || 'null'}`);
+        changes.push(
+          `decision_reason: ${existing.decision_reason || "null"} → ${newData.decision_reason || "null"}`,
+        );
       }
     }
 
@@ -127,13 +153,17 @@ export class IntelligentUpdateService {
     if (existing.notes !== newData.notes) {
       changes.push(`notes: changed`);
     }
-    
+
     if (existing.priority !== newData.priority) {
-      changes.push(`priority: ${existing.priority || 'null'} → ${newData.priority || 'null'}`);
+      changes.push(
+        `priority: ${existing.priority || "null"} → ${newData.priority || "null"}`,
+      );
     }
-    
+
     if (existing.hr_handler !== newData.hr_handler) {
-      changes.push(`hr_handler: ${existing.hr_handler || 'null'} → ${newData.hr_handler || 'null'}`);
+      changes.push(
+        `hr_handler: ${existing.hr_handler || "null"} → ${newData.hr_handler || "null"}`,
+      );
     }
 
     return changes;
@@ -144,37 +174,43 @@ export class IntelligentUpdateService {
    * and handle email queue intelligently
    */
   static async intelligentUpdate(
-    candidateId: string, 
+    candidateId: string,
     applicationData: ApplicationFormData,
-    userPermissions?: any
+    userPermissions?: any,
   ): Promise<UpdateResult> {
     try {
-      console.log('🔍 intelligentUpdate called with:', { candidateId, applicationData });
-      
+      console.log("🔍 intelligentUpdate called with:", {
+        candidateId,
+        applicationData,
+      });
+
       // Step 0: Permission checks
       if (userPermissions) {
         // Check general permission to change status
         if (!userPermissions.changeStatus()) {
           return {
             success: false,
-            message: 'Bạn không có quyền thay đổi trạng thái ứng viên',
-            changes: []
+            message: "Bạn không có quyền thay đổi trạng thái ứng viên",
+            changes: [],
           };
         }
 
         // Special check for ACCEPT status editing
-        if (applicationData.status === 'ACCEPT' && !userPermissions.editAcceptedApplication()) {
+        if (
+          applicationData.status === "ACCEPT" &&
+          !userPermissions.editAcceptedApplication()
+        ) {
           return {
             success: false,
-            message: 'Bạn không có quyền thay đổi trạng thái CHẤP NHẬN',
-            changes: []
+            message: "Bạn không có quyền thay đổi trạng thái CHẤP NHẬN",
+            changes: [],
           };
         }
       }
-      
+
       // Step 1: Get existing application
       const existing = await this.getExistingApplication(candidateId);
-      
+
       if (!existing) {
         // No existing application - create new one
         // Only send fields that exist in the database table and are not empty
@@ -209,7 +245,10 @@ export class IntelligentUpdateService {
         if (applicationData.interview_type?.trim()) {
           insertData.interview_type = applicationData.interview_type;
         }
-        if (applicationData.salary_offer !== undefined && applicationData.salary_offer !== null) {
+        if (
+          applicationData.salary_offer !== undefined &&
+          applicationData.salary_offer !== null
+        ) {
           insertData.salary_offer = applicationData.salary_offer;
         }
         if (applicationData.start_date) {
@@ -220,7 +259,7 @@ export class IntelligentUpdateService {
         }
 
         const { data, error } = await supabase
-          .from('applications')
+          .from("applications")
           .insert(insertData)
           .select()
           .single();
@@ -229,81 +268,84 @@ export class IntelligentUpdateService {
 
         return {
           success: true,
-          message: 'Tạo mới application thành công. Email sẽ được gửi tự động.',
+          message: "Tạo mới application thành công. Email sẽ được gửi tự động.",
           data,
           emailQueued: true,
-          changes: ['created_new_application']
+          changes: ["created_new_application"],
         };
       }
 
       // Step 2: Detect actual changes
       const changes = this.detectChanges(existing, applicationData);
-      
+
       if (changes.length === 0) {
         return {
           success: true,
-          message: 'Không có thay đổi nào cần cập nhật.',
+          message: "Không có thay đổi nào cần cập nhật.",
           data: existing,
           emailQueued: false,
-          changes: []
+          changes: [],
         };
       }
 
       // Step 3: Update only if there are changes
-      console.log('🔄 Attempting to update application with data:', applicationData);
-      
+      console.log(
+        "🔄 Attempting to update application with data:",
+        applicationData,
+      );
+
       // Only send fields that exist in the database table and are not empty
       const updateData: Record<string, unknown> = {
         status: applicationData.status,
         position: applicationData.position,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
       };
 
       // Only add non-empty fields
       if (applicationData.department?.trim()) {
         updateData.department = applicationData.department;
-      } else if (applicationData.department === '') {
+      } else if (applicationData.department === "") {
         updateData.department = null; // Explicitly set to null for empty string
       }
-      
+
       if (applicationData.priority) {
         updateData.priority = applicationData.priority;
       }
-      
+
       if (applicationData.hr_handler?.trim()) {
         updateData.hr_handler = applicationData.hr_handler;
-      } else if (applicationData.hr_handler === '') {
+      } else if (applicationData.hr_handler === "") {
         updateData.hr_handler = null;
       }
-      
+
       if (applicationData.notes?.trim()) {
         updateData.notes = applicationData.notes;
-      } else if (applicationData.notes === '') {
+      } else if (applicationData.notes === "") {
         updateData.notes = null;
       }
-      
+
       // Handle interview fields based on status
-      if (applicationData.status === 'INTERVIEW') {
+      if (applicationData.status === "INTERVIEW") {
         // Only set interview fields for INTERVIEW status
-      if (applicationData.interview_date) {
-        updateData.interview_date = applicationData.interview_date;
-      }
-      
-      if (applicationData.interview_location?.trim()) {
-        updateData.interview_location = applicationData.interview_location;
-      } else if (applicationData.interview_location === '') {
-        updateData.interview_location = null;
-      }
-      
-      if (applicationData.interviewer?.trim()) {
-        updateData.interviewer = applicationData.interviewer;
-      } else if (applicationData.interviewer === '') {
-        updateData.interviewer = null;
-      }
-      
-      if (applicationData.interview_type?.trim()) {
-        updateData.interview_type = applicationData.interview_type;
-      } else if (applicationData.interview_type === '') {
+        if (applicationData.interview_date) {
+          updateData.interview_date = applicationData.interview_date;
+        }
+
+        if (applicationData.interview_location?.trim()) {
+          updateData.interview_location = applicationData.interview_location;
+        } else if (applicationData.interview_location === "") {
+          updateData.interview_location = null;
+        }
+
+        if (applicationData.interviewer?.trim()) {
+          updateData.interviewer = applicationData.interviewer;
+        } else if (applicationData.interviewer === "") {
+          updateData.interviewer = null;
+        }
+
+        if (applicationData.interview_type?.trim()) {
+          updateData.interview_type = applicationData.interview_type;
+        } else if (applicationData.interview_type === "") {
           updateData.interview_type = null;
         }
       } else {
@@ -313,27 +355,30 @@ export class IntelligentUpdateService {
         updateData.interviewer = null;
         updateData.interview_type = null;
       }
-      
+
       // Handle ACCEPT fields
-      if (applicationData.status === 'ACCEPT') {
-      if (applicationData.salary_offer !== undefined && applicationData.salary_offer !== null) {
-        updateData.salary_offer = applicationData.salary_offer;
-      }
-      
-      if (applicationData.start_date) {
-        updateData.start_date = applicationData.start_date;
+      if (applicationData.status === "ACCEPT") {
+        if (
+          applicationData.salary_offer !== undefined &&
+          applicationData.salary_offer !== null
+        ) {
+          updateData.salary_offer = applicationData.salary_offer;
+        }
+
+        if (applicationData.start_date) {
+          updateData.start_date = applicationData.start_date;
         }
       } else {
         // Clear ACCEPT fields for non-ACCEPT status
         updateData.salary_offer = null;
         updateData.start_date = null;
       }
-      
+
       // Handle REJECT fields
-      if (applicationData.status === 'REJECT') {
-      if (applicationData.decision_reason?.trim()) {
-        updateData.decision_reason = applicationData.decision_reason;
-      } else if (applicationData.decision_reason === '') {
+      if (applicationData.status === "REJECT") {
+        if (applicationData.decision_reason?.trim()) {
+          updateData.decision_reason = applicationData.decision_reason;
+        } else if (applicationData.decision_reason === "") {
           updateData.decision_reason = null;
         }
       } else {
@@ -341,40 +386,41 @@ export class IntelligentUpdateService {
         updateData.decision_reason = null;
       }
 
-      console.log('🔄 Final updateData:', updateData);
+      console.log("🔄 Final updateData:", updateData);
 
       const { data, error } = await supabase
-        .from('applications')
+        .from("applications")
         .update(updateData)
-        .eq('candidate_id', candidateId)
+        .eq("candidate_id", candidateId)
         .select()
         .single();
 
       if (error) {
-        console.error('❌ Supabase update error:', error);
+        console.error("❌ Supabase update error:", error);
         throw error;
       }
-      
-      console.log('✅ Update successful:', data);
+
+      console.log("✅ Update successful:", data);
 
       // Step 4: Check if status changed (triggers email)
-      const statusChanged = changes.some(change => change.startsWith('status:'));
-      
+      const statusChanged = changes.some((change) =>
+        change.startsWith("status:"),
+      );
+
       return {
         success: true,
-        message: `Cập nhật thành công. ${statusChanged ? 'Email sẽ được gửi tự động.' : 'Không gửi email do status không đổi.'}`,
+        message: `Cập nhật thành công. ${statusChanged ? "Email sẽ được gửi tự động." : "Không gửi email do status không đổi."}`,
         data,
         emailQueued: statusChanged,
-        changes
+        changes,
       };
-
     } catch (error) {
-      console.error('Error in intelligentUpdate:', error);
-      
+      console.error("Error in intelligentUpdate:", error);
+
       return {
         success: false,
-        message: `Lỗi cập nhật: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        changes: []
+        message: `Lỗi cập nhật: ${error instanceof Error ? error.message : "Unknown error"}`,
+        changes: [],
       };
     }
   }
@@ -384,9 +430,9 @@ export class IntelligentUpdateService {
    */
   static async forceQueueEmail(applicationId: string): Promise<UpdateResult> {
     try {
-      const { data, error } = await supabase.rpc('queue_status_email', {
+      const { data, error } = await supabase.rpc("queue_status_email", {
         p_application_id: applicationId,
-        p_force_send: true
+        p_force_send: true,
       });
 
       if (error) throw error;
@@ -397,21 +443,21 @@ export class IntelligentUpdateService {
           message: `Email đã được thêm vào queue cho ${data.candidate_name}`,
           data,
           emailQueued: true,
-          changes: ['manual_email_queue']
+          changes: ["manual_email_queue"],
         };
       } else {
         return {
           success: false,
-          message: data?.error || 'Không thể queue email',
-          changes: []
+          message: data?.error || "Không thể queue email",
+          changes: [],
         };
       }
     } catch (error) {
-      console.error('Error in forceQueueEmail:', error);
+      console.error("Error in forceQueueEmail:", error);
       return {
         success: false,
-        message: `Lỗi queue email: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        changes: []
+        message: `Lỗi queue email: ${error instanceof Error ? error.message : "Unknown error"}`,
+        changes: [],
       };
     }
   }
@@ -422,16 +468,16 @@ export class IntelligentUpdateService {
   static async getEmailQueueStatus(applicationId: string) {
     try {
       const { data, error } = await supabase
-        .from('email_queue_status')
-        .select('*')
-        .eq('application_id', applicationId)
-        .order('created_at', { ascending: false });
+        .from("email_queue_status")
+        .select("*")
+        .eq("application_id", applicationId)
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
 
       return data || [];
     } catch (error) {
-      console.error('Error getting email queue status:', error);
+      console.error("Error getting email queue status:", error);
       return [];
     }
   }
@@ -441,13 +487,13 @@ export class IntelligentUpdateService {
    */
   static async getPendingEmailsCount(): Promise<number> {
     try {
-      const { data, error } = await supabase.rpc('get_pending_emails_count');
-      
+      const { data, error } = await supabase.rpc("get_pending_emails_count");
+
       if (error) throw error;
-      
+
       return data || 0;
     } catch (error) {
-      console.error('Error getting pending emails count:', error);
+      console.error("Error getting pending emails count:", error);
       return 0;
     }
   }
@@ -455,48 +501,51 @@ export class IntelligentUpdateService {
   /**
    * Validate application data before update
    */
-  static validateApplicationData(data: ApplicationFormData): { valid: boolean; errors: string[] } {
+  static validateApplicationData(data: ApplicationFormData): {
+    valid: boolean;
+    errors: string[];
+  } {
     const errors: string[] = [];
 
     // Required fields
     if (!data.status) {
-      errors.push('Status là bắt buộc');
+      errors.push("Status là bắt buộc");
     }
 
     if (!data.position?.trim()) {
-      errors.push('Position là bắt buộc');
+      errors.push("Position là bắt buộc");
     }
 
     // Status-specific validation
-    if (data.status === 'INTERVIEW') {
+    if (data.status === "INTERVIEW") {
       // Remove overly strict validation - only require interviewer if date is set
       if (data.interview_date && !data.interviewer?.trim()) {
-        errors.push('Phải chọn interviewer khi có interview_date');
+        errors.push("Phải chọn interviewer khi có interview_date");
       }
     }
 
-    if (data.status === 'ACCEPT') {
+    if (data.status === "ACCEPT") {
       if (data.start_date) {
         const startDate = new Date(data.start_date);
         const today = new Date();
         today.setHours(0, 0, 0, 0); // Reset time to start of day
-        
+
         // Allow today or future dates (>= getdate())
         if (startDate < today) {
-          errors.push('Start date không thể là ngày trong quá khứ');
+          errors.push("Start date không thể là ngày trong quá khứ");
         }
       }
     }
 
-    if (data.status === 'REJECT') {
+    if (data.status === "REJECT") {
       if (!data.decision_reason?.trim()) {
-        errors.push('Lý do từ chối là bắt buộc khi từ chối ứng viên');
+        errors.push("Lý do từ chối là bắt buộc khi từ chối ứng viên");
       }
     }
 
     return {
       valid: errors.length === 0,
-      errors
+      errors,
     };
   }
 }

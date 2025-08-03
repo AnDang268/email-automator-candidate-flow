@@ -3,26 +3,32 @@
 ## Issues Fixed
 
 ### 1. Main Issue: Missing Database Trigger
+
 **Problem:** The `auto_email_trigger()` function existed but was never attached to the applications table.
 
 **Solution:** Created migration file with proper trigger attachment:
+
 - File: `supabase/migrations/20250130000000_fix_missing_email_trigger.sql`
 - Creates `trigger_auto_email` on `applications` table
 - Triggers on UPDATE operations to fire email automation
 
 ### 2. Enhanced Error Handling
+
 **Problem:** Generic error messages made debugging difficult.
 
 **Solution:** Updated `StatusUpdateDialog.tsx` with specific error handling:
+
 - RLS permission errors
-- Network connectivity issues  
+- Network connectivity issues
 - Duplicate data errors
 - Better error message formatting
 
 ### 3. Improved Debugging
+
 **Problem:** Insufficient logging made troubleshooting difficult.
 
 **Solution:** Enhanced `candidateService.ts` with additional logging:
+
 - Status change detection
 - Email_sent flag reset confirmation
 - Better error context
@@ -49,6 +55,7 @@
 ## How to Apply the Fix
 
 ### Step 1: Database Migration
+
 Run this SQL in your Supabase SQL Editor:
 
 ```sql
@@ -65,15 +72,17 @@ CREATE TRIGGER trigger_auto_email
 ```
 
 ### Step 2: Verify Installation
+
 Check that the trigger was created:
 
 ```sql
-SELECT trigger_name, event_object_table 
-FROM information_schema.triggers 
+SELECT trigger_name, event_object_table
+FROM information_schema.triggers
 WHERE trigger_name = 'trigger_auto_email';
 ```
 
 ### Step 3: Test the Fix
+
 1. Change a candidate's status in the UI
 2. Check webhook_queue for new entries
 3. Process email automation
@@ -85,11 +94,12 @@ WHERE trigger_name = 'trigger_auto_email';
 ✅ **Webhook Creation:** Automatic on status change  
 ✅ **Email Automation:** Triggers properly  
 ✅ **User Feedback:** Clear success/error messages  
-✅ **Debug Information:** Available in console logs  
+✅ **Debug Information:** Available in console logs
 
 ## Technical Details
 
 ### Email Automation Flow
+
 1. User changes application status → UI calls `updateApplicationStatus()`
 2. Service updates database with `email_sent: false`
 3. Database trigger fires → Creates webhook_queue entry
@@ -97,6 +107,7 @@ WHERE trigger_name = 'trigger_auto_email';
 5. Email logs created → User sees confirmation
 
 ### Trigger Logic
+
 - Only fires on status changes (not other field updates)
 - Only for INTERVIEW, ACCEPT, REJECT statuses
 - Requires `email_sent: false` to prevent duplicates
@@ -105,24 +116,27 @@ WHERE trigger_name = 'trigger_auto_email';
 ## Verification Commands
 
 ### Check Recent Webhooks
+
 ```sql
-SELECT * FROM webhook_queue 
-WHERE operation = 'SEND_EMAIL' 
-ORDER BY created_at DESC 
+SELECT * FROM webhook_queue
+WHERE operation = 'SEND_EMAIL'
+ORDER BY created_at DESC
 LIMIT 5;
 ```
 
 ### Check Email Logs
+
 ```sql
-SELECT candidate_email, template_used, status, sent_at 
-FROM email_logs 
-ORDER BY sent_at DESC 
+SELECT candidate_email, template_used, status, sent_at
+FROM email_logs
+ORDER BY sent_at DESC
 LIMIT 5;
 ```
 
 ### Check Trigger Status
+
 ```sql
-SELECT * FROM information_schema.triggers 
+SELECT * FROM information_schema.triggers
 WHERE event_object_table = 'applications';
 ```
 

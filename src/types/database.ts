@@ -107,9 +107,18 @@ export interface WebhookQueue {
 }
 
 // Insert types
-export type CandidateInsert = Omit<Candidate, 'id' | 'created_at' | 'updated_at'>;
-export type CandidateProfileInsert = Omit<CandidateProfile, 'created_at' | 'updated_at'>;
-export type ApplicationInsert = Omit<Application, 'id' | 'created_at' | 'updated_at'>;
+export type CandidateInsert = Omit<
+  Candidate,
+  "id" | "created_at" | "updated_at"
+>;
+export type CandidateProfileInsert = Omit<
+  CandidateProfile,
+  "created_at" | "updated_at"
+>;
+export type ApplicationInsert = Omit<
+  Application,
+  "id" | "created_at" | "updated_at"
+>;
 
 // Update types
 export type CandidateUpdate = Partial<CandidateInsert>;
@@ -157,8 +166,8 @@ export interface TalentPoolCandidate extends Candidate {
 }
 
 // Status types
-export type ApplicationStatus = 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
-export type Priority = 'HIGH' | 'NORMAL' | 'LOW';
+export type ApplicationStatus = "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT";
+export type Priority = "HIGH" | "NORMAL" | "LOW";
 
 // Form data types
 export interface CandidateFormData {

@@ -36,20 +36,21 @@ interface EmailLogWithCandidate extends EmailLog {
 }
 
 const templateNames = {
-  'TEMPLATE_JOB_OFFER': 'Thư mời làm việc',
-  'TEMPLATE_INTERVIEW_INVITATION': 'Thư mời phỏng vấn',
-  'TEMPLATE_POLITE_REJECTION': 'Thư từ chối'
+  TEMPLATE_JOB_OFFER: "Thư mời làm việc",
+  TEMPLATE_INTERVIEW_INVITATION: "Thư mời phỏng vấn",
+  TEMPLATE_POLITE_REJECTION: "Thư từ chối",
 };
 
 const statusColors = {
-  'SENT': 'success',
-  'FAILED': 'destructive',
-  'PENDING': 'warning'
+  SENT: "success",
+  FAILED: "destructive",
+  PENDING: "warning",
 } as const;
 
 export function EmailLogsTable() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedEmail, setSelectedEmail] = useState<EmailLogWithCandidate | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedEmail, setSelectedEmail] =
+    useState<EmailLogWithCandidate | null>(null);
   const [emailLogs, setEmailLogs] = useState<EmailLogWithCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
@@ -60,27 +61,30 @@ export function EmailLogsTable() {
       setLoading(true);
       try {
         const { data, error } = await supabase
-          .from('email_logs')
-          .select(`
+          .from("email_logs")
+          .select(
+            `
             *,
             applications!inner(candidate_id, candidates!inner(full_name))
-          `)
-          .order('sent_at', { ascending: false })
+          `,
+          )
+          .order("sent_at", { ascending: false })
           .limit(100);
 
         if (error) {
-          console.error('Error fetching email logs:', error);
+          console.error("Error fetching email logs:", error);
           return;
         }
 
-        const formattedLogs = data?.map(log => ({
-          ...log,
-          candidate_name: log.applications?.candidates?.full_name || 'N/A'
-        })) || [];
+        const formattedLogs =
+          data?.map((log) => ({
+            ...log,
+            candidate_name: log.applications?.candidates?.full_name || "N/A",
+          })) || [];
 
         setEmailLogs(formattedLogs);
       } catch (error) {
-        console.error('Error:', error);
+        console.error("Error:", error);
       } finally {
         setLoading(false);
       }
@@ -89,15 +93,14 @@ export function EmailLogsTable() {
     fetchEmailLogs();
   }, []);
 
-  const filteredLogs = emailLogs.filter(log => {
+  const filteredLogs = emailLogs.filter((log) => {
     const searchLower = searchTerm.toLowerCase();
-    
+
     // Text search filter
-    const matchesSearch = (
-      (log.candidate_name?.toLowerCase().includes(searchLower)) ||
-      (log.candidate_email?.toLowerCase().includes(searchLower)) ||
-      (log.subject?.toLowerCase().includes(searchLower))
-    );
+    const matchesSearch =
+      log.candidate_name?.toLowerCase().includes(searchLower) ||
+      log.candidate_email?.toLowerCase().includes(searchLower) ||
+      log.subject?.toLowerCase().includes(searchLower);
 
     // Date range filter
     let matchesDateRange = true;
@@ -141,7 +144,7 @@ export function EmailLogsTable() {
                 className="pl-8 w-[300px]"
               />
             </div>
-            
+
             {/* Date range filters */}
             <div className="flex items-center space-x-2">
               <Popover>
@@ -151,7 +154,7 @@ export function EmailLogsTable() {
                     size="sm"
                     className={cn(
                       "justify-start text-left font-normal",
-                      !fromDate && "text-muted-foreground"
+                      !fromDate && "text-muted-foreground",
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
@@ -176,7 +179,7 @@ export function EmailLogsTable() {
                     size="sm"
                     className={cn(
                       "justify-start text-left font-normal",
-                      !toDate && "text-muted-foreground"
+                      !toDate && "text-muted-foreground",
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
@@ -233,23 +236,41 @@ export function EmailLogsTable() {
                   <TableRow key={log.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{log.candidate_name || 'N/A'}</div>
-                        <div className="text-sm text-muted-foreground">{log.candidate_email || 'N/A'}</div>
+                        <div className="font-medium">
+                          {log.candidate_name || "N/A"}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {log.candidate_email || "N/A"}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-xs">
-                        {log.template_used ? (templateNames[log.template_used as keyof typeof templateNames] || log.template_used) : 'N/A'}
+                        {log.template_used
+                          ? templateNames[
+                              log.template_used as keyof typeof templateNames
+                            ] || log.template_used
+                          : "N/A"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="max-w-[300px] truncate">{log.subject || 'N/A'}</TableCell>
+                    <TableCell className="max-w-[300px] truncate">
+                      {log.subject || "N/A"}
+                    </TableCell>
                     <TableCell>
-                      <Badge variant={statusColors[log.status as keyof typeof statusColors] || 'default'}>
+                      <Badge
+                        variant={
+                          statusColors[
+                            log.status as keyof typeof statusColors
+                          ] || "default"
+                        }
+                      >
                         {log.status}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {log.sent_at ? new Date(log.sent_at).toLocaleString('vi-VN') : 'N/A'}
+                      {log.sent_at
+                        ? new Date(log.sent_at).toLocaleString("vi-VN")
+                        : "N/A"}
                     </TableCell>
                     <TableCell className="text-right">
                       <Dialog>
@@ -267,33 +288,54 @@ export function EmailLogsTable() {
                           <DialogHeader>
                             <DialogTitle>Chi tiết Email</DialogTitle>
                             <DialogDescription>
-                              Email gửi đến {log.candidate_name} ({log.candidate_email})
+                              Email gửi đến {log.candidate_name} (
+                              {log.candidate_email})
                             </DialogDescription>
                           </DialogHeader>
                           <div className="space-y-4">
                             <div>
                               <h4 className="font-semibold mb-2">Tiêu đề:</h4>
-                              <p className="text-sm bg-muted p-2 rounded">{log.subject || 'N/A'}</p>
+                              <p className="text-sm bg-muted p-2 rounded">
+                                {log.subject || "N/A"}
+                              </p>
                             </div>
                             <div>
                               <h4 className="font-semibold mb-2">Nội dung:</h4>
                               <div className="text-sm bg-muted p-4 rounded max-h-[300px] overflow-y-auto">
-                                {log.email_body || 'Không có nội dung'}
+                                {log.email_body || "Không có nội dung"}
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-4 text-sm">
                               <div>
-                                <span className="font-medium">Template:</span> {log.template_used ? (templateNames[log.template_used as keyof typeof templateNames] || log.template_used) : 'N/A'}
+                                <span className="font-medium">Template:</span>{" "}
+                                {log.template_used
+                                  ? templateNames[
+                                      log.template_used as keyof typeof templateNames
+                                    ] || log.template_used
+                                  : "N/A"}
                               </div>
                               <div>
-                                <span className="font-medium">Execution ID:</span> {log.n8n_execution_id || 'N/A'}
+                                <span className="font-medium">
+                                  Execution ID:
+                                </span>{" "}
+                                {log.n8n_execution_id || "N/A"}
                               </div>
                               <div>
-                                <span className="font-medium">Application ID:</span> {log.application_id || 'N/A'}
+                                <span className="font-medium">
+                                  Application ID:
+                                </span>{" "}
+                                {log.application_id || "N/A"}
                               </div>
                               <div>
-                                <span className="font-medium">Trạng thái:</span> 
-                                <Badge variant={statusColors[log.status as keyof typeof statusColors] || 'default'} className="ml-2">
+                                <span className="font-medium">Trạng thái:</span>
+                                <Badge
+                                  variant={
+                                    statusColors[
+                                      log.status as keyof typeof statusColors
+                                    ] || "default"
+                                  }
+                                  className="ml-2"
+                                >
                                   {log.status}
                                 </Badge>
                               </div>
@@ -308,7 +350,7 @@ export function EmailLogsTable() {
             </TableBody>
           </Table>
         </div>
-        
+
         {!loading && filteredLogs.length === 0 && (
           <div className="text-center py-8 text-muted-foreground">
             Không tìm thấy email nào

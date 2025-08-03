@@ -11,9 +11,22 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RefreshCw, Mail, Clock, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import {
+  RefreshCw,
+  Mail,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
@@ -32,24 +45,27 @@ export function EmailQueueMonitor() {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
-        .from('v_email_queue_status')
-        .select('*')
-        .order('created_at', { ascending: false })
+        .from("v_email_queue_status")
+        .select("*")
+        .order("created_at", { ascending: false })
         .limit(100);
 
       if (error) throw error;
 
       setEmailQueue(data || []);
-      
+
       // Calculate stats
       const total = data?.length || 0;
-      const pending = data?.filter(item => item.email_status === 'PENDING').length || 0;
-      const sent = data?.filter(item => item.email_status === 'SENT').length || 0;
-      const failed = data?.filter(item => item.email_status === 'FAILED').length || 0;
-      
+      const pending =
+        data?.filter((item) => item.email_status === "PENDING").length || 0;
+      const sent =
+        data?.filter((item) => item.email_status === "SENT").length || 0;
+      const failed =
+        data?.filter((item) => item.email_status === "FAILED").length || 0;
+
       setStats({ total, pending, sent, failed });
     } catch (error) {
-      console.error('Error loading email queue:', error);
+      console.error("Error loading email queue:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải dữ liệu hàng đợi email",
@@ -65,18 +81,18 @@ export function EmailQueueMonitor() {
 
     // Set up real-time subscription
     const subscription = supabase
-      .channel('email_queue_monitor')
+      .channel("email_queue_monitor")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'public',
-          table: 'webhook_queue',
-          filter: 'operation=eq.SEND_EMAIL'
+          event: "*",
+          schema: "public",
+          table: "webhook_queue",
+          filter: "operation=eq.SEND_EMAIL",
         },
         () => {
           loadEmailQueue();
-        }
+        },
       )
       .subscribe();
 
@@ -87,32 +103,58 @@ export function EmailQueueMonitor() {
 
   const getStatusBadge = (status: string | null) => {
     switch (status) {
-      case 'SENT':
-        return <Badge variant="default" className="bg-green-500"><CheckCircle className="w-3 h-3 mr-1" />Đã gửi</Badge>;
-      case 'PENDING':
-        return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Đang chờ</Badge>;
-      case 'FAILED':
-        return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" />Thất bại</Badge>;
+      case "SENT":
+        return (
+          <Badge variant="default" className="bg-green-500">
+            <CheckCircle className="w-3 h-3 mr-1" />
+            Đã gửi
+          </Badge>
+        );
+      case "PENDING":
+        return (
+          <Badge variant="secondary">
+            <Clock className="w-3 h-3 mr-1" />
+            Đang chờ
+          </Badge>
+        );
+      case "FAILED":
+        return (
+          <Badge variant="destructive">
+            <XCircle className="w-3 h-3 mr-1" />
+            Thất bại
+          </Badge>
+        );
       default:
-        return <Badge variant="outline"><AlertCircle className="w-3 h-3 mr-1" />Không xác định</Badge>;
+        return (
+          <Badge variant="outline">
+            <AlertCircle className="w-3 h-3 mr-1" />
+            Không xác định
+          </Badge>
+        );
     }
   };
 
   const getTemplateBadge = (templateCode: string | null) => {
     switch (templateCode) {
-      case 'TEMPLATE_INTERVIEW_INVITATION':
+      case "TEMPLATE_INTERVIEW_INVITATION":
         return <Badge variant="secondary">Mời phỏng vấn</Badge>;
-      case 'TEMPLATE_JOB_OFFER':
-        return <Badge variant="default" className="bg-green-500">Chấp nhận</Badge>;
-      case 'TEMPLATE_POLITE_REJECTION':
+      case "TEMPLATE_JOB_OFFER":
+        return (
+          <Badge variant="default" className="bg-green-500">
+            Chấp nhận
+          </Badge>
+        );
+      case "TEMPLATE_POLITE_REJECTION":
         return <Badge variant="destructive">Từ chối</Badge>;
       default:
-        return <Badge variant="outline">{templateCode || 'Không xác định'}</Badge>;
+        return (
+          <Badge variant="outline">{templateCode || "Không xác định"}</Badge>
+        );
     }
   };
 
   const filterByStatus = (status: string) => {
-    return emailQueue.filter(item => item.email_status === status);
+    return emailQueue.filter((item) => item.email_status === status);
   };
 
   const renderEmailTable = (data: EmailQueueStatus[], showAll = false) => (
@@ -134,14 +176,20 @@ export function EmailQueueMonitor() {
         {data.map((item) => (
           <TableRow key={item.webhook_id}>
             <TableCell className="text-sm">
-              {item.created_at ? format(new Date(item.created_at), 'dd/MM/yyyy HH:mm') : '-'}
+              {item.created_at
+                ? format(new Date(item.created_at), "dd/MM/yyyy HH:mm")
+                : "-"}
             </TableCell>
-            <TableCell className="font-medium">{item.candidate_name || '-'}</TableCell>
-            <TableCell className="text-sm text-gray-600">{item.candidate_email || '-'}</TableCell>
-            <TableCell>{item.position || '-'}</TableCell>
+            <TableCell className="font-medium">
+              {item.candidate_name || "-"}
+            </TableCell>
+            <TableCell className="text-sm text-gray-600">
+              {item.candidate_email || "-"}
+            </TableCell>
+            <TableCell>{item.position || "-"}</TableCell>
             <TableCell>
               <div className="flex items-center space-x-1 text-sm">
-                <span>{item.status_from || 'Mới'}</span>
+                <span>{item.status_from || "Mới"}</span>
                 <span>→</span>
                 <span className="font-medium">{item.target_status}</span>
               </div>
@@ -156,7 +204,10 @@ export function EmailQueueMonitor() {
             {showAll && (
               <TableCell className="max-w-xs">
                 {item.error_message && (
-                  <span className="text-sm text-red-600 truncate block" title={item.error_message}>
+                  <span
+                    className="text-sm text-red-600 truncate block"
+                    title={item.error_message}
+                  >
                     {item.error_message}
                   </span>
                 )}
@@ -166,7 +217,10 @@ export function EmailQueueMonitor() {
         ))}
         {data.length === 0 && (
           <TableRow>
-            <TableCell colSpan={showAll ? 9 : 8} className="text-center py-8 text-gray-500">
+            <TableCell
+              colSpan={showAll ? 9 : 8}
+              className="text-center py-8 text-gray-500"
+            >
               Không có dữ liệu
             </TableCell>
           </TableRow>
@@ -194,7 +248,9 @@ export function EmailQueueMonitor() {
             <Clock className="h-4 w-4 text-yellow-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
+            <div className="text-2xl font-bold text-yellow-600">
+              {stats.pending}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -203,7 +259,9 @@ export function EmailQueueMonitor() {
             <CheckCircle className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.sent}</div>
+            <div className="text-2xl font-bold text-green-600">
+              {stats.sent}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -212,7 +270,9 @@ export function EmailQueueMonitor() {
             <XCircle className="h-4 w-4 text-red-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.failed}</div>
+            <div className="text-2xl font-bold text-red-600">
+              {stats.failed}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -224,16 +284,19 @@ export function EmailQueueMonitor() {
             <div>
               <CardTitle>Hàng đợi Email tự động</CardTitle>
               <CardDescription>
-                Theo dõi trạng thái gửi email cho các thay đổi trạng thái ứng viên
+                Theo dõi trạng thái gửi email cho các thay đổi trạng thái ứng
+                viên
               </CardDescription>
             </div>
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               onClick={loadEmailQueue}
               disabled={isLoading}
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+              />
               Làm mới
             </Button>
           </div>
@@ -242,25 +305,29 @@ export function EmailQueueMonitor() {
           <Tabs defaultValue="all" className="w-full">
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="all">Tất cả ({stats.total})</TabsTrigger>
-              <TabsTrigger value="pending">Đang chờ ({stats.pending})</TabsTrigger>
+              <TabsTrigger value="pending">
+                Đang chờ ({stats.pending})
+              </TabsTrigger>
               <TabsTrigger value="sent">Đã gửi ({stats.sent})</TabsTrigger>
-              <TabsTrigger value="failed">Thất bại ({stats.failed})</TabsTrigger>
+              <TabsTrigger value="failed">
+                Thất bại ({stats.failed})
+              </TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="all" className="mt-4">
               {renderEmailTable(emailQueue, true)}
             </TabsContent>
-            
+
             <TabsContent value="pending" className="mt-4">
-              {renderEmailTable(filterByStatus('PENDING'))}
+              {renderEmailTable(filterByStatus("PENDING"))}
             </TabsContent>
-            
+
             <TabsContent value="sent" className="mt-4">
-              {renderEmailTable(filterByStatus('SENT'))}
+              {renderEmailTable(filterByStatus("SENT"))}
             </TabsContent>
-            
+
             <TabsContent value="failed" className="mt-4">
-              {renderEmailTable(filterByStatus('FAILED'), true)}
+              {renderEmailTable(filterByStatus("FAILED"), true)}
             </TabsContent>
           </Tabs>
         </CardContent>

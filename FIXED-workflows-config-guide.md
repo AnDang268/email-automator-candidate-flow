@@ -3,18 +3,21 @@
 ## 🎯 **WHAT WAS FIXED:**
 
 ### **✅ Google Drive Nodes:**
+
 ```bash
 ❌ OLD: operation: "list" (không có)
 ✅ NEW: operation: "search" với proper query
 ```
 
 ### **✅ Download File Expression:**
+
 ```bash
 ❌ OLD: expression field empty (red triangle)
 ✅ NEW: fileId: "={{ $json.fileId }}" (proper expression)
 ```
 
 ### **✅ All Node References:**
+
 ```bash
 ✅ Consistent node names và references
 ✅ Proper JSON data flow
@@ -26,6 +29,7 @@
 ## 🔧 **CONFIGURATION NEEDED:**
 
 ### **1️⃣ GOOGLE DRIVE CREDENTIALS:**
+
 ```bash
 📱 ALL Google Drive nodes need:
 - Credential: Your Google Drive OAuth2 API
@@ -33,6 +37,7 @@
 ```
 
 ### **2️⃣ SUPABASE CREDENTIALS:**
+
 ```bash
 📱 ALL Supabase nodes need:
 - Credential: Your Supabase API
@@ -40,6 +45,7 @@
 ```
 
 ### **3️⃣ FOLDER ID:**
+
 ```bash
 📁 Current folder ID: "1492MrYM3p5qe5AJA2vXjJYj129i6WU9"
 🔧 Update to YOUR folder ID in:
@@ -48,6 +54,7 @@
 ```
 
 ### **4️⃣ GEMINI API KEY:**
+
 ```bash
 🤖 In Gemini AI node, update URL:
 ❌ OLD: key=YOUR_GEMINI_API_KEY
@@ -59,6 +66,7 @@
 ## 🚀 **IMPORT STEPS:**
 
 ### **📦 Batch Processor:**
+
 ```bash
 1. 📥 Import: IMPORT_batch-processor-FIXED.json
 2. 🔧 Update credentials
@@ -67,8 +75,9 @@
 ```
 
 ### **🔔 Enhanced Monitor:**
+
 ```bash
-1. 📥 Import: IMPORT_enhanced-monitor-FIXED.json  
+1. 📥 Import: IMPORT_enhanced-monitor-FIXED.json
 2. 🔧 Update credentials
 3. 📁 Update folder ID if needed
 4. 🤖 Update Gemini API key
@@ -80,6 +89,7 @@
 ## ✅ **VERIFIED FIXES:**
 
 ### **📂 List All PDF Files:**
+
 ```bash
 ✅ Operation: "search" (works correctly)
 ✅ Query: mimeType='application/pdf' and 'FOLDER_ID' in parents
@@ -87,6 +97,7 @@
 ```
 
 ### **📥 Download File:**
+
 ```bash
 ✅ Operation: "download"
 ✅ File ID: "={{ $json.fileId }}" (proper expression)
@@ -94,6 +105,7 @@
 ```
 
 ### **💾 Database Operations:**
+
 ```bash
 ✅ All Supabase queries formatted correctly
 ✅ Parameter bindings working
@@ -111,9 +123,10 @@
 **✅ Complete processing pipeline ready**
 
 ### **📋 Quick Test:**
+
 ```bash
 1. Import batch processor → Run manually → Should process existing files
 2. Import enhanced monitor → Activate → Upload new PDF → Should process automatically
 ```
 
-**🚀 Files ready for import với all fixes applied!** 
+**🚀 Files ready for import với all fixes applied!**

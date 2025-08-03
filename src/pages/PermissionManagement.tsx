@@ -1,10 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -13,7 +26,16 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, Role, UserPermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Shield, Settings, Save, Plus, Edit, Trash2, Eye } from "lucide-react";
+import {
+  Users,
+  Shield,
+  Settings,
+  Save,
+  Plus,
+  Edit,
+  Trash2,
+  Eye,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +58,7 @@ const PermissionManagement = () => {
   const { profile } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
-  
+
   const [users, setUsers] = useState<Profile[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,37 +92,39 @@ const PermissionManagement = () => {
 
       // Fetch users with their roles
       const { data: usersData, error: usersError } = await supabase
-        .from('profiles')
-        .select(`
+        .from("profiles")
+        .select(
+          `
           id,
           email,
           role_code,
           is_active,
           created_at
-        `)
-        .order('email');
+        `,
+        )
+        .order("email");
 
       if (usersError) throw usersError;
 
       // Fetch roles
       const { data: rolesData, error: rolesError } = await supabase
-        .from('roles')
-        .select('*')
-        .order('role_name');
+        .from("roles")
+        .select("*")
+        .order("role_name");
 
       if (rolesError) throw rolesError;
 
       setRoles(rolesData || []);
 
       // Combine users with role data
-      const usersWithRoles = (usersData || []).map(user => ({
+      const usersWithRoles = (usersData || []).map((user) => ({
         ...user,
-        role: rolesData?.find(role => role.role_code === user.role_code)
+        role: rolesData?.find((role) => role.role_code === user.role_code),
       }));
 
       setUsers(usersWithRoles);
     } catch (error) {
-      console.error('Error fetching data:', error);
+      console.error("Error fetching data:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải dữ liệu phân quyền",
@@ -113,12 +137,12 @@ const PermissionManagement = () => {
 
   const updateUserRole = async (userId: string, newRoleCode: string) => {
     try {
-      console.log('🔄 Updating user role:', { userId, newRoleCode });
-      
+      console.log("🔄 Updating user role:", { userId, newRoleCode });
+
       const { error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({ role_code: newRoleCode })
-        .eq('id', userId);
+        .eq("id", userId);
 
       if (error) throw error;
 
@@ -129,7 +153,7 @@ const PermissionManagement = () => {
 
       fetchData(); // Refresh data
     } catch (error) {
-      console.error('Error updating user role:', error);
+      console.error("Error updating user role:", error);
       toast({
         title: "Lỗi",
         description: "Không thể cập nhật quyền người dùng",
@@ -140,23 +164,23 @@ const PermissionManagement = () => {
 
   const toggleUserStatus = async (userId: string, isActive: boolean) => {
     try {
-      console.log('🔄 Toggling user status:', { userId, isActive });
-      
+      console.log("🔄 Toggling user status:", { userId, isActive });
+
       const { error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({ is_active: isActive })
-        .eq('id', userId);
+        .eq("id", userId);
 
       if (error) throw error;
 
       toast({
         title: "Thành công",
-        description: `Đã ${isActive ? 'kích hoạt' : 'vô hiệu hóa'} người dùng`,
+        description: `Đã ${isActive ? "kích hoạt" : "vô hiệu hóa"} người dùng`,
       });
 
       fetchData(); // Refresh data
     } catch (error) {
-      console.error('Error updating user status:', error);
+      console.error("Error updating user status:", error);
       toast({
         title: "Lỗi",
         description: "Không thể cập nhật trạng thái người dùng",
@@ -176,14 +200,12 @@ const PermissionManagement = () => {
         return;
       }
 
-      console.log('💾 Saving role:', newRoleData);
+      console.log("💾 Saving role:", newRoleData);
 
-      const { error } = await supabase
-        .from('roles')
-        .upsert({
-          ...newRoleData,
-          permissions: newRoleData.permissions || {}
-        });
+      const { error } = await supabase.from("roles").upsert({
+        ...newRoleData,
+        permissions: newRoleData.permissions || {},
+      });
 
       if (error) throw error;
 
@@ -196,7 +218,7 @@ const PermissionManagement = () => {
       setNewRoleData({});
       fetchData();
     } catch (error) {
-      console.error('Error saving role:', error);
+      console.error("Error saving role:", error);
       toast({
         title: "Lỗi",
         description: "Không thể lưu role",
@@ -212,45 +234,52 @@ const PermissionManagement = () => {
   );
 
   const getRoleBadge = (roleCode: string) => {
-    const role = roles.find(r => r.role_code === roleCode);
+    const role = roles.find((r) => r.role_code === roleCode);
     const badgeClasses = {
       super_admin: "badge-super-admin",
-      hr_admin: "badge-hr-admin", 
+      hr_admin: "badge-hr-admin",
       hr_manager: "badge-hr-admin",
       hr_staff: "badge-hr-staff",
-      viewer: "bg-gray-100 text-gray-800"
+      viewer: "bg-gray-100 text-gray-800",
     };
 
     const displayNames = {
       super_admin: "👑 Super Admin",
-      hr_admin: "🛡️ HR Admin", 
+      hr_admin: "🛡️ HR Admin",
       hr_manager: "👨‍💼 HR Manager",
       hr_staff: "👥 HR Staff",
-      viewer: "👀 Viewer"
+      viewer: "👀 Viewer",
     };
 
     return (
-      <Badge className={badgeClasses[roleCode as keyof typeof badgeClasses] || "bg-gray-100 text-gray-800"}>
-        {displayNames[roleCode as keyof typeof displayNames] || role?.role_name || roleCode}
+      <Badge
+        className={
+          badgeClasses[roleCode as keyof typeof badgeClasses] ||
+          "bg-gray-100 text-gray-800"
+        }
+      >
+        {displayNames[roleCode as keyof typeof displayNames] ||
+          role?.role_name ||
+          roleCode}
       </Badge>
     );
   };
 
   // Simplified permission switch that always works
-  const PermissionSwitch = ({ 
-    resource, 
-    action, 
-    permissions, 
-    onChange 
-  }: { 
-    resource: string; 
-    action: string; 
+  const PermissionSwitch = ({
+    resource,
+    action,
+    permissions,
+    onChange,
+  }: {
+    resource: string;
+    action: string;
     permissions: any;
     onChange: (resource: string, action: string, value: boolean) => void;
   }) => {
     // Use nested optional chaining to safely access permissions
     const isChecked = Boolean(permissions?.[resource]?.[action]);
-    
+
     return (
       <Switch
         checked={isChecked}
@@ -262,31 +291,35 @@ const PermissionManagement = () => {
   };
 
   // Enhanced permission change handler
-  const handlePermissionChange = (resource: string, action: string, value: boolean) => {
-    console.log('🔄 Permission change:', { resource, action, value });
-    
-    setNewRoleData(prev => {
+  const handlePermissionChange = (
+    resource: string,
+    action: string,
+    value: boolean,
+  ) => {
+    console.log("🔄 Permission change:", { resource, action, value });
+
+    setNewRoleData((prev) => {
       // Create a deep copy of current permissions
       const currentPermissions = prev.permissions || {};
       const updatedPermissions = {
         ...currentPermissions,
         [resource]: {
           ...currentPermissions[resource],
-          [action]: value
-        }
+          [action]: value,
+        },
       };
 
-      console.log('📝 Updated permissions:', updatedPermissions);
+      console.log("📝 Updated permissions:", updatedPermissions);
 
       return {
         ...prev,
-        permissions: updatedPermissions
+        permissions: updatedPermissions,
       };
     });
   };
 
   // Admin check for Super Admin only
-  const isAdmin = profile?.role_code === 'super_admin';
+  const isAdmin = profile?.role_code === "super_admin";
 
   if (loading) {
     return (
@@ -345,12 +378,14 @@ const PermissionManagement = () => {
                       <TableCell>{getRoleBadge(user.role_code)}</TableCell>
                       <TableCell>{getStatusBadge(user.is_active)}</TableCell>
                       <TableCell>
-                        {new Date(user.created_at).toLocaleDateString('vi-VN')}
+                        {new Date(user.created_at).toLocaleDateString("vi-VN")}
                       </TableCell>
                       <TableCell className="space-x-2">
                         <Select
                           value={user.role_code}
-                          onValueChange={(value) => updateUserRole(user.id, value)}
+                          onValueChange={(value) =>
+                            updateUserRole(user.id, value)
+                          }
                           disabled={!isAdmin}
                         >
                           <SelectTrigger className="w-40">
@@ -358,20 +393,25 @@ const PermissionManagement = () => {
                           </SelectTrigger>
                           <SelectContent>
                             {roles.map((role) => (
-                              <SelectItem key={role.role_code} value={role.role_code}>
+                              <SelectItem
+                                key={role.role_code}
+                                value={role.role_code}
+                              >
                                 {role.role_name}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
-                        
+
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => toggleUserStatus(user.id, !user.is_active)}
+                          onClick={() =>
+                            toggleUserStatus(user.id, !user.is_active)
+                          }
                           disabled={!isAdmin}
                         >
-                          {user.is_active ? 'Vô hiệu' : 'Kích hoạt'}
+                          {user.is_active ? "Vô hiệu" : "Kích hoạt"}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -386,16 +426,19 @@ const PermissionManagement = () => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Quản lý Roles</CardTitle>
-              <Dialog open={isEditRoleDialogOpen} onOpenChange={setIsEditRoleDialogOpen}>
+              <Dialog
+                open={isEditRoleDialogOpen}
+                onOpenChange={setIsEditRoleDialogOpen}
+              >
                 <DialogTrigger asChild>
-                  <Button 
+                  <Button
                     onClick={() => {
                       setSelectedRole(null);
                       setNewRoleData({
-                        role_code: '',
-                        role_name: '',
-                        description: '',
-                        permissions: {}
+                        role_code: "",
+                        role_name: "",
+                        description: "",
+                        permissions: {},
                       });
                     }}
                     disabled={!isAdmin}
@@ -407,21 +450,26 @@ const PermissionManagement = () => {
                 <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>
-                      {selectedRole ? 'Chỉnh sửa Role' : 'Thêm Role mới'}
+                      {selectedRole ? "Chỉnh sửa Role" : "Thêm Role mới"}
                     </DialogTitle>
                     <DialogDescription>
                       Cấu hình chi tiết permissions cho role
                     </DialogDescription>
                   </DialogHeader>
-                  
+
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label htmlFor="role_code">Mã Role</Label>
                         <Input
                           id="role_code"
-                          value={newRoleData.role_code || ''}
-                          onChange={(e) => setNewRoleData({...newRoleData, role_code: e.target.value})}
+                          value={newRoleData.role_code || ""}
+                          onChange={(e) =>
+                            setNewRoleData({
+                              ...newRoleData,
+                              role_code: e.target.value,
+                            })
+                          }
                           placeholder="e.g., hr_staff"
                         />
                       </div>
@@ -429,19 +477,29 @@ const PermissionManagement = () => {
                         <Label htmlFor="role_name">Tên Role</Label>
                         <Input
                           id="role_name"
-                          value={newRoleData.role_name || ''}
-                          onChange={(e) => setNewRoleData({...newRoleData, role_name: e.target.value})}
+                          value={newRoleData.role_name || ""}
+                          onChange={(e) =>
+                            setNewRoleData({
+                              ...newRoleData,
+                              role_name: e.target.value,
+                            })
+                          }
                           placeholder="e.g., HR Staff"
                         />
                       </div>
                     </div>
-                    
+
                     <div>
                       <Label htmlFor="description">Mô tả</Label>
                       <Textarea
                         id="description"
-                        value={newRoleData.description || ''}
-                        onChange={(e) => setNewRoleData({...newRoleData, description: e.target.value})}
+                        value={newRoleData.description || ""}
+                        onChange={(e) =>
+                          setNewRoleData({
+                            ...newRoleData,
+                            description: e.target.value,
+                          })
+                        }
                         placeholder="Mô tả role và quyền hạn"
                       />
                     </div>
@@ -450,35 +508,45 @@ const PermissionManagement = () => {
                       <h4 className="font-semibold">Permissions</h4>
                       <div className="grid gap-4">
                         {[
-                          'candidates', 
-                          'applications', 
-                          'users', 
-                          'email_templates', 
-                          'reports', 
-                          'talent_pool', 
-                          'system'
+                          "candidates",
+                          "applications",
+                          "users",
+                          "email_templates",
+                          "reports",
+                          "talent_pool",
+                          "system",
                         ].map((resource) => (
                           <Card key={resource}>
                             <CardHeader className="pb-2">
                               <CardTitle className="text-sm capitalize">
-                                {resource.replace('_', ' ')}
+                                {resource.replace("_", " ")}
                               </CardTitle>
                             </CardHeader>
                             <CardContent>
                               <div className="grid grid-cols-4 gap-2">
-                                {['view', 'add', 'edit', 'delete'].map((action) => (
-                                  <div key={action} className="flex items-center space-x-2">
-                                    <Label htmlFor={`${resource}_${action}`} className="text-xs">
-                                      {action}
-                                    </Label>
-                                    <PermissionSwitch
-                                      resource={resource}
-                                      action={action}
-                                      permissions={newRoleData.permissions || {}}
-                                      onChange={handlePermissionChange}
-                                    />
-                                  </div>
-                                ))}
+                                {["view", "add", "edit", "delete"].map(
+                                  (action) => (
+                                    <div
+                                      key={action}
+                                      className="flex items-center space-x-2"
+                                    >
+                                      <Label
+                                        htmlFor={`${resource}_${action}`}
+                                        className="text-xs"
+                                      >
+                                        {action}
+                                      </Label>
+                                      <PermissionSwitch
+                                        resource={resource}
+                                        action={action}
+                                        permissions={
+                                          newRoleData.permissions || {}
+                                        }
+                                        onChange={handlePermissionChange}
+                                      />
+                                    </div>
+                                  ),
+                                )}
                               </div>
                             </CardContent>
                           </Card>
@@ -508,8 +576,12 @@ const PermissionManagement = () => {
                   <Card key={role.id}>
                     <CardHeader className="flex flex-row items-center justify-between">
                       <div>
-                        <CardTitle className="text-base">{role.role_name}</CardTitle>
-                        <p className="text-sm text-muted-foreground">{role.description}</p>
+                        <CardTitle className="text-base">
+                          {role.role_name}
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          {role.description}
+                        </p>
                       </div>
                       <div className="flex items-center space-x-2">
                         {getRoleBadge(role.role_code)}
@@ -520,7 +592,7 @@ const PermissionManagement = () => {
                             setSelectedRole(role);
                             setNewRoleData({
                               ...role,
-                              permissions: role.permissions || {}
+                              permissions: role.permissions || {},
                             });
                             setIsEditRoleDialogOpen(true);
                           }}
@@ -541,4 +613,4 @@ const PermissionManagement = () => {
   );
 };
 
-export default PermissionManagement; 
+export default PermissionManagement;

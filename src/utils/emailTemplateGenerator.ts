@@ -147,16 +147,16 @@ export const generateJobOfferEmail = (data: EmailData): string => {
     <div class="divider"></div>
 
     <div class="info-item">
-        <strong>• Thời gian nhận việc:</strong> ${data.startDate || 'Sẽ thông báo sau'}
+        <strong>• Thời gian nhận việc:</strong> ${data.startDate || "Sẽ thông báo sau"}
     </div>
     <div class="info-item">
-        <strong>• Địa điểm:</strong> ${data.interviewLocation || '66 An Dương Vương, P. An Lạc, TP. HCM'}
+        <strong>• Địa điểm:</strong> ${data.interviewLocation || "66 An Dương Vương, P. An Lạc, TP. HCM"}
     </div>
     <div class="info-item">
-        <strong>• Người liên hệ:</strong> ${data.contactPerson || 'Chị Ngọc'} – ${data.contactPhone || '0919 534 349'}
+        <strong>• Người liên hệ:</strong> ${data.contactPerson || "Chị Ngọc"} – ${data.contactPhone || "0919 534 349"}
     </div>
     <div class="info-item">
-        <strong>• Mức lương:</strong> ${data.salary || 'Sẽ thông báo sau'}
+        <strong>• Mức lương:</strong> ${data.salary || "Sẽ thông báo sau"}
     </div>
 
     <div class="section-title">HỒ SƠ CẦN BỔ SUNG KHI NHẬN VIỆC:</div>
@@ -316,16 +316,16 @@ export const generateInterviewEmail = (data: EmailData): string => {
     <div class="divider"></div>
 
     <div class="info-item">
-        <strong>• Thời gian:</strong> ${data.interviewDate || 'Sẽ thông báo sau'}
+        <strong>• Thời gian:</strong> ${data.interviewDate || "Sẽ thông báo sau"}
     </div>
     <div class="info-item">
-        <strong>• Địa điểm:</strong> ${data.interviewLocation || '66 An Dương Vương, P. An Lạc, TP. HCM'}
+        <strong>• Địa điểm:</strong> ${data.interviewLocation || "66 An Dương Vương, P. An Lạc, TP. HCM"}
     </div>
     <div class="info-item">
-        <strong>• Người phỏng vấn:</strong> ${data.interviewer || 'HR Manager'}
+        <strong>• Người phỏng vấn:</strong> ${data.interviewer || "HR Manager"}
     </div>
     <div class="info-item">
-        <strong>• Liên hệ:</strong> ${data.contactPerson || 'Chị Ngọc'} – ${data.contactPhone || '0919 534 349'}
+        <strong>• Liên hệ:</strong> ${data.contactPerson || "Chị Ngọc"} – ${data.contactPhone || "0919 534 349"}
     </div>
 
     <div class="important-note">
@@ -503,15 +503,18 @@ export const generateRejectionEmail = (data: EmailData): string => {
   `;
 };
 
-export const generateEmailByType = (type: 'INTERVIEW' | 'ACCEPT' | 'REJECT', data: EmailData): string => {
+export const generateEmailByType = (
+  type: "INTERVIEW" | "ACCEPT" | "REJECT",
+  data: EmailData,
+): string => {
   switch (type) {
-    case 'INTERVIEW':
+    case "INTERVIEW":
       return generateInterviewEmail(data);
-    case 'ACCEPT':
+    case "ACCEPT":
       return generateJobOfferEmail(data);
-    case 'REJECT':
+    case "REJECT":
       return generateRejectionEmail(data);
     default:
       return generateInterviewEmail(data);
   }
-}; 
+};

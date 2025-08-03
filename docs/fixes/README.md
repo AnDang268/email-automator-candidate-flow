@@ -5,7 +5,9 @@ Common issues and their solutions for the candidate management system.
 ## 🚨 Critical Fixes
 
 ### [Webhook Constraint Fix](webhook-constraint-fix.md)
+
 **Most Important** - Fixes email automation errors
+
 - Error: `violates check constraint "webhook_queue_operation_check"`
 - Solution: Update webhook operations and constraints
 - **Apply this first if emails aren't working**
@@ -13,9 +15,11 @@ Common issues and their solutions for the candidate management system.
 ## 🗄️ Database Fixes
 
 ### [Database Fix Instructions](DATABASE_FIX_INSTRUCTIONS.md)
+
 General database troubleshooting and fixes
 
 ### Start Date Column Fixes
+
 - [Start Date Fix](START_DATE_COLUMN_FIX.md) - Initial fix
 - [Start Date Fix Complete](START_DATE_COLUMN_FIX_COMPLETE.md) - Complete solution
 - [Start Date Fix README](README_START_DATE_FIX.md) - Summary
@@ -23,23 +27,25 @@ General database troubleshooting and fixes
 ## 🔍 Quick Diagnostics
 
 ### Email Issues
+
 ```sql
 -- Check webhook queue status
-SELECT operation, status, COUNT(*) 
-FROM webhook_queue 
+SELECT operation, status, COUNT(*)
+FROM webhook_queue
 GROUP BY operation, status;
 
 -- Check recent errors
-SELECT * FROM webhook_queue 
-WHERE status = 'error' 
+SELECT * FROM webhook_queue
+WHERE status = 'error'
 ORDER BY created_at DESC LIMIT 10;
 ```
 
 ### Database Issues
+
 ```sql
 -- Check constraint violations
-SELECT conname, consrc 
-FROM pg_constraint 
+SELECT conname, consrc
+FROM pg_constraint
 WHERE conname LIKE '%webhook%';
 
 -- Check table structure

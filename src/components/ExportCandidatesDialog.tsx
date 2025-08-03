@@ -12,13 +12,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Download, 
-  FileText, 
-  Sheet, 
-  Database,
-  Users
-} from "lucide-react";
+import { Download, FileText, Sheet, Database, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImportExportService } from "@/services/importExportService";
 import { CandidateWithApplication } from "@/types/database";
@@ -36,14 +30,16 @@ export function ExportCandidatesDialog({
   candidates,
   selectedCandidates = [],
 }: ExportCandidatesDialogProps) {
-  const [exportFormat, setExportFormat] = useState<'csv' | 'excel' | 'json'>('csv');
+  const [exportFormat, setExportFormat] = useState<"csv" | "excel" | "json">(
+    "csv",
+  );
   const [exportAll, setExportAll] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const { toast } = useToast();
 
-  const candidatesToExport = exportAll 
-    ? candidates 
-    : candidates.filter(c => selectedCandidates.includes(c.id));
+  const candidatesToExport = exportAll
+    ? candidates
+    : candidates.filter((c) => selectedCandidates.includes(c.id));
 
   const handleExport = async () => {
     if (candidatesToExport.length === 0) {
@@ -58,8 +54,11 @@ export function ExportCandidatesDialog({
     setIsExporting(true);
 
     try {
-      await ImportExportService.exportCandidates(candidatesToExport, exportFormat);
-      
+      await ImportExportService.exportCandidates(
+        candidatesToExport,
+        exportFormat,
+      );
+
       toast({
         title: "Export thành công",
         description: `Đã export ${candidatesToExport.length} ứng viên dưới định dạng ${exportFormat.toUpperCase()}.`,
@@ -67,7 +66,7 @@ export function ExportCandidatesDialog({
 
       onOpenChange(false);
     } catch (error) {
-      console.error('Export error:', error);
+      console.error("Export error:", error);
       toast({
         title: "Lỗi export",
         description: "Không thể export dữ liệu. Vui lòng thử lại.",
@@ -80,21 +79,21 @@ export function ExportCandidatesDialog({
 
   const formatOptions = [
     {
-      value: 'csv' as const,
-      label: 'CSV',
-      description: 'Comma-separated values, tương thích với Excel',
+      value: "csv" as const,
+      label: "CSV",
+      description: "Comma-separated values, tương thích với Excel",
       icon: FileText,
     },
     {
-      value: 'excel' as const,
-      label: 'Excel',
-      description: 'Microsoft Excel (.xlsx)',
+      value: "excel" as const,
+      label: "Excel",
+      description: "Microsoft Excel (.xlsx)",
       icon: Sheet,
     },
     {
-      value: 'json' as const,
-      label: 'JSON',
-      description: 'JavaScript Object Notation, tương thích với APIs',
+      value: "json" as const,
+      label: "JSON",
+      description: "JavaScript Object Notation, tương thích với APIs",
       icon: Database,
     },
   ];
@@ -121,15 +120,20 @@ export function ExportCandidatesDialog({
                 <Checkbox
                   id="export-all"
                   checked={exportAll}
-                  onCheckedChange={(checked) => setExportAll(checked as boolean)}
+                  onCheckedChange={(checked) =>
+                    setExportAll(checked as boolean)
+                  }
                 />
-                <Label htmlFor="export-all" className="flex items-center space-x-2">
+                <Label
+                  htmlFor="export-all"
+                  className="flex items-center space-x-2"
+                >
                   <Users className="h-4 w-4" />
                   <span>Tất cả ứng viên</span>
                   <Badge variant="secondary">{candidates.length}</Badge>
                 </Label>
               </div>
-              
+
               {selectedCandidates.length > 0 && (
                 <div className="flex items-center space-x-2">
                   <Checkbox
@@ -137,10 +141,15 @@ export function ExportCandidatesDialog({
                     checked={!exportAll}
                     onCheckedChange={(checked) => setExportAll(!checked)}
                   />
-                  <Label htmlFor="export-selected" className="flex items-center space-x-2">
+                  <Label
+                    htmlFor="export-selected"
+                    className="flex items-center space-x-2"
+                  >
                     <Users className="h-4 w-4" />
                     <span>Ứng viên đã chọn</span>
-                    <Badge variant="secondary">{selectedCandidates.length}</Badge>
+                    <Badge variant="secondary">
+                      {selectedCandidates.length}
+                    </Badge>
                   </Label>
                 </div>
               )}
@@ -158,8 +167,8 @@ export function ExportCandidatesDialog({
               {formatOptions.map((option) => (
                 <div key={option.value} className="flex items-center space-x-3">
                   <RadioGroupItem value={option.value} id={option.value} />
-                  <Label 
-                    htmlFor={option.value} 
+                  <Label
+                    htmlFor={option.value}
                     className="flex items-center space-x-3 cursor-pointer flex-1"
                   >
                     <option.icon className="h-5 w-5 text-muted-foreground" />
@@ -184,7 +193,8 @@ export function ExportCandidatesDialog({
               </Badge>
             </div>
             <div className="text-xs text-muted-foreground mt-1">
-              Định dạng: {formatOptions.find(o => o.value === exportFormat)?.label}
+              Định dạng:{" "}
+              {formatOptions.find((o) => o.value === exportFormat)?.label}
             </div>
           </div>
         </div>

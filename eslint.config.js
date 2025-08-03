@@ -26,12 +26,12 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "@typescript-eslint/no-unused-expressions": [
         "error",
-        { 
-          allowShortCircuit: true, 
+        {
+          allowShortCircuit: true,
           allowTernary: true,
-          allowTaggedTemplates: true 
-        }
+          allowTaggedTemplates: true,
+        },
       ],
     },
-  }
+  },
 );

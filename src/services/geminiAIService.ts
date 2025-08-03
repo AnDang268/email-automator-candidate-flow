@@ -42,38 +42,47 @@ export interface GeminiExtractionResult {
  * Separate from client-side parser for optional AI processing
  */
 export class GeminiAIService {
-  
   /**
    * Call Gemini AI to extract structured data (based on N8N workflow)
    */
-  static async extractStructuredData(extractedText: string): Promise<GeminiExtractionResult> {
+  static async extractStructuredData(
+    extractedText: string,
+  ): Promise<GeminiExtractionResult> {
     try {
       console.log(`🤖 Calling Gemini AI for structured extraction...`);
-      
+
       // Get AI configuration
       const config = AIConfigService.getConfig();
-      
+
       if (!config.enabled) {
-        throw new Error('AI processing is disabled. Please enable AI in configuration.');
+        throw new Error(
+          "AI processing is disabled. Please enable AI in configuration.",
+        );
       }
-      
+
       const validation = AIConfigService.validateConfig(config);
       if (!validation.isValid) {
-        throw new Error(`AI configuration invalid: ${validation.errors.join(', ')}`);
+        throw new Error(
+          `AI configuration invalid: ${validation.errors.join(", ")}`,
+        );
       }
-      
+
       // Clean text like N8N workflow
       const cleanedText = extractedText
-        .replace(/\r\n/g, '\n')
-        .replace(/\n{3,}/g, '\n\n')
-        .replace(/\s{3,}/g, ' ')
+        .replace(/\r\n/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .replace(/\s{3,}/g, " ")
         .trim();
 
       console.log(`📊 Cleaned text length: ${cleanedText.length}`);
-      console.log(`📝 Cleaned text preview: ${cleanedText.substring(0, 200)}...`);
+      console.log(
+        `📝 Cleaned text preview: ${cleanedText.substring(0, 200)}...`,
+      );
 
       if (cleanedText.length < 30) {
-        throw new Error(`Extracted text too short: ${cleanedText.length} chars (minimum 30)`);
+        throw new Error(
+          `Extracted text too short: ${cleanedText.length} chars (minimum 30)`,
+        );
       }
 
       const geminiPayload = {
@@ -111,117 +120,136 @@ export class GeminiAIService {
 }
 
 CV Text:
-${cleanedText}`
-              }
-            ]
-          }
+${cleanedText}`,
+              },
+            ],
+          },
         ],
         generationConfig: {
           responseMimeType: "application/json",
           temperature: config.temperature,
-          maxOutputTokens: config.maxTokens
-        }
+          maxOutputTokens: config.maxTokens,
+        },
       };
 
-      console.log('✅ Gemini payload prepared successfully');
+      console.log("✅ Gemini payload prepared successfully");
 
       // Make API call to Gemini using user configuration
-      const response = await fetch(
-        `${config.endpoint}?key=${config.apiKey}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(geminiPayload),
-          signal: AbortSignal.timeout(config.timeout)
-        }
-      );
+      const response = await fetch(`${config.endpoint}?key=${config.apiKey}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(geminiPayload),
+        signal: AbortSignal.timeout(config.timeout),
+      });
 
       if (!response.ok) {
-        throw new Error(`Gemini API error: ${response.status} ${response.statusText}`);
+        throw new Error(
+          `Gemini API error: ${response.status} ${response.statusText}`,
+        );
       }
 
       const data = await response.json();
-      
+
       if (!data.candidates || !data.candidates[0]) {
-        throw new Error('Invalid Gemini response structure');
+        throw new Error("Invalid Gemini response structure");
       }
 
       // Process response like N8N workflow
       const aiText = data.candidates[0].content.parts[0].text;
-      
+
       let cleanedResponse = aiText
-        .replace(/```json\n?/gi, '')
-        .replace(/```\n?/gi, '')
+        .replace(/```json\n?/gi, "")
+        .replace(/```\n?/gi, "")
         .trim();
-      
-      const firstBrace = cleanedResponse.indexOf('{');
-      const lastBrace = cleanedResponse.lastIndexOf('}');
-      
+
+      const firstBrace = cleanedResponse.indexOf("{");
+      const lastBrace = cleanedResponse.lastIndexOf("}");
+
       if (firstBrace === -1 || lastBrace === -1) {
-        throw new Error('No valid JSON found in AI response');
+        throw new Error("No valid JSON found in AI response");
       }
-      
+
       cleanedResponse = cleanedResponse.substring(firstBrace, lastBrace + 1);
       const parsedData = JSON.parse(cleanedResponse);
-      
+
       if (!parsedData.candidates || !parsedData.candidate_profiles) {
-        throw new Error('Missing required sections in parsed data');
+        throw new Error("Missing required sections in parsed data");
       }
 
       // Process and clean data like N8N workflow
       const candidatesData: GeminiCandidateData = {
-        email: (parsedData.candidates.email || '').toLowerCase().trim(),
-        full_name: (parsedData.candidates.full_name || '').trim(),
-        phone: (parsedData.candidates.phone || '').replace(/[^\d+\-\s()]/g, ''),
-        gender: ['female', 'nữ'].includes((parsedData.candidates.gender || '').toLowerCase()) ? 'female' : 'male',
+        email: (parsedData.candidates.email || "").toLowerCase().trim(),
+        full_name: (parsedData.candidates.full_name || "").trim(),
+        phone: (parsedData.candidates.phone || "").replace(/[^\d+\-\s()]/g, ""),
+        gender: ["female", "nữ"].includes(
+          (parsedData.candidates.gender || "").toLowerCase(),
+        )
+          ? "female"
+          : "male",
         linkedin_url: parsedData.candidates.linkedin_url || null,
-        address: (parsedData.candidates.address || '').trim() || null
+        address: (parsedData.candidates.address || "").trim() || null,
       };
 
       const profileData: GeminiProfileData = {
         birthday: parsedData.candidate_profiles.birthday || null,
         marital_status: parsedData.candidate_profiles.marital_status || null,
-        nationality: parsedData.candidate_profiles.nationality || 'Vietnamese',
-        salary_expectation_low: parseInt(parsedData.candidate_profiles.salary_expectation_low) || null,
-        salary_expectation_high: parseInt(parsedData.candidate_profiles.salary_expectation_high) || null,
-        experience_years: parseInt(parsedData.candidate_profiles.experience_years) || 0,
-        career_level: parsedData.candidate_profiles.career_level || 'mid_level',
-        job_type: parsedData.candidate_profiles.job_type || 'full_time',
-        preferred_location: parsedData.candidate_profiles.preferred_location || null,
-        preferred_industries: parsedData.candidate_profiles.preferred_industries || null,
-        career_objectives: parsedData.candidate_profiles.career_objectives || null,
-        language_skills: JSON.stringify(parsedData.candidate_profiles.language_skills || {}),
+        nationality: parsedData.candidate_profiles.nationality || "Vietnamese",
+        salary_expectation_low:
+          parseInt(parsedData.candidate_profiles.salary_expectation_low) ||
+          null,
+        salary_expectation_high:
+          parseInt(parsedData.candidate_profiles.salary_expectation_high) ||
+          null,
+        experience_years:
+          parseInt(parsedData.candidate_profiles.experience_years) || 0,
+        career_level: parsedData.candidate_profiles.career_level || "mid_level",
+        job_type: parsedData.candidate_profiles.job_type || "full_time",
+        preferred_location:
+          parsedData.candidate_profiles.preferred_location || null,
+        preferred_industries:
+          parsedData.candidate_profiles.preferred_industries || null,
+        career_objectives:
+          parsedData.candidate_profiles.career_objectives || null,
+        language_skills: JSON.stringify(
+          parsedData.candidate_profiles.language_skills || {},
+        ),
         certs: JSON.stringify(parsedData.candidate_profiles.certs || []),
-        education: JSON.stringify(parsedData.candidate_profiles.education || [])
+        education: JSON.stringify(
+          parsedData.candidate_profiles.education || [],
+        ),
       };
 
       // Calculate confidence like N8N workflow
       let confidence = 0.4;
-      if (candidatesData.email && candidatesData.email.includes('@')) confidence += 0.25;
-      if (candidatesData.full_name && candidatesData.full_name.length > 3) confidence += 0.2;
-      if (candidatesData.phone && candidatesData.phone.length >= 10) confidence += 0.15;
+      if (candidatesData.email && candidatesData.email.includes("@"))
+        confidence += 0.25;
+      if (candidatesData.full_name && candidatesData.full_name.length > 3)
+        confidence += 0.2;
+      if (candidatesData.phone && candidatesData.phone.length >= 10)
+        confidence += 0.15;
       confidence = Math.min(1.0, confidence);
 
-      console.log(`✅ Gemini AI extraction successful with confidence: ${Math.round(confidence * 100)}%`);
-      console.log('📋 Extracted data:', {
+      console.log(
+        `✅ Gemini AI extraction successful with confidence: ${Math.round(confidence * 100)}%`,
+      );
+      console.log("📋 Extracted data:", {
         name: candidatesData.full_name,
         email: candidatesData.email,
         phone: candidatesData.phone,
         experience: profileData.experience_years,
-        career_level: profileData.career_level
+        career_level: profileData.career_level,
       });
 
       return {
         candidates: candidatesData,
         candidate_profiles: profileData,
         ai_confidence: confidence,
-        extractedText: cleanedText
+        extractedText: cleanedText,
       };
-      
     } catch (error) {
-      console.error('Gemini AI extraction failed:', error);
+      console.error("Gemini AI extraction failed:", error);
       throw new Error(`Gemini AI processing failed: ${error.message}`);
     }
   }
@@ -232,22 +260,23 @@ ${cleanedText}`
   static async processPDFWithAI(file: File): Promise<GeminiExtractionResult> {
     try {
       console.log(`🤖 AI PDF processing: ${file.name}`);
-      
+
       // First extract text using client-side parser
-      const { ClientSidePDFParser } = await import('./clientSidePDFParser');
+      const { ClientSidePDFParser } = await import("./clientSidePDFParser");
       const extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
-      
+
       if (!extractedText || extractedText.length < 30) {
-        throw new Error('Could not extract meaningful text from PDF for AI processing');
+        throw new Error(
+          "Could not extract meaningful text from PDF for AI processing",
+        );
       }
 
       // Then process with Gemini AI
       const aiResult = await this.extractStructuredData(extractedText);
-      
+
       return aiResult;
-      
     } catch (error) {
-      console.error('AI PDF processing failed:', error);
+      console.error("AI PDF processing failed:", error);
       throw error;
     }
   }
@@ -255,28 +284,36 @@ ${cleanedText}`
   /**
    * Validate AI extraction quality
    */
-  static validateAIExtraction(result: GeminiExtractionResult): { isValid: boolean; issues: string[] } {
+  static validateAIExtraction(result: GeminiExtractionResult): {
+    isValid: boolean;
+    issues: string[];
+  } {
     const issues: string[] = [];
-    
-    if (!result.candidates.full_name || result.candidates.full_name.length < 3) {
-      issues.push('AI could not extract valid candidate name');
+
+    if (
+      !result.candidates.full_name ||
+      result.candidates.full_name.length < 3
+    ) {
+      issues.push("AI could not extract valid candidate name");
     }
-    
-    if (!result.candidates.email || !result.candidates.email.includes('@')) {
-      issues.push('AI could not extract valid email');
+
+    if (!result.candidates.email || !result.candidates.email.includes("@")) {
+      issues.push("AI could not extract valid email");
     }
-    
+
     if (!result.candidates.phone || result.candidates.phone.length < 8) {
-      issues.push('AI could not extract valid phone number');
+      issues.push("AI could not extract valid phone number");
     }
-    
+
     if (result.ai_confidence < 0.6) {
-      issues.push(`Low AI confidence: ${Math.round(result.ai_confidence * 100)}%`);
+      issues.push(
+        `Low AI confidence: ${Math.round(result.ai_confidence * 100)}%`,
+      );
     }
 
     return {
       isValid: issues.length === 0 && result.ai_confidence >= 0.8,
-      issues
+      issues,
     };
   }
-} 
+}

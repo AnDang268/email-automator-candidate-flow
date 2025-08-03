@@ -13,34 +13,46 @@ import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { 
-  Upload, 
-  FileText, 
-  CheckCircle, 
-  XCircle, 
+import {
+  Upload,
+  FileText,
+  CheckCircle,
+  XCircle,
   AlertTriangle,
   Download,
   Users,
   UserCheck,
   Brain,
   Settings,
-  Info
+  Info,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { ImportExportService, ImportResult } from "@/services/importExportService";
+import {
+  ImportExportService,
+  ImportResult,
+} from "@/services/importExportService";
 import { AIConfigDialog } from "./AIConfigDialog";
 import { AIConfigService } from "@/services/aiConfigService";
-import { GeminiAIService, GeminiCandidateData } from "@/services/geminiAIService";
+import {
+  GeminiAIService,
+  GeminiCandidateData,
+} from "@/services/geminiAIService";
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
- * This component handles sensitive API keys. 
+ * This component handles sensitive API keys.
  * NEVER log actual config data to console - always use AIConfigService.getMaskedConfig()
  * API keys must be masked in all console output to prevent exposure via F12.
  */
@@ -59,7 +71,7 @@ export function ImportCandidatesDialog({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  // FIXED: More conservative AI mode initialization 
+  // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [aiConfigOpen, setAiConfigOpen] = useState(false);
@@ -78,38 +90,42 @@ export function ImportCandidatesDialog({
         const config = AIConfigService.getConfig();
         const maskedConfig = AIConfigService.getMaskedConfig(); // For secure logging
         setIsAIAvailable(available);
-        
-        console.log('🔍 AI Config Check:', { 
-          available, 
-          configEnabled: config.enabled, 
+
+        console.log("🔍 AI Config Check:", {
+          available,
+          configEnabled: config.enabled,
           currentAiMode: aiMode,
           initialized: isInitializedRef.current,
-          maskedConfig // Hide API key in logs
+          maskedConfig, // Hide API key in logs
         });
-        
+
         // Only update AI mode if this is initialization
         if (!isInitializedRef.current) {
           // Initial load: only enable if both config.enabled AND available
           const shouldUseAI = config.enabled && available;
-          console.log('🔄 Initial AI Mode setup:', { shouldUseAI, available, configEnabled: config.enabled });
-          
+          console.log("🔄 Initial AI Mode setup:", {
+            shouldUseAI,
+            available,
+            configEnabled: config.enabled,
+          });
+
           // Only set if different to avoid unnecessary re-renders
           if (shouldUseAI !== aiMode) {
             isManualChangeRef.current = false; // Mark as programmatic
             setAiMode(shouldUseAI);
-            console.log('⚡ Setting AI mode:', shouldUseAI);
+            console.log("⚡ Setting AI mode:", shouldUseAI);
           }
           isInitializedRef.current = true;
         }
         // Removed automatic disabling when AI becomes unavailable to prevent loops
       };
-      
+
       checkAI();
-      
+
       // Don't listen to storage events to prevent external triggers
       return () => {
         isInitializedRef.current = false; // Reset on dialog close
-        console.log('🚪 Dialog closed, reset state');
+        console.log("🚪 Dialog closed, reset state");
       };
     }
   }, [open]); // Removed toast dependency to minimize triggers
@@ -117,30 +133,34 @@ export function ImportCandidatesDialog({
   // COMPLETELY DISABLED: Auto-save to prevent any loops
   useEffect(() => {
     // Only log changes, never save automatically
-    console.log('📊 AI Mode State Changed:', { 
-      aiMode, 
-      isManual: isManualChangeRef.current, 
+    console.log("📊 AI Mode State Changed:", {
+      aiMode,
+      isManual: isManualChangeRef.current,
       isInitialized: isInitializedRef.current,
       isSaving: isSavingRef.current,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
-    
+
     // Always reset manual flag to prevent side effects
     if (isManualChangeRef.current) {
       setTimeout(() => {
         isManualChangeRef.current = false;
-        console.log('🔄 Reset manual flag');
+        console.log("🔄 Reset manual flag");
       }, 100);
     }
   }, [aiMode]);
 
   // Handle manual AI mode toggle from UI
   const handleAIModeToggle = (checked: boolean) => {
-    console.log('👆 User clicked AI toggle:', { from: aiMode, to: checked, timestamp: new Date().toISOString() });
-    
+    console.log("👆 User clicked AI toggle:", {
+      from: aiMode,
+      to: checked,
+      timestamp: new Date().toISOString(),
+    });
+
     // Check if trying to enable AI when it's not available
     if (checked && !isAIAvailable) {
-      console.log('❌ AI not available, opening config');
+      console.log("❌ AI not available, opening config");
       toast({
         title: "AI chưa được cấu hình",
         description: "Vui lòng cấu hình AI trước khi sử dụng.",
@@ -149,44 +169,44 @@ export function ImportCandidatesDialog({
       setAiConfigOpen(true);
       return;
     }
-    
+
     // Prevent concurrent operations
     if (isSavingRef.current) {
-      console.warn('⚠️ Save operation in progress, ignoring toggle');
+      console.warn("⚠️ Save operation in progress, ignoring toggle");
       return;
     }
-    
+
     // Update state immediately for UI responsiveness
     setAiMode(checked);
     isManualChangeRef.current = true; // Mark as manual change
     isSavingRef.current = true;
-    
+
     // Save config with extensive error handling
     setTimeout(() => {
       try {
         const currentConfig = AIConfigService.getConfig();
         const maskedCurrentConfig = AIConfigService.getMaskedConfig(); // For secure logging
-        console.log('💾 Current config before save:', maskedCurrentConfig);
-        
+        console.log("💾 Current config before save:", maskedCurrentConfig);
+
         if (currentConfig.enabled !== checked) {
           const updatedConfig = { ...currentConfig, enabled: checked };
           AIConfigService.saveConfig(updatedConfig);
-          
+
           // Verify save with masked data
           const maskedVerifyConfig = AIConfigService.getMaskedConfig();
-          console.log('✅ Config saved and verified:', maskedVerifyConfig);
-          
+          console.log("✅ Config saved and verified:", maskedVerifyConfig);
+
           toast({
             title: checked ? "Đã bật AI Mode" : "Đã tắt AI Mode",
-            description: checked 
-              ? "Các file PDF sẽ được xử lý bằng AI" 
+            description: checked
+              ? "Các file PDF sẽ được xử lý bằng AI"
               : "Các file sẽ được xử lý bằng phương pháp thông thường",
           });
         } else {
-          console.log('ℹ️ Config already up to date, no save needed');
+          console.log("ℹ️ Config already up to date, no save needed");
         }
       } catch (error) {
-        console.error('❌ Failed to save AI config:', error);
+        console.error("❌ Failed to save AI config:", error);
         // Revert state on error
         setAiMode(!checked);
         toast({
@@ -198,7 +218,7 @@ export function ImportCandidatesDialog({
         // Reset saving flag
         setTimeout(() => {
           isSavingRef.current = false;
-          console.log('🔓 Save operation completed');
+          console.log("🔓 Save operation completed");
         }, 200);
       }
     }, 50); // Small delay to ensure state is updated
@@ -215,11 +235,13 @@ export function ImportCandidatesDialog({
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
-      'text/csv': ['.csv'],
-      'application/vnd.ms-excel': ['.xls'],
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
-      'application/json': ['.json'],
-      'application/pdf': ['.pdf'],
+      "text/csv": [".csv"],
+      "application/vnd.ms-excel": [".xls"],
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+        ".xlsx",
+      ],
+      "application/json": [".json"],
+      "application/pdf": [".pdf"],
     },
     maxSize: 10 * 1024 * 1024, // 10MB
     multiple: false,
@@ -245,18 +267,18 @@ export function ImportCandidatesDialog({
 
       let result: ImportResult;
 
-      if (aiMode && isAIAvailable && selectedFile.type === 'application/pdf') {
+      if (aiMode && isAIAvailable && selectedFile.type === "application/pdf") {
         // AI PDF processing
         try {
-          console.log('🤖 Using AI mode for PDF import');
+          console.log("🤖 Using AI mode for PDF import");
           toast({
             title: "Đang xử lý với AI",
             description: "Đang trích xuất dữ liệu từ PDF bằng AI...",
           });
-          
+
           // Use AI service for PDF processing
           const aiResult = await GeminiAIService.processPDFWithAI(selectedFile);
-          
+
           // Convert AI result to standard import format
           const candidateData = {
             full_name: aiResult.candidates.full_name,
@@ -266,34 +288,33 @@ export function ImportCandidatesDialog({
             address: aiResult.candidates.address,
             gender: aiResult.candidates.gender,
             cv_url: null,
-            source: 'ai_import'
+            source: "ai_import",
           };
 
           // Import AI-extracted candidate data manually
           result = await importAICandidate(candidateData);
-          
+
           toast({
             title: "AI xử lý thành công",
             description: `Đã trích xuất dữ liệu với độ tin cậy ${Math.round(aiResult.ai_confidence * 100)}%`,
           });
-          
         } catch (aiError) {
-          console.warn('AI import failed, falling back to standard:', aiError);
+          console.warn("AI import failed, falling back to standard:", aiError);
           toast({
             title: "AI thất bại, chuyển sang chế độ thường",
             description: "Đang xử lý với phương pháp thông thường...",
             variant: "destructive",
           });
-          
+
           // Fallback to standard import
           result = await ImportExportService.importCandidates(selectedFile);
         }
       } else {
         // Standard import
-        console.log('📄 Using standard mode for import');
+        console.log("📄 Using standard mode for import");
         result = await ImportExportService.importCandidates(selectedFile);
       }
-      
+
       clearInterval(progressInterval);
       setUploadProgress(100);
       setImportResult(result);
@@ -301,7 +322,7 @@ export function ImportCandidatesDialog({
       if (result.success > 0) {
         toast({
           title: "Import thành công",
-          description: `Đã import ${result.success} ứng viên thành công${aiMode ? ' (với AI)' : ''}.`,
+          description: `Đã import ${result.success} ứng viên thành công${aiMode ? " (với AI)" : ""}.`,
         });
         onImportComplete();
       }
@@ -314,7 +335,7 @@ export function ImportCandidatesDialog({
         });
       }
     } catch (error) {
-      console.error('Import error:', error);
+      console.error("Import error:", error);
       toast({
         title: "Lỗi import",
         description: "Không thể import file. Vui lòng thử lại.",
@@ -326,20 +347,24 @@ export function ImportCandidatesDialog({
   };
 
   // Helper method to import AI-extracted candidate data
-  const importAICandidate = async (candidateData: GeminiCandidateData): Promise<ImportResult> => {
+  const importAICandidate = async (
+    candidateData: GeminiCandidateData,
+  ): Promise<ImportResult> => {
     const result: ImportResult = {
       success: 0,
       failed: 0,
       errors: [],
-      duplicates: 0
+      duplicates: 0,
     };
 
     try {
       // Enhanced duplicate checking (similar to ImportExportService)
       const { data: existingCandidates, error: checkError } = await supabase
-        .from('candidates')
-        .select('id, full_name, email, phone')
-        .or(`email.eq.${candidateData.email},full_name.eq.${candidateData.full_name}`);
+        .from("candidates")
+        .select("id, full_name, email, phone")
+        .or(
+          `email.eq.${candidateData.email},full_name.eq.${candidateData.full_name}`,
+        );
 
       if (checkError) {
         throw checkError;
@@ -347,18 +372,26 @@ export function ImportCandidatesDialog({
 
       // Check for duplicates
       if (existingCandidates && existingCandidates.length > 0) {
-        const emailMatch = existingCandidates.find(c => c.email === candidateData.email);
-        const nameMatch = existingCandidates.find(c => c.full_name === candidateData.full_name);
-        
+        const emailMatch = existingCandidates.find(
+          (c) => c.email === candidateData.email,
+        );
+        const nameMatch = existingCandidates.find(
+          (c) => c.full_name === candidateData.full_name,
+        );
+
         if (emailMatch) {
           result.duplicates++;
-          result.errors.push(`Duplicate email: ${candidateData.email} already exists`);
+          result.errors.push(
+            `Duplicate email: ${candidateData.email} already exists`,
+          );
           return result;
         }
-        
+
         if (nameMatch) {
           result.duplicates++;
-          result.errors.push(`Duplicate name: ${candidateData.full_name} already exists`);
+          result.errors.push(
+            `Duplicate name: ${candidateData.full_name} already exists`,
+          );
           return result;
         }
       }
@@ -370,16 +403,15 @@ export function ImportCandidatesDialog({
         phone: candidateData.phone || null,
         linkedin_url: candidateData.linkedin_url || null,
         cv_url: candidateData.cv_url || null,
-        source: candidateData.source || 'ai_import',
+        source: candidateData.source || "ai_import",
         gender: candidateData.gender || null,
         address: candidateData.address || null,
       });
 
       result.success++;
-      console.log('✅ AI candidate imported successfully:', newCandidate.id);
-      
+      console.log("✅ AI candidate imported successfully:", newCandidate.id);
     } catch (error) {
-      console.error('AI candidate import failed:', error);
+      console.error("AI candidate import failed:", error);
       result.failed++;
       result.errors.push(`Failed to import AI candidate: ${error.message}`);
     }
@@ -391,12 +423,12 @@ export function ImportCandidatesDialog({
     const template = `full_name,email,phone,address,linkedin_url,cv_url,source,gender
 Nguyễn Văn A,nguyen.van.a@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/nguyen-van-a,,website,Nam
 Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/tran-thi-b,,linkedin,Nữ`;
-    
-    const blob = new Blob([template], { type: 'text/csv' });
+
+    const blob = new Blob([template], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = 'candidate_template.csv';
+    link.download = "candidate_template.csv";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -407,12 +439,12 @@ Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, H
     const template = `email,birthday,career_objectives,preferred_industries,preferred_location,job_type,career_level,nationality,marital_status,experience_years,salary_expectation_low,salary_expectation_high
 nguyen.van.a@email.com,1990-01-15,"Trở thành một developer giỏi","Công nghệ thông tin","TP.HCM",Fulltime,Middle,Việt Nam,Độc thân,3,15000000,25000000
 tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Marketing, Quảng cáo","Hà Nội",Fulltime,Junior,Việt Nam,Đã kết hôn,2,12000000,20000000`;
-    
-    const blob = new Blob([template], { type: 'text/csv' });
+
+    const blob = new Blob([template], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = 'candidate_profile_template.csv';
+    link.download = "candidate_profile_template.csv";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -427,10 +459,13 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
   };
 
   return (
-    <Dialog open={open} onOpenChange={(open) => {
-      if (!open) resetDialog();
-      onOpenChange(open);
-    }}>
+    <Dialog
+      open={open}
+      onOpenChange={(open) => {
+        if (!open) resetDialog();
+        onOpenChange(open);
+      }}
+    >
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
@@ -439,15 +474,12 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             ) : (
               <Upload className="h-5 w-5" />
             )}
-            <span>
-              {aiMode ? 'AI Import Ứng viên' : 'Import Ứng viên'}
-            </span>
+            <span>{aiMode ? "AI Import Ứng viên" : "Import Ứng viên"}</span>
           </DialogTitle>
           <DialogDescription>
-            {aiMode 
-              ? 'Upload PDF để AI trích xuất dữ liệu có cấu trúc và import vào hệ thống.'
-              : 'Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống.'
-            }
+            {aiMode
+              ? "Upload PDF để AI trích xuất dữ liệu có cấu trúc và import vào hệ thống."
+              : "Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống."}
           </DialogDescription>
         </DialogHeader>
 
@@ -460,7 +492,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   {aiMode ? (
                     <>
                       <Brain className="w-4 h-4 text-blue-500" />
-                      AI Mode {isAIAvailable ? '' : '(Chưa cấu hình)'}
+                      AI Mode {isAIAvailable ? "" : "(Chưa cấu hình)"}
                     </>
                   ) : (
                     <>
@@ -471,7 +503,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 </CardTitle>
                 <div className="flex items-center gap-2">
                   <Badge variant={isAIAvailable ? "default" : "secondary"}>
-                    {isAIAvailable ? 'AI Ready' : 'AI Inactive'}
+                    {isAIAvailable ? "AI Ready" : "AI Inactive"}
                   </Badge>
                   <AIConfigDialog
                     open={aiConfigOpen}
@@ -498,30 +530,35 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   Sử dụng AI để trích xuất dữ liệu từ PDF
                 </Label>
               </div>
-              
-              {aiMode && selectedFile?.type === 'application/pdf' && (
+
+              {aiMode && selectedFile?.type === "application/pdf" && (
                 <Alert>
                   <Brain className="w-4 h-4" />
                   <AlertDescription className="text-sm">
-                    🤖 AI sẽ trích xuất dữ liệu có cấu trúc từ PDF này. Độ chính xác cao hơn nhưng có thể mất phí API.
+                    🤖 AI sẽ trích xuất dữ liệu có cấu trúc từ PDF này. Độ chính
+                    xác cao hơn nhưng có thể mất phí API.
                   </AlertDescription>
                 </Alert>
               )}
-              
-              {aiMode && selectedFile && selectedFile.type !== 'application/pdf' && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="w-4 h-4" />
-                  <AlertDescription className="text-sm">
-                    AI mode chỉ hỗ trợ file PDF. File này sẽ được xử lý bằng phương pháp thông thường.
-                  </AlertDescription>
-                </Alert>
-              )}
-              
+
+              {aiMode &&
+                selectedFile &&
+                selectedFile.type !== "application/pdf" && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="w-4 h-4" />
+                    <AlertDescription className="text-sm">
+                      AI mode chỉ hỗ trợ file PDF. File này sẽ được xử lý bằng
+                      phương pháp thông thường.
+                    </AlertDescription>
+                  </Alert>
+                )}
+
               {!aiMode && (
                 <Alert>
                   <Info className="w-4 h-4" />
                   <AlertDescription className="text-sm">
-                    📄 Sử dụng phương pháp regex để trích xuất dữ liệu. Miễn phí nhưng độ chính xác thấp hơn.
+                    📄 Sử dụng phương pháp regex để trích xuất dữ liệu. Miễn phí
+                    nhưng độ chính xác thấp hơn.
                   </AlertDescription>
                 </Alert>
               )}
@@ -534,21 +571,24 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             <div
               {...getRootProps()}
               className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-                isDragActive 
-                  ? 'border-primary bg-primary/5' 
-                  : 'border-muted-foreground/25 hover:border-primary/50'
+                isDragActive
+                  ? "border-primary bg-primary/5"
+                  : "border-muted-foreground/25 hover:border-primary/50"
               }`}
             >
               <input {...getInputProps()} />
               <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-lg font-medium mb-2">
-                {isDragActive ? 'Thả file ở đây...' : 'Kéo thả file hoặc click để chọn'}
+                {isDragActive
+                  ? "Thả file ở đây..."
+                  : "Kéo thả file hoặc click để chọn"}
               </p>
               <p className="text-sm text-muted-foreground mb-4">
                 Hỗ trợ: CSV, Excel (.xlsx/.xls), JSON, PDF (tối đa 10MB)
               </p>
               <p className="text-xs text-orange-600 mb-2">
-                💡 Muốn import nhiều file cùng lúc? Sử dụng "Import Batch" (tối đa 10 files)
+                💡 Muốn import nhiều file cùng lúc? Sử dụng "Import Batch" (tối
+                đa 10 files)
               </p>
               <Button variant="outline" type="button">
                 <FileText className="mr-2 h-4 w-4" />
@@ -564,9 +604,9 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               <AlertDescription>
                 <div className="flex items-center justify-between">
                   <span>File đã chọn: {selectedFile.name}</span>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setSelectedFile(null)}
                   >
                     <XCircle className="h-4 w-4" />
@@ -598,7 +638,9 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   <div className="text-2xl font-bold text-green-600">
                     {importResult.success}
                   </div>
-                  <div className="text-sm text-muted-foreground">Thành công</div>
+                  <div className="text-sm text-muted-foreground">
+                    Thành công
+                  </div>
                 </div>
                 <div className="text-center">
                   <div className="flex items-center justify-center mb-2">
@@ -626,7 +668,9 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   <AlertDescription>
                     <div className="max-h-32 overflow-y-auto space-y-1">
                       {importResult.errors.slice(0, 5).map((error, index) => (
-                        <div key={index} className="text-sm">{error}</div>
+                        <div key={index} className="text-sm">
+                          {error}
+                        </div>
                       ))}
                       {importResult.errors.length > 5 && (
                         <div className="text-sm font-medium">
@@ -645,40 +689,60 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             <p className="text-sm font-medium mb-3">Download Template Mẫu</p>
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="basic" className="flex items-center space-x-2">
+                <TabsTrigger
+                  value="basic"
+                  className="flex items-center space-x-2"
+                >
                   <Users className="h-4 w-4" />
                   <span>Thông tin cơ bản</span>
                 </TabsTrigger>
-                <TabsTrigger value="profile" className="flex items-center space-x-2">
+                <TabsTrigger
+                  value="profile"
+                  className="flex items-center space-x-2"
+                >
                   <UserCheck className="h-4 w-4" />
                   <span>Thông tin phụ</span>
                 </TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="basic" className="space-y-2">
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded">
                   <div>
-                    <p className="text-sm font-medium">Template ứng viên cơ bản</p>
+                    <p className="text-sm font-medium">
+                      Template ứng viên cơ bản
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      Bao gồm: Họ tên, email, phone, địa chỉ, LinkedIn, CV, nguồn, giới tính
+                      Bao gồm: Họ tên, email, phone, địa chỉ, LinkedIn, CV,
+                      nguồn, giới tính
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={downloadTemplate}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadTemplate}
+                  >
                     <Download className="mr-2 h-4 w-4" />
                     Download
                   </Button>
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="profile" className="space-y-2">
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded">
                   <div>
-                    <p className="text-sm font-medium">Template thông tin chi tiết</p>
+                    <p className="text-sm font-medium">
+                      Template thông tin chi tiết
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      Bao gồm: Sinh nhật, mục tiêu, ngành ưa thích, kinh nghiệm, mức lương
+                      Bao gồm: Sinh nhật, mục tiêu, ngành ưa thích, kinh nghiệm,
+                      mức lương
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={downloadProfileTemplate}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadProfileTemplate}
+                  >
                     <Download className="mr-2 h-4 w-4" />
                     Download
                   </Button>
@@ -686,7 +750,9 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 <Alert>
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription className="text-xs">
-                    <strong>Lưu ý:</strong> File thông tin phụ sẽ được áp dụng cho các ứng viên đã tồn tại trong hệ thống. Nếu email không tồn tại, dòng đó sẽ bị bỏ qua.
+                    <strong>Lưu ý:</strong> File thông tin phụ sẽ được áp dụng
+                    cho các ứng viên đã tồn tại trong hệ thống. Nếu email không
+                    tồn tại, dòng đó sẽ bị bỏ qua.
                   </AlertDescription>
                 </Alert>
               </TabsContent>
@@ -696,7 +762,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {importResult ? 'Đóng' : 'Hủy'}
+            {importResult ? "Đóng" : "Hủy"}
           </Button>
           {selectedFile && !isUploading && !importResult && (
             <Button onClick={handleImport}>
@@ -705,9 +771,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             </Button>
           )}
           {importResult && (
-            <Button onClick={resetDialog}>
-              Import file khác
-            </Button>
+            <Button onClick={resetDialog}>Import file khác</Button>
           )}
         </DialogFooter>
       </DialogContent>

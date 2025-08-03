@@ -1,6 +1,6 @@
-import * as ExcelJS from 'exceljs';
-import Papa from 'papaparse';
-import { CandidateFormData } from '@/types/database';
+import * as ExcelJS from "exceljs";
+import Papa from "papaparse";
+import { CandidateFormData } from "@/types/database";
 
 export interface ParsedCandidate {
   full_name: string;
@@ -21,25 +21,29 @@ export class FileProcessingService {
         skipEmptyLines: true,
         complete: (results) => {
           try {
-            const candidates = results.data.map((row: any) => ({
-              full_name: row.full_name || row['Full Name'] || row.name || '',
-              email: row.email || row.Email || '',
-              phone: row.phone || row.Phone || row['Phone Number'] || '',
-              linkedin_url: row.linkedin_url || row['LinkedIn URL'] || row.linkedin || '',
-              cv_url: row.cv_url || row['CV URL'] || '',
-              source: row.source || row.Source || 'import', // Valid source from candidate_sources
-              gender: row.gender || row.Gender || '',
-            })).filter((candidate: ParsedCandidate) => 
-              candidate.full_name && candidate.email
-            );
+            const candidates = results.data
+              .map((row: any) => ({
+                full_name: row.full_name || row["Full Name"] || row.name || "",
+                email: row.email || row.Email || "",
+                phone: row.phone || row.Phone || row["Phone Number"] || "",
+                linkedin_url:
+                  row.linkedin_url || row["LinkedIn URL"] || row.linkedin || "",
+                cv_url: row.cv_url || row["CV URL"] || "",
+                source: row.source || row.Source || "import", // Valid source from candidate_sources
+                gender: row.gender || row.Gender || "",
+              }))
+              .filter(
+                (candidate: ParsedCandidate) =>
+                  candidate.full_name && candidate.email,
+              );
             resolve(candidates);
           } catch (error) {
-            reject(new Error('Error parsing CSV: ' + error));
+            reject(new Error("Error parsing CSV: " + error));
           }
         },
         error: (error) => {
-          reject(new Error('CSV parsing error: ' + error.message));
-        }
+          reject(new Error("CSV parsing error: " + error.message));
+        },
       });
     });
   }
@@ -52,19 +56,19 @@ export class FileProcessingService {
         try {
           const buffer = e.target?.result as ArrayBuffer;
           const workbook = new ExcelJS.Workbook();
-          
+
           // Read the Excel file
           await workbook.xlsx.load(buffer);
-          
+
           // Get the first worksheet
           const worksheet = workbook.worksheets[0];
           if (!worksheet) {
-            throw new Error('No worksheet found in Excel file');
+            throw new Error("No worksheet found in Excel file");
           }
 
           const candidates: ParsedCandidate[] = [];
           const headers: string[] = [];
-          
+
           // Get headers from first row
           const firstRow = worksheet.getRow(1);
           firstRow.eachCell((cell, colNumber) => {
@@ -74,7 +78,7 @@ export class FileProcessingService {
           // Process data rows (starting from row 2)
           worksheet.eachRow((row, rowNumber) => {
             if (rowNumber === 1) return; // Skip header row
-            
+
             const rowData: any = {};
             row.eachCell((cell, colNumber) => {
               const header = headers[colNumber - 1];
@@ -85,13 +89,18 @@ export class FileProcessingService {
 
             // Map to candidate format
             const candidate: ParsedCandidate = {
-              full_name: rowData.full_name || rowData['full name'] || rowData.name || '',
-              email: rowData.email || '',
-              phone: rowData.phone || rowData['phone number'] || '',
-              linkedin_url: rowData.linkedin_url || rowData['linkedin url'] || rowData.linkedin || '',
-              cv_url: rowData.cv_url || rowData['cv url'] || '',
-              source: rowData.source || 'import',
-              gender: rowData.gender || '',
+              full_name:
+                rowData.full_name || rowData["full name"] || rowData.name || "",
+              email: rowData.email || "",
+              phone: rowData.phone || rowData["phone number"] || "",
+              linkedin_url:
+                rowData.linkedin_url ||
+                rowData["linkedin url"] ||
+                rowData.linkedin ||
+                "",
+              cv_url: rowData.cv_url || rowData["cv url"] || "",
+              source: rowData.source || "import",
+              gender: rowData.gender || "",
             };
 
             // Only add if has required fields
@@ -102,10 +111,10 @@ export class FileProcessingService {
 
           resolve(candidates);
         } catch (error) {
-          reject(new Error('Error parsing Excel: ' + error));
+          reject(new Error("Error parsing Excel: " + error));
         }
       };
-      reader.onerror = () => reject(new Error('Error reading Excel file'));
+      reader.onerror = () => reject(new Error("Error reading Excel file"));
       reader.readAsArrayBuffer(file);
     });
   }
@@ -119,24 +128,28 @@ export class FileProcessingService {
           const jsonData = JSON.parse(e.target?.result as string);
           const dataArray = Array.isArray(jsonData) ? jsonData : [jsonData];
 
-          const candidates = dataArray.map((row: any) => ({
-            full_name: row.full_name || row.fullName || row.name || '',
-            email: row.email || '',
-            phone: row.phone || row.phoneNumber || '',
-            linkedin_url: row.linkedin_url || row.linkedinUrl || row.linkedin || '',
-            cv_url: row.cv_url || row.cvUrl || '',
-            source: row.source || 'import', // Valid source from candidate_sources
-            gender: row.gender || '',
-          })).filter((candidate: ParsedCandidate) => 
-            candidate.full_name && candidate.email
-          );
+          const candidates = dataArray
+            .map((row: any) => ({
+              full_name: row.full_name || row.fullName || row.name || "",
+              email: row.email || "",
+              phone: row.phone || row.phoneNumber || "",
+              linkedin_url:
+                row.linkedin_url || row.linkedinUrl || row.linkedin || "",
+              cv_url: row.cv_url || row.cvUrl || "",
+              source: row.source || "import", // Valid source from candidate_sources
+              gender: row.gender || "",
+            }))
+            .filter(
+              (candidate: ParsedCandidate) =>
+                candidate.full_name && candidate.email,
+            );
 
           resolve(candidates);
         } catch (error) {
-          reject(new Error('Error parsing JSON: ' + error));
+          reject(new Error("Error parsing JSON: " + error));
         }
       };
-      reader.onerror = () => reject(new Error('Error reading JSON file'));
+      reader.onerror = () => reject(new Error("Error reading JSON file"));
       reader.readAsText(file);
     });
   }
@@ -144,60 +157,62 @@ export class FileProcessingService {
   // Export candidates to CSV
   static exportToCSV(candidates: CandidateFormData[]): string {
     const headers = [
-      'full_name',
-      'email', 
-      'phone',
-      'linkedin_url',
-      'cv_url',
-      'source',
-      'gender'
+      "full_name",
+      "email",
+      "phone",
+      "linkedin_url",
+      "cv_url",
+      "source",
+      "gender",
     ];
 
     const csvContent = Papa.unparse({
       fields: headers,
-      data: candidates.map(candidate => [
+      data: candidates.map((candidate) => [
         candidate.full_name,
         candidate.email,
-        candidate.phone || '',
-        candidate.linkedin_url || '',
-        candidate.cv_url || '',
-        candidate.source || '',
-        candidate.gender || ''
-      ])
+        candidate.phone || "",
+        candidate.linkedin_url || "",
+        candidate.cv_url || "",
+        candidate.source || "",
+        candidate.gender || "",
+      ]),
     });
 
     return csvContent;
   }
 
   // Export candidates to Excel using ExcelJS (secure replacement for XLSX)
-  static async exportToExcel(candidates: CandidateFormData[]): Promise<ArrayBuffer> {
+  static async exportToExcel(
+    candidates: CandidateFormData[],
+  ): Promise<ArrayBuffer> {
     const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('Candidates');
+    const worksheet = workbook.addWorksheet("Candidates");
 
     // Define headers
     const headers = [
-      'full_name',
-      'email', 
-      'phone',
-      'linkedin_url',
-      'cv_url',
-      'source',
-      'gender'
+      "full_name",
+      "email",
+      "phone",
+      "linkedin_url",
+      "cv_url",
+      "source",
+      "gender",
     ];
 
     // Add header row
     worksheet.addRow(headers);
 
     // Add data rows
-    candidates.forEach(candidate => {
+    candidates.forEach((candidate) => {
       worksheet.addRow([
         candidate.full_name,
         candidate.email,
-        candidate.phone || '',
-        candidate.linkedin_url || '',
-        candidate.cv_url || '',
-        candidate.source || '',
-        candidate.gender || ''
+        candidate.phone || "",
+        candidate.linkedin_url || "",
+        candidate.cv_url || "",
+        candidate.source || "",
+        candidate.gender || "",
       ]);
     });
 
@@ -205,13 +220,13 @@ export class FileProcessingService {
     const headerRow = worksheet.getRow(1);
     headerRow.font = { bold: true };
     headerRow.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FFE0E0E0' }
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFE0E0E0" },
     };
 
     // Auto-size columns
-    worksheet.columns.forEach(column => {
+    worksheet.columns.forEach((column) => {
       let maxLength = 0;
       column.eachCell({ includeEmpty: false }, (cell) => {
         const columnLength = cell.value ? cell.value.toString().length : 10;
@@ -233,10 +248,14 @@ export class FileProcessingService {
   }
 
   // Download file helper
-  static downloadFile(content: string | ArrayBuffer, filename: string, mimeType: string) {
+  static downloadFile(
+    content: string | ArrayBuffer,
+    filename: string,
+    mimeType: string,
+  ) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = filename;
     document.body.appendChild(link);
@@ -248,27 +267,34 @@ export class FileProcessingService {
   // Validate file type
   static validateFile(file: File): { valid: boolean; error?: string } {
     const allowedTypes = [
-      'text/csv',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/json',
-      'application/pdf'
+      "text/csv",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "application/json",
+      "application/pdf",
     ];
 
-    const allowedExtensions = ['.csv', '.xlsx', '.xls', '.json', '.pdf'];
-    const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+    const allowedExtensions = [".csv", ".xlsx", ".xls", ".json", ".pdf"];
+    const fileExtension = file.name
+      .toLowerCase()
+      .substring(file.name.lastIndexOf("."));
 
-    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension)) {
+    if (
+      !allowedTypes.includes(file.type) &&
+      !allowedExtensions.includes(fileExtension)
+    ) {
       return {
         valid: false,
-        error: 'File type not supported. Please upload CSV, Excel, JSON, or PDF files.'
+        error:
+          "File type not supported. Please upload CSV, Excel, JSON, or PDF files.",
       };
     }
 
-    if (file.size > 10 * 1024 * 1024) { // 10MB limit
+    if (file.size > 10 * 1024 * 1024) {
+      // 10MB limit
       return {
         valid: false,
-        error: 'File size too large. Maximum size is 10MB.'
+        error: "File size too large. Maximum size is 10MB.",
       };
     }
 

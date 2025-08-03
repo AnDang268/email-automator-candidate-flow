@@ -13,6 +13,7 @@ Enhanced workflow này cung cấp hệ thống xử lý file CV tự động t�
 ## 🏗️ Cấu trúc Database
 
 ### Bảng `documents` (Mới)
+
 ```sql
 CREATE TABLE public.documents (
     id UUID PRIMARY KEY,
@@ -28,6 +29,7 @@ CREATE TABLE public.documents (
 ```
 
 ### Trạng thái xử lý (`processing_status`)
+
 - `pending`: Đang chờ xử lý
 - `extracted`: Đã trích xuất text
 - `completed`: Hoàn thành tạo candidate + profile
@@ -38,6 +40,7 @@ CREATE TABLE public.documents (
 ## 🔄 Luồng xử lý Enhanced
 
 ### 1. 🔍 Google Drive Monitoring
+
 ```javascript
 // Node: "🔍 Google Drive Monitor"
 - Polls Google Drive folder every minute
@@ -46,6 +49,7 @@ CREATE TABLE public.documents (
 ```
 
 ### 2. 🎯 File Deduplication Check
+
 ```javascript
 // Node: "🎯 File Deduplication Logic"
 - Checks if file_id already exists in documents table
@@ -54,6 +58,7 @@ CREATE TABLE public.documents (
 ```
 
 ### 3. 📥 File Download & Processing
+
 ```javascript
 // Node: "📥 Download File from Google Drive"
 - Downloads file binary data
@@ -62,6 +67,7 @@ CREATE TABLE public.documents (
 ```
 
 ### 4. 📄 PDF Text Extraction
+
 ```javascript
 // Node: "📄 Extract PDF Text"
 - Uses pdf-parse library
@@ -70,6 +76,7 @@ CREATE TABLE public.documents (
 ```
 
 ### 5. 💾 Document Record Creation
+
 ```javascript
 // Node: "💾 Save Document Record"
 - Creates record in documents table
@@ -78,6 +85,7 @@ CREATE TABLE public.documents (
 ```
 
 ### 6. 🤖 AI Processing với Gemini
+
 ```javascript
 // Node: "🧠 Gemini AI Processing"
 - Enhanced prompt for Vietnamese/English CVs
@@ -87,6 +95,7 @@ CREATE TABLE public.documents (
 ```
 
 ### 7. 🔍 Comprehensive Duplicate Detection
+
 ```javascript
 // Enhanced duplicate logic:
 // - Email + Phone match: STOP (complete duplicate)
@@ -95,6 +104,7 @@ CREATE TABLE public.documents (
 ```
 
 ### 8. 🎭 Smart Routing Logic
+
 ```javascript
 // Three possible routes:
 // 1. CREATE_NEW_CANDIDATE: New candidate + profile
@@ -105,6 +115,7 @@ CREATE TABLE public.documents (
 ## 📊 Response Types
 
 ### ✅ Success: New Complete
+
 ```json
 {
   "success": true,
@@ -125,17 +136,23 @@ CREATE TABLE public.documents (
 ```
 
 ### ✅ Success: Profile Added
+
 ```json
 {
   "success": true,
   "action": "PROFILE_ADDED",
   "message": "Successfully created profile for existing candidate",
-  "existing_candidate": { /* candidate info */ },
-  "new_profile": { /* profile info */ }
+  "existing_candidate": {
+    /* candidate info */
+  },
+  "new_profile": {
+    /* profile info */
+  }
 }
 ```
 
 ### ⚠️ File Already Processed
+
 ```json
 {
   "success": false,
@@ -150,13 +167,16 @@ CREATE TABLE public.documents (
 ```
 
 ### ⚠️ Duplicate Detected
+
 ```json
 {
   "success": false,
   "action": "DUPLICATE_DETECTED",
   "message": "Complete duplicate candidate detected - no action taken",
   "duplicate_info": {
-    "existing_candidate": { /* candidate info */ },
+    "existing_candidate": {
+      /* candidate info */
+    },
     "match_criteria": "email_and_phone_or_complete_profile"
   }
 }
@@ -165,6 +185,7 @@ CREATE TABLE public.documents (
 ## 🛠️ Setup Instructions
 
 ### 1. Database Migration
+
 ```bash
 # Apply migrations
 supabase db push
@@ -175,6 +196,7 @@ supabase db push
 ```
 
 ### 2. N8N Workflow Import
+
 1. Copy `enhanced-n8n-workflow-with-file-deduplication.json`
 2. Import vào N8N instance
 3. Update credentials:
@@ -182,6 +204,7 @@ supabase db push
    - Supabase API key
 
 ### 3. Google Drive Setup
+
 ```javascript
 // Configure folder ID trong workflow:
 folderToWatch: {
@@ -190,39 +213,45 @@ folderToWatch: {
 ```
 
 ### 4. Gemini AI Configuration
+
 ```javascript
 // Update API key trong workflow:
 queryParameters: [
   {
-    "name": "key",
-    "value": "YOUR_GEMINI_API_KEY"
-  }
-]
+    name: "key",
+    value: "YOUR_GEMINI_API_KEY",
+  },
+];
 ```
 
 ## 🎯 Key Features
 
 ### 🔍 Advanced File Deduplication
+
 - Tracks files by Google Drive file_id
 - Prevents duplicate processing
 - Detailed logging of skip reasons
 
 ### 🤖 Enhanced AI Processing
+
 - Improved Vietnamese/English CV parsing
 - Better confidence scoring
 - Structured JSON output validation
 
 ### 👥 Smart Duplicate Detection
+
 - Multi-level duplicate checking (email, phone)
 - Profile existence verification
 - Intelligent routing decisions
 
 ### 📊 Comprehensive Tracking
+
 - Complete audit trail in documents table
 - Processing status tracking
 - Metadata preservation
 
 ### 🛡️ Error Handling
+
 - Graceful failure handling
 - Retry logic for API calls
 - Manual review workflows
@@ -230,63 +259,72 @@ queryParameters: [
 ## 🚨 Monitoring & Troubleshooting
 
 ### Check Processing Status
+
 ```sql
 -- View all processed files
-SELECT 
+SELECT
     file_name,
     processing_status,
     imported_at,
     processed_at,
     candidate_id
-FROM documents 
+FROM documents
 ORDER BY imported_at DESC;
 
 -- Check failed processing
-SELECT * FROM documents 
+SELECT * FROM documents
 WHERE processing_status = 'failed';
 ```
 
 ### Monitor Duplicate Detection
+
 ```sql
 -- View files that were skipped as duplicates
-SELECT 
+SELECT
     file_name,
     metadata->>'skip_reason' as skip_reason,
     imported_at
-FROM documents 
+FROM documents
 WHERE processing_status = 'duplicate';
 ```
 
 ### Performance Monitoring
+
 ```sql
 -- Average processing time
-SELECT 
+SELECT
     AVG(EXTRACT(EPOCH FROM (processed_at - imported_at))) as avg_processing_seconds
-FROM documents 
+FROM documents
 WHERE processed_at IS NOT NULL;
 ```
 
 ## 🔧 Customization Options
 
 ### Adjust File Filters
+
 ```javascript
 // In "📋 Process File Trigger" node:
-if (!fileName.toLowerCase().endsWith('.pdf')) {
+if (!fileName.toLowerCase().endsWith(".pdf")) {
   // Add other file types: .doc, .docx
   return [];
 }
 ```
 
 ### Modify Duplicate Logic
+
 ```javascript
 // In "🎯 Analyze Duplicates" node:
 // Customize duplicate detection rules
-if (duplicateAnalysis.has_email_duplicate && duplicateAnalysis.has_phone_duplicate) {
+if (
+  duplicateAnalysis.has_email_duplicate &&
+  duplicateAnalysis.has_phone_duplicate
+) {
   // Your custom logic here
 }
 ```
 
 ### Update AI Prompt
+
 ```javascript
 // In "🤖 Prepare Gemini AI Request" node:
 // Customize extraction fields and validation rules
@@ -295,23 +333,25 @@ if (duplicateAnalysis.has_email_duplicate && duplicateAnalysis.has_phone_duplica
 ## 📈 Performance Optimization
 
 ### Database Indexes
+
 ```sql
 -- Additional indexes for better performance
-CREATE INDEX idx_documents_status_imported 
+CREATE INDEX idx_documents_status_imported
 ON documents(processing_status, imported_at);
 
-CREATE INDEX idx_documents_candidate_processing 
+CREATE INDEX idx_documents_candidate_processing
 ON documents(candidate_id, processing_status);
 ```
 
 ### Monitoring Queries
+
 ```sql
 -- Daily processing stats
-SELECT 
+SELECT
     DATE(imported_at) as date,
     processing_status,
     COUNT(*) as count
-FROM documents 
+FROM documents
 GROUP BY DATE(imported_at), processing_status
 ORDER BY date DESC;
 ```
@@ -324,4 +364,4 @@ ORDER BY date DESC;
 - **🛡️ Error Resilience**: Robust error handling
 - **📈 Scalable Architecture**: Designed for high volume processing
 
-Workflow này đảm bảo không có file nào được xử lý hai lần và cung cấp visibility đầy đủ về quá trình automated CV processing. 
+Workflow này đảm bảo không có file nào được xử lý hai lần và cung cấp visibility đầy đủ về quá trình automated CV processing.

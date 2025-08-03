@@ -19,30 +19,30 @@ export function EmailAutomationTest() {
     setLoading(true);
     try {
       const { data: unprocessed } = await supabase
-        .from('webhook_queue')
-        .select('*', { count: 'exact' })
-        .eq('processed', false);
+        .from("webhook_queue")
+        .select("*", { count: "exact" })
+        .eq("processed", false);
 
       const { data: processed } = await supabase
-        .from('webhook_queue')
-        .select('*', { count: 'exact' })
-        .eq('processed', true);
+        .from("webhook_queue")
+        .select("*", { count: "exact" })
+        .eq("processed", true);
 
       const { data: total } = await supabase
-        .from('webhook_queue')
-        .select('*', { count: 'exact' });
+        .from("webhook_queue")
+        .select("*", { count: "exact" });
 
       setStats({
         unprocessed: unprocessed?.length || 0,
         processed: processed?.length || 0,
-        total: total?.length || 0
+        total: total?.length || 0,
       });
     } catch (error) {
-      console.error('Error checking queue:', error);
+      console.error("Error checking queue:", error);
       toast({
         title: "Lỗi kiểm tra queue",
         description: "Không thể kiểm tra webhook queue",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -52,15 +52,17 @@ export function EmailAutomationTest() {
   const processEmails = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('process-email-automation');
-      
+      const { data, error } = await supabase.functions.invoke(
+        "process-email-automation",
+      );
+
       if (error) {
-        console.error('Edge function error:', error);
+        console.error("Edge function error:", error);
         throw error;
       }
 
-      console.log('Email processing result:', data);
-      
+      console.log("Email processing result:", data);
+
       toast({
         title: "Email automation thành công",
         description: `Đã xử lý ${data?.processed || 0} webhook(s)`,
@@ -69,11 +71,11 @@ export function EmailAutomationTest() {
       // Refresh stats after processing
       await checkQueue();
     } catch (error) {
-      console.error('Error processing emails:', error);
+      console.error("Error processing emails:", error);
       toast({
         title: "Lỗi xử lý email",
         description: "Không thể xử lý email automation",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -96,10 +98,12 @@ export function EmailAutomationTest() {
             size="sm"
             disabled={loading}
           >
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
+            />
             Kiểm tra Queue
           </Button>
-          
+
           <Button
             onClick={processEmails}
             variant="default"
@@ -115,23 +119,33 @@ export function EmailAutomationTest() {
           <div className="grid grid-cols-3 gap-4">
             <div className="text-center p-3 border rounded">
               <div className="text-2xl font-bold">{stats.unprocessed}</div>
-              <Badge variant="warning" className="mt-1">Chưa xử lý</Badge>
+              <Badge variant="warning" className="mt-1">
+                Chưa xử lý
+              </Badge>
             </div>
             <div className="text-center p-3 border rounded">
               <div className="text-2xl font-bold">{stats.processed}</div>
-              <Badge variant="success" className="mt-1">Đã xử lý</Badge>
+              <Badge variant="success" className="mt-1">
+                Đã xử lý
+              </Badge>
             </div>
             <div className="text-center p-3 border rounded">
               <div className="text-2xl font-bold">{stats.total}</div>
-              <Badge variant="outline" className="mt-1">Tổng cộng</Badge>
+              <Badge variant="outline" className="mt-1">
+                Tổng cộng
+              </Badge>
             </div>
           </div>
         )}
 
         <div className="text-sm text-muted-foreground">
-          <p><strong>Cách hoạt động:</strong></p>
+          <p>
+            <strong>Cách hoạt động:</strong>
+          </p>
           <ul className="list-disc list-inside space-y-1">
-            <li>Khi thay đổi trạng thái ứng viên, hệ thống tạo webhook event</li>
+            <li>
+              Khi thay đổi trạng thái ứng viên, hệ thống tạo webhook event
+            </li>
             <li>Edge function sẽ xử lý các webhook và gửi email tương ứng</li>
             <li>INTERVIEW → Thư mời phỏng vấn</li>
             <li>ACCEPT → Thư mời làm việc</li>

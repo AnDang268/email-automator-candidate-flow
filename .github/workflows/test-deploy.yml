@@ -15,7 +15,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: "18"
 
       - name: Check files exist
         run: |
@@ -36,4 +36,4 @@ jobs:
           echo "Testing project link..."
           echo "This would normally link to: ${{ secrets.SUPABASE_PROJECT_REF }}"
           echo "✅ Test completed"
-        continue-on-error: true 
+        continue-on-error: true

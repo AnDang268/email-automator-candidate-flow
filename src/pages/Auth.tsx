@@ -3,7 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +27,9 @@ const Auth = () => {
   useEffect(() => {
     // Check if user is already logged in
     const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (session) {
         navigate("/");
       }
@@ -37,26 +45,30 @@ const Auth = () => {
     try {
       // Check if email already exists in profiles table
       const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('email, role')
-        .eq('email', email)
+        .from("profiles")
+        .select("email, role")
+        .eq("email", email)
         .maybeSingle();
 
       if (existingProfile) {
-        setMessage(`Email này đã được đăng ký làm ${existingProfile.role === 'admin' ? 'Admin' : 'User'}. Vui lòng đăng nhập hoặc sử dụng chức năng quên mật khẩu.`);
+        setMessage(
+          `Email này đã được đăng ký làm ${existingProfile.role === "admin" ? "Admin" : "User"}. Vui lòng đăng nhập hoặc sử dụng chức năng quên mật khẩu.`,
+        );
         setLoading(false);
         return;
       }
 
       // Check if email exists in candidates table
       const { data: existingCandidate } = await supabase
-        .from('candidates')
-        .select('email, full_name')
-        .eq('email', email)
+        .from("candidates")
+        .select("email, full_name")
+        .eq("email", email)
         .maybeSingle();
 
       if (existingCandidate) {
-        setMessage(`⚠️ Email này đã tồn tại trong hệ thống như một ứng viên (${existingCandidate.full_name}). Tài khoản người dùng sẽ được liên kết với hồ sơ ứng viên hiện có.`);
+        setMessage(
+          `⚠️ Email này đã tồn tại trong hệ thống như một ứng viên (${existingCandidate.full_name}). Tài khoản người dùng sẽ được liên kết với hồ sơ ứng viên hiện có.`,
+        );
       }
 
       const { error } = await supabase.auth.signUp({
@@ -66,17 +78,21 @@ const Auth = () => {
           emailRedirectTo: `${window.location.origin}/`,
           data: {
             full_name: fullName,
-          }
-        }
+          },
+        },
       });
 
       if (error) {
         setMessage(error.message);
       } else {
         if (existingCandidate) {
-          setMessage("✅ Đăng ký thành công! Tài khoản đã được liên kết với hồ sơ ứng viên. Vui lòng kiểm tra email để xác nhận tài khoản.");
+          setMessage(
+            "✅ Đăng ký thành công! Tài khoản đã được liên kết với hồ sơ ứng viên. Vui lòng kiểm tra email để xác nhận tài khoản.",
+          );
         } else {
-          setMessage("Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản.");
+          setMessage(
+            "Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản.",
+          );
         }
         toast.success("Đăng ký thành công!");
       }
@@ -118,21 +134,26 @@ const Auth = () => {
 
     try {
       // Use custom password reset function that goes through N8N templates
-      const { data, error } = await supabase.rpc('send_custom_password_reset_email', {
-        user_email: email
-      });
+      const { data, error } = await supabase.rpc(
+        "send_custom_password_reset_email",
+        {
+          user_email: email,
+        },
+      );
 
       if (error) {
         setMessage(error.message);
       } else if (data) {
         setResetSent(true);
-        setMessage("Link đặt lại mật khẩu đã được gửi đến email của bạn qua hệ thống template!");
+        setMessage(
+          "Link đặt lại mật khẩu đã được gửi đến email của bạn qua hệ thống template!",
+        );
         toast.success("Email đặt lại mật khẩu đã được gửi qua N8N!");
       } else {
         setMessage("Không thể gửi email. Vui lòng kiểm tra lại địa chỉ email.");
       }
     } catch (error) {
-      console.error('Password reset error:', error);
+      console.error("Password reset error:", error);
       setMessage("Có lỗi xảy ra khi gửi email đặt lại mật khẩu");
     } finally {
       setLoading(false);
@@ -143,9 +164,9 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <img 
-            src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
-            alt="Kiên Thành Tín Logo" 
+          <img
+            src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+            alt="Kiên Thành Tín Logo"
             className="h-16 mx-auto mb-4"
           />
           <h1 className="text-2xl font-bold">Hệ thống quản lý ứng viên</h1>
@@ -200,9 +221,7 @@ const Auth = () => {
             <Card>
               <CardHeader>
                 <CardTitle>Đăng ký</CardTitle>
-                <CardDescription>
-                  Tạo tài khoản mới
-                </CardDescription>
+                <CardDescription>Tạo tài khoản mới</CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSignUp} className="space-y-4">
@@ -275,8 +294,8 @@ const Auth = () => {
                     <p className="text-sm text-muted-foreground mb-4">
                       Link đặt lại mật khẩu đã được gửi đến email của bạn.
                     </p>
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       onClick={() => setResetSent(false)}
                       className="w-full"
                     >

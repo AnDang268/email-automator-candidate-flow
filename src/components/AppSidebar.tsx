@@ -44,7 +44,7 @@ export function AppSidebar() {
   const { can } = usePermissions();
   const { toast } = useToast();
   const currentPath = location.pathname;
-  
+
   const isCollapsed = state === "collapsed";
 
   const handleSignOut = async () => {
@@ -56,7 +56,7 @@ export function AppSidebar() {
   };
 
   // Filter menu items based on user permissions
-  const visibleMenuItems = menuItems.filter(item => {
+  const visibleMenuItems = menuItems.filter((item) => {
     if (item.adminOnly) {
       return can.accessAdminFeatures();
     }
@@ -65,29 +65,28 @@ export function AppSidebar() {
 
   const isActive = (path: string) => currentPath === path;
   const getNavClass = ({ isActive }: { isActive: boolean }) =>
-    isActive ? "bg-accent text-accent-foreground font-medium" : "hover:bg-accent/50";
+    isActive
+      ? "bg-accent text-accent-foreground font-medium"
+      : "hover:bg-accent/50";
 
   return (
-    <Sidebar
-      className={isCollapsed ? "w-14" : "w-60"}
-      collapsible="icon"
-    >
+    <Sidebar className={isCollapsed ? "w-14" : "w-60"} collapsible="icon">
       <SidebarContent>
         {/* Logo Section */}
         <div className="p-4 border-b">
           {!isCollapsed ? (
             <div className="flex items-center space-x-3">
-              <img 
-                src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
-                alt="Kiên Thành Tín Logo" 
+              <img
+                src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+                alt="Kiên Thành Tín Logo"
                 className="h-8 w-auto"
               />
               <span className="font-semibold text-sm">HR System</span>
             </div>
           ) : (
-            <img 
-              src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" 
-              alt="Logo" 
+            <img
+              src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+              alt="Logo"
               className="h-8 w-auto mx-auto"
             />
           )}
@@ -116,12 +115,19 @@ export function AppSidebar() {
         <div className="mt-auto p-4 border-t">
           {!isCollapsed && (
             <div className="mb-3">
-              <p className="text-sm font-medium">{profile?.full_name || "Người dùng"}</p>
+              <p className="text-sm font-medium">
+                {profile?.full_name || "Người dùng"}
+              </p>
               <p className="text-xs text-muted-foreground">
-                {profile?.role_code === 'super_admin' ? '👑 Super Admin' :
-                 profile?.role_code === 'hr_admin' ? '🛡️ HR Admin' :
-                 profile?.role_code === 'hr_manager' ? '👨‍💼 HR Manager' :
-                 profile?.role_code === 'hr_staff' ? '👥 HR Staff' : '👀 Viewer'}
+                {profile?.role_code === "super_admin"
+                  ? "👑 Super Admin"
+                  : profile?.role_code === "hr_admin"
+                    ? "🛡️ HR Admin"
+                    : profile?.role_code === "hr_manager"
+                      ? "👨‍💼 HR Manager"
+                      : profile?.role_code === "hr_staff"
+                        ? "👥 HR Staff"
+                        : "👀 Viewer"}
               </p>
             </div>
           )}

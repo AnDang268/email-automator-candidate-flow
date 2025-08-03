@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 
 interface EmailTemplateHTMLProps {
   candidateName: string;
@@ -13,11 +13,11 @@ interface EmailTemplateHTMLProps {
 export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
   candidateName,
   position,
-  startDate = 'Sẽ thông báo sau',
-  location = '66 An Dương Vương, P. An Lạc, TP. HCM',
-  salary = 'Sẽ thông báo sau',
-  contactPerson = 'Chị Ngọc',
-  contactPhone = '0919 534 349'
+  startDate = "Sẽ thông báo sau",
+  location = "66 An Dương Vương, P. An Lạc, TP. HCM",
+  salary = "Sẽ thông báo sau",
+  contactPerson = "Chị Ngọc",
+  contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>
@@ -213,25 +213,27 @@ export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
   return (
     <div>
       <h3>Email Template Preview</h3>
-      <div 
+      <div
         dangerouslySetInnerHTML={{ __html: htmlContent }}
-        style={{ 
-          border: '1px solid #ddd', 
-          padding: '20px', 
-          borderRadius: '8px',
-          backgroundColor: '#fff'
+        style={{
+          border: "1px solid #ddd",
+          padding: "20px",
+          borderRadius: "8px",
+          backgroundColor: "#fff",
         }}
       />
-      
-      <div style={{ marginTop: '20px' }}>
+
+      <div style={{ marginTop: "20px" }}>
         <h4>HTML Code:</h4>
-        <pre style={{ 
-          backgroundColor: '#f5f5f5', 
-          padding: '15px', 
-          borderRadius: '5px',
-          overflow: 'auto',
-          maxHeight: '400px'
-        }}>
+        <pre
+          style={{
+            backgroundColor: "#f5f5f5",
+            padding: "15px",
+            borderRadius: "5px",
+            overflow: "auto",
+            maxHeight: "400px",
+          }}
+        >
           {htmlContent}
         </pre>
       </div>
@@ -239,4 +241,4 @@ export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
   );
 };
 
-export default EmailTemplateHTML; 
+export default EmailTemplateHTML;

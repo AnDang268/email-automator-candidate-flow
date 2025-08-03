@@ -3,6 +3,7 @@
 ## 🎯 Mục Tiêu Cải Thiện
 
 Tách biệt rõ ràng 2 luồng email:
+
 1. **User Management Email**: Dành cho reset password, activation account
 2. **Candidate Process Email**: Dành cho interview, accept, reject ứng viên
 
@@ -18,7 +19,7 @@ Tách biệt rõ ràng 2 luồng email:
 Step 1: Tạo Ứng Viên (Manual/Import)
 ┌─────────────────┐
 │ Create Candidate│
-│ - Manual Form   │ 
+│ - Manual Form   │
 │ - Import CSV    │
 │ - API Call      │
 └─────────────────┘
@@ -163,20 +164,22 @@ Step 2: Reset Password
 ## 🔧 Template Mapping Matrix
 
 ### Candidate Email Templates
-| Status Transition | Template Code | Purpose |
-|-------------------|---------------|---------|
-| ANY → INTERVIEW | `TEMPLATE_INTERVIEW_INVITATION` | Mời phỏng vấn |
-| ANY → ACCEPT | `TEMPLATE_JOB_OFFER` | Thông báo được nhận |
-| ANY → REJECT | `TEMPLATE_POLITE_REJECTION` | Thông báo từ chối |
-| ANY → PENDING | (No email) | Không gửi email |
 
-### User Management Templates  
-| Action | Template Code | Purpose |
-|--------|---------------|---------|
-| Create Profile | `TEMPLATE_USER_ACTIVATION` | Kích hoạt tài khoản |
-| Temp Password | `TEMPLATE_TEMP_PASSWORD` | Mật khẩu tạm thời |
+| Status Transition | Template Code                   | Purpose             |
+| ----------------- | ------------------------------- | ------------------- |
+| ANY → INTERVIEW   | `TEMPLATE_INTERVIEW_INVITATION` | Mời phỏng vấn       |
+| ANY → ACCEPT      | `TEMPLATE_JOB_OFFER`            | Thông báo được nhận |
+| ANY → REJECT      | `TEMPLATE_POLITE_REJECTION`     | Thông báo từ chối   |
+| ANY → PENDING     | (No email)                      | Không gửi email     |
+
+### User Management Templates
+
+| Action           | Template Code               | Purpose                         |
+| ---------------- | --------------------------- | ------------------------------- |
+| Create Profile   | `TEMPLATE_USER_ACTIVATION`  | Kích hoạt tài khoản             |
+| Temp Password    | `TEMPLATE_TEMP_PASSWORD`    | Mật khẩu tạm thời               |
 | Welcome Complete | `TEMPLATE_WELCOME_COMPLETE` | Welcome + password + activation |
-| Password Reset | `TEMPLATE_PASSWORD_RESET` | Reset mật khẩu |
+| Password Reset   | `TEMPLATE_PASSWORD_RESET`   | Reset mật khẩu                  |
 
 ## 🚀 Implementation Details
 
@@ -189,10 +192,10 @@ Step 2: Reset Password
 CREATE OR REPLACE FUNCTION validate_status_transition(old_status TEXT, new_status TEXT)
 RETURNS BOOLEAN AS $$
 BEGIN
-    RETURN CASE 
+    RETURN CASE
         -- New application (no previous status)
         WHEN old_status IS NULL AND new_status = 'PENDING' THEN true
-        -- From PENDING 
+        -- From PENDING
         WHEN old_status = 'PENDING' AND new_status IN ('INTERVIEW', 'REJECT') THEN true
         -- From INTERVIEW
         WHEN old_status = 'INTERVIEW' AND new_status IN ('ACCEPT', 'REJECT') THEN true
@@ -215,45 +218,45 @@ DECLARE
     should_send_email BOOLEAN := false;
 BEGIN
     -- Log trigger execution for debugging
-    RAISE NOTICE 'auto_email_trigger: OLD.status=%, NEW.status=%, email_sent=%', 
+    RAISE NOTICE 'auto_email_trigger: OLD.status=%, NEW.status=%, email_sent=%',
         OLD.status, NEW.status, NEW.email_sent;
-    
+
     -- Validate status transition
     IF NOT validate_status_transition(OLD.status, NEW.status) THEN
         RAISE EXCEPTION 'Invalid status transition from % to %', OLD.status, NEW.status;
     END IF;
-    
+
     -- Determine if email should be sent
     should_send_email := (
-        OLD.status IS DISTINCT FROM NEW.status AND 
+        OLD.status IS DISTINCT FROM NEW.status AND
         NEW.status IN ('INTERVIEW', 'ACCEPT', 'REJECT') AND
         (NEW.email_sent IS NULL OR NEW.email_sent = false)
     );
-    
+
     IF should_send_email THEN
         -- Get candidate info
         SELECT * INTO candidate_record
         FROM public.candidates
         WHERE id = NEW.candidate_id;
-        
+
         IF candidate_record.email IS NULL THEN
             RAISE WARNING 'Cannot send email: candidate % has no email address', NEW.candidate_id;
             RETURN NEW;
         END IF;
-        
+
         -- Determine template
         template_code := CASE NEW.status
             WHEN 'INTERVIEW' THEN 'TEMPLATE_INTERVIEW_INVITATION'
-            WHEN 'ACCEPT' THEN 'TEMPLATE_JOB_OFFER'  
+            WHEN 'ACCEPT' THEN 'TEMPLATE_JOB_OFFER'
             WHEN 'REJECT' THEN 'TEMPLATE_POLITE_REJECTION'
         END;
-        
+
         -- Insert into webhook queue
         INSERT INTO public.webhook_queue (
             table_name, operation, payload, created_at, processed
         ) VALUES (
             'email_automation',
-            'SEND_EMAIL', 
+            'SEND_EMAIL',
             jsonb_build_object(
                 'application_id', NEW.id,
                 'candidate_email', candidate_record.email,
@@ -277,15 +280,15 @@ BEGIN
             NOW(),
             false
         );
-        
+
         -- Update application to mark email as queued
-        UPDATE public.applications 
-        SET 
+        UPDATE public.applications
+        SET
             email_sent = true,
             email_template = template_code,
             auto_processed = true
         WHERE id = NEW.id;
-        
+
         -- Log the action
         INSERT INTO public.hr_actions (
             application_id, action_type, old_value, new_value,
@@ -300,11 +303,11 @@ BEGIN
                 'webhook_queue_id', lastval()
             )
         );
-        
-        RAISE NOTICE 'Email queued for candidate % with template %', 
+
+        RAISE NOTICE 'Email queued for candidate % with template %',
             candidate_record.email, template_code;
     END IF;
-    
+
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
@@ -317,40 +320,46 @@ $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
 export class CandidateService {
   // Status transition validation
-  private static validateStatusTransition(oldStatus: string | null, newStatus: string): boolean {
+  private static validateStatusTransition(
+    oldStatus: string | null,
+    newStatus: string,
+  ): boolean {
     const validTransitions: Record<string, string[]> = {
       // New applications
-      'null': ['PENDING'],
+      null: ["PENDING"],
       // From PENDING
-      'PENDING': ['PENDING', 'INTERVIEW', 'REJECT'],
-      // From INTERVIEW  
-      'INTERVIEW': ['INTERVIEW', 'ACCEPT', 'REJECT', 'PENDING'], // Allow back to PENDING
+      PENDING: ["PENDING", "INTERVIEW", "REJECT"],
+      // From INTERVIEW
+      INTERVIEW: ["INTERVIEW", "ACCEPT", "REJECT", "PENDING"], // Allow back to PENDING
       // Terminal states (allow self-updates for field changes)
-      'ACCEPT': ['ACCEPT', 'INTERVIEW'], // Allow back to INTERVIEW for corrections
-      'REJECT': ['REJECT', 'INTERVIEW'] // Allow back to INTERVIEW for corrections
+      ACCEPT: ["ACCEPT", "INTERVIEW"], // Allow back to INTERVIEW for corrections
+      REJECT: ["REJECT", "INTERVIEW"], // Allow back to INTERVIEW for corrections
     };
-    
-    const key = oldStatus || 'null';
+
+    const key = oldStatus || "null";
     return validTransitions[key]?.includes(newStatus) || false;
   }
 
   static async updateApplicationStatus(
-    candidateId: string, 
-    applicationData: ApplicationFormData
+    candidateId: string,
+    applicationData: ApplicationFormData,
   ): Promise<Application> {
     try {
       // Authentication check
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
-        throw new Error('Authentication required');
+        throw new Error("Authentication required");
       }
 
       // Get existing application
       const { data: applications, error: fetchError } = await supabase
-        .from('applications')
-        .select('*')
-        .eq('candidate_id', candidateId)
-        .order('created_at', { ascending: false })
+        .from("applications")
+        .select("*")
+        .eq("candidate_id", candidateId)
+        .order("created_at", { ascending: false })
         .limit(1);
 
       if (fetchError) throw fetchError;
@@ -360,18 +369,19 @@ export class CandidateService {
       // Validate status transition
       if (existingApplication) {
         const isValidTransition = this.validateStatusTransition(
-          existingApplication.status, 
-          applicationData.status
+          existingApplication.status,
+          applicationData.status,
         );
         if (!isValidTransition) {
           throw new Error(
-            `Invalid status transition from ${existingApplication.status} to ${applicationData.status}`
+            `Invalid status transition from ${existingApplication.status} to ${applicationData.status}`,
           );
         }
       }
 
       // Check if status is changing
-      const statusChanged = existingApplication && 
+      const statusChanged =
+        existingApplication &&
         existingApplication.status !== applicationData.status;
 
       // Prepare application data
@@ -384,25 +394,39 @@ export class CandidateService {
       };
 
       // Add optional fields
-      if (applicationData.department) finalUpsertData.department = applicationData.department;
-      if (applicationData.priority) finalUpsertData.priority = applicationData.priority;
-      if (applicationData.hr_handler) finalUpsertData.hr_handler = applicationData.hr_handler;
+      if (applicationData.department)
+        finalUpsertData.department = applicationData.department;
+      if (applicationData.priority)
+        finalUpsertData.priority = applicationData.priority;
+      if (applicationData.hr_handler)
+        finalUpsertData.hr_handler = applicationData.hr_handler;
       if (applicationData.notes) finalUpsertData.notes = applicationData.notes;
-      if (applicationData.interview_date) finalUpsertData.interview_date = applicationData.interview_date;
-      if (applicationData.interview_location) finalUpsertData.interview_location = applicationData.interview_location;
-      if (applicationData.interviewer) finalUpsertData.interviewer = applicationData.interviewer;
-      if (applicationData.interview_type) finalUpsertData.interview_type = applicationData.interview_type;
-      if (applicationData.salary_offer) finalUpsertData.salary_offer = applicationData.salary_offer;
-      if (applicationData.decision_reason) finalUpsertData.decision_reason = applicationData.decision_reason;
+      if (applicationData.interview_date)
+        finalUpsertData.interview_date = applicationData.interview_date;
+      if (applicationData.interview_location)
+        finalUpsertData.interview_location = applicationData.interview_location;
+      if (applicationData.interviewer)
+        finalUpsertData.interviewer = applicationData.interviewer;
+      if (applicationData.interview_type)
+        finalUpsertData.interview_type = applicationData.interview_type;
+      if (applicationData.salary_offer)
+        finalUpsertData.salary_offer = applicationData.salary_offer;
+      if (applicationData.decision_reason)
+        finalUpsertData.decision_reason = applicationData.decision_reason;
 
       // Email handling - CRITICAL PART
-      if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
+      if (
+        statusChanged &&
+        ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)
+      ) {
         // Reset email flags to ensure trigger fires
         finalUpsertData.email_sent = false;
         finalUpsertData.auto_processed = false;
         finalUpsertData.email_template = null; // Will be set by trigger
-        
-        console.log(`Status changed from ${existingApplication.status} to ${applicationData.status} - email will be triggered`);
+
+        console.log(
+          `Status changed from ${existingApplication.status} to ${applicationData.status} - email will be triggered`,
+        );
       }
 
       // For new applications
@@ -417,9 +441,9 @@ export class CandidateService {
       let result;
       if (existingApplication) {
         const { data, error } = await supabase
-          .from('applications')
+          .from("applications")
           .update(finalUpsertData)
-          .eq('id', existingApplication.id)
+          .eq("id", existingApplication.id)
           .select()
           .single();
 
@@ -427,7 +451,7 @@ export class CandidateService {
         result = data;
       } else {
         const { data, error } = await supabase
-          .from('applications')
+          .from("applications")
           .insert(finalUpsertData)
           .select()
           .single();
@@ -436,11 +460,10 @@ export class CandidateService {
         result = data;
       }
 
-      console.log('Application updated successfully:', result);
+      console.log("Application updated successfully:", result);
       return result;
-
     } catch (error) {
-      console.error('Error updating application status:', error);
+      console.error("Error updating application status:", error);
       throw error;
     }
   }
@@ -454,7 +477,7 @@ export class CandidateService {
 ```sql
 -- Comprehensive monitoring view
 CREATE OR REPLACE VIEW v_email_automation_status AS
-SELECT 
+SELECT
     a.id as application_id,
     c.email as candidate_email,
     c.full_name as candidate_name,
@@ -465,7 +488,7 @@ SELECT
     a.auto_processed,
     a.last_action_date,
     a.updated_at as application_updated,
-    
+
     -- Webhook queue info
     wq.id as webhook_id,
     wq.operation as webhook_operation,
@@ -474,16 +497,16 @@ SELECT
     wq.processed_at as webhook_processed_at,
     wq.attempts as webhook_attempts,
     wq.error_message as webhook_error,
-    
+
     -- Email log info
     el.id as email_log_id,
     el.sent_at as email_sent_at,
     el.status as email_status,
     el.opened_at,
     el.clicked_at,
-    
+
     -- Status categorization
-    CASE 
+    CASE
         WHEN a.status IN ('INTERVIEW', 'ACCEPT', 'REJECT') AND a.email_sent = false THEN 'EMAIL_PENDING'
         WHEN a.status IN ('INTERVIEW', 'ACCEPT', 'REJECT') AND a.email_sent = true AND wq.processed = false THEN 'EMAIL_QUEUED'
         WHEN a.status IN ('INTERVIEW', 'ACCEPT', 'REJECT') AND wq.processed = true AND el.status = 'sent' THEN 'EMAIL_SENT'
@@ -494,7 +517,7 @@ SELECT
 
 FROM applications a
 JOIN candidates c ON a.candidate_id = c.id
-LEFT JOIN webhook_queue wq ON wq.payload->>'application_id' = a.id::text 
+LEFT JOIN webhook_queue wq ON wq.payload->>'application_id' = a.id::text
     AND wq.operation = 'SEND_EMAIL'
 LEFT JOIN email_logs el ON el.application_id = a.id
 ORDER BY a.updated_at DESC;
@@ -512,28 +535,28 @@ RETURNS TABLE (
 ) AS $$
 BEGIN
     RETURN QUERY
-    SELECT 'APPLICATION' as step, 'INFO' as status, 
+    SELECT 'APPLICATION' as step, 'INFO' as status,
            to_jsonb(a.*) as details
-    FROM applications a 
+    FROM applications a
     WHERE a.id = application_id_input
-    
+
     UNION ALL
-    
+
     SELECT 'CANDIDATE' as step, 'INFO' as status,
-           to_jsonb(c.*) as details  
+           to_jsonb(c.*) as details
     FROM applications a
     JOIN candidates c ON a.candidate_id = c.id
     WHERE a.id = application_id_input
-    
+
     UNION ALL
-    
+
     SELECT 'WEBHOOK_QUEUE' as step, 'INFO' as status,
            to_jsonb(wq.*) as details
     FROM webhook_queue wq
     WHERE wq.payload->>'application_id' = application_id_input::text
-    
+
     UNION ALL
-    
+
     SELECT 'EMAIL_LOGS' as step, 'INFO' as status,
            to_jsonb(el.*) as details
     FROM email_logs el
@@ -545,19 +568,22 @@ $$ LANGUAGE plpgsql;
 ## ✅ Testing Checklist
 
 ### 1. Candidate Status Update Tests
+
 - [ ] Create new candidate (PENDING) - no email sent
 - [ ] PENDING → INTERVIEW - email queued and sent
-- [ ] INTERVIEW → ACCEPT - email queued and sent  
+- [ ] INTERVIEW → ACCEPT - email queued and sent
 - [ ] INTERVIEW → REJECT - email queued and sent
 - [ ] Invalid transitions blocked (e.g., PENDING → ACCEPT)
 - [ ] Same status update (field changes) - no duplicate emails
 
 ### 2. User Profile Tests
+
 - [ ] Create user profile - welcome email sent
 - [ ] Password reset - reset email sent
 - [ ] Account activation - activation email sent
 
 ### 3. Integration Tests
+
 - [ ] N8N webhook processing
 - [ ] Email template rendering
 - [ ] Email delivery confirmation
@@ -575,6 +601,7 @@ Hệ thống đã được thiết kế lại với:
 ✅ **Comprehensive testing strategy**
 
 Luồng hoạt động theo đúng yêu cầu:
+
 1. Candidate tạo thủ công/import → PENDING (no email)
 2. Status changes → INTERVIEW/ACCEPT/REJECT → Auto email
 3. User profile management → Separate email templates

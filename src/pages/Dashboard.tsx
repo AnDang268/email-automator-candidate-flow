@@ -1,5 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import React, { useState, useEffect, useCallback } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +19,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Users, Clock, CheckCircle, XCircle, TrendingUp, Filter, Loader2, Upload, Download, Plus, CalendarIcon, X, LogOut, Settings, Eye, Trash2 } from "lucide-react";
+import {
+  Search,
+  Users,
+  Clock,
+  CheckCircle,
+  XCircle,
+  TrendingUp,
+  Filter,
+  Loader2,
+  Upload,
+  Download,
+  Plus,
+  CalendarIcon,
+  X,
+  LogOut,
+  Settings,
+  Eye,
+  Trash2,
+} from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -42,7 +66,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CandidateWithApplication, TalentPoolCandidate } from "@/types/database";
+import {
+  CandidateWithApplication,
+  TalentPoolCandidate,
+} from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -51,16 +78,17 @@ function Dashboard() {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { can, loading: permissionsLoading } = usePermissions();
-  
+
   // Candidates state
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithApplication | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCandidate, setSelectedCandidate] =
+    useState<CandidateWithApplication | null>(null);
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [editCandidateDialogOpen, setEditCandidateDialogOpen] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isBatchImportDialogOpen, setIsBatchImportDialogOpen] = useState(false);
   const [showTestDialog, setShowTestDialog] = useState(false);
@@ -70,13 +98,16 @@ function Dashboard() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
   const [toDate, setToDate] = useState<Date | undefined>(undefined);
-  
+
   // Talent Pool state
-  const [talentPoolCandidates, setTalentPoolCandidates] = useState<TalentPoolCandidate[]>([]);
+  const [talentPoolCandidates, setTalentPoolCandidates] = useState<
+    TalentPoolCandidate[]
+  >([]);
   const [talentPoolLoading, setTalentPoolLoading] = useState(false);
-  const [talentPoolSearchTerm, setTalentPoolSearchTerm] = useState('');
-  const [selectedTalentPoolCandidate, setSelectedTalentPoolCandidate] = useState<TalentPoolCandidate | null>(null);
-  
+  const [talentPoolSearchTerm, setTalentPoolSearchTerm] = useState("");
+  const [selectedTalentPoolCandidate, setSelectedTalentPoolCandidate] =
+    useState<TalentPoolCandidate | null>(null);
+
   const { toast } = useToast();
 
   const handleSignOut = async () => {
@@ -95,7 +126,7 @@ function Dashboard() {
 
       if (searchTerm.trim()) {
         data = await CandidateService.searchCandidates(searchTerm.trim());
-      } else if (selectedStatus && selectedStatus !== 'all') {
+      } else if (selectedStatus && selectedStatus !== "all") {
         data = await CandidateService.getCandidatesByStatus(selectedStatus);
       } else {
         data = await CandidateService.getCandidatesWithApplications();
@@ -103,8 +134,13 @@ function Dashboard() {
 
       // Apply date filters if provided
       if (fromDate || toDate) {
-        data = data.filter(candidate => {
-          const candidateDate = candidate.application?.applied_date || candidate.created_at ? new Date(candidate.application?.applied_date || candidate.created_at) : null;
+        data = data.filter((candidate) => {
+          const candidateDate =
+            candidate.application?.applied_date || candidate.created_at
+              ? new Date(
+                  candidate.application?.applied_date || candidate.created_at,
+                )
+              : null;
           if (!candidateDate) return false;
 
           const from = fromDate ? new Date(fromDate) : null;
@@ -112,14 +148,14 @@ function Dashboard() {
 
           if (from && candidateDate < from) return false;
           if (to && candidateDate > to) return false;
-          
+
           return true;
         });
       }
 
       setCandidates(data);
     } catch (error) {
-      console.error('Error fetching candidates:', error);
+      console.error("Error fetching candidates:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải danh sách ứng viên",
@@ -142,14 +178,17 @@ function Dashboard() {
   const fetchTalentPoolCandidates = useCallback(async () => {
     try {
       setTalentPoolLoading(true);
-      
+
       // Get candidates without applications
-      const allCandidates = await CandidateService.getCandidatesWithApplications();
-      const talentPoolCandidates = allCandidates.filter(candidate => !candidate.application);
-      
+      const allCandidates =
+        await CandidateService.getCandidatesWithApplications();
+      const talentPoolCandidates = allCandidates.filter(
+        (candidate) => !candidate.application,
+      );
+
       setTalentPoolCandidates(talentPoolCandidates);
     } catch (error) {
-      console.error('Error fetching talent pool:', error);
+      console.error("Error fetching talent pool:", error);
       toast({
         title: "Lỗi",
         description: "Không thể tải dữ liệu talent pool",
@@ -171,16 +210,16 @@ function Dashboard() {
     try {
       // Create a new application for this talent pool candidate
       const response = await supabase
-        .from('applications')
+        .from("applications")
         .insert([
           {
             candidate_id: candidateId,
-            position: '',
-            department: '',
-            status: 'PENDING',
+            position: "",
+            department: "",
+            status: "PENDING",
             applied_date: new Date().toISOString(),
-            last_action_date: new Date().toISOString()
-          }
+            last_action_date: new Date().toISOString(),
+          },
         ])
         .select()
         .single();
@@ -189,7 +228,8 @@ function Dashboard() {
 
       toast({
         title: "Tạo đơn thành công",
-        description: "Đã tạo đơn ứng tuyển cho ứng viên. Bạn có thể cập nhật thông tin vị trí và phòng ban.",
+        description:
+          "Đã tạo đơn ứng tuyển cho ứng viên. Bạn có thể cập nhật thông tin vị trí và phòng ban.",
       });
 
       // Refresh both talent pool and candidates list
@@ -198,23 +238,25 @@ function Dashboard() {
 
       // Open edit dialog for the new application
       const newCandidate = await supabase
-        .from('candidates')
-        .select(`
+        .from("candidates")
+        .select(
+          `
           *,
           application:applications(*)
-        `)
-        .eq('id', candidateId)
+        `,
+        )
+        .eq("id", candidateId)
         .single();
 
       if (newCandidate.data) {
         setSelectedCandidate({
           ...newCandidate.data,
-          application: response.data
+          application: response.data,
         });
         setEditDialogOpen(true);
       }
     } catch (error) {
-      console.error('Error creating application:', error);
+      console.error("Error creating application:", error);
       toast({
         title: "Lỗi tạo đơn",
         description: "Không thể tạo đơn ứng tuyển. Vui lòng thử lại.",
@@ -227,7 +269,7 @@ function Dashboard() {
     // Convert TalentPoolCandidate to CandidateWithApplication format for dialog
     const candidateWithApp: CandidateWithApplication = {
       ...candidate,
-      application: null // Talent pool candidates don't have applications
+      application: null, // Talent pool candidates don't have applications
     };
     setSelectedCandidate(candidateWithApp);
     setViewDialogOpen(true);
@@ -237,24 +279,33 @@ function Dashboard() {
     // Convert to CandidateWithApplication format for delete dialog compatibility
     const candidateWithApp: CandidateWithApplication = {
       ...candidate,
-      application: null
+      application: null,
     };
     setSelectedCandidate(candidateWithApp);
     setDeleteDialogOpen(true);
   };
 
-  const filteredTalentPoolCandidates = talentPoolCandidates.filter(candidate =>
-    candidate.full_name.toLowerCase().includes(talentPoolSearchTerm.toLowerCase()) ||
-    candidate.email.toLowerCase().includes(talentPoolSearchTerm.toLowerCase())
+  const filteredTalentPoolCandidates = talentPoolCandidates.filter(
+    (candidate) =>
+      candidate.full_name
+        .toLowerCase()
+        .includes(talentPoolSearchTerm.toLowerCase()) ||
+      candidate.email
+        .toLowerCase()
+        .includes(talentPoolSearchTerm.toLowerCase()),
   );
 
   // Calculate statistics
   const stats = {
     total: candidates.length,
-    pending: candidates.filter(c => c.application?.status === 'PENDING').length,
-    interview: candidates.filter(c => c.application?.status === 'INTERVIEW').length,
-    accepted: candidates.filter(c => c.application?.status === 'ACCEPT').length,
-    rejected: candidates.filter(c => c.application?.status === 'REJECT').length,
+    pending: candidates.filter((c) => c.application?.status === "PENDING")
+      .length,
+    interview: candidates.filter((c) => c.application?.status === "INTERVIEW")
+      .length,
+    accepted: candidates.filter((c) => c.application?.status === "ACCEPT")
+      .length,
+    rejected: candidates.filter((c) => c.application?.status === "REJECT")
+      .length,
   };
 
   const handleEditStatus = (candidate: CandidateWithApplication) => {
@@ -288,12 +339,12 @@ function Dashboard() {
       });
       setDeleteDialogOpen(false);
       setSelectedCandidate(null);
-      
+
       // Refresh both lists since candidate could be in either
       fetchCandidates();
       fetchTalentPoolCandidates();
     } catch (error) {
-      console.error('Error deleting candidate:', error);
+      console.error("Error deleting candidate:", error);
       toast({
         title: "Lỗi xóa ứng viên",
         description: "Không thể xóa ứng viên. Vui lòng thử lại.",
@@ -314,7 +365,7 @@ function Dashboard() {
   // Handle clicking on statistics cards
   const handleStatClick = (status: string) => {
     setSelectedStatus(status);
-    setSearchTerm(''); // Clear search when filtering by status
+    setSearchTerm(""); // Clear search when filtering by status
   };
 
   return (
@@ -326,16 +377,16 @@ function Dashboard() {
             Hệ thống quản lý ứng viên và tự động hóa quy trình tuyển dụng
           </p>
           <div className="flex gap-4 flex-wrap">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setIsImportDialogOpen(true)}
               className="border-foreground/20 text-foreground hover:bg-foreground/10"
             >
               <Upload className="mr-2 h-4 w-4" />
               Import ứng viên
             </Button>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setIsBatchImportDialogOpen(true)}
               className="border-foreground/20 text-foreground hover:bg-foreground/10 bg-orange-50/20"
             >
@@ -343,15 +394,15 @@ function Dashboard() {
               Import Batch (10 files)
             </Button>
 
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setIsExportDialogOpen(true)}
               className="border-foreground/20 text-foreground hover:bg-foreground/10"
             >
               <Download className="mr-2 h-4 w-4" />
               Export báo cáo
             </Button>
-            <Button 
+            <Button
               onClick={() => setShowAddDialog(true)}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
@@ -365,12 +416,12 @@ function Dashboard() {
       <div className="container mx-auto px-6 py-8">
         {/* Statistics Cards */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-8">
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:shadow-lg",
-              selectedStatus === 'all' && "ring-2 ring-primary bg-primary/5"
+              selectedStatus === "all" && "ring-2 ring-primary bg-primary/5",
             )}
-            onClick={() => handleStatClick('all')}
+            onClick={() => handleStatClick("all")}
           >
             <CardContent className="p-6">
               <div className="flex items-center">
@@ -383,12 +434,13 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:shadow-lg",
-              selectedStatus === 'PENDING' && "ring-2 ring-yellow-500 bg-yellow-50"
+              selectedStatus === "PENDING" &&
+                "ring-2 ring-yellow-500 bg-yellow-50",
             )}
-            onClick={() => handleStatClick('PENDING')}
+            onClick={() => handleStatClick("PENDING")}
           >
             <CardContent className="p-6">
               <div className="flex items-center">
@@ -401,12 +453,13 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:shadow-lg",
-              selectedStatus === 'INTERVIEW' && "ring-2 ring-blue-500 bg-blue-50"
+              selectedStatus === "INTERVIEW" &&
+                "ring-2 ring-blue-500 bg-blue-50",
             )}
-            onClick={() => handleStatClick('INTERVIEW')}
+            onClick={() => handleStatClick("INTERVIEW")}
           >
             <CardContent className="p-6">
               <div className="flex items-center">
@@ -419,12 +472,13 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:shadow-lg",
-              selectedStatus === 'ACCEPT' && "ring-2 ring-green-500 bg-green-50"
+              selectedStatus === "ACCEPT" &&
+                "ring-2 ring-green-500 bg-green-50",
             )}
-            onClick={() => handleStatClick('ACCEPT')}
+            onClick={() => handleStatClick("ACCEPT")}
           >
             <CardContent className="p-6">
               <div className="flex items-center">
@@ -437,12 +491,12 @@ function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card 
+          <Card
             className={cn(
               "cursor-pointer transition-all hover:shadow-lg",
-              selectedStatus === 'REJECT' && "ring-2 ring-red-500 bg-red-50"
+              selectedStatus === "REJECT" && "ring-2 ring-red-500 bg-red-50",
             )}
-            onClick={() => handleStatClick('REJECT')}
+            onClick={() => handleStatClick("REJECT")}
           >
             <CardContent className="p-6">
               <div className="flex items-center">
@@ -459,20 +513,34 @@ function Dashboard() {
         {/* Main Tabs */}
         <Tabs defaultValue="candidates" className="space-y-6">
           <TabsList className="enhanced-tabs-list">
-            <TabsTrigger value="candidates" className="enhanced-tab-trigger">🏃‍♂️ Ứng viên</TabsTrigger>
+            <TabsTrigger value="candidates" className="enhanced-tab-trigger">
+              🏃‍♂️ Ứng viên
+            </TabsTrigger>
             {can.viewTalentPool() && (
-              <TabsTrigger value="talent-pool" className="enhanced-tab-trigger">💎 Talent Pool</TabsTrigger>
+              <TabsTrigger value="talent-pool" className="enhanced-tab-trigger">
+                💎 Talent Pool
+              </TabsTrigger>
             )}
-            <TabsTrigger value="workflow" className="enhanced-tab-trigger">⚡ Workflow</TabsTrigger>
-            <TabsTrigger value="emails" className="enhanced-tab-trigger">📧 Email Logs</TabsTrigger>
-            <TabsTrigger value="templates" className="enhanced-tab-trigger">📝 Templates</TabsTrigger>
-            <TabsTrigger value="automation" className="enhanced-tab-trigger">🚀 Email Test</TabsTrigger>
+            <TabsTrigger value="workflow" className="enhanced-tab-trigger">
+              ⚡ Workflow
+            </TabsTrigger>
+            <TabsTrigger value="emails" className="enhanced-tab-trigger">
+              📧 Email Logs
+            </TabsTrigger>
+            <TabsTrigger value="templates" className="enhanced-tab-trigger">
+              📝 Templates
+            </TabsTrigger>
+            <TabsTrigger value="automation" className="enhanced-tab-trigger">
+              🚀 Email Test
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="candidates" className="space-y-6">
             <Card className="hr-card fade-in">
               <CardHeader className="hr-card-header">
-                <CardTitle className="hr-card-title">🎯 Danh sách ứng viên</CardTitle>
+                <CardTitle className="hr-card-title">
+                  🎯 Danh sách ứng viên
+                </CardTitle>
                 <CardDescription className="hr-card-description">
                   Quản lý và theo dõi tiến trình của các ứng viên
                 </CardDescription>
@@ -490,8 +558,11 @@ function Dashboard() {
                         className="pl-10"
                       />
                     </div>
-                    
-                    <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+
+                    <Select
+                      value={selectedStatus}
+                      onValueChange={setSelectedStatus}
+                    >
                       <SelectTrigger className="w-full md:w-[200px]">
                         <SelectValue placeholder="Lọc theo trạng thái" />
                       </SelectTrigger>
@@ -512,8 +583,10 @@ function Dashboard() {
 
                   {/* Date range filters */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm text-muted-foreground">Lọc theo ngày ứng tuyển:</span>
-                    
+                    <span className="text-sm text-muted-foreground">
+                      Lọc theo ngày ứng tuyển:
+                    </span>
+
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -521,11 +594,13 @@ function Dashboard() {
                           size="sm"
                           className={cn(
                             "justify-start text-left font-normal",
-                            !fromDate && "text-muted-foreground"
+                            !fromDate && "text-muted-foreground",
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {fromDate ? format(fromDate, "dd/MM/yyyy") : "Từ ngày"}
+                          {fromDate
+                            ? format(fromDate, "dd/MM/yyyy")
+                            : "Từ ngày"}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
@@ -546,7 +621,7 @@ function Dashboard() {
                           size="sm"
                           className={cn(
                             "justify-start text-left font-normal",
-                            !toDate && "text-muted-foreground"
+                            !toDate && "text-muted-foreground",
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
@@ -585,7 +660,9 @@ function Dashboard() {
                   </div>
                 ) : candidates.length === 0 ? (
                   <div className="text-center py-12">
-                    <p className="text-muted-foreground">Không tìm thấy ứng viên nào.</p>
+                    <p className="text-muted-foreground">
+                      Không tìm thấy ứng viên nào.
+                    </p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -610,7 +687,9 @@ function Dashboard() {
               <Card className="hr-card fade-in">
                 <CardHeader className="hr-card-header">
                   <div>
-                    <CardTitle className="hr-card-title">💎 Talent Pool</CardTitle>
+                    <CardTitle className="hr-card-title">
+                      💎 Talent Pool
+                    </CardTitle>
                     <CardDescription className="hr-card-description">
                       Quản lý ứng viên tiềm năng chưa có đơn ứng tuyển
                     </CardDescription>
@@ -630,7 +709,9 @@ function Dashboard() {
                       <Input
                         placeholder="Tìm kiếm theo tên hoặe mail..."
                         value={talentPoolSearchTerm}
-                        onChange={(e) => setTalentPoolSearchTerm(e.target.value)}
+                        onChange={(e) =>
+                          setTalentPoolSearchTerm(e.target.value)
+                        }
                         className="pl-10"
                       />
                     </div>
@@ -641,14 +722,20 @@ function Dashboard() {
                     <Card>
                       <CardHeader className="pb-2">
                         <CardDescription>Tổng ứng viên</CardDescription>
-                        <CardTitle className="text-2xl">{talentPoolCandidates.length}</CardTitle>
+                        <CardTitle className="text-2xl">
+                          {talentPoolCandidates.length}
+                        </CardTitle>
                       </CardHeader>
                     </Card>
                     <Card>
                       <CardHeader className="pb-2">
                         <CardDescription>Có profile đầy đủ</CardDescription>
                         <CardTitle className="text-2xl">
-                          {talentPoolCandidates.filter(c => c.candidate_profiles).length}
+                          {
+                            talentPoolCandidates.filter(
+                              (c) => c.candidate_profiles,
+                            ).length
+                          }
                         </CardTitle>
                       </CardHeader>
                     </Card>
@@ -656,7 +743,11 @@ function Dashboard() {
                       <CardHeader className="pb-2">
                         <CardDescription>Chưa có profile</CardDescription>
                         <CardTitle className="text-2xl">
-                          {talentPoolCandidates.filter(c => !c.candidate_profiles).length}
+                          {
+                            talentPoolCandidates.filter(
+                              (c) => !c.candidate_profiles,
+                            ).length
+                          }
                         </CardTitle>
                       </CardHeader>
                     </Card>
@@ -683,45 +774,82 @@ function Dashboard() {
                     <Card>
                       <CardContent className="p-12 text-center">
                         <div className="text-muted-foreground">
-                          {talentPoolSearchTerm ? "Không tìm thấy ứng viên nào" : "Chưa có ứng viên trong talent pool"}
+                          {talentPoolSearchTerm
+                            ? "Không tìm thấy ứng viên nào"
+                            : "Chưa có ứng viên trong talent pool"}
                         </div>
                       </CardContent>
                     </Card>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {filteredTalentPoolCandidates.map((candidate) => (
-                        <Card key={candidate.id} className="hover:shadow-md transition-shadow">
+                        <Card
+                          key={candidate.id}
+                          className="hover:shadow-md transition-shadow"
+                        >
                           <CardContent className="p-6">
                             <div className="flex items-start justify-between">
                               <div className="flex items-center space-x-4 flex-1">
                                 <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
                                   <span className="text-sm font-semibold">
-                                    {candidate.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                                    {candidate.full_name
+                                      .split(" ")
+                                      .map((n) => n[0])
+                                      .join("")
+                                      .toUpperCase()
+                                      .slice(0, 2)}
                                   </span>
                                 </div>
                                 <div className="space-y-1 flex-1">
-                                  <h3 className="font-semibold">{candidate.full_name}</h3>
-                                  <p className="text-sm text-muted-foreground">{candidate.email}</p>
+                                  <h3 className="font-semibold">
+                                    {candidate.full_name}
+                                  </h3>
+                                  <p className="text-sm text-muted-foreground">
+                                    {candidate.email}
+                                  </p>
                                   {candidate.phone && (
-                                    <p className="text-sm text-muted-foreground">{candidate.phone}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                      {candidate.phone}
+                                    </p>
                                   )}
-                                  
+
                                   <div className="flex flex-wrap gap-1 mt-2">
-                                    <Badge variant="secondary">{candidate.source || 'website'}</Badge>
+                                    <Badge variant="secondary">
+                                      {candidate.source || "website"}
+                                    </Badge>
                                     {candidate.candidate_profiles ? (
-                                      <Badge variant="default">Có profile</Badge>
+                                      <Badge variant="default">
+                                        Có profile
+                                      </Badge>
                                     ) : (
-                                      <Badge variant="outline">Chưa có profile</Badge>
+                                      <Badge variant="outline">
+                                        Chưa có profile
+                                      </Badge>
                                     )}
                                   </div>
 
                                   {candidate.candidate_profiles && (
                                     <div className="text-xs text-muted-foreground mt-2">
-                                      {candidate.candidate_profiles.experience_years && (
-                                        <div>Kinh nghiệm: {candidate.candidate_profiles.experience_years} năm</div>
+                                      {candidate.candidate_profiles
+                                        .experience_years && (
+                                        <div>
+                                          Kinh nghiệm:{" "}
+                                          {
+                                            candidate.candidate_profiles
+                                              .experience_years
+                                          }{" "}
+                                          năm
+                                        </div>
                                       )}
-                                      {candidate.candidate_profiles.preferred_location && (
-                                        <div>Địa điểm: {candidate.candidate_profiles.preferred_location}</div>
+                                      {candidate.candidate_profiles
+                                        .preferred_location && (
+                                        <div>
+                                          Địa điểm:{" "}
+                                          {
+                                            candidate.candidate_profiles
+                                              .preferred_location
+                                          }
+                                        </div>
                                       )}
                                     </div>
                                   )}
@@ -730,28 +858,34 @@ function Dashboard() {
                             </div>
 
                             <div className="flex gap-2 mt-4">
-                              <Button 
-                                variant="outline" 
+                              <Button
+                                variant="outline"
                                 size="sm"
-                                onClick={() => handleViewTalentPoolCandidate(candidate)}
+                                onClick={() =>
+                                  handleViewTalentPoolCandidate(candidate)
+                                }
                               >
                                 <Eye className="h-4 w-4 mr-1" />
                                 Xem
                               </Button>
                               {can.addApplication() && (
-                                <Button 
+                                <Button
                                   size="sm"
-                                  onClick={() => handleCreateApplication(candidate.id)}
+                                  onClick={() =>
+                                    handleCreateApplication(candidate.id)
+                                  }
                                 >
                                   <Plus className="h-4 w-4 mr-1" />
                                   Tạo đơn
                                 </Button>
                               )}
                               {can.deleteFromTalentPool() && (
-                                <Button 
+                                <Button
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => handleDeleteTalentPoolCandidate(candidate)}
+                                  onClick={() =>
+                                    handleDeleteTalentPoolCandidate(candidate)
+                                  }
                                   className="hover:bg-destructive hover:text-destructive-foreground"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -813,7 +947,7 @@ function Dashboard() {
         open={isBatchImportDialogOpen}
         onOpenChange={setIsBatchImportDialogOpen}
         onComplete={(result) => {
-          console.log('Batch import completed:', result);
+          console.log("Batch import completed:", result);
           fetchCandidates();
           fetchTalentPoolCandidates();
         }}

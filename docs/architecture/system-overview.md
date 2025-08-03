@@ -81,7 +81,7 @@ Email automation system for HR candidate management with React frontend, Supabas
 Step 1: Create Candidate
 ┌─────────────────────────────────────────────────────────┐
 │ UI: Create Candidate (Manual/Import)                   │
-│ ├─ Form Input                                          │ 
+│ ├─ Form Input                                          │
 │ ├─ CSV Import                                          │
 │ └─ API Call                                            │
 └─────────────────────────────────────────────────────────┘
@@ -135,12 +135,14 @@ Step 2: Status Update Triggers Email
 ## 🎯 Email Operations
 
 ### Candidate Process Emails:
+
 - `SEND_EMAIL` - General candidate notifications
 - **INTERVIEW** status → Interview invitation email
-- **ACCEPTED** status → Job offer email  
+- **ACCEPTED** status → Job offer email
 - **REJECTED** status → Rejection notification
 
 ### User Management Emails:
+
 - `SEND_ACTIVATION_EMAIL` - User account activation
 - `SEND_PASSWORD_RESET` - Password reset requests
 - `SEND_FORGOT_PASSWORD` - Forgot password flow
@@ -150,6 +152,7 @@ Step 2: Status Update Triggers Email
 ## 🔧 Key Functions & Triggers
 
 ### Database Functions:
+
 ```sql
 -- Main email automation trigger
 trigger_candidate_status_email()
@@ -157,7 +160,7 @@ trigger_candidate_status_email()
   ├─ Determines email template
   └─ Creates webhook queue entry
 
--- User management emails  
+-- User management emails
 trigger_user_activation_email()
   ├─ Handles user registration
   ├─ Sends activation emails
@@ -171,6 +174,7 @@ validate_status_transition()
 ```
 
 ### Database Triggers:
+
 ```sql
 -- Application status changes
 CREATE TRIGGER applications_status_trigger
@@ -179,7 +183,7 @@ CREATE TRIGGER applications_status_trigger
   EXECUTE FUNCTION trigger_candidate_status_email();
 
 -- User account management
-CREATE TRIGGER users_activation_trigger  
+CREATE TRIGGER users_activation_trigger
   AFTER INSERT ON auth.users
   FOR EACH ROW
   EXECUTE FUNCTION trigger_user_activation_email();
@@ -188,6 +192,7 @@ CREATE TRIGGER users_activation_trigger
 ## 🚀 Deployment Architecture
 
 ### CI/CD Pipeline:
+
 ```
 GitHub Repository
        │
@@ -210,6 +215,7 @@ Supabase Production Database
 ```
 
 ### Deployment Components:
+
 - **Migrations**: Database schema changes
 - **Functions**: PL/pgSQL business logic
 - **Triggers**: Automated email workflows
@@ -219,12 +225,14 @@ Supabase Production Database
 ## 📊 Performance Considerations
 
 ### Database Optimization:
+
 - **Indexes** on frequently queried columns
 - **Partitioning** for large webhook_queue table
 - **Connection pooling** for scalability
 - **Query optimization** for dashboard views
 
 ### Email Queue Processing:
+
 - **Batch processing** for high volume
 - **Retry mechanisms** for failed emails
 - **Rate limiting** to prevent spam
@@ -233,12 +241,14 @@ Supabase Production Database
 ## 🔒 Security Architecture
 
 ### Authentication:
+
 - **Supabase Auth** for user management
 - **JWT tokens** for API access
 - **Row Level Security** for data isolation
 - **Role-based permissions** for features
 
 ### Data Protection:
+
 - **Encrypted connections** (SSL/TLS)
 - **Sensitive data masking** in logs
 - **Access audit trails** for compliance
@@ -247,12 +257,14 @@ Supabase Production Database
 ## 📞 Integration Points
 
 ### External Services:
+
 - **N8N Webhook Endpoint** - Email processing
 - **Email Service Provider** - Actual email delivery
 - **File Storage** - CV and document uploads
 - **Analytics** - Usage and performance metrics
 
 ### API Endpoints:
+
 - **REST API** - Standard CRUD operations
 - **Real-time subscriptions** - Live data updates
 - **Webhook callbacks** - External integrations

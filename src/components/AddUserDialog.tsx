@@ -1,9 +1,23 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Plus, Mail } from "lucide-react";
@@ -19,7 +33,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     email: "",
     full_name: "",
     role: "user",
-    password: ""
+    password: "",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -32,14 +46,15 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     setLoading(true);
     try {
       // Create user in auth
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: formData.email,
-        password: formData.password,
-        email_confirm: false,
-        user_metadata: {
-          full_name: formData.full_name
-        }
-      });
+      const { data: authData, error: authError } =
+        await supabase.auth.admin.createUser({
+          email: formData.email,
+          password: formData.password,
+          email_confirm: false,
+          user_metadata: {
+            full_name: formData.full_name,
+          },
+        });
 
       if (authError) {
         toast.error("Lỗi tạo tài khoản: " + authError.message);
@@ -49,12 +64,12 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
       // Update profile
       if (authData.user) {
         const { error: profileError } = await supabase
-          .from('profiles')
-          .update({ 
+          .from("profiles")
+          .update({
             full_name: formData.full_name,
-            role: formData.role 
+            role: formData.role,
           })
-          .eq('id', authData.user.id);
+          .eq("id", authData.user.id);
 
         if (profileError) {
           console.error("Profile update error:", profileError);
@@ -81,9 +96,12 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     setLoading(true);
     try {
       // Use custom password reset function that goes through N8N templates
-      const { data, error } = await supabase.rpc('send_custom_password_reset_email', {
-        user_email: formData.email
-      });
+      const { data, error } = await supabase.rpc(
+        "send_custom_password_reset_email",
+        {
+          user_email: formData.email,
+        },
+      );
 
       if (error) {
         toast.error("Lỗi gửi email: " + error.message);
@@ -119,7 +137,9 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
               id="email"
               type="email"
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, email: e.target.value })
+              }
               placeholder="user@example.com"
               required
             />
@@ -129,7 +149,9 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
             <Input
               id="full_name"
               value={formData.full_name}
-              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, full_name: e.target.value })
+              }
               placeholder="Nguyễn Văn A"
             />
           </div>
@@ -139,14 +161,21 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
               id="password"
               type="password"
               value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, password: e.target.value })
+              }
               placeholder="Mật khẩu tạm thời"
               required
             />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="role">Quyền</Label>
-            <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
+            <Select
+              value={formData.role}
+              onValueChange={(value) =>
+                setFormData({ ...formData, role: value })
+              }
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Chọn quyền" />
               </SelectTrigger>

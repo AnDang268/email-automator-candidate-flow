@@ -1,9 +1,23 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Edit, Mail } from "lucide-react";
@@ -30,7 +44,7 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
     email: profile.email,
     full_name: profile.full_name || "",
     role: profile.role,
-    is_active: profile.is_active
+    is_active: profile.is_active,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,21 +54,23 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
     try {
       // Update profile with enhanced security
       const { error: profileError } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({
           full_name: formData.full_name,
           role: formData.role,
           is_active: formData.is_active,
-          email: formData.email // Update email in profiles table too
+          email: formData.email, // Update email in profiles table too
         })
-        .eq('id', profile.id);
+        .eq("id", profile.id);
 
       if (profileError) {
         console.error("Profile update error:", profileError);
         // Show user-friendly error message
-        if (profileError.message.includes('Access denied')) {
+        if (profileError.message.includes("Access denied")) {
           toast.error("Bạn không có quyền thực hiện thao tác này");
-        } else if (profileError.message.includes('Cannot change your own role')) {
+        } else if (
+          profileError.message.includes("Cannot change your own role")
+        ) {
           toast.error("Không thể thay đổi quyền của chính mình");
         } else {
           toast.error("Lỗi cập nhật: " + profileError.message);
@@ -66,7 +82,7 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
       if (formData.email !== profile.email) {
         const { error: emailError } = await supabase.auth.admin.updateUserById(
           profile.id,
-          { email: formData.email }
+          { email: formData.email },
         );
 
         if (emailError) {
@@ -81,7 +97,10 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
     } catch (error: any) {
       console.error("Update error:", error);
       // Enhanced error handling for security errors
-      if (error.message.includes('Access denied') || error.message.includes('permission')) {
+      if (
+        error.message.includes("Access denied") ||
+        error.message.includes("permission")
+      ) {
         toast.error("Bạn không có quyền thực hiện thao tác này");
       } else {
         toast.error("Có lỗi xảy ra: " + error.message);
@@ -95,9 +114,12 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
     setLoading(true);
     try {
       // Use custom password reset function that goes through N8N templates
-      const { data, error } = await supabase.rpc('send_custom_password_reset_email', {
-        user_email: formData.email
-      });
+      const { data, error } = await supabase.rpc(
+        "send_custom_password_reset_email",
+        {
+          user_email: formData.email,
+        },
+      );
 
       if (error) {
         toast.error("Lỗi gửi email: " + error.message);
@@ -133,7 +155,9 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
               id="email"
               type="email"
               value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, email: e.target.value })
+              }
               placeholder="user@example.com"
               required
             />
@@ -143,16 +167,20 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
             <Input
               id="full_name"
               value={formData.full_name}
-              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, full_name: e.target.value })
+              }
               placeholder="Nguyễn Văn A"
             />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="role">Quyền</Label>
-            <Select 
-              value={formData.role} 
-              onValueChange={(value) => setFormData({ ...formData, role: value })}
-              disabled={profile.email === 'andang0376435133@gmail.com'}
+            <Select
+              value={formData.role}
+              onValueChange={(value) =>
+                setFormData({ ...formData, role: value })
+              }
+              disabled={profile.email === "andang0376435133@gmail.com"}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Chọn quyền" />
@@ -166,11 +194,15 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
           <div className="flex items-center justify-between">
             <Label htmlFor="is_active">Trạng thái tài khoản</Label>
             <div className="flex items-center space-x-2">
-              <span className="text-sm">{formData.is_active ? 'Hoạt động' : 'Vô hiệu'}</span>
+              <span className="text-sm">
+                {formData.is_active ? "Hoạt động" : "Vô hiệu"}
+              </span>
               <Switch
                 id="is_active"
                 checked={formData.is_active}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, is_active: checked })
+                }
               />
             </div>
           </div>

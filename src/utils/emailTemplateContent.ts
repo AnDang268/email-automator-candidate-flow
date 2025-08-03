@@ -1,7 +1,7 @@
 // Plaintext versions of email templates (DEFAULT)
 export const getEmailTemplateContent = (templateCode: string): string => {
   switch (templateCode) {
-    case 'TEMPLATE_INTERVIEW_INVITATION':
+    case "TEMPLATE_INTERVIEW_INVITATION":
       return `THƯ MỜI PHỎNG VẤN
 ════════════════════════════════════════════════════════════════════════════════
 CÔNG TY TNHH KIÊN THÀNH TÍN
@@ -40,7 +40,7 @@ Bộ phận Hành chính – Nhân sự
 Chúng tôi rất mong được gặp bạn!
 Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{companyWebsite}}`;
 
-    case 'TEMPLATE_JOB_OFFER':
+    case "TEMPLATE_JOB_OFFER":
       return `THƯ MỜI NHẬN VIỆC
 ════════════════════════════════════════════════════════════════════════════════
 CÔNG TY TNHH KIÊN THÀNH TÍN
@@ -87,7 +87,7 @@ Bộ phận Hành chính – Nhân sự
 Chào mừng bạn đến với Kiên Thành Tín!
 Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{companyWebsite}}`;
 
-    case 'TEMPLATE_POLITE_REJECTION':
+    case "TEMPLATE_POLITE_REJECTION":
       return `THÔNG BÁO KẾT QUẢ TRAO ĐỔI
 ════════════════════════════════════════════════════════════════════════════════
 CÔNG TY TNHH KIÊN THÀNH TÍN
@@ -114,7 +114,7 @@ Bộ phận Hành chính – Nhân sự
 ════════════════════════════════════════════════════════════════════════════════
 Email: {{companyEmail}} | Điện thoại: {{companyPhone}} | Website: {{companyWebsite}}`;
 
-    case 'TEMPLATE_USER_ACTIVATION':
+    case "TEMPLATE_USER_ACTIVATION":
       return `CHÀO MỪNG BẠN ĐẾN VỚI HỆ THỐNG!
 ════════════════════════════════════════════════════════════════════════════════
 
@@ -147,7 +147,7 @@ Trân trọng,
 ════════════════════════════════════════════════════════════════════════════════
 Email: {{support_email}} | Website: {{company_website}}`;
 
-    case 'TEMPLATE_PASSWORD_RESET':
+    case "TEMPLATE_PASSWORD_RESET":
       return `YÊU CẦU ĐẶT LẠI MẬT KHẨU
 ════════════════════════════════════════════════════════════════════════════════
 
@@ -177,7 +177,7 @@ Trân trọng,
 ════════════════════════════════════════════════════════════════════════════════
 Email: {{support_email}} | Website: {{company_website}}`;
 
-    case 'TEMPLATE_FORGOT_PASSWORD':
+    case "TEMPLATE_FORGOT_PASSWORD":
       return `KHÔI PHỤC MẬT KHẨU
 ════════════════════════════════════════════════════════════════════════════════
 
@@ -212,14 +212,14 @@ Trân trọng,
 Hotline: {{support_phone}} | Email: {{support_email}}`;
 
     default:
-      return '';
+      return "";
   }
 };
 
 // HTML versions of email templates (OPTIONAL)
 export const getEmailTemplateHTML = (templateCode: string): string => {
   switch (templateCode) {
-    case 'TEMPLATE_INTERVIEW_INVITATION':
+    case "TEMPLATE_INTERVIEW_INVITATION":
       return `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -371,7 +371,7 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
 </body>
 </html>`;
 
-    case 'TEMPLATE_JOB_OFFER':
+    case "TEMPLATE_JOB_OFFER":
       return `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -561,7 +561,7 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
 </body>
 </html>`;
 
-    case 'TEMPLATE_POLITE_REJECTION':
+    case "TEMPLATE_POLITE_REJECTION":
       return `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -703,7 +703,7 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
 </body>
 </html>`;
 
-    case 'TEMPLATE_USER_ACTIVATION':
+    case "TEMPLATE_USER_ACTIVATION":
       return `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -838,7 +838,7 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
 </body>
 </html>`;
 
-    case 'TEMPLATE_PASSWORD_RESET':
+    case "TEMPLATE_PASSWORD_RESET":
       return `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -961,7 +961,7 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
 </body>
 </html>`;
 
-    case 'TEMPLATE_FORGOT_PASSWORD':
+    case "TEMPLATE_FORGOT_PASSWORD":
       return `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -1100,26 +1100,26 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
 </html>`;
 
     default:
-      return '';
+      return "";
   }
 };
 
 // Get subject templates
 export const getEmailSubjectTemplate = (templateCode: string): string => {
   switch (templateCode) {
-    case 'TEMPLATE_INTERVIEW_INVITATION':
-      return 'THƯ MỜI PHỎNG VẤN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín';
-    case 'TEMPLATE_JOB_OFFER':
-      return 'THƯ MỜI NHẬN VIỆC - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín';
-    case 'TEMPLATE_POLITE_REJECTION':
-      return 'THÔNG BÁO KẾT QUẢ ỨNG TUYỂN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín';
-    case 'TEMPLATE_USER_ACTIVATION':
-      return 'Chào mừng {{full_name}} - Kích hoạt tài khoản';
-    case 'TEMPLATE_PASSWORD_RESET':
-      return 'Yêu cầu đặt lại mật khẩu - {{full_name}}';
-    case 'TEMPLATE_FORGOT_PASSWORD':
-      return 'Hướng dẫn khôi phục mật khẩu - {{full_name}}';
+    case "TEMPLATE_INTERVIEW_INVITATION":
+      return "THƯ MỜI PHỎNG VẤN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín";
+    case "TEMPLATE_JOB_OFFER":
+      return "THƯ MỜI NHẬN VIỆC - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín";
+    case "TEMPLATE_POLITE_REJECTION":
+      return "THÔNG BÁO KẾT QUẢ ỨNG TUYỂN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín";
+    case "TEMPLATE_USER_ACTIVATION":
+      return "Chào mừng {{full_name}} - Kích hoạt tài khoản";
+    case "TEMPLATE_PASSWORD_RESET":
+      return "Yêu cầu đặt lại mật khẩu - {{full_name}}";
+    case "TEMPLATE_FORGOT_PASSWORD":
+      return "Hướng dẫn khôi phục mật khẩu - {{full_name}}";
     default:
-      return '';
+      return "";
   }
-}; 
+};

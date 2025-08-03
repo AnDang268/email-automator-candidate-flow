@@ -1,14 +1,20 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from "react";
+import { User, Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface Profile {
   id: string;
   email: string;
   full_name: string;
   role: string;
-  role_code?: string;  // Added for permission system
+  role_code?: string; // Added for permission system
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -45,19 +51,19 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const fetchProfile = async (userId: string) => {
     try {
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
         .single();
 
       if (error) {
-        console.error('Error fetching profile:', error);
+        console.error("Error fetching profile:", error);
         return;
       }
 
       setProfile(data);
     } catch (error) {
-      console.error('Error in fetchProfile:', error);
+      console.error("Error in fetchProfile:", error);
     }
   };
 
@@ -68,20 +74,29 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const resetTimeout = () => {
       setLastActivity(Date.now());
       clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        // Use session parameter instead of closure to avoid stale reference
-        const currentSession = session;
-        if (currentSession) {
-          signOut();
-          toast.info("Phiên đăng nhập đã hết hạn do không hoạt động");
-        }
-      }, 5 * 60 * 1000); // 5 minutes
+      timeoutId = setTimeout(
+        () => {
+          // Use session parameter instead of closure to avoid stale reference
+          const currentSession = session;
+          if (currentSession) {
+            signOut();
+            toast.info("Phiên đăng nhập đã hết hạn do không hoạt động");
+          }
+        },
+        5 * 60 * 1000,
+      ); // 5 minutes
     };
 
-    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
-    
+    const events = [
+      "mousedown",
+      "mousemove",
+      "keypress",
+      "scroll",
+      "touchstart",
+    ];
+
     if (session) {
-      events.forEach(event => {
+      events.forEach((event) => {
         document.addEventListener(event, resetTimeout, true);
       });
       resetTimeout();
@@ -89,7 +104,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
     return () => {
       clearTimeout(timeoutId);
-      events.forEach(event => {
+      events.forEach((event) => {
         document.removeEventListener(event, resetTimeout, true);
       });
     };
@@ -97,33 +112,33 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   useEffect(() => {
     // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
 
-        if (session?.user) {
-          // Fetch user profile after authentication
-          setTimeout(() => {
-            fetchProfile(session.user.id);
-          }, 0);
-        } else {
-          setProfile(null);
-        }
-
-        setLoading(false);
+      if (session?.user) {
+        // Fetch user profile after authentication
+        setTimeout(() => {
+          fetchProfile(session.user.id);
+        }, 0);
+      } else {
+        setProfile(null);
       }
-    );
+
+      setLoading(false);
+    });
 
     // Check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
-      
+
       if (session?.user) {
         fetchProfile(session.user.id);
       }
-      
+
       setLoading(false);
     });
 
@@ -131,13 +146,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      session,
-      profile,
-      loading,
-      signOut,
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        profile,
+        loading,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -146,8 +163,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    console.error('useAuth hook called outside of AuthProvider context');
-    throw new Error('useAuth must be used within an AuthProvider');
+    console.error("useAuth hook called outside of AuthProvider context");
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };

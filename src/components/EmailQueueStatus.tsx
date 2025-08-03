@@ -1,10 +1,16 @@
-import { useState, useEffect } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Mail, MailCheck, RefreshCw, AlertCircle } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
-import { IntelligentUpdateService } from '@/services/intelligentUpdateService';
+import { useState, useEffect } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Loader2, Mail, MailCheck, RefreshCw, AlertCircle } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 
 interface EmailQueueItem {
   id: string;
@@ -27,7 +33,7 @@ export function EmailQueueStatus() {
   const loadEmailQueue = async () => {
     try {
       setRefreshing(true);
-      
+
       // Get pending count
       const count = await IntelligentUpdateService.getPendingEmailsCount();
       setPendingCount(count);
@@ -35,13 +41,12 @@ export function EmailQueueStatus() {
       // Note: This would need the actual implementation with the email_queue_status view
       // For now, we'll simulate the data structure
       setEmails([]);
-      
     } catch (error) {
-      console.error('Error loading email queue:', error);
+      console.error("Error loading email queue:", error);
       toast({
-        title: 'Lỗi',
-        description: 'Không thể tải trạng thái email queue',
-        variant: 'destructive'
+        title: "Lỗi",
+        description: "Không thể tải trạng thái email queue",
+        variant: "destructive",
       });
     } finally {
       setLoading(false);
@@ -51,7 +56,7 @@ export function EmailQueueStatus() {
 
   useEffect(() => {
     loadEmailQueue();
-    
+
     // Auto refresh every 30 seconds
     const interval = setInterval(loadEmailQueue, 30000);
     return () => clearInterval(interval);
@@ -59,19 +64,42 @@ export function EmailQueueStatus() {
 
   const getStatusBadge = (processed: boolean, template_key: string) => {
     if (processed) {
-      return <Badge variant="default" className="text-green-700 bg-green-100"><MailCheck className="w-3 h-3 mr-1" />Đã gửi</Badge>;
+      return (
+        <Badge variant="default" className="text-green-700 bg-green-100">
+          <MailCheck className="w-3 h-3 mr-1" />
+          Đã gửi
+        </Badge>
+      );
     }
-    
+
     const statusMap: Record<string, { label: string; color: string }> = {
-      'application_pending': { label: 'Chờ xử lý', color: 'bg-blue-100 text-blue-700' },
-      'application_review': { label: 'Đang xem xét', color: 'bg-yellow-100 text-yellow-700' },
-      'application_interview': { label: 'Phỏng vấn', color: 'bg-purple-100 text-purple-700' },
-      'application_accept': { label: 'Chấp nhận', color: 'bg-green-100 text-green-700' },
-      'application_reject': { label: 'Từ chối', color: 'bg-red-100 text-red-700' }
+      application_pending: {
+        label: "Chờ xử lý",
+        color: "bg-blue-100 text-blue-700",
+      },
+      application_review: {
+        label: "Đang xem xét",
+        color: "bg-yellow-100 text-yellow-700",
+      },
+      application_interview: {
+        label: "Phỏng vấn",
+        color: "bg-purple-100 text-purple-700",
+      },
+      application_accept: {
+        label: "Chấp nhận",
+        color: "bg-green-100 text-green-700",
+      },
+      application_reject: {
+        label: "Từ chối",
+        color: "bg-red-100 text-red-700",
+      },
     };
-    
-    const status = statusMap[template_key] || { label: 'Chờ gửi', color: 'bg-gray-100 text-gray-700' };
-    
+
+    const status = statusMap[template_key] || {
+      label: "Chờ gửi",
+      color: "bg-gray-100 text-gray-700",
+    };
+
     return (
       <Badge variant="outline" className={status.color}>
         <Mail className="w-3 h-3 mr-1" />
@@ -152,21 +180,28 @@ export function EmailQueueStatus() {
                 </p>
               </div>
             </div>
-            
+
             {emails.length > 0 && (
               <div className="space-y-2">
                 <h4 className="font-medium">Email gần đây:</h4>
                 {emails.slice(0, 10).map((email) => (
-                  <div key={email.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div
+                    key={email.id}
+                    className="flex items-center justify-between p-3 border rounded-lg"
+                  >
                     <div className="flex-1">
                       <div className="flex items-center space-x-2">
-                        <span className="font-medium">{email.candidate_name}</span>
+                        <span className="font-medium">
+                          {email.candidate_name}
+                        </span>
                         {getStatusBadge(email.processed, email.template_key)}
                       </div>
-                      <p className="text-sm text-muted-foreground">{email.to_email}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {email.to_email}
+                      </p>
                     </div>
                     <div className="text-right text-sm text-muted-foreground">
-                      {new Date(email.created_at).toLocaleString('vi-VN')}
+                      {new Date(email.created_at).toLocaleString("vi-VN")}
                     </div>
                   </div>
                 ))}

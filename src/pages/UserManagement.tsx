@@ -1,9 +1,22 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -34,9 +47,9 @@ const UserManagement = () => {
   const fetchProfiles = async () => {
     try {
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
 
       if (error) {
         toast.error("Lỗi khi tải danh sách người dùng");
@@ -59,43 +72,54 @@ const UserManagement = () => {
     }
 
     try {
-      setUpdating(prev => new Set(prev).add(userId));
-      
+      setUpdating((prev) => new Set(prev).add(userId));
+
       // Update user status without creating hr_actions record
       const { error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({ is_active: !currentStatus })
-        .eq('id', userId);
+        .eq("id", userId);
 
       if (error) {
         console.error("Toggle user status error:", error);
-        
+
         // Handle specific error types
-        if (error.code === '23503') {
+        if (error.code === "23503") {
           toast.error("Lỗi ràng buộc dữ liệu. Vui lòng thử lại sau.");
-        } else if (error.message.includes('duplicate') || error.code === '409') {
+        } else if (
+          error.message.includes("duplicate") ||
+          error.code === "409"
+        ) {
           toast.error("Có conflict khi cập nhật. Vui lòng thử lại.");
-        } else if (error.message.includes('hr_action_types')) {
-          toast.error("Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.");
+        } else if (error.message.includes("hr_action_types")) {
+          toast.error(
+            "Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.",
+          );
         } else {
-          toast.error("Lỗi khi cập nhật trạng thái người dùng: " + error.message);
+          toast.error(
+            "Lỗi khi cập nhật trạng thái người dùng: " + error.message,
+          );
         }
         return;
       }
 
       // Update local state immediately for better UX
-      setProfiles(profiles.map(profile => 
-        profile.id === userId 
-          ? { ...profile, is_active: !currentStatus }
-          : profile
-      ));
+      setProfiles(
+        profiles.map((profile) =>
+          profile.id === userId
+            ? { ...profile, is_active: !currentStatus }
+            : profile,
+        ),
+      );
 
-      toast.success(`Đã ${!currentStatus ? 'kích hoạt' : 'vô hiệu hóa'} người dùng`);
+      toast.success(
+        `Đã ${!currentStatus ? "kích hoạt" : "vô hiệu hóa"} người dùng`,
+      );
     } catch (error) {
       console.error("Exception in toggleUserStatus:", error);
       toast.error("Có lỗi xảy ra khi cập nhật trạng thái");
     } finally {
-      setUpdating(prev => {
+      setUpdating((prev) => {
         const newSet = new Set(prev);
         newSet.delete(userId);
         return newSet;
@@ -117,24 +141,31 @@ const UserManagement = () => {
     }
 
     try {
-      setUpdating(prev => new Set(prev).add(userId));
-      
+      setUpdating((prev) => new Set(prev).add(userId));
+
       // Update user role without creating hr_actions record
       const { error } = await supabase
-        .from('profiles')
+        .from("profiles")
         .update({ role: newRole })
-        .eq('id', userId);
+        .eq("id", userId);
 
       if (error) {
         console.error("Update user role error:", error);
-        
+
         // Handle specific error types
-        if (error.code === '23503') {
-          toast.error("Lỗi ràng buộc dữ liệu. Không thể thay đổi quyền lúc này.");
-        } else if (error.message.includes('duplicate') || error.code === '409') {
+        if (error.code === "23503") {
+          toast.error(
+            "Lỗi ràng buộc dữ liệu. Không thể thay đổi quyền lúc này.",
+          );
+        } else if (
+          error.message.includes("duplicate") ||
+          error.code === "409"
+        ) {
           toast.error("Có conflict khi cập nhật quyền. Vui lòng thử lại.");
-        } else if (error.message.includes('hr_action_types')) {
-          toast.error("Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.");
+        } else if (error.message.includes("hr_action_types")) {
+          toast.error(
+            "Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.",
+          );
         } else {
           toast.error("Lỗi khi cập nhật quyền: " + error.message);
         }
@@ -142,18 +173,20 @@ const UserManagement = () => {
       }
 
       // Update local state
-      setProfiles(profiles.map(profile => 
-        profile.id === userId 
-          ? { ...profile, role: newRole }
-          : profile
-      ));
+      setProfiles(
+        profiles.map((profile) =>
+          profile.id === userId ? { ...profile, role: newRole } : profile,
+        ),
+      );
 
-      toast.success(`Đã cập nhật quyền thành ${newRole === 'admin' ? 'Admin' : 'User'}`);
+      toast.success(
+        `Đã cập nhật quyền thành ${newRole === "admin" ? "Admin" : "User"}`,
+      );
     } catch (error) {
       console.error("Exception in updateUserRole:", error);
       toast.error("Có lỗi xảy ra khi cập nhật quyền");
     } finally {
-      setUpdating(prev => {
+      setUpdating((prev) => {
         const newSet = new Set(prev);
         newSet.delete(userId);
         return newSet;
@@ -171,7 +204,7 @@ const UserManagement = () => {
   };
 
   // Check if current user is admin
-  if (!profile || profile.role !== 'admin') {
+  if (!profile || profile.role !== "admin") {
     return (
       <div className="flex items-center justify-center p-6">
         <Card>
@@ -223,56 +256,81 @@ const UserManagement = () => {
               <TableBody>
                 {profiles.map((profile) => (
                   <TableRow key={profile.id}>
-                    <TableCell className="font-medium">{profile.email}</TableCell>
-                    <TableCell>{profile.full_name || 'Chưa cập nhật'}</TableCell>
+                    <TableCell className="font-medium">
+                      {profile.email}
+                    </TableCell>
                     <TableCell>
-                      <Badge variant={profile.role === 'admin' ? 'destructive' : 'secondary'}>
-                        {profile.role === 'admin' ? 'Admin' : 'User'}
+                      {profile.full_name || "Chưa cập nhật"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          profile.role === "admin" ? "destructive" : "secondary"
+                        }
+                      >
+                        {profile.role === "admin" ? "Admin" : "User"}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={profile.is_active ? 'default' : 'secondary'}>
-                        {profile.is_active ? 'Hoạt động' : 'Vô hiệu'}
+                      <Badge
+                        variant={profile.is_active ? "default" : "secondary"}
+                      >
+                        {profile.is_active ? "Hoạt động" : "Vô hiệu"}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {new Date(profile.created_at).toLocaleDateString('vi-VN')}
+                      {new Date(profile.created_at).toLocaleDateString("vi-VN")}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         {profile.id !== user?.id && (
                           <>
                             <div className="flex items-center space-x-2">
-                              <Label 
+                              <Label
                                 htmlFor={`user-status-${profile.id}`}
                                 className="text-sm"
                               >
                                 Trạng thái:
                               </Label>
-                            <Switch
+                              <Switch
                                 id={`user-status-${profile.id}`}
                                 name={`user-status-${profile.id}`}
-                              checked={profile.is_active}
-                              onCheckedChange={() => toggleUserStatus(profile.id, profile.is_active)}
+                                checked={profile.is_active}
+                                onCheckedChange={() =>
+                                  toggleUserStatus(
+                                    profile.id,
+                                    profile.is_active,
+                                  )
+                                }
                                 disabled={updating.has(profile.id)}
                                 aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
-                            />
+                              />
                             </div>
-                            <EditUserDialog 
-                              profile={profile} 
-                              onUserUpdated={fetchProfiles} 
+                            <EditUserDialog
+                              profile={profile}
+                              onUserUpdated={fetchProfiles}
                             />
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => updateUserRole(
-                                profile.id, 
-                                profile.role === 'admin' ? 'user' : 'admin'
-                              )}
+                              onClick={() =>
+                                updateUserRole(
+                                  profile.id,
+                                  profile.role === "admin" ? "user" : "admin",
+                                )
+                              }
                               disabled={updating.has(profile.id)}
-                              title={updating.has(profile.id) ? "Đang cập nhật..." : (profile.role === 'admin' ? 'Hạ quyền xuống User' : 'Nâng quyền lên Admin')}
+                              title={
+                                updating.has(profile.id)
+                                  ? "Đang cập nhật..."
+                                  : profile.role === "admin"
+                                    ? "Hạ quyền xuống User"
+                                    : "Nâng quyền lên Admin"
+                              }
                             >
-                              {profile.role === 'admin' ? 'Hạ quyền' : 'Nâng quyền'}
+                              {profile.role === "admin"
+                                ? "Hạ quyền"
+                                : "Nâng quyền"}
                             </Button>
                             <Button
                               variant="outline"
@@ -286,7 +344,9 @@ const UserManagement = () => {
                           </>
                         )}
                         {profile.id === user?.id && (
-                          <span className="text-sm text-muted-foreground">Bản thân</span>
+                          <span className="text-sm text-muted-foreground">
+                            Bản thân
+                          </span>
                         )}
                       </div>
                     </TableCell>

@@ -11,10 +11,7 @@
       "name": "🔄 Batch Process Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [
-        -18500,
-        -96
-      ]
+      "position": [-18500, -96]
     },
     {
       "parameters": {
@@ -24,12 +21,9 @@
       },
       "id": "list-google-drive-files",
       "name": "📁 List All PDF Files",
-      "type": "n8n-nodes-base.googleDrive", 
+      "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [
-        -18276,
-        -96
-      ],
+      "position": [-18276, -96],
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "bZnKHt4kdwWZpIZv",
@@ -42,14 +36,11 @@
         "operation": "executeQuery",
         "query": "SELECT file_id FROM documents WHERE file_id IS NOT NULL"
       },
-      "id": "get-processed-files", 
+      "id": "get-processed-files",
       "name": "🗄️ Get Processed Files",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -18052,
-        -96
-      ],
+      "position": [-18052, -96],
       "credentials": {
         "supabaseApi": {
           "id": "npqPGZtzeNt0YqVx",
@@ -62,13 +53,10 @@
         "jsCode": "// ============================================================================\n// 🔍 SMART FILE FILTERING - Only process NEW files\n// ============================================================================\n\nconst googleFiles = $('📁 List All PDF Files').all() || [];\nconst processedFiles = $('🗄️ Get Processed Files').all() || [];\n\nconsole.log('📊 Google Drive files found:', googleFiles.length);\nconsole.log('📊 Already processed files:', processedFiles.length);\n\n// Extract processed file IDs into a Set for fast lookup\nconst processedFileIds = new Set();\nprocessedFiles.forEach(item => {\n  if (item.json && item.json.file_id) {\n    processedFileIds.add(item.json.file_id);\n  }\n});\n\nconsole.log('🔍 Processed file IDs:', Array.from(processedFileIds));\n\n// Filter out already processed files\nconst newFiles = [];\nconst skippedFiles = [];\n\ngoogleFiles.forEach(fileItem => {\n  const fileData = fileItem.json;\n  const fileId = fileData.id;\n  \n  if (processedFileIds.has(fileId)) {\n    skippedFiles.push({\n      id: fileId,\n      name: fileData.name,\n      status: 'already_processed'\n    });\n    console.log('⏭️ SKIP:', fileData.name, '(already processed)');\n  } else {\n    newFiles.push({\n      json: {\n        fileId: fileId,\n        fileName: fileData.name,\n        mimeType: fileData.mimeType,\n        size: fileData.size,\n        createdAt: fileData.createdTime,\n        status: 'new_file',\n        readyForProcessing: true\n      }\n    });\n    console.log('✅ NEW:', fileData.name, '(will process)');\n  }\n});\n\nconsole.log('📈 Summary:');\nconsole.log('  - New files to process:', newFiles.length);\nconsole.log('  - Files skipped:', skippedFiles.length);\nconsole.log('  - Total files checked:', googleFiles.length);\n\nif (newFiles.length === 0) {\n  console.log('🎉 All files already processed! No work needed.');\n  return [{\n    json: {\n      status: 'no_new_files',\n      message: 'All files have been processed',\n      total_files: googleFiles.length,\n      processed_files: skippedFiles.length,\n      new_files: 0,\n      summary: {\n        skipped: skippedFiles\n      }\n    }\n  }];\n}\n\n// Return new files for processing\nreturn newFiles;"
       },
       "id": "filter-new-files",
-      "name": "🔄 Filter New Files", 
+      "name": "🔄 Filter New Files",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -17828,
-        -96
-      ]
+      "position": [-17828, -96]
     },
     {
       "parameters": {
@@ -86,10 +74,7 @@
       "name": "❓ Has New Files?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -17604,
-        -96
-      ]
+      "position": [-17604, -96]
     },
     {
       "parameters": {
@@ -99,10 +84,7 @@
       "name": "✅ No New Files",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -17380,
-        -288
-      ]
+      "position": [-17380, -288]
     },
     {
       "parameters": {
@@ -111,12 +93,9 @@
       },
       "id": "split-into-batches",
       "name": "📦 Process One by One",
-      "type": "n8n-nodes-base.splitInBatches", 
+      "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
-      "position": [
-        -17380,
-        -96
-      ]
+      "position": [-17380, -96]
     },
     {
       "parameters": {
@@ -124,12 +103,9 @@
       },
       "id": "prepare-file-for-workflow",
       "name": "🎯 Prepare File Data",
-      "type": "n8n-nodes-base.code", 
+      "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -17156,
-        -96
-      ]
+      "position": [-17156, -96]
     },
     {
       "parameters": {
@@ -154,10 +130,7 @@
       "name": "Google Drive Trigger1",
       "type": "n8n-nodes-base.googleDriveTrigger",
       "typeVersion": 1,
-      "position": [
-        -17360,
-        -1200
-      ],
+      "position": [-17360, -1200],
       "credentials": {
         "googleDriveOAuth2Api": {
           "id": "bZnKHt4kdwWZpIZv",
@@ -173,10 +146,7 @@
       "name": "Process Trigger1",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -17136,
-        -1200
-      ]
+      "position": [-17136, -1200]
     },
     {
       "parameters": {
@@ -192,10 +162,7 @@
       "name": "Download File1",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
-      "position": [
-        -16912,
-        -600
-      ],
+      "position": [-16912, -600],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetween": 2000,
@@ -224,10 +191,7 @@
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        -16688,
-        -600
-      ],
+      "position": [-16688, -600],
       "id": "9bd16e06-cce8-48dd-be26-242d9e86a3ec",
       "name": "Edit Fields"
     },
@@ -246,10 +210,7 @@
       "name": "Check Download Success1",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -16464,
-        -600
-      ]
+      "position": [-16464, -600]
     },
     {
       "parameters": {
@@ -259,10 +220,7 @@
       "name": "Extract PDF Text",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -16240,
-        -600
-      ]
+      "position": [-16240, -600]
     },
     {
       "parameters": {
@@ -292,10 +250,7 @@
       "name": "Insert to Supabase: documents",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -16016,
-        -600
-      ],
+      "position": [-16016, -600],
       "alwaysOutputData": true,
       "retryOnFail": false,
       "executeOnce": false,
@@ -317,10 +272,7 @@
       "name": "🔄 Handle Document Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -15792,
-        -600
-      ]
+      "position": [-15792, -600]
     },
     {
       "parameters": {
@@ -330,10 +282,7 @@
       "name": "Prepare Gemini",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -15568,
-        -600
-      ],
+      "position": [-15568, -600],
       "retryOnFail": true
     },
     {
@@ -369,10 +318,7 @@
       "name": "Gemini AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4,
-      "position": [
-        -15344,
-        -600
-      ],
+      "position": [-15344, -600],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetween": 3000,
@@ -386,10 +332,7 @@
       "name": "Process Gemini Result1",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -15120,
-        -600
-      ]
+      "position": [-15120, -600]
     },
     {
       "parameters": {
@@ -410,10 +353,7 @@
       "name": "Quality Check1",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -14896,
-        -600
-      ]
+      "position": [-14896, -600]
     },
     {
       "parameters": {
@@ -421,10 +361,7 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -14672,
-        -600
-      ],
+      "position": [-14672, -600],
       "id": "641b4d94-fd94-4de9-8132-908e3f97a25c",
       "name": "Comprehensive Duplicate Chec"
     },
@@ -446,10 +383,7 @@
       "name": "Check Email Duplicate",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -14448,
-        -600
-      ],
+      "position": [-14448, -600],
       "alwaysOutputData": true,
       "retryOnFail": false,
       "executeOnce": false,
@@ -479,10 +413,7 @@
       "name": "Check Phone Duplicate",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -14224,
-        -600
-      ],
+      "position": [-14224, -600],
       "alwaysOutputData": true,
       "credentials": {
         "supabaseApi": {
@@ -497,10 +428,7 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -14000,
-        -600
-      ],
+      "position": [-14000, -600],
       "id": "527fa61f-ea81-4336-9483-0a7ed8b03c1c",
       "name": "Analyze Duplicates"
     },
@@ -512,10 +440,7 @@
       "name": "Candidate Logic",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -13776,
-        -600
-      ]
+      "position": [-13776, -600]
     },
     {
       "parameters": {
@@ -532,10 +457,7 @@
       "name": "Route New Candidate",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -13552,
-        -800
-      ]
+      "position": [-13552, -800]
     },
     {
       "parameters": {
@@ -552,10 +474,7 @@
       "name": "Route Check Profile",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -13552,
-        -600
-      ]
+      "position": [-13552, -600]
     },
     {
       "parameters": {
@@ -572,10 +491,7 @@
       "name": "Route Duplicate Main",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -13552,
-        -400
-      ]
+      "position": [-13552, -400]
     },
     {
       "parameters": {
@@ -617,10 +533,7 @@
       "name": "Insert Candidate1",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -13328,
-        -800
-      ],
+      "position": [-13328, -800],
       "credentials": {
         "supabaseApi": {
           "id": "npqPGZtzeNt0YqVx",
@@ -646,10 +559,7 @@
       "name": "Check Profile",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -13328,
-        -600
-      ],
+      "position": [-13328, -600],
       "alwaysOutputData": true,
       "credentials": {
         "supabaseApi": {
@@ -666,10 +576,7 @@
       "name": "Profile Logic",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -13104,
-        -600
-      ]
+      "position": [-13104, -600]
     },
     {
       "parameters": {
@@ -686,10 +593,7 @@
       "name": "Route Profile Only",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -12880,
-        -600
-      ]
+      "position": [-12880, -600]
     },
     {
       "parameters": {
@@ -706,10 +610,7 @@
       "name": "Route Duplicate",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        -12880,
-        -400
-      ]
+      "position": [-12880, -400]
     },
     {
       "parameters": {
@@ -783,10 +684,7 @@
       "name": "Insert Profile New",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -12656,
-        -800
-      ],
+      "position": [-12656, -800],
       "credentials": {
         "supabaseApi": {
           "id": "npqPGZtzeNt0YqVx",
@@ -866,10 +764,7 @@
       "name": "Insert Profile Existing",
       "type": "n8n-nodes-base.supabase",
       "typeVersion": 1,
-      "position": [
-        -12656,
-        -600
-      ],
+      "position": [-12656, -600],
       "credentials": {
         "supabaseApi": {
           "id": "npqPGZtzeNt0YqVx",
@@ -885,10 +780,7 @@
       "name": "Success New",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -12432,
-        -800
-      ]
+      "position": [-12432, -800]
     },
     {
       "parameters": {
@@ -898,10 +790,7 @@
       "name": "Success Profile",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -12432,
-        -600
-      ]
+      "position": [-12432, -600]
     },
     {
       "parameters": {
@@ -911,10 +800,7 @@
       "name": "Duplicate Response1",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -12432,
-        -400
-      ]
+      "position": [-12432, -400]
     },
     {
       "parameters": {
@@ -924,10 +810,7 @@
       "name": "Duplicate Response Main",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -13328,
-        -400
-      ]
+      "position": [-13328, -400]
     },
     {
       "parameters": {
@@ -937,10 +820,7 @@
       "name": "Review Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -14672,
-        -400
-      ]
+      "position": [-14672, -400]
     },
     {
       "parameters": {
@@ -950,10 +830,7 @@
       "name": "Download Error",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        -16240,
-        -400
-      ]
+      "position": [-16240, -400]
     },
     {
       "parameters": {
@@ -965,10 +842,7 @@
       "name": "Webhook Response1",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [
-        -12208,
-        -600
-      ]
+      "position": [-12208, -600]
     }
   ],
   "pinData": {},
@@ -1477,7 +1351,7 @@
       "id": "batch-processing-tag"
     },
     {
-      "name": "Smart Filtering", 
+      "name": "Smart Filtering",
       "id": "smart-filtering-tag"
     },
     {
@@ -1485,4 +1359,4 @@
       "id": "continue-on-fail-tag"
     }
   ]
-} 
+}

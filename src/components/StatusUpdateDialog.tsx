@@ -29,7 +29,10 @@ import { CalendarIcon, Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { CandidateWithApplication, ApplicationFormData } from "@/types/database";
+import {
+  CandidateWithApplication,
+  ApplicationFormData,
+} from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,43 +46,65 @@ interface StatusUpdateDialogProps {
 }
 
 const statusOptions = [
-  { value: 'PENDING', label: 'Chờ xử lý', color: 'secondary' },
-  { value: 'INTERVIEW', label: 'Phỏng vấn', color: 'warning' },
-  { value: 'ACCEPT', label: 'Chấp nhận', color: 'success' },
-  { value: 'REJECT', label: 'Từ chối', color: 'destructive' }
+  { value: "PENDING", label: "Chờ xử lý", color: "secondary" },
+  { value: "INTERVIEW", label: "Phỏng vấn", color: "warning" },
+  { value: "ACCEPT", label: "Chấp nhận", color: "success" },
+  { value: "REJECT", label: "Từ chối", color: "destructive" },
 ];
 
-export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: StatusUpdateDialogProps) {
-  const [status, setStatus] = useState<string>('');
-  const [position, setPosition] = useState('');
-  const [department, setDepartment] = useState('');
+export function StatusUpdateDialog({
+  candidate,
+  open,
+  onOpenChange,
+  onUpdate,
+}: StatusUpdateDialogProps) {
+  const [status, setStatus] = useState<string>("");
+  const [position, setPosition] = useState("");
+  const [department, setDepartment] = useState("");
   const [interviewDate, setInterviewDate] = useState<Date>();
-  const [interviewLocation, setInterviewLocation] = useState('');
-  const [interviewer, setInterviewer] = useState('');
-  const [salaryOffer, setSalaryOffer] = useState('');
+  const [interviewLocation, setInterviewLocation] = useState("");
+  const [interviewer, setInterviewer] = useState("");
+  const [salaryOffer, setSalaryOffer] = useState("");
   const [startDate, setStartDate] = useState<Date>();
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [departments, setDepartments] = useState<{id: string, name: string, is_active: boolean, sort_order: number}[]>([]);
-  const [interviewers, setInterviewers] = useState<{id: string, name: string, title: string, is_active: boolean, sort_order: number}[]>([]);
-  const [hrHandler, setHrHandler] = useState('');
-  const [interviewType, setInterviewType] = useState('');
-  const [decisionReason, setDecisionReason] = useState('');
-  const [priority, setPriority] = useState('medium');
+  const [departments, setDepartments] = useState<
+    { id: string; name: string; is_active: boolean; sort_order: number }[]
+  >([]);
+  const [interviewers, setInterviewers] = useState<
+    {
+      id: string;
+      name: string;
+      title: string;
+      is_active: boolean;
+      sort_order: number;
+    }[]
+  >([]);
+  const [hrHandler, setHrHandler] = useState("");
+  const [interviewType, setInterviewType] = useState("");
+  const [decisionReason, setDecisionReason] = useState("");
+  const [priority, setPriority] = useState("medium");
   const { toast } = useToast();
   const { can } = usePermissions();
 
   // Calculate minimum allowed start date (today)
   const getMinStartDate = () => new Date();
-  
+
   // Get default start date (current date)
   const getDefaultStartDate = () => new Date();
 
   // Use effect to track state changes for debugging
   useEffect(() => {
     // Only log in development mode
-    if (process.env.NODE_ENV === 'development') {
-      console.log('State changed - status:', status, 'position:', position, 'isLoading:', isLoading);
+    if (process.env.NODE_ENV === "development") {
+      console.log(
+        "State changed - status:",
+        status,
+        "position:",
+        position,
+        "isLoading:",
+        isLoading,
+      );
     }
   }, [status, position, isLoading]);
 
@@ -87,36 +112,44 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
   useEffect(() => {
     if (!candidate || !open) return;
 
-    const loadedStatus = candidate.application?.status || 'PENDING';
-    const loadedPosition = candidate.application?.position || '';
+    const loadedStatus = candidate.application?.status || "PENDING";
+    const loadedPosition = candidate.application?.position || "";
 
     setStatus(loadedStatus);
     setPosition(loadedPosition);
-    setDepartment(candidate.application?.department || '');
-    setHrHandler(candidate.application?.hr_handler || '');
+    setDepartment(candidate.application?.department || "");
+    setHrHandler(candidate.application?.hr_handler || "");
     // Fix: Properly handle interview_date as Date object
-    setInterviewDate(candidate.application?.interview_date ? new Date(candidate.application.interview_date) : undefined);
-    setInterviewLocation(candidate.application?.interview_location || '');
-    setInterviewer(candidate.application?.interviewer || '');
-    setInterviewType(candidate.application?.interview_type || '');
+    setInterviewDate(
+      candidate.application?.interview_date
+        ? new Date(candidate.application.interview_date)
+        : undefined,
+    );
+    setInterviewLocation(candidate.application?.interview_location || "");
+    setInterviewer(candidate.application?.interviewer || "");
+    setInterviewType(candidate.application?.interview_type || "");
     // Fix: Properly handle salary_offer as string
-    setSalaryOffer(candidate.application?.salary_offer ? candidate.application.salary_offer.toString() : '');
-    setDecisionReason(candidate.application?.decision_reason || '');
-    setNotes(candidate.application?.notes || '');
-    setPriority(candidate.application?.priority || 'medium');
-    
+    setSalaryOffer(
+      candidate.application?.salary_offer
+        ? candidate.application.salary_offer.toString()
+        : "",
+    );
+    setDecisionReason(candidate.application?.decision_reason || "");
+    setNotes(candidate.application?.notes || "");
+    setPriority(candidate.application?.priority || "medium");
+
     // Handle start_date properly with validation and defaults
     if (candidate.application?.start_date) {
       const existingStartDate = new Date(candidate.application.start_date);
       // Validate existing start date isn't too far in the past
       const minDate = getMinStartDate();
-      if (isAfter(existingStartDate, minDate) || loadedStatus === 'ACCEPT') {
+      if (isAfter(existingStartDate, minDate) || loadedStatus === "ACCEPT") {
         setStartDate(existingStartDate);
       } else {
         // If existing date is too old, reset to minimum allowed date
         setStartDate(minDate);
       }
-    } else if (loadedStatus === 'ACCEPT') {
+    } else if (loadedStatus === "ACCEPT") {
       // Auto-set start date for accepted candidates if not already set
       setStartDate(getMinStartDate());
     } else {
@@ -124,25 +157,25 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     }
 
     // Only log in development mode
-    if (process.env.NODE_ENV === 'development') {
-      console.log('Loaded candidate data:', {
+    if (process.env.NODE_ENV === "development") {
+      console.log("Loaded candidate data:", {
         status: loadedStatus,
         position: loadedPosition,
-        startDate: candidate.application?.start_date
+        startDate: candidate.application?.start_date,
       });
     }
   }, [candidate, open]);
 
   // Reset fields when status changes
   useEffect(() => {
-    if (status !== 'INTERVIEW') {
+    if (status !== "INTERVIEW") {
       setInterviewDate(undefined);
-      setInterviewLocation('');
-      setInterviewer('');
-      setInterviewType('');
+      setInterviewLocation("");
+      setInterviewer("");
+      setInterviewType("");
     }
-    if (status !== 'ACCEPT') {
-      setSalaryOffer('');
+    if (status !== "ACCEPT") {
+      setSalaryOffer("");
       // Don't clear start date if it's already set and valid
       if (!startDate || isBefore(startDate, getMinStartDate())) {
         setStartDate(undefined);
@@ -153,8 +186,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
         setStartDate(getMinStartDate());
       }
     }
-    if (status !== 'REJECT') {
-      setDecisionReason('');
+    if (status !== "REJECT") {
+      setDecisionReason("");
     }
   }, [status]);
 
@@ -165,7 +198,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     today.setHours(0, 0, 0, 0); // Reset time to start of day
     const dateToCheck = new Date(date);
     dateToCheck.setHours(0, 0, 0, 0);
-    
+
     // Allow today or future dates (>= getdate())
     return dateToCheck >= today;
   };
@@ -175,23 +208,33 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     const loadOptions = async () => {
       try {
         const [deptResult, interviewersResult] = await Promise.all([
-          supabase.from('departments').select('id, name, is_active, sort_order').eq('is_active', true).order('sort_order'),
-          supabase.from('interviewers').select('id, code, name, title, is_active, sort_order').eq('is_active', true).order('sort_order')
+          supabase
+            .from("departments")
+            .select("id, name, is_active, sort_order")
+            .eq("is_active", true)
+            .order("sort_order"),
+          supabase
+            .from("interviewers")
+            .select("id, code, name, title, is_active, sort_order")
+            .eq("is_active", true)
+            .order("sort_order"),
         ]);
 
         if (deptResult.data) setDepartments(deptResult.data);
         if (interviewersResult.data) {
-          const mappedInterviewers = interviewersResult.data.map(interviewer => ({
-            id: interviewer.name, // Use name as id since it's stored as name in applications
-            name: interviewer.name,
-            title: interviewer.title || 'Staff',
-            is_active: interviewer.is_active,
-            sort_order: interviewer.sort_order || 0
-          }));
+          const mappedInterviewers = interviewersResult.data.map(
+            (interviewer) => ({
+              id: interviewer.name, // Use name as id since it's stored as name in applications
+              name: interviewer.name,
+              title: interviewer.title || "Staff",
+              is_active: interviewer.is_active,
+              sort_order: interviewer.sort_order || 0,
+            }),
+          );
           setInterviewers(mappedInterviewers);
         }
       } catch (error) {
-        console.error('Error loading options:', error);
+        console.error("Error loading options:", error);
       }
     };
 
@@ -202,39 +245,47 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
 
   const resetForm = () => {
     if (!candidate) {
-      setStatus('PENDING');
-      setPosition('');
-      setDepartment('');
-      setHrHandler('');
+      setStatus("PENDING");
+      setPosition("");
+      setDepartment("");
+      setHrHandler("");
       setInterviewDate(undefined);
-      setInterviewLocation('');
-      setInterviewer('');
-      setInterviewType('');
-      setSalaryOffer('');
+      setInterviewLocation("");
+      setInterviewer("");
+      setInterviewType("");
+      setSalaryOffer("");
       setStartDate(undefined);
-      setDecisionReason('');
-      setNotes('');
-      setPriority('medium');
+      setDecisionReason("");
+      setNotes("");
+      setPriority("medium");
       return;
     }
 
-    setStatus(candidate.application?.status || 'PENDING');
-    setPosition(candidate.application?.position || '');
-    setDepartment(candidate.application?.department || '');
-    setHrHandler(candidate.application?.hr_handler || '');
-    setInterviewDate(candidate.application?.interview_date ? new Date(candidate.application.interview_date) : undefined);
-    setInterviewLocation(candidate.application?.interview_location || '');
-    setInterviewer(candidate.application?.interviewer || '');
-    setInterviewType(candidate.application?.interview_type || '');
-    setSalaryOffer(candidate.application?.salary_offer ? candidate.application.salary_offer.toString() : '');
-    
+    setStatus(candidate.application?.status || "PENDING");
+    setPosition(candidate.application?.position || "");
+    setDepartment(candidate.application?.department || "");
+    setHrHandler(candidate.application?.hr_handler || "");
+    setInterviewDate(
+      candidate.application?.interview_date
+        ? new Date(candidate.application.interview_date)
+        : undefined,
+    );
+    setInterviewLocation(candidate.application?.interview_location || "");
+    setInterviewer(candidate.application?.interviewer || "");
+    setInterviewType(candidate.application?.interview_type || "");
+    setSalaryOffer(
+      candidate.application?.salary_offer
+        ? candidate.application.salary_offer.toString()
+        : "",
+    );
+
     // Handle start_date properly with validation and defaults
-    const loadedStatus = candidate.application?.status || 'PENDING';
+    const loadedStatus = candidate.application?.status || "PENDING";
     if (candidate.application?.start_date) {
       const existingStartDate = new Date(candidate.application.start_date);
       // Validate existing start date isn't too far in the past
       const minDate = getMinStartDate();
-      if (isAfter(existingStartDate, minDate) || loadedStatus === 'ACCEPT') {
+      if (isAfter(existingStartDate, minDate) || loadedStatus === "ACCEPT") {
         setStartDate(existingStartDate);
       } else {
         // If existing date is too old, reset to minimum allowed date
@@ -243,10 +294,10 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     } else {
       setStartDate(undefined);
     }
-    
-    setDecisionReason(candidate.application?.decision_reason || '');
-    setNotes(candidate.application?.notes || '');
-    setPriority(candidate.application?.priority || 'medium');
+
+    setDecisionReason(candidate.application?.decision_reason || "");
+    setNotes(candidate.application?.notes || "");
+    setPriority(candidate.application?.priority || "medium");
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -254,36 +305,36 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
       resetForm();
     } else if (candidate) {
       // Load full existing data when opening for edit
-      const loadedStatus = candidate.application?.status || 'PENDING';
-      const loadedPosition = candidate.application?.position || '';
-      
+      const loadedStatus = candidate.application?.status || "PENDING";
+      const loadedPosition = candidate.application?.position || "";
+
       setStatus(loadedStatus);
       setPosition(loadedPosition);
-      setDepartment(candidate.application?.department || '');
-      setNotes(candidate.application?.notes || '');
-      
+      setDepartment(candidate.application?.department || "");
+      setNotes(candidate.application?.notes || "");
+
       // Load interview data if exists
       if (candidate.application?.interview_date) {
         setInterviewDate(new Date(candidate.application.interview_date));
       }
-      setInterviewLocation(candidate.application?.interview_location || '');
-      setInterviewer(candidate.application?.interviewer || '');
-      
+      setInterviewLocation(candidate.application?.interview_location || "");
+      setInterviewer(candidate.application?.interviewer || "");
+
       // Load salary offer if exists
       if (candidate.application?.salary_offer) {
         setSalaryOffer(candidate.application.salary_offer.toString());
       }
-      
+
       // Load start_date with validation
       if (candidate.application?.start_date) {
         const existingStartDate = new Date(candidate.application.start_date);
         const minDate = getMinStartDate();
-        if (isAfter(existingStartDate, minDate) || loadedStatus === 'ACCEPT') {
+        if (isAfter(existingStartDate, minDate) || loadedStatus === "ACCEPT") {
           setStartDate(existingStartDate);
         } else {
           setStartDate(minDate);
         }
-      } else if (loadedStatus === 'ACCEPT') {
+      } else if (loadedStatus === "ACCEPT") {
         setStartDate(getMinStartDate());
       } else {
         setStartDate(undefined);
@@ -305,20 +356,25 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
 
     // Special check for ACCEPT status - only hr_admin+ can change to/from ACCEPT
     const canEditAccept = can.editAcceptedApplication();
-    console.log('🔍 ACCEPT Permission Debug:', {
+    console.log("🔍 ACCEPT Permission Debug:", {
       status,
       currentStatus: candidate?.application?.status,
       canEditAccept,
       permissionsLoading,
       permissions,
       role,
-      isAcceptRelated: status === 'ACCEPT' || candidate?.application?.status === 'ACCEPT'
+      isAcceptRelated:
+        status === "ACCEPT" || candidate?.application?.status === "ACCEPT",
     });
-    
-    if ((status === 'ACCEPT' || candidate?.application?.status === 'ACCEPT') && !canEditAccept) {
+
+    if (
+      (status === "ACCEPT" || candidate?.application?.status === "ACCEPT") &&
+      !canEditAccept
+    ) {
       toast({
         title: "Không có quyền",
-        description: "Chỉ HR Admin trở lên mới có thể thay đổi trạng thái ACCEPT",
+        description:
+          "Chỉ HR Admin trở lên mới có thể thay đổi trạng thái ACCEPT",
         variant: "destructive",
       });
       return;
@@ -327,7 +383,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     if (!candidate || !status || !position.trim()) {
       toast({
         title: "Lỗi",
-        description: "Vui lòng điền đầy đủ thông tin bắt buộc (trạng thái và vị trí)",
+        description:
+          "Vui lòng điền đầy đủ thông tin bắt buộc (trạng thái và vị trí)",
         variant: "destructive",
       });
       return;
@@ -337,108 +394,142 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
     try {
       // Handle start_date for ACCEPT status with proper default value
       let finalStartDate = startDate;
-      if (status === 'ACCEPT' && !finalStartDate) {
+      if (status === "ACCEPT" && !finalStartDate) {
         finalStartDate = getDefaultStartDate();
       }
 
       const applicationData: ApplicationFormData = {
-        status: status as 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT',
+        status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
         position,
         department,
         notes,
-        priority: priority as 'HIGH' | 'NORMAL' | 'LOW',
+        priority: priority as "HIGH" | "NORMAL" | "LOW",
         hr_handler: hrHandler,
-        ...(status === 'INTERVIEW' && {
+        ...(status === "INTERVIEW" && {
           interview_date: interviewDate?.toISOString(),
           interview_location: interviewLocation,
           interviewer: interviewer,
-          interview_type: interviewType
+          interview_type: interviewType,
         }),
-        ...(status === 'ACCEPT' && {
+        ...(status === "ACCEPT" && {
           salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
           // Add start_date with default value if not provided
-          start_date: finalStartDate?.toISOString() || getDefaultStartDate().toISOString()
+          start_date:
+            finalStartDate?.toISOString() ||
+            getDefaultStartDate().toISOString(),
         }),
-        ...(status === 'REJECT' && {
-          decision_reason: decisionReason
-        })
+        ...(status === "REJECT" && {
+          decision_reason: decisionReason,
+        }),
       };
 
       // Validate data before update
-      const validation = IntelligentUpdateService.validateApplicationData(applicationData);
+      const validation =
+        IntelligentUpdateService.validateApplicationData(applicationData);
       if (!validation.valid) {
         toast({
           title: "Lỗi validation",
-          description: validation.errors.join('. '),
+          description: validation.errors.join(". "),
           variant: "destructive",
         });
         return;
       }
 
       // Use intelligent update service with permissions
-      const result = await IntelligentUpdateService.intelligentUpdate(candidate.id, applicationData, can);
-      
+      const result = await IntelligentUpdateService.intelligentUpdate(
+        candidate.id,
+        applicationData,
+        can,
+      );
+
       if (result.success) {
         toast({
           title: "Cập nhật thành công",
-          description: result.message + (result.changes && result.changes.length > 0 ? ` (${result.changes.length} thay đổi)` : ''),
+          description:
+            result.message +
+            (result.changes && result.changes.length > 0
+              ? ` (${result.changes.length} thay đổi)`
+              : ""),
         });
-        
+
         // Log changes for debugging
         if (result.changes && result.changes.length > 0) {
-          console.log('Application changes:', result.changes);
+          console.log("Application changes:", result.changes);
         }
-        
+
         onUpdate();
         handleOpenChange(false);
       } else {
         throw new Error(result.message);
       }
     } catch (error) {
-      console.error('Error in handleSubmit:', error);
-      console.log('Error details:', {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : 'No stack trace',
-        error: error
+      console.error("Error in handleSubmit:", error);
+      console.log("Error details:", {
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : "No stack trace",
+        error: error,
       });
-      
+
       // More detailed error handling with better type checking
-      let errorMessage = 'Không thể cập nhật trạng thái. Vui lòng thử lại.';
-      
+      let errorMessage = "Không thể cập nhật trạng thái. Vui lòng thử lại.";
+
       const errorObj = error as any;
-      const message = errorObj?.message || errorObj?.error?.message || errorObj?.error_description || '';
-      
+      const message =
+        errorObj?.message ||
+        errorObj?.error?.message ||
+        errorObj?.error_description ||
+        "";
+
       // Check for specific Supabase errors
       if (errorObj?.code) {
-        console.log('Supabase error code:', errorObj.code);
+        console.log("Supabase error code:", errorObj.code);
         switch (errorObj.code) {
-          case 'PGRST116':
-            errorMessage = 'Không tìm thấy dữ liệu. Vui lòng làm mới trang và thử lại.';
+          case "PGRST116":
+            errorMessage =
+              "Không tìm thấy dữ liệu. Vui lòng làm mới trang và thử lại.";
             break;
-          case 'PGRST301':
-            errorMessage = 'Lỗi quyền truy cập. Vui lòng đăng nhập lại.';
+          case "PGRST301":
+            errorMessage = "Lỗi quyền truy cập. Vui lòng đăng nhập lại.";
             break;
-          case '42501':
-            errorMessage = 'Không có quyền thực hiện thao tác này.';
+          case "42501":
+            errorMessage = "Không có quyền thực hiện thao tác này.";
             break;
           default:
             errorMessage = `Lỗi hệ thống (${errorObj.code}): ${message}`;
         }
-      } else if (message.includes('RLS') || message.includes('permission') || message.includes('policy')) {
-        errorMessage = 'Lỗi quyền truy cập. Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.';
-      } else if (message.includes('Network') || message.includes('network') || message.includes('connection')) {
-        errorMessage = 'Lỗi kết nối mạng. Kiểm tra internet và thử lại.';
-      } else if (message.includes('duplicate') || message.includes('unique') || message.includes('already exists')) {
-        errorMessage = 'Thông tin trùng lặp. Vui lòng kiểm tra lại dữ liệu.';
-      } else if (message.includes('validation') || message.includes('invalid')) {
-        errorMessage = 'Dữ liệu không hợp lệ. Vui lòng kiểm tra lại các trường bắt buộc.';
-      } else if (message.includes('timeout')) {
-        errorMessage = 'Yêu cầu quá thời gian. Vui lòng thử lại.';
+      } else if (
+        message.includes("RLS") ||
+        message.includes("permission") ||
+        message.includes("policy")
+      ) {
+        errorMessage =
+          "Lỗi quyền truy cập. Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.";
+      } else if (
+        message.includes("Network") ||
+        message.includes("network") ||
+        message.includes("connection")
+      ) {
+        errorMessage = "Lỗi kết nối mạng. Kiểm tra internet và thử lại.";
+      } else if (
+        message.includes("duplicate") ||
+        message.includes("unique") ||
+        message.includes("already exists")
+      ) {
+        errorMessage = "Thông tin trùng lặp. Vui lòng kiểm tra lại dữ liệu.";
+      } else if (
+        message.includes("validation") ||
+        message.includes("invalid")
+      ) {
+        errorMessage =
+          "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại các trường bắt buộc.";
+      } else if (message.includes("timeout")) {
+        errorMessage = "Yêu cầu quá thời gian. Vui lòng thử lại.";
       } else if (message) {
         errorMessage = `Chi tiết lỗi: ${message}`;
       } else {
         // If no message, try to extract more info
-        errorMessage = 'Lỗi không xác định. Vui lòng kiểm tra console để biết thêm chi tiết.';
+        errorMessage =
+          "Lỗi không xác định. Vui lòng kiểm tra console để biết thêm chi tiết.";
       }
 
       toast({
@@ -453,7 +544,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
 
   if (!candidate) return null;
 
-  const selectedStatus = statusOptions.find(opt => opt.value === status);
+  const selectedStatus = statusOptions.find((opt) => opt.value === status);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -464,7 +555,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             <Badge variant="outline">{candidate.full_name}</Badge>
           </DialogTitle>
           <DialogDescription>
-            Thay đổi trạng thái sẽ tự động kích hoạt workflow gửi email cho ứng viên.
+            Thay đổi trạng thái sẽ tự động kích hoạt workflow gửi email cho ứng
+            viên.
           </DialogDescription>
         </DialogHeader>
 
@@ -498,7 +590,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
 
           <div className="grid gap-2">
             <Label htmlFor="status">Trạng thái mới *</Label>
-            {candidate?.application?.status === 'ACCEPT' && !can.editAcceptedApplication() ? (
+            {candidate?.application?.status === "ACCEPT" &&
+            !can.editAcceptedApplication() ? (
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-md">
                 <div className="flex items-center space-x-2">
                   <Badge variant="success" className="text-xs">
@@ -518,7 +611,16 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                   {statusOptions.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       <div className="flex items-center space-x-2">
-                        <Badge variant={option.color as "default" | "secondary" | "destructive" | "outline"} className="text-xs">
+                        <Badge
+                          variant={
+                            option.color as
+                              | "default"
+                              | "secondary"
+                              | "destructive"
+                              | "outline"
+                          }
+                          className="text-xs"
+                        >
                           {option.label}
                         </Badge>
                       </div>
@@ -529,7 +631,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             )}
           </div>
 
-          {status === 'INTERVIEW' && (
+          {status === "INTERVIEW" && (
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
@@ -540,11 +642,13 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                         variant="outline"
                         className={cn(
                           "justify-start text-left font-normal",
-                          !interviewDate && "text-muted-foreground"
+                          !interviewDate && "text-muted-foreground",
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {interviewDate ? format(interviewDate, "dd/MM/yyyy") : "Chọn ngày"}
+                        {interviewDate
+                          ? format(interviewDate, "dd/MM/yyyy")
+                          : "Chọn ngày"}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
@@ -586,7 +690,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             </>
           )}
 
-          {status === 'ACCEPT' && (
+          {status === "ACCEPT" && (
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
@@ -602,7 +706,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                 <div className="grid gap-2">
                   <Label>Ngày bắt đầu làm việc</Label>
                   <div className="text-xs text-muted-foreground mb-1">
-                    Tối thiểu {format(getMinStartDate(), 'dd/MM/yyyy')} (từ hôm nay trở đi)
+                    Tối thiểu {format(getMinStartDate(), "dd/MM/yyyy")} (từ hôm
+                    nay trở đi)
                   </div>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -611,11 +716,15 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                         className={cn(
                           "justify-start text-left font-normal",
                           !startDate && "text-muted-foreground",
-                          startDate && !isStartDateValid(startDate) && "border-red-500 text-red-500"
+                          startDate &&
+                            !isStartDateValid(startDate) &&
+                            "border-red-500 text-red-500",
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {startDate ? format(startDate, "dd/MM/yyyy") : "Chọn ngày hoặc để trống (sẽ dùng ngày hiện tại)"}
+                        {startDate
+                          ? format(startDate, "dd/MM/yyyy")
+                          : "Chọn ngày hoặc để trống (sẽ dùng ngày hiện tại)"}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
@@ -634,7 +743,8 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
                   </Popover>
                   {startDate && !isStartDateValid(startDate) && (
                     <div className="text-xs text-red-500">
-                      Ngày bắt đầu phải sau {format(getMinStartDate(), 'dd/MM/yyyy')}
+                      Ngày bắt đầu phải sau{" "}
+                      {format(getMinStartDate(), "dd/MM/yyyy")}
                     </div>
                   )}
                 </div>
@@ -642,7 +752,7 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
             </>
           )}
 
-          {status === 'REJECT' && (
+          {status === "REJECT" && (
             <div className="grid gap-2">
               <Label htmlFor="decision-reason">Lý do từ chối *</Label>
               <Textarea
@@ -671,14 +781,14 @@ export function StatusUpdateDialog({ candidate, open, onOpenChange, onUpdate }: 
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Hủy
           </Button>
-          <Button 
-            onClick={handleSubmit} 
+          <Button
+            onClick={handleSubmit}
             disabled={
-              !status || 
-              !position.trim() || 
-              (status === 'REJECT' && !decisionReason.trim()) ||
-              isLoading || 
-              candidate?.application?.status === 'ACCEPT'
+              !status ||
+              !position.trim() ||
+              (status === "REJECT" && !decisionReason.trim()) ||
+              isLoading ||
+              candidate?.application?.status === "ACCEPT"
             }
           >
             {isLoading ? (

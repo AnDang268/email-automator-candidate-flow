@@ -1,29 +1,28 @@
 import { supabase } from "@/integrations/supabase/client";
-import { 
-  Candidate, 
-  Application, 
+import {
+  Candidate,
+  Application,
   CandidateWithApplication,
   CandidateInsert,
   CandidateUpdate,
   ApplicationUpdate,
-  ApplicationFormData
+  ApplicationFormData,
 } from "@/types/database";
 
 export class CandidateService {
-  
   // Helper function to log HR actions
   static async logHRAction(
     applicationId: string,
     actionType: string,
     oldValue: string | null = null,
     newValue: string | null = null,
-    performedBy: string = 'SYSTEM',
-    source: string = 'manual',
-    metadata: any = {}
+    performedBy: string = "SYSTEM",
+    source: string = "manual",
+    metadata: any = {},
   ) {
     try {
       const { data: hrActionResult, error: hrActionError } = await supabase
-        .from('hr_actions')
+        .from("hr_actions")
         .insert({
           application_id: applicationId,
           action_type: actionType,
@@ -32,28 +31,30 @@ export class CandidateService {
           performed_by: performedBy,
           performed_at: new Date().toISOString(),
           source: source,
-          metadata: metadata
+          metadata: metadata,
         });
-      
+
       if (hrActionError) {
-        console.error('Error logging hr_action:', hrActionError);
+        console.error("Error logging hr_action:", hrActionError);
         return { success: false, error: hrActionError };
       } else {
-        console.log('HR action logged successfully:', hrActionResult);
+        console.log("HR action logged successfully:", hrActionResult);
         return { success: true, data: hrActionResult };
       }
     } catch (error) {
-      console.error('Exception while logging hr_action:', error);
+      console.error("Exception while logging hr_action:", error);
       return { success: false, error };
     }
   }
   // Fetch all candidates with their applications
-  static async getCandidatesWithApplications(): Promise<CandidateWithApplication[]> {
+  static async getCandidatesWithApplications(): Promise<
+    CandidateWithApplication[]
+  > {
     try {
       const { data: candidates, error: candidatesError } = await supabase
-        .from('candidates')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .from("candidates")
+        .select("*")
+        .order("created_at", { ascending: false });
 
       if (candidatesError) throw candidatesError;
 
@@ -62,38 +63,43 @@ export class CandidateService {
       }
 
       // Fetch applications for all candidates
-      const candidateIds = candidates.map(c => c.id);
+      const candidateIds = candidates.map((c) => c.id);
       const { data: applications, error: applicationsError } = await supabase
-        .from('applications')
-        .select('*')
-        .in('candidate_id', candidateIds)
-        .order('created_at', { ascending: false });
+        .from("applications")
+        .select("*")
+        .in("candidate_id", candidateIds)
+        .order("created_at", { ascending: false });
 
       if (applicationsError) throw applicationsError;
 
       // Combine candidates with their most recent application
-      const candidatesWithApplications: CandidateWithApplication[] = candidates.map(candidate => {
-        const candidateApplications = applications?.filter(app => app.candidate_id === candidate.id) || [];
-        const latestApplication = candidateApplications[0]; // Already sorted by created_at desc
+      const candidatesWithApplications: CandidateWithApplication[] =
+        candidates.map((candidate) => {
+          const candidateApplications =
+            applications?.filter((app) => app.candidate_id === candidate.id) ||
+            [];
+          const latestApplication = candidateApplications[0]; // Already sorted by created_at desc
 
-        return {
-          ...candidate,
-          application: latestApplication
-        };
-      });
+          return {
+            ...candidate,
+            application: latestApplication,
+          };
+        });
 
       return candidatesWithApplications;
     } catch (error) {
-      console.error('Error fetching candidates with applications:', error);
+      console.error("Error fetching candidates with applications:", error);
       throw error;
     }
   }
 
   // Create a new candidate
-  static async createCandidate(candidateData: CandidateInsert): Promise<Candidate> {
+  static async createCandidate(
+    candidateData: CandidateInsert,
+  ): Promise<Candidate> {
     try {
       const { data, error } = await supabase
-        .from('candidates')
+        .from("candidates")
         .insert(candidateData)
         .select()
         .single();
@@ -101,105 +107,122 @@ export class CandidateService {
       if (error) throw error;
       return data;
     } catch (error) {
-      console.error('Error creating candidate:', error);
+      console.error("Error creating candidate:", error);
       throw error;
     }
   }
 
   // Update candidate information
-  static async updateCandidate(candidateId: string, updates: CandidateUpdate): Promise<Candidate> {
+  static async updateCandidate(
+    candidateId: string,
+    updates: CandidateUpdate,
+  ): Promise<Candidate> {
     try {
       const { data, error } = await supabase
-        .from('candidates')
+        .from("candidates")
         .update(updates)
-        .eq('id', candidateId)
+        .eq("id", candidateId)
         .select()
         .single();
 
       if (error) throw error;
       return data;
     } catch (error) {
-      console.error('Error updating candidate:', error);
+      console.error("Error updating candidate:", error);
       throw error;
     }
   }
 
   // Status transition validation
-  private static validateStatusTransition(oldStatus: string | null, newStatus: string): boolean {
+  private static validateStatusTransition(
+    oldStatus: string | null,
+    newStatus: string,
+  ): boolean {
     const validTransitions: Record<string, string[]> = {
       // New applications
-      'null': ['PENDING'],
+      null: ["PENDING"],
       // From PENDING
-      'PENDING': ['PENDING', 'INTERVIEW', 'REJECT'],
-      // From INTERVIEW  
-      'INTERVIEW': ['INTERVIEW', 'ACCEPT', 'REJECT', 'PENDING'], // Allow back to PENDING
+      PENDING: ["PENDING", "INTERVIEW", "REJECT"],
+      // From INTERVIEW
+      INTERVIEW: ["INTERVIEW", "ACCEPT", "REJECT", "PENDING"], // Allow back to PENDING
       // Terminal states (allow self-updates for field changes)
-      'ACCEPT': ['ACCEPT', 'INTERVIEW'], // Allow back to INTERVIEW for corrections
-      'REJECT': ['REJECT', 'INTERVIEW'] // Allow back to INTERVIEW for corrections
+      ACCEPT: ["ACCEPT", "INTERVIEW"], // Allow back to INTERVIEW for corrections
+      REJECT: ["REJECT", "INTERVIEW"], // Allow back to INTERVIEW for corrections
     };
-    
-    const key = oldStatus || 'null';
+
+    const key = oldStatus || "null";
     return validTransitions[key]?.includes(newStatus) || false;
   }
 
   // Update application status and details
   static async updateApplicationStatus(
-    candidateId: string, 
-    applicationData: ApplicationFormData
+    candidateId: string,
+    applicationData: ApplicationFormData,
   ): Promise<Application> {
     try {
       // Check auth state first
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
       if (authError) {
-        console.error('Auth error:', authError);
+        console.error("Auth error:", authError);
         throw new Error(`Authentication error: ${authError.message}`);
       }
-      
+
       if (!user) {
-        console.error('No authenticated user found');
-        throw new Error('User must be authenticated to update application');
+        console.error("No authenticated user found");
+        throw new Error("User must be authenticated to update application");
       }
-      
+
       // First, check if an application exists for this candidate
       const { data: applications, error: fetchError } = await supabase
-        .from('applications')
-        .select('*')
-        .eq('candidate_id', candidateId)
-        .order('created_at', { ascending: false })
+        .from("applications")
+        .select("*")
+        .eq("candidate_id", candidateId)
+        .order("created_at", { ascending: false })
         .limit(1);
 
       if (fetchError) {
-        console.error('Error fetching existing application:', fetchError);
+        console.error("Error fetching existing application:", fetchError);
         throw fetchError;
       }
 
-      const existingApplication = applications && applications.length > 0 ? applications[0] : null;
+      const existingApplication =
+        applications && applications.length > 0 ? applications[0] : null;
 
       // Validate status transition
       if (existingApplication) {
         const isValidTransition = this.validateStatusTransition(
-          existingApplication.status, 
-          applicationData.status
+          existingApplication.status,
+          applicationData.status,
         );
         if (!isValidTransition) {
           throw new Error(
-            `Invalid status transition from ${existingApplication.status} to ${applicationData.status}`
+            `Invalid status transition from ${existingApplication.status} to ${applicationData.status}`,
           );
         }
       }
 
       // Check if status is actually changing to trigger email
-      const statusChanged = existingApplication && existingApplication.status !== applicationData.status;
-      
+      const statusChanged =
+        existingApplication &&
+        existingApplication.status !== applicationData.status;
+
       // Determine email template based on status (only for INTERVIEW, ACCEPT, REJECT)
-      const templateCode = applicationData.status === 'INTERVIEW' ? 'TEMPLATE_INTERVIEW_INVITATION' :
-                           applicationData.status === 'ACCEPT' ? 'TEMPLATE_JOB_OFFER' : 
-                           applicationData.status === 'REJECT' ? 'TEMPLATE_POLITE_REJECTION' : null;
+      const templateCode =
+        applicationData.status === "INTERVIEW"
+          ? "TEMPLATE_INTERVIEW_INVITATION"
+          : applicationData.status === "ACCEPT"
+            ? "TEMPLATE_JOB_OFFER"
+            : applicationData.status === "REJECT"
+              ? "TEMPLATE_POLITE_REJECTION"
+              : null;
 
       // Validate required fields
-      if (!applicationData.position || applicationData.position.trim() === '') {
-        throw new Error('Position is required');
+      if (!applicationData.position || applicationData.position.trim() === "") {
+        throw new Error("Position is required");
       }
 
       // Prepare application data for upsert - only include non-null values
@@ -212,17 +235,27 @@ export class CandidateService {
       };
 
       // Only add optional fields if they have values
-      if (applicationData.department) finalUpsertData.department = applicationData.department;
-      if (applicationData.priority) finalUpsertData.priority = applicationData.priority;
-      if (applicationData.hr_handler) finalUpsertData.hr_handler = applicationData.hr_handler;
+      if (applicationData.department)
+        finalUpsertData.department = applicationData.department;
+      if (applicationData.priority)
+        finalUpsertData.priority = applicationData.priority;
+      if (applicationData.hr_handler)
+        finalUpsertData.hr_handler = applicationData.hr_handler;
       if (applicationData.notes) finalUpsertData.notes = applicationData.notes;
-      if (applicationData.interview_date) finalUpsertData.interview_date = applicationData.interview_date;
-      if (applicationData.interview_location) finalUpsertData.interview_location = applicationData.interview_location;
-      if (applicationData.interviewer) finalUpsertData.interviewer = applicationData.interviewer;
-      if (applicationData.interview_type) finalUpsertData.interview_type = applicationData.interview_type;
-      if (applicationData.salary_offer) finalUpsertData.salary_offer = applicationData.salary_offer;
-      if (applicationData.start_date) finalUpsertData.start_date = applicationData.start_date;
-      if (applicationData.decision_reason) finalUpsertData.decision_reason = applicationData.decision_reason;
+      if (applicationData.interview_date)
+        finalUpsertData.interview_date = applicationData.interview_date;
+      if (applicationData.interview_location)
+        finalUpsertData.interview_location = applicationData.interview_location;
+      if (applicationData.interviewer)
+        finalUpsertData.interviewer = applicationData.interviewer;
+      if (applicationData.interview_type)
+        finalUpsertData.interview_type = applicationData.interview_type;
+      if (applicationData.salary_offer)
+        finalUpsertData.salary_offer = applicationData.salary_offer;
+      if (applicationData.start_date)
+        finalUpsertData.start_date = applicationData.start_date;
+      if (applicationData.decision_reason)
+        finalUpsertData.decision_reason = applicationData.decision_reason;
 
       // Set email template based on status (only for email-triggering statuses)
       if (templateCode) {
@@ -230,13 +263,18 @@ export class CandidateService {
       }
 
       // Enhanced email handling - integrates with new webhook queue system
-      if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
+      if (
+        statusChanged &&
+        ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)
+      ) {
         // The enhanced trigger will automatically:
         // 1. Check if email was already sent for this status
         // 2. Insert new row into webhook_queue if not sent
         // 3. Include all necessary data in the payload
-        console.log(`Status changed from ${existingApplication.status} to ${applicationData.status} - enhanced email trigger will handle webhook queue insertion`);
-        
+        console.log(
+          `Status changed from ${existingApplication.status} to ${applicationData.status} - enhanced email trigger will handle webhook queue insertion`,
+        );
+
         // Note: The enhanced_email_trigger function will handle:
         // - Duplicate prevention via email_status_sent tracking
         // - Automatic webhook queue row insertion
@@ -244,7 +282,9 @@ export class CandidateService {
         // - Payload construction with all candidate and application data
       } else if (statusChanged) {
         // For other status changes (like back to PENDING), no emails will be triggered
-        console.log(`Status changed to ${applicationData.status} - no email will be sent (not an email-triggering status)`);
+        console.log(
+          `Status changed to ${applicationData.status} - no email will be sent (not an email-triggering status)`,
+        );
       }
 
       // For new applications, set initial values
@@ -256,101 +296,110 @@ export class CandidateService {
       }
 
       let data;
-      
+
       if (existingApplication) {
         // Update existing application
         const { data: updateData, error: updateError } = await supabase
-          .from('applications')
+          .from("applications")
           .update(finalUpsertData)
-          .eq('id', existingApplication.id)
+          .eq("id", existingApplication.id)
           .select()
           .single();
 
         if (updateError) {
-          console.error('Database error during update:', updateError);
-          console.error('Update error details:', {
+          console.error("Database error during update:", updateError);
+          console.error("Update error details:", {
             message: updateError.message,
             details: updateError.details,
             hint: updateError.hint,
-            code: updateError.code
+            code: updateError.code,
           });
           throw updateError;
         }
-        
+
         data = updateData;
-        console.log('Application updated successfully:', data);
-        
+        console.log("Application updated successfully:", data);
+
         // Additional logging for status change debugging
-        if (statusChanged && ['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
-          console.log('Post-update verification:', {
+        if (
+          statusChanged &&
+          ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)
+        ) {
+          console.log("Post-update verification:", {
             applicationId: data.id,
             newStatus: data.status,
             emailSent: data.email_sent,
             autoProcessed: data.auto_processed,
-            emailTemplate: data.email_template
+            emailTemplate: data.email_template,
           });
         }
       } else {
         // Create new application
         const { data: insertData, error: insertError } = await supabase
-          .from('applications')
+          .from("applications")
           .insert(finalUpsertData)
           .select()
           .single();
 
         if (insertError) {
-          console.error('Database error during insert:', insertError);
-          console.error('Insert error details:', {
+          console.error("Database error during insert:", insertError);
+          console.error("Insert error details:", {
             message: insertError.message,
             details: insertError.details,
             hint: insertError.hint,
-            code: insertError.code
+            code: insertError.code,
           });
           throw insertError;
         }
-        
+
         data = insertData;
-        console.log('Application created successfully:', data);
+        console.log("Application created successfully:", data);
       }
 
       // Log hr_action for tracking (only for email-triggering statuses)
-      if (['INTERVIEW', 'ACCEPT', 'REJECT'].includes(applicationData.status)) {
-        const actionType = existingApplication ? 'STATUS_CHANGE' : 'APPLICATION_CREATED';
-        const oldValue = existingApplication ? existingApplication.status : null;
-        
+      if (["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)) {
+        const actionType = existingApplication
+          ? "STATUS_CHANGE"
+          : "APPLICATION_CREATED";
+        const oldValue = existingApplication
+          ? existingApplication.status
+          : null;
+
         await CandidateService.logHRAction(
           data.id,
           actionType,
           oldValue,
           applicationData.status,
-          'SYSTEM',
-          existingApplication ? 'application_update' : 'application_creation',
+          "SYSTEM",
+          existingApplication ? "application_update" : "application_creation",
           {
             candidate_id: candidateId,
             position: applicationData.position,
             previous_status: oldValue,
             new_status: applicationData.status,
             changed_at: new Date().toISOString(),
-            email_will_be_sent: true
-          }
+            email_will_be_sent: true,
+          },
         );
       }
 
       return data;
     } catch (error) {
-      console.error('Error updating application status:', error);
+      console.error("Error updating application status:", error);
       throw error;
     }
   }
 
   // Search candidates by name or email
-  static async searchCandidates(searchTerm: string): Promise<CandidateWithApplication[]> {
+  static async searchCandidates(
+    searchTerm: string,
+  ): Promise<CandidateWithApplication[]> {
     try {
       const { data: candidates, error } = await supabase
-        .from('candidates')
-        .select('*')
+        .from("candidates")
+        .select("*")
         .or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`)
-        .order('created_at', { ascending: false });
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
 
@@ -359,55 +408,62 @@ export class CandidateService {
       }
 
       // Fetch applications for searched candidates
-      const candidateIds = candidates.map(c => c.id);
+      const candidateIds = candidates.map((c) => c.id);
       const { data: applications, error: applicationsError } = await supabase
-        .from('applications')
-        .select('*')
-        .in('candidate_id', candidateIds)
-        .order('created_at', { ascending: false });
+        .from("applications")
+        .select("*")
+        .in("candidate_id", candidateIds)
+        .order("created_at", { ascending: false });
 
       if (applicationsError) throw applicationsError;
 
       // Combine with applications
-      const candidatesWithApplications: CandidateWithApplication[] = candidates.map(candidate => {
-        const candidateApplications = applications?.filter(app => app.candidate_id === candidate.id) || [];
-        const latestApplication = candidateApplications[0];
+      const candidatesWithApplications: CandidateWithApplication[] =
+        candidates.map((candidate) => {
+          const candidateApplications =
+            applications?.filter((app) => app.candidate_id === candidate.id) ||
+            [];
+          const latestApplication = candidateApplications[0];
 
-        return {
-          ...candidate,
-          application: latestApplication
-        };
-      });
+          return {
+            ...candidate,
+            application: latestApplication,
+          };
+        });
 
       return candidatesWithApplications;
     } catch (error) {
-      console.error('Error searching candidates:', error);
+      console.error("Error searching candidates:", error);
       throw error;
     }
   }
 
   // Filter candidates by status
-  static async getCandidatesByStatus(status: string): Promise<CandidateWithApplication[]> {
+  static async getCandidatesByStatus(
+    status: string,
+  ): Promise<CandidateWithApplication[]> {
     try {
       const { data: applications, error: applicationsError } = await supabase
-        .from('applications')
-        .select('*, candidates(*)')
-        .eq('status', status)
-        .order('created_at', { ascending: false });
+        .from("applications")
+        .select("*, candidates(*)")
+        .eq("status", status)
+        .order("created_at", { ascending: false });
 
       if (applicationsError) throw applicationsError;
 
-      const candidatesWithApplications: CandidateWithApplication[] = (applications || []).map(app => ({
-        ...app.candidates as Candidate,
+      const candidatesWithApplications: CandidateWithApplication[] = (
+        applications || []
+      ).map((app) => ({
+        ...(app.candidates as Candidate),
         application: {
           ...app,
-          candidates: undefined // Remove nested candidates data
-        } as Application
+          candidates: undefined, // Remove nested candidates data
+        } as Application,
       }));
 
       return candidatesWithApplications;
     } catch (error) {
-      console.error('Error filtering candidates by status:', error);
+      console.error("Error filtering candidates by status:", error);
       throw error;
     }
   }
@@ -418,29 +474,29 @@ export class CandidateService {
       // Delete in correct order due to foreign key constraints
       // 1. Delete applications first
       const { error: applicationsError } = await supabase
-        .from('applications')
+        .from("applications")
         .delete()
-        .eq('candidate_id', candidateId);
+        .eq("candidate_id", candidateId);
 
       if (applicationsError) throw applicationsError;
 
       // 2. Delete candidate profiles
       const { error: profileError } = await supabase
-        .from('candidate_profiles')
+        .from("candidate_profiles")
         .delete()
-        .eq('candidate_id', candidateId);
+        .eq("candidate_id", candidateId);
 
       if (profileError) throw profileError;
 
       // 3. Finally delete the candidate
       const { error: candidateError } = await supabase
-        .from('candidates')
+        .from("candidates")
         .delete()
-        .eq('id', candidateId);
+        .eq("id", candidateId);
 
       if (candidateError) throw candidateError;
     } catch (error) {
-      console.error('Error deleting candidate:', error);
+      console.error("Error deleting candidate:", error);
       throw error;
     }
   }

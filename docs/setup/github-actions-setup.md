@@ -14,7 +14,7 @@ Name: SUPABASE_PROJECT_REF
 Value: gfsokdunlgahmjdarwaf
 
 Secret 2:
-Name: SUPABASE_DB_PASSWORD  
+Name: SUPABASE_DB_PASSWORD
 Value: Kh0iNguyenAn@
 
 Secret 3:
@@ -25,12 +25,14 @@ Value: <see_token_options_below>
 ### Step 2: Get SUPABASE_ACCESS_TOKEN
 
 #### Option A: Service Role Key (Recommended)
+
 1. Go to: [Supabase API Settings](https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/settings/api)
 2. Find **"Service Role"** section (not anon public)
 3. Copy the **Service Role secret** key
 4. Use this as `SUPABASE_ACCESS_TOKEN`
 
 #### Option B: Personal Access Token
+
 1. Go to: [Supabase Account Tokens](https://supabase.com/dashboard/account/tokens)
 2. Click **"Create new token"**
 3. Name: `GitHub Actions Deploy`
@@ -57,11 +59,13 @@ If Actions are disabled:
 ### How It Works
 
 **Triggers automatically when:**
+
 - Push to `main` branch
 - Changes in `supabase/migrations/**`
 - Changes in `supabase/functions/**`
 
 **Manual trigger:**
+
 - Go to Actions → "Deploy to Supabase" → "Run workflow"
 
 ### Workflow Process
@@ -89,7 +93,7 @@ If Actions are disabled:
 # Test migration list
 npx supabase migration list
 
-# Test project connection  
+# Test project connection
 npx supabase projects list
 
 # Test local deployment (if running locally)
@@ -101,11 +105,13 @@ npx supabase db push --dry-run
 ### Common Issues & Solutions:
 
 **"Project not found"**
+
 ```
 Fix: Verify SUPABASE_PROJECT_REF = gfsokdunlgahmjdarwaf
 ```
 
 **"Authentication failed"**
+
 ```
 Fix: Check SUPABASE_ACCESS_TOKEN
 - Try Service Role key first (Option A)
@@ -113,14 +119,16 @@ Fix: Check SUPABASE_ACCESS_TOKEN
 ```
 
 **"Permission denied"**
+
 ```
-Fix: 
+Fix:
 - Check repository admin access
 - Verify database password correct
 - Ensure token has proper scopes
 ```
 
 **"Workflows disabled"**
+
 ```
 Fix: Repository Settings → Actions → Enable workflows
 ```
@@ -128,19 +136,21 @@ Fix: Repository Settings → Actions → Enable workflows
 ### Debug Steps:
 
 1. **Check secrets**: Repository Settings → Secrets → verify names exist
-2. **Check logs**: Actions tab → failed workflow → expand steps for errors  
+2. **Check logs**: Actions tab → failed workflow → expand steps for errors
 3. **Check permissions**: Repository Settings → Actions → General → permissions
 4. **Check workflow file**: `.github/workflows/deploy.yml` exists and valid
 
 ## 🔒 Security Best Practices
 
 ### ✅ Do:
+
 - Use GitHub Secrets for all sensitive data
 - Use Service Role key when possible
 - Regularly rotate access tokens
 - Monitor workflow logs for issues
 
 ### ❌ Don't:
+
 - Commit passwords/tokens to code
 - Share tokens in chat/email
 - Use unlimited scope tokens
@@ -157,8 +167,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'supabase/migrations/**'
-      - 'supabase/functions/**'
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
   workflow_dispatch: # Manual trigger
 
 jobs:
@@ -168,7 +178,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: "18"
       - run: npm install -g @supabase/cli
       - run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
         env:
@@ -182,11 +192,12 @@ jobs:
 
 ### If setup fails:
 
-1. **Manual deployment**: Use `docs/deployment/README.md` 
+1. **Manual deployment**: Use `docs/deployment/README.md`
 2. **Direct SQL**: Execute migrations in Supabase Dashboard
 3. **Local CLI**: Run deployment scripts locally
 
 ### Get help:
+
 - Check workflow logs in GitHub Actions
 - Verify Supabase project dashboard
 - Review migration files for syntax errors

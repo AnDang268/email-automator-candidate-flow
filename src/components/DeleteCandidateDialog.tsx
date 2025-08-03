@@ -32,7 +32,8 @@ export function DeleteCandidateDialog({
           <AlertDialogTitle>Xác nhận xóa ứng viên</AlertDialogTitle>
           <AlertDialogDescription className="space-y-2">
             <p>
-              Bạn có chắc chắn muốn xóa ứng viên <strong>{candidate.full_name}</strong> không?
+              Bạn có chắc chắn muốn xóa ứng viên{" "}
+              <strong>{candidate.full_name}</strong> không?
             </p>
             <p className="text-sm text-muted-foreground">
               ⚠️ Hành động này sẽ xóa tất cả dữ liệu liên quan bao gồm:

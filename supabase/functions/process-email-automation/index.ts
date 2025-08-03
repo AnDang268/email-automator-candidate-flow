@@ -2,50 +2,55 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
 };
 
 // n8n webhook configuration
-const N8N_WEBHOOK_URL = 'https://n8n.kienthanhtin.com/webhook/hr-automation';
-const N8N_WEBHOOK_SECRET = 'ZZw9OmAzyTHRPygz!mmtWHk?OSk8Wbp7mygdtUrhUIhchtPEtdmYuk/Z=SFqri!S';
+const N8N_WEBHOOK_URL = "https://n8n.kienthanhtin.com/webhook/hr-automation";
+const N8N_WEBHOOK_SECRET =
+  "ZZw9OmAzyTHRPygz!mmtWHk?OSk8Wbp7mygdtUrhUIhchtPEtdmYuk/Z=SFqri!S";
 
 serve(async (req) => {
   // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    console.log('🚀 Processing email automation webhooks...');
+    console.log("🚀 Processing email automation webhooks...");
 
     // Get unprocessed webhook queue items for email automation
     const { data: webhooks, error: webhookError } = await supabase
-      .from('webhook_queue')
-      .select('*')
-      .eq('processed', false)
+      .from("webhook_queue")
+      .select("*")
+      .eq("processed", false)
       .limit(10);
 
     if (webhookError) {
-      console.error('❌ Error fetching webhooks:', webhookError);
+      console.error("❌ Error fetching webhooks:", webhookError);
       throw webhookError;
     }
 
     console.log(`📋 Found ${webhooks?.length || 0} unprocessed webhooks`);
 
     if (!webhooks || webhooks.length === 0) {
-      return new Response(JSON.stringify({ 
-        message: 'No webhooks to process',
-        processed: 0 
-      }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+      return new Response(
+        JSON.stringify({
+          message: "No webhooks to process",
+          processed: 0,
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        },
+      );
     }
 
     let processedCount = 0;
@@ -53,111 +58,129 @@ serve(async (req) => {
 
     for (const webhook of webhooks) {
       try {
-        console.log(`🔄 Processing webhook ${webhook.id}: ${webhook.operation} on ${webhook.table_name}`);
-        
+        console.log(
+          `🔄 Processing webhook ${webhook.id}: ${webhook.operation} on ${webhook.table_name}`,
+        );
+
         // Check if this webhook should trigger email processing
         // Enhanced logic to support new webhook queue system with sendmail operation
-        const shouldProcessEmail = (
-          (webhook.table_name === 'applications' && webhook.operation === 'SEND_EMAIL') ||
-          (webhook.table_name === 'email_automation' && webhook.operation === 'SEND_EMAIL') ||
-          (webhook.table_name === 'email_automation' && webhook.operation === 'sendmail') ||
-          webhook.operation === 'SEND_ACTIVATION_EMAIL' ||
-          webhook.operation === 'SEND_PASSWORD_RESET' ||
-          webhook.operation === 'SEND_FORGOT_PASSWORD' ||
-          webhook.operation === 'sendmail'
-        );
+        const shouldProcessEmail =
+          (webhook.table_name === "applications" &&
+            webhook.operation === "SEND_EMAIL") ||
+          (webhook.table_name === "email_automation" &&
+            webhook.operation === "SEND_EMAIL") ||
+          (webhook.table_name === "email_automation" &&
+            webhook.operation === "sendmail") ||
+          webhook.operation === "SEND_ACTIVATION_EMAIL" ||
+          webhook.operation === "SEND_PASSWORD_RESET" ||
+          webhook.operation === "SEND_FORGOT_PASSWORD" ||
+          webhook.operation === "sendmail";
 
         if (shouldProcessEmail) {
           // Forward webhook to n8n for email processing
           await forwardWebhookToN8n(webhook);
-          
+
           // Mark webhook as processed
           const { error: processError } = await supabase
-            .from('webhook_queue')
-            .update({ 
-              processed: true, 
-              processed_at: new Date().toISOString() 
+            .from("webhook_queue")
+            .update({
+              processed: true,
+              processed_at: new Date().toISOString(),
             })
-            .eq('id', webhook.id);
+            .eq("id", webhook.id);
 
           if (processError) {
-            console.error('❌ Error marking webhook as processed:', processError);
+            console.error(
+              "❌ Error marking webhook as processed:",
+              processError,
+            );
             throw processError;
           }
 
           processedCount++;
           console.log(`✅ Webhook ${webhook.id} forwarded to n8n successfully`);
         } else {
-          console.log(`⏭️ Skipping webhook with unsupported operation: ${webhook.operation}`);
-          
+          console.log(
+            `⏭️ Skipping webhook with unsupported operation: ${webhook.operation}`,
+          );
+
           // Mark as processed to avoid reprocessing
           await supabase
-            .from('webhook_queue')
-            .update({ 
-              processed: true, 
+            .from("webhook_queue")
+            .update({
+              processed: true,
               processed_at: new Date().toISOString(),
-              error_message: `Unsupported operation: ${webhook.operation}`
+              error_message: `Unsupported operation: ${webhook.operation}`,
             })
-            .eq('id', webhook.id);
+            .eq("id", webhook.id);
         }
-
       } catch (error) {
         console.error(`❌ Error processing webhook ${webhook.id}:`, error);
         errorCount++;
-        
+
         // Update webhook with error and increment attempts
         const attempts = (webhook.attempts || 0) + 1;
         const maxAttempts = webhook.max_attempts || 3;
-        
+
         await supabase
-          .from('webhook_queue')
-          .update({ 
+          .from("webhook_queue")
+          .update({
             attempts: attempts,
             error_message: error.message,
             // Mark as processed if max attempts reached
             processed: attempts >= maxAttempts,
-            processed_at: attempts >= maxAttempts ? new Date().toISOString() : null
+            processed_at:
+              attempts >= maxAttempts ? new Date().toISOString() : null,
           })
-          .eq('id', webhook.id);
+          .eq("id", webhook.id);
 
         if (attempts >= maxAttempts) {
-          console.error(`💀 Webhook ${webhook.id} failed after ${maxAttempts} attempts, marking as processed`);
+          console.error(
+            `💀 Webhook ${webhook.id} failed after ${maxAttempts} attempts, marking as processed`,
+          );
         }
       }
     }
 
-    console.log(`📊 Processing complete: ${processedCount} successful, ${errorCount} errors`);
+    console.log(
+      `📊 Processing complete: ${processedCount} successful, ${errorCount} errors`,
+    );
 
-    return new Response(JSON.stringify({ 
-      message: 'Email automation processed',
-      processed: processedCount,
-      errors: errorCount,
-      total: webhooks.length
-    }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
-
+    return new Response(
+      JSON.stringify({
+        message: "Email automation processed",
+        processed: processedCount,
+        errors: errorCount,
+        total: webhooks.length,
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    );
   } catch (error) {
-    console.error('💥 Error in process-email-automation:', error);
-    
-    return new Response(JSON.stringify({ 
-      error: error.message 
-    }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    console.error("💥 Error in process-email-automation:", error);
+
+    return new Response(
+      JSON.stringify({
+        error: error.message,
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      },
+    );
   }
 });
 
 // Forward webhook to n8n for email processing
 async function forwardWebhookToN8n(webhook: any) {
   console.log(`📤 Forwarding webhook ${webhook.id} to n8n...`);
-  
+
   // Prepare payload in the format n8n expects for enhanced webhook queue system
   const n8nPayload = {
-    type: 'INSERT',
-    table: 'webhook_queue',
+    type: "INSERT",
+    table: "webhook_queue",
     record: {
       id: webhook.id,
       payload: webhook.payload,
@@ -166,49 +189,51 @@ async function forwardWebhookToN8n(webhook: any) {
       created_at: webhook.created_at,
       processed: false,
       attempts: webhook.attempts || 0,
-      max_attempts: webhook.max_attempts || 3
+      max_attempts: webhook.max_attempts || 3,
     },
-    schema: 'public',
+    schema: "public",
     old_record: null,
     // Enhanced metadata for better email processing
     enhanced_metadata: {
-      webhook_type: webhook.payload?.webhook_type || 'unknown',
-      email_purpose: webhook.payload?.email_purpose || 'notification',
+      webhook_type: webhook.payload?.webhook_type || "unknown",
+      email_purpose: webhook.payload?.email_purpose || "notification",
       template_code: webhook.payload?.template_code,
       candidate_email: webhook.payload?.candidate_email,
       candidate_name: webhook.payload?.candidate_name,
-      status_transition: webhook.payload?.transition
-    }
+      status_transition: webhook.payload?.transition,
+    },
   };
 
   console.log(`📋 n8n payload structure:`, {
     webhookId: webhook.id,
     operation: webhook.operation,
     tableName: webhook.table_name,
-    hasPayload: !!webhook.payload
+    hasPayload: !!webhook.payload,
   });
 
   try {
     const response = await fetch(N8N_WEBHOOK_URL, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'x-webhook-secret': N8N_WEBHOOK_SECRET,
-        'User-Agent': 'Supabase-Edge-Function/1.0'
+        "Content-Type": "application/json",
+        "x-webhook-secret": N8N_WEBHOOK_SECRET,
+        "User-Agent": "Supabase-Edge-Function/1.0",
       },
-      body: JSON.stringify(n8nPayload)
+      body: JSON.stringify(n8nPayload),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`n8n webhook responded with ${response.status}: ${errorText}`);
+      throw new Error(
+        `n8n webhook responded with ${response.status}: ${errorText}`,
+      );
     }
 
     const result = await response.json();
     console.log(`✅ n8n response:`, {
       status: response.status,
-      success: result.success || 'unknown',
-      message: result.message || 'no message'
+      success: result.success || "unknown",
+      message: result.message || "no message",
     });
 
     return result;

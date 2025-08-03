@@ -4,11 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/**'
-      - 'package.json'
-      - 'vite.config.ts'
-      - 'tailwind.config.ts'
-      - 'tsconfig.json'
+      - "src/**"
+      - "package.json"
+      - "vite.config.ts"
+      - "tailwind.config.ts"
+      - "tsconfig.json"
   workflow_dispatch: # Allow manual trigger
 
 jobs:
@@ -23,8 +23,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
+          node-version: "18"
+          cache: "npm"
 
       - name: Install dependencies
         run: npm ci
@@ -40,13 +40,13 @@ jobs:
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           working-directory: ./
-          vercel-args: '--prod'
+          vercel-args: "--prod"
 
       - name: Deploy to Netlify (if configured)
         if: env.NETLIFY_AUTH_TOKEN != ''
         uses: nwtgck/actions-netlify@v2.0
         with:
-          publish-dir: './dist'
+          publish-dir: "./dist"
           production-branch: main
           github-token: ${{ secrets.GITHUB_TOKEN }}
           deploy-message: "Deploy from GitHub Actions"
@@ -65,4 +65,4 @@ jobs:
         run: |
           echo "✅ Frontend build completed successfully!"
           echo "📦 Build artifacts uploaded"
-          echo "🚀 Ready for deployment to your hosting provider" 
+          echo "🚀 Ready for deployment to your hosting provider"

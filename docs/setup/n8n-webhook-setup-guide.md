@@ -3,6 +3,7 @@
 ## ⚠️ LƯU Ý QUAN TRỌNG
 
 **KHÔNG THAY ĐỔI GÌ VỚI HỆ THỐNG EMAIL ỨNG VIÊN:**
+
 - Function `auto_email_trigger()` cho ứng viên (Interview, Accept, Reject) GIỮ NGUYÊN 100%
 - Template codes cho ứng viên không thay đổi
 - Payload và logic xử lý ứng viên giữ nguyên
@@ -11,6 +12,7 @@
 ## Tổng quan
 
 Hệ thống webhook đã được thiết lập để gửi email tự động qua n8n khi:
+
 1. **Thay đổi trạng thái ứng viên**: INTERVIEW, ACCEPT, REJECT (GIỮ NGUYÊN - không thay đổi)
 2. **Tạo người dùng mới**: gửi email activation, password, welcome (THÊM MỚI)
 
@@ -19,11 +21,13 @@ Hệ thống webhook đã được thiết lập để gửi email tự động 
 Tất cả webhook được lưu trong bảng `webhook_queue` với các operation:
 
 ### Operations cho ứng viên (GIỮ NGUYÊN):
+
 - `SEND_EMAIL` - Gửi email khi thay đổi trạng thái ứng viên (không thay đổi gì)
 
 ### Operations cho người dùng (THÊM MỚI):
+
 - `SEND_ACTIVATION_EMAIL` - Email kích hoạt tài khoản
-- `SEND_PASSWORD` - Email gửi mật khẩu tạm thời  
+- `SEND_PASSWORD` - Email gửi mật khẩu tạm thời
 - `SEND_WELCOME` - Email chào mừng
 - `SEND_PASSWORD_RESET` - Email reset mật khẩu (đã có sẵn)
 - `SEND_FORGOT_PASSWORD` - Email quên mật khẩu (đã có sẵn)
@@ -31,7 +35,9 @@ Tất cả webhook được lưu trong bảng `webhook_queue` với các operati
 ## Payload Structure
 
 ### 1. Email ứng viên (SEND_EMAIL) - GIỮ NGUYÊN HOÀN TOÀN
+
 **Lưu ý: Payload này đã hoạt động và không được thay đổi. Template codes và logic xử lý giữ nguyên.**
+
 ```json
 {
   "application_id": "uuid",
@@ -50,6 +56,7 @@ Tất cả webhook được lưu trong bảng `webhook_queue` với các operati
 ```
 
 ### 2. Email người dùng (SEND_ACTIVATION_EMAIL, SEND_PASSWORD, SEND_WELCOME) - MỚI THÊM
+
 ```json
 {
   "email": "user@example.com",
@@ -67,6 +74,7 @@ Tất cả webhook được lưu trong bảng `webhook_queue` với các operati
 ## N8N Workflow Setup
 
 ### 1. Tạo Webhook Trigger Node
+
 ```
 - URL: https://your-n8n-instance.com/webhook/sendmail
 - Method: POST
@@ -74,6 +82,7 @@ Tất cả webhook được lưu trong bảng `webhook_queue` với các operati
 ```
 
 ### 2. Function Node để xử lý payload
+
 ```javascript
 // Lấy data từ webhook
 const payload = $json.payload;
@@ -84,11 +93,11 @@ const webhookId = $json.id;
 let emailData = {
   to: payload.candidate_email || payload.email,
   template: payload.template_code,
-  variables: {}
+  variables: {},
 };
 
 // Mapping variables cho từng loại email
-if (operation === 'SEND_EMAIL') {
+if (operation === "SEND_EMAIL") {
   // Email ứng viên
   emailData.variables = {
     candidate_name: payload.candidate_name,
@@ -97,7 +106,7 @@ if (operation === 'SEND_EMAIL') {
     interview_date: payload.interview_date,
     interview_location: payload.interview_location,
     interviewer: payload.interviewer,
-    salary_offer: payload.salary_offer
+    salary_offer: payload.salary_offer,
   };
 } else {
   // Email người dùng
@@ -107,39 +116,43 @@ if (operation === 'SEND_EMAIL') {
     activation_token: payload.activation_token,
     temp_password: payload.temp_password,
     redirect_url: payload.redirect_url,
-    user_role: payload.user_role
+    user_role: payload.user_role,
   };
 }
 
-return { 
-  emailData, 
+return {
+  emailData,
   webhookId,
-  operation 
+  operation,
 };
 ```
 
 ### 3. Email Send Node
+
 Sử dụng Email node hoặc HTTP Request node để gửi email qua service của bạn.
 
 ### 4. Database Update Node
+
 ```javascript
 // Đánh dấu webhook đã xử lý
 const webhookId = $json.webhookId;
 const success = $json.emailSuccess; // true/false từ email node
 
 return {
-  query: `SELECT public.mark_webhook_processed('${webhookId}', ${success});`
+  query: `SELECT public.mark_webhook_processed('${webhookId}', ${success});`,
 };
 ```
 
 ## Database Functions để N8N sử dụng
 
 ### 1. Lấy pending webhooks
+
 ```sql
 SELECT * FROM public.get_pending_webhooks('SEND_EMAIL', 10);
 ```
 
 ### 2. Đánh dấu webhook đã xử lý
+
 ```sql
 SELECT public.mark_webhook_processed('webhook-id', true);
 -- hoặc nếu thất bại:
@@ -147,6 +160,7 @@ SELECT public.mark_webhook_processed('webhook-id', false, 'Error message');
 ```
 
 ### 3. Monitor webhook status
+
 ```sql
 SELECT * FROM public.webhook_queue_status;
 ```
@@ -154,6 +168,7 @@ SELECT * FROM public.webhook_queue_status;
 ## Polling Strategy cho N8N
 
 ### Option 1: Schedule Trigger (Recommended)
+
 ```
 - Cron: */1 * * * * (mỗi phút)
 - Query pending webhooks
@@ -162,6 +177,7 @@ SELECT * FROM public.webhook_queue_status;
 ```
 
 ### Option 2: Database Trigger (Advanced)
+
 ```
 - Sử dụng PostgreSQL NOTIFY/LISTEN
 - Trigger real-time khi có webhook mới
@@ -171,6 +187,7 @@ SELECT * FROM public.webhook_queue_status;
 ## Test webhook system
 
 ### 1. Test email ứng viên
+
 ```sql
 -- Tạo ứng viên test
 INSERT INTO candidates (email, full_name) VALUES ('test@example.com', 'Test Candidate');
@@ -180,11 +197,12 @@ UPDATE applications SET status = 'INTERVIEW' WHERE candidate_id = 'candidate-id'
 ```
 
 ### 2. Test email người dùng
+
 ```sql
 -- Gửi activation email
 SELECT public.trigger_user_activation_email(
-  'newuser@example.com', 
-  'New User', 
+  'newuser@example.com',
+  'New User',
   'activation-token-123',
   'https://your-app.com/auth',
   'TEMPLATE_USER_ACTIVATION'
@@ -192,6 +210,7 @@ SELECT public.trigger_user_activation_email(
 ```
 
 ### 3. Kiểm tra webhook queue
+
 ```sql
 SELECT * FROM webhook_queue WHERE processed = false ORDER BY created_at DESC;
 ```
@@ -206,6 +225,7 @@ SELECT * FROM webhook_queue WHERE processed = false ORDER BY created_at DESC;
 ## Cleanup
 
 Chạy định kỳ để xóa webhook cũ đã xử lý:
+
 ```sql
 SELECT public.cleanup_old_webhook_entries(30); -- Xóa entries > 30 ngày
 ```

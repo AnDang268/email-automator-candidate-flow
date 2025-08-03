@@ -1,23 +1,27 @@
 # 🚀 INSERT SECRETS - Copy/Paste Nhanh
 
 ## 📍 **Mở link này:**
+
 https://github.com/AnDang268/email-automator-candidate-flow/settings/secrets/actions
 
 ## 🔑 **Insert 3 secrets (copy từng cái):**
 
 ### **Secret #1:**
+
 ```
 Name: SUPABASE_PROJECT_REF
 Value: gfsokdunlgahmjdarwaf
 ```
 
 ### **Secret #2:**
+
 ```
 Name: SUPABASE_DB_PASSWORD
 Value: Kh0iNguyenAn@
 ```
 
 ### **Secret #3:**
+
 ```
 Name: SUPABASE_ACCESS_TOKEN
 Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1MjEzNDg3MiwiZXhwIjoyMDY3NzEwODcyfQ.O9w2yjwFr9ClmmjsGQxbd7Nu7D15mxrokZ4iD15dnRw
@@ -30,7 +34,7 @@ Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdm
 3. **Paste Value**: `gfsokdunlgahmjdarwaf`
 4. **Click**: "Add secret"
 
-5. **Click**: "New repository secret" 
+5. **Click**: "New repository secret"
 6. **Paste Name**: `SUPABASE_DB_PASSWORD`
 7. **Paste Value**: `Kh0iNguyenAn@`
 8. **Click**: "Add secret"

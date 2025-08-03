@@ -13,7 +13,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +72,9 @@ export function EditCandidateProfileDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [education, setEducation] = useState<Education[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
-  const [languageSkills, setLanguageSkills] = useState<Record<string, string>>({});
+  const [languageSkills, setLanguageSkills] = useState<Record<string, string>>(
+    {},
+  );
   const [newLanguage, setNewLanguage] = useState({ language: "", level: "" });
 
   const form = useForm<z.infer<typeof profileSchema>>({
@@ -89,9 +97,10 @@ export function EditCandidateProfileDialog({
   useEffect(() => {
     const fetchProfile = async () => {
       if (!candidateId || !open) return;
-      
+
       try {
-        const profile = await CandidateProfileService.getCandidateProfile(candidateId);
+        const profile =
+          await CandidateProfileService.getCandidateProfile(candidateId);
         if (profile) {
           form.reset({
             birthday: profile.birthday || "",
@@ -112,35 +121,35 @@ export function EditCandidateProfileDialog({
           if (profile.education) {
             if (Array.isArray(profile.education)) {
               educationData = profile.education as unknown as Education[];
-            } else if (typeof profile.education === 'string') {
+            } else if (typeof profile.education === "string") {
               try {
                 const parsed = JSON.parse(profile.education);
                 educationData = Array.isArray(parsed) ? parsed : [];
               } catch (e) {
-                console.log('Could not parse education string');
+                console.log("Could not parse education string");
               }
             }
           }
           setEducation(educationData);
 
-          // Parse certificates data - handle both array and string formats 
+          // Parse certificates data - handle both array and string formats
           let certsData: string[] = [];
           if (profile.certs) {
             if (Array.isArray(profile.certs)) {
               certsData = profile.certs as string[];
-            } else if (typeof profile.certs === 'string') {
+            } else if (typeof profile.certs === "string") {
               try {
                 const parsed = JSON.parse(profile.certs);
                 certsData = Array.isArray(parsed) ? parsed : [];
               } catch (e) {
-                console.log('Could not parse certs string');
+                console.log("Could not parse certs string");
               }
             }
           }
           // Convert string array to Certificate objects for editing
-          const certificateObjects = certsData.map(cert => {
-            if (typeof cert === 'string') {
-              return { name: cert, issuer: '', date: '' };
+          const certificateObjects = certsData.map((cert) => {
+            if (typeof cert === "string") {
+              return { name: cert, issuer: "", date: "" };
             }
             return cert;
           });
@@ -149,24 +158,27 @@ export function EditCandidateProfileDialog({
           // Parse language skills - handle both object and string formats
           let languageData: Record<string, string> = {};
           if (profile.language_skills) {
-            if (typeof profile.language_skills === 'object' && !Array.isArray(profile.language_skills)) {
+            if (
+              typeof profile.language_skills === "object" &&
+              !Array.isArray(profile.language_skills)
+            ) {
               languageData = profile.language_skills as Record<string, string>;
-            } else if (typeof profile.language_skills === 'string') {
+            } else if (typeof profile.language_skills === "string") {
               try {
                 const parsed = JSON.parse(profile.language_skills);
-                if (typeof parsed === 'object' && !Array.isArray(parsed)) {
+                if (typeof parsed === "object" && !Array.isArray(parsed)) {
                   languageData = parsed;
                 }
               } catch (e) {
-                console.log('Could not parse language_skills string');
+                console.log("Could not parse language_skills string");
               }
             }
           }
           setLanguageSkills(languageData);
         }
       } catch (error) {
-        console.error('Error fetching profile:', error);
-        toast.error('Không thể tải thông tin hồ sơ');
+        console.error("Error fetching profile:", error);
+        toast.error("Không thể tải thông tin hồ sơ");
       }
     };
 
@@ -179,32 +191,42 @@ export function EditCandidateProfileDialog({
       const profileData = {
         candidate_id: candidateId,
         ...values,
-        education: education.length > 0 ? education as any : null,
-        certs: certificates.length > 0 ? certificates as any : null,
-        language_skills: Object.keys(languageSkills).length > 0 ? languageSkills as any : null,
+        education: education.length > 0 ? (education as any) : null,
+        certs: certificates.length > 0 ? (certificates as any) : null,
+        language_skills:
+          Object.keys(languageSkills).length > 0
+            ? (languageSkills as any)
+            : null,
       };
 
       await CandidateProfileService.upsertCandidateProfile(profileData);
-      toast.success('Cập nhật hồ sơ thành công!');
+      toast.success("Cập nhật hồ sơ thành công!");
       onUpdate?.();
       onOpenChange(false);
     } catch (error) {
-      console.error('Error updating profile:', error);
-      toast.error('Có lỗi xảy ra khi cập nhật hồ sơ');
+      console.error("Error updating profile:", error);
+      toast.error("Có lỗi xảy ra khi cập nhật hồ sơ");
     } finally {
       setIsLoading(false);
     }
   };
 
   const addEducation = () => {
-    setEducation([...education, { degree: "", major: "", university: "", completion_date: "" }]);
+    setEducation([
+      ...education,
+      { degree: "", major: "", university: "", completion_date: "" },
+    ]);
   };
 
   const removeEducation = (index: number) => {
     setEducation(education.filter((_, i) => i !== index));
   };
 
-  const updateEducation = (index: number, field: keyof Education, value: string) => {
+  const updateEducation = (
+    index: number,
+    field: keyof Education,
+    value: string,
+  ) => {
     const updated = [...education];
     updated[index] = { ...updated[index], [field]: value };
     setEducation(updated);
@@ -218,7 +240,11 @@ export function EditCandidateProfileDialog({
     setCertificates(certificates.filter((_, i) => i !== index));
   };
 
-  const updateCertificate = (index: number, field: keyof Certificate, value: string) => {
+  const updateCertificate = (
+    index: number,
+    field: keyof Certificate,
+    value: string,
+  ) => {
     const updated = [...certificates];
     updated[index] = { ...updated[index], [field]: value };
     setCertificates(updated);
@@ -285,10 +311,14 @@ export function EditCandidateProfileDialog({
                     </div>
 
                     <div>
-                      <Label htmlFor="marital_status">Tình trạng hôn nhân</Label>
-                      <Select 
-                        value={form.watch("marital_status") || ""} 
-                        onValueChange={(value) => form.setValue("marital_status", value)}
+                      <Label htmlFor="marital_status">
+                        Tình trạng hôn nhân
+                      </Label>
+                      <Select
+                        value={form.watch("marital_status") || ""}
+                        onValueChange={(value) =>
+                          form.setValue("marital_status", value)
+                        }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Chọn tình trạng" />
@@ -302,19 +332,25 @@ export function EditCandidateProfileDialog({
                     </div>
 
                     <div>
-                      <Label htmlFor="experience_years">Số năm kinh nghiệm</Label>
+                      <Label htmlFor="experience_years">
+                        Số năm kinh nghiệm
+                      </Label>
                       <Input
                         id="experience_years"
                         type="number"
                         min="0"
                         max="50"
-                        {...form.register("experience_years", { valueAsNumber: true })}
+                        {...form.register("experience_years", {
+                          valueAsNumber: true,
+                        })}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <Label htmlFor="career_objectives">Mục tiêu nghề nghiệp</Label>
+                    <Label htmlFor="career_objectives">
+                      Mục tiêu nghề nghiệp
+                    </Label>
                     <Textarea
                       id="career_objectives"
                       placeholder="Mô tả mục tiêu nghề nghiệp của bạn..."
@@ -334,9 +370,11 @@ export function EditCandidateProfileDialog({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="career_level">Cấp độ</Label>
-                      <Select 
-                        value={form.watch("career_level") || ""} 
-                        onValueChange={(value) => form.setValue("career_level", value)}
+                      <Select
+                        value={form.watch("career_level") || ""}
+                        onValueChange={(value) =>
+                          form.setValue("career_level", value)
+                        }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Chọn cấp độ" />
@@ -344,7 +382,9 @@ export function EditCandidateProfileDialog({
                         <SelectContent>
                           <SelectItem value="intern">Thực tập sinh</SelectItem>
                           <SelectItem value="junior">Nhân viên</SelectItem>
-                          <SelectItem value="senior">Nhân viên cao cấp</SelectItem>
+                          <SelectItem value="senior">
+                            Nhân viên cao cấp
+                          </SelectItem>
                           <SelectItem value="lead">Trưởng nhóm</SelectItem>
                           <SelectItem value="manager">Quản lý</SelectItem>
                           <SelectItem value="director">Giám đốc</SelectItem>
@@ -354,16 +394,22 @@ export function EditCandidateProfileDialog({
 
                     <div>
                       <Label htmlFor="job_type">Loại công việc</Label>
-                      <Select 
-                        value={form.watch("job_type") || ""} 
-                        onValueChange={(value) => form.setValue("job_type", value)}
+                      <Select
+                        value={form.watch("job_type") || ""}
+                        onValueChange={(value) =>
+                          form.setValue("job_type", value)
+                        }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Chọn loại công việc" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="full_time">Toàn thời gian</SelectItem>
-                          <SelectItem value="part_time">Bán thời gian</SelectItem>
+                          <SelectItem value="full_time">
+                            Toàn thời gian
+                          </SelectItem>
+                          <SelectItem value="part_time">
+                            Bán thời gian
+                          </SelectItem>
                           <SelectItem value="contract">Hợp đồng</SelectItem>
                           <SelectItem value="freelance">Tự do</SelectItem>
                         </SelectContent>
@@ -371,7 +417,9 @@ export function EditCandidateProfileDialog({
                     </div>
 
                     <div>
-                      <Label htmlFor="preferred_location">Địa điểm ưa thích</Label>
+                      <Label htmlFor="preferred_location">
+                        Địa điểm ưa thích
+                      </Label>
                       <Input
                         id="preferred_location"
                         placeholder="Hồ Chí Minh, Hà Nội..."
@@ -380,7 +428,9 @@ export function EditCandidateProfileDialog({
                     </div>
 
                     <div>
-                      <Label htmlFor="preferred_industries">Ngành ưa thích</Label>
+                      <Label htmlFor="preferred_industries">
+                        Ngành ưa thích
+                      </Label>
                       <Input
                         id="preferred_industries"
                         placeholder="IT, Tài chính, Marketing..."
@@ -389,22 +439,30 @@ export function EditCandidateProfileDialog({
                     </div>
 
                     <div>
-                      <Label htmlFor="salary_expectation_low">Mức lương tối thiểu (triệu VND)</Label>
+                      <Label htmlFor="salary_expectation_low">
+                        Mức lương tối thiểu (triệu VND)
+                      </Label>
                       <Input
                         id="salary_expectation_low"
                         type="number"
                         min="0"
-                        {...form.register("salary_expectation_low", { valueAsNumber: true })}
+                        {...form.register("salary_expectation_low", {
+                          valueAsNumber: true,
+                        })}
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="salary_expectation_high">Mức lương tối đa (triệu VND)</Label>
+                      <Label htmlFor="salary_expectation_high">
+                        Mức lương tối đa (triệu VND)
+                      </Label>
                       <Input
                         id="salary_expectation_high"
                         type="number"
                         min="0"
-                        {...form.register("salary_expectation_high", { valueAsNumber: true })}
+                        {...form.register("salary_expectation_high", {
+                          valueAsNumber: true,
+                        })}
                       />
                     </div>
                   </div>
@@ -440,7 +498,9 @@ export function EditCandidateProfileDialog({
                           <Label>Bằng cấp</Label>
                           <Input
                             value={edu.degree}
-                            onChange={(e) => updateEducation(index, "degree", e.target.value)}
+                            onChange={(e) =>
+                              updateEducation(index, "degree", e.target.value)
+                            }
                             placeholder="Cử nhân, Thạc sĩ..."
                           />
                         </div>
@@ -448,7 +508,9 @@ export function EditCandidateProfileDialog({
                           <Label>Chuyên ngành</Label>
                           <Input
                             value={edu.major}
-                            onChange={(e) => updateEducation(index, "major", e.target.value)}
+                            onChange={(e) =>
+                              updateEducation(index, "major", e.target.value)
+                            }
                             placeholder="Công nghệ thông tin..."
                           />
                         </div>
@@ -456,7 +518,13 @@ export function EditCandidateProfileDialog({
                           <Label>Trường</Label>
                           <Input
                             value={edu.university}
-                            onChange={(e) => updateEducation(index, "university", e.target.value)}
+                            onChange={(e) =>
+                              updateEducation(
+                                index,
+                                "university",
+                                e.target.value,
+                              )
+                            }
                             placeholder="Đại học..."
                           />
                         </div>
@@ -464,7 +532,13 @@ export function EditCandidateProfileDialog({
                           <Label>Năm tốt nghiệp</Label>
                           <Input
                             value={edu.completion_date}
-                            onChange={(e) => updateEducation(index, "completion_date", e.target.value)}
+                            onChange={(e) =>
+                              updateEducation(
+                                index,
+                                "completion_date",
+                                e.target.value,
+                              )
+                            }
                             placeholder="2020"
                           />
                         </div>
@@ -506,7 +580,9 @@ export function EditCandidateProfileDialog({
                           <Label>Tên chứng chỉ</Label>
                           <Input
                             value={cert.name}
-                            onChange={(e) => updateCertificate(index, "name", e.target.value)}
+                            onChange={(e) =>
+                              updateCertificate(index, "name", e.target.value)
+                            }
                             placeholder="AWS, Google Cloud..."
                           />
                         </div>
@@ -514,7 +590,9 @@ export function EditCandidateProfileDialog({
                           <Label>Tổ chức cấp</Label>
                           <Input
                             value={cert.issuer}
-                            onChange={(e) => updateCertificate(index, "issuer", e.target.value)}
+                            onChange={(e) =>
+                              updateCertificate(index, "issuer", e.target.value)
+                            }
                             placeholder="Amazon, Google..."
                           />
                         </div>
@@ -522,7 +600,9 @@ export function EditCandidateProfileDialog({
                           <Label>Ngày cấp</Label>
                           <Input
                             value={cert.date}
-                            onChange={(e) => updateCertificate(index, "date", e.target.value)}
+                            onChange={(e) =>
+                              updateCertificate(index, "date", e.target.value)
+                            }
                             placeholder="01/2023"
                           />
                         </div>
@@ -546,7 +626,11 @@ export function EditCandidateProfileDialog({
                 <CardContent className="space-y-4">
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(languageSkills).map(([language, level]) => (
-                      <Badge key={language} variant="secondary" className="text-sm">
+                      <Badge
+                        key={language}
+                        variant="secondary"
+                        className="text-sm"
+                      >
                         {language}: {level}
                         <Button
                           type="button"
@@ -565,11 +649,18 @@ export function EditCandidateProfileDialog({
                     <Input
                       placeholder="Ngôn ngữ (English, Korean...)"
                       value={newLanguage.language}
-                      onChange={(e) => setNewLanguage({ ...newLanguage, language: e.target.value })}
+                      onChange={(e) =>
+                        setNewLanguage({
+                          ...newLanguage,
+                          language: e.target.value,
+                        })
+                      }
                     />
                     <Select
                       value={newLanguage.level}
-                      onValueChange={(value) => setNewLanguage({ ...newLanguage, level: value })}
+                      onValueChange={(value) =>
+                        setNewLanguage({ ...newLanguage, level: value })
+                      }
                     >
                       <SelectTrigger className="w-40">
                         <SelectValue placeholder="Trình độ" />

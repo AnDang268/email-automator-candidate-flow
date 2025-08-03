@@ -13,7 +13,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2, Save, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -26,7 +32,11 @@ const candidateSchema = z.object({
   email: z.string().email("Email không hợp lệ"),
   phone: z.string().optional(),
   address: z.string().optional(),
-  linkedin_url: z.string().url("URL LinkedIn không hợp lệ").optional().or(z.literal("")),
+  linkedin_url: z
+    .string()
+    .url("URL LinkedIn không hợp lệ")
+    .optional()
+    .or(z.literal("")),
   cv_url: z.string().url("URL CV không hợp lệ").optional().or(z.literal("")),
   source: z.string().optional(),
   gender: z.string().optional(),
@@ -46,8 +56,12 @@ export function EditCandidateDialog({
   onUpdate,
 }: EditCandidateDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [genderOptions, setGenderOptions] = useState<{code: string, label: string}[]>([]);
-  const [sourceOptions, setSourceOptions] = useState<{code: string, label: string}[]>([]);
+  const [genderOptions, setGenderOptions] = useState<
+    { code: string; label: string }[]
+  >([]);
+  const [sourceOptions, setSourceOptions] = useState<
+    { code: string; label: string }[]
+  >([]);
   const { toast } = useToast();
 
   const {
@@ -69,24 +83,24 @@ export function EditCandidateDialog({
       try {
         const [genderResult, sourceResult] = await Promise.all([
           supabase
-            .from('gender_options')
-            .select('code, label')
-            .eq('is_active', true)
-            .order('id'),
+            .from("gender_options")
+            .select("code, label")
+            .eq("is_active", true)
+            .order("id"),
           supabase
-            .from('candidate_sources')
-            .select('code, label')
-            .eq('is_active', true)
-            .order('sort_order')
+            .from("candidate_sources")
+            .select("code, label")
+            .eq("is_active", true)
+            .order("sort_order"),
         ]);
-        
+
         if (genderResult.error) throw genderResult.error;
         if (sourceResult.error) throw sourceResult.error;
-        
+
         setGenderOptions(genderResult.data || []);
         setSourceOptions(sourceResult.data || []);
       } catch (error) {
-        console.error('Error fetching options:', error);
+        console.error("Error fetching options:", error);
       }
     };
 
@@ -97,7 +111,7 @@ export function EditCandidateDialog({
 
   useEffect(() => {
     if (candidate && open) {
-      console.log('Setting form data for candidate:', candidate);
+      console.log("Setting form data for candidate:", candidate);
       // Reset form with candidate data immediately
       const formData = {
         full_name: candidate.full_name || "",
@@ -109,10 +123,10 @@ export function EditCandidateDialog({
         source: candidate.source || "",
         gender: candidate.gender || "",
       };
-      
-      console.log('Form data being set:', formData);
+
+      console.log("Form data being set:", formData);
       reset(formData);
-      
+
       // Also set select values explicitly
       setTimeout(() => {
         if (candidate.source) setValue("source", candidate.source);
@@ -182,7 +196,9 @@ export function EditCandidateDialog({
                 placeholder="Nguyễn Văn A"
               />
               {errors.full_name && (
-                <p className="text-sm text-destructive">{errors.full_name.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.full_name.message}
+                </p>
               )}
             </div>
 
@@ -195,7 +211,9 @@ export function EditCandidateDialog({
                 placeholder="nguyen.van.a@email.com"
               />
               {errors.email && (
-                <p className="text-sm text-destructive">{errors.email.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.email.message}
+                </p>
               )}
             </div>
 
@@ -207,7 +225,9 @@ export function EditCandidateDialog({
                 placeholder="0901234567"
               />
               {errors.phone && (
-                <p className="text-sm text-destructive">{errors.phone.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.phone.message}
+                </p>
               )}
             </div>
 
@@ -219,7 +239,9 @@ export function EditCandidateDialog({
                 placeholder="123 Đường ABC, Quận XYZ, TP.HCM"
               />
               {errors.address && (
-                <p className="text-sm text-destructive">{errors.address.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.address.message}
+                </p>
               )}
             </div>
 
@@ -231,7 +253,9 @@ export function EditCandidateDialog({
                 placeholder="https://linkedin.com/in/nguyen-van-a"
               />
               {errors.linkedin_url && (
-                <p className="text-sm text-destructive">{errors.linkedin_url.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.linkedin_url.message}
+                </p>
               )}
             </div>
 
@@ -243,14 +267,16 @@ export function EditCandidateDialog({
                 placeholder="https://drive.google.com/file/d/..."
               />
               {errors.cv_url && (
-                <p className="text-sm text-destructive">{errors.cv_url.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.cv_url.message}
+                </p>
               )}
             </div>
 
             <div className="grid gap-2">
               <Label htmlFor="source">Nguồn ứng tuyển</Label>
-              <Select 
-                value={watchedSource || ""} 
+              <Select
+                value={watchedSource || ""}
                 onValueChange={(value) => setValue("source", value)}
               >
                 <SelectTrigger>
@@ -268,8 +294,8 @@ export function EditCandidateDialog({
 
             <div className="grid gap-2">
               <Label htmlFor="gender">Giới tính</Label>
-              <Select 
-                value={watchedGender || ""} 
+              <Select
+                value={watchedGender || ""}
                 onValueChange={(value) => setValue("gender", value)}
               >
                 <SelectTrigger>

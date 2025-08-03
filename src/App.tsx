@@ -25,9 +25,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => (
         <header className="h-12 flex items-center border-b bg-background px-4">
           <SidebarTrigger />
         </header>
-        <main className="flex-1 overflow-auto">
-          {children}
-        </main>
+        <main className="flex-1 overflow-auto">{children}</main>
       </div>
     </div>
   </SidebarProvider>
@@ -36,7 +34,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => (
 // Root route handler
 const RootRoute = () => {
   const { user, loading } = useAuth();
-  
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -72,20 +70,26 @@ const App = () => {
             <Routes>
               <Route path="/auth" element={<Auth />} />
               <Route path="/" element={<RootRoute />} />
-              <Route path="/users" element={
-                <ProtectedRoute adminOnly>
-                  <AppLayout>
-                    <UserManagement />
-                  </AppLayout>
-                </ProtectedRoute>
-              } />
-              <Route path="/permissions" element={
-                <ProtectedRoute adminOnly>
-                  <AppLayout>
-                    <PermissionManagement />
-                  </AppLayout>
-                </ProtectedRoute>
-              } />
+              <Route
+                path="/users"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AppLayout>
+                      <UserManagement />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/permissions"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AppLayout>
+                      <PermissionManagement />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -7,21 +7,24 @@ Complete guide for deploying the email automation system to Supabase with GitHub
 ## 🎯 Quick Start (5 minutes)
 
 ### Step 1: GitHub Secrets Setup
+
 1. Go to: [GitHub Secrets](https://github.com/AnDang268/email-automator-candidate-flow/settings/secrets/actions)
 2. Add these 3 secrets:
 
 ```
 SUPABASE_PROJECT_REF=gfsokdunlgahmjdarwaf
-SUPABASE_DB_PASSWORD=Kh0iNguyenAn@  
+SUPABASE_DB_PASSWORD=Kh0iNguyenAn@
 SUPABASE_ACCESS_TOKEN=<service_role_key_or_personal_token>
 ```
 
 ### Step 2: Test Setup
+
 1. Go to: [GitHub Actions](https://github.com/AnDang268/email-automator-candidate-flow/actions)
 2. Run "Test Supabase Setup" workflow
 3. Verify all steps pass ✅
 
 ### Step 3: Deploy
+
 - **Automatic**: Push changes to `main` branch (migrations auto-deploy)
 - **Manual**: Run "Deploy to Supabase" workflow
 
@@ -30,21 +33,25 @@ SUPABASE_ACCESS_TOKEN=<service_role_key_or_personal_token>
 ### Method 1: GitHub Actions (Recommended)
 
 **Prerequisites:**
+
 - GitHub Secrets configured (see above)
 - Repository Actions enabled
 
 **Auto-deployment triggers:**
+
 - Push to `main` branch
 - Changes in `supabase/migrations/**`
 - Changes in `supabase/functions/**`
 
 **Manual deployment:**
+
 1. GitHub Actions → "Deploy to Supabase"
 2. Click "Run workflow"
 
 ### Method 2: Local CLI Deployment
 
 **Prerequisites:**
+
 - Node.js installed
 - Supabase CLI access
 
@@ -80,11 +87,13 @@ rm .env.local
 ## 📊 Verification
 
 ### Database Objects Created:
+
 - ✅ Tables: `webhook_queue`, `email_templates`
 - ✅ Functions: `trigger_candidate_status_email()`, `trigger_user_activation_email()`
 - ✅ Triggers: Email automation on status changes
 
 ### Application Features:
+
 - ✅ Candidate status update → auto email
 - ✅ User registration → welcome email
 - ✅ Interview scheduling → invite email
@@ -95,17 +104,21 @@ rm .env.local
 ### Common Issues:
 
 **"Project not found"**
+
 - Check `SUPABASE_PROJECT_REF=gfsokdunlgahmjdarwaf`
 
-**"Authentication failed"**  
+**"Authentication failed"**
+
 - Verify `SUPABASE_ACCESS_TOKEN` (use Service Role key)
 - Try Personal Access Token if Service Role fails
 
 **"Permission denied"**
+
 - Check repository admin access
 - Verify database password
 
 **GitHub Actions disabled**
+
 - Repository Settings → Actions → Enable
 
 ### Rollback Plan:
@@ -120,6 +133,7 @@ DROP FUNCTION IF EXISTS trigger_user_activation_email CASCADE;
 ## 📞 Support
 
 For issues:
+
 1. Check [GitHub Actions logs](https://github.com/AnDang268/email-automator-candidate-flow/actions)
 2. Verify [Supabase Dashboard](https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf)
 3. Review migration files in `supabase/migrations/`

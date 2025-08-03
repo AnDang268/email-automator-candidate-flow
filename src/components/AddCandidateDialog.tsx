@@ -13,7 +13,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2, Plus, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CandidateFormData } from "@/types/database";
@@ -25,7 +31,11 @@ const candidateSchema = z.object({
   email: z.string().email("Email không hợp lệ"),
   phone: z.string().optional(),
   address: z.string().optional(),
-  linkedin_url: z.string().url("URL LinkedIn không hợp lệ").optional().or(z.literal("")),
+  linkedin_url: z
+    .string()
+    .url("URL LinkedIn không hợp lệ")
+    .optional()
+    .or(z.literal("")),
   cv_url: z.string().url("URL CV không hợp lệ").optional().or(z.literal("")),
   source: z.string().optional(),
   gender: z.string().optional(),
@@ -43,8 +53,12 @@ export function AddCandidateDialog({
   onSuccess,
 }: AddCandidateDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [genderOptions, setGenderOptions] = useState<{code: string, label: string}[]>([]);
-  const [sourceOptions, setSourceOptions] = useState<{code: string, label: string}[]>([]);
+  const [genderOptions, setGenderOptions] = useState<
+    { code: string; label: string }[]
+  >([]);
+  const [sourceOptions, setSourceOptions] = useState<
+    { code: string; label: string }[]
+  >([]);
   const [emailWarning, setEmailWarning] = useState<string>("");
   const { toast } = useToast();
 
@@ -77,27 +91,31 @@ export function AddCandidateDialog({
       try {
         // Check if email exists in profiles (users)
         const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('email, full_name, role')
-          .eq('email', watchedEmail)
+          .from("profiles")
+          .select("email, full_name, role")
+          .eq("email", watchedEmail)
           .maybeSingle();
 
         // Check if email exists in candidates
         const { data: existingCandidate } = await supabase
-          .from('candidates')
-          .select('email, full_name')
-          .eq('email', watchedEmail)
+          .from("candidates")
+          .select("email, full_name")
+          .eq("email", watchedEmail)
           .maybeSingle();
 
         if (existingProfile) {
-          setEmailWarning(`⚠️ Email này đã được đăng ký bởi ${existingProfile.full_name || 'một người dùng'} (${existingProfile.role === 'admin' ? 'Admin' : 'User'})`);
+          setEmailWarning(
+            `⚠️ Email này đã được đăng ký bởi ${existingProfile.full_name || "một người dùng"} (${existingProfile.role === "admin" ? "Admin" : "User"})`,
+          );
         } else if (existingCandidate) {
-          setEmailWarning(`⚠️ Email này đã tồn tại cho ứng viên: ${existingCandidate.full_name}. Hệ thống sẽ cập nhật thông tin hiện có.`);
+          setEmailWarning(
+            `⚠️ Email này đã tồn tại cho ứng viên: ${existingCandidate.full_name}. Hệ thống sẽ cập nhật thông tin hiện có.`,
+          );
         } else {
           setEmailWarning("");
         }
       } catch (error) {
-        console.error('Error checking email:', error);
+        console.error("Error checking email:", error);
       }
     };
 
@@ -110,39 +128,39 @@ export function AddCandidateDialog({
       try {
         const [genderResult, sourceResult] = await Promise.all([
           supabase
-            .from('gender_options')
-            .select('code, label')
-            .eq('is_active', true)
-            .order('id'),
+            .from("gender_options")
+            .select("code, label")
+            .eq("is_active", true)
+            .order("id"),
           supabase
-            .from('candidate_sources')
-            .select('code, label')
-            .eq('is_active', true)
-            .order('sort_order')
+            .from("candidate_sources")
+            .select("code, label")
+            .eq("is_active", true)
+            .order("sort_order"),
         ]);
-        
+
         if (genderResult.error) throw genderResult.error;
         if (sourceResult.error) throw sourceResult.error;
-        
+
         setGenderOptions(genderResult.data || []);
         setSourceOptions(sourceResult.data || []);
       } catch (error) {
-        console.error('Error fetching options:', error);
+        console.error("Error fetching options:", error);
       }
     };
 
     if (open) {
       fetchOptions();
-        reset({
-          full_name: "",
-          email: "",
-          phone: "",
-          address: "",
-          linkedin_url: "",
-          cv_url: "",
-          source: "WEBSITE",
-          gender: "",
-        });
+      reset({
+        full_name: "",
+        email: "",
+        phone: "",
+        address: "",
+        linkedin_url: "",
+        cv_url: "",
+        source: "WEBSITE",
+        gender: "",
+      });
     }
   }, [open, reset]);
 
@@ -151,9 +169,9 @@ export function AddCandidateDialog({
     try {
       // Check for existing candidate with same email
       const { data: existingCandidate } = await supabase
-        .from('candidates')
-        .select('id, email, full_name')
-        .eq('email', data.email)
+        .from("candidates")
+        .select("id, email, full_name")
+        .eq("email", data.email)
         .maybeSingle();
 
       if (existingCandidate) {
@@ -230,7 +248,9 @@ export function AddCandidateDialog({
                 placeholder="Nguyễn Văn A"
               />
               {errors.full_name && (
-                <p className="text-sm text-destructive">{errors.full_name.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.full_name.message}
+                </p>
               )}
             </div>
 
@@ -243,7 +263,9 @@ export function AddCandidateDialog({
                 placeholder="nguyen.van.a@email.com"
               />
               {errors.email && (
-                <p className="text-sm text-destructive">{errors.email.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.email.message}
+                </p>
               )}
               {emailWarning && (
                 <p className="text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
@@ -260,7 +282,9 @@ export function AddCandidateDialog({
                 placeholder="0901234567"
               />
               {errors.phone && (
-                <p className="text-sm text-destructive">{errors.phone.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.phone.message}
+                </p>
               )}
             </div>
 
@@ -272,7 +296,9 @@ export function AddCandidateDialog({
                 placeholder="123 Đường ABC, Quận XYZ, TP.HCM"
               />
               {errors.address && (
-                <p className="text-sm text-destructive">{errors.address.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.address.message}
+                </p>
               )}
             </div>
 
@@ -284,7 +310,9 @@ export function AddCandidateDialog({
                 placeholder="https://linkedin.com/in/nguyen-van-a"
               />
               {errors.linkedin_url && (
-                <p className="text-sm text-destructive">{errors.linkedin_url.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.linkedin_url.message}
+                </p>
               )}
             </div>
 
@@ -296,14 +324,16 @@ export function AddCandidateDialog({
                 placeholder="https://drive.google.com/file/d/..."
               />
               {errors.cv_url && (
-                <p className="text-sm text-destructive">{errors.cv_url.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.cv_url.message}
+                </p>
               )}
             </div>
 
             <div className="grid gap-2">
               <Label htmlFor="source">Nguồn ứng tuyển</Label>
-              <Select 
-                value={watchedSource || ""} 
+              <Select
+                value={watchedSource || ""}
                 onValueChange={(value) => setValue("source", value)}
               >
                 <SelectTrigger>
@@ -321,8 +351,8 @@ export function AddCandidateDialog({
 
             <div className="grid gap-2">
               <Label htmlFor="gender">Giới tính</Label>
-              <Select 
-                value={watchedGender || ""} 
+              <Select
+                value={watchedGender || ""}
                 onValueChange={(value) => setValue("gender", value)}
               >
                 <SelectTrigger>
