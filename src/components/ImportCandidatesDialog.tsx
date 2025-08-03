@@ -46,6 +46,7 @@ import { AIConfigService } from "@/services/aiConfigService";
 import {
   GeminiAIService,
   GeminiCandidateData,
+  GeminiProfileData,
 } from "@/services/geminiAIService";
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,7 +129,7 @@ export function ImportCandidatesDialog({
         console.log("🚪 Dialog closed, reset state");
       };
     }
-  }, [open]); // Removed toast dependency to minimize triggers
+  }, [open, aiMode]); // Include aiMode dependency
 
   // COMPLETELY DISABLED: Auto-save to prevent any loops
   useEffect(() => {
@@ -291,8 +292,26 @@ export function ImportCandidatesDialog({
             source: "ai_import",
           };
 
-          // Import AI-extracted candidate data manually
-          result = await importAICandidate(candidateData);
+          // Prepare profile data from AI extraction
+          const profileData = {
+            experience_years: aiResult.candidate_profiles?.experience_years || 0,
+            education: aiResult.candidate_profiles?.education || null,
+            certs: aiResult.candidate_profiles?.certs || null,
+            language_skills: aiResult.candidate_profiles?.language_skills || null,
+            salary_expectation_low: aiResult.candidate_profiles?.salary_expectation_low || null,
+            salary_expectation_high: aiResult.candidate_profiles?.salary_expectation_high || null,
+            career_level: aiResult.candidate_profiles?.career_level || null,
+            job_type: aiResult.candidate_profiles?.job_type || "full_time",
+            preferred_location: aiResult.candidate_profiles?.preferred_location || null,
+            preferred_industries: aiResult.candidate_profiles?.preferred_industries || null,
+            career_objectives: aiResult.candidate_profiles?.career_objectives || null,
+            birthday: aiResult.candidate_profiles?.birthday || null,
+            marital_status: aiResult.candidate_profiles?.marital_status || null,
+            nationality: aiResult.candidate_profiles?.nationality || "Vietnamese",
+          };
+
+          // Import AI-extracted candidate data with complete workflow
+          result = await importAICandidate(candidateData, profileData, aiResult.extractedText);
 
           toast({
             title: "AI xử lý thành công",
@@ -346,9 +365,11 @@ export function ImportCandidatesDialog({
     }
   };
 
-  // Helper method to import AI-extracted candidate data
+  // Helper method to import AI-extracted candidate data with complete workflow
   const importAICandidate = async (
     candidateData: GeminiCandidateData,
+    profileData?: GeminiProfileData,
+    extractedText?: string,
   ): Promise<ImportResult> => {
     const result: ImportResult = {
       success: 0,
@@ -358,45 +379,70 @@ export function ImportCandidatesDialog({
     };
 
     try {
-      // Enhanced duplicate checking (similar to ImportExportService)
+      // Enhanced duplicate checking for both email AND phone
+      let duplicateQuery = `email.eq.${candidateData.email}`;
+      if (candidateData.phone && candidateData.phone.trim()) {
+        duplicateQuery += `,phone.eq.${candidateData.phone.trim()}`;
+      }
+
       const { data: existingCandidates, error: checkError } = await supabase
         .from("candidates")
         .select("id, full_name, email, phone")
-        .or(
-          `email.eq.${candidateData.email},full_name.eq.${candidateData.full_name}`,
-        );
+        .or(duplicateQuery);
 
       if (checkError) {
         throw checkError;
       }
 
-      // Check for duplicates
+      // Check for duplicates (prioritize email over phone)
       if (existingCandidates && existingCandidates.length > 0) {
         const emailMatch = existingCandidates.find(
           (c) => c.email === candidateData.email,
         );
-        const nameMatch = existingCandidates.find(
-          (c) => c.full_name === candidateData.full_name,
-        );
+        const phoneMatch = candidateData.phone ? existingCandidates.find(
+          (c) => c.phone === candidateData.phone,
+        ) : null;
 
         if (emailMatch) {
+          // Email duplicate - update existing candidate's profile if missing
+          const existingId = emailMatch.id;
+          
+          // Check if profile exists
+          const { data: existingProfile } = await supabase
+            .from("candidate_profiles")
+            .select("candidate_id")
+            .eq("candidate_id", existingId)
+            .maybeSingle();
+
+          // Create profile if it doesn't exist
+          if (!existingProfile && profileData) {
+            await createCandidateProfile(existingId, profileData, extractedText);
+            console.log("✅ Created missing profile for existing candidate:", existingId);
+          }
+
+          // Create document record if extractedText is available
+          if (extractedText) {
+            await createDocumentRecord(existingId, "AI Import CV", null, extractedText);
+            console.log("✅ Created document record for existing candidate:", existingId);
+          }
+
           result.duplicates++;
           result.errors.push(
-            `Duplicate email: ${candidateData.email} already exists`,
+            `Duplicate email: ${candidateData.email} already exists (updated profile/documents)`,
           );
           return result;
         }
 
-        if (nameMatch) {
+        if (phoneMatch) {
           result.duplicates++;
           result.errors.push(
-            `Duplicate name: ${candidateData.full_name} already exists`,
+            `Duplicate phone: ${candidateData.phone} already exists`,
           );
           return result;
         }
       }
 
-      // Create candidate using CandidateService
+      // Create new candidate using CandidateService
       const newCandidate = await CandidateService.createCandidate({
         full_name: candidateData.full_name,
         email: candidateData.email,
@@ -408,8 +454,16 @@ export function ImportCandidatesDialog({
         address: candidateData.address || null,
       });
 
+      // Create candidate profile (always create for AI imports)
+      await createCandidateProfile(newCandidate.id, profileData, extractedText);
+
+      // Create document record if we have extracted text
+      if (extractedText) {
+        await createDocumentRecord(newCandidate.id, "AI Import CV", null, extractedText);
+      }
+
       result.success++;
-      console.log("✅ AI candidate imported successfully:", newCandidate.id);
+      console.log("✅ AI candidate imported successfully with complete workflow:", newCandidate.id);
     } catch (error) {
       console.error("AI candidate import failed:", error);
       result.failed++;
@@ -417,6 +471,115 @@ export function ImportCandidatesDialog({
     }
 
     return result;
+  };
+
+  // Helper to create candidate profile from AI data
+  const createCandidateProfile = async (
+    candidateId: string,
+    profileData?: GeminiProfileData,
+    extractedText?: string,
+  ) => {
+    try {
+      const profileInsertData = {
+        candidate_id: candidateId,
+        experience_years: profileData?.experience_years || 0,
+        skills: null, // Will be populated from extracted text analysis
+        education: profileData?.education || null,
+        certs: profileData?.certs || null,
+        language_skills: profileData?.language_skills || null,
+        salary_expectation_low: profileData?.salary_expectation_low || null,
+        salary_expectation_high: profileData?.salary_expectation_high || null,
+        career_level: profileData?.career_level || null,
+        job_type: profileData?.job_type || "full_time",
+        preferred_location: profileData?.preferred_location || null,
+        preferred_industries: profileData?.preferred_industries || null,
+        career_objectives: profileData?.career_objectives || null,
+        birthday: profileData?.birthday || null,
+        marital_status: profileData?.marital_status || null,
+        nationality: profileData?.nationality || "Vietnamese",
+        cv_summary: extractedText ? extractedText.substring(0, 2000) : null,
+        current_position: null, // Not available in GeminiProfileData
+        current_company: null, // Not available in GeminiProfileData
+        availability_date: null, // Not available in GeminiProfileData
+      };
+
+      const { error } = await supabase
+        .from("candidate_profiles")
+        .insert(profileInsertData);
+
+      if (error) {
+        console.error("Error creating candidate profile:", error);
+        throw error;
+      }
+
+      console.log(`✅ Created candidate profile for ${candidateId}`);
+    } catch (error) {
+      console.error("Error in createCandidateProfile:", error);
+      throw error;
+    }
+  };
+
+  // Helper to create document record from AI data
+  const createDocumentRecord = async (
+    candidateId: string,
+    fileName: string,
+    filePath: string | null,
+    extractedText: string,
+  ) => {
+    try {
+      const wordCount = extractedText
+        .split(/\s+/)
+        .filter((w) => w.length > 0).length;
+      const characterCount = extractedText.length;
+      const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(
+        extractedText,
+      );
+      const hasPhone =
+        /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(
+          extractedText,
+        );
+
+      const documentData = {
+        candidate_id: candidateId,
+        file_name: fileName,
+        file_id: filePath, // Can be null for AI imports
+        content: extractedText,
+        metadata: {
+          file_type: "ai_import",
+          file_path: filePath,
+          original_filename: fileName,
+          processing_method: "ai_extraction",
+          extraction_engine: "gemini_ai",
+          imported_via: "ai_import",
+          text_stats: {
+            word_count: wordCount,
+            character_count: characterCount,
+            has_email: hasEmail,
+            has_phone: hasPhone,
+            text_preview: extractedText.substring(0, 200),
+          },
+          processed_at: new Date().toISOString(),
+          content_type: "extracted_text",
+          storage_optimization: "ai_extracted_only",
+        },
+        processing_status: "completed",
+        processing_type: "ai_cv_extraction",
+        imported_at: new Date().toISOString(),
+        processed_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase.from("documents").insert(documentData);
+
+      if (error) {
+        console.error("Error creating document record:", error);
+        throw error;
+      }
+
+      console.log(`✅ Created document record for candidate ${candidateId}, file: ${fileName}`);
+    } catch (error) {
+      console.error("Error in createDocumentRecord:", error);
+      throw error;
+    }
   };
 
   const downloadTemplate = () => {

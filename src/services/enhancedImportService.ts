@@ -188,17 +188,94 @@ export class EnhancedImportService {
             // STAGE 6: SAVE TO DATABASE
             await updateProgress("saving", 90, "Saving candidate data...");
 
-            // Check for existing candidate with same email first
-            const { data: existingCandidate } = await supabase
-              .from("candidates")
-              .select("id, email")
-              .eq("email", candidateData.email)
-              .single();
+            // Enhanced duplicate checking for both email AND phone
+            let duplicateQuery = `email.eq.${candidateData.email}`;
+            if (candidateData.phone && candidateData.phone.trim()) {
+              duplicateQuery += `,phone.eq.${candidateData.phone.trim()}`;
+            }
 
-            if (existingCandidate) {
-              throw new Error(
-                `Candidate with email ${candidateData.email} already exists`,
+            const { data: existingCandidates } = await supabase
+              .from("candidates")
+              .select("id, email, phone")
+              .or(duplicateQuery);
+
+            if (existingCandidates && existingCandidates.length > 0) {
+              const emailMatch = existingCandidates.find(
+                (c: { email: string }) => c.email === candidateData.email,
               );
+              const phoneMatch = candidateData.phone ? existingCandidates.find(
+                (c: { phone: string | null }) => c.phone === candidateData.phone,
+              ) : null;
+
+              if (emailMatch) {
+                // Email duplicate - check if profile/documents exist and create if missing
+                const existingId = emailMatch.id;
+                
+                // Check if profile exists
+                const { data: existingProfile } = await supabase
+                  .from("candidate_profiles")
+                  .select("candidate_id")
+                  .eq("candidate_id", existingId)
+                  .maybeSingle();
+
+                // Create profile if it doesn't exist
+                if (!existingProfile) {
+                  await this.createEnhancedCandidateProfile(
+                    existingId,
+                    candidateData,
+                    extractedText,
+                    categorization,
+                  );
+                  console.log("✅ Created missing profile for existing candidate:", existingId);
+                }
+
+                // Create document record if it doesn't exist
+                const { data: existingDoc } = await supabase
+                  .from("documents")
+                  .select("id")
+                  .eq("candidate_id", existingId)
+                  .eq("file_name", file.name)
+                  .maybeSingle();
+
+                if (!existingDoc) {
+                  await this.createOptimizedDocumentRecord(
+                    existingId,
+                    file.name,
+                    filePath,
+                    extractedText,
+                    {
+                      original_size: file.size,
+                      compressed_size: compressedFile.size,
+                      compression_ratio: compressionSaved / file.size,
+                      categorization: categorization.primary,
+                      duplicate_check: duplicateResult,
+                    },
+                  );
+                  console.log("✅ Created document record for existing candidate:", existingId);
+                }
+
+                result.duplicates++;
+                result.processed_files.push({
+                  fileName: file.name,
+                  status: "duplicate",
+                  duplicateResult,
+                  processing_time: Date.now() - startTime,
+                  file_size: {
+                    original: file.size,
+                    compressed: compressedFile.size,
+                  },
+                });
+
+                throw new Error(
+                  `Candidate with email ${candidateData.email} already exists (updated profile/documents)`,
+                );
+              }
+
+              if (phoneMatch) {
+                throw new Error(
+                  `Candidate with phone ${candidateData.phone} already exists`,
+                );
+              }
             }
 
             // Create candidate with enhanced data
