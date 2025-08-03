@@ -18,6 +18,7 @@ import {
 } from "./autoCategorizationService";
 import { FileOptimizationService } from "./fileOptimizationService";
 import { toast } from "sonner";
+import { mapToValidCandidateSource } from "./candidateSourceUtils";
 
 export interface EnhancedImportResult {
   success: number;
@@ -195,7 +196,9 @@ export class EnhancedImportService {
               .single();
 
             if (existingCandidate) {
-              throw new Error(`Candidate with email ${candidateData.email} already exists`);
+              throw new Error(
+                `Candidate with email ${candidateData.email} already exists`,
+              );
             }
 
             // Create candidate with enhanced data
@@ -205,7 +208,10 @@ export class EnhancedImportService {
               phone: candidateData.phone || null,
               linkedin_url: candidateData.linkedin_url || null,
               cv_url: filePath,
-              source: "CV_UPLOAD",
+              source: mapToValidCandidateSource(
+                candidateData.source,
+                "CV_UPLOAD",
+              ),
               gender: candidateData.gender || null,
               // AI categorization fields
               suggested_position: categorization.primary.position,
@@ -214,11 +220,12 @@ export class EnhancedImportService {
               ai_confidence_score: categorization.primary.confidence,
             };
 
+            // Insert into candidates
             const newCandidate = await CandidateService.createCandidate(
               enhancedCandidateData,
             );
 
-            // Create enhanced profile with categorization
+            // Insert into candidate_profiles (AI-enhanced)
             await this.createEnhancedCandidateProfile(
               newCandidate.id,
               candidateData,
@@ -226,7 +233,7 @@ export class EnhancedImportService {
               categorization,
             );
 
-            // Create document with optimization metadata
+            // Insert into documents (always for PDF/AI mode)
             await this.createOptimizedDocumentRecord(
               newCandidate.id,
               file.name,

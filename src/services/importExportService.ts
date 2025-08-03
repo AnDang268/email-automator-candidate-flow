@@ -48,7 +48,9 @@ export class ImportExportService {
       let candidates: ParsedCandidate[] = [];
       let filePath: string | null = null;
       let extractedText: string | null = null;
-      const fileExtension = file.name.toLowerCase().substring(file.name.lastIndexOf("."));
+      const fileExtension = file.name
+        .toLowerCase()
+        .substring(file.name.lastIndexOf("."));
 
       // --- Standard Mode: CSV, Excel, JSON ---
       if ([".csv", ".xlsx", ".xls", ".json"].includes(fileExtension)) {
@@ -67,7 +69,7 @@ export class ImportExportService {
       // --- AI/Standard Mode: PDF ---
       if (fileExtension === ".pdf") {
         filePath = await this.uploadFile(file);
-        
+
         // Try server-side (Edge Function) first
         let serverSuccess = false;
         try {
@@ -76,26 +78,38 @@ export class ImportExportService {
             candidates = pdfResult.candidates;
             extractedText = pdfResult.extractedText || "";
             serverSuccess = true;
-            console.log(`✅ Server-side PDF processing successful for ${file.name}`);
+            console.log(
+              `✅ Server-side PDF processing successful for ${file.name}`,
+            );
           }
         } catch (serverError) {
-          console.warn(`⚠️ Server-side PDF processing failed for ${file.name}:`, serverError);
+          console.warn(
+            `⚠️ Server-side PDF processing failed for ${file.name}:`,
+            serverError,
+          );
         }
-        
+
         // If server-side failed, try client-side parsing
         if (!serverSuccess) {
           try {
-            console.log(`🔄 Attempting client-side PDF processing for ${file.name}`);
-            const clientExtracted = await ClientSidePDFParser.processPDFFile(file);
-            const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
-            
+            console.log(
+              `🔄 Attempting client-side PDF processing for ${file.name}`,
+            );
+            const clientExtracted =
+              await ClientSidePDFParser.processPDFFile(file);
+            const validation =
+              ClientSidePDFParser.validateExtractedData(clientExtracted);
+
             if (validation.isValid) {
               // Generate fallback email if needed
               let finalEmail = clientExtracted.email;
               if (!finalEmail || finalEmail.includes("@candidate.local")) {
-                finalEmail = this.generateFallbackEmail(clientExtracted.full_name, file.name);
+                finalEmail = this.generateFallbackEmail(
+                  clientExtracted.full_name,
+                  file.name,
+                );
               }
-              
+
               const candidateFromClient: ParsedCandidate = {
                 full_name: clientExtracted.full_name,
                 email: finalEmail,
@@ -105,12 +119,14 @@ export class ImportExportService {
                 source: "cv_upload",
                 gender: clientExtracted.gender || null,
               };
-              
+
               candidates = [candidateFromClient];
               extractedText = clientExtracted.extractedText;
-              
-              console.log(`✅ Client-side PDF processing successful for ${file.name}`);
-              
+
+              console.log(
+                `✅ Client-side PDF processing successful for ${file.name}`,
+              );
+
               // Add warnings to result if validation has issues
               if (validation.issues.length > 0) {
                 result.errors.push(
@@ -123,18 +139,26 @@ export class ImportExportService {
               );
             }
           } catch (clientError) {
-            console.error(`❌ Client-side PDF processing failed for ${file.name}:`, clientError);
-            
+            console.error(
+              `❌ Client-side PDF processing failed for ${file.name}:`,
+              clientError,
+            );
+
             // Final fallback: create basic candidate from filename
-            const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
+            const basicCandidate = this.createBasicCandidateFromFilename(
+              file.name,
+              filePath,
+            );
             candidates = [basicCandidate];
             extractedText = `PDF file: ${file.name} (extraction failed, created from filename)`;
-            
+
             result.errors.push(
               `PDF processing failed for ${file.name}: ${(clientError as Error).message} (created basic record from filename)`,
             );
-            
-            console.log(`⚠️ Using fallback candidate from filename for ${file.name}`);
+
+            console.log(
+              `⚠️ Using fallback candidate from filename for ${file.name}`,
+            );
           }
         }
       }
@@ -143,19 +167,23 @@ export class ImportExportService {
       for (const candidateData of candidates) {
         try {
           const isPDF = fileExtension === ".pdf";
-          
+
           // Check for existing candidate by email (and phone if available)
-          let existingCandidates: Array<{id: string; email: string; phone: string | null}> = [];
+          let existingCandidates: Array<{
+            id: string;
+            email: string;
+            phone: string | null;
+          }> = [];
           if (candidateData.email) {
-            const emailQuery = candidateData.phone 
+            const emailQuery = candidateData.phone
               ? `email.eq.${candidateData.email},phone.eq.${candidateData.phone}`
               : `email.eq.${candidateData.email}`;
-            
+
             const { data, error: findError } = await supabase
               .from("candidates")
               .select("id, email, phone")
               .or(emailQuery);
-            
+
             if (findError) throw findError;
             existingCandidates = data || [];
           }
@@ -168,7 +196,7 @@ export class ImportExportService {
                 c.email === candidateData.email &&
                 (!candidateData.phone || c.phone === candidateData.phone),
             );
-            
+
             if (exactMatch) {
               // Exact duplicate: only insert document for PDFs, create profile if missing
               if (isPDF && filePath && extractedText) {
@@ -179,14 +207,14 @@ export class ImportExportService {
                   extractedText,
                 );
               }
-              
+
               // Check if profile exists
               const { data: existingProfile } = await supabase
                 .from("candidate_profiles")
                 .select("id")
                 .eq("candidate_id", exactMatch.id)
                 .single();
-              
+
               if (!existingProfile) {
                 await this.createCandidateProfile(
                   exactMatch.id,
@@ -194,7 +222,7 @@ export class ImportExportService {
                   extractedText,
                 );
               }
-              
+
               result.duplicates++;
               result.errors.push(
                 `Duplicate candidate: ${candidateData.email}${candidateData.phone ? `, ${candidateData.phone}` : ""}`,
@@ -203,7 +231,7 @@ export class ImportExportService {
             } else {
               // Partial match: create new profile for existing candidate
               const existing = existingCandidates[0];
-              
+
               if (isPDF && filePath && extractedText) {
                 await this.createDocumentRecord(
                   existing.id,
@@ -212,13 +240,13 @@ export class ImportExportService {
                   extractedText,
                 );
               }
-              
+
               await this.createCandidateProfile(
                 existing.id,
                 candidateData,
                 extractedText,
               );
-              
+
               result.success++;
               continue;
             }
@@ -255,7 +283,8 @@ export class ImportExportService {
           result.success++;
         } catch (error) {
           result.failed++;
-          const errorMessage = error instanceof Error ? error.message : String(error);
+          const errorMessage =
+            error instanceof Error ? error.message : String(error);
           const candidateName = candidateData?.full_name || "Unknown candidate";
           result.errors.push(
             `Failed to process candidate ${candidateName}: ${errorMessage}`,
@@ -407,14 +436,15 @@ export class ImportExportService {
   // Generate fallback email from name or filename
   static generateFallbackEmail(fullName: string, fileName: string): string {
     let email = "";
-    
+
     if (fullName && fullName !== "Unknown Name") {
       // Generate from name
-      const nameParts = fullName.toLowerCase()
+      const nameParts = fullName
+        .toLowerCase()
         .split(" ")
-        .map(part => part.replace(/[^\w]/g, ""))
-        .filter(part => part.length > 0);
-      
+        .map((part) => part.replace(/[^\w]/g, ""))
+        .filter((part) => part.length > 0);
+
       if (nameParts.length >= 2) {
         const firstName = nameParts[0];
         const lastName = nameParts[nameParts.length - 1];
@@ -423,14 +453,15 @@ export class ImportExportService {
         email = `${nameParts[0]}.candidate@candidate.local`;
       }
     }
-    
+
     if (!email) {
       // Generate from filename
-      const baseName = fileName.substring(0, fileName.lastIndexOf(".")) || fileName;
+      const baseName =
+        fileName.substring(0, fileName.lastIndexOf(".")) || fileName;
       const cleanName = baseName.replace(/[^\w\s]/g, "").replace(/\s+/g, ".");
       email = `${cleanName}.${Date.now()}@candidate.local`;
     }
-    
+
     return email;
   }
 
@@ -441,7 +472,7 @@ export class ImportExportService {
   ): ParsedCandidate {
     const baseName =
       fileName.substring(0, fileName.lastIndexOf(".")) || fileName;
-    
+
     // Try different parsing strategies
     let nameParts = baseName
       .split(/[_\-\s]+/)
@@ -458,32 +489,34 @@ export class ImportExportService {
     let gender = null;
 
     // Extract name (first 2-3 parts that look like names)
-    const nameWords = nameParts.filter(part => 
-      isNaN(Number(part)) && // Not a number
-      part.length > 1 && // More than 1 char
-      !/^[mf]$/i.test(part) // Not gender indicator
+    const nameWords = nameParts.filter(
+      (part) =>
+        isNaN(Number(part)) && // Not a number
+        part.length > 1 && // More than 1 char
+        !/^[mf]$/i.test(part), // Not gender indicator
     );
 
     if (nameWords.length > 0) {
       fullName = nameWords.slice(0, 3).join(" ");
       // Capitalize each word
-      fullName = fullName.split(" ")
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      fullName = fullName
+        .split(" ")
+        .map(
+          (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+        )
         .join(" ");
     }
 
     // Extract phone (look for number sequences)
-    const phoneCandidate = nameParts.find(part => 
-      /^\d{8,11}$/.test(part.replace(/[^\d]/g, ""))
+    const phoneCandidate = nameParts.find((part) =>
+      /^\d{8,11}$/.test(part.replace(/[^\d]/g, "")),
     );
     if (phoneCandidate) {
       phone = phoneCandidate.replace(/[^\d]/g, "").substring(0, 11);
     }
 
     // Extract gender
-    const genderCandidate = nameParts.find(part => 
-      /^[mf]$/i.test(part)
-    );
+    const genderCandidate = nameParts.find((part) => /^[mf]$/i.test(part));
     if (genderCandidate) {
       gender = genderCandidate.toLowerCase() === "m" ? "male" : "female";
     }
@@ -505,9 +538,12 @@ export class ImportExportService {
   // Export candidates to various formats
   static async exportCandidates(
     candidates: CandidateFormData[],
-    format: "csv" | "excel" | "json"
+    format: "csv" | "excel" | "json",
   ): Promise<void> {
-    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, "-");
+    const timestamp = new Date()
+      .toISOString()
+      .slice(0, 19)
+      .replace(/[:.]/g, "-");
     const fileName = `candidates_export_${timestamp}`;
 
     if (format === "csv") {
@@ -519,18 +555,31 @@ export class ImportExportService {
     }
   }
 
-  private static async exportToCSV(candidates: CandidateFormData[], fileName: string): Promise<void> {
+  private static async exportToCSV(
+    candidates: CandidateFormData[],
+    fileName: string,
+  ): Promise<void> {
     const csvContent = this.convertToCSV(candidates);
     this.downloadFile(csvContent, `${fileName}.csv`, "text/csv");
   }
 
-  private static async exportToExcel(candidates: CandidateFormData[], fileName: string): Promise<void> {
+  private static async exportToExcel(
+    candidates: CandidateFormData[],
+    fileName: string,
+  ): Promise<void> {
     // Simple Excel export using CSV format for now
     const csvContent = this.convertToCSV(candidates);
-    this.downloadFile(csvContent, `${fileName}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    this.downloadFile(
+      csvContent,
+      `${fileName}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
   }
 
-  private static async exportToJSON(candidates: CandidateFormData[], fileName: string): Promise<void> {
+  private static async exportToJSON(
+    candidates: CandidateFormData[],
+    fileName: string,
+  ): Promise<void> {
     const jsonContent = JSON.stringify(candidates, null, 2);
     this.downloadFile(jsonContent, `${fileName}.json`, "application/json");
   }
@@ -541,18 +590,26 @@ export class ImportExportService {
     const headers = Object.keys(candidates[0]);
     const csvRows = [
       headers.join(","),
-      ...candidates.map(candidate =>
-        headers.map(header => {
-          const value = candidate[header];
-          return typeof value === "string" ? `"${value.replace(/"/g, '""')}"` : value;
-        }).join(",")
-      )
+      ...candidates.map((candidate) =>
+        headers
+          .map((header) => {
+            const value = candidate[header];
+            return typeof value === "string"
+              ? `"${value.replace(/"/g, '""')}"`
+              : value;
+          })
+          .join(","),
+      ),
     ];
 
     return csvRows.join("\n");
   }
 
-  private static downloadFile(content: string, fileName: string, mimeType: string): void {
+  private static downloadFile(
+    content: string,
+    fileName: string,
+    mimeType: string,
+  ): void {
     const blob = new Blob([content], { type: mimeType });
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");

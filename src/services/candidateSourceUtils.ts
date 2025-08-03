@@ -20,11 +20,14 @@ export const VALID_CANDIDATE_SOURCES = [
 ];
 
 // Map input source to a valid code, fallback to default if not valid
-export function mapToValidCandidateSource(input?: string | null, fallback: string = "import"): string {
+export function mapToValidCandidateSource(
+  input?: string | null,
+  fallback: string = "import",
+): string {
   if (!input) return fallback;
   // Case-insensitive match
   const found = VALID_CANDIDATE_SOURCES.find(
-    (code) => code.toLowerCase() === input.toLowerCase()
+    (code) => code.toLowerCase() === input.toLowerCase(),
   );
   return found || fallback;
 }

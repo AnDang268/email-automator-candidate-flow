@@ -42,7 +42,13 @@ interface FileProgress {
   fileName: string;
   progress: ProcessingProgress | null;
   completed: boolean;
-  status: "pending" | "processing" | "completed" | "failed" | "duplicate" | "success";
+  status:
+    | "pending"
+    | "processing"
+    | "completed"
+    | "failed"
+    | "duplicate"
+    | "success";
 }
 
 export function EnhancedBatchImportDialog({

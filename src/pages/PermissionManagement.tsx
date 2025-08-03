@@ -304,13 +304,18 @@ const PermissionManagement = () => {
         candidates: { view: false, add: false, edit: false, delete: false },
         applications: { view: false, add: false, edit: false, delete: false },
         users: { view: false, add: false, edit: false, delete: false },
-        email_templates: { view: false, add: false, edit: false, delete: false },
+        email_templates: {
+          view: false,
+          add: false,
+          edit: false,
+          delete: false,
+        },
         email_logs: { view: false, add: false, edit: false, delete: false },
         reports: { view: false, add: false, edit: false, delete: false },
         talent_pool: { view: false, add: false, edit: false, delete: false },
         system: { view: false, add: false, edit: false, delete: false },
       };
-      
+
       // Create a deep copy of current permissions
       const currentPermissions = prev.permissions || defaultPermissions;
       const updatedPermissions = {
@@ -451,14 +456,54 @@ const PermissionManagement = () => {
                         role_name: "",
                         description: "",
                         permissions: {
-                          candidates: { view: false, add: false, edit: false, delete: false },
-                          applications: { view: false, add: false, edit: false, delete: false },
-                          users: { view: false, add: false, edit: false, delete: false },
-                          email_templates: { view: false, add: false, edit: false, delete: false },
-                          email_logs: { view: false, add: false, edit: false, delete: false },
-                          reports: { view: false, add: false, edit: false, delete: false },
-                          talent_pool: { view: false, add: false, edit: false, delete: false },
-                          system: { view: false, add: false, edit: false, delete: false },
+                          candidates: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          applications: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          users: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          email_templates: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          email_logs: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          reports: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          talent_pool: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          system: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
                         },
                       });
                     }}
@@ -612,18 +657,59 @@ const PermissionManagement = () => {
                           onClick={() => {
                             setSelectedRole(role);
                             const defaultPermissions: UserPermissions = {
-                              candidates: { view: false, add: false, edit: false, delete: false },
-                              applications: { view: false, add: false, edit: false, delete: false },
-                              users: { view: false, add: false, edit: false, delete: false },
-                              email_templates: { view: false, add: false, edit: false, delete: false },
-                              email_logs: { view: false, add: false, edit: false, delete: false },
-                              reports: { view: false, add: false, edit: false, delete: false },
-                              talent_pool: { view: false, add: false, edit: false, delete: false },
-                              system: { view: false, add: false, edit: false, delete: false },
+                              candidates: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              applications: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              users: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              email_templates: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              email_logs: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              reports: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              talent_pool: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              system: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
                             };
                             setNewRoleData({
                               ...role,
-                              permissions: role.permissions || defaultPermissions,
+                              permissions:
+                                role.permissions || defaultPermissions,
                             });
                             setIsEditRoleDialogOpen(true);
                           }}

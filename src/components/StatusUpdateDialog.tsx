@@ -85,7 +85,12 @@ export function StatusUpdateDialog({
   const [decisionReason, setDecisionReason] = useState("");
   const [priority, setPriority] = useState("medium");
   const { toast } = useToast();
-  const { can, loading: permissionsLoading, permissions, role } = usePermissions();
+  const {
+    can,
+    loading: permissionsLoading,
+    permissions,
+    role,
+  } = usePermissions();
 
   // Calculate minimum allowed start date (today)
   const getMinStartDate = () => new Date();
