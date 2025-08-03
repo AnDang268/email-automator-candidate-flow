@@ -605,3 +605,17 @@ export class EnhancedImportService {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   }
 }
+
+/-- Drop any existing triggers (to avoid duplicates)
+DROP TRIGGER IF EXISTS trigger_auto_email ON public.applications;
+DROP TRIGGER IF EXISTS trigger_email_automation ON public.applications;
+DROP TRIGGER IF EXISTS auto_email_trigger_applications ON public.applications;
+
+-- Attach the trigger to fire after updates
+CREATE TRIGGER trigger_auto_email
+    AFTER UPDATE ON public.applications
+    FOR EACH ROW
+    EXECUTE FUNCTION public.auto_email_trigger();
+
+COMMENT ON TRIGGER trigger_auto_email ON public.applications IS
+'Triggers email automation when application status changes. Fixed missing trigger attachment.';
