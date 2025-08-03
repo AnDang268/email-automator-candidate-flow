@@ -191,7 +191,7 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
     console.log(`📄 PDF text extraction result: ${extractedText.length} characters`);
     console.log(`📝 First 200 chars: ${extractedText.substring(0, 200)}`);
 
-    // Check if this might be an image-based PDF
+    // Check if this might be an image-based PDF with more sophisticated detection
     const isImageBased = isImageBasedPDF(extractedText);
     
     if (isImageBased) {
@@ -210,11 +210,26 @@ Extracted content: ${extractedText}`;
       return imageBasedNotice;
     }
 
-    if (extractedText.length < 10) {
+    // More lenient threshold for Vietnamese CVs which might have special formatting
+    if (extractedText.length < 50) {
       console.warn(
-        "Very little text extracted, PDF might be image-based or corrupted",
+        "❌ Very little text extracted, PDF might be image-based, corrupted, or use unsupported encoding",
       );
-      return "Unable to extract sufficient text from PDF - may be image-based";
+      
+      // Don't fail completely - return what we have with a notice
+      const warningText = `[LOW TEXT EXTRACTION]
+
+Only ${extractedText.length} characters extracted. This may indicate:
+- Image-based PDF requiring OCR
+- Corrupted file
+- Unsupported text encoding
+- Complex PDF structure
+
+Extracted content: ${extractedText}
+
+Consider using OCR processing for better results.`;
+      
+      return warningText;
     }
 
     return extractedText;
@@ -557,15 +572,38 @@ async function parseTextForCandidateInfo(
       }
     }
 
-    // If still no good name, try to extract from filename
+    // If still no good name, try to extract from filename as LAST RESORT
     if (!fullName || fullName === "Unknown Name") {
-      fullName = extractNameFromFilename(filePath);
+      console.warn("⚠️ No name found in PDF content, trying filename extraction as fallback");
+      const filenameExtracted = extractNameFromFilename(filePath);
+      if (filenameExtracted !== "Unknown Name") {
+        fullName = filenameExtracted;
+        console.log(`📄 Using filename-based name: ${fullName}`);
+      }
     }
 
     // Final validation - ensure we have a reasonable name
     if (!fullName || isGarbageName(fullName)) {
-      fullName = "Unknown Name";
-      console.warn("⚠️ Could not extract valid name, using fallback");
+      // Last resort: if we have email, try to extract name from email
+      if (email && email !== "" && !email.includes("@candidate.local")) {
+        const emailUsername = email.split("@")[0];
+        const emailBasedName = emailUsername
+          .replace(/[._-]/g, " ")
+          .split(" ")
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .join(" ");
+          
+        if (emailBasedName.length > 2 && emailBasedName.split(" ").length >= 2) {
+          fullName = emailBasedName;
+          console.log(`📧 Using email-based name: ${fullName}`);
+        } else {
+          fullName = "Unknown Name";
+          console.warn("⚠️ Could not extract valid name from any source, using fallback");
+        }
+      } else {
+        fullName = "Unknown Name";
+        console.warn("⚠️ Could not extract valid name, using fallback");
+      }
     }
 
     const candidate: ParsedCandidate = {

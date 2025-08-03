@@ -176,21 +176,19 @@ export class ImportExportService {
               clientError,
             );
 
-            // Final fallback: create basic candidate from filename
-            const basicCandidate = this.createBasicCandidateFromFilename(
-              file.name,
-              filePath,
-            );
-            candidates = [basicCandidate];
-            extractedText = `PDF file: ${file.name} (extraction failed, created from filename)`;
-
+            // Don't create basic candidates from filename - this defeats the purpose
+            // Instead, mark as failed and let user know processing failed
+            result.failed++;
             result.errors.push(
-              `PDF processing failed for ${file.name}: ${(clientError as Error).message} (created basic record from filename)`,
+              `PDF processing completely failed for ${file.name}: ${(clientError as Error).message}. Please try again or use a different file format.`,
             );
 
             console.log(
-              `⚠️ Using fallback candidate from filename for ${file.name}`,
+              `❌ PDF processing failed completely for ${file.name} - marking as failed`,
             );
+            
+            // Skip this file completely rather than creating fake data
+            return result;
           }
         }
       }
@@ -365,26 +363,30 @@ export class ImportExportService {
     try {
       const profileData = {
         candidate_id: candidateId,
-        // Only fields from ParsedCandidate are available, so set others to null/default
-        experience_years: null,
-        skills: null,
-        education: null,
-        certs: null,
-        language_skills: null,
-        salary_expectation_low: null,
-        salary_expectation_high: null,
-        career_level: null,
-        job_type: null,
-        preferred_location: null,
-        preferred_industries: null,
-        career_objectives: null,
         birthday: null,
         marital_status: null,
         nationality: "Vietnamese",
+        salary_expectation_low: null,
+        salary_expectation_high: null,
+        experience_years: 0,
+        career_level: null,
+        job_type: "full_time",
+        preferred_location: null,
+        preferred_industries: null,
+        career_objectives: null,
+        language_skills: null,
+        certs: null,
+        education: null,
+        skills: null,
         cv_summary: extractedText ? extractedText.substring(0, 2000) : null,
         current_position: null,
         current_company: null,
         availability_date: null,
+        work_history: null,
+        technical_skills: null,
+        soft_skills: null,
+        achievements: null,
+        professional_references: null,
       };
       const { error } = await supabase
         .from("candidate_profiles")
@@ -423,7 +425,7 @@ export class ImportExportService {
       const documentData = {
         candidate_id: candidateId,
         file_name: fileName,
-        file_id: filePath, // Reference to Supabase Storage (for file tracking, not content)
+        file_id: filePath, // Reference to Supabase Storage
         content: extractedText, // ONLY extracted text, NO raw PDF binary
         metadata: {
           file_type: "pdf",
@@ -443,10 +445,13 @@ export class ImportExportService {
           content_type: "extracted_text",
           storage_optimization: "text_only_no_pdf_binary",
         },
-        processing_status: "completed",
-        processing_type: "cv_text_extraction",
         imported_at: new Date().toISOString(),
         processed_at: new Date().toISOString(),
+        processing_status: "completed",
+        processing_type: "cv_text_extraction",
+        batch_id: null,
+        // Note: id field is auto-increment bigint, don't include it
+        // Note: embedding field will be handled separately if needed
       };
       const { error } = await supabase.from("documents").insert(documentData);
       if (error) {
@@ -495,76 +500,6 @@ export class ImportExportService {
     }
 
     return email;
-  }
-
-  // Create basic candidate from filename (for fallback)
-  static createBasicCandidateFromFilename(
-    fileName: string,
-    filePath: string | null,
-  ): ParsedCandidate {
-    const baseName =
-      fileName.substring(0, fileName.lastIndexOf(".")) || fileName;
-
-    // Try different parsing strategies
-    let nameParts = baseName
-      .split(/[_\-\s]+/)
-      .map((part) => part.trim())
-      .filter((part) => part.length > 0);
-
-    // If no meaningful parts, use the whole filename
-    if (nameParts.length === 0) {
-      nameParts = [baseName];
-    }
-
-    let fullName = "Unknown Name";
-    let phone = "";
-    let gender = null;
-
-    // Extract name (first 2-3 parts that look like names)
-    const nameWords = nameParts.filter(
-      (part) =>
-        isNaN(Number(part)) && // Not a number
-        part.length > 1 && // More than 1 char
-        !/^[mf]$/i.test(part), // Not gender indicator
-    );
-
-    if (nameWords.length > 0) {
-      fullName = nameWords.slice(0, 3).join(" ");
-      // Capitalize each word
-      fullName = fullName
-        .split(" ")
-        .map(
-          (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
-        )
-        .join(" ");
-    }
-
-    // Extract phone (look for number sequences)
-    const phoneCandidate = nameParts.find((part) =>
-      /^\d{8,11}$/.test(part.replace(/[^\d]/g, "")),
-    );
-    if (phoneCandidate) {
-      phone = phoneCandidate.replace(/[^\d]/g, "").substring(0, 11);
-    }
-
-    // Extract gender
-    const genderCandidate = nameParts.find((part) => /^[mf]$/i.test(part));
-    if (genderCandidate) {
-      gender = genderCandidate.toLowerCase() === "m" ? "male" : "female";
-    }
-
-    // Generate email using the new method
-    const email = this.generateFallbackEmail(fullName, fileName);
-
-    return {
-      full_name: fullName,
-      email,
-      phone,
-      linkedin_url: null,
-      cv_url: filePath,
-      source: "file_import_fallback",
-      gender,
-    };
   }
 
   // Export candidates to various formats

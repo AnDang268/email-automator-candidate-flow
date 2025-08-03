@@ -28,7 +28,7 @@ export interface EnhancedImportResult {
   processed_files: Array<{
     fileName: string;
     status: "success" | "failed" | "duplicate";
-    candidate?: any;
+    candidate?: ParsedCandidate;
     duplicateResult?: DuplicateResult;
     categorization?: CategorizationResult;
     processing_time: number;
@@ -247,7 +247,7 @@ export class EnhancedImportService {
                       original_size: file.size,
                       compressed_size: compressedFile.size,
                       compression_ratio: compressionSaved / file.size,
-                      categorization: categorization.primary,
+                      categorization: categorization,
                       duplicate_check: duplicateResult,
                     },
                   );
@@ -320,7 +320,7 @@ export class EnhancedImportService {
                 original_size: file.size,
                 compressed_size: compressedFile.size,
                 compression_ratio: compressionSaved / file.size,
-                categorization: categorization.primary,
+                categorization: categorization,
                 duplicate_check: duplicateResult,
               },
             );
@@ -526,49 +526,36 @@ export class EnhancedImportService {
    */
   private static async createEnhancedCandidateProfile(
     candidateId: string,
-    candidateData: any,
+    candidateData: ParsedCandidate,
     extractedText: string,
     categorization: CategorizationResult,
   ) {
     const profileData = {
       candidate_id: candidateId,
-      experience_years: candidateData.experience_years || 0,
-      skills:
-        categorization.keywords_found.join(", ") ||
-        candidateData.skills ||
-        null,
-      education: candidateData.education || null,
-      certs: candidateData.certifications || candidateData.certs || null,
-      language_skills:
-        candidateData.languages || candidateData.language_skills || null,
-
-      // AI-enhanced fields
+      birthday: null,
+      marital_status: null,
+      nationality: "Vietnamese",
+      salary_expectation_low: null,
+      salary_expectation_high: null,
+      experience_years: 0,
       career_level: categorization.primary.level,
-      job_type: candidateData.job_type || "full_time",
-      preferred_location: candidateData.preferred_location || null,
+      job_type: "full_time",
+      preferred_location: null,
       preferred_industries: categorization.primary.department,
-      career_objectives: candidateData.career_objectives || null,
-
-      // Auto-detected position
-      suggested_position: categorization.primary.position,
-
-      // Personal info
-      birthday: candidateData.birthday || null,
-      marital_status: candidateData.marital_status || null,
-      nationality: candidateData.nationality || "Vietnamese",
-
-      // CV content
+      career_objectives: null,
+      language_skills: null,
+      certs: null,
+      education: null,
+      skills: categorization.keywords_found.join(", ") || null,
       cv_summary: extractedText ? extractedText.substring(0, 2000) : null,
-
-      // AI metadata
-      ai_categorization: {
-        primary: categorization.primary,
-        alternatives: categorization.alternatives,
-        keywords: categorization.keywords_found,
-        experience_indicators: categorization.experience_indicators,
-        confidence: categorization.primary.confidence,
-        processed_at: new Date().toISOString(),
-      },
+      current_position: null,
+      current_company: null,
+      availability_date: null,
+      work_history: null,
+      technical_skills: null,
+      soft_skills: null,
+      achievements: null,
+      professional_references: null,
     };
 
     const { error } = await supabase
@@ -593,7 +580,7 @@ export class EnhancedImportService {
     fileName: string,
     filePath: string,
     extractedText: string,
-    optimizationData: any,
+    optimizationData: { original_size: number; compressed_size: number; compression_ratio: number; categorization: CategorizationResult; duplicate_check: DuplicateResult },
   ) {
     const wordCount = extractedText
       .split(/\s+/)
@@ -611,7 +598,7 @@ export class EnhancedImportService {
       candidate_id: candidateId,
       file_name: fileName,
       file_id: filePath,
-      content: extractedText, // 🎯 ONLY text, NO binary
+      content: extractedText, // ONLY text, NO binary
       metadata: {
         // File optimization
         file_optimization: {
@@ -653,16 +640,20 @@ export class EnhancedImportService {
           processed_at: new Date().toISOString(),
         },
       },
-      processing_status: "completed",
-      processing_type: "enhanced_cv_processing",
       imported_at: new Date().toISOString(),
       processed_at: new Date().toISOString(),
+      processing_status: "completed",
+      processing_type: "enhanced_cv_processing",
+      batch_id: null,
+      // Note: id field is auto-increment bigint, don't include it
+      // Note: embedding field will be handled separately if needed
     };
 
     const { error } = await supabase.from("documents").insert(documentData);
 
     if (error) {
       console.error("Error creating optimized document record:", error);
+      console.error("Document data that failed:", JSON.stringify(documentData, null, 2));
       throw error;
     }
 
@@ -682,17 +673,3 @@ export class EnhancedImportService {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   }
 }
-
-/-- Drop any existing triggers (to avoid duplicates)
-DROP TRIGGER IF EXISTS trigger_auto_email ON public.applications;
-DROP TRIGGER IF EXISTS trigger_email_automation ON public.applications;
-DROP TRIGGER IF EXISTS auto_email_trigger_applications ON public.applications;
-
--- Attach the trigger to fire after updates
-CREATE TRIGGER trigger_auto_email
-    AFTER UPDATE ON public.applications
-    FOR EACH ROW
-    EXECUTE FUNCTION public.auto_email_trigger();
-
-COMMENT ON TRIGGER trigger_auto_email ON public.applications IS
-'Triggers email automation when application status changes. Fixed missing trigger attachment.';

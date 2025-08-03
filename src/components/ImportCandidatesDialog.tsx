@@ -567,25 +567,31 @@ export function ImportCandidatesDialog({
     try {
       const profileInsertData = {
         candidate_id: candidateId,
-        experience_years: profileData?.experience_years || 0,
-        skills: null, // Will be populated from extracted text analysis
-        education: profileData?.education || null,
-        certs: profileData?.certs || null,
-        language_skills: profileData?.language_skills || null,
+        birthday: profileData?.birthday || null,
+        marital_status: profileData?.marital_status || null,
+        nationality: profileData?.nationality || "Vietnamese",
         salary_expectation_low: profileData?.salary_expectation_low || null,
         salary_expectation_high: profileData?.salary_expectation_high || null,
+        experience_years: profileData?.experience_years || 0,
         career_level: profileData?.career_level || null,
         job_type: profileData?.job_type || "full_time",
         preferred_location: profileData?.preferred_location || null,
         preferred_industries: profileData?.preferred_industries || null,
         career_objectives: profileData?.career_objectives || null,
-        birthday: profileData?.birthday || null,
-        marital_status: profileData?.marital_status || null,
-        nationality: profileData?.nationality || "Vietnamese",
+        language_skills: profileData?.language_skills || null,
+        certs: profileData?.certs || null,
+        education: profileData?.education || null,
+        skills: null, // Will be populated from extracted text analysis
         cv_summary: extractedText ? UnicodeSanitizer.sanitizeForJSON(extractedText).substring(0, 2000) : null,
         current_position: null, // Not available in GeminiProfileData
         current_company: null, // Not available in GeminiProfileData
         availability_date: null, // Not available in GeminiProfileData
+        work_history: null,
+        technical_skills: null,
+        soft_skills: null,
+        achievements: null,
+        professional_references: null,
+        // Note: created_at and updated_at are auto-managed by database
       };
 
       const { error } = await supabase
@@ -647,10 +653,13 @@ export function ImportCandidatesDialog({
           content_type: "extracted_text",
           storage_optimization: "ai_extracted_only",
         },
-        processing_status: "completed",
-        processing_type: "ai_cv_extraction",
         imported_at: new Date().toISOString(),
         processed_at: new Date().toISOString(),
+        processing_status: "completed",
+        processing_type: "ai_cv_extraction",
+        batch_id: null,
+        // Note: id field is auto-increment bigint, don't include it
+        // Note: embedding field will be handled separately if needed
       };
 
       const { error } = await supabase.from("documents").insert(documentData);
