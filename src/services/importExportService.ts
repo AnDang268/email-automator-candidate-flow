@@ -58,7 +58,9 @@ export class ImportExportService {
         } else if (fileExtension === ".json") {
           candidates = await FileProcessingService.parseJSON(file);
         }
-        // No extractedText for standard mode
+        // For standard mode, do not set filePath or extractedText
+        filePath = null;
+        extractedText = null;
       }
 
       // --- AI/Standard Mode: PDF ---
@@ -125,80 +127,87 @@ export class ImportExportService {
         try {
           // Always insert document first (even if candidate/profile is duplicate)
           let docCandidateId: string | null = null;
-          if (candidateData.email) {
-            // Check for existing candidate by email or phone
-            const { data: existingCandidates, error: findError } = await supabase
-              .from("candidates")
-              .select("id, email, phone")
-              .or(
-                `email.eq.${candidateData.email},phone.eq.${candidateData.phone}`,
-              );
-            if (findError) throw findError;
-            if (existingCandidates && existingCandidates.length > 0) {
-              // Both match: only insert document
-              const bothMatch = existingCandidates.find(
-                (c) =>
-                  c.email === candidateData.email &&
-                  c.phone === candidateData.phone,
-              );
-              if (bothMatch) {
+          // For standard mode, skip document insert if not a PDF (no filePath or extractedText)
+          const isPDF = fileExtension === ".pdf";
+          if (isPDF) {
+            // PDF: always insert document
+            if (candidateData.email) {
+              // Check for existing candidate by email or phone
+              const { data: existingCandidates, error: findError } = await supabase
+                .from("candidates")
+                .select("id, email, phone")
+                .or(
+                  `email.eq.${candidateData.email},phone.eq.${candidateData.phone}`,
+                );
+              if (findError) throw findError;
+              if (existingCandidates && existingCandidates.length > 0) {
+                // Both match: only insert document
+                const bothMatch = existingCandidates.find(
+                  (c) =>
+                    c.email === candidateData.email &&
+                    c.phone === candidateData.phone,
+                );
+                if (bothMatch) {
+                  await this.createDocumentRecord(
+                    bothMatch.id,
+                    file.name,
+                    filePath || "",
+                    extractedText || "",
+                  );
+                  result.duplicates++;
+                  result.errors.push(
+                    `Duplicate candidate (email & phone): ${candidateData.email}, ${candidateData.phone}`,
+                  );
+                  continue;
+                }
+                // Only one matches: insert new profile for existing candidate
+                const existing = existingCandidates[0];
+                docCandidateId = existing.id;
                 await this.createDocumentRecord(
-                  bothMatch.id,
+                  existing.id,
                   file.name,
                   filePath || "",
                   extractedText || "",
                 );
-                result.duplicates++;
-                result.errors.push(
-                  `Duplicate candidate (email & phone): ${candidateData.email}, ${candidateData.phone}`,
+                await this.createCandidateProfile(
+                  existing.id,
+                  candidateData,
+                  extractedText,
                 );
+                result.success++;
                 continue;
               }
-              // Only one matches: insert new profile for existing candidate
-              const existing = existingCandidates[0];
-              docCandidateId = existing.id;
-              await this.createDocumentRecord(
-                existing.id,
-                file.name,
-                filePath || "",
-                extractedText || "",
-              );
-              await this.createCandidateProfile(
-                existing.id,
-                candidateData,
-                extractedText,
-              );
-              result.success++;
-              continue;
             }
+            // No match: insert new candidate, then document, then profile
+            const newCandidate = await CandidateService.createCandidate({
+              full_name: candidateData.full_name,
+              email: candidateData.email,
+              phone: candidateData.phone || null,
+              linkedin_url: candidateData.linkedin_url || null,
+              cv_url: filePath,
+              source: candidateData.source || "import",
+              gender: candidateData.gender || null,
+            });
+            docCandidateId = newCandidate.id;
+            await this.createDocumentRecord(
+              newCandidate.id,
+              file.name,
+              filePath || "",
+              extractedText || "",
+            );
+            await this.createCandidateProfile(
+              newCandidate.id,
+              candidateData,
+              extractedText,
+            );
+            result.success++;
+          } else {
+            // Standard mode: only insert document if you have extractedText (should not happen for CSV/Excel/JSON)
+            // Optionally, you can skip document insert for standard mode
           }
-          // No match: insert new candidate, then document, then profile
-          const newCandidate = await CandidateService.createCandidate({
-            full_name: candidateData.full_name,
-            email: candidateData.email,
-            phone: candidateData.phone || null,
-            linkedin_url: candidateData.linkedin_url || null,
-            cv_url: filePath,
-            source: candidateData.source || "import",
-            gender: candidateData.gender || null,
-          });
-          docCandidateId = newCandidate.id;
-          await this.createDocumentRecord(
-            newCandidate.id,
-            file.name,
-            filePath || "",
-            extractedText || "",
-          );
-          await this.createCandidateProfile(
-            newCandidate.id,
-            candidateData,
-            extractedText,
-          );
-          result.success++;
         } catch (error) {
           result.failed++;
-          const errorMessage =
-            error instanceof Error ? error.message : String(error);
+          const errorMessage = error instanceof Error ? error.message : String(error);
           const candidateName = candidateData?.full_name || "Unknown candidate";
           result.errors.push(
             `Failed to process candidate ${candidateName}: ${errorMessage}`,
