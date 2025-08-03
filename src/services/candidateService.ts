@@ -18,7 +18,7 @@ export class CandidateService {
     newValue: string | null = null,
     performedBy: string = "SYSTEM",
     source: string = "manual",
-    metadata: any = {},
+    metadata: unknown = {},
   ) {
     try {
       const { data: hrActionResult, error: hrActionError } = await supabase
@@ -237,16 +237,17 @@ export class CandidateService {
       // Only add optional fields if they have values
       if (applicationData.department)
         finalUpsertData.department = applicationData.department;
-      // Fix: Only set priority if valid and not empty string
+      // Robust fix: Only set priority if valid and not empty/null/undefined
       const validPriorities = ["HIGH", "NORMAL", "LOW"];
-      if (
-        applicationData.priority &&
-        typeof applicationData.priority === "string" &&
-        validPriorities.includes(applicationData.priority.trim().toUpperCase())
-      ) {
-        finalUpsertData.priority = applicationData.priority.trim().toUpperCase();
+      let priorityValue = applicationData.priority;
+      if (typeof priorityValue === "string") {
+        priorityValue = priorityValue.trim().toUpperCase();
+      }
+      if (priorityValue && validPriorities.includes(priorityValue)) {
+        finalUpsertData.priority = priorityValue as ApplicationUpdate["priority"];
       } else {
-        finalUpsertData.priority = null;
+        // Remove priority from upsert object if not valid
+        if ("priority" in finalUpsertData) delete finalUpsertData.priority;
       }
       if (applicationData.hr_handler)
         finalUpsertData.hr_handler = applicationData.hr_handler;
