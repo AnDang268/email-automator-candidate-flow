@@ -237,8 +237,16 @@ export class CandidateService {
       // Only add optional fields if they have values
       if (applicationData.department)
         finalUpsertData.department = applicationData.department;
-      if (applicationData.priority)
+      // Fix: Only set priority if valid
+      const validPriorities = ["HIGH", "NORMAL", "LOW"];
+      if (
+        applicationData.priority &&
+        validPriorities.includes(applicationData.priority)
+      ) {
         finalUpsertData.priority = applicationData.priority;
+      } else {
+        finalUpsertData.priority = null;
+      }
       if (applicationData.hr_handler)
         finalUpsertData.hr_handler = applicationData.hr_handler;
       if (applicationData.notes) finalUpsertData.notes = applicationData.notes;
