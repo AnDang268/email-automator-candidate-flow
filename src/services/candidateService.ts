@@ -314,7 +314,7 @@ export class CandidateService {
           .update(finalUpsertData)
           .eq("id", existingApplication.id)
           .select()
-          .single();
+          .maybeSingle();
 
         if (updateError) {
           console.error("Database error during update:", updateError);
@@ -326,7 +326,9 @@ export class CandidateService {
           });
           throw updateError;
         }
-
+        if (!updateData) {
+          throw new Error("No application row was updated. Please check candidate_id and application id.");
+        }
         data = updateData;
         console.log("Application updated successfully:", data);
 
@@ -349,7 +351,7 @@ export class CandidateService {
           .from("applications")
           .insert(finalUpsertData)
           .select()
-          .single();
+          .maybeSingle();
 
         if (insertError) {
           console.error("Database error during insert:", insertError);
@@ -361,7 +363,9 @@ export class CandidateService {
           });
           throw insertError;
         }
-
+        if (!insertData) {
+          throw new Error("No application row was inserted. Please check candidate_id and input data.");
+        }
         data = insertData;
         console.log("Application created successfully:", data);
       }
