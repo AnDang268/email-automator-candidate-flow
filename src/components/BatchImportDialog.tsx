@@ -35,13 +35,15 @@ import {
 interface BatchImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImportComplete: () => void;
+  onImportComplete?: () => void;
+  onComplete?: (result: any) => void;
 }
 
 export function BatchImportDialog({
   open,
   onOpenChange,
   onImportComplete,
+  onComplete,
 }: BatchImportDialogProps) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isImporting, setIsImporting] = useState(false);
@@ -57,7 +59,11 @@ export function BatchImportDialog({
       const newFiles = [...selectedFiles, ...acceptedFiles];
 
       if (newFiles.length > 10) {
-        toast.error("Chỉ được chọn tối đa 10 file");
+        toast({
+          title: "Lỗi",
+          description: "Chỉ được chọn tối đa 10 file",
+          variant: "destructive",
+        });
         return;
       }
 
@@ -102,11 +108,16 @@ export function BatchImportDialog({
       BatchImportService.showResultToast(result);
 
       if (result.successFiles > 0) {
-        onImportComplete();
+        onImportComplete?.();
+        onComplete?.(result);
       }
     } catch (error) {
       console.error("Batch import error:", error);
-      toast.error(`Lỗi import: ${error}`);
+      toast({
+        title: "Lỗi import",
+        description: `Lỗi import: ${error}`,
+        variant: "destructive",
+      });
     } finally {
       setIsImporting(false);
       setImportProgress(null);

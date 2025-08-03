@@ -21,7 +21,7 @@ import {
   Zap,
   Brain,
   Shield,
-  Compress,
+  Archive,
   Clock,
   BarChart3,
 } from "lucide-react";
@@ -42,7 +42,7 @@ interface FileProgress {
   fileName: string;
   progress: ProcessingProgress | null;
   completed: boolean;
-  status: "pending" | "processing" | "completed" | "failed" | "duplicate";
+  status: "pending" | "processing" | "completed" | "failed" | "duplicate" | "success";
 }
 
 export function EnhancedBatchImportDialog({
@@ -176,7 +176,7 @@ export function EnhancedBatchImportDialog({
       case "uploading":
         return <Upload className="w-4 h-4" />;
       case "compressing":
-        return <Compress className="w-4 h-4" />;
+        return <Archive className="w-4 h-4" />;
       case "extracting":
         return <FileText className="w-4 h-4" />;
       case "parsing":
@@ -447,7 +447,7 @@ export function EnhancedBatchImportDialog({
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Compress className="w-5 h-5" />
+                      <Archive className="w-5 h-5" />
                       Storage Optimization
                     </CardTitle>
                   </CardHeader>

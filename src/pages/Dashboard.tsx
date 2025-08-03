@@ -73,6 +73,7 @@ import {
 import { CandidateService } from "@/services/candidateService";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { supabase } from "@/integrations/supabase/client";
 
 function Dashboard() {
   const { user, profile, signOut } = useAuth();
@@ -253,7 +254,7 @@ function Dashboard() {
           ...newCandidate.data,
           application: response.data,
         });
-        setEditDialogOpen(true);
+        setEditCandidateDialogOpen(true);
       }
     } catch (error) {
       console.error("Error creating application:", error);

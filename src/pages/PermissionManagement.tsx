@@ -299,8 +299,20 @@ const PermissionManagement = () => {
     console.log("🔄 Permission change:", { resource, action, value });
 
     setNewRoleData((prev) => {
+      // Create a default permissions structure
+      const defaultPermissions: UserPermissions = {
+        candidates: { view: false, add: false, edit: false, delete: false },
+        applications: { view: false, add: false, edit: false, delete: false },
+        users: { view: false, add: false, edit: false, delete: false },
+        email_templates: { view: false, add: false, edit: false, delete: false },
+        email_logs: { view: false, add: false, edit: false, delete: false },
+        reports: { view: false, add: false, edit: false, delete: false },
+        talent_pool: { view: false, add: false, edit: false, delete: false },
+        system: { view: false, add: false, edit: false, delete: false },
+      };
+      
       // Create a deep copy of current permissions
-      const currentPermissions = prev.permissions || {};
+      const currentPermissions = prev.permissions || defaultPermissions;
       const updatedPermissions = {
         ...currentPermissions,
         [resource]: {
@@ -438,7 +450,16 @@ const PermissionManagement = () => {
                         role_code: "",
                         role_name: "",
                         description: "",
-                        permissions: {},
+                        permissions: {
+                          candidates: { view: false, add: false, edit: false, delete: false },
+                          applications: { view: false, add: false, edit: false, delete: false },
+                          users: { view: false, add: false, edit: false, delete: false },
+                          email_templates: { view: false, add: false, edit: false, delete: false },
+                          email_logs: { view: false, add: false, edit: false, delete: false },
+                          reports: { view: false, add: false, edit: false, delete: false },
+                          talent_pool: { view: false, add: false, edit: false, delete: false },
+                          system: { view: false, add: false, edit: false, delete: false },
+                        },
                       });
                     }}
                     disabled={!isAdmin}
@@ -590,9 +611,19 @@ const PermissionManagement = () => {
                           size="sm"
                           onClick={() => {
                             setSelectedRole(role);
+                            const defaultPermissions: UserPermissions = {
+                              candidates: { view: false, add: false, edit: false, delete: false },
+                              applications: { view: false, add: false, edit: false, delete: false },
+                              users: { view: false, add: false, edit: false, delete: false },
+                              email_templates: { view: false, add: false, edit: false, delete: false },
+                              email_logs: { view: false, add: false, edit: false, delete: false },
+                              reports: { view: false, add: false, edit: false, delete: false },
+                              talent_pool: { view: false, add: false, edit: false, delete: false },
+                              system: { view: false, add: false, edit: false, delete: false },
+                            };
                             setNewRoleData({
                               ...role,
-                              permissions: role.permissions || {},
+                              permissions: role.permissions || defaultPermissions,
                             });
                             setIsEditRoleDialogOpen(true);
                           }}

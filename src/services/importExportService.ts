@@ -500,4 +500,66 @@ export class ImportExportService {
       gender,
     };
   }
+
+  // Export candidates to various formats
+  static async exportCandidates(
+    candidates: any[],
+    format: "csv" | "excel" | "json"
+  ): Promise<void> {
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:.]/g, "-");
+    const fileName = `candidates_export_${timestamp}`;
+
+    if (format === "csv") {
+      await this.exportToCSV(candidates, fileName);
+    } else if (format === "excel") {
+      await this.exportToExcel(candidates, fileName);
+    } else if (format === "json") {
+      await this.exportToJSON(candidates, fileName);
+    }
+  }
+
+  private static async exportToCSV(candidates: any[], fileName: string): Promise<void> {
+    const csvContent = this.convertToCSV(candidates);
+    this.downloadFile(csvContent, `${fileName}.csv`, "text/csv");
+  }
+
+  private static async exportToExcel(candidates: any[], fileName: string): Promise<void> {
+    // Simple Excel export using CSV format for now
+    const csvContent = this.convertToCSV(candidates);
+    this.downloadFile(csvContent, `${fileName}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  }
+
+  private static async exportToJSON(candidates: any[], fileName: string): Promise<void> {
+    const jsonContent = JSON.stringify(candidates, null, 2);
+    this.downloadFile(jsonContent, `${fileName}.json`, "application/json");
+  }
+
+  private static convertToCSV(candidates: any[]): string {
+    if (candidates.length === 0) return "";
+
+    const headers = Object.keys(candidates[0]);
+    const csvRows = [
+      headers.join(","),
+      ...candidates.map(candidate =>
+        headers.map(header => {
+          const value = candidate[header];
+          return typeof value === "string" ? `"${value.replace(/"/g, '""')}"` : value;
+        }).join(",")
+      )
+    ];
+
+    return csvRows.join("\n");
+  }
+
+  private static downloadFile(content: string, fileName: string, mimeType: string): void {
+    const blob = new Blob([content], { type: mimeType });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  }
 }

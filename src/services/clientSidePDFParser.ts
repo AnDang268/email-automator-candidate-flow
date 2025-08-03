@@ -1140,4 +1140,51 @@ export class ClientSidePDFParser {
       throw error;
     }
   }
+
+  // Missing extraction methods
+  static extractViaStringLiterals(pdfString: string): string {
+    const stringMatches = pdfString.match(/\(([^)]+)\)/g) || [];
+    return stringMatches.map(match => match.slice(1, -1)).join(' ');
+  }
+
+  static extractViaTjOperators(pdfString: string): string {
+    const tjMatches = pdfString.match(/\[\(([^)]+)\)\] TJ/g) || [];
+    return tjMatches.map(match => {
+      const content = match.match(/\(([^)]+)\)/)?.[1] || '';
+      return content;
+    }).join(' ');
+  }
+
+  static extractViaBTOperators(pdfString: string): string {
+    const btMatches = pdfString.match(/BT\s+(.*?)\s+ET/gs) || [];
+    return btMatches.map(match => {
+      const strings = match.match(/\(([^)]+)\)/g) || [];
+      return strings.map(s => s.slice(1, -1)).join(' ');
+    }).join(' ');
+  }
+
+  static extractViaStreamContent(pdfString: string): string {
+    const streamMatches = pdfString.match(/stream\s+(.*?)\s+endstream/gs) || [];
+    return streamMatches.map(match => {
+      const content = match.replace(/^stream\s+/, '').replace(/\s+endstream$/, '');
+      const strings = content.match(/\(([^)]+)\)/g) || [];
+      return strings.map(s => s.slice(1, -1)).join(' ');
+    }).join(' ');
+  }
+
+  static extractViaFallbackPattern(pdfString: string): string {
+    // Extract any readable text patterns
+    const patterns = [
+      /(?:\d+\.?\d*\s+){2,}(\w+(?:\s+\w+)*)/g,
+      /([A-Za-z\u00C0-\u024F\u1E00-\u1EFF]{2,}(?:\s+[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]{2,})*)/g,
+    ];
+    
+    let text = '';
+    patterns.forEach(pattern => {
+      const matches = pdfString.match(pattern) || [];
+      text += matches.join(' ') + ' ';
+    });
+    
+    return text.trim();
+  }
 }
