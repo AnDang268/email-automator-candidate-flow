@@ -187,6 +187,17 @@ export class EnhancedImportService {
             // STAGE 6: SAVE TO DATABASE
             await updateProgress("saving", 90, "Saving candidate data...");
 
+            // Check for existing candidate with same email first
+            const { data: existingCandidate } = await supabase
+              .from("candidates")
+              .select("id, email")
+              .eq("email", candidateData.email)
+              .single();
+
+            if (existingCandidate) {
+              throw new Error(`Candidate with email ${candidateData.email} already exists`);
+            }
+
             // Create candidate with enhanced data
             const enhancedCandidateData = {
               full_name: candidateData.full_name,
@@ -200,7 +211,7 @@ export class EnhancedImportService {
               suggested_position: categorization.primary.position,
               career_level: categorization.primary.level,
               department: categorization.primary.department,
-              ai_confidence: categorization.primary.confidence,
+              ai_confidence_score: categorization.primary.confidence,
             };
 
             const newCandidate = await CandidateService.createCandidate(
