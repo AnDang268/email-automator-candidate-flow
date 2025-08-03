@@ -267,11 +267,30 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
     console.log(`📄 PDF text extraction result: ${text.length} characters`);
     console.log(`📝 First 200 chars: ${text.substring(0, 200)}`);
 
+    // Check if this might be an image-based PDF
+    const isImageBased = isImageBasedPDF(text);
+    
+    if (isImageBased) {
+      console.warn("🖼️ Image-based PDF detected - OCR processing recommended");
+      const imageBasedNotice = `[IMAGE-BASED PDF DETECTED]
+
+This PDF appears to contain images rather than extractable text. 
+For best results with image-based CVs:
+
+1. The client-side OCR processor will automatically attempt text extraction
+2. Consider providing a text-based PDF version
+3. Manual data entry may be required for some fields
+
+Extracted content: ${text}`;
+      
+      return imageBasedNotice;
+    }
+
     if (text.length < 10) {
       console.warn(
         "Very little text extracted, PDF might be image-based or corrupted",
       );
-      return "Unable to extract sufficient text from PDF";
+      return "Unable to extract sufficient text from PDF - may be image-based";
     }
 
     return text;
@@ -279,6 +298,32 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
     console.error("❌ Error extracting text from PDF:", error);
     return "PDF text extraction failed";
   }
+}
+
+/**
+ * Check if PDF appears to be image-based
+ */
+function isImageBasedPDF(extractedText: string): boolean {
+  const cleanText = extractedText.trim();
+  
+  if (cleanText.length < 50) {
+    return true;
+  }
+
+  // Check for high ratio of non-text characters
+  const nonTextChars = cleanText.match(/[^\w\s@._-]/g) || [];
+  const textChars = cleanText.match(/[\w\s]/g) || [];
+  const nonTextRatio = nonTextChars.length / (textChars.length + nonTextChars.length);
+
+  if (nonTextRatio > 0.3) {
+    return true;
+  }
+
+  // Check for meaningful words
+  const words = cleanText.split(/\s+/).filter(word => word.length > 2);
+  const meaningfulWords = words.filter(word => /^[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+$/.test(word));
+  
+  return meaningfulWords.length < 5;
 }
 
 async function parseTextForCandidateInfo(
@@ -315,7 +360,7 @@ async function parseTextForCandidateInfo(
 
     // Generate fallback email if no email found
     let email = "";
-    if (emails.length > 0) {
+    if (emails.length > 0 && emails[0]) {
       email = emails[0].toLowerCase().trim();
     } else {
       console.log("⚠️ No email found, generating fallback");
@@ -373,10 +418,10 @@ async function parseTextForCandidateInfo(
 
       if (validNames.length > 0) {
         // Use the first valid name found
-        fullName = validNames[0].trim();
+        fullName = validNames[0]?.trim() || "Unknown Name";
       } else if (potentialNames.length > 0) {
         // Fallback to first potential name if no valid ones
-        fullName = potentialNames[0].trim();
+        fullName = potentialNames[0]?.trim() || "Unknown Name";
       }
     }
 
@@ -404,7 +449,7 @@ async function parseTextForCandidateInfo(
 
     // Clean phone number
     let phone = "";
-    if (phones.length > 0) {
+    if (phones.length > 0 && phones[0]) {
       phone = phones[0]
         .replace(/\D/g, "") // Remove non-digits
         .replace(/^84/, "0") // Convert +84 to 0
@@ -425,7 +470,7 @@ async function parseTextForCandidateInfo(
       full_name: fullName,
       email: email,
       phone: phone,
-      linkedin_url: linkedinUrls.length > 0 ? linkedinUrls[0] : null,
+      linkedin_url: linkedinUrls.length > 0 ? linkedinUrls[0] || undefined : undefined,
       cv_url: filePath,
       source: "CV_UPLOAD",
     };
