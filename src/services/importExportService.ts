@@ -66,43 +66,54 @@ export class ImportExportService {
       // --- AI/Standard Mode: PDF ---
       if (fileExtension === ".pdf") {
         filePath = await this.uploadFile(file);
+        
         // Try server-side (Edge Function) first
-        const pdfResult = await this.processPDFCV(filePath);
-        candidates = pdfResult.candidates || [];
-        extractedText = pdfResult.extractedText || null;
-        // If no candidates found, fallback to client-side parsing
-        if (!candidates || candidates.length === 0) {
+        let serverSuccess = false;
+        try {
+          const pdfResult = await this.processPDFCV(filePath);
+          if (pdfResult.candidates && pdfResult.candidates.length > 0) {
+            candidates = pdfResult.candidates;
+            extractedText = pdfResult.extractedText || "";
+            serverSuccess = true;
+            console.log(`✅ Server-side PDF processing successful for ${file.name}`);
+          }
+        } catch (serverError) {
+          console.warn(`⚠️ Server-side PDF processing failed for ${file.name}:`, serverError);
+        }
+        
+        // If server-side failed, try client-side parsing
+        if (!serverSuccess) {
           try {
+            console.log(`🔄 Attempting client-side PDF processing for ${file.name}`);
             const clientExtracted = await ClientSidePDFParser.processPDFFile(file);
             const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
+            
             if (validation.isValid) {
+              // Generate fallback email if needed
               let finalEmail = clientExtracted.email;
-              if (!finalEmail && clientExtracted.full_name && clientExtracted.full_name !== "Unknown Name") {
-                const nameParts = clientExtracted.full_name.toLowerCase().split(" ");
-                if (nameParts.length >= 2) {
-                  const lastName = nameParts[nameParts.length - 1].replace(/[^\w]/g, "");
-                  const firstName = nameParts[0].replace(/[^\w]/g, "");
-                  finalEmail = `${firstName}.${lastName}@candidate.local`;
-                } else {
-                  finalEmail = `candidate.${Date.now()}@candidate.local`;
-                }
-              } else if (!finalEmail) {
-                finalEmail = `candidate.${Date.now()}@candidate.local`;
+              if (!finalEmail || finalEmail.includes("@candidate.local")) {
+                finalEmail = this.generateFallbackEmail(clientExtracted.full_name, file.name);
               }
+              
               const candidateFromClient: ParsedCandidate = {
                 full_name: clientExtracted.full_name,
-                email: finalEmail || `candidate.${Date.now()}@candidate.local`,
+                email: finalEmail,
                 phone: clientExtracted.phone || "",
                 linkedin_url: clientExtracted.linkedin_url || null,
                 cv_url: filePath,
                 source: "cv_upload",
                 gender: clientExtracted.gender || null,
               };
+              
               candidates = [candidateFromClient];
               extractedText = clientExtracted.extractedText;
+              
+              console.log(`✅ Client-side PDF processing successful for ${file.name}`);
+              
+              // Add warnings to result if validation has issues
               if (validation.issues.length > 0) {
                 result.errors.push(
-                  `PDF processing info for ${file.name}: ${validation.issues.join(", ")}`,
+                  `PDF processing warnings for ${file.name}: ${validation.issues.join(", ")}`,
                 );
               }
             } else {
@@ -111,13 +122,18 @@ export class ImportExportService {
               );
             }
           } catch (clientError) {
-            // Fallback: create basic candidate from filename
+            console.error(`❌ Client-side PDF processing failed for ${file.name}:`, clientError);
+            
+            // Final fallback: create basic candidate from filename
             const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
             candidates = [basicCandidate];
-            extractedText = `PDF file: ${file.name} (both server and client extraction failed)`;
+            extractedText = `PDF file: ${file.name} (extraction failed, created from filename)`;
+            
             result.errors.push(
-              `PDF processing failed for ${file.name}: ${(clientError as Error).message} (created basic record)`,
+              `PDF processing failed for ${file.name}: ${(clientError as Error).message} (created basic record from filename)`,
             );
+            
+            console.log(`⚠️ Using fallback candidate from filename for ${file.name}`);
           }
         }
       }
@@ -125,86 +141,117 @@ export class ImportExportService {
       // --- Insert logic for all modes ---
       for (const candidateData of candidates) {
         try {
-          // Always insert document first (even if candidate/profile is duplicate)
-          let docCandidateId: string | null = null;
-          // For standard mode, skip document insert if not a PDF (no filePath or extractedText)
           const isPDF = fileExtension === ".pdf";
-          if (isPDF) {
-            // PDF: always insert document
-            if (candidateData.email) {
-              // Check for existing candidate by email or phone
-              const { data: existingCandidates, error: findError } = await supabase
-                .from("candidates")
-                .select("id, email, phone")
-                .or(
-                  `email.eq.${candidateData.email},phone.eq.${candidateData.phone}`,
-                );
-              if (findError) throw findError;
-              if (existingCandidates && existingCandidates.length > 0) {
-                // Both match: only insert document
-                const bothMatch = existingCandidates.find(
-                  (c) =>
-                    c.email === candidateData.email &&
-                    c.phone === candidateData.phone,
-                );
-                if (bothMatch) {
-                  await this.createDocumentRecord(
-                    bothMatch.id,
-                    file.name,
-                    filePath || "",
-                    extractedText || "",
-                  );
-                  result.duplicates++;
-                  result.errors.push(
-                    `Duplicate candidate (email & phone): ${candidateData.email}, ${candidateData.phone}`,
-                  );
-                  continue;
-                }
-                // Only one matches: insert new profile for existing candidate
-                const existing = existingCandidates[0];
-                docCandidateId = existing.id;
+          
+          // Check for existing candidate by email (and phone if available)
+          let existingCandidates: Array<{id: string; email: string; phone: string | null}> = [];
+          if (candidateData.email) {
+            const emailQuery = candidateData.phone 
+              ? `email.eq.${candidateData.email},phone.eq.${candidateData.phone}`
+              : `email.eq.${candidateData.email}`;
+            
+            const { data, error: findError } = await supabase
+              .from("candidates")
+              .select("id, email, phone")
+              .or(emailQuery);
+            
+            if (findError) throw findError;
+            existingCandidates = data || [];
+          }
+
+          // Handle duplicate detection
+          if (existingCandidates && existingCandidates.length > 0) {
+            // Check for exact match (both email and phone if phone exists)
+            const exactMatch = existingCandidates.find(
+              (c) =>
+                c.email === candidateData.email &&
+                (!candidateData.phone || c.phone === candidateData.phone),
+            );
+            
+            if (exactMatch) {
+              // Exact duplicate: only insert document for PDFs, create profile if missing
+              if (isPDF && filePath && extractedText) {
                 await this.createDocumentRecord(
-                  existing.id,
+                  exactMatch.id,
                   file.name,
-                  filePath || "",
-                  extractedText || "",
+                  filePath,
+                  extractedText,
                 );
+              }
+              
+              // Check if profile exists
+              const { data: existingProfile } = await supabase
+                .from("candidate_profiles")
+                .select("id")
+                .eq("candidate_id", exactMatch.id)
+                .single();
+              
+              if (!existingProfile) {
                 await this.createCandidateProfile(
-                  existing.id,
+                  exactMatch.id,
                   candidateData,
                   extractedText,
                 );
-                result.success++;
-                continue;
               }
+              
+              result.duplicates++;
+              result.errors.push(
+                `Duplicate candidate: ${candidateData.email}${candidateData.phone ? `, ${candidateData.phone}` : ""}`,
+              );
+              continue;
+            } else {
+              // Partial match: create new profile for existing candidate
+              const existing = existingCandidates[0];
+              
+              if (isPDF && filePath && extractedText) {
+                await this.createDocumentRecord(
+                  existing.id,
+                  file.name,
+                  filePath,
+                  extractedText,
+                );
+              }
+              
+              await this.createCandidateProfile(
+                existing.id,
+                candidateData,
+                extractedText,
+              );
+              
+              result.success++;
+              continue;
             }
-            // No match: insert new candidate, then document, then profile
-            const newCandidate = await CandidateService.createCandidate({
-              full_name: candidateData.full_name,
-              email: candidateData.email,
-              phone: candidateData.phone || null,
-              linkedin_url: candidateData.linkedin_url || null,
-              cv_url: filePath,
-              source: candidateData.source || "import",
-              gender: candidateData.gender || null,
-            });
-            docCandidateId = newCandidate.id;
+          }
+
+          // No match: create new candidate
+          const newCandidate = await CandidateService.createCandidate({
+            full_name: candidateData.full_name,
+            email: candidateData.email,
+            phone: candidateData.phone || null,
+            linkedin_url: candidateData.linkedin_url || null,
+            cv_url: isPDF ? filePath : null,
+            source: candidateData.source || "import",
+            gender: candidateData.gender || null,
+          });
+
+          // Create document record for PDFs
+          if (isPDF && filePath && extractedText) {
             await this.createDocumentRecord(
               newCandidate.id,
               file.name,
-              filePath || "",
-              extractedText || "",
-            );
-            await this.createCandidateProfile(
-              newCandidate.id,
-              candidateData,
+              filePath,
               extractedText,
             );
-            result.success++;
-          } else {
-            // Standard mode: only insert document if you have extractedText (should not happen for CSV/Excel/JSON)
-            // Optionally, you can skip document insert for standard mode
           }
+
+          // Always create candidate profile
+          await this.createCandidateProfile(
+            newCandidate.id,
+            candidateData,
+            extractedText,
+          );
+
+          result.success++;
         } catch (error) {
           result.failed++;
           const errorMessage = error instanceof Error ? error.message : String(error);
@@ -356,6 +403,36 @@ export class ImportExportService {
     }
   }
 
+  // Generate fallback email from name or filename
+  static generateFallbackEmail(fullName: string, fileName: string): string {
+    let email = "";
+    
+    if (fullName && fullName !== "Unknown Name") {
+      // Generate from name
+      const nameParts = fullName.toLowerCase()
+        .split(" ")
+        .map(part => part.replace(/[^\w]/g, ""))
+        .filter(part => part.length > 0);
+      
+      if (nameParts.length >= 2) {
+        const firstName = nameParts[0];
+        const lastName = nameParts[nameParts.length - 1];
+        email = `${firstName}.${lastName}@candidate.local`;
+      } else if (nameParts.length === 1) {
+        email = `${nameParts[0]}.candidate@candidate.local`;
+      }
+    }
+    
+    if (!email) {
+      // Generate from filename
+      const baseName = fileName.substring(0, fileName.lastIndexOf(".")) || fileName;
+      const cleanName = baseName.replace(/[^\w\s]/g, "").replace(/\s+/g, ".");
+      email = `${cleanName}.${Date.now()}@candidate.local`;
+    }
+    
+    return email;
+  }
+
   // Create basic candidate from filename (for fallback)
   static createBasicCandidateFromFilename(
     fileName: string,
@@ -363,38 +440,55 @@ export class ImportExportService {
   ): ParsedCandidate {
     const baseName =
       fileName.substring(0, fileName.lastIndexOf(".")) || fileName;
-    const nameParts = baseName
-      .split("_")
+    
+    // Try different parsing strategies
+    let nameParts = baseName
+      .split(/[_\-\s]+/)
       .map((part) => part.trim())
       .filter((part) => part.length > 0);
 
+    // If no meaningful parts, use the whole filename
+    if (nameParts.length === 0) {
+      nameParts = [baseName];
+    }
+
     let fullName = "Unknown Name";
-    let email = `candidate.${Date.now()}@candidate.local`;
     let phone = "";
-    const source = "file_import_fallback";
     let gender = null;
 
-    if (nameParts.length > 0) {
-      fullName = nameParts.join(" ");
+    // Extract name (first 2-3 parts that look like names)
+    const nameWords = nameParts.filter(part => 
+      isNaN(Number(part)) && // Not a number
+      part.length > 1 && // More than 1 char
+      !/^[mf]$/i.test(part) // Not gender indicator
+    );
+
+    if (nameWords.length > 0) {
+      fullName = nameWords.slice(0, 3).join(" ");
+      // Capitalize each word
+      fullName = fullName.split(" ")
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(" ");
     }
-    if (nameParts.length > 1) {
-      email = `${nameParts[0].toLowerCase()}.${nameParts[1].toLowerCase()}@candidate.local`;
+
+    // Extract phone (look for number sequences)
+    const phoneCandidate = nameParts.find(part => 
+      /^\d{8,11}$/.test(part.replace(/[^\d]/g, ""))
+    );
+    if (phoneCandidate) {
+      phone = phoneCandidate.replace(/[^\d]/g, "").substring(0, 11);
     }
-    if (nameParts.length > 2) {
-      phone = nameParts
-        .slice(2)
-        .join("")
-        .replace(/[^\d]/g, "")
-        .substring(0, 10);
+
+    // Extract gender
+    const genderCandidate = nameParts.find(part => 
+      /^[mf]$/i.test(part)
+    );
+    if (genderCandidate) {
+      gender = genderCandidate.toLowerCase() === "m" ? "male" : "female";
     }
-    if (nameParts.length > 3) {
-      gender =
-        nameParts[3].toLowerCase() === "m"
-          ? "male"
-          : nameParts[3].toLowerCase() === "f"
-            ? "female"
-            : null;
-    }
+
+    // Generate email using the new method
+    const email = this.generateFallbackEmail(fullName, fileName);
 
     return {
       full_name: fullName,
@@ -402,7 +496,7 @@ export class ImportExportService {
       phone,
       linkedin_url: null,
       cv_url: filePath,
-      source,
+      source: "file_import_fallback",
       gender,
     };
   }
