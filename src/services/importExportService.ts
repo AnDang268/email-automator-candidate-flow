@@ -111,7 +111,6 @@ export class ImportExportService {
                   full_name: clientExtracted.full_name,
                   email: finalEmail || `candidate.${Date.now()}@candidate.local`,
                   phone: clientExtracted.phone || '',
-                  address: clientExtracted.address || null,
                   linkedin_url: clientExtracted.linkedin_url || null,
                   cv_url: filePath,
                   source: 'cv_upload', // Better source than pdf_fallback
@@ -153,7 +152,15 @@ export class ImportExportService {
               
               // Final fallback: create basic candidate record
               console.warn('🔄 Falling back to basic candidate creation...');
-              const basicCandidate = this.createBasicCandidateFromFilename(file.name, filePath);
+              const basicCandidate = {
+                full_name: file.name,
+                email: `candidate.${Date.now()}@candidate.local`,
+                phone: '',
+                linkedin_url: null,
+                cv_url: filePath,
+                source: 'file_import_fallback',
+                gender: null
+              };
               console.log('👤 Basic candidate fallback:', basicCandidate);
               
               candidates = [basicCandidate];
@@ -365,7 +372,7 @@ export class ImportExportService {
     let fullName = 'Unknown Name';
     let email = `candidate.${Date.now()}@candidate.local`;
     let phone = '';
-    let source = 'file_import_fallback';
+    const source = 'file_import_fallback';
     let gender = null;
     
     if (nameParts.length > 0) {
@@ -385,7 +392,6 @@ export class ImportExportService {
       full_name: fullName,
       email,
       phone,
-      address: null,
       linkedin_url: null,
       cv_url: filePath,
       source,
