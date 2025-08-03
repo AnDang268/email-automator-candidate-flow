@@ -194,7 +194,7 @@ export class EnhancedImportService {
               phone: candidateData.phone || null,
               linkedin_url: candidateData.linkedin_url || null,
               cv_url: filePath,
-              source: "enhanced_import",
+              source: "CV_UPLOAD",
               gender: candidateData.gender || null,
               // AI categorization fields
               suggested_position: categorization.primary.position,
