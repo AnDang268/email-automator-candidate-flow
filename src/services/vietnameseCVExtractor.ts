@@ -39,10 +39,8 @@ export class VietnameseCVExtractor {
     const linkedin = this.extractLinkedIn(cleanedText);
     const skills = this.extractSkills(cleanedText);
     const experience = this.extractExperience(cleanedText);
-    const education = this.extractEducation(cleanedText);
-
-    // Generate fallback contact info if needed
-    const finalEmail = email || this.generateFallbackEmail(name, fileName);
+    const education = this.extractEducation(cleanedText);    // Generate fallback contact info if needed - but prefer empty over fake
+    const finalEmail = email || ""; // Don't generate fake emails anymore
     
     const result: VietnameseCVData = {
       full_name: name,
@@ -90,34 +88,50 @@ export class VietnameseCVExtractor {
       .replace(/(\w)\s+(\w)/g, '$1$2') // Fix broken words
       .trim();
   }
-
   /**
    * Extract Vietnamese name with enhanced patterns
    */
   private static extractVietnameseName(text: string, fileName?: string): string {
     console.log(`👤 Extracting Vietnamese name...`);
+    console.log(`📝 First 200 chars of text: "${text.substring(0, 200)}"`);
 
-    // Try multiple extraction methods
-    const methods = [
+    // Try text-based extraction methods first (more reliable)
+    const textMethods = [
       () => this.extractNameFromHeader(text),
       () => this.extractNameFromPatterns(text),
       () => this.extractNameFromPosition(text),
-      () => this.extractNameFromFilename(fileName || '')
+      () => this.extractNameFromContext(text) // New method for better context detection
     ];
 
-    for (const [index, method] of methods.entries()) {
+    for (const [index, method] of textMethods.entries()) {
       try {
         const name = method();
         if (name && this.isValidVietnameseName(name)) {
-          console.log(`✅ Method ${index + 1} found valid name: "${name}"`);
+          console.log(`✅ Text method ${index + 1} found valid name: "${name}"`);
           return this.formatVietnameseName(name);
+        } else if (name) {
+          console.log(`⚠️ Text method ${index + 1} found name but invalid: "${name}"`);
         }
       } catch (error) {
         console.warn(`⚠️ Name extraction method ${index + 1} failed:`, error.message);
       }
     }
 
-    console.warn(`⚠️ Could not extract valid Vietnamese name, using fallback`);
+    // Try relaxed text extraction before falling back to filename
+    const relaxedName = this.extractNameRelaxed(text);
+    if (relaxedName && relaxedName.length > 4) {
+      console.log(`✅ Relaxed extraction found: "${relaxedName}"`);
+      return this.formatVietnameseName(relaxedName);
+    }
+
+    // Only use filename as last resort
+    const fileNameExtracted = this.extractNameFromFilename(fileName || '');
+    if (fileNameExtracted && this.isValidVietnameseName(fileNameExtracted)) {
+      console.log(`⚠️ Using filename as fallback: "${fileNameExtracted}"`);
+      return this.formatVietnameseName(fileNameExtracted);
+    }
+
+    console.warn(`❌ Could not extract valid Vietnamese name from any source`);
     return "Unknown Candidate";
   }
 
@@ -219,7 +233,6 @@ export class VietnameseCVExtractor {
     
     return "";
   }
-
   /**
    * Extract name from filename
    */
@@ -251,35 +264,143 @@ export class VietnameseCVExtractor {
   }
 
   /**
+   * Extract name from context clues (near contact info, titles, etc.)
+   */
+  private static extractNameFromContext(text: string): string {
+    console.log(`🔍 Looking for name using context clues...`);
+    
+    // Look for names near contact information
+    const contextPatterns = [
+      // Name before phone/email pattern
+      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)[\s\n]*(?:(?:Phone|Tel|Mobile|SĐT|Điện thoại)[:\s]*(?:\+84|0)[1-9]\d{8,9}|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi,
+      
+      // Name after job title pattern
+      /(?:Developer|Engineer|Programmer|Designer|Manager|Analyst|Assistant|Specialist|Kỹ sư|Lập trình viên|Thiết kế|Quản lý)[\s\n]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      
+      // Name in contact section
+      /(?:Contact|Liên hệ|Thông tin)[\s\S]*?([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi
+    ];
+
+    for (const [index, pattern] of contextPatterns.entries()) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const nameMatch = match.match(/([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/);
+          
+          if (nameMatch) {
+            const potentialName = nameMatch[1].trim();
+            console.log(`🎯 Context pattern ${index + 1} found potential name: "${potentialName}"`);
+            
+            if (this.isValidVietnameseName(potentialName)) {
+              return potentialName;
+            }
+          }
+        }
+      }
+    }
+    
+    return "";
+  }
+
+  /**
+   * Relaxed name extraction for difficult cases
+   */
+  private static extractNameRelaxed(text: string): string {
+    console.log(`🔍 Using relaxed name extraction...`);
+    
+    // Get first 1000 characters where names are most likely
+    const firstPart = text.substring(0, 1000);
+    
+    // Find all potential Vietnamese name patterns
+    const namePattern = /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/g;
+    
+    const allMatches = firstPart.match(namePattern) || [];
+    
+    // Score each potential name
+    let bestName = "";
+    let bestScore = 0;
+    
+    for (const match of allMatches) {
+      const potentialName = match.trim();
+      let score = 0;
+      
+      // Prefer names that appear early in document
+      const position = firstPart.indexOf(potentialName);
+      score += Math.max(0, 500 - position) / 100; // Early appearance bonus
+      
+      // Prefer names with proper Vietnamese structure
+      const words = potentialName.split(/\s+/);
+      if (words.length === 2 || words.length === 3) score += 2; // Common Vietnamese name length
+      if (words.length === 4) score += 1;
+      
+      // Prefer names that don't contain common non-name words
+      const lowerName = potentialName.toLowerCase();
+      if (!this.isNotName(lowerName)) score += 2;
+      
+      // Prefer names near contact info
+      const context = firstPart.substring(Math.max(0, position - 100), position + potentialName.length + 100);
+      if (/@|\+84|0[1-9]\d{8}|phone|email|tel/i.test(context)) score += 1;
+      
+      console.log(`📊 Scoring "${potentialName}": ${score} points`);
+      
+      if (score > bestScore && this.isValidVietnameseNameRelaxed(potentialName)) {
+        bestScore = score;
+        bestName = potentialName;
+      }
+    }
+    
+    if (bestName) {
+      console.log(`🏆 Best relaxed match: "${bestName}" with score ${bestScore}`);
+    }
+    
+    return bestName;
+  }
+  /**
    * Extract email address
    */
   private static extractEmail(text: string): string {
     console.log(`📧 Extracting email address...`);
+    console.log(`📝 Looking for email in text: "${text.substring(0, 500)}..."`);
     
     const emailPatterns = [
-      // Standard email pattern
+      // Standard email pattern (most comprehensive)
       /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g,
-      // Labeled email
-      /(?:Email|E-mail|Gmail|Mail|email)[:\s]*([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi
+      // Labeled email patterns
+      /(?:Email|E-mail|Gmail|Mail|email|mail)[:\s]*([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi,
+      // Vietnamese labeled email
+      /(?:Email|Thư điện tử)[:\s]*([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi,
+      // Email near contact section
+      /(?:Contact|Liên hệ|Thông tin liên hệ)[\s\S]{0,200}?([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi
     ];
+
+    const foundEmails = new Set<string>();
 
     for (const pattern of emailPatterns) {
       const matches = text.match(pattern);
       if (matches) {
         for (const match of matches) {
-          const cleanEmail = match.replace(/^(Email|E-mail|Gmail|Mail|email)[:\s]*/i, '').trim();
+          const cleanEmail = match.replace(/^(Email|E-mail|Gmail|Mail|email|mail|Thư điện tử|Contact|Liên hệ|Thông tin liên hệ)[:\s]*/i, '').trim();
+          
           if (this.isValidEmail(cleanEmail)) {
             console.log(`✅ Found valid email: ${cleanEmail}`);
-            return cleanEmail;
+            foundEmails.add(cleanEmail);
+          } else {
+            console.log(`❌ Invalid email found: ${cleanEmail}`);
           }
         }
       }
     }
 
-    console.log(`❌ No valid email found`);
+    // Return the first valid email found, or empty string
+    const emailArray = Array.from(foundEmails);
+    if (emailArray.length > 0) {
+      console.log(`✅ Selected email: ${emailArray[0]}`);
+      return emailArray[0];
+    }
+
+    console.log(`❌ No valid email found in text`);
     return "";
   }
-
   /**
    * Extract phone number
    */
@@ -287,49 +408,93 @@ export class VietnameseCVExtractor {
     console.log(`📱 Extracting phone number...`);
     
     const phonePatterns = [
-      // Vietnamese phone patterns
-      /(?:\+84|84)?[\s\-.?]?0[1-9]\d{8,9}\b/g,
-      /0[1-9]\d{8,9}\b/g,
-      // Labeled phone
-      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*(\+?[0-9][\d\s\-()]{7,14})/gi
+      // Vietnamese mobile prefixes (improved patterns)
+      /(?:\+84|84)?[\s\-.()]?0?(3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])\d{7,8}\b/g,
+      // Standard Vietnamese phone
+      /(?:\+84|84)?[\s\-.()]?0[1-9]\d{8,9}\b/g,
+      // Labeled phone (Vietnamese)
+      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|Di động|phone|tel|mobile)[:\s]*(\+?[0-9][\d\s\-()]{7,14})/gi,
+      // Phone near contact section
+      /(?:Contact|Liên hệ|Thông tin liên hệ)[\s\S]{0,200}?(\+?84[\s\-.]?[0-9][\d\s\-()]{8,12}|0[1-9][\d\s\-()]{8,10})/gi
     ];
+
+    const foundPhones = new Set<string>();
 
     for (const pattern of phonePatterns) {
       const matches = text.match(pattern);
       if (matches) {
         for (const match of matches) {
           const cleanPhone = match
-            .replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|phone)[:\s]*/i, '')
+            .replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|Di động|phone|tel|mobile|Contact|Liên hệ|Thông tin liên hệ)[:\s]*/i, '')
             .replace(/[^\d+]/g, '');
           
           if (this.isValidVietnamesePhone(cleanPhone)) {
             console.log(`✅ Found valid phone: ${cleanPhone}`);
-            return cleanPhone;
+            foundPhones.add(cleanPhone);
+          } else {
+            console.log(`❌ Invalid phone found: ${cleanPhone}`);
           }
         }
       }
     }
 
+    // Return the first valid phone found
+    const phoneArray = Array.from(foundPhones);
+    if (phoneArray.length > 0) {
+      console.log(`✅ Selected phone: ${phoneArray[0]}`);
+      return phoneArray[0];
+    }
+
     console.log(`❌ No valid phone found`);
     return "";
   }
-
   /**
    * Extract address
    */
   private static extractAddress(text: string): string {
+    console.log(`🏠 Extracting address...`);
+    
     const addressPatterns = [
-      /(?:Địa chỉ|Address|Nơi ở)[:\s]*([^\n]+)/gi,
-      /(?:TP\.?|Thành phố|City)\s*([^\n,]+)/gi
+      // Vietnamese address patterns
+      /(?:Địa chỉ|Address|Nơi ở|Chỗ ở)[:\s]*([^\n]+)/gi,
+      // City/Province patterns
+      /(?:TP\.?|Thành phố|City|Tỉnh|Province)\s*([^\n,]+)/gi,
+      // District patterns
+      /(?:Quận|Huyện|Q\.|H\.)\s*([^\n,]+)/gi,
+      // Street patterns
+      /(?:Đường|Phố|Street|St\.)\s*([^\n,]+)/gi,
+      // Address near contact section
+      /(?:Contact|Liên hệ|Thông tin)[\s\S]{0,300}?(?:Địa chỉ|Address)[:\s]*([^\n]+)/gi
     ];
 
+    const foundAddresses = [];
+
     for (const pattern of addressPatterns) {
-      const match = text.match(pattern);
-      if (match) {
-        return match[1]?.trim() || "";
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanAddress = match
+            .replace(/^(Địa chỉ|Address|Nơi ở|Chỗ ở|TP\.?|Thành phố|City|Tỉnh|Province|Quận|Huyện|Q\.|H\.|Đường|Phố|Street|St\.|Contact|Liên hệ|Thông tin)[:\s]*/i, '')
+            .trim();
+          
+          if (cleanAddress && cleanAddress.length > 10 && cleanAddress.length < 200) {
+            console.log(`✅ Found address: ${cleanAddress}`);
+            foundAddresses.push(cleanAddress);
+          }
+        }
       }
     }
 
+    // Return the longest/most complete address found
+    if (foundAddresses.length > 0) {
+      const bestAddress = foundAddresses.reduce((longest, current) => 
+        current.length > longest.length ? current : longest
+      );
+      console.log(`✅ Selected address: ${bestAddress}`);
+      return bestAddress;
+    }
+
+    console.log(`❌ No valid address found`);
     return "";
   }
 
@@ -341,23 +506,52 @@ export class VietnameseCVExtractor {
     const match = text.match(linkedinPattern);
     return match ? match[0] : "";
   }
-
   /**
    * Extract skills section
    */
   private static extractSkills(text: string): string {
+    console.log(`🛠️ Extracting skills...`);
+    
     const skillsPatterns = [
-      /(?:Kỹ năng|Skills|Abilities)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z])|$)/gi,
-      /(?:Technical\s+Skills|Programming)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z])|$)/gi
+      // Vietnamese skills section
+      /(?:Kỹ năng|Skills|Abilities|Năng lực|Chuyên môn)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Technical skills
+      /(?:Technical\s+Skills|Programming|Lập trình|Công nghệ)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Professional skills
+      /(?:Professional\s+Skills|Chuyên nghiệp|Nghề nghiệp)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Software skills
+      /(?:Software|Phần mềm|Tools|Công cụ)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi
     ];
 
+    const foundSkills = [];
+
     for (const pattern of skillsPatterns) {
-      const match = text.match(pattern);
-      if (match) {
-        return match[1]?.trim().substring(0, 500) || "";
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanSkills = match
+            .replace(/^(Kỹ năng|Skills|Abilities|Năng lực|Chuyên môn|Technical\s+Skills|Programming|Lập trình|Công nghệ|Professional\s+Skills|Chuyên nghiệp|Nghề nghiệp|Software|Phần mềm|Tools|Công cụ)[:\s]*/i, '')
+            .trim()
+            .substring(0, 1000); // Limit length
+          
+          if (cleanSkills && cleanSkills.length > 5) {
+            console.log(`✅ Found skills section: ${cleanSkills.substring(0, 100)}...`);
+            foundSkills.push(cleanSkills);
+          }
+        }
       }
     }
 
+    // Combine or return the most comprehensive skills section
+    if (foundSkills.length > 0) {
+      const bestSkills = foundSkills.reduce((longest, current) => 
+        current.length > longest.length ? current : longest
+      );
+      console.log(`✅ Selected skills: ${bestSkills.substring(0, 100)}...`);
+      return bestSkills;
+    }
+
+    console.log(`❌ No skills section found`);
     return "";
   }
 
@@ -415,7 +609,6 @@ export class VietnameseCVExtractor {
 
     return nonNameIndicators.some(indicator => lowerLine.includes(indicator));
   }
-
   /**
    * Validate Vietnamese name
    */
@@ -448,6 +641,41 @@ export class VietnameseCVExtractor {
     const vietnameseNamePattern = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+$/;
     
     return vietnameseNamePattern.test(trimmed);
+  }
+
+  /**
+   * Relaxed validation for difficult extraction cases
+   */
+  private static isValidVietnameseNameRelaxed(name: string): boolean {
+    if (!name || name.length < 4 || name.length > 60) {
+      return false;
+    }
+
+    const trimmed = name.trim();
+    const words = trimmed.split(/\s+/);
+
+    // Allow wider range of word count
+    if (words.length < 2 || words.length > 8) {
+      return false;
+    }
+
+    // Each word should be reasonable length (more relaxed)
+    for (const word of words) {
+      if (word.length < 1 || word.length > 20) {
+        return false;
+      }
+    }
+
+    // Should not contain excessive numbers or special characters (more relaxed)
+    const specialCharCount = (trimmed.match(/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/g) || []).length;
+    if (specialCharCount > trimmed.length * 0.3) {
+      return false;
+    }
+
+    // Must contain at least some Vietnamese or Latin characters
+    const hasValidChars = /[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈỸÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮÝỲỶỸỴĐa-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(trimmed);
+    
+    return hasValidChars;
   }
 
   /**
