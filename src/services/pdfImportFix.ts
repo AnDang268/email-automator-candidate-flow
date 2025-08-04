@@ -124,15 +124,24 @@ export class PDFImportFixService {
         errors.push("Không thể trích xuất nội dung từ PDF");
         return { isValid: false, extractedData: null, sanitizedText: "", errors };
       }
-      
-      // Step 2: Validate extraction quality
+        // Step 2: Validate extraction quality
       if (!extractionResult.text || extractionResult.text.length < 50) {
         errors.push("PDF không chứa đủ nội dung text");
         return { isValid: false, extractedData: null, sanitizedText: "", errors };
       }
       
-      if (extractionResult.confidence < 0.3) {
-        errors.push("Chất lượng trích xuất PDF thấp");
+      // CRITICAL: Reject low confidence extraction immediately
+      if (extractionResult.confidence < 0.5) {
+        errors.push("Chất lượng trích xuất PDF quá thấp để tin cậy");
+        console.warn(`❌ PDF extraction confidence too low: ${extractionResult.confidence}`);
+        return { isValid: false, extractedData: null, sanitizedText: "", errors };
+      }
+      
+      // CRITICAL: Check for PDF metadata contamination
+      if (this.isPDFMetadataText(extractionResult.text)) {
+        errors.push("PDF chứa chủ yếu metadata thay vì nội dung thực");
+        console.warn(`❌ PDF text contains primarily metadata:`, extractionResult.text.substring(0, 200));
+        return { isValid: false, extractedData: null, sanitizedText: "", errors };
       }
       
       // Step 3: Use Vietnamese CV extractor for candidate information
@@ -149,10 +158,15 @@ export class PDFImportFixService {
         errors.push("Không thể trích xuất thông tin ứng viên");
         return { isValid: false, extractedData: null, sanitizedText: "", errors };
       }
-      
-      // Step 4: Validate extracted candidate information
+        // Step 4: Validate extracted candidate information  
       if (candidateInfo.full_name === "Unknown Candidate" || candidateInfo.full_name === "Unknown Name") {
         errors.push("Không tìm thấy tên ứng viên hợp lệ");
+      }
+      
+      // CRITICAL: Additional name validation - reject obvious PDF metadata
+      if (candidateInfo.full_name && this.isObviousPDFMetadata(candidateInfo.full_name)) {
+        errors.push("Tên được trích xuất là metadata PDF, không phải tên thật");
+        console.warn(`❌ Extracted name is PDF metadata: "${candidateInfo.full_name}"`);
       }
       
       if (!candidateInfo.email || candidateInfo.email.includes("@candidate.local")) {
@@ -176,17 +190,29 @@ export class PDFImportFixService {
         errors.push("Nội dung chứa ký tự không hợp lệ");
         return { isValid: false, extractedData: null, sanitizedText: "", errors };
       }
-      
-      // Step 8: Filter out PDF metadata from content
+        // Step 8: Filter out PDF metadata from content
       const cleanContent = this.filterPDFMetadata(sanitizedText);
       
-      const isValid = errors.length === 0 || (errors.length === 1 && errors[0].includes("email"));
+      // CRITICAL: Stricter validation - require meaningful extraction
+      const hasValidName = candidateInfo.full_name !== "Unknown Candidate" && 
+                          candidateInfo.full_name !== "Unknown Name" &&
+                          candidateInfo.full_name.length >= 6 &&
+                          !this.isObviousPDFMetadata(candidateInfo.full_name);
+      
+      const hasMinimumContent = cleanContent.length >= 100; // Require substantial content
+      const hasAcceptableErrors = errors.length === 0 || (errors.length === 1 && errors[0].includes("email"));
+      
+      const isValid = hasValidName && hasMinimumContent && hasAcceptableErrors;
       
       console.log(`📋 PDF validation result:`, {
         isValid,
-        nameFound: candidateInfo.full_name !== "Unknown Candidate",
+        hasValidName,
+        hasMinimumContent,
+        hasAcceptableErrors,
+        nameFound: candidateInfo.full_name,
         emailFound: !candidateInfo.email.includes("@candidate.local"),
         textLength: cleanContent.length,
+        extractionConfidence: extractionResult.confidence,
         errors: errors.length
       });
       
@@ -622,12 +648,112 @@ export class PDFImportFixService {
       
       console.log(`✅ Document created with ID: ${document.id}`);
       return document;
-      
-    } catch (error) {
+        } catch (error) {
       console.error("💥 Create document safely failed:", error);
       // Don't throw here - document creation failure shouldn't stop candidate creation
       console.warn("⚠️ Continuing without document creation");
       return null;
     }
+  }
+
+  /**
+   * Check if extracted text is primarily PDF metadata
+   */
+  static isPDFMetadataText(text: string): boolean {
+    if (!text || text.length < 20) return true;
+    
+    const lowerText = text.toLowerCase();
+    
+    // Common PDF metadata indicators
+    const metadataIndicators = [
+      'fontname', 'fontfile', 'ascent', 'descent', 'capheight', 'flags', 'italicangle',
+      'stemv', 'fontbbox', 'type1', 'type1c', 'truetype', 'cid', 'cmap',
+      'endobj', 'startxref', 'xref', 'trailer', '%%eof', 'stream', 'endstream',
+      'catalog', 'pages', 'page', 'procset', 'font', 'xobject', 'colorspace',
+      'mt', 'bold', 'italic', 'regular', 'normal'
+    ];
+    
+    // Count metadata terms
+    let metadataCount = 0;
+    for (const indicator of metadataIndicators) {
+      if (lowerText.includes(indicator)) {
+        metadataCount++;
+      }
+    }
+    
+    // Check for garbled character patterns like "miMGy xAqD Ub KS b2gX2"
+    const hasGarbagePattern = /\b[a-z]+[A-Z]+[a-z]*\b/.test(text) && // Mixed case in weird ways
+                             /\b[a-zA-Z]{1,2}\b/.test(text) && // Lots of 1-2 char words
+                             !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(text); // No Vietnamese chars
+    
+    // Check word pattern - real content should have reasonable words
+    const words = text.split(/\s+/).filter(word => word.length > 0);
+    const shortWeirdWords = words.filter(word => word.length <= 4 && /[A-Z][a-z]*[A-Z]/.test(word)).length;
+    const totalWords = words.length;
+    
+    // If more than 30% are weird short words with mixed case, it's likely metadata
+    const weirdWordRatio = totalWords > 0 ? shortWeirdWords / totalWords : 0;
+    
+    console.log(`🔍 PDF metadata detection:`, {
+      metadataTerms: metadataCount,
+      hasGarbagePattern,
+      weirdWordRatio: weirdWordRatio.toFixed(2),
+      sampleText: text.substring(0, 100)
+    });
+    
+    return metadataCount >= 3 || hasGarbagePattern || weirdWordRatio > 0.3;
+  }
+  /**
+   * Check if a name is obviously PDF metadata (font names, technical terms)
+   */
+  static isObviousPDFMetadata(name: string): boolean {
+    if (!name) return true;
+    
+    const lowerName = name.toLowerCase().trim();
+    
+    // Font names and PDF technical terms that sometimes get extracted as "names"
+    const metadataTerms = [
+      'arial', 'times', 'calibri', 'courier', 'helvetica', 'verdana', 'tahoma',
+      'bold', 'italic', 'regular', 'normal', 'light', 'medium', 'black',
+      'fontname', 'flags', 'ascent', 'descent', 'capheight', 'stemv',
+      'type', 'catalog', 'page', 'pages', 'procset', 'font', 'xobject',
+      'mt', 'pdf', 'document', 'unknown', 'null', 'undefined'
+    ];
+    
+    // Check if name is exactly a metadata term
+    if (metadataTerms.includes(lowerName)) {
+      console.log(`❌ Name "${name}" is a PDF metadata term`);
+      return true;
+    }
+    
+    // Check if name contains multiple metadata terms
+    const containedTerms = metadataTerms.filter(term => lowerName.includes(term));
+    if (containedTerms.length >= 2) {
+      console.log(`❌ Name "${name}" contains multiple metadata terms: ${containedTerms.join(', ')}`);
+      return true;
+    }
+    
+    // Check for garbled patterns like "miMGy" or "xAqD" - mixed case without Vietnamese chars
+    const hasGarbagePattern = /^[a-z]+[A-Z]+[a-z]*$/.test(name) && 
+                             name.length <= 8 &&
+                             !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
+    
+    // ENHANCED: Also check for weird mixed alphanumeric patterns like "TINj4"
+    const hasWeirdAlphaNumeric = /^[A-Z]+[a-z]*[0-9]+$/.test(name) &&
+                                name.length <= 8 &&
+                                !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
+    
+    // Check for very short mixed case without common name patterns
+    const isShortMixedCase = name.length <= 6 &&
+                            /[a-z]/.test(name) && /[A-Z]/.test(name) &&
+                            !/^[A-Z][a-z]+$/.test(name) && // Not normal capitalization
+                            !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
+    
+    if (hasGarbagePattern || hasWeirdAlphaNumeric || isShortMixedCase) {
+      console.log(`❌ Name "${name}" matches garbage pattern (${hasGarbagePattern ? 'mixed-case' : hasWeirdAlphaNumeric ? 'alphanumeric' : 'short-mixed'})`);
+      return true;
+    }
+    
+    return false;
   }
 }

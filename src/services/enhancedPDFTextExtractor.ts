@@ -394,8 +394,7 @@ export class EnhancedPDFTextExtractor {
       .replace(/\s+/g, ' ')
       .trim();
   }
-  
-  /**
+    /**
    * Check if text is metadata/font information
    */
   private static isMetadata(text: string): boolean {
@@ -419,7 +418,31 @@ export class EnhancedPDFTextExtractor {
     const words = lowerText.split(/\s+/);
     const metadataWords = words.filter(word => metadataTerms.some(term => word.includes(term)));
     
-    return metadataWords.length > words.length * 0.5;
+    const metadataRatio = words.length > 0 ? metadataWords.length / words.length : 0;
+    if (metadataRatio > 0.5) {
+      return true;
+    }
+    
+    // ENHANCED: Check for garbled patterns like "miMGy xAqD Ub KS b2gX2 TINj4"
+    // These are characteristic of corrupted PDF font encoding
+    const hasGarbagePattern = words.some(word => {
+      // Look for mixed case patterns that don't make sense
+      return word.length > 2 && 
+             /[a-z]+[A-Z]+/.test(word) && // Contains lowercase followed by uppercase
+             !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(word) && // No Vietnamese chars
+             word.length <= 8; // Short garbled words
+    });
+    
+    // Check for excessive short random-looking words
+    const shortWeirdWords = words.filter(word => 
+      word.length <= 4 && 
+      /^[a-zA-Z0-9]+$/.test(word) && 
+      !['the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her', 'was', 'one', 'our', 'out', 'day', 'get', 'has', 'him', 'his', 'how', 'its', 'may', 'new', 'now', 'old', 'see', 'two', 'who', 'boy', 'did', 'man', 'men', 'put', 'say', 'she', 'too', 'use'].includes(word.toLowerCase())
+    ).length;
+    
+    const shortWeirdRatio = words.length > 0 ? shortWeirdWords / words.length : 0;
+    
+    return hasGarbagePattern || shortWeirdRatio > 0.4;
   }
   
   /**
@@ -451,13 +474,38 @@ export class EnhancedPDFTextExtractor {
     if (namePattern.test(text)) {
       confidence += 0.2;
     }
-    
-    // Penalty for metadata terms
+      // Penalty for metadata terms
     const metadataTerms = ['arial', 'font', 'bold', 'italic', 'flags', 'mt'];
     for (const term of metadataTerms) {
       if (text.toLowerCase().includes(term)) {
         confidence -= 0.3;
       }
+    }
+    
+    // ENHANCED: Heavy penalty for garbled patterns
+    const words = text.split(/\s+/);
+    const garbageWords = words.filter(word => 
+      word.length > 2 && 
+      word.length <= 8 &&
+      /[a-z]+[A-Z]+/.test(word) && // Mixed case garbage like "miMGy"
+      !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(word)
+    ).length;
+    
+    const garbageRatio = words.length > 0 ? garbageWords / words.length : 0;
+    if (garbageRatio > 0.2) {
+      confidence -= 0.6; // Heavy penalty for garbled text
+    }
+    
+    // Penalty for excessive short weird words
+    const shortWeirdWords = words.filter(word => 
+      word.length <= 4 && 
+      /^[a-zA-Z0-9]+$/.test(word) && 
+      !['the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her', 'was', 'one', 'our', 'out', 'day', 'get', 'has', 'him', 'his', 'how', 'its', 'may', 'new', 'now', 'old', 'see', 'two', 'who', 'boy', 'did', 'man', 'men', 'put', 'say', 'she', 'too', 'use'].includes(word.toLowerCase())
+    ).length;
+    
+    const shortWeirdRatio = words.length > 0 ? shortWeirdWords / words.length : 0;
+    if (shortWeirdRatio > 0.3) {
+      confidence -= 0.4; // Penalty for too many short random words
     }
     
     // Bonus for length (more content is usually better)
