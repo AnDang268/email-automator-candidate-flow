@@ -9,7 +9,6 @@ import { ClientSidePDFParser } from "./clientSidePDFParser";
 import { mapToValidCandidateSource } from "./candidateSourceUtils";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { AuthService } from "./authService";
-import { AuthService } from "./authService"; // Add authentication service
 
 export interface ImportResult {
   success: number;

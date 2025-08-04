@@ -241,7 +241,7 @@ export class CandidateService {
       const validPriorities = ["HIGH", "NORMAL", "LOW"];
       let priorityValue = applicationData.priority;
       if (typeof priorityValue === "string") {
-        priorityValue = priorityValue.trim().toUpperCase();
+        priorityValue = priorityValue.trim().toUpperCase() as "HIGH" | "NORMAL" | "LOW";
       }
       if (priorityValue && validPriorities.includes(priorityValue)) {
         finalUpsertData.priority = priorityValue as ApplicationUpdate["priority"];

@@ -140,7 +140,7 @@ export class BatchImportService {
                 success: 0,
                 failed: 1,
                 duplicates: 0,
-                errors: candidateProfile.errors || ['Enhanced PDF extraction failed']
+                errors: (candidateProfile.errors as string[]) || ['Enhanced PDF extraction failed']
               };
               console.log(`❌ Enhanced PDF extraction failed for ${file.name}:`, candidateProfile.errors);
             }

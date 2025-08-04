@@ -399,13 +399,13 @@ export class PDFImportFixService {
       };
       
       // Validate priority constraint (1-5)
-      if (safeApplicationData.priority < 1 || safeApplicationData.priority > 5) {
+      if (typeof safeApplicationData.priority === 'number' && (safeApplicationData.priority < 1 || safeApplicationData.priority > 5)) {
         safeApplicationData.priority = 3;
       }
       
       // Validate status constraint
       const validStatuses = ["PENDING", "INTERVIEW", "ACCEPT", "REJECT"];
-      if (!validStatuses.includes(safeApplicationData.status)) {
+      if (typeof safeApplicationData.status === 'string' && !validStatuses.includes(safeApplicationData.status)) {
         safeApplicationData.status = "PENDING";
       }
       
@@ -437,8 +437,8 @@ export class PDFImportFixService {
     
     try {
       // Handle authentication errors
-      if (error.code === "401" || error.message.includes("JWT") || 
-          error.message.includes("Invalid Refresh Token")) {
+      if ((error as any)?.code === "401" || (error as any)?.message?.includes("JWT") || 
+          (error as any)?.message?.includes("Invalid Refresh Token")) {
         console.log("🔄 Recovering from auth error...");
         
         // Clear invalid session
@@ -459,7 +459,7 @@ export class PDFImportFixService {
       }
       
       // Handle network errors
-      if (error.code === "406" || error.code === "400") {
+      if ((error as any)?.code === "406" || (error as any)?.code === "400") {
         console.log("🔄 Recovering from network error...");
         
         // Wait and retry
@@ -468,7 +468,7 @@ export class PDFImportFixService {
       }
       
       // Handle constraint violations
-      if (error.message.includes("violates check constraint")) {
+      if ((error as any)?.message?.includes("violates check constraint")) {
         console.log("🔄 Constraint violation detected, using safe defaults");
         return true;
       }
