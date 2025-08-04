@@ -19,6 +19,7 @@ import {
 import { FileOptimizationService } from "./fileOptimizationService";
 import { toast } from "sonner";
 import { mapToValidCandidateSource } from "./candidateSourceUtils";
+import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 
 export interface EnhancedImportResult {
   success: number;
@@ -547,7 +548,7 @@ export class EnhancedImportService {
       certs: null,
       education: null,
       skills: categorization.keywords_found.join(", ") || null,
-      cv_summary: extractedText ? extractedText.substring(0, 2000) : null,
+      cv_summary: extractedText ? UnicodeSanitizer.sanitizeExtractedText(extractedText).substring(0, 2000) : null,
       current_position: null,
       current_company: null,
       availability_date: null,
@@ -582,23 +583,26 @@ export class EnhancedImportService {
     extractedText: string,
     optimizationData: { original_size: number; compressed_size: number; compression_ratio: number; categorization: CategorizationResult; duplicate_check: DuplicateResult },
   ) {
-    const wordCount = extractedText
+    // Sanitize text content for safe database storage
+    const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+    
+    const wordCount = sanitizedText
       .split(/\s+/)
       .filter((w) => w.length > 0).length;
-    const characterCount = extractedText.length;
+    const characterCount = sanitizedText.length;
     const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(
-      extractedText,
+      sanitizedText,
     );
     const hasPhone =
       /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(
-        extractedText,
+        sanitizedText,
       );
 
     const documentData = {
       candidate_id: candidateId,
       file_name: fileName,
       file_id: filePath,
-      content: extractedText, // ONLY text, NO binary
+      content: sanitizedText, // Sanitized text content
       metadata: {
         // File optimization
         file_optimization: {
@@ -625,7 +629,7 @@ export class EnhancedImportService {
           character_count: characterCount,
           has_email: hasEmail,
           has_phone: hasPhone,
-          text_preview: extractedText.substring(0, 200),
+          text_preview: UnicodeSanitizer.sanitizeForJSON(sanitizedText.substring(0, 200)),
         },
 
         // Processing metadata

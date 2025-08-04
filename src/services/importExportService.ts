@@ -7,6 +7,9 @@ import {
 import { CandidateFormData, CandidateWithApplication } from "@/types/database";
 import { ClientSidePDFParser } from "./clientSidePDFParser";
 import { mapToValidCandidateSource } from "./candidateSourceUtils";
+import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { AuthService } from "./authService";
+import { AuthService } from "./authService"; // Add authentication service
 
 export interface ImportResult {
   success: number;
@@ -18,15 +21,30 @@ export interface ImportResult {
 export class ImportExportService {
   // Upload file to storage
   static async uploadFile(file: File): Promise<string> {
+    // Validate authentication first
+    const sessionValid = await AuthService.validateAndRefreshSession();
+    if (!sessionValid) {
+      throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+    }
+
     const timestamp = Date.now();
     const fileName = `${timestamp}_${file.name}`;
 
-    const { data, error } = await supabase.storage
-      .from("candidate-files")
-      .upload(fileName, file);
+    const operation = async () => {
+      const { data, error } = await supabase.storage
+        .from("candidate-files")
+        .upload(fileName, file);
 
-    if (error) throw error;
-    return data.path;
+      if (error) throw error;
+      return data.path;
+    };
+
+    const result = await AuthService.retryDatabaseOperation(operation, 3);
+    if (!result) {
+      throw new Error("Không thể tải file lên. Vui lòng thử lại.");
+    }
+    
+    return result;
   }
 
   // Import candidates from file
@@ -44,6 +62,12 @@ export class ImportExportService {
     };
 
     try {
+      // Validate authentication first
+      const sessionValid = await AuthService.validateAndRefreshSession();
+      if (!sessionValid) {
+        throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+      }
+
       // Validate file
       const validation = FileProcessingService.validateFile(file);
       if (!validation.valid) {
@@ -209,13 +233,27 @@ export class ImportExportService {
               ? `email.eq.${candidateData.email},phone.eq.${candidateData.phone}`
               : `email.eq.${candidateData.email}`;
 
-            const { data, error: findError } = await supabase
-              .from("candidates")
-              .select("id, email, phone")
-              .or(emailQuery);
+            const candidateResult = await AuthService.safeDatabaseOperation(
+              async () => {
+                const { data, error } = await supabase
+                  .from("candidates")
+                  .select("id, email, phone")
+                  .or(emailQuery);
 
-            if (findError) throw findError;
-            existingCandidates = data || [];
+                if (error) throw error;
+                return data || [];
+              },
+              "tìm kiếm ứng viên hiện có"
+            );
+
+            if (candidateResult) {
+              existingCandidates = candidateResult;
+            } else {
+              // If query failed, skip this candidate
+              result.failed++;
+              result.errors.push(`Không thể kiểm tra ứng viên trùng lặp cho ${candidateData.email}`);
+              continue;
+            }
           }
 
           // Handle duplicate detection
@@ -230,27 +268,56 @@ export class ImportExportService {
             if (exactMatch) {
               // Exact duplicate: only insert document for PDFs, create profile if missing
               if (isPDF && filePath && extractedText) {
-                await this.createDocumentRecord(
-                  exactMatch.id,
-                  file.name,
-                  filePath,
-                  extractedText,
+                const docResult = await AuthService.safeDatabaseOperation(
+                  async () => {
+                    await this.createDocumentRecord(
+                      exactMatch.id,
+                      file.name,
+                      filePath,
+                      extractedText,
+                    );
+                    return true;
+                  },
+                  "tạo bản ghi tài liệu"
                 );
+                
+                if (!docResult) {
+                  console.warn(`Không thể tạo tài liệu cho ứng viên trùng lặp ${exactMatch.id}`);
+                }
               }
 
               // Check if profile exists
-              const { data: existingProfile } = await supabase
-                .from("candidate_profiles")
-                .select("id")
-                .eq("candidate_id", exactMatch.id)
-                .single();
+              const profileCheckResult = await AuthService.safeDatabaseOperation(
+                async () => {
+                  const { data, error } = await supabase
+                    .from("candidate_profiles")
+                    .select("id")
+                    .eq("candidate_id", exactMatch.id)
+                    .maybeSingle();
 
-              if (!existingProfile) {
-                await this.createCandidateProfile(
-                  exactMatch.id,
-                  candidateData,
-                  extractedText,
+                  if (error) throw error;
+                  return data;
+                },
+                "kiểm tra hồ sơ ứng viên"
+              );
+
+              if (profileCheckResult === null) {
+                // No profile exists, create one
+                const createProfileResult = await AuthService.safeDatabaseOperation(
+                  async () => {
+                    await this.createCandidateProfile(
+                      exactMatch.id,
+                      candidateData,
+                      extractedText,
+                    );
+                    return true;
+                  },
+                  "tạo hồ sơ ứng viên"
                 );
+                
+                if (!createProfileResult) {
+                  console.warn(`Không thể tạo hồ sơ cho ứng viên trùng lặp ${exactMatch.id}`);
+                }
               }
 
               result.duplicates++;
@@ -283,39 +350,73 @@ export class ImportExportService {
           }
 
           // No match: create new candidate
-          const newCandidate = await CandidateService.createCandidate({
-            full_name: candidateData.full_name,
-            email: candidateData.email,
-            phone: candidateData.phone || null,
-            linkedin_url: candidateData.linkedin_url || null,
-            cv_url: isPDF ? filePath : null,
-            source: mapToValidCandidateSource(candidateData.source),
-            gender: candidateData.gender || null,
-          });
+          const newCandidateResult = await AuthService.safeDatabaseOperation(
+            async () => {
+              return await CandidateService.createCandidate({
+                full_name: candidateData.full_name,
+                email: candidateData.email,
+                phone: candidateData.phone || null,
+                linkedin_url: candidateData.linkedin_url || null,
+                cv_url: isPDF ? filePath : null,
+                source: mapToValidCandidateSource(candidateData.source),
+                gender: candidateData.gender || null,
+              });
+            },
+            "tạo ứng viên mới"
+          );
+
+          if (!newCandidateResult) {
+            result.failed++;
+            result.errors.push(`Không thể tạo ứng viên mới cho ${candidateData.email}`);
+            continue;
+          }
 
           // Create document record for PDFs
           if (isPDF && filePath && extractedText) {
-            await this.createDocumentRecord(
-              newCandidate.id,
-              file.name,
-              filePath,
-              extractedText,
+            const docResult = await AuthService.safeDatabaseOperation(
+              async () => {
+                await this.createDocumentRecord(
+                  newCandidateResult.id,
+                  file.name,
+                  filePath,
+                  extractedText,
+                );
+                return true;
+              },
+              "tạo bản ghi tài liệu cho ứng viên mới"
             );
+            
+            if (!docResult) {
+              console.warn(`Không thể tạo tài liệu cho ứng viên mới ${newCandidateResult.id}`);
+            }
           }
 
           // Always create candidate profile
-          await this.createCandidateProfile(
-            newCandidate.id,
-            candidateData,
-            extractedText,
+          const profileResult = await AuthService.safeDatabaseOperation(
+            async () => {
+              await this.createCandidateProfile(
+                newCandidateResult.id,
+                candidateData,
+                extractedText,
+              );
+              return true;
+            },
+            "tạo hồ sơ ứng viên mới"
           );
+
+          if (!profileResult) {
+            console.warn(`Không thể tạo hồ sơ cho ứng viên mới ${newCandidateResult.id}`);
+          }
 
           result.success++;
         } catch (error) {
           result.failed++;
-          const errorMessage =
-            error instanceof Error ? error.message : String(error);
-          const candidateName = candidateData?.full_name || "Unknown candidate";
+          const candidateName = candidateData?.full_name || candidateData?.email || "Unknown candidate";
+          
+          // Use AuthService to handle the error properly
+          AuthService.handleDatabaseError(error, `xử lý ứng viên ${candidateName}`);
+          
+          const errorMessage = error instanceof Error ? error.message : String(error);
           result.errors.push(
             `Failed to process candidate ${candidateName}: ${errorMessage}`,
           );
@@ -323,8 +424,10 @@ export class ImportExportService {
       }
       return result;
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
+      // Use AuthService to handle the error properly
+      AuthService.handleDatabaseError(error, "import candidates");
+      
+      const errorMessage = error instanceof Error ? error.message : String(error);
       result.failed++;
       result.errors.push(`Import failed: ${errorMessage}`);
       return result;
@@ -378,7 +481,7 @@ export class ImportExportService {
         certs: null,
         education: null,
         skills: null,
-        cv_summary: extractedText ? extractedText.substring(0, 2000) : null,
+        cv_summary: extractedText ? UnicodeSanitizer.sanitizeExtractedText(extractedText).substring(0, 2000) : null,
         current_position: null,
         current_company: null,
         availability_date: null,
@@ -388,13 +491,17 @@ export class ImportExportService {
         achievements: null,
         professional_references: null,
       };
+      
       const { error } = await supabase
         .from("candidate_profiles")
         .insert(profileData);
+        
       if (error) {
         console.error("Error creating candidate profile:", error);
+        AuthService.handleDatabaseError(error, "tạo hồ sơ ứng viên");
         throw error;
       }
+      
       console.log(`✅ Created candidate profile for ${candidateId}`);
     } catch (error) {
       console.error("Error in createCandidateProfile:", error);
@@ -410,23 +517,26 @@ export class ImportExportService {
     extractedText: string,
   ) {
     try {
-      // Calculate text statistics for metadata
-      const wordCount = extractedText
+      // Sanitize extracted text for safe database storage
+      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+      
+      // Calculate text statistics for metadata using sanitized text
+      const wordCount = sanitizedText
         .split(/\s+/)
         .filter((w) => w.length > 0).length;
-      const characterCount = extractedText.length;
+      const characterCount = sanitizedText.length;
       const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(
-        extractedText,
+        sanitizedText,
       );
       const hasPhone =
         /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(
-          extractedText,
+          sanitizedText,
         );
       const documentData = {
         candidate_id: candidateId,
         file_name: fileName,
         file_id: filePath, // Reference to Supabase Storage
-        content: extractedText, // ONLY extracted text, NO raw PDF binary
+        content: sanitizedText, // Sanitized extracted text
         metadata: {
           file_type: "pdf",
           file_path: filePath,
@@ -439,7 +549,7 @@ export class ImportExportService {
             character_count: characterCount,
             has_email: hasEmail,
             has_phone: hasPhone,
-            text_preview: extractedText.substring(0, 200),
+            text_preview: UnicodeSanitizer.sanitizeForJSON(sanitizedText.substring(0, 200)),
           },
           processed_at: new Date().toISOString(),
           content_type: "extracted_text",
@@ -453,11 +563,15 @@ export class ImportExportService {
         // Note: id field is auto-increment bigint, don't include it
         // Note: embedding field will be handled separately if needed
       };
+      
       const { error } = await supabase.from("documents").insert(documentData);
+      
       if (error) {
         console.error("Error creating document record:", error);
+        AuthService.handleDatabaseError(error, "tạo bản ghi tài liệu");
         throw error;
       }
+      
       console.log(
         `✅ Created document record for candidate ${candidateId}, file: ${fileName}`,
       );
@@ -466,6 +580,7 @@ export class ImportExportService {
       );
     } catch (error) {
       console.error("Error in createDocumentRecord:", error);
+      AuthService.handleDatabaseError(error, "tạo bản ghi tài liệu");
       throw error;
     }
   }

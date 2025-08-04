@@ -228,19 +228,43 @@
         "fieldsUi": {
           "fieldValues": [
             {
+              "fieldId": "candidate_id",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "file_name",
+              "fieldValue": "={{ $json.fileName }}"
+            },
+            {
               "fieldId": "file_id",
               "fieldValue": "={{ $('Edit Fields').first().json.fileId }}"
             },
             {
               "fieldId": "content",
-              "fieldValue": "={{ $json.extractedText }}"
+              "fieldValue": "={{ $('Unicode Sanitizer').first().json.extractedText }}"
             },
             {
               "fieldId": "metadata",
-              "fieldValue": "={{ JSON.stringify({ file_name: $json.fileName, mime_type: $json.mimeType || 'application/pdf', extracted_at: $json.extractedAt }) }}"
+              "fieldValue": "={{ JSON.stringify({ file_type: 'n8n_workflow', file_path: null, original_filename: $json.fileName, processing_method: 'n8n_extraction', extraction_engine: 'n8n_pdf_parser', imported_via: 'n8n_workflow', text_stats: { word_count: ($json.extractedText || '').split(/\\s+/).filter(w => w.length > 0).length, character_count: ($json.extractedText || '').length, has_email: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/.test($json.extractedText || ''), has_phone: /(?:\\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test($json.extractedText || ''), text_preview: ($json.extractedText || '').substring(0, 200) }, processed_at: new Date().toISOString(), content_type: 'extracted_text', storage_optimization: 'n8n_extracted' }) }}"
+            },
+            {
+              "fieldId": "batch_id",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "processing_status",
+              "fieldValue": "pending"
+            },
+            {
+              "fieldId": "processing_type",
+              "fieldValue": "n8n_cv_extraction"
             },
             {
               "fieldId": "imported_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            },
+            {
+              "fieldId": "processed_at",
               "fieldValue": "={{ new Date().toISOString() }}"
             }
           ]
@@ -283,6 +307,17 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [-15568, -600],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================================\n// Unicode Sanitizer Node - Fixes Unicode Issues for Database Insertion\n// ============================================================================\n\nconst geminiData = $input.first().json;\n\nconsole.log('🔍 DEBUG: Sanitizing Unicode text for database insertion...');\nconsole.log('📄 File name:', geminiData.fileName);\nconsole.log('📊 Original text length:', geminiData.extractedText?.length || 0);\n\n/**\n * Sanitize Unicode text for safe database insertion\n * Handles Vietnamese diacritics and malformed Unicode sequences\n */\nfunction sanitizeUnicodeText(text) {\n  if (!text || typeof text !== 'string') return '';\n  \n  try {\n    // Step 1: Normalize Unicode to ensure consistent character representation\n    let normalized = text.normalize('NFC');\n    \n    // Step 2: Fix malformed Unicode escape sequences\n    normalized = normalized.replace(/\\\\u([0-9a-fA-F]{4})/g, (match, hex) => {\n      try {\n        return String.fromCharCode(parseInt(hex, 16));\n      } catch (e) {\n        console.warn('Failed to convert Unicode escape:', match);\n        return match; // Keep original if conversion fails\n      }\n    });\n    \n    // Step 3: Remove null bytes and other problematic characters\n    normalized = normalized.replace(/\\u0000/g, '');\n    \n    // Step 4: Ensure valid UTF-8 by removing invalid sequences\n    normalized = normalized.replace(/[\\uFFF0-\\uFFFF]/g, '');\n    \n    // Step 5: Trim whitespace\n    normalized = normalized.trim();\n    \n    return normalized;\n  } catch (error) {\n    console.error('Unicode sanitization error:', error);\n    // Fallback: Remove problematic characters\n    return text.replace(/[^\\u0000-\\uFFFF]/g, '').trim();\n  }\n}\n\n/**\n * Sanitize text specifically for JSON serialization\n */\nfunction sanitizeForJSON(text) {\n  if (!text) return '';\n  \n  const sanitized = sanitizeUnicodeText(text);\n  \n  // Test JSON serialization safety\n  try {\n    JSON.stringify(sanitized);\n    return sanitized;\n  } catch (error) {\n    console.warn('JSON serialization failed, applying aggressive sanitization');\n    // Fallback: Keep only basic characters\n    return sanitized.replace(/[^\\x20-\\x7E\\u00A0-\\u017F\\u1EA0-\\u1EF9]/g, '');\n  }\n}\n\n// Sanitize the extracted text\nconst sanitizedText = sanitizeUnicodeText(geminiData.extractedText || '');\nconst jsonSafeText = sanitizeForJSON(sanitizedText);\n\nconsole.log('✅ Unicode sanitization completed:');\nconsole.log('📊 Sanitized text length:', jsonSafeText.length);\nconsole.log('📝 Sanitized text preview (first 200 chars):', jsonSafeText.substring(0, 200));\n\n// Test JSON serialization\ntry {\n  JSON.stringify(jsonSafeText.substring(0, 2000));\n  console.log('✅ JSON serialization test passed');\n} catch (error) {\n  console.error('❌ JSON serialization test failed:', error);\n}\n\n// Return sanitized data while preserving all original fields\nreturn [{\n  json: {\n    ...geminiData, // Preserve all original fields\n    extractedText: jsonSafeText, // Replace with sanitized version\n    originalExtractedText: geminiData.extractedText, // Keep original for reference\n    sanitizedAt: new Date().toISOString(),\n    sanitizationInfo: {\n      originalLength: geminiData.extractedText?.length || 0,\n      sanitizedLength: jsonSafeText.length,\n      jsonSafe: true\n    }\n  }\n}];"
+      },
+      "id": "unicode-sanitizer-node-001",
+      "name": "Unicode Sanitizer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-15456, -600],
       "retryOnFail": true
     },
     {
@@ -676,6 +711,46 @@
             {
               "fieldId": "education",
               "fieldValue": "={{ $('Candidate Logic').first().json.candidate_profiles_data.education }}"
+            },
+            {
+              "fieldId": "cv_summary",
+              "fieldValue": "={{ ($('Unicode Sanitizer').first().json.extractedText || '').substring(0, 2000) }}"
+            },
+            {
+              "fieldId": "skills",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "current_position",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "current_company",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "availability_date",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "work_history",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "technical_skills",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "soft_skills",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "achievements",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "professional_references",
+              "fieldValue": "={{ null }}"
             }
           ]
         }
@@ -756,6 +831,46 @@
             {
               "fieldId": "education",
               "fieldValue": "={{ $json.candidate_profiles_data.education }}"
+            },
+            {
+              "fieldId": "cv_summary",
+              "fieldValue": "={{ ($('Unicode Sanitizer').first().json.extractedText || '').substring(0, 2000) }}"
+            },
+            {
+              "fieldId": "skills",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "current_position",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "current_company",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "availability_date",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "work_history",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "technical_skills",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "soft_skills",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "achievements",
+              "fieldValue": "={{ null }}"
+            },
+            {
+              "fieldId": "professional_references",
+              "fieldValue": "={{ null }}"
             }
           ]
         }
@@ -774,7 +889,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const candidate = $('Insert Candidate1').first().json;\nconst profile = $('Insert Profile New').first().json;\n\nconst response = {\n  success: true,\n  message: 'Successfully created new candidate and profile',\n  candidate: {\n    id: candidate.id,\n    full_name: candidate.full_name,\n    email: candidate.email,\n    created_at: candidate.created_at\n  },\n  profile: {\n    id: profile.id,\n    candidate_id: profile.candidate_id,\n    experience_years: profile.experience_years,\n    created_at: profile.created_at\n  },\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('SUCCESS: New candidate created');\nreturn [{ json: response }];"
+        "jsCode": "const candidate = $('Insert Candidate1').first().json;\nconst profile = $('Insert Profile New').first().json;\nconst geminiData = $('Prepare Gemini').first().json;\n\nconst response = {\n  success: true,\n  message: 'Successfully created new candidate and profile',\n  candidate: {\n    id: candidate.id,\n    full_name: candidate.full_name,\n    email: candidate.email,\n    created_at: candidate.created_at\n  },\n  profile: {\n    id: profile.id,\n    candidate_id: profile.candidate_id,\n    experience_years: profile.experience_years,\n    created_at: profile.created_at\n  },\n  document_info: {\n    document_id: geminiData.documentId,\n    document_status: geminiData.documentStatus,\n    will_link_document: geminiData.documentId ? true : false\n  },\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('SUCCESS: New candidate created, documentId:', geminiData.documentId);\nreturn [{ json: response }];"
       },
       "id": "b0a05ef5-d8f4-4043-bd71-d7cd550fdd77",
       "name": "Success New",
@@ -784,13 +899,135 @@
     },
     {
       "parameters": {
-        "jsCode": "const profile = $('Insert Profile Existing').first().json;\nconst profileLogic = $('Profile Logic').first().json;\n\nconst response = {\n  success: true,\n  message: 'Successfully created profile for existing candidate',\n  existing_candidate: profileLogic.existing_candidate,\n  new_profile: {\n    id: profile.id,\n    candidate_id: profile.candidate_id,\n    experience_years: profile.experience_years,\n    created_at: profile.created_at\n  },\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('SUCCESS: Profile created');\nreturn [{ json: response }];"
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $('Prepare Gemini').first().json.documentId ? true : false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-document-id-new",
+      "name": "📄 Has Document ID (New)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [-12208, -800]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "documents",
+        "filterType": "manual",
+        "matchingColumns": [
+          {
+            "column": "id",
+            "operator": "eq"
+          }
+        ],
+        "columnToMatchOn": "id",
+        "valueToMatchOn": "={{ $('Prepare Gemini').first().json.documentId }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "candidate_id",
+              "fieldValue": "={{ $('Insert Candidate1').first().json.id }}"
+            },
+            {
+              "fieldId": "processing_status",
+              "fieldValue": "completed"
+            },
+            {
+              "fieldId": "processed_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "update-document-new",
+      "name": "🔗 Link Document to New Candidate",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [-11984, -800],
+      "executeOnce": false,
+      "continueOnFail": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const profile = $('Insert Profile Existing').first().json;\nconst profileLogic = $('Profile Logic').first().json;\nconst geminiData = $('Prepare Gemini').first().json;\n\nconst response = {\n  success: true,\n  message: 'Successfully created profile for existing candidate',\n  existing_candidate: profileLogic.existing_candidate,\n  new_profile: {\n    id: profile.id,\n    candidate_id: profile.candidate_id,\n    experience_years: profile.experience_years,\n    created_at: profile.created_at\n  },\n  document_info: {\n    document_id: geminiData.documentId,\n    document_status: geminiData.documentStatus,\n    will_link_document: geminiData.documentId ? true : false\n  },\n  workflow_info: {\n    execution_id: $execution.id,\n    timestamp: new Date().toISOString()\n  }\n};\n\nconsole.log('SUCCESS: Profile created, documentId:', geminiData.documentId);\nreturn [{ json: response }];"
       },
       "id": "113acd22-247f-4a97-80de-a670740e2d90",
       "name": "Success Profile",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [-12432, -600]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $('Prepare Gemini').first().json.documentId ? true : false }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "check-document-id-existing",
+      "name": "📄 Has Document ID (Existing)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [-12208, -600]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "documents",
+        "filterType": "manual",
+        "matchingColumns": [
+          {
+            "column": "id",
+            "operator": "eq"
+          }
+        ],
+        "columnToMatchOn": "id",
+        "valueToMatchOn": "={{ $('Prepare Gemini').first().json.documentId }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "candidate_id",
+              "fieldValue": "={{ $('Profile Logic').first().json.existing_candidate.id }}"
+            },
+            {
+              "fieldId": "processing_status",
+              "fieldValue": "completed"
+            },
+            {
+              "fieldId": "processed_at",
+              "fieldValue": "={{ new Date().toISOString() }}"
+            }
+          ]
+        }
+      },
+      "id": "update-document-existing",
+      "name": "🔗 Link Document to Existing Candidate",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [-11984, -600],
+      "executeOnce": false,
+      "continueOnFail": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "npqPGZtzeNt0YqVx",
+          "name": "Supabase account"
+        }
+      }
     },
     {
       "parameters": {
@@ -1030,6 +1267,17 @@
       "main": [
         [
           {
+            "node": "Unicode Sanitizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unicode Sanitizer": {
+      "main": [
+        [
+          {
             "node": "Gemini AI",
             "type": "main",
             "index": 0
@@ -1261,7 +1509,7 @@
       "main": [
         [
           {
-            "node": "Webhook Response1",
+            "node": "📄 Has Document ID (New)?",
             "type": "main",
             "index": 0
           }
@@ -1269,6 +1517,64 @@
       ]
     },
     "Success Profile": {
+      "main": [
+        [
+          {
+            "node": "📄 Has Document ID (Existing)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Has Document ID (New)?": {
+      "main": [
+        [
+          {
+            "node": "🔗 Link Document to New Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Has Document ID (Existing)?": {
+      "main": [
+        [
+          {
+            "node": "🔗 Link Document to Existing Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔗 Link Document to New Candidate": {
+      "main": [
+        [
+          {
+            "node": "Webhook Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔗 Link Document to Existing Candidate": {
       "main": [
         [
           {

@@ -51,6 +51,7 @@ import {
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -503,12 +504,14 @@ export function ImportCandidatesDialog({
           if (!existingProfile && profileData) {
             await createCandidateProfile(existingId, profileData, extractedText);
             console.log("✅ Created missing profile for existing candidate:", existingId);
-          }        // Create document record if extractedText is available
-        if (extractedText) {
-          const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
-          await createDocumentRecord(existingId, "AI Import CV", null, sanitizedText);
-          console.log("✅ Created document record for existing candidate:", existingId);
-        }
+          }
+          
+          // Create document record if extractedText is available
+          if (extractedText) {
+            const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+            await createDocumentRecord(existingId, "AI Import CV", null, sanitizedText);
+            console.log("✅ Created document record for existing candidate:", existingId);
+          }
 
           result.duplicates++;
           result.errors.push(
