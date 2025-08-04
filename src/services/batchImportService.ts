@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ImportExportService, ImportResult } from "./importExportService";
+import { PDFImportFixService } from "./pdfImportFix";
 import { toast } from "sonner";
 
 export interface BatchImportProgress {
@@ -114,8 +115,45 @@ export class BatchImportService {
           `📄 Processing file ${i + 1}/${files.length}: ${file.name}`,
         );
 
-        // Import single file
-        const importResult = await ImportExportService.importCandidates(file);
+        let importResult: ImportResult;
+
+        // Check if this is a PDF file - use enhanced extraction
+        const isPDF = file.name.toLowerCase().endsWith('.pdf');
+        
+        if (isPDF) {
+          console.log(`📄 PDF detected: Using enhanced extraction for ${file.name}`);
+          
+          try {
+            // Use enhanced PDF extraction
+            const candidateProfile = await PDFImportFixService.createCandidateProfileSafely(file);
+            
+            if (candidateProfile.success) {
+              importResult = {
+                success: 1,
+                failed: 0,
+                duplicates: 0,
+                errors: []
+              };
+              console.log(`✅ Enhanced PDF extraction successful for ${file.name}`);
+            } else {
+              importResult = {
+                success: 0,
+                failed: 1,
+                duplicates: 0,
+                errors: candidateProfile.errors || ['Enhanced PDF extraction failed']
+              };
+              console.log(`❌ Enhanced PDF extraction failed for ${file.name}:`, candidateProfile.errors);
+            }
+          } catch (enhancedError) {
+            console.log(`⚠️ Enhanced extraction failed for ${file.name}, falling back to standard import:`, enhancedError);
+            // Fallback to standard import if enhanced extraction fails
+            importResult = await ImportExportService.importCandidates(file);
+          }
+        } else {
+          // Use standard import for non-PDF files (CSV, Excel, JSON)
+          console.log(`📄 Non-PDF file: Using standard import for ${file.name}`);
+          importResult = await ImportExportService.importCandidates(file);
+        }
 
         console.log(`📄 Import result for ${file.name}:`, {
           success: importResult.success,

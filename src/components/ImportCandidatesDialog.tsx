@@ -308,25 +308,34 @@ export function ImportCandidatesDialog({
       let result: ImportResult;
 
       if (aiMode && isAIAvailable && selectedFile.type === "application/pdf") {
-        // AI PDF processing
+        // AI PDF processing with enhanced extraction
         try {
-          console.log("🤖 Using AI mode for PDF import");
+          console.log("🤖 Using AI mode with enhanced PDF extraction");
           
           // Enhanced progress messages for image-based PDFs
           if (isImageBasedPDF) {
-            setOcrStage("Phát hiện PDF chứa hình ảnh, chuẩn bị OCR...");
+            setOcrStage("Phát hiện PDF chứa hình ảnh, chuẩn bị enhanced extraction + OCR...");
             toast({
-              title: "Đang xử lý PDF hình ảnh với AI + OCR",
-              description: "Quá trình này có thể mất vài phút để trích xuất văn bản chính xác.",
+              title: "Đang xử lý PDF hình ảnh với Enhanced AI + OCR",
+              description: "Sử dụng enhanced extraction pipeline để có kết quả tốt nhất.",
             });
           } else {
+            setOcrStage("Sử dụng enhanced PDF extraction pipeline...");
             toast({
-              title: "Đang xử lý với AI",
-              description: "Đang trích xuất dữ liệu từ PDF bằng AI...",
+              title: "Đang xử lý với Enhanced AI",
+              description: "Đang trích xuất dữ liệu từ PDF bằng enhanced extraction + AI...",
             });
           }
 
-          // Use AI service for PDF processing with OCR progress monitoring
+          // First use enhanced PDF validation and extraction
+          const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile);
+          
+          if (!enhancedValidation.isValid) {
+            console.warn("Enhanced validation failed:", enhancedValidation.errors);
+            setOcrStage("Enhanced extraction gặp vấn đề, fallback to AI...");
+          }
+          
+          // Use AI service for PDF processing with enhanced text as input
           const aiResult = await GeminiAIService.processPDFWithAI(selectedFile, {
             onOCRProgress: (progress: number, stage: string, confidence?: number) => {
               setOcrProgress(progress);
@@ -334,7 +343,9 @@ export function ImportCandidatesDialog({
               if (confidence !== undefined) {
                 setOcrConfidence(confidence);
               }
-            }
+            },
+            // Pass enhanced extracted text to AI if available
+            enhancedText: enhancedValidation.isValid ? enhancedValidation.sanitizedText : undefined
           });
 
           // Convert AI result to standard import format
@@ -414,26 +425,58 @@ export function ImportCandidatesDialog({
           });
         }
         
-        console.log("📄 Using standard mode for import");
+        console.log("📄 Using enhanced PDF extraction for import");
         
-        // Wrap import with monitoring and error recovery
-        const importPromise = ImportExportService.importCandidates(selectedFile, {
-          onOCRProgress: (progress: number, stage: string, confidence?: number) => {
-            setOcrProgress(progress);
-            setOcrStage(stage);
-            if (confidence !== undefined) {
-              setOcrConfidence(confidence);
+        // Use enhanced PDF extraction for better text quality
+        if (selectedFile.type === "application/pdf") {
+          setOcrStage("Sử dụng enhanced PDF extraction...");
+          
+          // Wrap enhanced import with monitoring
+          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile);
+          
+          result = await PDFImportFixService.monitorImportProgress(
+            importPromise.then(candidateProfile => {
+              if (candidateProfile) {
+                return {
+                  success: 1,
+                  failed: 0,
+                  errors: [],
+                  duplicates: 0
+                };
+              } else {
+                return {
+                  success: 0,
+                  failed: 1,
+                  errors: ["Enhanced PDF extraction failed"],
+                  duplicates: 0
+                };
+              }
+            }),
+            (progress, message) => {
+              setUploadProgress(Math.min(progress, 90));
+              setOcrStage(message);
             }
-          }
-        });
-        
-        result = await PDFImportFixService.monitorImportProgress(
-          importPromise,
-          (progress, message) => {
-            setUploadProgress(Math.min(progress, 90));
-            setOcrStage(message);
-          }
-        );
+          );
+        } else {
+          // For non-PDF files, use standard import
+          const importPromise = ImportExportService.importCandidates(selectedFile, {
+            onOCRProgress: (progress: number, stage: string, confidence?: number) => {
+              setOcrProgress(progress);
+              setOcrStage(stage);
+              if (confidence !== undefined) {
+                setOcrConfidence(confidence);
+              }
+            }
+          });
+          
+          result = await PDFImportFixService.monitorImportProgress(
+            importPromise,
+            (progress, message) => {
+              setUploadProgress(Math.min(progress, 90));
+              setOcrStage(message);
+            }
+          );
+        }
       }
 
       clearInterval(progressInterval);

@@ -265,6 +265,7 @@ ${cleanedText}`,
     file: File,
     options?: {
       onOCRProgress?: (progress: number, stage: string, confidence?: number) => void;
+      enhancedText?: string; // Pre-extracted text from enhanced extraction
     }
   ): Promise<GeminiExtractionResult> {
     try {
@@ -279,18 +280,28 @@ ${cleanedText}`,
       // First extract text using enhanced client-side parser with OCR support
       const { ClientSidePDFParser } = await import("./clientSidePDFParser");
       
-      // Check if this might be an image-based PDF first
+      // Check if enhanced text is provided
       let extractedText: string;
       let processingMethod = "text-based";
       
-      try {
-        // Try enhanced processing first (includes automatic OCR detection)
-        if (options?.onOCRProgress) {
-          handleOCRProgress(5, "Starting text extraction...");
-        }
+      if (options?.enhancedText && options.enhancedText.length > 50) {
+        console.log("🚀 Using pre-extracted enhanced text from enhanced PDF extraction");
+        extractedText = options.enhancedText;
+        processingMethod = "enhanced-extraction";
         
-        const candidateData = await ClientSidePDFParser.processEnhancedPDFFile(file);
-        extractedText = candidateData.extractedText;
+        if (options?.onOCRProgress) {
+          handleOCRProgress(40, "Using enhanced extracted text");
+        }
+      } else {
+        // Fallback to standard extraction
+        try {
+          // Try enhanced processing first (includes automatic OCR detection)
+          if (options?.onOCRProgress) {
+            handleOCRProgress(5, "Starting text extraction...");
+          }
+          
+          const candidateData = await ClientSidePDFParser.processEnhancedPDFFile(file);
+          extractedText = candidateData.extractedText;
         
         // Check if OCR was used based on the extracted text
         if (extractedText.includes("[Processing Method: OCR]")) {
@@ -311,6 +322,7 @@ ${cleanedText}`,
         }
         
         extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
+      }
       }
 
       if (!extractedText || extractedText.length < 30) {
