@@ -94,6 +94,22 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
+    // CRITICAL: Additional validation to reject garbage candidates
+    if (isGarbageName(candidate.full_name)) {
+      console.warn(`❌ Rejecting candidate with garbage name: "${candidate.full_name}"`);
+      return new Response(
+        JSON.stringify({
+          error: `Extracted name appears to be PDF metadata: "${candidate.full_name}". Please use enhanced extraction mode for better results.`,
+          candidates: [],
+          extractedText,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400,
+        },
+      );
+    }
+
     // Return successful result
     return new Response(
       JSON.stringify({
@@ -177,6 +193,31 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
 
     // Enhanced text cleaning with Vietnamese support
     extractedText = cleanPDFArtifacts(extractedText);
+
+    // CRITICAL: Enhanced validation to reject garbled PDF metadata
+    const textQuality = assessTextQuality(extractedText);
+    console.log(`📊 Text quality assessment:`, textQuality);
+
+    // Reject if text is primarily PDF metadata/garbled content
+    if (textQuality.isPrimarylyGarbled) {
+      console.warn("❌ Text appears to be primarily PDF metadata or garbled content");
+      const metadataNotice = `[PDF METADATA DETECTED]
+
+The extracted text appears to contain primarily PDF technical metadata rather than readable content.
+This may indicate:
+- Font metadata extraction instead of actual text
+- Complex PDF structure requiring enhanced processing
+- Corrupted encoding or unusual PDF format
+
+For better results, please:
+1. Use the client-side enhanced extraction mode
+2. Ensure the PDF contains readable text (not just images)
+3. Try a different PDF if this persists
+
+Raw extraction sample: ${extractedText.substring(0, 100)}...`;
+      
+      return metadataNotice;
+    }
 
     // Final validation and normalization
     if (extractedText.length > 0) {
@@ -699,38 +740,45 @@ function isStrictVietnameseName(name: string): boolean {
 }
 
 /**
- * Check if name is garbage/technical term - enhanced detection
+ * Check if a name is garbage/PDF metadata
  */
 function isGarbageName(name: string): boolean {
-  const lowerName = name.toLowerCase().trim();
+  if (!name || name.length < 2) return true;
   
-  const garbageTerms = [
-    // PDF terms
-    "font", "bold", "italic", "regular", "normal", "flags", "mt", "pdf", "document", "page", 
-    "header", "footer", "title", "content", "stream", "endstream", "obj", "endobj", "xref", 
-    "trailer", "startxref", "type", "catalog", "pages",
-    // Generic terms
-    "unknown", "test", "sample", "example", "null", "undefined", "name", "candidate", 
-    "resume", "curriculum", "vitae", "applicant", "person",
+  const trimmed = name.trim();
+  
+  // Check for obvious PDF metadata patterns
+  const garbagePatterns = [
+    /^[a-zA-Z0-9]{2,6}$/,  // Short alphanumeric like "miMGy", "xAqD"
+    /^(Arial|Times|Calibri|Helvetica|bold|italic|MT|SCBO|flags?).*$/i,  // Font names
+    /^(PDF|stream|obj|Type|Font|Encoding).*$/i,  // PDF technical terms
+    /^\d+$/,  // Pure numbers
+    /^[^a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]*$/, // No letters
+    /^.{1,2}$/,  // Too short
+    /^.{50,}$/,  // Too long
   ];
-
-  // Check if name contains any garbage terms
-  for (const term of garbageTerms) {
-    if (lowerName.includes(term)) {
+  
+  for (const pattern of garbagePatterns) {
+    if (pattern.test(trimmed)) {
+      console.warn(`⚠️ Detected garbage name pattern: "${trimmed}"`);
       return true;
     }
   }
-
-  // Check for repeated characters (likely garbage)
-  if (/(.)\1{3,}/.test(name)) {
-    return true;
+  
+  // Check for mixed-case alphanumeric garbage like "TINj4"
+  const words = trimmed.split(/\s+/);
+  if (words.length === 1) {
+    const word = words[0];
+    const hasUpperCase = /[A-Z]/.test(word);
+    const hasLowerCase = /[a-z]/.test(word);
+    const hasNumbers = /\d/.test(word);
+    
+    if (hasUpperCase && hasLowerCase && hasNumbers && word.length <= 8) {
+      console.warn(`⚠️ Detected alphanumeric garbage name: "${trimmed}"`);
+      return true;
+    }
   }
-
-  // Check for mixed numbers and letters (likely garbage)
-  if (/\d/.test(name) && /[a-zA-Z]/.test(name)) {
-    return true;
-  }
-
+  
   return false;
 }
 
@@ -846,6 +894,86 @@ function isImageBasedPDF(extractedText: string): boolean {
   const meaningfulWords = words.filter(word => /^[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+$/.test(word));
   
   return meaningfulWords.length < 5;
+}
+
+/**
+ * Assess text quality to detect PDF metadata/garbled content
+ */
+function assessTextQuality(text: string): {
+  isPrimarylyGarbled: boolean;
+  confidence: number;
+  garbageRatio: number;
+  hasValidWords: boolean;
+} {
+  if (!text || text.length < 10) {
+    return {
+      isPrimarylyGarbled: true,
+      confidence: 0,
+      garbageRatio: 1,
+      hasValidWords: false
+    };
+  }
+
+  const words = text.trim().split(/\s+/);
+  let garbageWordCount = 0;
+  let validWordCount = 0;
+
+  for (const word of words) {
+    if (word.length < 1) continue;
+    
+    // Check for garbled patterns like "miMGy", "xAqD", "TINj4"
+    const isGarbage = (
+      // Mixed case alphanumeric garbage
+      /^[a-zA-Z0-9]{2,}$/.test(word) && 
+      /[A-Z]/.test(word) && 
+      /[a-z]/.test(word) &&
+      word.length >= 3 &&
+      word.length <= 10
+    ) || (
+      // Font metadata patterns
+      /^(Arial|Times|Calibri|Helvetica|bold|italic|MT|SCBO|flags?)\w*$/i.test(word)
+    ) || (
+      // PDF technical terms
+      /^(PDF|stream|endstream|obj|endobj|Type|Catalog|Pages|Font|Encoding|%%EOF)$/i.test(word)
+    ) || (
+      // Excessive numbers or symbols
+      /^\d+$/.test(word) && word.length > 6
+    ) || (
+      // Pure symbol sequences
+      /^[^\w\s]+$/.test(word) && word.length > 2
+    );
+
+    if (isGarbage) {
+      garbageWordCount++;
+    } else if (
+      // Valid Vietnamese or English words
+      /^[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]{2,}$/.test(word) ||
+      // Valid numbers (dates, phones)
+      (/^\d{1,4}$/.test(word) && word.length <= 4) ||
+      // Email-like patterns
+      /@/.test(word)
+    ) {
+      validWordCount++;
+    }
+  }
+
+  const garbageRatio = words.length > 0 ? garbageWordCount / words.length : 1;
+  const hasValidWords = validWordCount > 0;
+  
+  // Consider text garbled if >40% garbage words or no valid words
+  const isPrimarylyGarbled = garbageRatio > 0.4 || (!hasValidWords && words.length > 5);
+  
+  // Calculate confidence (inverse of garbage ratio)
+  const confidence = Math.max(0, 1 - garbageRatio);
+
+  console.log(`📊 Text quality: ${words.length} words, ${garbageWordCount} garbage, ${validWordCount} valid`);
+  
+  return {
+    isPrimarylyGarbled,
+    confidence,
+    garbageRatio,
+    hasValidWords
+  };
 }
 
 serve(handler);
