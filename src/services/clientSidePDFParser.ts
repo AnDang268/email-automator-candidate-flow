@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { OCRService, OCRResult } from "./ocrService";
+import { EnhancedPDFTextExtractor, PDFExtractionResult } from "./enhancedPDFTextExtractor";
+import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
 
 export interface ExtractedCVData {
   full_name: string;
@@ -27,21 +29,46 @@ export class ClientSidePDFParser {
     try {
       console.log(`🔍 Enhanced PDF processing: ${file.name}`);
 
-      // Step 1: Try regular text extraction first
-      const extractedText = await this.extractTextFromPDF(file);
+      // Step 1: Try new enhanced text extraction first
+      let extractedText = "";
+      let processingMethod = "enhanced-text-extraction";
 
-      // Step 2: Check if this is an image-based PDF
+      try {
+        console.log("🚀 Using Enhanced PDF Text Extractor...");
+        const extractionResult = await EnhancedPDFTextExtractor.extractCleanText(file);
+        
+        if (extractionResult && extractionResult.text.length > 50) {
+          extractedText = extractionResult.text;
+          processingMethod = `enhanced-${extractionResult.method}`;
+          
+          console.log(`✅ Enhanced extraction successful:`, {
+            method: extractionResult.method,
+            confidence: extractionResult.confidence,
+            textLength: extractionResult.text.length,
+            vietnameseChars: extractionResult.metadata.vietnameseCharacters
+          });
+          
+          console.log(`📝 Enhanced preview: "${extractionResult.text.substring(0, 200)}..."`);
+        } else {
+          throw new Error("Enhanced extraction did not produce sufficient text");
+        }
+      } catch (enhancedError) {
+        console.warn("⚠️ Enhanced extraction failed, falling back to legacy method:", enhancedError.message);
+        
+        // Step 2: Fallback to legacy text extraction
+        extractedText = await this.extractTextFromPDF(file);
+        processingMethod = "legacy-text-extraction";
+      }
+
+      // Step 3: Check if this is an image-based PDF (only if text extraction produced poor results)
       const isImageBased = OCRService.isImageBasedPDF(extractedText);
 
-      let finalText = extractedText;
-      let processingMethod = "text-based";
-
-      if (isImageBased) {
-        console.log("🖼️ Image-based PDF detected, attempting OCR...");
+      if (isImageBased || extractedText.length < 100) {
+        console.log("🖼️ Image-based PDF detected or poor text extraction, attempting OCR...");
         processingMethod = "OCR";
 
         try {
-          // Step 3: Process with OCR
+          // Step 4: Process with OCR
           const ocrService = OCRService.getInstance();
           const ocrResult = await ocrService.processImageBasedPDF(file);
 
@@ -52,9 +79,9 @@ export class ClientSidePDFParser {
             validation.isValid ||
             ocrResult.text.length > extractedText.length
           ) {
-            finalText = ocrResult.text;
+            extractedText = ocrResult.text;
             console.log(
-              `✅ OCR successful: ${finalText.length} characters extracted`,
+              `✅ OCR successful: ${extractedText.length} characters extracted`,
             );
 
             if (validation.suggestions.length > 0) {
@@ -62,29 +89,31 @@ export class ClientSidePDFParser {
             }
           } else {
             console.warn("⚠️ OCR quality concerns:", validation.issues);
-            console.log("🔄 Falling back to original text extraction");
+            console.log("🔄 Using enhanced extraction result");
           }
         } catch (ocrError) {
           console.error("❌ OCR processing failed:", ocrError);
           console.log(
-            "🔄 Using original extraction with image-based PDF notice",
+            "🔄 Using text extraction with image-based PDF notice",
           );
 
-          finalText = `${extractedText}\n\n[IMAGE-BASED PDF NOTICE]\nThis appears to be an image-based PDF. OCR processing failed: ${ocrError.message}\nFor best results, please provide a text-based PDF or manually enter candidate information.`;
+          if (extractedText.length < 100) {
+            extractedText = `${extractedText}\n\n[IMAGE-BASED PDF NOTICE]\nThis appears to be an image-based PDF. OCR processing failed: ${ocrError.message}\nFor best results, please provide a text-based PDF or manually enter candidate information.`;
+          }
         }
       }
 
-      // Step 4: Extract candidate information from the final text
-      if (!finalText || finalText.length < 30) {
+      // Step 5: Extract candidate information from the final text
+      if (!extractedText || extractedText.length < 30) {
         throw new Error("Could not extract meaningful text from PDF");
       }
 
       console.log(
-        `📄 Final text extraction (${processingMethod}): ${finalText.length} characters`,
+        `📄 Final text extraction (${processingMethod}): ${extractedText.length} characters`,
       );
 
-      // Use existing extraction logic
-      const candidateInfo = this.extractCandidateInfo(finalText, file.name);
+      // Use Vietnamese CV extractor for better information extraction
+      const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
 
       // Add processing metadata
       candidateInfo.extractedText = `[Processing Method: ${processingMethod}]\n\n${candidateInfo.extractedText}`;
@@ -1214,27 +1243,27 @@ export class ClientSidePDFParser {
     try {
       console.log(`🔍 Client-side PDF processing: ${file.name}`);
 
-      // Try enhanced processing first (includes OCR for image-based PDFs)
+      // Try enhanced processing first (includes new extraction methods + OCR for image-based PDFs)
       try {
         return await this.processEnhancedPDFFile(file);
       } catch (enhancedError) {
         console.warn("⚠️ Enhanced processing failed, falling back to basic extraction:", enhancedError);
       }
 
-      // Fallback to basic extraction
-      console.log("🔄 Using basic regex-based extraction");
+      // Fallback to legacy basic extraction
+      console.log("🔄 Using legacy regex-based extraction");
       const extractedText = await this.extractTextFromPDF(file);
 
       if (!extractedText || extractedText.length < 30) {
-        throw new Error("Could not extract meaningful text from PDF");
+        throw new Error("Could not extract meaningful text from PDF using any method");
       }
 
-      console.log(`📄 Text extracted: ${extractedText.length} characters`);
+      console.log(`📄 Legacy text extracted: ${extractedText.length} characters`);
 
-      // Use regex extraction only
-      const candidateInfo = this.extractCandidateInfo(extractedText, file.name);
+      // Use Vietnamese CV extractor for better information extraction
+      const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
 
-      console.log(`✅ Regex extraction completed:`, {
+      console.log(`✅ Legacy extraction completed:`, {
         name: candidateInfo.full_name,
         email: candidateInfo.email,
         phone: candidateInfo.phone,

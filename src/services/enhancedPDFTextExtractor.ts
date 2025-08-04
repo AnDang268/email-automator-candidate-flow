@@ -1,0 +1,499 @@
+/**
+ * Enhanced PDF Text Extraction Service
+ * 
+ * This service provides robust PDF text extraction specifically designed for Vietnamese CVs.
+ * It handles complex PDF encoding, filters out metadata, and extracts clean readable text.
+ */
+
+export interface PDFExtractionResult {
+  text: string;
+  confidence: number;
+  method: string;
+  metadata: {
+    totalCharacters: number;
+    vietnameseCharacters: number;
+    cleanedCharacters: number;
+    extractionMethods: string[];
+  };
+}
+
+export class EnhancedPDFTextExtractor {
+  /**
+   * Main extraction method that tries multiple approaches to get clean text
+   */
+  static async extractCleanText(file: File): Promise<PDFExtractionResult> {
+    console.log(`🚀 Enhanced PDF text extraction starting for: ${file.name}`);
+    
+    const arrayBuffer = await file.arrayBuffer();
+    const uint8Array = new Uint8Array(arrayBuffer);
+    
+    // Try multiple extraction methods in order of reliability
+    const extractionMethods = [
+      () => this.extractViaTextObjects(uint8Array),
+      () => this.extractViaContentStreams(uint8Array),
+      () => this.extractViaStringLiterals(uint8Array),
+      () => this.extractViaUnicodeMapping(uint8Array),
+      () => this.extractViaFallbackPattern(uint8Array)
+    ];
+    
+    let bestResult: PDFExtractionResult | null = null;
+    
+    for (const [index, method] of extractionMethods.entries()) {
+      try {
+        console.log(`🔍 Trying extraction method ${index + 1}...`);
+        const result = await method();
+        
+        if (result && this.isTextQualityGood(result.text)) {
+          console.log(`✅ Method ${index + 1} produced good quality text`);
+          console.log(`📝 Sample: "${result.text.substring(0, 100)}..."`);
+          
+          if (!bestResult || result.confidence > bestResult.confidence) {
+            bestResult = result;
+          }
+          
+          // If we found high-quality Vietnamese text, use it
+          if (result.confidence > 0.8) {
+            console.log(`🎯 High confidence result found (${result.confidence}), using it`);
+            break;
+          }
+        }
+      } catch (error) {
+        console.warn(`⚠️ Method ${index + 1} failed:`, error.message);
+      }
+    }
+    
+    if (!bestResult) {
+      throw new Error("Could not extract readable text from PDF using any method");
+    }
+    
+    console.log(`✅ Best extraction result:`, {
+      method: bestResult.method,
+      confidence: bestResult.confidence,
+      textLength: bestResult.text.length,
+      vietnameseChars: bestResult.metadata.vietnameseCharacters
+    });
+    
+    return bestResult;
+  }
+  
+  /**
+   * Method 1: Extract text from PDF text objects (BT...ET blocks)
+   */
+  private static async extractViaTextObjects(uint8Array: Uint8Array): Promise<PDFExtractionResult> {
+    const pdfString = this.convertToString(uint8Array);
+    
+    // Find all text objects between BT and ET
+    const textObjectRegex = /BT\s+(.*?)\s+ET/gs;
+    const textObjects = pdfString.match(textObjectRegex) || [];
+    
+    console.log(`📄 Found ${textObjects.length} text objects`);
+    
+    let extractedText = "";
+    const cleanTexts: string[] = [];
+    
+    for (const textObject of textObjects) {
+      // Extract text positioning and content
+      const textCommands = this.parseTextCommands(textObject);
+      
+      for (const command of textCommands) {
+        if (command.type === 'text' && command.content) {
+          const cleanText = this.cleanPDFText(command.content);
+          if (cleanText && cleanText.length > 1 && !this.isMetadata(cleanText)) {
+            cleanTexts.push(cleanText);
+          }
+        }
+      }
+    }
+    
+    // Sort by Y position if available, then concatenate
+    extractedText = cleanTexts.join(' ').trim();
+    
+    // Clean up extra spaces and normalize
+    extractedText = extractedText
+      .replace(/\s+/g, ' ')
+      .replace(/([.!?])\s*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])/g, '$1 $2')
+      .trim();
+    
+    return {
+      text: extractedText,
+      confidence: this.calculateConfidence(extractedText),
+      method: 'Text Objects (BT/ET)',
+      metadata: {
+        totalCharacters: extractedText.length,
+        vietnameseCharacters: (extractedText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+        cleanedCharacters: cleanTexts.length,
+        extractionMethods: ['BT/ET text objects']
+      }
+    };
+  }
+  
+  /**
+   * Method 2: Extract from content streams
+   */
+  private static async extractViaContentStreams(uint8Array: Uint8Array): Promise<PDFExtractionResult> {
+    const pdfString = this.convertToString(uint8Array);
+    
+    // Find content streams
+    const streamRegex = /stream\s+(.*?)\s+endstream/gs;
+    const streams = pdfString.match(streamRegex) || [];
+    
+    console.log(`📄 Found ${streams.length} content streams`);
+    
+    let extractedText = "";
+    const cleanTexts: string[] = [];
+    
+    for (const stream of streams) {
+      const content = stream.replace(/^stream\s+/, '').replace(/\s+endstream$/, '');
+      
+      // Look for text showing commands
+      const textCommands = [
+        ...content.matchAll(/\[\s*\(\s*([^)]+)\s*\)\s*\]\s*TJ/g),
+        ...content.matchAll(/\(\s*([^)]+)\s*\)\s*Tj/g),
+        ...content.matchAll(/\(\s*([^)]+)\s*\)\s*'/g)
+      ];
+      
+      for (const match of textCommands) {
+        const rawText = match[1];
+        if (rawText) {
+          const cleanText = this.cleanPDFText(rawText);
+          if (cleanText && cleanText.length > 1 && !this.isMetadata(cleanText)) {
+            cleanTexts.push(cleanText);
+          }
+        }
+      }
+    }
+    
+    extractedText = cleanTexts.join(' ').trim();
+    extractedText = extractedText.replace(/\s+/g, ' ').trim();
+    
+    return {
+      text: extractedText,
+      confidence: this.calculateConfidence(extractedText),
+      method: 'Content Streams',
+      metadata: {
+        totalCharacters: extractedText.length,
+        vietnameseCharacters: (extractedText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+        cleanedCharacters: cleanTexts.length,
+        extractionMethods: ['Content streams']
+      }
+    };
+  }
+  
+  /**
+   * Method 3: Extract via string literals (simple approach)
+   */
+  private static async extractViaStringLiterals(uint8Array: Uint8Array): Promise<PDFExtractionResult> {
+    const pdfString = this.convertToString(uint8Array);
+    
+    // Find all string literals in parentheses
+    const stringLiterals = pdfString.match(/\(\s*([^)]+)\s*\)/g) || [];
+    
+    console.log(`📄 Found ${stringLiterals.length} string literals`);
+    
+    const cleanTexts: string[] = [];
+    
+    for (const literal of stringLiterals) {
+      const content = literal.slice(1, -1); // Remove parentheses
+      const cleanText = this.cleanPDFText(content);
+      
+      if (cleanText && cleanText.length > 1 && !this.isMetadata(cleanText)) {
+        cleanTexts.push(cleanText);
+      }
+    }
+    
+    const extractedText = cleanTexts.join(' ').replace(/\s+/g, ' ').trim();
+    
+    return {
+      text: extractedText,
+      confidence: this.calculateConfidence(extractedText),
+      method: 'String Literals',
+      metadata: {
+        totalCharacters: extractedText.length,
+        vietnameseCharacters: (extractedText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+        cleanedCharacters: cleanTexts.length,
+        extractionMethods: ['String literals']
+      }
+    };
+  }
+  
+  /**
+   * Method 4: Unicode mapping approach
+   */
+  private static async extractViaUnicodeMapping(uint8Array: Uint8Array): Promise<PDFExtractionResult> {
+    // Try different text decoders
+    const decoders = [
+      { name: 'UTF-8', decoder: new TextDecoder('utf-8', { fatal: false }) },
+      { name: 'UTF-16', decoder: new TextDecoder('utf-16', { fatal: false }) },
+      { name: 'Latin1', decoder: new TextDecoder('iso-8859-1', { fatal: false }) },
+      { name: 'Windows-1252', decoder: new TextDecoder('windows-1252', { fatal: false }) }
+    ];
+    
+    let bestText = "";
+    let bestConfidence = 0;
+    let bestMethod = "";
+    
+    for (const { name, decoder } of decoders) {
+      try {
+        const decodedString = decoder.decode(uint8Array);
+        
+        // Extract text using string literals
+        const textMatches = decodedString.match(/\(\s*([^)]+)\s*\)/g) || [];
+        const cleanTexts: string[] = [];
+        
+        for (const match of textMatches) {
+          const content = match.slice(1, -1);
+          const cleanText = this.cleanPDFText(content);
+          
+          if (cleanText && cleanText.length > 1 && !this.isMetadata(cleanText)) {
+            cleanTexts.push(cleanText);
+          }
+        }
+        
+        const extractedText = cleanTexts.join(' ').replace(/\s+/g, ' ').trim();
+        const confidence = this.calculateConfidence(extractedText);
+        
+        if (confidence > bestConfidence) {
+          bestText = extractedText;
+          bestConfidence = confidence;
+          bestMethod = name;
+        }
+        
+        console.log(`📄 ${name} extraction: ${extractedText.length} chars, confidence: ${confidence}`);
+      } catch (error) {
+        console.warn(`⚠️ ${name} decoding failed:`, error.message);
+      }
+    }
+    
+    return {
+      text: bestText,
+      confidence: bestConfidence,
+      method: `Unicode Mapping (${bestMethod})`,
+      metadata: {
+        totalCharacters: bestText.length,
+        vietnameseCharacters: (bestText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+        cleanedCharacters: bestText.split(' ').length,
+        extractionMethods: [`Unicode ${bestMethod}`]
+      }
+    };
+  }
+  
+  /**
+   * Method 5: Fallback pattern matching
+   */
+  private static async extractViaFallbackPattern(uint8Array: Uint8Array): Promise<PDFExtractionResult> {
+    const pdfString = this.convertToString(uint8Array);
+    
+    // Look for Vietnamese name patterns
+    const namePatterns = [
+      /[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+/g,
+      /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
+      /(?:\+84|0)[1-9]\d{8,9}/g
+    ];
+    
+    const extractedTexts: string[] = [];
+    
+    for (const pattern of namePatterns) {
+      const matches = pdfString.match(pattern) || [];
+      for (const match of matches) {
+        const cleanText = this.cleanPDFText(match);
+        if (cleanText && !this.isMetadata(cleanText)) {
+          extractedTexts.push(cleanText);
+        }
+      }
+    }
+    
+    const extractedText = extractedTexts.join(' ').replace(/\s+/g, ' ').trim();
+    
+    return {
+      text: extractedText,
+      confidence: this.calculateConfidence(extractedText),
+      method: 'Fallback Patterns',
+      metadata: {
+        totalCharacters: extractedText.length,
+        vietnameseCharacters: (extractedText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+        cleanedCharacters: extractedTexts.length,
+        extractionMethods: ['Pattern matching']
+      }
+    };
+  }
+  
+  /**
+   * Convert uint8Array to string using best available method
+   */
+  private static convertToString(uint8Array: Uint8Array): string {
+    try {
+      // Try UTF-8 first
+      const decoder = new TextDecoder('utf-8', { fatal: false });
+      return decoder.decode(uint8Array);
+    } catch {
+      // Fallback to manual conversion
+      return Array.from(uint8Array)
+        .map(byte => String.fromCharCode(byte))
+        .join('');
+    }
+  }
+  
+  /**
+   * Parse text commands from PDF text object
+   */
+  private static parseTextCommands(textObject: string): Array<{ type: string; content?: string; x?: number; y?: number }> {
+    const commands: Array<{ type: string; content?: string; x?: number; y?: number }> = [];
+    
+    // Text positioning commands
+    const tdMatches = textObject.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+Td/g);
+    for (const match of tdMatches) {
+      commands.push({
+        type: 'position',
+        x: parseFloat(match[1]),
+        y: parseFloat(match[2])
+      });
+    }
+    
+    // Text showing commands
+    const textMatches = [
+      ...textObject.matchAll(/\(\s*([^)]+)\s*\)\s*Tj/g),
+      ...textObject.matchAll(/\[\s*\(\s*([^)]+)\s*\)\s*\]\s*TJ/g),
+      ...textObject.matchAll(/\(\s*([^)]+)\s*\)\s*'/g)
+    ];
+    
+    for (const match of textMatches) {
+      commands.push({
+        type: 'text',
+        content: match[1]
+      });
+    }
+    
+    return commands;
+  }
+  
+  /**
+   * Clean PDF text from encoding artifacts
+   */
+  private static cleanPDFText(text: string): string {
+    if (!text) return "";
+    
+    return text
+      // Remove PDF escape sequences
+      .replace(/\\(\d{3})/g, (match, octal) => {
+        const charCode = parseInt(octal, 8);
+        return charCode >= 32 && charCode <= 126 ? String.fromCharCode(charCode) : ' ';
+      })
+      .replace(/\\u([0-9A-Fa-f]{4})/g, (match, hex) => {
+        const charCode = parseInt(hex, 16);
+        return String.fromCharCode(charCode);
+      })
+      .replace(/\\n/g, ' ')
+      .replace(/\\r/g, ' ')
+      .replace(/\\t/g, ' ')
+      .replace(/\\\\/g, '\\')
+      .replace(/\\'/g, "'")
+      .replace(/\\"/g, '"')
+      // Remove control characters except spaces
+      .replace(/[\x00-\x1F\x7F]/g, ' ')
+      // Normalize spaces
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  
+  /**
+   * Check if text is metadata/font information
+   */
+  private static isMetadata(text: string): boolean {
+    const lowerText = text.toLowerCase();
+    
+    const metadataTerms = [
+      'arial', 'times', 'calibri', 'courier', 'helvetica', 'verdana', 'tahoma',
+      'font', 'bold', 'italic', 'regular', 'normal', 'flags', 'mt',
+      'pdf', 'document', 'page', 'header', 'footer', 'title', 'content',
+      'stream', 'endstream', 'obj', 'endobj', 'xref', 'trailer', 'startxref',
+      'type', 'catalog', 'pages', 'procset', 'font', 'xobject', 'colorspace',
+      'pattern', 'shading', 'extgstate', 'properties'
+    ];
+    
+    // Check if entire text is a metadata term
+    if (metadataTerms.includes(lowerText)) {
+      return true;
+    }
+    
+    // Check if text contains primarily metadata terms
+    const words = lowerText.split(/\s+/);
+    const metadataWords = words.filter(word => metadataTerms.some(term => word.includes(term)));
+    
+    return metadataWords.length > words.length * 0.5;
+  }
+  
+  /**
+   * Calculate confidence score for extracted text
+   */
+  private static calculateConfidence(text: string): number {
+    if (!text || text.length < 10) return 0;
+    
+    let confidence = 0.3; // Base score
+    
+    // Bonus for Vietnamese characters
+    const vietnameseChars = (text.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length;
+    if (vietnameseChars > 0) {
+      confidence += Math.min(vietnameseChars / text.length * 2, 0.3);
+    }
+    
+    // Bonus for email patterns
+    if (/@.*\./.test(text)) {
+      confidence += 0.2;
+    }
+    
+    // Bonus for phone patterns
+    if (/(?:\+84|0)[1-9]\d{8,9}/.test(text)) {
+      confidence += 0.2;
+    }
+    
+    // Bonus for proper name patterns
+    const namePattern = /[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+/;
+    if (namePattern.test(text)) {
+      confidence += 0.2;
+    }
+    
+    // Penalty for metadata terms
+    const metadataTerms = ['arial', 'font', 'bold', 'italic', 'flags', 'mt'];
+    for (const term of metadataTerms) {
+      if (text.toLowerCase().includes(term)) {
+        confidence -= 0.3;
+      }
+    }
+    
+    // Bonus for length (more content is usually better)
+    if (text.length > 100) {
+      confidence += Math.min((text.length - 100) / 1000, 0.2);
+    }
+    
+    return Math.max(0, Math.min(1, confidence));
+  }
+  
+  /**
+   * Check if extracted text quality is good enough
+   */
+  private static isTextQualityGood(text: string): boolean {
+    if (!text || text.length < 20) return false;
+    
+    // Check for reasonable character distribution
+    const alphaNumeric = (text.match(/[a-zA-Z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length;
+    const totalChars = text.length;
+    
+    // At least 50% should be alphanumeric
+    if (alphaNumeric / totalChars < 0.5) {
+      return false;
+    }
+    
+    // Should not be primarily metadata
+    if (this.isMetadata(text)) {
+      return false;
+    }
+    
+    // Should have some reasonable structure (spaces between words)
+    const words = text.split(/\s+/).filter(word => word.length > 0);
+    if (words.length < 3) {
+      return false;
+    }
+    
+    return true;
+  }
+}
