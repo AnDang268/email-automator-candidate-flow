@@ -335,56 +335,103 @@ export function ImportCandidatesDialog({
             setOcrStage("Enhanced extraction gặp vấn đề, fallback to AI...");
           }
           
-          // Use AI service for PDF processing with enhanced text as input
-          const aiResult = await GeminiAIService.processPDFWithAI(selectedFile, {
-            onOCRProgress: (progress: number, stage: string, confidence?: number) => {
-              setOcrProgress(progress);
-              setOcrStage(stage);
-              if (confidence !== undefined) {
-                setOcrConfidence(confidence);
-              }
-            },
-            // Pass enhanced extracted text to AI if available
-            enhancedText: enhancedValidation.isValid ? enhancedValidation.sanitizedText : undefined
-          });
+          let candidateData;
+          let profileData;
+          
+          // Prioritize enhanced extraction data if available and valid
+          if (enhancedValidation.isValid && enhancedValidation.extractedData) {
+            console.log("🎯 Using enhanced extraction data as primary source");
+            const enhancedData = enhancedValidation.extractedData;
+            
+            candidateData = {
+              full_name: enhancedData.full_name,
+              email: enhancedData.email,
+              phone: enhancedData.phone,
+              linkedin_url: enhancedData.linkedin_url,
+              address: enhancedData.address,
+              gender: enhancedData.gender,
+              cv_url: null,
+              source: "enhanced_extraction_ai",
+            };
 
-          // Convert AI result to standard import format
-          const candidateData = {
-            full_name: aiResult.candidates.full_name,
-            email: aiResult.candidates.email,
-            phone: aiResult.candidates.phone,
-            linkedin_url: aiResult.candidates.linkedin_url,
-            address: aiResult.candidates.address,
-            gender: aiResult.candidates.gender,
-            cv_url: null,
-            source: "ai_import",
-          };
+            profileData = {
+              experience_years: 0, // Will be extracted from experience text
+              education: enhancedData.education || null,
+              certs: null,
+              language_skills: null,
+              salary_expectation_low: null,
+              salary_expectation_high: null,
+              career_level: null,
+              job_type: "full_time",
+              preferred_location: null,
+              preferred_industries: null,
+              career_objectives: null,
+              birthday: null,
+              marital_status: null,
+              nationality: "Vietnamese",
+            };
+            
+            // Import with enhanced data
+            result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
+            
+            toast({
+              title: "Enhanced extraction thành công",
+              description: `Đã trích xuất: ${enhancedData.full_name} - ${enhancedData.email || 'Không có email'}`,
+            });
+          } else {
+            console.log("🤖 Fallback to AI extraction");
+            
+            // Use AI service for PDF processing with enhanced text as input
+            const aiResult = await GeminiAIService.processPDFWithAI(selectedFile, {
+              onOCRProgress: (progress: number, stage: string, confidence?: number) => {
+                setOcrProgress(progress);
+                setOcrStage(stage);
+                if (confidence !== undefined) {
+                  setOcrConfidence(confidence);
+                }
+              },
+              // Pass enhanced extracted text to AI if available
+              enhancedText: enhancedValidation.isValid ? enhancedValidation.sanitizedText : undefined
+            });
 
-          // Prepare profile data from AI extraction
-          const profileData = {
-            experience_years: aiResult.candidate_profiles?.experience_years || 0,
-            education: aiResult.candidate_profiles?.education || null,
-            certs: aiResult.candidate_profiles?.certs || null,
-            language_skills: aiResult.candidate_profiles?.language_skills || null,
-            salary_expectation_low: aiResult.candidate_profiles?.salary_expectation_low || null,
-            salary_expectation_high: aiResult.candidate_profiles?.salary_expectation_high || null,
-            career_level: aiResult.candidate_profiles?.career_level || null,
-            job_type: aiResult.candidate_profiles?.job_type || "full_time",
-            preferred_location: aiResult.candidate_profiles?.preferred_location || null,
-            preferred_industries: aiResult.candidate_profiles?.preferred_industries || null,
-            career_objectives: aiResult.candidate_profiles?.career_objectives || null,
-            birthday: aiResult.candidate_profiles?.birthday || null,
-            marital_status: aiResult.candidate_profiles?.marital_status || null,
-            nationality: aiResult.candidate_profiles?.nationality || "Vietnamese",
-          };
+            // Convert AI result to standard import format
+            candidateData = {
+              full_name: aiResult.candidates.full_name,
+              email: aiResult.candidates.email,
+              phone: aiResult.candidates.phone,
+              linkedin_url: aiResult.candidates.linkedin_url,
+              address: aiResult.candidates.address,
+              gender: aiResult.candidates.gender,
+              cv_url: null,
+              source: "ai_import",
+            };
 
-          // Import AI-extracted candidate data with complete workflow
-          result = await importAICandidate(candidateData, profileData, aiResult.extractedText);
+            // Prepare profile data from AI extraction
+            profileData = {
+              experience_years: aiResult.candidate_profiles?.experience_years || 0,
+              education: aiResult.candidate_profiles?.education || null,
+              certs: aiResult.candidate_profiles?.certs || null,
+              language_skills: aiResult.candidate_profiles?.language_skills || null,
+              salary_expectation_low: aiResult.candidate_profiles?.salary_expectation_low || null,
+              salary_expectation_high: aiResult.candidate_profiles?.salary_expectation_high || null,
+              career_level: aiResult.candidate_profiles?.career_level || null,
+              job_type: aiResult.candidate_profiles?.job_type || "full_time",
+              preferred_location: aiResult.candidate_profiles?.preferred_location || null,
+              preferred_industries: aiResult.candidate_profiles?.preferred_industries || null,
+              career_objectives: aiResult.candidate_profiles?.career_objectives || null,
+              birthday: aiResult.candidate_profiles?.birthday || null,
+              marital_status: aiResult.candidate_profiles?.marital_status || null,
+              nationality: aiResult.candidate_profiles?.nationality || "Vietnamese",
+            };
 
-          toast({
-            title: "AI xử lý thành công",
-            description: `Đã trích xuất dữ liệu với độ tin cậy ${Math.round(aiResult.ai_confidence * 100)}%`,
-          });
+            // Import AI-extracted candidate data with complete workflow
+            result = await importAICandidate(candidateData, profileData, aiResult.extractedText);
+
+            toast({
+              title: "AI xử lý thành công",
+              description: `Đã trích xuất dữ liệu với độ tin cậy ${Math.round(aiResult.ai_confidence * 100)}%`,
+            });
+          }
         } catch (aiError) {
           console.warn("AI import failed, falling back to standard:", aiError);
           
