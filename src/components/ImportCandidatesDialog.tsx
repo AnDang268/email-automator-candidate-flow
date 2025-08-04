@@ -288,6 +288,12 @@ export function ImportCandidatesDialog({
     setOcrConfidence(null);
 
     try {
+      // Pre-import validation and preparation
+      const prepared = await PDFImportFixService.prepareForImport();
+      if (!prepared) {
+        throw new Error("Import preparation failed");
+      }
+
       // Enhanced progress simulation with OCR stages
       const progressInterval = setInterval(() => {
         setUploadProgress((prev) => {
@@ -409,7 +415,9 @@ export function ImportCandidatesDialog({
         }
         
         console.log("📄 Using standard mode for import");
-        result = await ImportExportService.importCandidates(selectedFile, {
+        
+        // Wrap import with monitoring and error recovery
+        const importPromise = ImportExportService.importCandidates(selectedFile, {
           onOCRProgress: (progress: number, stage: string, confidence?: number) => {
             setOcrProgress(progress);
             setOcrStage(stage);
@@ -418,6 +426,14 @@ export function ImportCandidatesDialog({
             }
           }
         });
+        
+        result = await PDFImportFixService.monitorImportProgress(
+          importPromise,
+          (progress, message) => {
+            setUploadProgress(Math.min(progress, 90));
+            setOcrStage(message);
+          }
+        );
       }
 
       clearInterval(progressInterval);
@@ -441,11 +457,23 @@ export function ImportCandidatesDialog({
       }
     } catch (error) {
       console.error("Import error:", error);
-      toast({
-        title: "Lỗi import",
-        description: "Không thể import file. Vui lòng thử lại.",
-        variant: "destructive",
-      });
+      
+      // Enhanced error handling with recovery attempt
+      const recovered = await PDFImportFixService.recoverFromImportError(error, "dialog import");
+      
+      if (recovered) {
+        toast({
+          title: "Đang thử khôi phục",
+          description: "Đã phát hiện và khắc phục lỗi. Vui lòng thử lại.",
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "Lỗi import",
+          description: error instanceof Error ? error.message : "Không thể import file. Vui lòng thử lại.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsUploading(false);
     }
