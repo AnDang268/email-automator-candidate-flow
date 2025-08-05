@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ImportExportService, ImportResult } from "./importExportService";
 import { PDFImportFixService } from "./pdfImportFix";
+import { ValidationUtils } from "@/utils/validationUtils";
 import { toast } from "sonner";
 
 export interface BatchImportProgress {
@@ -32,6 +33,55 @@ export class BatchImportService {
   private static readonly MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
   /**
+   * Validate individual file for import
+   */
+  static validateFileForImport(file: File): { valid: boolean; error?: string } {
+    if (!file) {
+      return { valid: false, error: "File không tồn tại" };
+    }
+
+    // Check file size
+    if (file.size > this.MAX_FILE_SIZE) {
+      return {
+        valid: false,
+        error: `File "${file.name}" vượt quá kích thước cho phép (10MB)`,
+      };
+    }
+
+    // Check file type
+    const allowedTypes = [".csv", ".xlsx", ".xls", ".json", ".pdf"];
+    const fileExtension = file.name
+      .toLowerCase()
+      .substring(file.name.lastIndexOf("."));
+
+    if (!allowedTypes.includes(fileExtension)) {
+      return {
+        valid: false,
+        error: `File "${file.name}" không được hỗ trợ. Chỉ chấp nhận: CSV, Excel, JSON, PDF`,
+      };
+    }
+
+    // Additional file name validation
+    if (file.name.length < 4 || file.name.length > 255) {
+      return {
+        valid: false,
+        error: `Tên file "${file.name}" không hợp lệ (4-255 ký tự)`,
+      };
+    }
+
+    // Check for potentially harmful file names
+    const dangerousPatterns = ['<script', '../', '.bat', '.exe', '.cmd'];
+    if (dangerousPatterns.some(pattern => file.name.toLowerCase().includes(pattern))) {
+      return {
+        valid: false,
+        error: `Tên file "${file.name}" chứa ký tự không an toàn`,
+      };
+    }
+
+    return { valid: true };
+  }
+
+  /**
    * Validate files for batch import
    */
   static validateFiles(files: File[]): { valid: boolean; error?: string } {
@@ -47,23 +97,9 @@ export class BatchImportService {
     }
 
     for (const file of files) {
-      if (file.size > this.MAX_FILE_SIZE) {
-        return {
-          valid: false,
-          error: `File "${file.name}" vượt quá kích thước cho phép (10MB)`,
-        };
-      }
-
-      const allowedTypes = [".csv", ".xlsx", ".xls", ".json", ".pdf"];
-      const fileExtension = file.name
-        .toLowerCase()
-        .substring(file.name.lastIndexOf("."));
-
-      if (!allowedTypes.includes(fileExtension)) {
-        return {
-          valid: false,
-          error: `File "${file.name}" không được hỗ trợ. Chỉ chấp nhận: CSV, Excel, JSON, PDF`,
-        };
+      const fileValidation = this.validateFileForImport(file);
+      if (!fileValidation.valid) {
+        return fileValidation;
       }
     }
 
@@ -117,42 +153,54 @@ export class BatchImportService {
 
         let importResult: ImportResult;
 
-        // Check if this is a PDF file - use enhanced extraction
-        const isPDF = file.name.toLowerCase().endsWith('.pdf');
-        
-        if (isPDF) {
-          console.log(`📄 PDF detected: Using enhanced extraction for ${file.name}`);
+        // Validate file before processing
+        const fileValidation = this.validateFileForImport(file);
+        if (!fileValidation.valid) {
+          importResult = {
+            success: 0,
+            failed: 1,
+            duplicates: 0,
+            errors: [fileValidation.error || 'File validation failed']
+          };
+          console.log(`❌ File validation failed for ${file.name}: ${fileValidation.error}`);
+        } else {
+          // Check if this is a PDF file - use enhanced extraction
+          const isPDF = file.name.toLowerCase().endsWith('.pdf');
           
-          try {
-            // Use enhanced PDF extraction
-            const candidateProfile = await PDFImportFixService.createCandidateProfileSafely(file);
+          if (isPDF) {
+            console.log(`📄 PDF detected: Using enhanced extraction for ${file.name}`);
             
-            if (candidateProfile.success) {
-              importResult = {
-                success: 1,
-                failed: 0,
-                duplicates: 0,
-                errors: []
-              };
-              console.log(`✅ Enhanced PDF extraction successful for ${file.name}`);
-            } else {
-              importResult = {
-                success: 0,
-                failed: 1,
-                duplicates: 0,
-                errors: (candidateProfile.errors as string[]) || ['Enhanced PDF extraction failed']
-              };
-              console.log(`❌ Enhanced PDF extraction failed for ${file.name}:`, candidateProfile.errors);
+            try {
+              // Use enhanced PDF extraction
+              const candidateProfile = await PDFImportFixService.createCandidateProfileSafely(file);
+              
+              if (candidateProfile.success) {
+                importResult = {
+                  success: 1,
+                  failed: 0,
+                  duplicates: 0,
+                  errors: []
+                };
+                console.log(`✅ Enhanced PDF extraction successful for ${file.name}`);
+              } else {
+                importResult = {
+                  success: 0,
+                  failed: 1,
+                  duplicates: 0,
+                  errors: (candidateProfile.errors as string[]) || ['Enhanced PDF extraction failed']
+                };
+                console.log(`❌ Enhanced PDF extraction failed for ${file.name}:`, candidateProfile.errors);
+              }
+            } catch (enhancedError) {
+              console.log(`⚠️ Enhanced extraction failed for ${file.name}, falling back to standard import:`, enhancedError);
+              // Fallback to standard import if enhanced extraction fails
+              importResult = await ImportExportService.importCandidates(file);
             }
-          } catch (enhancedError) {
-            console.log(`⚠️ Enhanced extraction failed for ${file.name}, falling back to standard import:`, enhancedError);
-            // Fallback to standard import if enhanced extraction fails
+          } else {
+            // Use standard import for non-PDF files (CSV, Excel, JSON)
+            console.log(`📄 Non-PDF file: Using standard import for ${file.name}`);
             importResult = await ImportExportService.importCandidates(file);
           }
-        } else {
-          // Use standard import for non-PDF files (CSV, Excel, JSON)
-          console.log(`📄 Non-PDF file: Using standard import for ${file.name}`);
-          importResult = await ImportExportService.importCandidates(file);
         }
 
         console.log(`📄 Import result for ${file.name}:`, {

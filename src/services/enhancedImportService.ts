@@ -20,6 +20,7 @@ import { FileOptimizationService } from "./fileOptimizationService";
 import { toast } from "sonner";
 import { mapToValidCandidateSource } from "./candidateSourceUtils";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { ValidationUtils } from "@/utils/validationUtils";
 
 export interface EnhancedImportResult {
   success: number;
@@ -188,6 +189,20 @@ export class EnhancedImportService {
 
             // STAGE 6: SAVE TO DATABASE
             await updateProgress("saving", 90, "Saving candidate data...");
+
+            // Validate candidate data before processing
+            if (!ValidationUtils.isValidEmail(candidateData.email)) {
+              throw new Error(`Email không hợp lệ: ${candidateData.email}`);
+            }
+
+            if (!ValidationUtils.isValidName(candidateData.full_name)) {
+              throw new Error(`Tên không hợp lệ: ${candidateData.full_name}`);
+            }
+
+            if (candidateData.phone && !ValidationUtils.isValidPhone(candidateData.phone)) {
+              console.warn(`Invalid phone: ${candidateData.phone}`);
+              candidateData.phone = null; // Clear invalid phone
+            }
 
             // Enhanced duplicate checking for both email AND phone
             let duplicateQuery = `email.eq.${candidateData.email}`;

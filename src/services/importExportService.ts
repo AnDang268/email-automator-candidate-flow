@@ -8,6 +8,7 @@ import { CandidateFormData, CandidateWithApplication } from "@/types/database";
 import { ClientSidePDFParser } from "./clientSidePDFParser";
 import { mapToValidCandidateSource } from "./candidateSourceUtils";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { ValidationUtils } from "@/utils/validationUtils";
 import { AuthService } from "./authService";
 
 export interface ImportResult {
@@ -156,13 +157,24 @@ export class ImportExportService {
             const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
 
             if (validation.isValid) {
+              // Validate extracted data
+              if (!ValidationUtils.isValidName(clientExtracted.full_name)) {
+                throw new Error("Tên ứng viên không hợp lệ");
+              }
+
               // Generate fallback email if needed
               let finalEmail = clientExtracted.email;
-              if (!finalEmail || finalEmail.includes("@candidate.local")) {
-                finalEmail = this.generateFallbackEmail(
+              if (!ValidationUtils.isValidEmail(finalEmail)) {
+                finalEmail = ValidationUtils.generateFallbackEmail(
                   clientExtracted.full_name,
                   file.name,
                 );
+              }
+
+              // Validate phone if present
+              if (clientExtracted.phone && !ValidationUtils.isValidPhone(clientExtracted.phone)) {
+                console.warn(`Invalid phone number: ${clientExtracted.phone}`);
+                clientExtracted.phone = null; // Clear invalid phone
               }
 
               const candidateFromClient: ParsedCandidate = {
@@ -220,6 +232,24 @@ export class ImportExportService {
       for (const candidateData of candidates) {
         try {
           const isPDF = fileExtension === ".pdf";
+
+          // Validate candidate data before processing
+          if (!ValidationUtils.isValidEmail(candidateData.email)) {
+            result.failed++;
+            result.errors.push(`Email không hợp lệ: ${candidateData.email}`);
+            continue;
+          }
+
+          if (!ValidationUtils.isValidName(candidateData.full_name)) {
+            result.failed++;
+            result.errors.push(`Tên không hợp lệ: ${candidateData.full_name}`);
+            continue;
+          }
+
+          if (candidateData.phone && !ValidationUtils.isValidPhone(candidateData.phone)) {
+            console.warn(`Invalid phone for ${candidateData.email}: ${candidateData.phone}`);
+            candidateData.phone = null; // Clear invalid phone
+          }
 
           // Check for existing candidate by email (and phone if available)
           let existingCandidates: Array<{
@@ -463,6 +493,21 @@ export class ImportExportService {
     extractedText: string | null,
   ) {
     try {
+      // Sanitize and validate extracted text
+      let sanitizedSummary = null;
+      if (extractedText) {
+        const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+        const contentValidation = ValidationUtils.isValidContent(sanitizedText);
+        
+        if (contentValidation.isValid) {
+          sanitizedSummary = sanitizedText.substring(0, 2000);
+        } else {
+          console.warn("Invalid extracted text for profile:", contentValidation.errors);
+          // Use a minimal summary instead of invalid content
+          sanitizedSummary = `CV từ file: ${candidateData.full_name || 'Unknown'}`;
+        }
+      }
+
       const profileData = {
         candidate_id: candidateId,
         birthday: null,
@@ -480,7 +525,7 @@ export class ImportExportService {
         certs: null,
         education: null,
         skills: null,
-        cv_summary: extractedText ? UnicodeSanitizer.sanitizeExtractedText(extractedText).substring(0, 2000) : null,
+        cv_summary: sanitizedSummary,
         current_position: null,
         current_company: null,
         availability_date: null,
