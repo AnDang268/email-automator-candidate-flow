@@ -309,157 +309,83 @@ export function ImportCandidatesDialog({
 
       if (aiMode && isAIAvailable && selectedFile.type === "application/pdf") {
         // AI PDF processing with enhanced extraction
-        try {
-          console.log("🤖 Using AI mode with enhanced PDF extraction");
-          
-          // Enhanced progress messages for image-based PDFs
-          if (isImageBasedPDF) {
-            setOcrStage("Phát hiện PDF chứa hình ảnh, chuẩn bị enhanced extraction + OCR...");
-            toast({
-              title: "Đang xử lý PDF hình ảnh với Enhanced AI + OCR",
-              description: "Sử dụng enhanced extraction pipeline để có kết quả tốt nhất.",
-            });
-          } else {
-            setOcrStage("Sử dụng enhanced PDF extraction pipeline...");
-            toast({
-              title: "Đang xử lý với Enhanced AI",
-              description: "Đang trích xuất dữ liệu từ PDF bằng enhanced extraction + AI...",
-            });
-          }
+        // --- ENFORCE STRICT VALIDATION BEFORE AI/DB ---
+        console.log("🤖 Using AI mode with enhanced PDF extraction");
 
-          // First use enhanced PDF validation and extraction
-          const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile);
-          
-          if (!enhancedValidation.isValid) {
-            console.warn("Enhanced validation failed:", enhancedValidation.errors);
-            setOcrStage("Enhanced extraction gặp vấn đề, fallback to AI...");
-          }
-          
-          let candidateData;
-          let profileData;
-          
-          // Prioritize enhanced extraction data if available and valid
-          if (enhancedValidation.isValid && enhancedValidation.extractedData) {
-            console.log("🎯 Using enhanced extraction data as primary source");
-            const enhancedData = enhancedValidation.extractedData;
-            
-            candidateData = {
-              full_name: enhancedData.full_name,
-              email: enhancedData.email,
-              phone: enhancedData.phone,
-              linkedin_url: enhancedData.linkedin_url,
-              address: enhancedData.address,
-              gender: enhancedData.gender,
-              cv_url: null,
-              source: "enhanced_extraction_ai",
-            };
+        // Enhanced progress messages for image-based PDFs
+        if (isImageBasedPDF) {
+          setOcrStage("Phát hiện PDF chứa hình ảnh, chuẩn bị enhanced extraction + OCR...");
+          toast({
+            title: "Đang xử lý PDF hình ảnh với Enhanced AI + OCR",
+            description: "Sử dụng enhanced extraction pipeline để có kết quả tốt nhất.",
+          });
+        } else {
+          setOcrStage("Sử dụng enhanced PDF extraction pipeline...");
+          toast({
+            title: "Đang xử lý với Enhanced AI",
+            description: "Đang trích xuất dữ liệu từ PDF bằng enhanced extraction + AI...",
+          });
+        }
 
-            profileData = {
-              experience_years: 0, // Will be extracted from experience text
-              education: enhancedData.education || null,
-              certs: null,
-              language_skills: null,
-              salary_expectation_low: null,
-              salary_expectation_high: null,
-              career_level: null,
-              job_type: "full_time",
-              preferred_location: null,
-              preferred_industries: null,
-              career_objectives: null,
-              birthday: null,
-              marital_status: null,
-              nationality: "Vietnamese",
-            };
-            
-            // Import with enhanced data
-            result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
-            
-            toast({
-              title: "Enhanced extraction thành công",
-              description: `Đã trích xuất: ${enhancedData.full_name} - ${enhancedData.email || 'Không có email'}`,
-            });
-          } else {
-            console.log("🤖 Fallback to AI extraction");
-            
-            // Use AI service for PDF processing with enhanced text as input
-            const aiResult = await GeminiAIService.processPDFWithAI(selectedFile, {
-              onOCRProgress: (progress: number, stage: string, confidence?: number) => {
-                setOcrProgress(progress);
-                setOcrStage(stage);
-                if (confidence !== undefined) {
-                  setOcrConfidence(confidence);
-                }
-              },
-              // Pass enhanced extracted text to AI if available
-              enhancedText: enhancedValidation.isValid ? enhancedValidation.sanitizedText : undefined
-            });
+        // First use enhanced PDF validation and extraction
+        const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile);
 
-            // Convert AI result to standard import format
-            candidateData = {
-              full_name: aiResult.candidates.full_name,
-              email: aiResult.candidates.email,
-              phone: aiResult.candidates.phone,
-              linkedin_url: aiResult.candidates.linkedin_url,
-              address: aiResult.candidates.address,
-              gender: aiResult.candidates.gender,
-              cv_url: null,
-              source: "ai_import",
-            };
+        // If enhanced validation fails for critical reasons, block fallback and show error
+        if (!enhancedValidation.isValid) {
+          console.warn("Enhanced validation failed:", enhancedValidation.errors);
+          setOcrStage("Enhanced extraction thất bại. Dữ liệu PDF không hợp lệ.");
+          toast({
+            title: "Lỗi nhập PDF",
+            description: `Không thể nhập ứng viên: ${enhancedValidation.errors.join(", ")}`,
+            variant: "destructive",
+          });
+          setIsUploading(false);
+          setUploadProgress(0);
+          return;
+        }
 
-            // Prepare profile data from AI extraction
-            profileData = {
-              experience_years: aiResult.candidate_profiles?.experience_years || 0,
-              education: aiResult.candidate_profiles?.education || null,
-              certs: aiResult.candidate_profiles?.certs || null,
-              language_skills: aiResult.candidate_profiles?.language_skills || null,
-              salary_expectation_low: aiResult.candidate_profiles?.salary_expectation_low || null,
-              salary_expectation_high: aiResult.candidate_profiles?.salary_expectation_high || null,
-              career_level: aiResult.candidate_profiles?.career_level || null,
-              job_type: aiResult.candidate_profiles?.job_type || "full_time",
-              preferred_location: aiResult.candidate_profiles?.preferred_location || null,
-              preferred_industries: aiResult.candidate_profiles?.preferred_industries || null,
-              career_objectives: aiResult.candidate_profiles?.career_objectives || null,
-              birthday: aiResult.candidate_profiles?.birthday || null,
-              marital_status: aiResult.candidate_profiles?.marital_status || null,
-              nationality: aiResult.candidate_profiles?.nationality || "Vietnamese",
-            };
+        let candidateData;
+        let profileData;
 
-            // Import AI-extracted candidate data with complete workflow
-            result = await importAICandidate(candidateData, profileData, aiResult.extractedText);
+        // Prioritize enhanced extraction data if available and valid
+        if (enhancedValidation.isValid && enhancedValidation.extractedData) {
+          console.log("🎯 Using enhanced extraction data as primary source");
+          const enhancedData = enhancedValidation.extractedData;
 
-            toast({
-              title: "AI xử lý thành công",
-              description: `Đã trích xuất dữ liệu với độ tin cậy ${Math.round(aiResult.ai_confidence * 100)}%`,
-            });
-          }
-        } catch (aiError) {
-          console.warn("AI import failed, falling back to standard:", aiError);
-          
-          // Enhanced fallback with OCR support for image-based PDFs
-          if (isImageBasedPDF) {
-            setOcrStage("AI thất bại, chuyển sang OCR trực tiếp...");
-            toast({
-              title: "Chuyển sang OCR trực tiếp",
-              description: "AI gặp lỗi, đang sử dụng OCR để xử lý PDF hình ảnh...",
-              variant: "default",
-            });
-          } else {
-            toast({
-              title: "AI thất bại, chuyển sang chế độ thường",
-              description: "Đang xử lý với phương pháp thông thường...",
-              variant: "destructive",
-            });
-          }
+          candidateData = {
+            full_name: enhancedData.full_name,
+            email: enhancedData.email,
+            phone: enhancedData.phone,
+            linkedin_url: enhancedData.linkedin_url,
+            address: enhancedData.address,
+            gender: enhancedData.gender,
+            cv_url: null,
+            source: "enhanced_extraction_ai",
+          };
 
-          // Fallback to standard import with OCR support
-          result = await ImportExportService.importCandidates(selectedFile, {
-            onOCRProgress: (progress: number, stage: string, confidence?: number) => {
-              setOcrProgress(progress);
-              setOcrStage(stage);
-              if (confidence !== undefined) {
-                setOcrConfidence(confidence);
-              }
-            }
+          profileData = {
+            experience_years: 0, // Will be extracted from experience text
+            education: enhancedData.education || null,
+            certs: null,
+            language_skills: null,
+            salary_expectation_low: null,
+            salary_expectation_high: null,
+            career_level: null,
+            job_type: "full_time",
+            preferred_location: null,
+            preferred_industries: null,
+            career_objectives: null,
+            birthday: null,
+            marital_status: null,
+            nationality: "Vietnamese",
+          };
+
+          // Import with enhanced data
+          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
+
+          toast({
+            title: "Enhanced extraction thành công",
+            description: `Đã trích xuất: ${enhancedData.full_name} - ${enhancedData.email || 'Không có email'}`,
           });
         }
       } else {
