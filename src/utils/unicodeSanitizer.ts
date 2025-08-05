@@ -7,6 +7,7 @@ export class UnicodeSanitizer {
   /**
    * Sanitize text for safe JSON serialization
    * Handles Vietnamese characters and prevents Unicode escape sequence errors
+   * ENHANCED for PDF import issues
    */
   static sanitizeForJSON(text: string): string {
     if (!text || typeof text !== 'string') {
@@ -16,6 +17,9 @@ export class UnicodeSanitizer {
     try {
       // First, normalize Unicode characters to prevent encoding issues
       let sanitized = text.normalize('NFC');
+
+      // ENHANCED: Remove PDF-specific garbage patterns before Unicode processing
+      sanitized = this.removePDFGarbage(sanitized);
 
       // Remove or fix problematic Unicode escape sequences
       sanitized = sanitized
@@ -79,6 +83,62 @@ export class UnicodeSanitizer {
       // Emergency fallback: return ASCII-safe version
       return text.replace(/[^\x20-\x7E]/g, '').trim();
     }
+  }
+
+  /**
+   * Remove PDF garbage patterns that cause extraction issues
+   */
+  private static removePDFGarbage(text: string): string {
+    if (!text) return '';
+
+    return text
+      // Remove PDF object references
+      .replace(/\d+\s+0\s+R\b/g, ' ')
+      .replace(/\d+\s+0\s+obj\b/g, ' ')
+      .replace(/endobj\b/g, ' ')
+      
+      // Remove PDF commands and operators
+      .replace(/\/Type\s*\/\w+/g, ' ')
+      .replace(/\/Filter\s*\/\w+/g, ' ')
+      .replace(/\/Length\s*\d+/g, ' ')
+      .replace(/\/ProcSet\s*\[[^\]]+\]/g, ' ')
+      .replace(/\/Font\s*\{[^}]+\}/g, ' ')
+      .replace(/\/MediaBox\s*\[[^\]]+\]/g, ' ')
+      .replace(/\/Contents\s*\d+/g, ' ')
+      .replace(/\/StructParents\s*\d+/g, ' ')
+      
+      // Remove font information
+      .replace(/\/F\d+\s+\d+\s+Tf/g, ' ')
+      .replace(/\/FontDescriptor\s*\d+/g, ' ')
+      .replace(/\/FontName\s*\/\w+/g, ' ')
+      .replace(/\/Ascent\s*\d+/g, ' ')
+      .replace(/\/Descent\s*-?\d+/g, ' ')
+      .replace(/\/CapHeight\s*\d+/g, ' ')
+      .replace(/\/Flags\s*\d+/g, ' ')
+      .replace(/\/FontBBox\s*\[[^\]]+\]/g, ' ')
+      .replace(/\/ItalicAngle\s*-?\d+/g, ' ')
+      .replace(/\/StemV\s*\d+/g, ' ')
+      
+      // Remove positioning commands
+      .replace(/BT\b/g, ' ')
+      .replace(/ET\b/g, ' ')
+      .replace(/Tj\b/g, ' ')
+      .replace(/TJ\b/g, ' ')
+      .replace(/Td\b/g, ' ')
+      .replace(/TD\b/g, ' ')
+      
+      // ENHANCED: Remove garbled character sequences like "miMGy xAqD Ub KS b2gX2"
+      .replace(/\b[a-z]+[A-Z]+[a-z]*\b/g, ' ') // Mixed case patterns
+      .replace(/\b[A-Z]+[a-z]*[0-9]+\b/g, ' ') // Alphanumeric patterns
+      .replace(/\b[a-zA-Z]{1,2}\b/g, ' ') // Very short letter sequences
+      
+      // Remove excessive numbers and special sequences
+      .replace(/\b\d+\s+\d+\s+\d+\b/g, ' ')
+      .replace(/\b[0-9a-fA-F]{8,}\b/g, ' ')
+      
+      // Clean up spaces
+      .replace(/\s+/g, ' ')
+      .trim();
   }
   /**
    * Sanitize candidate data for AI import workflow

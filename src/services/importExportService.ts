@@ -122,134 +122,61 @@ export class ImportExportService {
         if (!serverSuccess) {
           try {
             console.log(
-              `🔄 Attempting client-side PDF processing for ${file.name}`,
+              `🔄 Server-side parsing failed, trying client-side for ${file.name}...`,
             );
-            
-            // Use enhanced PDF processing for better OCR support
-            const clientExtracted = await ClientSidePDFParser.processEnhancedPDFFile(file);
-            
-            // Add OCR progress tracking if callback is provided
-            if (options?.onOCRProgress) {
-              // Check if this is an image-based PDF first
-              try {
-                const { OCRService } = await import("./ocrService");
-                const pdfText = await file.text();
-                const isImageBased = OCRService.isImageBasedPDF(pdfText);
-                
-                if (isImageBased) {
-                  options.onOCRProgress(25, "Phát hiện PDF hình ảnh, bắt đầu OCR...");
-                  options.onOCRProgress(50, "Đang xử lý OCR...");
-                  options.onOCRProgress(75, "Hoàn thành OCR, kiểm tra chất lượng...");
-                  
-                  // Simulate confidence check
-                  const textLength = clientExtracted.extractedText.length;
-                  const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(clientExtracted.extractedText);
-                  const hasPhone = /[\d\s\-+()]{10,}/.test(clientExtracted.extractedText);
-                  const confidence = (textLength > 100 ? 0.3 : 0) + (hasEmail ? 0.4 : 0) + (hasPhone ? 0.3 : 0);
-                  
-                  options.onOCRProgress(100, "OCR hoàn thành", Math.min(confidence, 1));
-                }
-              } catch (ocrError) {
-                console.warn("Could not track OCR progress:", ocrError);
-              }
-            }
-            
-            const validation = ClientSidePDFParser.validateExtractedData(clientExtracted);
-
-            if (validation.isValid) {
-              // Validate extracted data
-              if (!ValidationUtils.isValidName(clientExtracted.full_name)) {
-                throw new Error("Tên ứng viên không hợp lệ");
-              }
-
-              // Generate fallback email if needed
-              let finalEmail = clientExtracted.email;
-              if (!ValidationUtils.isValidEmail(finalEmail)) {
-                finalEmail = ValidationUtils.generateFallbackEmail(
-                  clientExtracted.full_name,
-                  file.name,
-                );
-              }
-
-              // Validate phone if present
-              if (clientExtracted.phone && !ValidationUtils.isValidPhone(clientExtracted.phone)) {
-                console.warn(`Invalid phone number: ${clientExtracted.phone}`);
-                clientExtracted.phone = null; // Clear invalid phone
-              }
-
-              const candidateFromClient: ParsedCandidate = {
-                full_name: clientExtracted.full_name,
-                email: finalEmail,
-                phone: clientExtracted.phone || "",
-                linkedin_url: clientExtracted.linkedin_url || null,
-                cv_url: filePath,
-                source: "cv_upload",
-                gender: clientExtracted.gender || null,
-              };
-
-              candidates = [candidateFromClient];
-              extractedText = clientExtracted.extractedText;
-
-              console.log(
-                `✅ Client-side PDF processing successful for ${file.name}`,
-              );
-
-              // Add warnings to result if validation has issues
-              if (validation.issues.length > 0) {
-                result.errors.push(
-                  `PDF processing warnings for ${file.name}: ${validation.issues.join(", ")}`,
-                );
-              }
-            } else {
-              throw new Error(
-                `Client-side extraction failed validation: ${validation.issues.join(", ")}`,
-              );
-            }
+            const clientResult = await ClientSidePDFParser.parsePDF(file, {
+              onProgress: options?.onOCRProgress,
+            });
+            candidates = clientResult.candidates;
+            extractedText = clientResult.extractedText || "";
+            serverSuccess = true;
+            console.log(
+              `✅ Client-side PDF processing successful for ${file.name}`,
+            );
           } catch (clientError) {
             console.error(
               `❌ Client-side PDF processing failed for ${file.name}:`,
               clientError,
             );
-
-            // Don't create basic candidates from filename - this defeats the purpose
-            // Instead, mark as failed and let user know processing failed
             result.failed++;
             result.errors.push(
-              `PDF processing completely failed for ${file.name}: ${(clientError as Error).message}. Please try again or use a different file format.`,
+              `Không thể xử lý file PDF: ${clientError.message}`,
             );
-
-            console.log(
-              `❌ PDF processing failed completely for ${file.name} - marking as failed`,
-            );
-            
-            // Skip this file completely rather than creating fake data
             return result;
           }
         }
       }
 
-      // --- Insert logic for all modes ---
-      for (const candidateData of candidates) {
+      // --- Candidate Data Processing ---
+      let validCandidateCount = 0;
+      for (const candidateDataOrig of candidates) {
         try {
           const isPDF = fileExtension === ".pdf";
+          // Clone to avoid mutating original
+          const candidateData = { ...candidateDataOrig };
 
-          // Validate candidate data before processing
+          // Validate and clean fields: if invalid, set to empty/null, but allow import
           if (!ValidationUtils.isValidEmail(candidateData.email)) {
-            result.failed++;
             result.errors.push(`Email không hợp lệ: ${candidateData.email}`);
-            continue;
+            candidateData.email = "";
           }
-
           if (!ValidationUtils.isValidName(candidateData.full_name)) {
-            result.failed++;
             result.errors.push(`Tên không hợp lệ: ${candidateData.full_name}`);
+            candidateData.full_name = "";
+          }
+          if (candidateData.phone && !ValidationUtils.isValidPhone(candidateData.phone)) {
+            result.errors.push(`Số điện thoại không hợp lệ: ${candidateData.phone}`);
+            candidateData.phone = "";
+          }
+
+          // If all key fields are empty, skip this row
+          if (!candidateData.full_name && !candidateData.email && !candidateData.phone) {
+            result.failed++;
+            result.errors.push("Bỏ qua dòng không có thông tin ứng viên hợp lệ");
             continue;
           }
 
-          if (candidateData.phone && !ValidationUtils.isValidPhone(candidateData.phone)) {
-            console.warn(`Invalid phone for ${candidateData.email}: ${candidateData.phone}`);
-            candidateData.phone = null; // Clear invalid phone
-          }
+          validCandidateCount++;
 
           // Check for existing candidate by email (and phone if available)
           let existingCandidates: Array<{
@@ -320,7 +247,7 @@ export class ImportExportService {
                 async () => {
                   const { data, error } = await supabase
                     .from("candidate_profiles")
-                    .select("id")
+                    .select("candidate_id")
                     .eq("candidate_id", exactMatch.id)
                     .maybeSingle();
 
@@ -330,126 +257,51 @@ export class ImportExportService {
                 "kiểm tra hồ sơ ứng viên"
               );
 
-              if (profileCheckResult === null) {
-                // No profile exists, create one
-                const createProfileResult = await AuthService.safeDatabaseOperation(
-                  async () => {
-                    await this.createCandidateProfile(
-                      exactMatch.id,
-                      candidateData,
-                      extractedText,
-                    );
-                    return true;
-                  },
-                  "tạo hồ sơ ứng viên"
+              if (!profileCheckResult) {
+                // Create profile if missing
+                await this.createCandidateProfile(
+                  exactMatch.id,
+                  candidateData,
+                  extractedText,
                 );
-                
-                if (!createProfileResult) {
-                  console.warn(`Không thể tạo hồ sơ cho ứng viên trùng lặp ${exactMatch.id}`);
-                }
               }
 
               result.duplicates++;
-              result.errors.push(
-                `Duplicate candidate: ${candidateData.email}${candidateData.phone ? `, ${candidateData.phone}` : ""}`,
-              );
-              continue;
-            } else {
-              // Partial match: create new profile for existing candidate
-              const existing = existingCandidates[0];
-
-              if (isPDF && filePath && extractedText) {
-                await this.createDocumentRecord(
-                  existing.id,
-                  file.name,
-                  filePath,
-                  extractedText,
-                );
-              }
-
-              await this.createCandidateProfile(
-                existing.id,
-                candidateData,
-                extractedText,
-              );
-
-              result.success++;
+              result.errors.push(`Duplicate: ${candidateData.email}`);
               continue;
             }
           }
 
-          // No match: create new candidate
-          const newCandidateResult = await AuthService.safeDatabaseOperation(
-            async () => {
-              return await CandidateService.createCandidate({
-                full_name: candidateData.full_name,
-                email: candidateData.email,
-                phone: candidateData.phone || null,
-                linkedin_url: candidateData.linkedin_url || null,
-                cv_url: isPDF ? filePath : null,
-                source: mapToValidCandidateSource(candidateData.source),
-                gender: candidateData.gender || null,
-              });
-            },
-            "tạo ứng viên mới"
-          );
+          // Insert new candidate
+          const newCandidate = await CandidateService.createCandidate({
+            full_name: candidateData.full_name,
+            email: candidateData.email,
+            phone: candidateData.phone || null,
+            linkedin_url: candidateData.linkedin_url || null,
+            cv_url: candidateData.cv_url || null,
+            source: candidateData.source || "cv_upload",
+            gender: candidateData.gender || null,
+            address: candidateData.address || null,
+          });
 
-          if (!newCandidateResult) {
-            result.failed++;
-            result.errors.push(`Không thể tạo ứng viên mới cho ${candidateData.email}`);
-            continue;
-          }
+          // Create candidate profile
+          await this.createCandidateProfile(newCandidate.id, candidateData, extractedText);
 
-          // Create document record for PDFs
+          // Create document record if PDF
           if (isPDF && filePath && extractedText) {
-            const docResult = await AuthService.safeDatabaseOperation(
-              async () => {
-                await this.createDocumentRecord(
-                  newCandidateResult.id,
-                  file.name,
-                  filePath,
-                  extractedText,
-                );
-                return true;
-              },
-              "tạo bản ghi tài liệu cho ứng viên mới"
-            );
-            
-            if (!docResult) {
-              console.warn(`Không thể tạo tài liệu cho ứng viên mới ${newCandidateResult.id}`);
-            }
-          }
-
-          // Always create candidate profile
-          const profileResult = await AuthService.safeDatabaseOperation(
-            async () => {
-              await this.createCandidateProfile(
-                newCandidateResult.id,
-                candidateData,
-                extractedText,
-              );
-              return true;
-            },
-            "tạo hồ sơ ứng viên mới"
-          );
-
-          if (!profileResult) {
-            console.warn(`Không thể tạo hồ sơ cho ứng viên mới ${newCandidateResult.id}`);
+            await this.createDocumentRecord(newCandidate.id, file.name, filePath, extractedText);
           }
 
           result.success++;
         } catch (error) {
+          console.error("Error importing candidate:", error);
           result.failed++;
-          const candidateName = candidateData?.full_name || candidateData?.email || "Unknown candidate";
-          
-          // Use AuthService to handle the error properly
-          AuthService.handleDatabaseError(error, `xử lý ứng viên ${candidateName}`);
-          
-          const errorMessage = error instanceof Error ? error.message : String(error);
-          result.errors.push(
-            `Failed to process candidate ${candidateName}: ${errorMessage}`,
-          );
+          result.errors.push(error instanceof Error ? error.message : String(error));
         }
+      }
+      // If no valid candidates at all, block import
+      if (validCandidateCount === 0) {
+        throw new Error("Không nhập được ứng viên nào: File không có dòng hợp lệ.");
       }
       return result;
     } catch (error) {
@@ -493,7 +345,9 @@ export class ImportExportService {
     extractedText: string | null,
   ) {
     try {
-      // Sanitize and validate extracted text
+      console.log(`🔧 Creating candidate profile for: ${candidateId}`);
+      
+      // ENHANCED: Sanitize and validate extracted text
       let sanitizedSummary = null;
       if (extractedText) {
         const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
@@ -501,6 +355,7 @@ export class ImportExportService {
         
         if (contentValidation.isValid) {
           sanitizedSummary = sanitizedText.substring(0, 2000);
+          console.log(`✅ Valid CV summary created (${sanitizedSummary.length} chars)`);
         } else {
           console.warn("Invalid extracted text for profile:", contentValidation.errors);
           // Use a minimal summary instead of invalid content
@@ -536,24 +391,62 @@ export class ImportExportService {
         professional_references: null,
       };
       
+      // ENHANCED: Validate profile data before insertion
+      const validation = ValidationUtils.validateCandidateProfile(profileData);
+      if (!validation.isValid) {
+        console.warn("⚠️ Profile validation warnings:", validation.errors);
+        // Continue with warnings but log them
+      }
+
+      // ENHANCED: Apply Unicode sanitization to the entire profile
+      const sanitizedProfileData = UnicodeSanitizer.sanitizeCandidateData(profileData);
+      
+      console.log(`📝 Inserting profile data:`, {
+        candidate_id: candidateId,
+        cv_summary_length: sanitizedSummary?.length || 0,
+        nationality: sanitizedProfileData.nationality
+      });
+      
       const { error } = await supabase
         .from("candidate_profiles")
-        .insert(profileData);
+        .insert(sanitizedProfileData);
         
       if (error) {
-        console.error("Error creating candidate profile:", error);
+        console.error("❌ Error creating candidate profile:", error);
+        
+        // ENHANCED: Provide more specific error information
+        if (error.code === '23505') { // Unique constraint violation
+          console.error("Profile already exists for candidate:", candidateId);
+          return; // Don't throw, just return - profile already exists
+        }
+        
+        if (error.message?.includes('invalid input syntax')) {
+          console.error("Invalid data format in profile:", error.message);
+        }
+        
         AuthService.handleDatabaseError(error, "tạo hồ sơ ứng viên");
         throw error;
       }
       
       console.log(`✅ Created candidate profile for ${candidateId}`);
     } catch (error) {
-      console.error("Error in createCandidateProfile:", error);
+      console.error("💥 Error in createCandidateProfile:", error);
+      
+      // ENHANCED: Log detailed error context
+      if (error instanceof Error) {
+        console.error("Error details:", {
+          message: error.message,
+          candidateId,
+          candidateName: candidateData?.full_name,
+          extractedTextLength: extractedText?.length || 0
+        });
+      }
+      
       throw error;
     }
   }
 
-  // Create document record
+  // Create document record - ENHANCED for Unicode handling
   static async createDocumentRecord(
     candidateId: string,
     fileName: string,
@@ -561,26 +454,46 @@ export class ImportExportService {
     extractedText: string,
   ) {
     try {
-      // Sanitize extracted text for safe database storage
+      console.log(`📄 Creating document record for candidate: ${candidateId}`);
+      
+      // ENHANCED: Sanitize extracted text for safe database storage
       const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
       
+      // ENHANCED: Validate content before storage
+      const contentValidation = ValidationUtils.isValidContent(sanitizedText);
+      if (!contentValidation.isValid) {
+        console.warn("⚠️ Document content validation issues:", contentValidation.errors);
+        // Continue but log the issues
+      }
+      
+      // ENHANCED: Limit document content size
+      let finalContent = sanitizedText;
+      if (finalContent.length > 100000) { // 100KB limit
+        finalContent = finalContent.substring(0, 100000) + "\n\n[CONTENT TRUNCATED DUE TO SIZE]";
+        console.warn("⚠️ Document content truncated due to size");
+      }
+      
       // Calculate text statistics for metadata using sanitized text
-      const wordCount = sanitizedText
+      const wordCount = finalContent
         .split(/\s+/)
         .filter((w) => w.length > 0).length;
-      const characterCount = sanitizedText.length;
+      const characterCount = finalContent.length;
       const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(
-        sanitizedText,
+        finalContent,
       );
       const hasPhone =
         /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(
-          sanitizedText,
+          finalContent,
         );
+      
+      // ENHANCED: Sanitize metadata text preview
+      const textPreview = UnicodeSanitizer.sanitizeForJSON(finalContent.substring(0, 200));
+      
       const documentData = {
         candidate_id: candidateId,
         file_name: fileName,
         file_id: filePath, // Reference to Supabase Storage
-        content: sanitizedText, // Sanitized extracted text
+        content: finalContent, // Enhanced sanitized extracted text
         metadata: {
           file_type: "pdf",
           file_path: filePath,
@@ -593,11 +506,16 @@ export class ImportExportService {
             character_count: characterCount,
             has_email: hasEmail,
             has_phone: hasPhone,
-            text_preview: UnicodeSanitizer.sanitizeForJSON(sanitizedText.substring(0, 200)),
+            text_preview: textPreview,
           },
           processed_at: new Date().toISOString(),
           content_type: "extracted_text",
           storage_optimization: "text_only_no_pdf_binary",
+          unicode_sanitized: true, // NEW: Flag indicating Unicode sanitization
+          content_validation: {
+            passed: contentValidation.isValid,
+            issues: contentValidation.errors
+          }
         },
         imported_at: new Date().toISOString(),
         processed_at: new Date().toISOString(),
@@ -608,10 +526,33 @@ export class ImportExportService {
         // Note: embedding field will be handled separately if needed
       };
       
+      // ENHANCED: Test JSON serialization before insert
+      try {
+        JSON.stringify(documentData);
+        console.log("✅ Document data JSON serialization test passed");
+      } catch (jsonError) {
+        console.error("❌ Document data JSON serialization failed:", jsonError);
+        // Fallback: Use minimal metadata
+        documentData.metadata = {
+          file_type: "pdf",
+          processing_method: "enhanced_with_fallback",
+          processed_at: new Date().toISOString(),
+          content_type: "extracted_text"
+        } as any;
+      }
+      
+      console.log(`📊 Document stats: ${wordCount} words, ${characterCount} chars`);
+      
       const { error } = await supabase.from("documents").insert(documentData);
       
       if (error) {
-        console.error("Error creating document record:", error);
+        console.error("❌ Error creating document record:", error);
+        
+        // ENHANCED: Specific error handling
+        if (error.message?.includes('invalid input syntax')) {
+          console.error("Invalid Unicode characters in document data");
+        }
+        
         AuthService.handleDatabaseError(error, "tạo bản ghi tài liệu");
         throw error;
       }
@@ -623,7 +564,7 @@ export class ImportExportService {
         `📊 Text stats: ${wordCount} words, ${characterCount} chars, email: ${hasEmail}, phone: ${hasPhone}`,
       );
     } catch (error) {
-      console.error("Error in createDocumentRecord:", error);
+      console.error("💥 Error in createDocumentRecord:", error);
       AuthService.handleDatabaseError(error, "tạo bản ghi tài liệu");
       throw error;
     }

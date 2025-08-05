@@ -20,7 +20,7 @@ export class ValidationUtils {
       return false;
     }
 
-    // Check for placeholder emails
+    // Check for placeholder emails - ENHANCED for PDF import
     const placeholderPatterns = [
       '@candidate.local',
       '@example.com',
@@ -28,10 +28,25 @@ export class ValidationUtils {
       '@placeholder.com',
       'noemail@',
       'unknown@',
-      'temp@'
+      'temp@',
+      'fake@',
+      'dummy@',
+      'sample@',
+      'no-email@',
+      'extract@',
+      'pdf@'
     ];
     
     if (placeholderPatterns.some(pattern => cleanEmail.includes(pattern))) {
+      console.warn(`❌ Email validation failed - placeholder detected: ${cleanEmail}`);
+      return false;
+    }
+
+    // ENHANCED: Check for PDF metadata terms that sometimes get extracted as emails
+    const metadataTerms = ['font', 'arial', 'times', 'calibri', 'obj', 'stream', 'endobj'];
+    const emailParts = cleanEmail.split('@');
+    if (metadataTerms.some(term => emailParts[0].includes(term))) {
+      console.warn(`❌ Email validation failed - metadata term detected: ${cleanEmail}`);
       return false;
     }
 
@@ -57,7 +72,7 @@ export class ValidationUtils {
   }
 
   /**
-   * Validate Vietnamese phone number format
+   * Validate Vietnamese phone number format - ENHANCED
    */
   static isValidPhone(phone: string): boolean {
     if (!phone || typeof phone !== 'string') {
@@ -72,13 +87,31 @@ export class ValidationUtils {
       return false;
     }
 
+    // ENHANCED: Check for garbled patterns from PDF extraction
+    // Pattern 1: Mixed letters and numbers that aren't valid phone patterns
+    if (/[a-zA-Z]/.test(cleanPhone)) {
+      console.warn(`❌ Phone validation failed - contains letters: ${phone}`);
+      return false;
+    }
+
+    // Pattern 2: Too many repeated digits (likely extraction error)
+    const digitCount: Record<string, number> = {};
+    for (const digit of cleanPhone) {
+      digitCount[digit] = (digitCount[digit] || 0) + 1;
+    }
+    const maxRepeats = Math.max(...Object.values(digitCount));
+    if (maxRepeats > cleanPhone.length * 0.7) {
+      console.warn(`❌ Phone validation failed - too many repeated digits: ${phone}`);
+      return false;
+    }
+
     // Check if it's all digits (with optional leading +)
     const phoneRegex = /^(\+84|84|0)?[0-9]{8,11}$/;
     if (!phoneRegex.test(cleanPhone)) {
       return false;
     }
 
-    // Vietnamese phone number patterns
+    // Vietnamese phone number patterns - ENHANCED validation
     const vnPatterns = [
       /^(\+84|84)?0?[1-9][0-9]{8}$/, // Mobile: 10 digits starting with 0x
       /^(\+84|84)?[1-9][0-9]{8}$/, // Mobile: 9 digits without leading 0
@@ -86,11 +119,18 @@ export class ValidationUtils {
       /^(\+84|84)?0?[3-9][0-9]{8}$/ // Mobile: starts with 03-09
     ];
 
-    return vnPatterns.some(pattern => pattern.test(cleanPhone));
+    const isValidPattern = vnPatterns.some(pattern => pattern.test(cleanPhone));
+    
+    if (!isValidPattern) {
+      console.warn(`❌ Phone validation failed - invalid Vietnamese pattern: ${phone}`);
+      return false;
+    }
+
+    return true;
   }
 
   /**
-   * Validate candidate name
+   * Validate candidate name - ENHANCED for PDF import
    */
   static isValidName(name: string): boolean {
     if (!name || typeof name !== 'string') {
@@ -114,7 +154,10 @@ export class ValidationUtils {
       'example',
       'placeholder',
       'temp',
-      'untitled'
+      'untitled',
+      'extract',
+      'dummy',
+      'sample'
     ];
     
     if (placeholderNames.some(placeholder => 
@@ -122,7 +165,7 @@ export class ValidationUtils {
       return false;
     }
 
-    // Check for obvious PDF metadata
+    // ENHANCED: Check for obvious PDF metadata or garbled text
     const metadataPatterns = [
       /^\d+\s+0\s+obj/i,
       /\/type\s*\/\w+/i,
@@ -132,10 +175,35 @@ export class ValidationUtils {
       /\/page/i,
       /endobj/i,
       /stream/i,
-      /endstream/i
+      /endstream/i,
+      /arial/i,
+      /times/i,
+      /calibri/i
     ];
 
     if (metadataPatterns.some(pattern => pattern.test(cleanName))) {
+      console.warn(`❌ Name validation failed - PDF metadata detected: ${cleanName}`);
+      return false;
+    }
+
+    // ENHANCED: Check for garbled patterns common in PDF extraction errors
+    // Pattern 1: Mixed case without proper capitalization (e.g., "miMGy", "xAqD")
+    const hasGarbagePattern = /^[a-z]+[A-Z]+[a-z]*$/.test(cleanName) && 
+                             cleanName.length <= 8 &&
+                             !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(cleanName);
+    
+    // Pattern 2: Mixed alphanumeric like "TINj4", "b2gX2" 
+    const hasAlphaNumericGarbage = /^[A-Z]+[a-z]*[0-9]+$/.test(cleanName) &&
+                                  cleanName.length <= 8;
+    
+    // Pattern 3: Very short mixed case without normal name patterns
+    const isShortMixedCase = cleanName.length <= 6 &&
+                            /[a-z]/.test(cleanName) && /[A-Z]/.test(cleanName) &&
+                            !/^[A-Z][a-z]+$/.test(cleanName) && // Not normal capitalization
+                            !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(cleanName);
+
+    if (hasGarbagePattern || hasAlphaNumericGarbage || isShortMixedCase) {
+      console.warn(`❌ Name validation failed - garbled pattern detected: ${cleanName}`);
       return false;
     }
 
@@ -150,11 +218,24 @@ export class ValidationUtils {
       return false;
     }
 
+    // ENHANCED: Must have reasonable word structure
+    const words = cleanName.split(/\s+/).filter(word => word.length > 0);
+    if (words.length === 0) {
+      return false;
+    }
+
+    // Check that words are reasonable length (not all 1-2 char words)
+    const reasonableWords = words.filter(word => word.length >= 2);
+    if (reasonableWords.length === 0) {
+      console.warn(`❌ Name validation failed - no reasonable length words: ${cleanName}`);
+      return false;
+    }
+
     return true;
   }
 
   /**
-   * Validate extracted content quality
+   * Validate extracted content quality - ENHANCED for PDF import
    */
   static isValidContent(content: string): { isValid: boolean; errors: string[] } {
     const errors: string[] = [];
@@ -176,16 +257,27 @@ export class ValidationUtils {
       errors.push('Nội dung quá dài (tối đa 500KB)');
     }
 
-    // Check for excessive metadata
+    // ENHANCED: Check for excessive metadata
     const metadataRatio = this.calculateMetadataRatio(cleanContent);
     if (metadataRatio > 0.7) {
       errors.push('Nội dung chứa quá nhiều metadata PDF');
     }
 
-    // Check for meaningful text
+    // ENHANCED: Check for meaningful text
     const meaningfulTextRatio = this.calculateMeaningfulTextRatio(cleanContent);
     if (meaningfulTextRatio < 0.3) {
       errors.push('Nội dung không chứa đủ text có ý nghĩa');
+    }
+
+    // NEW: Check for garbled text patterns common in PDF extraction failures
+    const garbageRatio = this.calculateGarbageTextRatio(cleanContent);
+    if (garbageRatio > 0.5) {
+      errors.push('Nội dung chứa quá nhiều text bị lỗi trích xuất');
+    }
+
+    // NEW: Check for font metadata contamination
+    if (this.containsExcessiveFontMetadata(cleanContent)) {
+      errors.push('Nội dung chứa chủ yếu metadata font thay vì text thực');
     }
 
     // Test JSON serialization
@@ -240,6 +332,64 @@ export class ValidationUtils {
     const meaningfulCharCount = meaningfulChars ? meaningfulChars.length : 0;
 
     return meaningfulCharCount / content.length;
+  }
+
+  /**
+   * Calculate ratio of garbled/corrupted text patterns
+   */
+  private static calculateGarbageTextRatio(content: string): number {
+    if (!content) return 0;
+
+    const words = content.split(/\s+/).filter(word => word.length > 0);
+    if (words.length === 0) return 1;
+
+    let garbageWords = 0;
+
+    for (const word of words) {
+      // Check for mixed case garbage patterns like "miMGy", "xAqD"
+      const hasMixedCaseGarbage = /^[a-z]+[A-Z]+[a-z]*$/.test(word) && 
+                                 word.length <= 8 &&
+                                 !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(word);
+
+      // Check for alphanumeric garbage like "TINj4", "b2gX2"
+      const hasAlphaNumericGarbage = /^[A-Z]+[a-z]*[0-9]+$/.test(word) && word.length <= 8;
+
+      // Check for excessive special characters
+      const specialCharRatio = (word.match(/[^a-zA-ZÀ-ỹĐđ0-9]/g) || []).length / word.length;
+      const hasExcessiveSpecialChars = specialCharRatio > 0.5 && word.length > 3;
+
+      if (hasMixedCaseGarbage || hasAlphaNumericGarbage || hasExcessiveSpecialChars) {
+        garbageWords++;
+      }
+    }
+
+    return garbageWords / words.length;
+  }
+
+  /**
+   * Check if content contains excessive font metadata
+   */
+  private static containsExcessiveFontMetadata(content: string): boolean {
+    if (!content) return false;
+
+    const fontTerms = [
+      'fontname', 'fontfile', 'fontbbox', 'ascent', 'descent', 'capheight',
+      'italicangle', 'stemv', 'flags', 'arial', 'times', 'calibri', 'courier',
+      'helvetica', 'verdana', 'bold', 'italic', 'regular', 'normal'
+    ];
+
+    const lowerContent = content.toLowerCase();
+    let fontTermCount = 0;
+
+    for (const term of fontTerms) {
+      if (lowerContent.includes(term)) {
+        fontTermCount++;
+      }
+    }
+
+    // If more than 30% of font terms are present, likely font metadata
+    const fontTermRatio = fontTermCount / fontTerms.length;
+    return fontTermRatio > 0.3;
   }
 
   /**
