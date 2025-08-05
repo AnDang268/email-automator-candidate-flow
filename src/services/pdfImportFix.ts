@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { AuthService } from "./authService";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { ValidationUtils } from "@/utils/validationUtils";
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
 import { toast } from "sonner";
@@ -158,27 +159,33 @@ export class PDFImportFixService {
         errors.push("Không thể trích xuất thông tin ứng viên");
         return { isValid: false, extractedData: null, sanitizedText: "", errors };
       }
-        // Step 4: Validate extracted candidate information  
-      if (candidateInfo.full_name === "Unknown Candidate" || candidateInfo.full_name === "Unknown Name") {
+      // Step 4: Validate extracted candidate information using ValidationUtils
+      if (!ValidationUtils.isValidName(candidateInfo.full_name)) {
         errors.push("Không tìm thấy tên ứng viên hợp lệ");
       }
       
-      // CRITICAL: Additional name validation - reject obvious PDF metadata
-      if (candidateInfo.full_name && this.isObviousPDFMetadata(candidateInfo.full_name)) {
-        errors.push("Tên được trích xuất là metadata PDF, không phải tên thật");
-        console.warn(`❌ Extracted name is PDF metadata: "${candidateInfo.full_name}"`);
-      }
-      
-      if (!candidateInfo.email || candidateInfo.email.includes("@candidate.local")) {
+      if (!ValidationUtils.isValidEmail(candidateInfo.email)) {
         errors.push("Không tìm thấy email hợp lệ");
+        // Generate fallback email
+        candidateInfo.email = ValidationUtils.generateFallbackEmail(
+          candidateInfo.full_name || "Unknown",
+          candidateInfo.fileName || "unknown.pdf"
+        );
+      }
+
+      // Validate phone if present
+      if (candidateInfo.phone && !ValidationUtils.isValidPhone(candidateInfo.phone)) {
+        console.warn(`Invalid phone number: ${candidateInfo.phone}`);
+        candidateInfo.phone = null; // Clear invalid phone
       }
       
       // Step 5: Sanitize content for safe database storage
       const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(candidateInfo.extractedText);
       
-      // Step 6: Validate sanitized content
-      if (sanitizedText.length > 500000) { // 500KB limit
-        errors.push("Nội dung PDF quá lớn để lưu trữ");
+      // Step 6: Validate sanitized content using ValidationUtils
+      const contentValidation = ValidationUtils.isValidContent(sanitizedText);
+      if (!contentValidation.isValid) {
+        errors.push(...contentValidation.errors);
       }
       
       // Step 7: Test JSON serialization
@@ -194,15 +201,12 @@ export class PDFImportFixService {
       const cleanContent = this.filterPDFMetadata(sanitizedText);
       
       // CRITICAL: Stricter validation - require meaningful extraction
-      const hasValidName = candidateInfo.full_name !== "Unknown Candidate" && 
-                          candidateInfo.full_name !== "Unknown Name" &&
-                          candidateInfo.full_name.length >= 6 &&
-                          !this.isObviousPDFMetadata(candidateInfo.full_name);
-      
+      const hasValidName = ValidationUtils.isValidName(candidateInfo.full_name);
+      const hasValidEmail = ValidationUtils.isValidEmail(candidateInfo.email);
       const hasMinimumContent = cleanContent.length >= 100; // Require substantial content
-      const hasAcceptableErrors = errors.length === 0 || (errors.length === 1 && errors[0].includes("email"));
+      const hasAcceptableErrors = errors.length <= 2; // Allow some minor errors
       
-      const isValid = hasValidName && hasMinimumContent && hasAcceptableErrors;
+      const isValid = hasValidName && hasValidEmail && hasMinimumContent && hasAcceptableErrors;
       
       console.log(`📋 PDF validation result:`, {
         isValid,
@@ -529,11 +533,11 @@ export class PDFImportFixService {
     }
   }
   /**
-   * Create candidate profile with enhanced PDF extraction and validation
+   * Create candidate and profile with enhanced PDF extraction and validation
    */
-  static async createCandidateProfileSafely(file: File, jobId?: string): Promise<Record<string, unknown> | null> {
+  static async createCandidateProfileSafely(file: File, jobId?: string): Promise<{ success: boolean; errors?: string[]; candidateId?: string }> {
     try {
-      console.log(`🚀 Creating candidate profile safely for: ${file.name}`);
+      console.log(`🚀 Creating candidate and profile safely for: ${file.name}`);
       
       // Step 1: Enhanced PDF validation and extraction
       const validationResult = await this.validateAndExtractPDFContent(file);
@@ -541,64 +545,144 @@ export class PDFImportFixService {
       if (!validationResult.isValid) {
         const errorMessage = `PDF validation failed: ${validationResult.errors.join(', ')}`;
         console.error("❌", errorMessage);
-        throw new Error(errorMessage);
+        return { success: false, errors: validationResult.errors };
       }
       
       const candidateData = validationResult.extractedData;
       console.log(`✅ Enhanced extraction successful for: ${candidateData.full_name}`);
       
-      // Step 2: Prepare candidate profile data
-      const candidateProfileData = {
-        full_name: candidateData.full_name,
-        email: candidateData.email,
-        phone: candidateData.phone || null,
-        address: candidateData.address || null,
-        linkedin_url: candidateData.linkedin_url || null,
-        skills: candidateData.skills ? candidateData.skills.substring(0, 2000) : null,
-        experience: candidateData.experience ? candidateData.experience.substring(0, 3000) : null,
-        education: candidateData.education ? candidateData.education.substring(0, 1000) : null,
-        cv_summary: validationResult.sanitizedText.substring(0, 2000), // Limit to 2000 chars
-        gender: candidateData.gender || null,
-      };
-      
-      // Step 3: Create candidate profile
-      const candidateProfile = await AuthService.safeDatabaseOperation(
+      // Step 2: Check for duplicate candidate
+      const duplicateCheck = await AuthService.safeDatabaseOperation(
         async () => {
           const { data, error } = await supabase
-            .from("candidate_profiles")
-            .insert(candidateProfileData)
+            .from("candidates")
+            .select("id, email, phone")
+            .eq("email", candidateData.email)
+            .maybeSingle();
+            
+          if (error) throw error;
+          return data;
+        },
+        "kiểm tra ứng viên trùng lặp"
+      );
+      
+      if (duplicateCheck) {
+        console.log(`⚠️ Duplicate candidate found: ${duplicateCheck.email}`);
+        return { success: false, errors: [`Ứng viên với email ${candidateData.email} đã tồn tại`] };
+      }
+      
+      // Step 3: Create candidate first
+      const newCandidate = await AuthService.safeDatabaseOperation(
+        async () => {
+          const candidateInsertData = {
+            full_name: candidateData.full_name,
+            email: candidateData.email,
+            phone: candidateData.phone || null,
+            address: candidateData.address || null,
+            linkedin_url: candidateData.linkedin_url || null,
+            gender: candidateData.gender || null,
+            source: "CV_UPLOAD",
+          };
+          
+          // Apply Unicode sanitization
+          const sanitizedCandidateData = UnicodeSanitizer.sanitizeCandidateData(candidateInsertData);
+          
+          const { data, error } = await supabase
+            .from("candidates")
+            .insert(sanitizedCandidateData)
             .select()
             .single();
             
           if (error) throw error;
           return data;
         },
+        "tạo candidate"
+      );
+      
+      if (!newCandidate) {
+        return { success: false, errors: ["Không thể tạo ứng viên"] };
+      }
+      
+      console.log(`✅ Candidate created with ID: ${newCandidate.id}`);
+      
+      // Step 4: Create candidate profile
+      const profileData = {
+        candidate_id: newCandidate.id,
+        cv_summary: validationResult.sanitizedText.substring(0, 2000),
+        skills: candidateData.skills ? candidateData.skills.substring(0, 2000) : null,
+        experience_years: 0,
+        career_level: candidateData.career_level || null,
+        job_type: "full_time",
+        preferred_location: candidateData.preferred_location || null,
+        preferred_industries: candidateData.preferred_industries || null,
+        career_objectives: candidateData.career_objectives || null,
+        nationality: "Vietnamese",
+        birthday: null,
+        marital_status: null,
+        salary_expectation_low: null,
+        salary_expectation_high: null,
+        availability_date: null,
+        language_skills: null,
+        certs: null,
+        education: null,
+        achievements: null,
+        current_company: null,
+        current_position: null,
+        work_history: null,
+        technical_skills: null,
+        soft_skills: null,
+        professional_references: null,
+      };
+      
+      // Validate profile data
+      const validation = ValidationUtils.validateCandidateProfile(profileData);
+      if (!validation.isValid) {
+        console.warn("Profile validation warnings:", validation.errors);
+      }
+      
+      // Apply Unicode sanitization
+      const sanitizedProfileData = UnicodeSanitizer.sanitizeCandidateData(profileData);
+      
+      const profileResult = await AuthService.safeDatabaseOperation(
+        async () => {
+          const { error } = await supabase
+            .from("candidate_profiles")
+            .insert(sanitizedProfileData);
+            
+          if (error) throw error;
+          return true;
+        },
         "tạo candidate profile"
       );
       
-      console.log(`✅ Candidate profile created with ID: ${candidateProfile.id}`);
+      if (!profileResult) {
+        console.warn("⚠️ Failed to create profile, but candidate was created");
+        // Don't fail completely if profile creation fails
+      } else {
+        console.log(`✅ Candidate profile created for: ${newCandidate.id}`);
+      }
       
-      // Step 4: Create document record
-      await this.createDocumentSafely(candidateProfile.id, file, validationResult.sanitizedText);
+      // Step 5: Create document record
+      await this.createDocumentSafely(newCandidate.id, file, validationResult.sanitizedText);
       
-      // Step 5: Create application if job specified
+      // Step 6: Create application if job specified
       if (jobId) {
         await this.createApplicationSafely({
-          candidate_id: candidateProfile.id,
-          job_id: jobId,
+          candidate_id: newCandidate.id,
+          position: jobId,
           status: "PENDING",
-          priority: 3,
+          priority: "NORMAL",
           start_date: new Date().toISOString(),
           email_sent: false,
           auto_processed: true
         });
       }
       
-      return candidateProfile;
+      return { success: true, candidateId: newCandidate.id };
       
     } catch (error) {
       console.error("💥 Create candidate profile safely failed:", error);
-      throw error;
+      return { success: false, errors: [error instanceof Error ? error.message : String(error)] };
     }
   }
   
