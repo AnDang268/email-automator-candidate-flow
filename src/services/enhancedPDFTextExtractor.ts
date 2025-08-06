@@ -579,10 +579,15 @@ export class EnhancedPDFTextExtractor {
     
     console.log(`🔍 Quality metrics: length=${totalChars}, alphaNumeric=${alphaNumeric}, ratio=${alphaRatio.toFixed(3)}`);
     
-    // At least 50% should be alphanumeric
+    // At least 50% should be alphanumeric, but allow exceptions for substantial content
     if (alphaRatio < 0.5) {
-      console.log(`🔍 Quality check failed: low alphanumeric ratio (${alphaRatio.toFixed(3)} < 0.5)`);
-      return false;
+      // For substantial content (>10K chars), be more lenient with ratio
+      if (totalChars > 10000 && alphaRatio >= 0.3) {
+        console.log(`🔍 Quality check: allowing substantial content with lower ratio (${alphaRatio.toFixed(3)}, ${totalChars} chars)`);
+      } else {
+        console.log(`🔍 Quality check failed: low alphanumeric ratio (${alphaRatio.toFixed(3)} < 0.5)`);
+        return false;
+      }
     }
     
     // Should not be primarily metadata
