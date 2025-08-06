@@ -185,7 +185,8 @@ export class PDFImportFixService {
         console.log(`✅ Vietnamese CV extraction completed:`, {
           name: candidateInfo.full_name,
           email: candidateInfo.email,
-          phone: candidateInfo.phone
+          phone: candidateInfo.phone,
+          textLength: candidateInfo.extractedText?.length || 0
         });
       } catch (cvError) {
         console.error("❌ Vietnamese CV extraction failed:", cvError);
@@ -213,10 +214,17 @@ export class PDFImportFixService {
         candidateInfo.phone = ""; // Clear invalid phone
       }
       
-      // Step 7: Sanitize content for safe database storage
-      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(candidateInfo.extractedText);
+      // Step 7: Ensure candidateInfo has required fields
+      if (!candidateInfo || typeof candidateInfo !== 'object') {
+        errors.push("Không thể trích xuất dữ liệu ứng viên từ PDF");
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      // Step 8: Sanitize content for safe database storage
+      const extractedTextToSanitize = candidateInfo.extractedText || extractionResult.text || "";
+      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedTextToSanitize);
       
-      // Step 8: Test JSON serialization
+      // Step 9: Test JSON serialization
       try {
         JSON.stringify(sanitizedText);
         JSON.stringify(candidateInfo);
@@ -225,8 +233,15 @@ export class PDFImportFixService {
         errors.push(PDFProcessingConfig.getErrorMessage('GARBLED_TEXT_DETECTED'));
         return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }
-        // Step 8: Filter out PDF metadata from content
+      
+      // Step 10: Filter out PDF metadata from content
       const cleanContent = this.filterPDFMetadata(sanitizedText);
+      
+      console.log(`🧹 Content processing:`, {
+        originalLength: extractedTextToSanitize.length,
+        sanitizedLength: sanitizedText.length,
+        cleanedLength: cleanContent.length
+      });
       
       // CRITICAL: More flexible validation for OCR-processed PDFs
       const hasValidName = ValidationUtils.isValidName(candidateInfo.full_name);
@@ -237,29 +252,66 @@ export class PDFImportFixService {
       const minimumContentLength = isOCRProcessed ? 50 : 80; // Lower requirement for OCR
       const hasMinimumContent = cleanContent.length >= minimumContentLength;
       
-      // More lenient error tolerance for OCR processing
-      const maxErrors = isOCRProcessed ? 4 : 2;
-      const hasAcceptableErrors = errors.length <= maxErrors;
-      
       // If we have name and email but low content (common with OCR), still proceed
       const hasEssentialData = hasValidName && hasValidEmail;
       const hasReasonableContent = cleanContent.length >= 30; // Very minimum threshold
       
-      const isValid = hasEssentialData && (hasMinimumContent || (hasReasonableContent && isOCRProcessed)) && hasAcceptableErrors;
+      // Store initial error count to avoid circular logic
+      const initialErrorCount = errors.length;
+      const maxErrors = isOCRProcessed ? 4 : 2;
+      const hasAcceptableInitialErrors = initialErrorCount <= maxErrors;
+      
+      // Determine validity and add specific error messages if validation fails
+      let isValid = true;
+      
+      if (!hasValidName) {
+        errors.push(PDFProcessingConfig.getErrorMessage('NO_CANDIDATE_INFO') + ' (Tên không hợp lệ)');
+        isValid = false;
+      }
+      
+      if (!hasValidEmail) {
+        warnings.push("Email không hợp lệ hoặc không tìm thấy - đã tạo email dự phòng");
+      }
+      
+      if (!hasMinimumContent && !(hasReasonableContent && isOCRProcessed)) {
+        errors.push(`Nội dung PDF quá ngắn (${cleanContent.length} < ${minimumContentLength} ký tự cần thiết)`);
+        isValid = false;
+      }
+      
+      if (!hasAcceptableInitialErrors) {
+        errors.push(`Quá nhiều lỗi xử lý ban đầu (${initialErrorCount} > ${maxErrors} lỗi cho phép)`);
+        isValid = false;
+      }
+      
+      // If we have some essential data but low content (common with OCR), be more lenient
+      if (!isValid && hasEssentialData && hasReasonableContent) {
+        console.log(`🔄 Applying lenient validation for OCR/low-content PDF`);
+        isValid = true;
+        errors.length = 0; // Clear errors for lenient validation
+        warnings.push("Chất lượng PDF thấp nhưng đã trích xuất được thông tin cơ bản");
+      }
+      
+      // Ensure we always have error messages when isValid is false
+      if (!isValid && errors.length === 0) {
+        errors.push("PDF không đáp ứng yêu cầu xử lý tối thiểu");
+        console.warn("⚠️ Validation failed but no specific errors were set - adding generic error");
+      }
       
       console.log(`📋 PDF validation result:`, {
         isValid,
         hasValidName,
         hasValidEmail,
         hasMinimumContent,
-        hasAcceptableErrors,
+        hasAcceptableInitialErrors,
         isOCRProcessed,
         minimumContentLength,
         nameFound: candidateInfo.full_name,
         emailFound: !candidateInfo.email.includes("@candidate.local"),
         textLength: cleanContent.length,
         extractionConfidence: extractionResult.confidence,
-        errors: errors.length
+        initialErrorCount,
+        totalErrors: errors.length,
+        totalWarnings: warnings.length
       });
       
       const result = {
