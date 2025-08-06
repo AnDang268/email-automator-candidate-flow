@@ -117,6 +117,11 @@ export class ClientSidePDFParser {
 
       // Use Vietnamese CV extractor for better information extraction
       const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+      
+      // Check if extraction failed due to poor text quality
+      if (!candidateInfo) {
+        throw new Error("PDF text extraction quality is too low for reliable candidate information extraction. The document may be image-based or have encoding issues.");
+      }
 
       // Add processing metadata
       candidateInfo.extractedText = `[Processing Method: ${processingMethod}]\n\n${candidateInfo.extractedText}`;
@@ -1265,6 +1270,11 @@ export class ClientSidePDFParser {
 
       // Use Vietnamese CV extractor for better information extraction
       const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+      
+      // Check if extraction failed due to poor text quality
+      if (!candidateInfo) {
+        throw new Error("PDF text extraction quality is too low for reliable candidate information extraction. The document may be image-based or have encoding issues.");
+      }
 
       console.log(`✅ Legacy extraction completed:`, {
         name: candidateInfo.full_name,

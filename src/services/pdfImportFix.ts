@@ -261,6 +261,14 @@ export class PDFImportFixService {
       let candidateInfo;
       try {
         candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractionResult.text, file.name);
+        
+        // Check if extraction failed due to poor text quality
+        if (!candidateInfo) {
+          console.error("❌ Vietnamese CV extraction failed: Insufficient text quality");
+          errors.push("PDF text extraction quality is too low. This appears to be an image-based PDF or has encoding issues. Please try converting to a text-based PDF or use OCR.");
+          return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+        }
+        
         console.log(`✅ Vietnamese CV extraction completed:`, {
           name: candidateInfo.full_name,
           email: candidateInfo.email,
@@ -496,6 +504,13 @@ export class PDFImportFixService {
 
       // Extract candidate info from OCR text
       const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(ocrResult.text, file.name);
+      
+      // Check if extraction failed even after OCR
+      if (!candidateInfo) {
+        console.error("❌ Vietnamese CV extraction failed even after OCR: Insufficient text quality");
+        errors.push("OCR processing completed but could not extract valid candidate information. The document may be corrupted or contain non-standard text.");
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
       
       // Add OCR processing metadata
       candidateInfo.extractedText = `[Processing Method: OCR]\n\n${candidateInfo.extractedText}`;

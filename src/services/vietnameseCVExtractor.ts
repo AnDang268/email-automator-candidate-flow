@@ -34,16 +34,28 @@ export class VietnameseCVExtractor {
     // Extract information in order of reliability
     const name = this.extractVietnameseName(cleanedText, fileName);
     const email = this.extractEmail(cleanedText);
+    
+    // Check if we have minimum viable extraction results
+    if (!name && !email) {
+      console.warn(`❌ Critical extraction failure: No valid name or email found`);
+      console.warn(`📊 Text quality: ${cleanedText.length} chars, ${cleanedText.split(/\s+/).length} words`);
+      
+      // Return null or throw error to indicate extraction failure
+      return null as any; // This will be handled by the caller
+    }
+    
     const phone = this.extractPhone(cleanedText);
     const address = this.extractAddress(cleanedText);
     const linkedin = this.extractLinkedIn(cleanedText);
     const skills = this.extractSkills(cleanedText);
     const experience = this.extractExperience(cleanedText);
-    const education = this.extractEducation(cleanedText);    // Generate fallback contact info if needed - but prefer empty over fake
+    const education = this.extractEducation(cleanedText);
+    
     const finalEmail = email || ""; // Don't generate fake emails anymore
+    const finalName = name || "Unknown Candidate";
     
     const result: VietnameseCVData = {
-      full_name: name,
+      full_name: finalName,
       email: finalEmail,
       phone: phone,
       address: address,
@@ -124,15 +136,22 @@ export class VietnameseCVExtractor {
       return this.formatVietnameseName(relaxedName);
     }
 
-    // Only use filename as last resort
-    const fileNameExtracted = this.extractNameFromFilename(fileName || '');
-    if (fileNameExtracted && this.isValidVietnameseName(fileNameExtracted)) {
-      console.log(`⚠️ Using filename as fallback: "${fileNameExtracted}"`);
-      return this.formatVietnameseName(fileNameExtracted);
+    // Check if we have enough text content to trust filename fallback
+    const hasMinimumContent = text.length > 100 && text.split(/\s+/).length > 10;
+    
+    if (hasMinimumContent) {
+      // Only use filename as last resort if we have reasonable text content
+      const fileNameExtracted = this.extractNameFromFilename(fileName || '');
+      if (fileNameExtracted && this.isValidVietnameseName(fileNameExtracted)) {
+        console.log(`⚠️ Using filename as fallback: "${fileNameExtracted}"`);
+        return this.formatVietnameseName(fileNameExtracted);
+      }
+    } else {
+      console.warn(`❌ Insufficient text content (${text.length} chars) - cannot trust filename fallback`);
     }
 
     console.warn(`❌ Could not extract valid Vietnamese name from any source`);
-    return "Unknown Candidate";
+    return null; // Return null instead of "Unknown Candidate" to indicate failure
   }
 
   /**
@@ -690,11 +709,39 @@ export class VietnameseCVExtractor {
   }
 
   /**
-   * Validate email format
+   * Validate email format and filter out PDF metadata
    */
   private static isValidEmail(email: string): boolean {
     if (!email || email.length < 5 || email.length > 50) {
       return false;
+    }
+
+    // Check for PDF metadata keywords that indicate this is not a real email
+    const pdfMetadataKeywords = [
+      'GoogleDocsRenderer',
+      'PDFRenderer',
+      'DocRenderer',
+      'Microsoft',
+      'Adobe',
+      'Creator',
+      'Producer',
+      'Title',
+      'Subject',
+      'Keywords',
+      'Author',
+      'ModDate',
+      'CreationDate',
+      'PDF',
+      'Generator'
+    ];
+
+    // Check if email contains any PDF metadata keywords
+    const lowerEmail = email.toLowerCase();
+    for (const keyword of pdfMetadataKeywords) {
+      if (lowerEmail.includes(keyword.toLowerCase())) {
+        console.log(`❌ Email rejected due to PDF metadata keyword: ${keyword}`);
+        return false;
+      }
     }
 
     const emailRegex = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})$/;
