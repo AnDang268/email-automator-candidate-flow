@@ -17,7 +17,7 @@ export class CandidateService {
     oldValue: string | null = null,
     newValue: string | null = null,
     performedBy: string = "SYSTEM",
-    source: string = "manual",
+    source: string = "OTHER",
     metadata: unknown = {},
   ) {
     try {

@@ -301,9 +301,9 @@ export class EnhancedImportService {
               phone: candidateData.phone || null,
               linkedin_url: candidateData.linkedin_url || null,
               cv_url: filePath,
-              source: mapToValidCandidateSource(
+              source: await mapToValidCandidateSource(
                 candidateData.source,
-                "CV_UPLOAD",
+                "cv_upload",
               ),
               gender: candidateData.gender || null,
               // AI categorization fields

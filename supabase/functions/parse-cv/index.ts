@@ -653,7 +653,7 @@ async function parseTextForCandidateInfo(
       phone: phone,
       linkedin_url: linkedinUrls.length > 0 ? linkedinUrls[0] || undefined : undefined,
       cv_url: filePath,
-      source: "CV_UPLOAD",
+      source: "cv_upload", // Using known valid source for Supabase function
     };
 
     console.log("✅ Parsed candidate:", candidate);

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { AuthService } from "./authService";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { getDefaultImportSource } from "./candidateSourceUtils";
 import { ValidationUtils } from "@/utils/validationUtils";
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
@@ -885,7 +886,7 @@ export class PDFImportFixService {
             address: candidateData.address || null,
             linkedin_url: candidateData.linkedin_url || null,
             gender: candidateData.gender || null,
-            source: "CV_UPLOAD",
+            source: await getDefaultImportSource(),
           };
           
           // Apply Unicode sanitization

@@ -6,7 +6,7 @@ import {
 } from "./fileProcessingService";
 import { CandidateFormData, CandidateWithApplication } from "@/types/database";
 import { ClientSidePDFParser } from "./clientSidePDFParser";
-import { mapToValidCandidateSource } from "./candidateSourceUtils";
+import { mapToValidCandidateSource, getDefaultImportSource } from "./candidateSourceUtils";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { ValidationUtils } from "@/utils/validationUtils";
 import { AuthService } from "./authService";
@@ -282,7 +282,7 @@ export class ImportExportService {
             phone: candidateData.phone || null,
             linkedin_url: candidateData.linkedin_url || null,
             cv_url: candidateData.cv_url || null,
-            source: candidateData.source || "cv_upload",
+            source: candidateData.source || await getDefaultImportSource(),
             gender: candidateData.gender || null,
             // Note: address field added to database but not in current type definition
           });

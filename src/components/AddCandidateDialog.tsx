@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import CandidateSourceService, { CandidateSource } from "@/services/candidateSourceService";
 import {
   Dialog,
   DialogContent,
@@ -56,9 +57,7 @@ export function AddCandidateDialog({
   const [genderOptions, setGenderOptions] = useState<
     { code: string; label: string }[]
   >([]);
-  const [sourceOptions, setSourceOptions] = useState<
-    { code: string; label: string }[]
-  >([]);
+  const [sourceOptions, setSourceOptions] = useState<CandidateSource[]>([]);
   const [emailWarning, setEmailWarning] = useState<string>("");
   const { toast } = useToast();
 
@@ -72,7 +71,7 @@ export function AddCandidateDialog({
   } = useForm<CandidateFormData>({
     resolver: zodResolver(candidateSchema),
     defaultValues: {
-      source: "website",
+      source: "", // Will be set dynamically when sources load
     },
   });
 
@@ -126,24 +125,25 @@ export function AddCandidateDialog({
   useEffect(() => {
     const fetchOptions = async () => {
       try {
-        const [genderResult, sourceResult] = await Promise.all([
+        const [genderResult, sources] = await Promise.all([
           supabase
             .from("gender_options")
             .select("code, label")
             .eq("is_active", true)
             .order("id"),
-          supabase
-            .from("candidate_sources")
-            .select("code, label")
-            .eq("is_active", true)
-            .order("sort_order"),
+          CandidateSourceService.getActiveSources(),
         ]);
 
         if (genderResult.error) throw genderResult.error;
-        if (sourceResult.error) throw sourceResult.error;
 
         setGenderOptions(genderResult.data || []);
-        setSourceOptions(sourceResult.data || []);
+        setSourceOptions(sources);
+        
+        // Set default source to WEBSITE or first available source
+        const defaultSource = sources.find(s => s.code === "WEBSITE") || sources[0];
+        if (defaultSource && !watchedSource) {
+          setValue("source", defaultSource.code);
+        }
       } catch (error) {
         console.error("Error fetching options:", error);
       }

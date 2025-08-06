@@ -1,4 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import CandidateSourceService from "@/services/candidateSourceService";
+import { getDefaultImportSource } from "@/services/candidateSourceUtils";
 import { useDropzone } from "react-dropzone";
 import {
   Dialog,
@@ -371,7 +373,7 @@ export function ImportCandidatesDialog({
             address: enhancedData.address,
             gender: enhancedData.gender,
             cv_url: null,
-            source: "enhanced_extraction_ai",
+            source: await getDefaultImportSource(),
           };
 
           profileData = {
@@ -591,7 +593,7 @@ export function ImportCandidatesDialog({
         phone: candidateData.phone || null,
         linkedin_url: candidateData.linkedin_url || null,
         cv_url: candidateData.cv_url || null,
-        source: candidateData.source || "enhanced_import",
+        source: candidateData.source || await getDefaultImportSource(),
         gender: candidateData.gender || null,
         address: candidateData.address || null,
       });
