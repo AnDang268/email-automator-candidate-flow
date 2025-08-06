@@ -591,7 +591,7 @@ export function ImportCandidatesDialog({
         phone: candidateData.phone || null,
         linkedin_url: candidateData.linkedin_url || null,
         cv_url: candidateData.cv_url || null,
-        source: candidateData.source || "ai_import",
+        source: candidateData.source || "enhanced_import",
         gender: candidateData.gender || null,
         address: candidateData.address || null,
       });
