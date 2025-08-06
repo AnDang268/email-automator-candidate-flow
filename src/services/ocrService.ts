@@ -44,66 +44,70 @@ export class OCRService {
   }
   /**
    * Check if PDF is image-based by analyzing the extracted text
+   * CONSERVATIVE APPROACH: Only identify as image-based if we're very confident
    */
   static isImageBasedPDF(extractedText: string): boolean {
     // If we have very little text or mostly non-readable characters, likely image-based
     const cleanText = extractedText.trim();
     
-    if (cleanText.length < 30) {
+    // CONSERVATIVE: If we have any reasonable amount of text, consider it text-based
+    if (cleanText.length > 200) {
+      console.log(`📄 Sufficient text content (${cleanText.length} chars) - treating as text-based PDF`);
+      return false;
+    }
+    
+    if (cleanText.length < 20) {
       console.log("🖼️ Very little text extracted - likely image-based PDF");
       return true;
     }
 
-    // IMPROVED: Better detection for image-based PDFs
-    // Count actual readable characters vs unreadable/garbled characters
+    // CONSERVATIVE: Much more lenient detection for image-based PDFs
+    // Only flag as image-based if content is clearly garbled or non-text
     const readableChars = cleanText.match(/[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ0-9\s\.,;:!?\-\(\)\[\]@_\/\\=+"'`~#$%&*<>{}|]/g) || [];
     const totalChars = cleanText.length;
     const readableRatio = readableChars.length / totalChars;
 
-    // More lenient threshold - if we have substantial content, it's likely text-based
-    const hasSubstantialContent = cleanText.length > 1000;
-    const readableThreshold = hasSubstantialContent ? 0.4 : 0.6;
-
-    if (readableRatio < readableThreshold) {
-      console.log(`🖼️ Low readable character ratio (${Math.round(readableRatio * 100)}%) - likely image-based PDF`);
+    // VERY conservative threshold - only flag as image if extremely low readability
+    if (readableRatio < 0.2) {
+      console.log(`🖼️ Very low readable character ratio (${Math.round(readableRatio * 100)}%) - likely image-based PDF`);
       return true;
     }
 
-    // Check for meaningful words - more lenient for Vietnamese
-    const words = cleanText.split(/\s+/).filter(word => word.length > 2);
+    // Check for meaningful content - very lenient
+    const words = cleanText.split(/\s+/).filter(word => word.length > 1);
     const meaningfulWords = words.filter(word => {
-      // Accept words with letters (including Vietnamese), numbers, or common CV terms
+      // Accept almost any word-like content
       return /[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(word) ||
-             /^\d+$/.test(word) || // Pure numbers like years, phone numbers
-             /^[a-zA-Z]+\d+/.test(word) || // Mixed like "JavaScript", "PHP7"
-             ['email', 'gmail', 'com', 'org', 'net', 'edu', 'linkedin', 'github'].some(term => word.toLowerCase().includes(term));
+             /^\d+$/.test(word) ||
+             /^[a-zA-Z0-9@._-]+$/.test(word) ||
+             ['email', 'gmail', 'com', 'org', 'net', 'edu', 'linkedin', 'github', 'developer', 'engineer'].some(term => word.toLowerCase().includes(term));
     });
     
-    if (meaningfulWords.length < 3 || meaningfulWords.length / words.length < 0.4) {
-      console.log(`🖼️ Too few meaningful words (${meaningfulWords.length}/${words.length}) - likely image-based PDF`);
+    // VERY lenient - only require 1 meaningful word out of 10
+    if (words.length > 10 && meaningfulWords.length === 0) {
+      console.log(`🖼️ No meaningful words found in ${words.length} words - likely image-based PDF`);
       return true;
     }
 
-    // ENHANCED: Check for common PDF extraction artifacts that indicate garbled text
-    const artifactPatterns = [
-      /[A-Z]{3,}\s[A-Z]{3,}/g, // Excessive uppercase sequences
-      /\b[a-z]{1,2}[A-Z]{1,2}[a-z]{1,2}\b/g, // Mixed case artifacts like "miMGy"
-      /^\s*[\d\s\.]+\s*$/g, // Lines with only numbers and dots
-      /[^\w\s\.,;:!?\-\(\)\[\]@_àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]{5,}/g // Long sequences of special chars
+    // Check for extreme garbling only
+    const extremeGarblingPatterns = [
+      /^[^a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ0-9\s]{20,}$/g, // Lines of only special chars
+      /[^\w\s]{50,}/g // Very long sequences of non-word characters
     ];
     
-    let artifactCount = 0;
-    artifactPatterns.forEach(pattern => {
+    let extremeGarblingCount = 0;
+    extremeGarblingPatterns.forEach(pattern => {
       const matches = cleanText.match(pattern) || [];
-      artifactCount += matches.length;
+      extremeGarblingCount += matches.length;
     });
     
-    if (artifactCount > 10 && artifactCount / words.length > 0.2) {
-      console.log(`🖼️ High artifact ratio detected (${artifactCount} artifacts) - likely image-based PDF`);
+    // Only flag if we have extreme garbling
+    if (extremeGarblingCount > 3) {
+      console.log(`🖼️ Extreme garbling detected (${extremeGarblingCount} instances) - likely image-based PDF`);
       return true;
     }
 
-    console.log(`📄 Text-based PDF detected - readable ratio: ${Math.round(readableRatio * 100)}%, meaningful words: ${meaningfulWords.length}/${words.length}`);
+    console.log(`📄 Text-based PDF detected - readable ratio: ${Math.round(readableRatio * 100)}%, meaningful words: ${meaningfulWords.length}/${words.length}, total chars: ${cleanText.length}`);
     return false;
   }
   /**
