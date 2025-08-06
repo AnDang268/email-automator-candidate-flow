@@ -112,13 +112,20 @@ export class PDFImportFixService {
     const errors: string[] = [];
     const warnings: string[] = [];
     
+    // Add immediate safety check
+    if (!file) {
+      errors.push("Không tìm thấy tệp PDF để xử lý");
+      return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+    }
+    
     try {
-      console.log(`🔍 Enhanced PDF validation and extraction for: ${file.name}`);
+      console.log(`🔍 Enhanced PDF validation and extraction for: ${file.name} (AI Mode: ${useAIMode})`);
       
       // Step 1: Validate file basics
       const fileValidation = PDFProcessingConfig.validateFile(file);
       if (!fileValidation.isValid) {
         errors.push(fileValidation.error!);
+        console.error(`❌ File validation failed:`, fileValidation.error);
         return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }
 
@@ -151,8 +158,27 @@ export class PDFImportFixService {
         });
       } catch (extractionError) {
         console.error("❌ Enhanced PDF extraction failed:", extractionError);
+        console.error("❌ Extraction error details:", {
+          errorType: extractionError.name,
+          errorMessage: extractionError.message,
+          useAIMode,
+          fileName: file.name
+        });
+        
+        // Add error to array before trying fallback
+        errors.push("Enhanced text extraction failed");
+        
         // Try OCR as fallback
-        return await this.attemptOCRProcessing(file, errors, warnings);
+        console.log("🔄 Attempting OCR fallback after extraction failure");
+        const ocrResult = await this.attemptOCRProcessing(file, errors, warnings);
+        
+        console.log("🔄 OCR fallback result:", {
+          isValid: ocrResult.isValid,
+          errorsCount: ocrResult.errors.length,
+          warningsCount: ocrResult.warnings.length
+        });
+        
+        return ocrResult;
       }
 
       // Step 4: Validate extraction quality using adaptive thresholds
@@ -163,13 +189,30 @@ export class PDFImportFixService {
       );
 
       if (!textValidation.isValid) {
+        console.log("❌ Text validation failed:", textValidation.error);
+        
         // If text extraction failed but file seems image-based, try OCR
         if (extractionResult.confidence < 0.3 || extractionResult.text.length < 20) {
           console.log(`🖼️ Low quality text extraction detected, attempting OCR...`);
-          return await this.attemptOCRProcessing(file, errors, warnings);
+          errors.push("Text extraction confidence too low, trying OCR");
+          const ocrResult = await this.attemptOCRProcessing(file, errors, warnings);
+          
+          console.log("🖼️ OCR attempt after low confidence result:", {
+            isValid: ocrResult.isValid,
+            errorsCount: ocrResult.errors.length
+          });
+          
+          return ocrResult;
         }
         
-        errors.push(textValidation.error!);
+        errors.push(textValidation.error || "Text validation failed");
+        
+        console.log("❌ Returning text validation failure:", {
+          error: textValidation.error,
+          errorsCount: errors.length,
+          errors: errors
+        });
+        
         return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }
 
@@ -322,16 +365,52 @@ export class PDFImportFixService {
         warnings
       };
 
+      // Final safety check - NEVER return empty errors when validation fails
+      if (!result.isValid && result.errors.length === 0) {
+        console.error("🚨 CRITICAL: Validation failed but no errors provided!");
+        console.error("🚨 Debug info:", {
+          hasValidName,
+          hasValidEmail,
+          hasMinimumContent,
+          hasAcceptableInitialErrors,
+          textLength: cleanContent?.length || 0,
+          candidateInfoValid: !!candidateInfo,
+          processingMethod: extractionResult?.method
+        });
+        result.errors.push("PDF validation failed - please check console for details");
+      }
+
       // Cache successful results for performance
       if (isValid) {
         PDFProcessingConfig.setCachedResult(processingContext.cacheKey, result);
       }
 
+      console.log(`🔍 Final validation result:`, {
+        isValid: result.isValid,
+        errorsCount: result.errors.length,
+        warningsCount: result.warnings?.length || 0,
+        firstError: result.errors[0] || 'none'
+      });
+
       return result;
       
     } catch (error) {
       console.error("💥 PDF validation and extraction failed:", error);
-      errors.push(PDFProcessingConfig.getErrorMessage('PROCESSING_TIMEOUT'));
+      console.error("💥 Error details:", {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+        file: file?.name,
+        useAIMode,
+        errorsCount: errors.length,
+        warningsCount: warnings.length
+      });
+      
+      // Ensure we have a meaningful error message
+      if (errors.length === 0) {
+        errors.push(`Lỗi xử lý PDF: ${error.message || 'Lỗi không xác định'}`);
+      }
+      
       return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
     }
   }
@@ -346,10 +425,22 @@ export class PDFImportFixService {
   ): Promise<{ isValid: boolean; extractedData: any; sanitizedText: string; errors: string[]; warnings: string[] }> {
     try {
       console.log(`🖼️ Attempting OCR processing for image-based PDF: ${file.name}`);
+      console.log(`🖼️ Initial state:`, { errorsCount: errors.length, warningsCount: warnings.length });
+      
       warnings.push(PDFProcessingConfig.getErrorMessage('IMAGE_BASED_PDF_DETECTED'));
 
       const ocrService = OCRService.getInstance();
+      if (!ocrService) {
+        errors.push("OCR service không khả dụng");
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
       const ocrResult = await ocrService.processImageBasedPDF(file);
+      console.log(`🖼️ OCR result:`, { 
+        hasResult: !!ocrResult, 
+        textLength: ocrResult?.text?.length || 0,
+        confidence: ocrResult?.confidence || 0
+      });
 
       // Validate OCR result using appropriate thresholds
       const ocrValidation = PDFProcessingConfig.validateExtractedText(
@@ -390,8 +481,25 @@ export class PDFImportFixService {
 
     } catch (ocrError) {
       console.error("❌ OCR processing failed:", ocrError);
+      console.error("❌ OCR error details:", {
+        errorType: ocrError.name,
+        errorMessage: ocrError.message,
+        fileName: file.name,
+        currentErrors: errors.length,
+        currentWarnings: warnings.length
+      });
+      
       errors.push(PDFProcessingConfig.getErrorMessage('OCR_PROCESSING_FAILED'));
-      return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      
+      const result = { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      
+      console.log("❌ OCR final failure result:", {
+        errorsCount: result.errors.length,
+        warningsCount: result.warnings.length,
+        errors: result.errors
+      });
+      
+      return result;
     }
   }
   
