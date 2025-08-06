@@ -237,7 +237,7 @@ export class ValidationUtils {
   /**
    * Validate extracted content quality - ENHANCED for PDF import
    */
-  static isValidContent(content: string): { isValid: boolean; errors: string[] } {
+  static isValidContent(content: string, isOCRProcessed: boolean = false): { isValid: boolean; errors: string[] } {
     const errors: string[] = [];
 
     if (!content || typeof content !== 'string') {
@@ -247,9 +247,10 @@ export class ValidationUtils {
 
     const cleanContent = content.trim();
 
-    // Minimum length check
-    if (cleanContent.length < 50) {
-      errors.push('Nội dung quá ngắn (tối thiểu 50 ký tự)');
+    // Adjust minimum length based on processing method
+    const minimumLength = isOCRProcessed ? 30 : 50;
+    if (cleanContent.length < minimumLength) {
+      errors.push(`Nội dung quá ngắn (tối thiểu ${minimumLength} ký tự cho ${isOCRProcessed ? 'OCR' : 'text'} processing)`);
     }
 
     // Maximum length check
@@ -263,16 +264,18 @@ export class ValidationUtils {
       errors.push('Nội dung chứa quá nhiều metadata PDF');
     }
 
-    // ENHANCED: Check for meaningful text
+    // ENHANCED: Check for meaningful text (more lenient for OCR)
     const meaningfulTextRatio = this.calculateMeaningfulTextRatio(cleanContent);
-    if (meaningfulTextRatio < 0.3) {
-      errors.push('Nội dung không chứa đủ text có ý nghĩa');
+    const meaningfulThreshold = isOCRProcessed ? 0.2 : 0.3;
+    if (meaningfulTextRatio < meaningfulThreshold) {
+      errors.push(`Nội dung không chứa đủ text có ý nghĩa (${Math.round(meaningfulTextRatio * 100)}% < ${meaningfulThreshold * 100}%)`);
     }
 
-    // NEW: Check for garbled text patterns common in PDF extraction failures
+    // NEW: Check for garbled text patterns (more lenient for OCR)
     const garbageRatio = this.calculateGarbageTextRatio(cleanContent);
-    if (garbageRatio > 0.5) {
-      errors.push('Nội dung chứa quá nhiều text bị lỗi trích xuất');
+    const garbageThreshold = isOCRProcessed ? 0.7 : 0.5;
+    if (garbageRatio > garbageThreshold) {
+      errors.push(`Nội dung chứa quá nhiều text bị lỗi trích xuất (${Math.round(garbageRatio * 100)}% > ${garbageThreshold * 100}%)`);
     }
 
     // NEW: Check for font metadata contamination
@@ -405,7 +408,7 @@ export class ValidationUtils {
 
     // Validate CV summary if present
     if (profileData.cv_summary && typeof profileData.cv_summary === 'string') {
-      const contentValidation = this.isValidContent(profileData.cv_summary);
+      const contentValidation = this.isValidContent(profileData.cv_summary, false);
       if (!contentValidation.isValid) {
         errors.push(...contentValidation.errors.map(e => `CV Summary: ${e}`));
       }

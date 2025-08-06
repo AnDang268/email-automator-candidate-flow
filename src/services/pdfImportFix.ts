@@ -183,7 +183,8 @@ export class PDFImportFixService {
       const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(candidateInfo.extractedText);
       
       // Step 6: Validate sanitized content using ValidationUtils
-      const contentValidation = ValidationUtils.isValidContent(sanitizedText);
+      const isOCRMethod = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
+      const contentValidation = ValidationUtils.isValidContent(sanitizedText, isOCRMethod);
       if (!contentValidation.isValid) {
         errors.push(...contentValidation.errors);
       }
@@ -200,19 +201,33 @@ export class PDFImportFixService {
         // Step 8: Filter out PDF metadata from content
       const cleanContent = this.filterPDFMetadata(sanitizedText);
       
-      // CRITICAL: Stricter validation - require meaningful extraction
+      // CRITICAL: More flexible validation for OCR-processed PDFs
       const hasValidName = ValidationUtils.isValidName(candidateInfo.full_name);
       const hasValidEmail = ValidationUtils.isValidEmail(candidateInfo.email);
-      const hasMinimumContent = cleanContent.length >= 100; // Require substantial content
-      const hasAcceptableErrors = errors.length <= 2; // Allow some minor errors
       
-      const isValid = hasValidName && hasValidEmail && hasMinimumContent && hasAcceptableErrors;
+      // Adjust content requirements based on processing method
+      const isOCRProcessed = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
+      const minimumContentLength = isOCRProcessed ? 50 : 80; // Lower requirement for OCR
+      const hasMinimumContent = cleanContent.length >= minimumContentLength;
+      
+      // More lenient error tolerance for OCR processing
+      const maxErrors = isOCRProcessed ? 4 : 2;
+      const hasAcceptableErrors = errors.length <= maxErrors;
+      
+      // If we have name and email but low content (common with OCR), still proceed
+      const hasEssentialData = hasValidName && hasValidEmail;
+      const hasReasonableContent = cleanContent.length >= 30; // Very minimum threshold
+      
+      const isValid = hasEssentialData && (hasMinimumContent || (hasReasonableContent && isOCRProcessed)) && hasAcceptableErrors;
       
       console.log(`📋 PDF validation result:`, {
         isValid,
         hasValidName,
+        hasValidEmail,
         hasMinimumContent,
         hasAcceptableErrors,
+        isOCRProcessed,
+        minimumContentLength,
         nameFound: candidateInfo.full_name,
         emailFound: !candidateInfo.email.includes("@candidate.local"),
         textLength: cleanContent.length,

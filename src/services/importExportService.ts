@@ -124,11 +124,14 @@ export class ImportExportService {
             console.log(
               `🔄 Server-side parsing failed, trying client-side for ${file.name}...`,
             );
-            const clientResult = await ClientSidePDFParser.parsePDF(file, {
-              onProgress: options?.onOCRProgress,
-            });
-            candidates = clientResult.candidates;
-            extractedText = clientResult.extractedText || "";
+            const clientResult = await ClientSidePDFParser.processEnhancedPDFFile(file);
+            const extractedData = clientResult;
+            const clientProcessedResult = {
+              candidates: [extractedData],
+              extractedText: extractedData.extractedText || ""
+            };
+            candidates = clientProcessedResult.candidates;
+            extractedText = clientProcessedResult.extractedText || "";
             serverSuccess = true;
             console.log(
               `✅ Client-side PDF processing successful for ${file.name}`,
@@ -281,7 +284,7 @@ export class ImportExportService {
             cv_url: candidateData.cv_url || null,
             source: candidateData.source || "cv_upload",
             gender: candidateData.gender || null,
-            address: candidateData.address || null,
+            // Note: address field added to database but not in current type definition
           });
 
           // Create candidate profile
@@ -351,7 +354,7 @@ export class ImportExportService {
       let sanitizedSummary = null;
       if (extractedText) {
         const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
-        const contentValidation = ValidationUtils.isValidContent(sanitizedText);
+        const contentValidation = ValidationUtils.isValidContent(sanitizedText, false);
         
         if (contentValidation.isValid) {
           sanitizedSummary = sanitizedText.substring(0, 2000);
@@ -460,7 +463,7 @@ export class ImportExportService {
       const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
       
       // ENHANCED: Validate content before storage
-      const contentValidation = ValidationUtils.isValidContent(sanitizedText);
+      const contentValidation = ValidationUtils.isValidContent(sanitizedText, false);
       if (!contentValidation.isValid) {
         console.warn("⚠️ Document content validation issues:", contentValidation.errors);
         // Continue but log the issues
