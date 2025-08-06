@@ -567,28 +567,39 @@ export class EnhancedPDFTextExtractor {
    * Check if extracted text quality is good enough
    */
   private static isTextQualityGood(text: string): boolean {
-    if (!text || text.length < 20) return false;
+    if (!text || text.length < 20) {
+      console.log(`🔍 Quality check failed: text too short (${text?.length || 0} chars)`);
+      return false;
+    }
     
     // Check for reasonable character distribution
     const alphaNumeric = (text.match(/[a-zA-Z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length;
     const totalChars = text.length;
+    const alphaRatio = alphaNumeric / totalChars;
+    
+    console.log(`🔍 Quality metrics: length=${totalChars}, alphaNumeric=${alphaNumeric}, ratio=${alphaRatio.toFixed(3)}`);
     
     // At least 50% should be alphanumeric
-    if (alphaNumeric / totalChars < 0.5) {
+    if (alphaRatio < 0.5) {
+      console.log(`🔍 Quality check failed: low alphanumeric ratio (${alphaRatio.toFixed(3)} < 0.5)`);
       return false;
     }
     
     // Should not be primarily metadata
-    if (this.isMetadata(text)) {
+    const isMetadataText = this.isMetadata(text);
+    if (isMetadataText) {
+      console.log(`🔍 Quality check failed: text identified as metadata`);
       return false;
     }
     
     // Should have some reasonable structure (spaces between words)
     const words = text.split(/\s+/).filter(word => word.length > 0);
     if (words.length < 3) {
+      console.log(`🔍 Quality check failed: too few words (${words.length} < 3)`);
       return false;
     }
     
+    console.log(`✅ Quality check passed: ${totalChars} chars, ${alphaRatio.toFixed(3)} alpha ratio, ${words.length} words`);
     return true;
   }
 }
