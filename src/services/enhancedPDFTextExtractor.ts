@@ -45,28 +45,39 @@ export class EnhancedPDFTextExtractor {
         console.log(`🔍 Trying extraction method ${index + 1}...`);
         const result = await method();
         
-        if (result && this.isTextQualityGood(result.text)) {
-          console.log(`✅ Method ${index + 1} produced good quality text`);
-          console.log(`📝 Sample: "${result.text.substring(0, 100)}..."`);
+        if (result) {
+          const isQualityGood = this.isTextQualityGood(result.text);
+          console.log(`📊 Method ${index + 1} results: quality=${isQualityGood}, confidence=${result.confidence.toFixed(2)}, length=${result.text.length}`);
           
-          // Calculate weighted score: confidence + aggressive length factor
-          // For large content differences (like 47K vs 41 chars), heavily favor length
-          const lengthBonus = Math.min(result.text.length / 500, 1.0); // Up to 1.0 bonus for length
-          const contentQualityBonus = result.text.length > 10000 ? 0.5 : 0; // Extra bonus for substantial content
-          const weightedScore = result.confidence + lengthBonus + contentQualityBonus;
-          
-          const currentBestScore = bestResult ? 
-            bestResult.confidence + Math.min(bestResult.text.length / 500, 1.0) + (bestResult.text.length > 10000 ? 0.5 : 0) : 0;
-          
-          if (!bestResult || weightedScore > currentBestScore) {
-            console.log(`🎯 New best result: Method ${index + 1} (confidence: ${result.confidence.toFixed(2)}, length: ${result.text.length}, weighted: ${weightedScore.toFixed(2)})`);
-            bestResult = result;
-          }
-          
-          // If we found high-quality Vietnamese text, use it
-          if (result.confidence > 0.8) {
-            console.log(`🎯 High confidence result found (${result.confidence}), using it`);
-            break;
+          if (isQualityGood) {
+            console.log(`✅ Method ${index + 1} produced good quality text`);
+            console.log(`📝 Sample: "${result.text.substring(0, 100)}..."`);
+            
+            // Calculate weighted score: HEAVILY favor substantial content
+            // For large content differences (like 47K vs 41 chars), content length is king
+            const lengthScore = Math.log10(Math.max(result.text.length, 1)) / 10; // Logarithmic length score
+            const massiveContentBonus = result.text.length > 10000 ? 5.0 : 0; // Huge bonus for substantial content
+            const substantialContentBonus = result.text.length > 1000 ? 2.0 : 0; // Good bonus for decent content
+            const weightedScore = result.confidence + lengthScore + massiveContentBonus + substantialContentBonus;
+            
+            const currentBestScore = bestResult ? 
+              bestResult.confidence + Math.log10(Math.max(bestResult.text.length, 1)) / 10 + 
+              (bestResult.text.length > 10000 ? 5.0 : 0) + (bestResult.text.length > 1000 ? 2.0 : 0) : 0;
+            
+            console.log(`⚖️ Scoring: Method ${index + 1} weighted=${weightedScore.toFixed(2)} vs current best=${currentBestScore.toFixed(2)}`);
+            
+            if (!bestResult || weightedScore > currentBestScore) {
+              console.log(`🎯 New best result: Method ${index + 1} (confidence: ${result.confidence.toFixed(2)}, length: ${result.text.length}, weighted: ${weightedScore.toFixed(2)})`);
+              bestResult = result;
+            }
+            
+            // Only break early for extremely high confidence to allow content-rich methods to compete
+            if (result.confidence > 0.95 && result.text.length > 1000) {
+              console.log(`🎯 Extremely high confidence result found (${result.confidence}), using it`);
+              break;
+            }
+          } else {
+            console.log(`❌ Method ${index + 1} failed quality check: text too short, low alphanumeric ratio, or metadata`);
           }
         }
       } catch (error) {
