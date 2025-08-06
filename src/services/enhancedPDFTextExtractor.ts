@@ -1,9 +1,11 @@
 /**
  * Enhanced PDF Text Extraction Service
  * 
- * This service provides robust PDF text extraction specifically designed for Vietnamese CVs.
+ * This service provides robust PDF text extraction for both Vietnamese and English CVs.
  * It handles complex PDF encoding, filters out metadata, and extracts clean readable text.
  */
+
+import LanguageDetectionService, { CVLanguage } from './languageDetectionService';
 
 export interface PDFExtractionResult {
   text: string;
@@ -47,11 +49,14 @@ export class EnhancedPDFTextExtractor {
           console.log(`✅ Method ${index + 1} produced good quality text`);
           console.log(`📝 Sample: "${result.text.substring(0, 100)}..."`);
           
-          // Calculate weighted score: confidence + length factor
-          const lengthBonus = Math.min(result.text.length / 1000, 0.3); // Up to 0.3 bonus for length
-          const weightedScore = result.confidence + lengthBonus;
+          // Calculate weighted score: confidence + aggressive length factor
+          // For large content differences (like 47K vs 41 chars), heavily favor length
+          const lengthBonus = Math.min(result.text.length / 500, 1.0); // Up to 1.0 bonus for length
+          const contentQualityBonus = result.text.length > 10000 ? 0.5 : 0; // Extra bonus for substantial content
+          const weightedScore = result.confidence + lengthBonus + contentQualityBonus;
           
-          const currentBestScore = bestResult ? bestResult.confidence + Math.min(bestResult.text.length / 1000, 0.3) : 0;
+          const currentBestScore = bestResult ? 
+            bestResult.confidence + Math.min(bestResult.text.length / 500, 1.0) + (bestResult.text.length > 10000 ? 0.5 : 0) : 0;
           
           if (!bestResult || weightedScore > currentBestScore) {
             console.log(`🎯 New best result: Method ${index + 1} (confidence: ${result.confidence.toFixed(2)}, length: ${result.text.length}, weighted: ${weightedScore.toFixed(2)})`);
@@ -121,9 +126,12 @@ export class EnhancedPDFTextExtractor {
       .replace(/([.!?])\s*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])/g, '$1 $2')
       .trim();
     
+    const baseConfidence = this.calculateConfidence(extractedText);
+    const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(extractedText, baseConfidence);
+    
     return {
       text: extractedText,
-      confidence: this.calculateConfidence(extractedText),
+      confidence,
       method: 'Text Objects (BT/ET)',
       metadata: {
         totalCharacters: extractedText.length,
@@ -173,9 +181,12 @@ export class EnhancedPDFTextExtractor {
     extractedText = cleanTexts.join(' ').trim();
     extractedText = extractedText.replace(/\s+/g, ' ').trim();
     
+    const baseConfidence = this.calculateConfidence(extractedText);
+    const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(extractedText, baseConfidence);
+    
     return {
       text: extractedText,
-      confidence: this.calculateConfidence(extractedText),
+      confidence,
       method: 'Content Streams',
       metadata: {
         totalCharacters: extractedText.length,
@@ -210,9 +221,12 @@ export class EnhancedPDFTextExtractor {
     
     const extractedText = cleanTexts.join(' ').replace(/\s+/g, ' ').trim();
     
+    const baseConfidence = this.calculateConfidence(extractedText);
+    const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(extractedText, baseConfidence);
+    
     return {
       text: extractedText,
-      confidence: this.calculateConfidence(extractedText),
+      confidence,
       method: 'String Literals',
       metadata: {
         totalCharacters: extractedText.length,
@@ -257,7 +271,8 @@ export class EnhancedPDFTextExtractor {
         }
         
         const extractedText = cleanTexts.join(' ').replace(/\s+/g, ' ').trim();
-        const confidence = this.calculateConfidence(extractedText);
+        const baseConfidence = this.calculateConfidence(extractedText);
+        const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(extractedText, baseConfidence);
         
         if (confidence > bestConfidence) {
           bestText = extractedText;
@@ -311,9 +326,12 @@ export class EnhancedPDFTextExtractor {
     
     const extractedText = extractedTexts.join(' ').replace(/\s+/g, ' ').trim();
     
+    const baseConfidence = this.calculateConfidence(extractedText);
+    const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(extractedText, baseConfidence);
+    
     return {
       text: extractedText,
-      confidence: this.calculateConfidence(extractedText),
+      confidence,
       method: 'Fallback Patterns',
       metadata: {
         totalCharacters: extractedText.length,

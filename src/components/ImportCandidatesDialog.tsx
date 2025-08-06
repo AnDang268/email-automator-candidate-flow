@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import CandidateSourceService from "@/services/candidateSourceService";
 import { getDefaultImportSource } from "@/services/candidateSourceUtils";
+import LanguageDetectionService, { CVLanguage } from "@/services/languageDetectionService";
 import { useDropzone } from "react-dropzone";
 import {
   Dialog,
@@ -26,6 +27,13 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Upload,
   FileText,
   CheckCircle,
@@ -37,6 +45,8 @@ import {
   Brain,
   Settings,
   Info,
+  Globe,
+  Languages,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -85,6 +95,12 @@ export function ImportCandidatesDialog({
   const [ocrStage, setOcrStage] = useState<string>("");
   const [isImageBasedPDF, setIsImageBasedPDF] = useState(false);
   const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  
+  // Language detection state
+  const [preferredLanguage, setPreferredLanguage] = useState<CVLanguage>(CVLanguage.AUTO);
+  const [detectedLanguage, setDetectedLanguage] = useState<CVLanguage | null>(null);
+  const [languageConfidence, setLanguageConfidence] = useState<number>(0);
+  
   const { toast } = useToast();
 
   // Use ref to track if aiMode change is programmatic (to avoid save loop)
@@ -243,6 +259,8 @@ export function ImportCandidatesDialog({
       setOcrStage("");
       setOcrConfidence(null);
       setIsImageBasedPDF(false);
+      setDetectedLanguage(null);
+      setLanguageConfidence(0);
 
       // Check if it's an image-based PDF when selected
       if (file.type === "application/pdf") {
@@ -257,6 +275,19 @@ export function ImportCandidatesDialog({
               description: "File này sẽ cần OCR để trích xuất văn bản. Hãy bật AI Mode để có kết quả tốt nhất.",
               variant: "default",
             });
+          }
+          
+          // Try basic language detection from file content preview
+          try {
+            const fileText = await file.text();
+            const sampleText = fileText.substring(0, 5000); // First 5KB for preview
+            const languageDetection = LanguageDetectionService.detectLanguage(sampleText);
+            setDetectedLanguage(languageDetection.detectedLanguage);
+            setLanguageConfidence(languageDetection.confidence);
+            
+            console.log(`🌐 Language detected: ${languageDetection.detectedLanguage} (confidence: ${languageDetection.confidence.toFixed(2)})`);
+          } catch (error) {
+            console.warn("Could not detect language:", error);
           }
         } catch (error) {
           console.warn("Could not check if PDF is image-based:", error);
@@ -393,8 +424,11 @@ export function ImportCandidatesDialog({
             nationality: "Vietnamese",
           };
 
-          // Import with enhanced data
-          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
+          // Import with enhanced data and language config
+          const languageConfig = LanguageDetectionService.getExtractionStrategy(
+            preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
+          );
+          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText, languageConfig);
 
           toast({
             title: "Enhanced extraction thành công",
@@ -417,8 +451,11 @@ export function ImportCandidatesDialog({
         if (selectedFile.type === "application/pdf") {
           setOcrStage("Sử dụng enhanced PDF extraction...");
           
-          // Wrap enhanced import with monitoring
-          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile);
+          // Wrap enhanced import with monitoring and language config
+          const languageConfig = LanguageDetectionService.getExtractionStrategy(
+            preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
+          );
+          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile, languageConfig);
           
           result = await PDFImportFixService.monitorImportProgress(
             importPromise.then(candidateProfile => {
@@ -444,8 +481,12 @@ export function ImportCandidatesDialog({
             }
           );
         } else {
-          // For non-PDF files, use standard import
+          // For non-PDF files, use standard import with language config
+          const languageConfig = LanguageDetectionService.getExtractionStrategy(
+            preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
+          );
           const importPromise = ImportExportService.importCandidates(selectedFile, {
+            languageConfig,
             onOCRProgress: (progress: number, stage: string, confidence?: number) => {
               setOcrProgress(progress);
               setOcrStage(stage);
@@ -513,6 +554,7 @@ export function ImportCandidatesDialog({
     candidateData: GeminiCandidateData,
     profileData?: GeminiProfileData,
     extractedText?: string,
+    languageConfig?: any,
   ): Promise<ImportResult> => {
     const result: ImportResult = {
       success: 0,
@@ -851,6 +893,85 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 <Label htmlFor="ai-mode" className="text-sm">
                   Sử dụng AI để trích xuất dữ liệu từ PDF
                 </Label>
+              </div>
+
+              {/* Language Configuration */}
+              <div className="space-y-3 p-3 bg-gray-50 border rounded-lg">
+                <div className="flex items-center gap-2">
+                  <Languages className="w-4 h-4 text-green-600" />
+                  <Label className="text-sm font-medium text-gray-700">
+                    Cấu hình ngôn ngữ CV
+                  </Label>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs text-gray-600">Ngôn ngữ ưu tiên</Label>
+                    <Select 
+                      value={preferredLanguage} 
+                      onValueChange={(value: CVLanguage) => setPreferredLanguage(value)}
+                      disabled={isUploading}
+                    >
+                      <SelectTrigger className="h-8">
+                        <SelectValue placeholder="Chọn ngôn ngữ" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={CVLanguage.AUTO}>
+                          <div className="flex items-center gap-2">
+                            <Globe className="w-3 h-3" />
+                            <span>Tự động nhận diện</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value={CVLanguage.VIETNAMESE}>
+                          <div className="flex items-center gap-2">
+                            <span>🇻🇳</span>
+                            <span>Tiếng Việt</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value={CVLanguage.ENGLISH}>
+                          <div className="flex items-center gap-2">
+                            <span>🇺🇸</span>
+                            <span>English</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Language Detection Results */}
+                  {detectedLanguage && (
+                    <div className="space-y-2">
+                      <Label className="text-xs text-gray-600">Ngôn ngữ phát hiện</Label>
+                      <div className="flex items-center gap-2 p-2 bg-white border rounded text-sm">
+                        {detectedLanguage === CVLanguage.VIETNAMESE ? (
+                          <>
+                            <span>🇻🇳</span>
+                            <span>Tiếng Việt</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>🇺🇸</span>
+                            <span>English</span>
+                          </>
+                        )}
+                        <Badge variant="outline" className="text-xs">
+                          {Math.round(languageConfidence * 100)}%
+                        </Badge>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {selectedFile && (
+                  <div className="text-xs text-gray-500 flex items-center gap-1">
+                    <Info className="w-3 h-3" />
+                    <span>
+                      Cấu hình này áp dụng cho{" "}
+                      <span className="font-medium">{aiMode ? "AI" : "Standard"}</span> mode và{" "}
+                      <span className="font-medium">Batch processing</span>
+                    </span>
+                  </div>
+                )}
               </div>
 
               {aiMode && selectedFile?.type === "application/pdf" && (
