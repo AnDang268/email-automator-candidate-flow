@@ -56,11 +56,15 @@ export class OCRService {
 
     // IMPROVED: Better detection for image-based PDFs
     // Count actual readable characters vs unreadable/garbled characters
-    const readableChars = cleanText.match(/[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ0-9\s\.,;:!?\-\(\)\[\]@_]/g) || [];
+    const readableChars = cleanText.match(/[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ0-9\s\.,;:!?\-\(\)\[\]@_\/\\=+"'`~#$%&*<>{}|]/g) || [];
     const totalChars = cleanText.length;
     const readableRatio = readableChars.length / totalChars;
 
-    if (readableRatio < 0.6) {
+    // More lenient threshold - if we have substantial content, it's likely text-based
+    const hasSubstantialContent = cleanText.length > 1000;
+    const readableThreshold = hasSubstantialContent ? 0.4 : 0.6;
+
+    if (readableRatio < readableThreshold) {
       console.log(`🖼️ Low readable character ratio (${Math.round(readableRatio * 100)}%) - likely image-based PDF`);
       return true;
     }
