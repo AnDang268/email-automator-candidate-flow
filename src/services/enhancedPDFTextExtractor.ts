@@ -47,7 +47,14 @@ export class EnhancedPDFTextExtractor {
           console.log(`✅ Method ${index + 1} produced good quality text`);
           console.log(`📝 Sample: "${result.text.substring(0, 100)}..."`);
           
-          if (!bestResult || result.confidence > bestResult.confidence) {
+          // Calculate weighted score: confidence + length factor
+          const lengthBonus = Math.min(result.text.length / 1000, 0.3); // Up to 0.3 bonus for length
+          const weightedScore = result.confidence + lengthBonus;
+          
+          const currentBestScore = bestResult ? bestResult.confidence + Math.min(bestResult.text.length / 1000, 0.3) : 0;
+          
+          if (!bestResult || weightedScore > currentBestScore) {
+            console.log(`🎯 New best result: Method ${index + 1} (confidence: ${result.confidence.toFixed(2)}, length: ${result.text.length}, weighted: ${weightedScore.toFixed(2)})`);
             bestResult = result;
           }
           
@@ -459,17 +466,28 @@ export class EnhancedPDFTextExtractor {
       confidence += Math.min(vietnameseChars / text.length * 2, 0.3);
     }
     
+    // Bonus for English text patterns (support international CVs)
+    const englishWords = text.match(/\b[A-Za-z]{3,}\b/g) || [];
+    const commonEnglishWords = ['experience', 'education', 'skills', 'project', 'university', 'college', 'developer', 'engineer', 'manager', 'technical', 'programming', 'language', 'database', 'framework'];
+    const englishMatches = englishWords.filter(word => 
+      commonEnglishWords.includes(word.toLowerCase())
+    ).length;
+    
+    if (englishMatches > 0) {
+      confidence += Math.min(englishMatches * 0.05, 0.3); // Bonus for English CV keywords
+    }
+    
     // Bonus for email patterns
     if (/@.*\./.test(text)) {
       confidence += 0.2;
     }
     
-    // Bonus for phone patterns
-    if (/(?:\+84|0)[1-9]\d{8,9}/.test(text)) {
+    // Bonus for phone patterns (international)
+    if (/(?:\+84|0)[1-9]\d{8,9}/.test(text) || /\d{2,3}[-\s]?\d{2,3}[-\s]?\d{3,4}/.test(text)) {
       confidence += 0.2;
     }
     
-    // Bonus for proper name patterns
+    // Bonus for proper name patterns (both Vietnamese and English)
     const namePattern = /[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+/;
     if (namePattern.test(text)) {
       confidence += 0.2;
