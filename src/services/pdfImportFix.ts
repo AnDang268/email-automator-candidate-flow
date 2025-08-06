@@ -165,20 +165,55 @@ export class PDFImportFixService {
           fileName: file.name
         });
         
-        // Add error to array before trying fallback
-        errors.push("Enhanced text extraction failed");
-        
-        // Try OCR as fallback
-        console.log("🔄 Attempting OCR fallback after extraction failure");
-        const ocrResult = await this.attemptOCRProcessing(file, errors, warnings);
-        
-        console.log("🔄 OCR fallback result:", {
-          isValid: ocrResult.isValid,
-          errorsCount: ocrResult.errors.length,
-          warningsCount: ocrResult.warnings.length
-        });
-        
-        return ocrResult;
+        // Check if this looks like a corrupted/metadata-only PDF
+        if (extractionError.message?.includes("Could not extract readable text")) {
+          console.log("🔄 Attempting legacy text extraction as fallback...");
+          
+          try {
+            // Try legacy extraction from clientSidePDFParser
+            const { ClientSidePDFParser } = await import('./clientSidePDFParser');
+            const legacyText = await ClientSidePDFParser.extractTextFromPDF(file);
+            
+            console.log(`📄 Legacy extraction result: ${legacyText.length} characters`);
+            console.log(`📝 Legacy preview: "${legacyText.substring(0, 200)}..."`);
+            
+            // If legacy extraction got some text, check if it's meaningful
+            if (legacyText && legacyText.length > 50) {
+              // Check if it's mostly metadata
+              if (this.isPDFMetadataText(legacyText)) {
+                // This PDF only contains metadata - try OCR as it might be image-based
+                warnings.push("PDF chỉ chứa metadata. Đang thử OCR cho PDF dạng hình ảnh...");
+                return await this.attemptOCRProcessing(file, errors, warnings);
+              } else {
+                // Use legacy text for processing
+                const mockExtractionResult = {
+                  text: legacyText,
+                  confidence: 0.5,
+                  method: 'Legacy Text Extraction',
+                  metadata: {
+                    totalCharacters: legacyText.length,
+                    vietnameseCharacters: (legacyText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+                    cleanedCharacters: legacyText.split(' ').length,
+                    extractionMethods: ['Legacy extraction']
+                  }
+                };
+                
+                // Continue with normal processing using legacy text
+                extractionResult = mockExtractionResult;
+                warnings.push("Sử dụng phương pháp trích xuất cải tiến do enhanced extraction thất bại");
+              }
+            } else {
+              // Even legacy extraction failed - try OCR
+              return await this.attemptOCRProcessing(file, errors, warnings);
+            }
+          } catch (legacyError) {
+            console.error("❌ Legacy extraction also failed:", legacyError);
+            return await this.attemptOCRProcessing(file, errors, warnings);
+          }
+        } else {
+          // Different error - try OCR fallback
+          return await this.attemptOCRProcessing(file, errors, warnings);
+        }
       }
 
       // Step 4: Validate extraction quality using adaptive thresholds

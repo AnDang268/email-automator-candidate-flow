@@ -75,8 +75,8 @@ export class PDFProcessingConfig {
     'AI_CONFIG_MISSING': 'Chưa cấu hình AI. Vui lòng thiết lập API key hoặc tắt chế độ AI.',
     
     // Content validation errors
-    'PDF_METADATA_ONLY': 'PDF chỉ chứa thông tin kỹ thuật, không có nội dung CV thực tế.',
-    'GARBLED_TEXT_DETECTED': 'Phát hiện văn bản bị lỗi font. PDF có thể cần xử lý OCR.',
+    'PDF_METADATA_ONLY': 'PDF này chỉ chứa thông tin kỹ thuật hoặc bị lỗi. Hãy thử PDF khác hoặc chuyển đổi sang định dạng text-based.',
+    'GARBLED_TEXT_DETECTED': 'Phát hiện văn bản bị lỗi font. PDF có thể cần xử lý OCR hoặc chuyển đổi lại.',
     
     // Candidate extraction errors
     'NO_CANDIDATE_INFO': 'Không tìm thấy thông tin ứng viên (tên, email, SĐT) trong PDF.',
