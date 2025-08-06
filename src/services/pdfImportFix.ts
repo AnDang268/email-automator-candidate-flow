@@ -4,6 +4,8 @@ import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { ValidationUtils } from "@/utils/validationUtils";
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
+import { OCRService } from "./ocrService";
+import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 import { toast } from "sonner";
 
 /**
@@ -100,20 +102,47 @@ export class PDFImportFixService {
     }
   }
     /**
-   * Enhanced PDF content validation and extraction
+   * Enhanced PDF content validation and extraction with adaptive processing
+   * Uses centralized configuration and intelligent fallback chain
    */
   static async validateAndExtractPDFContent(
-    file: File
-  ): Promise<{ isValid: boolean; extractedData: any; sanitizedText: string; errors: string[] }> {
+    file: File,
+    useAIMode: boolean = false
+  ): Promise<{ isValid: boolean; extractedData: any; sanitizedText: string; errors: string[]; warnings?: string[] }> {
     const errors: string[] = [];
+    const warnings: string[] = [];
     
     try {
       console.log(`🔍 Enhanced PDF validation and extraction for: ${file.name}`);
       
-      // Step 1: Use enhanced PDF text extraction
+      // Step 1: Validate file basics
+      const fileValidation = PDFProcessingConfig.validateFile(file);
+      if (!fileValidation.isValid) {
+        errors.push(fileValidation.error!);
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      // Step 2: Create processing context with recommended settings
+      const processingContext = PDFProcessingConfig.createProcessingContext(file);
+      console.log(`📋 Processing context:`, processingContext);
+
+      // Step 2.5: Check cache for previous processing results
+      const cachedResult = PDFProcessingConfig.getCachedResult(processingContext.cacheKey);
+      if (cachedResult) {
+        console.log(`🚀 Using cached result for ${file.name}`);
+        return { ...cachedResult, warnings: [...(cachedResult.warnings || []), "Sử dụng kết quả đã lưu để tăng tốc độ xử lý"] };
+      }
+
+      // Step 3: Attempt enhanced text extraction with performance monitoring
       let extractionResult;
+      let processingMethod: 'textExtraction' | 'ocrProcessing' | 'aiProcessing' = 'textExtraction';
+      
       try {
-        extractionResult = await EnhancedPDFTextExtractor.extractCleanText(file);
+        extractionResult = await PDFProcessingConfig.withPerformanceMonitoring(
+          () => EnhancedPDFTextExtractor.extractCleanText(file),
+          'Enhanced PDF Text Extraction',
+          file
+        );
         console.log(`✅ Enhanced extraction completed:`, {
           method: extractionResult.method,
           confidence: extractionResult.confidence,
@@ -122,30 +151,34 @@ export class PDFImportFixService {
         });
       } catch (extractionError) {
         console.error("❌ Enhanced PDF extraction failed:", extractionError);
-        errors.push("Không thể trích xuất nội dung từ PDF");
-        return { isValid: false, extractedData: null, sanitizedText: "", errors };
+        // Try OCR as fallback
+        return await this.attemptOCRProcessing(file, errors, warnings);
       }
-        // Step 2: Validate extraction quality
-      if (!extractionResult.text || extractionResult.text.length < 50) {
-        errors.push("PDF không chứa đủ nội dung text");
-        return { isValid: false, extractedData: null, sanitizedText: "", errors };
+
+      // Step 4: Validate extraction quality using adaptive thresholds
+      const textValidation = PDFProcessingConfig.validateExtractedText(
+        extractionResult.text,
+        extractionResult.confidence,
+        processingMethod
+      );
+
+      if (!textValidation.isValid) {
+        // If text extraction failed but file seems image-based, try OCR
+        if (extractionResult.confidence < 0.3 || extractionResult.text.length < 20) {
+          console.log(`🖼️ Low quality text extraction detected, attempting OCR...`);
+          return await this.attemptOCRProcessing(file, errors, warnings);
+        }
+        
+        errors.push(textValidation.error!);
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      // Add any warnings from validation
+      if (textValidation.warnings) {
+        warnings.push(...textValidation.warnings);
       }
       
-      // CRITICAL: Reject low confidence extraction immediately
-      if (extractionResult.confidence < 0.5) {
-        errors.push("Chất lượng trích xuất PDF quá thấp để tin cậy");
-        console.warn(`❌ PDF extraction confidence too low: ${extractionResult.confidence}`);
-        return { isValid: false, extractedData: null, sanitizedText: "", errors };
-      }
-      
-      // CRITICAL: Check for PDF metadata contamination
-      if (this.isPDFMetadataText(extractionResult.text)) {
-        errors.push("PDF chứa chủ yếu metadata thay vì nội dung thực");
-        console.warn(`❌ PDF text contains primarily metadata:`, extractionResult.text.substring(0, 200));
-        return { isValid: false, extractedData: null, sanitizedText: "", errors };
-      }
-      
-      // Step 3: Use Vietnamese CV extractor for candidate information
+      // Step 5: Use Vietnamese CV extractor for candidate information
       let candidateInfo;
       try {
         candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractionResult.text, file.name);
@@ -156,47 +189,41 @@ export class PDFImportFixService {
         });
       } catch (cvError) {
         console.error("❌ Vietnamese CV extraction failed:", cvError);
-        errors.push("Không thể trích xuất thông tin ứng viên");
-        return { isValid: false, extractedData: null, sanitizedText: "", errors };
+        errors.push(PDFProcessingConfig.getErrorMessage('NO_CANDIDATE_INFO'));
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }
-      // Step 4: Validate extracted candidate information using ValidationUtils
+      
+      // Step 6: Validate extracted candidate information
       if (!ValidationUtils.isValidName(candidateInfo.full_name)) {
-        errors.push("Không tìm thấy tên ứng viên hợp lệ");
+        warnings.push("Tên ứng viên không hợp lệ hoặc không tìm thấy");
       }
       
       if (!ValidationUtils.isValidEmail(candidateInfo.email)) {
-        errors.push("Không tìm thấy email hợp lệ");
+        warnings.push("Email không hợp lệ hoặc không tìm thấy");
         // Generate fallback email
         candidateInfo.email = ValidationUtils.generateFallbackEmail(
           candidateInfo.full_name || "Unknown",
-          candidateInfo.fileName || "unknown.pdf"
+          file.name || "unknown.pdf"
         );
       }
 
       // Validate phone if present
       if (candidateInfo.phone && !ValidationUtils.isValidPhone(candidateInfo.phone)) {
         console.warn(`Invalid phone number: ${candidateInfo.phone}`);
-        candidateInfo.phone = null; // Clear invalid phone
+        candidateInfo.phone = ""; // Clear invalid phone
       }
       
-      // Step 5: Sanitize content for safe database storage
+      // Step 7: Sanitize content for safe database storage
       const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(candidateInfo.extractedText);
       
-      // Step 6: Validate sanitized content using ValidationUtils
-      const isOCRMethod = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
-      const contentValidation = ValidationUtils.isValidContent(sanitizedText, isOCRMethod);
-      if (!contentValidation.isValid) {
-        errors.push(...contentValidation.errors);
-      }
-      
-      // Step 7: Test JSON serialization
+      // Step 8: Test JSON serialization
       try {
         JSON.stringify(sanitizedText);
         JSON.stringify(candidateInfo);
       } catch (jsonError) {
         console.error("❌ JSON serialization failed:", jsonError);
-        errors.push("Nội dung chứa ký tự không hợp lệ");
-        return { isValid: false, extractedData: null, sanitizedText: "", errors };
+        errors.push(PDFProcessingConfig.getErrorMessage('GARBLED_TEXT_DETECTED'));
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }
         // Step 8: Filter out PDF metadata from content
       const cleanContent = this.filterPDFMetadata(sanitizedText);
@@ -235,17 +262,84 @@ export class PDFImportFixService {
         errors: errors.length
       });
       
-      return {
+      const result = {
         isValid,
         extractedData: candidateInfo,
         sanitizedText: cleanContent,
-        errors
+        errors,
+        warnings
       };
+
+      // Cache successful results for performance
+      if (isValid) {
+        PDFProcessingConfig.setCachedResult(processingContext.cacheKey, result);
+      }
+
+      return result;
       
     } catch (error) {
       console.error("💥 PDF validation and extraction failed:", error);
-      errors.push("Lỗi xử lý PDF");
-      return { isValid: false, extractedData: null, sanitizedText: "", errors };
+      errors.push(PDFProcessingConfig.getErrorMessage('PROCESSING_TIMEOUT'));
+      return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+    }
+  }
+
+  /**
+   * Attempt OCR processing as fallback for image-based PDFs
+   */
+  private static async attemptOCRProcessing(
+    file: File,
+    errors: string[],
+    warnings: string[]
+  ): Promise<{ isValid: boolean; extractedData: any; sanitizedText: string; errors: string[]; warnings: string[] }> {
+    try {
+      console.log(`🖼️ Attempting OCR processing for image-based PDF: ${file.name}`);
+      warnings.push(PDFProcessingConfig.getErrorMessage('IMAGE_BASED_PDF_DETECTED'));
+
+      const ocrService = OCRService.getInstance();
+      const ocrResult = await ocrService.processImageBasedPDF(file);
+
+      // Validate OCR result using appropriate thresholds
+      const ocrValidation = PDFProcessingConfig.validateExtractedText(
+        ocrResult.text,
+        ocrResult.confidence,
+        'ocrProcessing'
+      );
+
+      if (!ocrValidation.isValid) {
+        errors.push(ocrValidation.error!);
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      if (ocrValidation.warnings) {
+        warnings.push(...ocrValidation.warnings);
+      }
+
+      // Extract candidate info from OCR text
+      const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(ocrResult.text, file.name);
+      
+      // Add OCR processing metadata
+      candidateInfo.extractedText = `[Processing Method: OCR]\n\n${candidateInfo.extractedText}`;
+
+      // Sanitize OCR content
+      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(candidateInfo.extractedText);
+
+      warnings.push(PDFProcessingConfig.getErrorMessage('OCR_SUCCESS'));
+
+      console.log(`✅ OCR processing completed successfully`);
+
+      return {
+        isValid: true,
+        extractedData: candidateInfo,
+        sanitizedText,
+        errors,
+        warnings
+      };
+
+    } catch (ocrError) {
+      console.error("❌ OCR processing failed:", ocrError);
+      errors.push(PDFProcessingConfig.getErrorMessage('OCR_PROCESSING_FAILED'));
+      return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
     }
   }
   
@@ -348,8 +442,8 @@ export class PDFImportFixService {
         return { isValid: false, sanitizedText: "", errors };
       }
       
-      if (extractedText.length < 50) {
-        errors.push("Nội dung PDF quá ngắn (< 50 ký tự)");
+      if (extractedText.length < 10) {
+        errors.push("Nội dung PDF quá ngắn (< 10 ký tự)");
       }
       
       // 2. Filter PDF metadata first

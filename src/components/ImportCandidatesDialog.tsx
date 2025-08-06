@@ -328,7 +328,18 @@ export function ImportCandidatesDialog({
         }
 
         // First use enhanced PDF validation and extraction
-        const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile);
+        const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, aiMode);
+
+        // Show warnings if any
+        if (enhancedValidation.warnings && enhancedValidation.warnings.length > 0) {
+          enhancedValidation.warnings.forEach(warning => {
+            toast({
+              title: "Thông báo xử lý",
+              description: warning,
+              variant: "default",
+            });
+          });
+        }
 
         // If enhanced validation fails for critical reasons, block fallback and show error
         if (!enhancedValidation.isValid) {

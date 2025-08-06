@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { OCRService, OCRResult } from "./ocrService";
 import { EnhancedPDFTextExtractor, PDFExtractionResult } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
+import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 
 export interface ExtractedCVData {
   full_name: string;
@@ -37,7 +38,8 @@ export class ClientSidePDFParser {
         console.log("🚀 Using Enhanced PDF Text Extractor...");
         const extractionResult = await EnhancedPDFTextExtractor.extractCleanText(file);
         
-        if (extractionResult && extractionResult.text.length > 50) {
+        const threshold = PDFProcessingConfig.getThreshold('textExtraction');
+        if (extractionResult && extractionResult.text.length >= threshold.minCharacters) {
           extractedText = extractionResult.text;
           processingMethod = `enhanced-${extractionResult.method}`;
           
@@ -50,7 +52,7 @@ export class ClientSidePDFParser {
           
           console.log(`📝 Enhanced preview: "${extractionResult.text.substring(0, 200)}..."`);
         } else {
-          throw new Error("Enhanced extraction did not produce sufficient text");
+          throw new Error(`Enhanced extraction did not produce sufficient text (${extractionResult?.text.length || 0} < ${threshold.minCharacters} chars)`);
         }
       } catch (enhancedError) {
         console.warn("⚠️ Enhanced extraction failed, falling back to legacy method:", enhancedError.message);
@@ -62,8 +64,9 @@ export class ClientSidePDFParser {
 
       // Step 3: Check if this is an image-based PDF (only if text extraction produced poor results)
       const isImageBased = OCRService.isImageBasedPDF(extractedText);
+      const ocrThreshold = PDFProcessingConfig.getThreshold('ocrProcessing');
 
-      if (isImageBased || extractedText.length < 100) {
+      if (isImageBased || extractedText.length < ocrThreshold.minCharacters * 2) {
         console.log("🖼️ Image-based PDF detected or poor text extraction, attempting OCR...");
         processingMethod = "OCR";
 
