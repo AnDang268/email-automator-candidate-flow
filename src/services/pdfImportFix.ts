@@ -643,9 +643,9 @@ export class PDFImportFixService {
       const hasMetadata = metadataTerms.some(term => trimmedLine.includes(term));
       if (hasMetadata) return false;
       
-      // Skip lines with excessive special characters
-      const specialCharCount = (trimmedLine.match(/[^\w\s-@.,:;!()[\]{}'"áàảãạâầấẩẫậăằắẳẵặéèẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵđĐ]/g) || []).length;
-      if (specialCharCount > trimmedLine.length * 0.5) return false;
+      // Skip lines with excessive control characters (much more lenient)
+      const controlCharCount = (trimmedLine.match(/[\u0000-\u001F\u007F-\u009F]/g) || []).length;
+      if (controlCharCount > trimmedLine.length * 0.3) return false;
       
       // Keep lines that look like real content
       return trimmedLine.length > 3;

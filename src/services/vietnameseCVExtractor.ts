@@ -412,9 +412,10 @@ export class VietnameseCVExtractor {
           let cleanEmail = match.replace(/^(Email|E-mail|Gmail|Mail|email|mail|Thư điện tử|Contact|Liên hệ|Thông tin liên hệ)[:\s]*/i, '').trim();
           
           // Fix for Google Docs PDFs: extract valid email and remove trailing text
-          const emailMatch = cleanEmail.match(/([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/);
+          const emailMatch = cleanEmail.match(/([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,4}))/);
           if (emailMatch) {
             cleanEmail = emailMatch[1];
+            console.log(`🔧 Cleaned email from "${match}" to "${cleanEmail}"`);
           }
           
           if (this.isValidEmail(cleanEmail)) {
