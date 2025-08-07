@@ -331,7 +331,7 @@ export class ValidationUtils {
    */
   private static calculateMeaningfulTextRatio(content: string): number {
     // Count meaningful characters (letters, Vietnamese characters, spaces, punctuation)
-    const meaningfulChars = content.match(/[a-zA-ZÀ-ỹĐđ\s.,;:!?\\-()]/g);
+    const meaningfulChars = content.match(/[a-zA-ZÀ-ỹĐđ\s.,;:!?()\-]/g);
     const meaningfulCharCount = meaningfulChars ? meaningfulChars.length : 0;
 
     return meaningfulCharCount / content.length;
