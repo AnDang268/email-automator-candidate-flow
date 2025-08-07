@@ -386,56 +386,42 @@ export class VietnameseCVExtractor {
     return bestName;
   }
   /**
-   * Extract email address
+   * Extract email address - SIMPLE VERSION
    */
   private static extractEmail(text: string): string {
-    console.log(`📧 Extracting email address...`);
-    console.log(`📝 Looking for email in text: "${text.substring(0, 500)}..."`);
+    console.log(`📧 SIMPLE EMAIL EXTRACTION starting...`);
+    console.log(`📝 Looking in text: "${text.substring(0, 200)}..."`);
     
-    // COMPREHENSIVE FIX: Use a single aggressive pattern that handles Google Docs PDFs
-    const emailPattern = /[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,4})/g;
+    // ULTRA-SIMPLE: Tìm pattern email cơ bản nhất, sau đó clean up
+    const allEmails = text.match(/[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g);
     
-    const foundEmails = new Set<string>();
-    const matches = text.match(emailPattern);
+    if (!allEmails) {
+      console.log(`❌ No email patterns found`);
+      return "";
+    }
     
-    if (matches) {
-      for (const match of matches) {
-        console.log(`🔍 Found email candidate: "${match}"`);
-        
-        // Clean the email by removing any trailing non-email characters
-        let cleanEmail = match.trim();
-        
-        // Additional cleanup for Google Docs PDFs - extract just the email part
-        // Remove any trailing non-email characters like 'http', numbers, etc.
-        cleanEmail = cleanEmail.replace(/[^a-zA-Z0-9@.-].*$/, '');
-        
-        // Final validation - ensure it ends properly
-        const emailMatch = cleanEmail.match(/^([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,4}))$/);
-        if (emailMatch) {
-          cleanEmail = emailMatch[1];
-          console.log(`🔧 Final cleaned email: "${cleanEmail}"`);
-        } else {
-          console.log(`❌ Email failed final validation: "${cleanEmail}"`);
-          continue; // Skip this invalid email
-        }
-        
-        if (this.isValidEmail(cleanEmail)) {
-          console.log(`✅ Found valid email: ${cleanEmail}`);
-          foundEmails.add(cleanEmail);
-        } else {
-          console.log(`❌ Invalid email found: ${cleanEmail}`);
-        }
+    console.log(`🔍 Found ${allEmails.length} email candidates: ${JSON.stringify(allEmails)}`);
+    
+    for (const candidate of allEmails) {
+      console.log(`🧹 Processing candidate: "${candidate}"`);
+      
+      // Simple cleanup: cắt bỏ mọi thứ sau domain
+      let cleanEmail = candidate;
+      
+      // Nếu có "http" hoặc ký tự lạ sau domain, cắt bỏ
+      cleanEmail = cleanEmail.replace(/(\.com|\.net|\.org|\.vn|\.edu)[^a-zA-Z]*.*$/, '$1');
+      
+      console.log(`✂️ After cleanup: "${cleanEmail}"`);
+      
+      if (this.isValidEmail(cleanEmail)) {
+        console.log(`✅ VALID EMAIL FOUND: ${cleanEmail}`);
+        return cleanEmail;
+      } else {
+        console.log(`❌ Invalid after cleanup: ${cleanEmail}`);
       }
     }
 
-    // Return the first valid email found, or empty string
-    const emailArray = Array.from(foundEmails);
-    if (emailArray.length > 0) {
-      console.log(`✅ Selected email: ${emailArray[0]}`);
-      return emailArray[0];
-    }
-
-    console.log(`❌ No valid email found in text`);
+    console.log(`❌ No valid email after processing all candidates`);
     return "";
   }
   /**

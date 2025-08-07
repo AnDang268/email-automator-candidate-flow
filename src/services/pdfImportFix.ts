@@ -573,96 +573,32 @@ export class PDFImportFixService {
   }
   
   /**
-   * Filter out PDF metadata and technical content
+   * Filter out PDF metadata and technical content - DISABLED FOR DEBUGGING
    */
   static filterPDFMetadata(content: string): string {
     if (!content) return "";
     
-    console.log(`🧹 Filtering PDF metadata from ${content.length} characters...`);
+    console.log(`🧹 METADATA FILTERING DISABLED FOR DEBUGGING - returning original content`);
+    console.log(`📊 Original content: ${content.length} characters`);
+    console.log(`📝 Sample: "${content.substring(0, 300)}..."`);
     
-    const cleaned = content
-      // Remove PDF object references
-      .replace(/\d+\s+0\s+R\b/g, ' ')
-      .replace(/\d+\s+0\s+obj\b/g, ' ')
+    // TEMPORARILY DISABLED: Return original content to debug the root cause
+    // Only do very basic cleanup
+    const basicCleaned = content
+      // Remove only obvious PDF commands
       .replace(/endobj\b/g, ' ')
-      
-      // Remove PDF commands and operators
-      .replace(/\/Type\s*\/\w+/g, ' ')
-      .replace(/\/Filter\s*\/\w+/g, ' ')
-      .replace(/\/Length\s*\d+/g, ' ')
-      .replace(/\/ProcSet\s*\[[^\]]+\]/g, ' ')
-      .replace(/\/Font\s*\{[^}]+\}/g, ' ')
-      .replace(/\/MediaBox\s*\[[^\]]+\]/g, ' ')
-      .replace(/\/Contents\s*\d+/g, ' ')
-      .replace(/\/StructParents\s*\d+/g, ' ')
-      
-      // Remove font information
-      .replace(/\/F\d+\s+\d+\s+Tf/g, ' ')
-      .replace(/\/FontDescriptor\s*\d+/g, ' ')
-      .replace(/\/FontName\s*\/\w+/g, ' ')
-      .replace(/\/Ascent\s*\d+/g, ' ')
-      .replace(/\/Descent\s*-?\d+/g, ' ')
-      .replace(/\/CapHeight\s*\d+/g, ' ')
-      .replace(/\/Flags\s*\d+/g, ' ')
-      .replace(/\/FontBBox\s*\[[^\]]+\]/g, ' ')
-      .replace(/\/ItalicAngle\s*-?\d+/g, ' ')
-      .replace(/\/StemV\s*\d+/g, ' ')
-      
-      // Remove positioning commands
-      .replace(/BT\b/g, ' ')
-      .replace(/ET\b/g, ' ')
-      .replace(/Tj\b/g, ' ')
-      .replace(/TJ\b/g, ' ')
-      .replace(/Td\b/g, ' ')
-      .replace(/TD\b/g, ' ')
-      
-      // FIXED: Remove only control characters, preserve all visible text
-      
-      // Remove only control characters
-      // eslint-disable-next-line no-control-regex
-      .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
-      
-      // Remove excessive numbers and special sequences
-      .replace(/\b\d+\s+\d+\s+\d+\b/g, ' ')
-      .replace(/\b[0-9a-fA-F]{8,}\b/g, ' ')
-      
-      // Clean up spaces
+      .replace(/startxref\b/g, ' ')
+      .replace(/xref\b/g, ' ')
+      .replace(/trailer\b/g, ' ')
+      .replace(/%%EOF/g, ' ')
+      // Clean up excessive spaces
       .replace(/\s+/g, ' ')
       .trim();
     
-    // FIXED: Much more conservative line filtering - preserve most content
-    const lines = cleaned.split('\n');
-    const cleanLines = lines.filter(line => {
-      const trimmedLine = line.trim();
-      
-      // Skip empty lines
-      if (trimmedLine.length === 0) return false;
-      
-      // Only skip lines that are OBVIOUSLY PDF metadata commands
-      const metadataCommands = ['endobj', 'startxref', 'xref', 'trailer', '%%EOF'];
-      const hasObviousMetadata = metadataCommands.some(cmd => trimmedLine === cmd || trimmedLine.includes(cmd + ' '));
-      if (hasObviousMetadata) return false;
-      
-      // Skip lines that are only numbers and spaces (common in PDF structure)
-      if (/^\d+(\s+\d+)*\s*$/.test(trimmedLine)) return false;
-      
-      // Keep everything else - be very permissive
-      return trimmedLine.length > 1;
-    });
+    console.log(`✅ Basic cleanup completed: ${content.length} → ${basicCleaned.length} characters`);
+    console.log(`📝 Cleaned sample: "${basicCleaned.substring(0, 300)}..."`);
     
-    const finalCleaned = cleanLines.join('\n').trim();
-    
-    console.log(`✅ Metadata filtering completed: ${content.length} → ${finalCleaned.length} characters`);
-    console.log(`📊 Filtering stats: ${lines.length} total lines → ${cleanLines.length} clean lines`);
-    
-    // Debug: if we're removing too much content, log details
-    if (finalCleaned.length < content.length * 0.1) {
-      console.warn(`⚠️ Aggressive filtering detected! Removed ${((1 - finalCleaned.length / content.length) * 100).toFixed(1)}% of content`);
-      console.log(`📝 Sample of removed content: "${content.substring(0, 200)}..."`);
-      console.log(`📝 Sample of kept content: "${finalCleaned.substring(0, 200)}..."`);
-    }
-    
-    return finalCleaned;
+    return basicCleaned;
   }
   
   /**
