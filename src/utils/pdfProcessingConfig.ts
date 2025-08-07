@@ -36,15 +36,15 @@ export class PDFProcessingConfig {
   static readonly THRESHOLDS: PDFProcessingThresholds = {
     textExtraction: {
       minCharacters: 30,
-      minConfidence: 0.6
+      minConfidence: 0.05  // Lowered from 0.6 to handle Google Docs PDFs
     },
     ocrProcessing: {
       minCharacters: 15,
-      minConfidence: 0.4
+      minConfidence: 0.3   // Lowered from 0.4
     },
     aiProcessing: {
       minCharacters: 10,
-      minConfidence: 0.3
+      minConfidence: 0.2   // Lowered from 0.3
     },
     general: {
       maxFileSize: 10 * 1024 * 1024, // 10MB
@@ -154,9 +154,16 @@ export class PDFProcessingConfig {
       };
     }
 
-    // Check confidence score
+    // Enhanced confidence check with Vietnamese character detection
+    const vietnameseCharCount = (text.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/gi) || []).length;
+    const hasSignificantVietnamese = vietnameseCharCount > 100; // Significant Vietnamese content
+    const hasLongContent = text.length > 10000; // Substantial content
+    
     if (confidence < threshold.minConfidence) {
-      if (method === 'textExtraction') {
+      // Be more lenient for large Vietnamese content with low confidence (Google Docs PDFs)
+      if (method === 'textExtraction' && (hasSignificantVietnamese || hasLongContent)) {
+        warnings.push('Confidence thấp nhưng phát hiện nội dung Vietnamese đáng kể - tiếp tục xử lý');
+      } else if (method === 'textExtraction') {
         // For text extraction, low confidence might indicate image-based PDF
         warnings.push(this.getErrorMessage('IMAGE_BASED_PDF_DETECTED'));
       } else {
