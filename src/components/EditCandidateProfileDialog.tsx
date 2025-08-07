@@ -191,15 +191,15 @@ export function EditCandidateProfileDialog({
       const profileData = {
         candidate_id: candidateId,
         ...values,
-        education: education.length > 0 ? education : null,
-        certs: certificates.length > 0 ? certificates : null,
+        education: education.length > 0 ? education as any : null,
+        certs: certificates.length > 0 ? certificates as any : null,
         language_skills:
           Object.keys(languageSkills).length > 0
-            ? languageSkills
+            ? languageSkills as any
             : null,
       };
 
-      await CandidateProfileService.upsertCandidateProfile(profileData);
+      await CandidateProfileService.upsertCandidateProfile(profileData as any);
       toast.success("Cập nhật hồ sơ thành công!");
       onUpdate?.();
       onOpenChange(false);

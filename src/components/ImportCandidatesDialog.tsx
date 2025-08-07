@@ -428,7 +428,7 @@ export function ImportCandidatesDialog({
           const languageConfig = LanguageDetectionService.getExtractionStrategy(
             preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
           );
-          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText, languageConfig);
+          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText, languageConfig as any);
 
           toast({
             title: "Enhanced extraction thành công",
@@ -455,7 +455,7 @@ export function ImportCandidatesDialog({
           const languageConfig = LanguageDetectionService.getExtractionStrategy(
             preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
           );
-          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile, languageConfig);
+          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile, languageConfig as any);
           
           result = await PDFImportFixService.monitorImportProgress(
             importPromise.then(candidateProfile => {
@@ -486,7 +486,6 @@ export function ImportCandidatesDialog({
             preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
           );
           const importPromise = ImportExportService.importCandidates(selectedFile, {
-            languageConfig,
             onOCRProgress: (progress: number, stage: string, confidence?: number) => {
               setOcrProgress(progress);
               setOcrStage(stage);

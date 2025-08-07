@@ -489,9 +489,10 @@ export function StatusUpdateDialog({
         '';
 
       // Check for specific Supabase errors
-      if (errorObj?.code) {
-        console.log("Supabase error code:", errorObj.code);
-        switch (errorObj.code) {
+      if (errorObj && typeof errorObj === 'object' && 'code' in errorObj) {
+        const code = (errorObj as any).code;
+        console.log("Supabase error code:", code);
+        switch (code) {
           case "PGRST116":
             errorMessage =
               "Không tìm thấy dữ liệu. Vui lòng làm mới trang và thử lại.";
@@ -503,7 +504,7 @@ export function StatusUpdateDialog({
             errorMessage = "Không có quyền thực hiện thao tác này.";
             break;
           default:
-            errorMessage = `Lỗi hệ thống (${errorObj.code}): ${message}`;
+            errorMessage = `Lỗi hệ thống (${code}): ${message}`;
         }
       } else if (
         message.includes("RLS") ||

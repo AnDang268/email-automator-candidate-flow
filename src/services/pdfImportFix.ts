@@ -138,7 +138,10 @@ export class PDFImportFixService {
       const cachedResult = PDFProcessingConfig.getCachedResult(processingContext.cacheKey);
       if (cachedResult) {
         console.log(`🚀 Using cached result for ${file.name}`);
-        return { ...cachedResult, warnings: [...(cachedResult.warnings || []), "Sử dụng kết quả đã lưu để tăng tốc độ xử lý"] };
+        return { 
+          ...(cachedResult as any), 
+          warnings: [...((cachedResult as any)?.warnings || []), "Sử dụng kết quả đã lưu để tăng tốc độ xử lý"] 
+        };
       }
 
       // Step 3: Attempt enhanced text extraction with performance monitoring
@@ -932,11 +935,7 @@ export class PDFImportFixService {
         cv_summary: validationResult.sanitizedText.substring(0, 2000),
         skills: candidateData.skills ? candidateData.skills.substring(0, 2000) : null,
         experience_years: 0,
-        career_level: candidateData.career_level || null,
         job_type: "full_time",
-        preferred_location: candidateData.preferred_location || null,
-        preferred_industries: candidateData.preferred_industries || null,
-        career_objectives: candidateData.career_objectives || null,
         nationality: "Vietnamese",
         birthday: null,
         marital_status: null,
