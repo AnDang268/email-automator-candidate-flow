@@ -183,13 +183,19 @@ export class OCRService {
       // Import PDF.js dynamically
       const pdfjsLib = await import('pdfjs-dist');
       
-      // Set up worker - use bundled worker to avoid version mismatch
+      // Set up worker - try multiple fallbacks
       try {
-        // Try CDN worker as fallback for deployment issues
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        // First try local worker in public directory
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';
       } catch {
-        // Fallback to CDN with a more recent compatible version
-        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js`;
+        try {
+          // Fallback to CDN
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        } catch {
+          // Final fallback - disable worker (slower but works)
+          pdfjsLib.GlobalWorkerOptions.workerSrc = null;
+          console.warn('PDF.js worker disabled - using main thread (slower)');
+        }
       }
       
       // Read file as array buffer

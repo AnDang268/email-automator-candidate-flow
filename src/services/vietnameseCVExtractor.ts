@@ -254,12 +254,22 @@ export class VietnameseCVExtractor {
     return "";
   }
   /**
-   * Extract name from filename
+   * Extract name from filename with Google Docs PDF support
    */
   private static extractNameFromFilename(fileName: string): string {
     if (!fileName) return "";
     
     console.log(`📂 Extracting name from filename: "${fileName}"`);
+    
+    // Special handling for Google Docs generated filenames
+    if (fileName.includes('_Backend_Developer') || fileName.includes('_Developer') || fileName.includes('_Engineer')) {
+      const nameMatch = fileName.match(/^([A-Z][a-z]+_[A-Z][a-z]+_[A-Z][a-z]+)_/);
+      if (nameMatch) {
+        const extractedName = nameMatch[1].replace(/_/g, ' ');
+        console.log(`📋 Google Docs filename pattern detected: "${extractedName}"`);
+        return extractedName;
+      }
+    }
     
     // Remove extension and common prefixes
     const cleanName = fileName
