@@ -126,7 +126,7 @@ export function WorkflowVisualization() {
                 className="border rounded-lg p-4 space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <Badge variant={template.color as any} className="text-xs">
+                  <Badge variant={template.color as "success" | "warning" | "destructive"} className="text-xs">
                     {template.status}
                   </Badge>
                   <template.icon className={`h-5 w-5 text-${template.color}`} />

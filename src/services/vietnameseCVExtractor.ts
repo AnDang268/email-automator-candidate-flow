@@ -22,7 +22,7 @@ export class VietnameseCVExtractor {
   /**
    * Extract candidate information from Vietnamese CV text
    */
-  static extractCandidateInfo(text: string, fileName?: string): VietnameseCVData {
+  static extractCandidateInfo(text: string, fileName?: string): VietnameseCVData | null {
     console.log(`🇻🇳 Starting Vietnamese CV extraction for: ${fileName || 'unknown'}`);
     console.log(`📄 Input text length: ${text.length} characters`);
     console.log(`📝 Text preview: "${text.substring(0, 300)}..."`);
@@ -41,7 +41,7 @@ export class VietnameseCVExtractor {
       console.warn(`📊 Text quality: ${cleanedText.length} chars, ${cleanedText.split(/\s+/).length} words`);
       
       // Return null or throw error to indicate extraction failure
-      return null as any; // This will be handled by the caller
+      return null; // This will be handled by the caller
     }
     
     const phone = this.extractPhone(cleanedText);
@@ -93,7 +93,7 @@ export class VietnameseCVExtractor {
       // Remove excessive whitespace
       .replace(/\s+/g, ' ')
       // Remove control characters
-      .replace(/[\x00-\x1F\x7F]/g, ' ')
+      .replace(/[\u0000-\u001F\u007F]/g, ' ')
       // Fix common OCR errors in Vietnamese
       .replace(/l\s+([aeiouàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])/gi, 'l$1')
       .replace(/rn/g, 'm') // Common OCR error
@@ -261,7 +261,7 @@ export class VietnameseCVExtractor {
     console.log(`📂 Extracting name from filename: "${fileName}"`);
     
     // Remove extension and common prefixes
-    let cleanName = fileName
+    const cleanName = fileName
       .replace(/\.(pdf|doc|docx|txt)$/i, '')
       .replace(/^(cv|resume|curriculum|vitae)[\s_-]*/i, '')
       .replace(/[\s_-]+/g, ' ')

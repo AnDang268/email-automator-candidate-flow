@@ -29,7 +29,7 @@ export interface PDFErrorMessages {
 
 export class PDFProcessingConfig {
   // Simple cache for processing results (memory-based, session-scoped)
-  private static processingCache = new Map<string, any>();
+  private static processingCache = new Map<string, { result: unknown; timestamp: number }>();
   private static readonly CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
   // Adaptive thresholds based on processing method
@@ -262,7 +262,7 @@ export class PDFProcessingConfig {
   /**
    * Check if processing result is cached and still valid
    */
-  static getCachedResult(cacheKey: string): any | null {
+  static getCachedResult(cacheKey: string): unknown | null {
     const cached = this.processingCache.get(cacheKey);
     if (!cached) return null;
 
@@ -279,7 +279,7 @@ export class PDFProcessingConfig {
   /**
    * Cache processing result
    */
-  static setCachedResult(cacheKey: string, result: any): void {
+  static setCachedResult(cacheKey: string, result: unknown): void {
     // Limit cache size to prevent memory issues
     if (this.processingCache.size > 50) {
       const firstKey = this.processingCache.keys().next().value;

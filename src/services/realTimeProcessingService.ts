@@ -31,7 +31,7 @@ export class RealTimeProcessingService {
     string,
     (progress: ProcessingProgress) => void
   > = new Map();
-  private static channel: any = null;
+  private static channel: ReturnType<typeof supabase.channel> | null = null;
 
   /**
    * Initialize WebSocket connection for real-time updates
@@ -122,7 +122,7 @@ export class RealTimeProcessingService {
         message: string,
         metadata?: ProcessingProgress["metadata"],
       ) => Promise<void>,
-    ) => Promise<any>,
+    ) => Promise<{ metadata?: ProcessingProgress["metadata"] }>,
   ) {
     const updateProgress = async (
       stage: ProcessingProgress["stage"],

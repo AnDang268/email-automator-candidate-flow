@@ -63,7 +63,7 @@ export class OCRService {
 
     // CONSERVATIVE: Much more lenient detection for image-based PDFs
     // Only flag as image-based if content is clearly garbled or non-text
-    const readableChars = cleanText.match(/[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ0-9\s\.,;:!?\-\(\)\[\]@_\/\\=+"'`~#$%&*<>{}|]/g) || [];
+    const readableChars = cleanText.match(/[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ0-9\s.,;:!?()[\]@_/\\=+"'`~#$%&*<>{}|\\-]/g) || [];
     const totalChars = cleanText.length;
     const readableRatio = readableChars.length / totalChars;
 

@@ -94,16 +94,17 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
       toast.success("Cập nhật người dùng thành công");
       setOpen(false);
       onUserUpdated();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Update error:", error);
       // Enhanced error handling for security errors
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       if (
-        error.message.includes("Access denied") ||
-        error.message.includes("permission")
+        errorMessage.includes("Access denied") ||
+        errorMessage.includes("permission")
       ) {
         toast.error("Bạn không có quyền thực hiện thao tác này");
       } else {
-        toast.error("Có lỗi xảy ra: " + error.message);
+        toast.error("Có lỗi xảy ra: " + errorMessage);
       }
     } finally {
       setLoading(false);
@@ -126,8 +127,9 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
       } else {
         toast.success("Đã gửi email kích hoạt");
       }
-    } catch (error: any) {
-      toast.error("Có lỗi xảy ra: " + error.message);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      toast.error("Có lỗi xảy ra: " + errorMessage);
     } finally {
       setLoading(false);
     }

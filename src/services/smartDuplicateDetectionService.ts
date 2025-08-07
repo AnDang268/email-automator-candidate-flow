@@ -1,11 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
+import { VietnameseCVData } from "./vietnameseCVExtractor";
 
 export interface DuplicateMatch {
   type: "exact" | "high_similarity" | "medium_similarity" | "low_similarity";
   score: number; // 0-1
   reason: string;
-  existingCandidate?: any;
-  existingDocument?: any;
+  existingCandidate?: { id: string; full_name: string; email: string; phone: string };
+  existingDocument?: { id: string; candidate_id: string; file_name: string; content: string };
   matchedFields: string[];
 }
 
@@ -21,7 +22,7 @@ export class SmartDuplicateDetectionService {
    * Comprehensive duplicate detection với exact matching ưu tiên
    */
   static async detectDuplicates(
-    candidateData: any,
+    candidateData: VietnameseCVData,
     extractedText: string,
     fileName: string,
   ): Promise<DuplicateResult> {
@@ -69,7 +70,7 @@ export class SmartDuplicateDetectionService {
    * EXACT MATCHING - Phone, Email, Document Hash
    */
   private static async exactMatchDetection(
-    candidateData: any,
+    candidateData: VietnameseCVData,
     extractedText: string,
     fileName: string,
   ): Promise<DuplicateMatch[]> {
@@ -169,7 +170,7 @@ export class SmartDuplicateDetectionService {
    * SIMILARITY-BASED DETECTION
    */
   private static async similarityBasedDetection(
-    candidateData: any,
+    candidateData: VietnameseCVData,
     extractedText: string,
   ): Promise<DuplicateMatch[]> {
     const matches: DuplicateMatch[] = [];

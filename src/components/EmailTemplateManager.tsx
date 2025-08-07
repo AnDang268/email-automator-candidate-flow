@@ -138,11 +138,12 @@ export function EmailTemplateManager() {
       resetCreateForm();
       setIsCreateDialogOpen(false);
       fetchTemplates();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error creating template:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       toast({
         title: "Lỗi tạo mẫu",
-        description: error.message || "Không thể tạo mẫu email mới.",
+        description: errorMessage || "Không thể tạo mẫu email mới.",
         variant: "destructive",
       });
     }
@@ -194,11 +195,12 @@ export function EmailTemplateManager() {
       });
 
       setEditingInline(null);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error updating template:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       toast({
         title: "Lỗi cập nhật",
-        description: error.message || "Không thể cập nhật mẫu email.",
+        description: errorMessage || "Không thể cập nhật mẫu email.",
         variant: "destructive",
       });
     }
@@ -307,11 +309,12 @@ export function EmailTemplateManager() {
       setTemplates((prevTemplates) =>
         prevTemplates.filter((t) => t.id !== template.id),
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error deleting template:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       toast({
         title: "Lỗi xóa mẫu",
-        description: error.message || "Không thể xóa mẫu email.",
+        description: errorMessage || "Không thể xóa mẫu email.",
         variant: "destructive",
       });
     }
@@ -346,7 +349,7 @@ export function EmailTemplateManager() {
         title: "Thành công",
         description: `${isActive ? "Kích hoạt" : "Vô hiệu hóa"} mẫu email thành công.`,
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error toggling template status:", error);
       toast({
         title: "Lỗi cập nhật",

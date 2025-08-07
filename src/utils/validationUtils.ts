@@ -80,7 +80,7 @@ export class ValidationUtils {
     }
 
     // Clean the phone number
-    const cleanPhone = phone.replace(/[\s\-\(\)\+\.]/g, '');
+    const cleanPhone = phone.replace(/[\s\-()\\+.]/g, '');
     
     // Basic length check
     if (cleanPhone.length < 9 || cleanPhone.length > 15) {
@@ -208,7 +208,7 @@ export class ValidationUtils {
     }
 
     // Vietnamese name pattern (allows Vietnamese characters, spaces, dots, apostrophes)
-    const nameRegex = /^[a-zA-ZÀ-ỹĐđ\s\.\'\-]+$/;
+    const nameRegex = /^[a-zA-ZÀ-ỹĐđ\s.'\\-]+$/;
     if (!nameRegex.test(cleanName)) {
       return false;
     }
@@ -331,7 +331,7 @@ export class ValidationUtils {
    */
   private static calculateMeaningfulTextRatio(content: string): number {
     // Count meaningful characters (letters, Vietnamese characters, spaces, punctuation)
-    const meaningfulChars = content.match(/[a-zA-ZÀ-ỹĐđ\s\.\,\;\:\!\?\-\(\)]/g);
+    const meaningfulChars = content.match(/[a-zA-ZÀ-ỹĐđ\s.,;:!?\\-()]/g);
     const meaningfulCharCount = meaningfulChars ? meaningfulChars.length : 0;
 
     return meaningfulCharCount / content.length;

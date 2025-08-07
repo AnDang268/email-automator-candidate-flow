@@ -68,7 +68,7 @@ export function AIConfigDialog({
     setTestResult({}); // Clear test result when config changes
   }, [config]);
 
-  const handleConfigChange = (field: keyof AIConfig, value: any) => {
+  const handleConfigChange = (field: keyof AIConfig, value: string | number | boolean) => {
     setConfig((prev) => ({
       ...prev,
       [field]: value,

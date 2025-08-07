@@ -99,7 +99,7 @@ export function EmailQueueMonitor() {
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [loadEmailQueue]);
 
   const getStatusBadge = (status: string | null) => {
     switch (status) {

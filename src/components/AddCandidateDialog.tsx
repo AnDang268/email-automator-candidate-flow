@@ -162,7 +162,7 @@ export function AddCandidateDialog({
         gender: "",
       });
     }
-  }, [open, reset]);
+  }, [open, reset, setValue, watchedSource]);
 
   const onSubmit = async (data: CandidateFormData) => {
     setIsLoading(true);

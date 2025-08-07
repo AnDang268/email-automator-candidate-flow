@@ -194,7 +194,7 @@ export function StatusUpdateDialog({
     if (status !== "REJECT") {
       setDecisionReason("");
     }
-  }, [status]);
+  }, [status, startDate]);
 
   // Validate start date when it changes
   const isStartDateValid = (date: Date | undefined): boolean => {
@@ -478,12 +478,15 @@ export function StatusUpdateDialog({
       // More detailed error handling with better type checking
       let errorMessage = "Không thể cập nhật trạng thái. Vui lòng thử lại.";
 
-      const errorObj = error as any;
-      const message =
-        errorObj?.message ||
-        errorObj?.error?.message ||
-        errorObj?.error_description ||
-        "";
+      const errorObj = error as unknown;
+      const message = 
+        (errorObj && typeof errorObj === 'object' && 'message' in errorObj ? (errorObj as { message: string }).message : '') ||
+        (errorObj && typeof errorObj === 'object' && 'error' in errorObj && 
+         errorObj.error && typeof errorObj.error === 'object' && 'message' in errorObj.error ?
+         (errorObj.error as { message: string }).message : '') ||
+        (errorObj && typeof errorObj === 'object' && 'error_description' in errorObj ?
+         (errorObj as { error_description: string }).error_description : '') ||
+        '';
 
       // Check for specific Supabase errors
       if (errorObj?.code) {

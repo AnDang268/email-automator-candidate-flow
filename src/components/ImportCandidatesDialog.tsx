@@ -554,7 +554,7 @@ export function ImportCandidatesDialog({
     candidateData: GeminiCandidateData,
     profileData?: GeminiProfileData,
     extractedText?: string,
-    languageConfig?: any,
+    languageConfig?: { language: string; patterns: Record<string, RegExp[]>; strategy: string },
   ): Promise<ImportResult> => {
     const result: ImportResult = {
       success: 0,

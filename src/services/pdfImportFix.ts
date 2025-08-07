@@ -4,7 +4,7 @@ import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { getDefaultImportSource } from "./candidateSourceUtils";
 import { ValidationUtils } from "@/utils/validationUtils";
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
-import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
+import { VietnameseCVExtractor, VietnameseCVData } from "./vietnameseCVExtractor";
 import { OCRService } from "./ocrService";
 import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 import { toast } from "sonner";
@@ -109,7 +109,7 @@ export class PDFImportFixService {
   static async validateAndExtractPDFContent(
     file: File,
     useAIMode: boolean = false
-  ): Promise<{ isValid: boolean; extractedData: any; sanitizedText: string; errors: string[]; warnings?: string[] }> {
+  ): Promise<{ isValid: boolean; extractedData: VietnameseCVData | null; sanitizedText: string; errors: string[]; warnings?: string[] }> {
     const errors: string[] = [];
     const warnings: string[] = [];
     
@@ -143,7 +143,7 @@ export class PDFImportFixService {
 
       // Step 3: Attempt enhanced text extraction with performance monitoring
       let extractionResult;
-      let processingMethod: 'textExtraction' | 'ocrProcessing' | 'aiProcessing' = 'textExtraction';
+      const processingMethod: 'textExtraction' | 'ocrProcessing' | 'aiProcessing' = 'textExtraction';
       
       try {
         extractionResult = await PDFProcessingConfig.withPerformanceMonitoring(
@@ -466,7 +466,7 @@ export class PDFImportFixService {
     file: File,
     errors: string[],
     warnings: string[]
-  ): Promise<{ isValid: boolean; extractedData: any; sanitizedText: string; errors: string[]; warnings: string[] }> {
+  ): Promise<{ isValid: boolean; extractedData: VietnameseCVData | null; sanitizedText: string; errors: string[]; warnings: string[] }> {
     try {
       console.log(`🖼️ Attempting OCR processing for image-based PDF: ${file.name}`);
       console.log(`🖼️ Initial state:`, { errorsCount: errors.length, warningsCount: warnings.length });
@@ -562,7 +562,7 @@ export class PDFImportFixService {
     
     console.log(`🧹 Filtering PDF metadata from ${content.length} characters...`);
     
-    let cleaned = content
+    const cleaned = content
       // Remove PDF object references
       .replace(/\d+\s+0\s+R\b/g, ' ')
       .replace(/\d+\s+0\s+obj\b/g, ' ')
@@ -599,7 +599,7 @@ export class PDFImportFixService {
       .replace(/TD\b/g, ' ')
       
       // Remove garbled character sequences
-      .replace(/[^\w\s\-@.,:;!()\[\]{}'"áàảãạâầấẩẫậăằắẳẵặéèẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵđĐ]/g, ' ')
+      .replace(/[^\w\s-@.,:;!()[\]{}'"áàảãạâầấẩẫậăằắẳẵặéèẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵđĐ]/g, ' ')
       
       // Remove excessive numbers and special sequences
       .replace(/\b\d+\s+\d+\s+\d+\b/g, ' ')
@@ -623,7 +623,7 @@ export class PDFImportFixService {
       if (hasMetadata) return false;
       
       // Skip lines with excessive special characters
-      const specialCharCount = (trimmedLine.match(/[^\w\s\-@.,:;!()\[\]{}'"áàảãạâầấẩẫậăằắẳẵặéèẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵđĐ]/g) || []).length;
+      const specialCharCount = (trimmedLine.match(/[^\w\s-@.,:;!()[\]{}'"áàảãạâầấẩẫậăằắẳẵặéèẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵđĐ]/g) || []).length;
       if (specialCharCount > trimmedLine.length * 0.5) return false;
       
       // Keep lines that look like real content
@@ -761,8 +761,9 @@ export class PDFImportFixService {
     
     try {
       // Handle authentication errors
-      if ((error as any)?.code === "401" || (error as any)?.message?.includes("JWT") || 
-          (error as any)?.message?.includes("Invalid Refresh Token")) {
+      const errorObj = error as { code?: string; message?: string };
+      if (errorObj?.code === "401" || errorObj?.message?.includes("JWT") || 
+          errorObj?.message?.includes("Invalid Refresh Token")) {
         console.log("🔄 Recovering from auth error...");
         
         // Clear invalid session
@@ -783,7 +784,7 @@ export class PDFImportFixService {
       }
       
       // Handle network errors
-      if ((error as any)?.code === "406" || (error as any)?.code === "400") {
+      if (errorObj?.code === "406" || errorObj?.code === "400") {
         console.log("🔄 Recovering from network error...");
         
         // Wait and retry
@@ -792,7 +793,7 @@ export class PDFImportFixService {
       }
       
       // Handle constraint violations
-      if ((error as any)?.message?.includes("violates check constraint")) {
+      if (errorObj?.message?.includes("violates check constraint")) {
         console.log("🔄 Constraint violation detected, using safe defaults");
         return true;
       }

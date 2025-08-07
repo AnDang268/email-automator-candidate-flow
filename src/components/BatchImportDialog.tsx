@@ -36,7 +36,7 @@ interface BatchImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onImportComplete?: () => void;
-  onComplete?: (result: any) => void;
+  onComplete?: (result: BatchImportResult) => void;
 }
 
 export function BatchImportDialog({

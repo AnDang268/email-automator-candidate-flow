@@ -80,8 +80,8 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
       setFormData({ email: "", full_name: "", role: "user", password: "" });
       setOpen(false);
       onUserAdded();
-    } catch (error: any) {
-      toast.error("Có lỗi xảy ra: " + error.message);
+    } catch (error: unknown) {
+      toast.error("Có lỗi xảy ra: " + (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -104,12 +104,12 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
       );
 
       if (error) {
-        toast.error("Lỗi gửi email: " + error.message);
+        toast.error("Lỗi gửi email: " + (error as Error).message);
       } else {
         toast.success("Đã gửi email kích hoạt");
       }
-    } catch (error: any) {
-      toast.error("Có lỗi xảy ra: " + error.message);
+    } catch (error: unknown) {
+      toast.error("Có lỗi xảy ra: " + (error as Error).message);
     } finally {
       setLoading(false);
     }

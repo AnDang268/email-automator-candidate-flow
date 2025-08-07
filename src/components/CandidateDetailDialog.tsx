@@ -41,6 +41,25 @@ interface CandidateDetailDialogProps {
   onUpdate?: () => void;
 }
 
+interface Education {
+  degree?: string;
+  major?: string;
+  university?: string;
+  completion_date?: string;
+}
+
+interface Certificate {
+  name?: string;
+  issuer?: string;
+  date?: string;
+  description?: string;
+}
+
+interface LanguageSkill {
+  language?: string;
+  level?: string;
+}
+
 interface CandidateProfile {
   birthday?: string;
   career_objectives?: string;
@@ -53,9 +72,9 @@ interface CandidateProfile {
   experience_years?: number;
   salary_expectation_low?: number;
   salary_expectation_high?: number;
-  education?: any;
-  certs?: any;
-  language_skills?: any;
+  education?: Education[];
+  certs?: Certificate[];
+  language_skills?: Record<string, string> | LanguageSkill[];
 }
 
 const statusConfig = {
@@ -589,7 +608,7 @@ export function CandidateDetailDialog({
                       </CardHeader>
                       <CardContent className="space-y-3">
                         {Array.isArray(profile.education) ? (
-                          profile.education.map((edu: any, index: number) => (
+                          profile.education.map((edu: Education, index: number) => (
                             <div
                               key={index}
                               className="p-3 bg-muted/50 rounded-lg"
@@ -635,7 +654,7 @@ export function CandidateDetailDialog({
                       </CardHeader>
                       <CardContent className="space-y-2">
                         {Array.isArray(profile.certs) ? (
-                          profile.certs.map((cert: any, index: number) => (
+                          profile.certs.map((cert: Certificate, index: number) => (
                             <div
                               key={index}
                               className="p-3 bg-muted/50 rounded-lg"
@@ -690,7 +709,7 @@ export function CandidateDetailDialog({
                     <CardContent>
                       {Array.isArray(profile.language_skills) ? (
                         profile.language_skills.map(
-                          (skill: any, index: number) => (
+                          (skill: LanguageSkill, index: number) => (
                             <Badge key={index} variant="secondary">
                               {typeof skill === "object" &&
                               skill?.language &&
