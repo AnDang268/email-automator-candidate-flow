@@ -6,6 +6,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { ApplicationFormData } from "@/types/database";
+import { UserPermissions } from "@/hooks/usePermissions";
 
 export interface UpdateResult {
   success: boolean;
@@ -176,7 +177,7 @@ export class IntelligentUpdateService {
   static async intelligentUpdate(
     candidateId: string,
     applicationData: ApplicationFormData,
-    userPermissions?: any,
+    userPermissions?: UserPermissions,
   ): Promise<UpdateResult> {
     try {
       console.log("🔍 intelligentUpdate called with:", {

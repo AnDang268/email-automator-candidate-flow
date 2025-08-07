@@ -137,7 +137,7 @@ export class EnhancedImportService {
             const candidateData = candidates[0];
             const duplicateResult =
               await SmartDuplicateDetectionService.detectDuplicates(
-                candidateData as any,
+                candidateData,
                 extractedText,
                 file.name,
               );

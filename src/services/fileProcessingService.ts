@@ -12,6 +12,9 @@ export interface ParsedCandidate {
   gender?: string;
 }
 
+// Raw data types for parsing
+type RawRowData = Record<string, string | undefined>;
+
 export class FileProcessingService {
   // Parse CSV file
   static parseCSV(file: File): Promise<ParsedCandidate[]> {
@@ -22,7 +25,7 @@ export class FileProcessingService {
         complete: (results) => {
           try {
             const candidates = results.data
-              .map((row: any) => ({
+              .map((row: RawRowData) => ({
                 full_name: row.full_name || row["Full Name"] || row.name || "",
                 email: row.email || row.Email || "",
                 phone: row.phone || row.Phone || row["Phone Number"] || "",
@@ -79,7 +82,7 @@ export class FileProcessingService {
           worksheet.eachRow((row, rowNumber) => {
             if (rowNumber === 1) return; // Skip header row
 
-            const rowData: any = {};
+            const rowData: RawRowData = {};
             row.eachCell((cell, colNumber) => {
               const header = headers[colNumber - 1];
               if (header) {
@@ -129,7 +132,7 @@ export class FileProcessingService {
           const dataArray = Array.isArray(jsonData) ? jsonData : [jsonData];
 
           const candidates = dataArray
-            .map((row: any) => ({
+            .map((row: RawRowData) => ({
               full_name: row.full_name || row.fullName || row.name || "",
               email: row.email || "",
               phone: row.phone || row.phoneNumber || "",

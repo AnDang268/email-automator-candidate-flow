@@ -93,7 +93,8 @@ export class VietnameseCVExtractor {
       // Remove excessive whitespace
       .replace(/\s+/g, ' ')
       // Remove control characters
-      .replace(/[\u0000-\u001F\u007F]/g, ' ')
+      // eslint-disable-next-line no-control-regex
+      .replace(new RegExp('[\\u0000-\\u001f\\u007f]', 'g'), ' ')
       // Fix common OCR errors in Vietnamese
       .replace(/l\s+([aeiouàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])/gi, 'l$1')
       .replace(/rn/g, 'm') // Common OCR error

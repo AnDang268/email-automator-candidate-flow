@@ -70,11 +70,13 @@ export class AuthService {
   /**
    * Enhanced error handler for database operations
    */
-  static handleDatabaseError(error: any, operation: string = "database operation"): void {
+  static handleDatabaseError(error: unknown, operation: string = "database operation"): void {
     console.error(`Database error during ${operation}:`, error);
     
+    const errorObj = error as { code?: string; message?: string };
+    
     // Handle authentication errors
-    if (error.code === "401" || error.message.includes("JWT")) {
+    if (errorObj.code === "401" || errorObj.message?.includes("JWT")) {
       toast.error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
       supabase.auth.signOut();
       window.location.href = "/auth";
@@ -82,16 +84,16 @@ export class AuthService {
     }
     
     // Handle permission errors
-    if (error.code === "403" || error.message.includes("permission")) {
+    if (errorObj.code === "403" || errorObj.message?.includes("permission")) {
       toast.error("Bạn không có quyền thực hiện thao tác này.");
       return;
     }
     
     // Handle constraint violations
-    if (error.code === "23503" || error.message.includes("violates check constraint")) {
-      if (error.message.includes("applications_priority_valid")) {
+    if (errorObj.code === "23503" || errorObj.message?.includes("violates check constraint")) {
+      if (errorObj.message?.includes("applications_priority_valid")) {
         toast.error("Giá trị độ ưu tiên không hợp lệ. Vui lòng chọn từ 1-5.");
-      } else if (error.message.includes("applications_status_valid")) {
+      } else if (errorObj.message?.includes("applications_status_valid")) {
         toast.error("Trạng thái ứng dụng không hợp lệ.");
       } else {
         toast.error("Dữ liệu không đáp ứng yêu cầu hệ thống. Vui lòng kiểm tra lại.");
@@ -100,21 +102,21 @@ export class AuthService {
     }
     
     // Handle network errors
-    if (error.code === "406" || error.code === "400") {
+    if (errorObj.code === "406" || errorObj.code === "400") {
       toast.error("Lỗi kết nối với máy chủ. Vui lòng thử lại sau.");
       return;
     }
     
     // Handle Unicode/encoding errors
-    if (error.message.includes("invalid byte sequence") || 
-        error.message.includes("Unicode") ||
-        error.message.includes("encoding")) {
+    if (errorObj.message?.includes("invalid byte sequence") || 
+        errorObj.message?.includes("Unicode") ||
+        errorObj.message?.includes("encoding")) {
       toast.error("Lỗi mã hóa dữ liệu. Vui lòng kiểm tra nội dung file.");
       return;
     }
     
     // Generic error
-    toast.error(`Lỗi ${operation}: ${error.message || "Lỗi không xác định"}`);
+    toast.error(`Lỗi ${operation}: ${errorObj.message || "Lỗi không xác định"}`);
   }
   
   /**
@@ -125,7 +127,7 @@ export class AuthService {
     maxRetries: number = 3,
     baseDelay: number = 1000
   ): Promise<T> {
-    let lastError: any;
+    let lastError: unknown;
     
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
@@ -136,15 +138,17 @@ export class AuthService {
         }
         
         return await operation();
-      } catch (error: any) {
+      } catch (error: unknown) {
         lastError = error;
         console.warn(`Database operation attempt ${attempt} failed:`, error);
         
+        const errorObj = error as { code?: string; message?: string };
+        
         // Don't retry on certain errors
-        if (error.code === "401" || 
-            error.code === "403" || 
-            error.message.includes("permission") ||
-            error.message.includes("constraint")) {
+        if (errorObj.code === "401" || 
+            errorObj.code === "403" || 
+            errorObj.message?.includes("permission") ||
+            errorObj.message?.includes("constraint")) {
           break;
         }
         

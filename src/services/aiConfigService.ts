@@ -57,7 +57,7 @@ export class AIConfigService {
   /**
    * Secure console logging (production safe)
    */
-  private static secureLog(message: string, data?: any) {
+  private static secureLog(message: string, data?: unknown) {
     // In production, minimize logging of sensitive operations
     if (process.env.NODE_ENV === "production") {
       // Only log errors and critical info in production

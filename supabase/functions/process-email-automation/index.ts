@@ -1,6 +1,19 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.52.0";
 
+// Type definitions
+interface WebhookRecord {
+  id: string;
+  payload?: Record<string, unknown>;
+  data?: Record<string, unknown>;
+  processed?: boolean;
+  processed_at?: string;
+  attempts?: number;
+  max_attempts?: number;
+  error_message?: string;
+  created_at?: string;
+}
+
 // Unicode sanitization utility for webhook payloads
 function sanitizeForJSON(text: string): string {
   if (!text || typeof text !== 'string') {
@@ -35,7 +48,8 @@ function sanitizeForJSON(text: string): string {
       })
       .replace(/\\x[0-9a-fA-F]{0,2}/g, '')
       .replace(/\\[^nrtbfav"'\\]/g, '')
-      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+      // eslint-disable-next-line no-control-regex
+      .replace(new RegExp('[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]', 'g'), '')
       .replace(/\n{3,}/g, '\n\n')
       .replace(/[ ]{2,}/g, ' ')
       .trim();
@@ -44,11 +58,11 @@ function sanitizeForJSON(text: string): string {
     JSON.stringify({ test: sanitized });
     return sanitized;
   } catch {
-    return text.replace(/[^\x20-\x7E\u00C0-\u1EF9]/g, '').trim();
+    return text.replace(/[^\u0020-\u007E\u00C0-\u1EF9]/g, '').trim();
   }
 }
 
-function sanitizeWebhookPayload(payload: any): any {
+function sanitizeWebhookPayload(payload: unknown): unknown {
   if (!payload || typeof payload !== 'object') {
     return payload;
   }
@@ -242,7 +256,7 @@ serve(async (req) => {
 });
 
 // Forward webhook to n8n for email processing
-async function forwardWebhookToN8n(webhook: any) {
+async function forwardWebhookToN8n(webhook: WebhookRecord) {
   console.log(`📤 Forwarding webhook ${webhook.id} to n8n...`);
 
   // Prepare payload in the format n8n expects for enhanced webhook queue system

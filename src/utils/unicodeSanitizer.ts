@@ -76,12 +76,12 @@ export class UnicodeSanitizer {
       } catch (jsonError) {
         console.warn('JSON serialization failed after sanitization, using fallback:', jsonError);
         // Fallback: remove all non-printable characters except Vietnamese
-        return sanitized.replace(/[^\x20-\x7E\u00C0-\u1EF9\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0]/g, '');
+        return sanitized.replace(/[^\u0020-\u007E\u00C0-\u1EF9\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0]/g, '');
       }
     } catch (error) {
       console.error('Unicode sanitization error:', error);
       // Emergency fallback: return ASCII-safe version
-      return text.replace(/[^\x20-\x7E]/g, '').trim();
+      return text.replace(/[^\u0020-\u007E]/g, '').trim();
     }
   }
 

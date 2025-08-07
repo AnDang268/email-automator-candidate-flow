@@ -67,6 +67,10 @@ const PermissionManagement = () => {
   const [isEditRoleDialogOpen, setIsEditRoleDialogOpen] = useState(false);
   const [newRoleData, setNewRoleData] = useState<Partial<Role>>({});
 
+  useEffect(() => {
+    fetchData();
+  }, []);
+
   // Check if current user can access this page
   if (!can.accessAdminFeatures()) {
     return (
@@ -81,10 +85,6 @@ const PermissionManagement = () => {
       </div>
     );
   }
-
-  useEffect(() => {
-    fetchData();
-  }, []);
 
   const fetchData = async () => {
     try {
@@ -274,7 +274,7 @@ const PermissionManagement = () => {
   }: {
     resource: string;
     action: string;
-    permissions: any;
+    permissions: UserPermissions | null;
     onChange: (resource: string, action: string, value: boolean) => void;
   }) => {
     // Use nested optional chaining to safely access permissions

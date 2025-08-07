@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { WebhookQueue } from "@/types/database";
 
 /**
  * AuthEmailService - Handles authentication emails through N8N webhook system
@@ -101,7 +102,7 @@ export class AuthEmailService {
   /**
    * Check email queue status for auth emails
    */
-  static async getAuthEmailQueueStatus(): Promise<any[]> {
+  static async getAuthEmailQueueStatus(): Promise<WebhookQueue[]> {
     try {
       const { data, error } = await supabase
         .from("webhook_queue")

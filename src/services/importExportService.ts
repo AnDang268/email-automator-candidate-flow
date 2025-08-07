@@ -541,7 +541,7 @@ export class ImportExportService {
           processing_method: "enhanced_with_fallback",
           processed_at: new Date().toISOString(),
           content_type: "extracted_text"
-        } as any;
+        } as Record<string, unknown>;
       }
       
       console.log(`📊 Document stats: ${wordCount} words, ${characterCount} chars`);

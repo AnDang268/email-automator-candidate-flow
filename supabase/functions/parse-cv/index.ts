@@ -504,7 +504,7 @@ function decodeVietnamesePDFText(encodedText: string): string {
     return decoded;
   } catch (error) {
     console.warn("Text decoding failed:", error);
-    return encodedText.replace(/[^\x20-\x7E\u00A0-\uFFFF]/g, " ").trim();
+    return encodedText.replace(/[^\u0020-\u007E\u00A0-\uFFFF]/g, " ").trim();
   }
 }
 
@@ -534,7 +534,8 @@ function cleanPDFArtifacts(text: string): string {
       // Clean up multiple spaces
       .replace(/\s+/g, " ")
       // Remove control characters but keep Vietnamese characters (using character codes)
-      .replace(/[\u{0000}-\u{001F}\u{007F}-\u{009F}]/gu, " ")
+      // eslint-disable-next-line no-control-regex
+      .replace(new RegExp('[\\u0000-\\u001f\\u007f-\\u009f]', 'gu'), " ")
       .trim();
 
     console.log(`🧹 Cleaned text: ${text.length} → ${cleaned.length} chars`);

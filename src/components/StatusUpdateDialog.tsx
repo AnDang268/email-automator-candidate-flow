@@ -490,7 +490,7 @@ export function StatusUpdateDialog({
 
       // Check for specific Supabase errors
       if (errorObj && typeof errorObj === 'object' && 'code' in errorObj) {
-        const code = (errorObj as any).code;
+        const code = (errorObj as { code?: string }).code;
         console.log("Supabase error code:", code);
         switch (code) {
           case "PGRST116":

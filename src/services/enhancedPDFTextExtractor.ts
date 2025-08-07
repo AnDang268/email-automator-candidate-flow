@@ -425,7 +425,8 @@ export class EnhancedPDFTextExtractor {
       .replace(/\\'/g, "'")
       .replace(/\\"/g, '"')
       // Remove control characters except spaces
-      .replace(/[\x00-\x1F\x7F]/g, ' ')
+      // eslint-disable-next-line no-control-regex
+      .replace(new RegExp('[\\u0000-\\u001f\\u007f]', 'g'), ' ')
       // Normalize spaces
       .replace(/\s+/g, ' ')
       .trim();

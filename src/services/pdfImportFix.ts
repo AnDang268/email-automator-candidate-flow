@@ -139,8 +139,8 @@ export class PDFImportFixService {
       if (cachedResult) {
         console.log(`🚀 Using cached result for ${file.name}`);
         return { 
-          ...(cachedResult as any), 
-          warnings: [...((cachedResult as any)?.warnings || []), "Sử dụng kết quả đã lưu để tăng tốc độ xử lý"] 
+          ...(cachedResult as { isValid: boolean; extractedData: VietnameseCVData | null; sanitizedText: string; errors: string[]; warnings?: string[] }), 
+          warnings: [...((cachedResult as { warnings?: string[] })?.warnings || []), "Sử dụng kết quả đã lưu để tăng tốc độ xử lý"] 
         };
       }
 

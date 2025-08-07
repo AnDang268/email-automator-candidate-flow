@@ -1,3 +1,5 @@
+import { Candidate } from "@/types/database";
+
 export interface CVCategory {
   position: string;
   level:
@@ -214,7 +216,7 @@ export class AutoCategorizationService {
    */
   static async categorizeCV(
     extractedText: string,
-    candidateData: any,
+    candidateData: Candidate,
   ): Promise<CategorizationResult> {
     try {
       console.log("🎯 Starting CV auto-categorization...");
@@ -339,7 +341,7 @@ export class AutoCategorizationService {
    */
   private static determineExperienceLevel(
     text: string,
-    candidateData: any,
+    candidateData: Candidate | { experience_years?: number },
   ): CVCategory["level"] {
     // Check explicit experience years from candidate data
     if (candidateData.experience_years) {

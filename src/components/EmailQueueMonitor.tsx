@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { EmailQueueStatus } from "@/types/database";
 import {
@@ -41,7 +41,7 @@ export function EmailQueueMonitor() {
   });
   const { toast } = useToast();
 
-  const loadEmailQueue = async () => {
+  const loadEmailQueue = useCallback(async () => {
     try {
       setIsLoading(true);
       const { data, error } = await supabase
@@ -74,7 +74,7 @@ export function EmailQueueMonitor() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
     loadEmailQueue();

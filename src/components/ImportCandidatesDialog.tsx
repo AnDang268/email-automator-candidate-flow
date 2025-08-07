@@ -428,7 +428,7 @@ export function ImportCandidatesDialog({
           const languageConfig = LanguageDetectionService.getExtractionStrategy(
             preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
           );
-          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText, languageConfig as any);
+          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText, languageConfig);
 
           toast({
             title: "Enhanced extraction thành công",
@@ -455,7 +455,7 @@ export function ImportCandidatesDialog({
           const languageConfig = LanguageDetectionService.getExtractionStrategy(
             preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
           );
-          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile, languageConfig as any);
+          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile);
           
           result = await PDFImportFixService.monitorImportProgress(
             importPromise.then(candidateProfile => {
