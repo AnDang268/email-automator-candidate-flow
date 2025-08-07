@@ -616,8 +616,11 @@ export class PDFImportFixService {
       .replace(/Td\b/g, ' ')
       .replace(/TD\b/g, ' ')
       
-      // Remove garbled character sequences
-      .replace(/[^\w\s-@.,:;!()[\]{}'"áàảãạâầấẩẫậăằắẳẵặéèẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵđĐ]/g, ' ')
+      // FIXED: Remove only control characters, preserve all visible text
+      
+      // Remove only control characters
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
       
       // Remove excessive numbers and special sequences
       .replace(/\b\d+\s+\d+\s+\d+\b/g, ' ')
