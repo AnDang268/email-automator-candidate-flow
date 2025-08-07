@@ -102,18 +102,19 @@ export class VietnameseCVExtractor {
       .trim();
   }
   /**
-   * Extract Vietnamese name with enhanced patterns
+   * Extract Vietnamese and English names with enhanced patterns
    */
   private static extractVietnameseName(text: string, fileName?: string): string {
-    console.log(`👤 Extracting Vietnamese name...`);
+    console.log(`👤 Extracting name (Vietnamese/English support)...`);
     console.log(`📝 First 200 chars of text: "${text.substring(0, 200)}"`);
 
     // Try text-based extraction methods first (more reliable)
     const textMethods = [
       () => this.extractNameFromHeader(text),
       () => this.extractNameFromPatterns(text),
+      () => this.extractNameFromEnglishPatterns(text), // New method for English CVs
       () => this.extractNameFromPosition(text),
-      () => this.extractNameFromContext(text) // New method for better context detection
+      () => this.extractNameFromContext(text)
     ];
 
     for (const [index, method] of textMethods.entries()) {
@@ -201,20 +202,20 @@ export class VietnameseCVExtractor {
   }
 
   /**
-   * Extract name using common CV patterns
+   * Extract name using Vietnamese CV patterns
    */
   private static extractNameFromPatterns(text: string): string {
-    console.log(`🔍 Looking for name using CV patterns...`);
+    console.log(`🔍 Looking for name using Vietnamese CV patterns...`);
     
     // Common Vietnamese CV patterns
     const patterns = [
       // "Họ và tên: NAME" pattern
-      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Name|Full\s+Name)[:\s]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên)[:\s]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
       
-      // "CURRICULUM VITAE" followed by name
+      // "CURRICULUM VITAE" followed by name  
       /CURRICULUM\s+VITAE\s+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
       
-      // Name before email or phone
+      // Name before email or phone (Vietnamese context)
       /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)(?:\s+[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\s+(?:\+84|0)[1-9]\d{8,9})/gi
     ];
 
@@ -230,6 +231,52 @@ export class VietnameseCVExtractor {
             console.log(`🎯 Pattern ${index + 1} found potential name: "${potentialName}"`);
             
             if (this.isValidVietnameseName(potentialName)) {
+              return potentialName;
+            }
+          }
+        }
+      }
+    }
+    
+    return "";
+  }
+
+  /**
+   * Extract name using English CV patterns
+   */
+  private static extractNameFromEnglishPatterns(text: string): string {
+    console.log(`🔍 Looking for name using English CV patterns...`);
+    
+    // English CV patterns
+    const patterns = [
+      // "Name: NAME" or "Full Name: NAME" pattern
+      /(?:Name|Full\s+Name)[:\s]+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/gi,
+      
+      // Name at document start (often first line in English CVs)
+      /^([A-Z][A-Z\s]+)$/gm,
+      
+      // Name before contact info in English format
+      /([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})[\s\n]*(?:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|(?:\+?1)?[0-9\s\-.()]{10,14})/gi,
+      
+      // Name in header context with English titles
+      /(?:Curriculum\s+Vitae|Resume|CV)[\s\n]+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/gi,
+      
+      // Name with date format (common in English CVs)
+      /([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})[\s\n]*\d{2}[-/]\d{2}[-/]\d{4}/gi
+    ];
+
+    for (const [index, pattern] of patterns.entries()) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          // Extract the name part from the match
+          const nameMatch = match.match(/([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/);
+          
+          if (nameMatch) {
+            const potentialName = nameMatch[1].trim();
+            console.log(`🎯 English pattern ${index + 1} found potential name: "${potentialName}"`);
+            
+            if (this.isValidEnglishName(potentialName)) {
               return potentialName;
             }
           }
@@ -698,6 +745,52 @@ export class VietnameseCVExtractor {
   }
 
   /**
+   * Validate English name
+   */
+  private static isValidEnglishName(name: string): boolean {
+    if (!name || name.length < 4 || name.length > 50) {
+      return false;
+    }
+
+    const trimmed = name.trim();
+    const words = trimmed.split(/\s+/);
+
+    // Must have at least 2 words (first + last name), max 5
+    if (words.length < 2 || words.length > 5) {
+      return false;
+    }
+
+    // Each word should be reasonable length  
+    for (const word of words) {
+      if (word.length < 2 || word.length > 15) {
+        return false;
+      }
+    }
+
+    // Should not contain numbers or special characters
+    if (/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(trimmed)) {
+      return false;
+    }
+
+    // Check for common non-name English words
+    const lowerName = trimmed.toLowerCase();
+    const nonNameWords = [
+      'experience', 'education', 'skills', 'objective', 'summary', 
+      'employment', 'qualification', 'developer', 'engineer', 'manager',
+      'university', 'college', 'degree', 'certificate', 'project'
+    ];
+    
+    if (nonNameWords.some(word => lowerName.includes(word))) {
+      return false;
+    }
+
+    // Should match English name pattern (only ASCII letters)
+    const englishNamePattern = /^[A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)+$/;
+    
+    return englishNamePattern.test(trimmed);
+  }
+
+  /**
    * Relaxed validation for difficult extraction cases
    */
   private static isValidVietnameseNameRelaxed(name: string): boolean {
@@ -784,7 +877,7 @@ export class VietnameseCVExtractor {
   }
 
   /**
-   * Validate Vietnamese phone number
+   * Validate phone number (Vietnamese and international formats)
    */
   private static isValidVietnamesePhone(phone: string): boolean {
     if (!phone || phone.length < 9 || phone.length > 15) {
@@ -792,13 +885,37 @@ export class VietnameseCVExtractor {
     }
 
     const cleanPhone = phone.replace(/[^\d+]/g, '');
+    
+    // Vietnamese patterns
     const vietnamesePatterns = [
-      /^0[1-9]\d{8,9}$/,
-      /^\+84[1-9]\d{8,9}$/,
-      /^84[1-9]\d{8,9}$/
+      /^0[1-9]\d{8,9}$/,           // Vietnamese local: 0xxxxxxxxx
+      /^\+84[1-9]\d{8,9}$/,        // Vietnamese international: +84xxxxxxxxx
+      /^84[1-9]\d{8,9}$/           // Vietnamese without +: 84xxxxxxxxx
     ];
 
-    return vietnamesePatterns.some(pattern => pattern.test(cleanPhone));
+    // International patterns
+    const internationalPatterns = [
+      /^\+1[0-9]{10}$/,            // US/Canada: +1xxxxxxxxxx
+      /^1[0-9]{10}$/,              // US/Canada without +: 1xxxxxxxxxx
+      /^\+[1-9]\d{7,14}$/,         // General international: +countrycode + 7-14 digits
+      /^[1-9]\d{7,12}$/            // General format: 8-13 digits
+    ];
+
+    // Test Vietnamese patterns first
+    for (const pattern of vietnamesePatterns) {
+      if (pattern.test(cleanPhone)) {
+        return true;
+      }
+    }
+
+    // Test international patterns
+    for (const pattern of internationalPatterns) {
+      if (pattern.test(cleanPhone)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   /**

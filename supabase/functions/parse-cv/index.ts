@@ -561,8 +561,8 @@ async function parseTextForCandidateInfo(
     const emailRegex = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/gi;
     const emails = cleanedText.match(emailRegex) || [];
 
-    // Enhanced phone regex for Vietnamese format with strict validation
-    const phoneRegex = /(?:\+84|84)?[\s\-.?]?0[1-9]\d{8,9}\b/g;
+    // Enhanced phone regex for both Vietnamese and international formats
+    const phoneRegex = /(?:\+?84[\s\-.]?)?0?[1-9]\d[\s\-.]{0,2}\d{2}[\s\-.]{0,2}\d{3}[\s\-.]{0,2}\d{3}|(?:\+?1[\s\-.]?)?[2-9]\d{2}[\s\-.]{0,2}\d{3}[\s\-.]{0,2}\d{4}/g;
     const phones = cleanedText.match(phoneRegex) || [];
 
     // LinkedIn URL regex
@@ -605,10 +605,15 @@ async function parseTextForCandidateInfo(
     if (phones.length > 0) {
       for (const foundPhone of phones) {
         const cleanPhone = foundPhone.replace(/[^\d+]/g, "");
-        if (isValidVietnamesePhone(cleanPhone)) {
-          phone = cleanPhone
-            .replace(/^84/, "0") // Convert +84 to 0
-            .replace(/^840/, "0"); // Convert 840 to 0
+        if (isValidPhone(cleanPhone)) {
+          // Format phone number appropriately
+          if (cleanPhone.startsWith("+84") || cleanPhone.startsWith("84")) {
+            phone = cleanPhone.replace(/^(\+?84)/, "0"); // Convert +84/84 to 0
+          } else if (cleanPhone.startsWith("0")) {
+            phone = cleanPhone; // Keep Vietnamese format
+          } else {
+            phone = cleanPhone; // Keep international format as-is
+          }
           break;
         }
       }
@@ -667,12 +672,17 @@ async function parseTextForCandidateInfo(
 }
 
 /**
- * Extract Vietnamese name with VERY strict validation
+ * Extract Vietnamese and English names with enhanced validation
  */
 function extractVietnameseNameStrict(text: string): string {
-  // Strategy 1: Look for labeled names
+  // Strategy 1: Look for labeled names (both Vietnamese and English)
   const labelPatterns = [
-    /(?:Họ\s+tên|Tên|Full\s+name|Name|Candidate|CANDIDATE|Họ\s+và\s+tên)[:\s]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{5,40})/gi,
+    // Vietnamese patterns
+    /(?:Họ\s+tên|Tên|Họ\s+và\s+tên)[:\s]*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{5,40})/gi,
+    // English patterns
+    /(?:Full\s+name|Name|Candidate|CANDIDATE)[:\s]*([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/gi,
+    // Generic patterns for both languages
+    /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)$/gm,
   ];
 
   for (const pattern of labelPatterns) {
@@ -697,11 +707,11 @@ function extractVietnameseNameStrict(text: string): string {
     const trimmed = line.trim();
     if (trimmed.length < 6 || trimmed.length > 50) continue;
 
-    // Must be a clean Vietnamese name pattern
+    // Enhanced pattern for both Vietnamese and English names
     const nameMatch = trimmed.match(
-      /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{5,40})$/
+      /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{5,40})$/
     );
-    if (nameMatch && isStrictVietnameseName(nameMatch[1])) {
+    if (nameMatch && isStrictName(nameMatch[1])) {
       console.log(`✅ Found name at line start: ${nameMatch[1]}`);
       return formatVietnameseName(nameMatch[1]);
     }
@@ -712,9 +722,9 @@ function extractVietnameseNameStrict(text: string): string {
 }
 
 /**
- * Very strict Vietnamese name validation
+ * Enhanced name validation for both Vietnamese and English names
  */
-function isStrictVietnameseName(name: string): boolean {
+function isStrictName(name: string): boolean {
   const trimmed = name.trim();
   
   if (!trimmed || trimmed.length < 4 || trimmed.length > 50) {
@@ -723,7 +733,7 @@ function isStrictVietnameseName(name: string): boolean {
 
   const words = trimmed.split(/\s+/);
   
-  // Must have at least 2 words (Vietnamese names typically have family + given names)
+  // Must have at least 2 words (names typically have family + given names)
   if (words.length < 2 || words.length > 6) {
     return false;
   }
@@ -733,11 +743,19 @@ function isStrictVietnameseName(name: string): boolean {
     return false;
   }
 
-  // Must contain Vietnamese or Latin characters
+  // Enhanced validation for both Vietnamese and English names
   const vietnameseTest = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(trimmed);
-  const latinTest = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]+$/.test(trimmed);
+  const englishTest = /^[A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)+$/.test(trimmed);
+  const mixedTest = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-Za-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]+$/.test(trimmed);
   
-  return vietnameseTest || latinTest;
+  return vietnameseTest || englishTest || mixedTest;
+}
+
+/**
+ * Legacy function name kept for compatibility
+ */
+function isStrictVietnameseName(name: string): boolean {
+  return isStrictName(name);
 }
 
 /**
@@ -853,22 +871,52 @@ function isValidEmail(email: string): boolean {
 }
 
 /**
- * Validate Vietnamese phone number
+ * Validate phone number for both Vietnamese and international formats
  */
-function isValidVietnamesePhone(phone: string): boolean {
+function isValidPhone(phone: string): boolean {
   const cleaned = phone.replace(/[^\d+]/g, "");
   
-  // Remove country code if present
-  let localPhone = cleaned;
-  if (localPhone.startsWith("+84")) {
-    localPhone = "0" + localPhone.substring(3);
-  } else if (localPhone.startsWith("84")) {
-    localPhone = "0" + localPhone.substring(2);
+  if (!cleaned || cleaned.length < 8 || cleaned.length > 15) {
+    return false;
   }
 
-  // Check Vietnamese mobile format: 0 + [3,5,7,8,9] + 8-9 digits
-  const vietnamesePattern = /^0[3579]\d{8,9}$/;
-  return vietnamesePattern.test(localPhone);
+  // Vietnamese phone patterns
+  const vietnamesePatterns = [
+    /^0[1-9]\d{8,9}$/,           // 0xxxxxxxxx format
+    /^\+84[1-9]\d{8,9}$/,        // +84xxxxxxxxx format  
+    /^84[1-9]\d{8,9}$/           // 84xxxxxxxxx format
+  ];
+
+  // International phone patterns
+  const internationalPatterns = [
+    /^\+1[0-9]{10}$/,            // US/Canada: +1xxxxxxxxxx
+    /^1[0-9]{10}$/,              // US/Canada: 1xxxxxxxxxx
+    /^\+[1-9]\d{7,14}$/,         // General international: +countrycode + 7-14 digits
+    /^[1-9]\d{7,12}$/            // General format: 8-13 digits
+  ];
+
+  // Test Vietnamese patterns first
+  for (const pattern of vietnamesePatterns) {
+    if (pattern.test(cleaned)) {
+      return true;
+    }
+  }
+
+  // Test international patterns
+  for (const pattern of internationalPatterns) {
+    if (pattern.test(cleaned)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Legacy function name kept for compatibility
+ */
+function isValidVietnamesePhone(phone: string): boolean {
+  return isValidPhone(phone);
 }
 
 /**

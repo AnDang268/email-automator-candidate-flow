@@ -84,17 +84,30 @@ class LanguageDetectionService {
     let detectedLanguage: CVLanguage;
     let confidence: number;
 
-    // Decision logic
-    if (vietnameseChars > 10 || vietnameseKeywordCount > englishKeywordCount) {
+    // Decision logic with improved scoring
+    if (vietnameseChars > 10 || vietnameseKeywordCount > englishKeywordCount + 2) {
       detectedLanguage = CVLanguage.VIETNAMESE;
       confidence = Math.min(0.9, 0.3 + vietnameseCharRatio * 0.4 + vietnameseKeywordCount * 0.1);
-    } else if (englishKeywordCount > vietnameseKeywordCount && englishWords > 20) {
+    } else if (englishKeywordCount > vietnameseKeywordCount + 1 && englishWords > 15) {
       detectedLanguage = CVLanguage.ENGLISH;
-      confidence = Math.min(0.9, 0.3 + (englishKeywordCount / 10) * 0.4 + Math.min(englishWords / 100, 0.3));
+      confidence = Math.min(0.9, 0.3 + (englishKeywordCount / 20) * 0.5 + Math.min(englishWords / 100, 0.4));
+    } else if (englishKeywordCount >= 3 && englishWords > 30) {
+      // Strong English indicators even if Vietnamese keywords present
+      detectedLanguage = CVLanguage.ENGLISH;
+      confidence = Math.min(0.85, 0.4 + (englishKeywordCount / 20) * 0.3 + Math.min(englishWords / 100, 0.3));
+    } else if (vietnameseChars > 5) {
+      detectedLanguage = CVLanguage.VIETNAMESE;
+      confidence = Math.min(0.8, 0.4 + vietnameseCharRatio * 0.3 + vietnameseKeywordCount * 0.1);
     } else {
-      // Ambiguous - prefer English for international compatibility
-      detectedLanguage = CVLanguage.ENGLISH;
-      confidence = 0.5;
+      // Ambiguous case - use more sophisticated heuristics
+      if (englishKeywordCount >= vietnameseKeywordCount && englishWords >= 10) {
+        detectedLanguage = CVLanguage.ENGLISH;
+        confidence = 0.6;
+      } else {
+        // Default to Vietnamese for Vietnamese market
+        detectedLanguage = CVLanguage.VIETNAMESE;
+        confidence = 0.5;
+      }
     }
 
     return {
