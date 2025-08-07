@@ -644,6 +644,7 @@ export class PDFImportFixService {
       if (hasMetadata) return false;
       
       // Skip lines with excessive control characters (much more lenient)
+      // eslint-disable-next-line no-control-regex
       const controlCharCount = (trimmedLine.match(/[\u0000-\u001F\u007F-\u009F]/g) || []).length;
       if (controlCharCount > trimmedLine.length * 0.3) return false;
       
