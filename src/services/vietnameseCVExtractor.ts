@@ -137,18 +137,28 @@ export class VietnameseCVExtractor {
       return this.formatVietnameseName(relaxedName);
     }
 
-    // Check if we have enough text content to trust filename fallback
+    // ENHANCED: For image-based PDFs, be more lenient with filename extraction
     const hasMinimumContent = text.length > 100 && text.split(/\s+/).length > 10;
+    const isImageBasedPDF = text.length < 50 || text.split(/\s+/).length < 5;
     
-    if (hasMinimumContent) {
-      // Only use filename as last resort if we have reasonable text content
-      const fileNameExtracted = this.extractNameFromFilename(fileName || '');
-      if (fileNameExtracted && this.isValidVietnameseName(fileNameExtracted)) {
+    // Try filename extraction
+    const fileNameExtracted = this.extractNameFromFilename(fileName || '');
+    
+    if (hasMinimumContent && fileNameExtracted) {
+      // Standard validation for text-based PDFs
+      if (this.isValidVietnameseName(fileNameExtracted)) {
         console.log(`⚠️ Using filename as fallback: "${fileNameExtracted}"`);
         return this.formatVietnameseName(fileNameExtracted);
       }
-    } else {
-      console.warn(`❌ Insufficient text content (${text.length} chars) - cannot trust filename fallback`);
+    } else if (isImageBasedPDF && fileNameExtracted) {
+      // BYPASS VALIDATION: For image-based PDFs, trust filename extraction more
+      console.log(`🖼️ Image-based PDF detected - bypassing strict validation for filename: "${fileNameExtracted}"`);
+      // More lenient validation for image-based PDFs
+      if (fileNameExtracted.length >= 6 && fileNameExtracted.split(' ').length >= 2) {
+        return this.formatVietnameseName(fileNameExtracted);
+      }
+    } else if (!fileNameExtracted) {
+      console.warn(`❌ Insufficient text content (${text.length} chars) and no filename extraction possible`);
     }
 
     console.warn(`❌ Could not extract valid Vietnamese name from any source`);
@@ -254,12 +264,32 @@ export class VietnameseCVExtractor {
     return "";
   }
   /**
-   * Extract name from filename with Google Docs PDF support
+   * Extract name from filename with enhanced Vietnamese name support (with/without diacritics)
    */
   private static extractNameFromFilename(fileName: string): string {
     if (!fileName) return "";
     
     console.log(`📂 Extracting name from filename: "${fileName}"`);
+    
+    // Enhanced handling for Vietnamese names WITHOUT diacritics (like TRAN_LAM_MINH_QUYEN)
+    if (fileName.match(/^[A-Z]+(_[A-Z]+){1,4}\.pdf$/i)) {
+      const nameWithoutExtension = fileName.replace(/\.pdf$/i, '');
+      const nameParts = nameWithoutExtension.split('_');
+      
+      if (nameParts.length >= 2 && nameParts.length <= 5) {
+        // Convert to proper case and join with spaces
+        const extractedName = nameParts
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+          .join(' ');
+        
+        console.log(`📋 Vietnamese name without diacritics detected: "${extractedName}"`);
+        
+        // For names without diacritics, be more lenient with validation
+        if (extractedName.length >= 6 && extractedName.split(' ').length >= 2) {
+          return extractedName;
+        }
+      }
+    }
     
     // Special handling for Google Docs generated filenames
     if (fileName.includes('_Backend_Developer') || fileName.includes('_Developer') || fileName.includes('_Engineer')) {
@@ -278,7 +308,7 @@ export class VietnameseCVExtractor {
       .replace(/[\s_-]+/g, ' ')
       .trim();
     
-    // Look for Vietnamese name pattern in filename
+    // Look for Vietnamese name pattern in filename (with diacritics)
     const nameMatch = cleanName.match(/([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/);
     
     if (nameMatch) {
