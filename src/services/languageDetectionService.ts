@@ -34,7 +34,12 @@ class LanguageDetectionService {
     'employment', 'qualification', 'achievement', 'responsibility',
     'university', 'college', 'degree', 'certificate', 'award',
     'developer', 'engineer', 'manager', 'analyst', 'specialist',
-    'technical', 'programming', 'software', 'project', 'team'
+    'technical', 'programming', 'software', 'project', 'team',
+    'backend', 'frontend', 'fullstack', 'database', 'framework',
+    'javascript', 'typescript', 'php', 'laravel', 'nodejs', 'react',
+    'mysql', 'postgresql', 'mongodb', 'docker', 'aws', 'github',
+    'internship', 'position', 'role', 'company', 'organization',
+    'gpa', 'major', 'bachelor', 'master', 'diploma', 'certification'
   ];
 
   private static readonly VIETNAMESE_CV_KEYWORDS = [
