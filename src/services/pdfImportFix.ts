@@ -630,7 +630,7 @@ export class PDFImportFixService {
       .replace(/\s+/g, ' ')
       .trim();
     
-    // Remove lines that are mostly metadata
+    // FIXED: Much more conservative line filtering - preserve most content
     const lines = cleaned.split('\n');
     const cleanLines = lines.filter(line => {
       const trimmedLine = line.trim();
@@ -638,23 +638,29 @@ export class PDFImportFixService {
       // Skip empty lines
       if (trimmedLine.length === 0) return false;
       
-      // Skip lines that are mostly PDF metadata
-      const metadataTerms = ['Type', 'obj', 'endobj', 'Filter', 'Length', 'ProcSet', 'Font', 'MediaBox', 'Contents', 'StructParents'];
-      const hasMetadata = metadataTerms.some(term => trimmedLine.includes(term));
-      if (hasMetadata) return false;
+      // Only skip lines that are OBVIOUSLY PDF metadata commands
+      const metadataCommands = ['endobj', 'startxref', 'xref', 'trailer', '%%EOF'];
+      const hasObviousMetadata = metadataCommands.some(cmd => trimmedLine === cmd || trimmedLine.includes(cmd + ' '));
+      if (hasObviousMetadata) return false;
       
-      // Skip lines with excessive control characters (much more lenient)
-      // eslint-disable-next-line no-control-regex
-      const controlCharCount = (trimmedLine.match(/[\u0000-\u001F\u007F-\u009F]/g) || []).length;
-      if (controlCharCount > trimmedLine.length * 0.3) return false;
+      // Skip lines that are only numbers and spaces (common in PDF structure)
+      if (/^\d+(\s+\d+)*\s*$/.test(trimmedLine)) return false;
       
-      // Keep lines that look like real content
-      return trimmedLine.length > 3;
+      // Keep everything else - be very permissive
+      return trimmedLine.length > 1;
     });
     
     const finalCleaned = cleanLines.join('\n').trim();
     
     console.log(`✅ Metadata filtering completed: ${content.length} → ${finalCleaned.length} characters`);
+    console.log(`📊 Filtering stats: ${lines.length} total lines → ${cleanLines.length} clean lines`);
+    
+    // Debug: if we're removing too much content, log details
+    if (finalCleaned.length < content.length * 0.1) {
+      console.warn(`⚠️ Aggressive filtering detected! Removed ${((1 - finalCleaned.length / content.length) * 100).toFixed(1)}% of content`);
+      console.log(`📝 Sample of removed content: "${content.substring(0, 200)}..."`);
+      console.log(`📝 Sample of kept content: "${finalCleaned.substring(0, 200)}..."`);
+    }
     
     return finalCleaned;
   }

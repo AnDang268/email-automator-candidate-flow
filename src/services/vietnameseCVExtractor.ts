@@ -392,38 +392,38 @@ export class VietnameseCVExtractor {
     console.log(`📧 Extracting email address...`);
     console.log(`📝 Looking for email in text: "${text.substring(0, 500)}..."`);
     
-    const emailPatterns = [
-      // Standard email pattern - fixed for Google Docs without word boundaries
-      /[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})/g,
-      // Labeled email patterns
-      /(?:Email|E-mail|Gmail|Mail|email|mail)[:\s]*([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi,
-      // Vietnamese labeled email
-      /(?:Email|Thư điện tử)[:\s]*([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi,
-      // Email near contact section
-      /(?:Contact|Liên hệ|Thông tin liên hệ)[\s\S]{0,200}?([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,}))/gi
-    ];
-
+    // COMPREHENSIVE FIX: Use a single aggressive pattern that handles Google Docs PDFs
+    const emailPattern = /[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,4})/g;
+    
     const foundEmails = new Set<string>();
-
-    for (const pattern of emailPatterns) {
-      const matches = text.match(pattern);
-      if (matches) {
-        for (const match of matches) {
-          let cleanEmail = match.replace(/^(Email|E-mail|Gmail|Mail|email|mail|Thư điện tử|Contact|Liên hệ|Thông tin liên hệ)[:\s]*/i, '').trim();
-          
-          // Fix for Google Docs PDFs: extract valid email and remove trailing text
-          const emailMatch = cleanEmail.match(/([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,4}))/);
-          if (emailMatch) {
-            cleanEmail = emailMatch[1];
-            console.log(`🔧 Cleaned email from "${match}" to "${cleanEmail}"`);
-          }
-          
-          if (this.isValidEmail(cleanEmail)) {
-            console.log(`✅ Found valid email: ${cleanEmail}`);
-            foundEmails.add(cleanEmail);
-          } else {
-            console.log(`❌ Invalid email found: ${cleanEmail}`);
-          }
+    const matches = text.match(emailPattern);
+    
+    if (matches) {
+      for (const match of matches) {
+        console.log(`🔍 Found email candidate: "${match}"`);
+        
+        // Clean the email by removing any trailing non-email characters
+        let cleanEmail = match.trim();
+        
+        // Additional cleanup for Google Docs PDFs - extract just the email part
+        // Remove any trailing non-email characters like 'http', numbers, etc.
+        cleanEmail = cleanEmail.replace(/[^a-zA-Z0-9@.-].*$/, '');
+        
+        // Final validation - ensure it ends properly
+        const emailMatch = cleanEmail.match(/^([a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,4}))$/);
+        if (emailMatch) {
+          cleanEmail = emailMatch[1];
+          console.log(`🔧 Final cleaned email: "${cleanEmail}"`);
+        } else {
+          console.log(`❌ Email failed final validation: "${cleanEmail}"`);
+          continue; // Skip this invalid email
+        }
+        
+        if (this.isValidEmail(cleanEmail)) {
+          console.log(`✅ Found valid email: ${cleanEmail}`);
+          foundEmails.add(cleanEmail);
+        } else {
+          console.log(`❌ Invalid email found: ${cleanEmail}`);
         }
       }
     }
