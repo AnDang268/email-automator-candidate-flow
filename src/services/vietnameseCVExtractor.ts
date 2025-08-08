@@ -206,13 +206,22 @@ export class VietnameseCVExtractor {
     console.log(`📂 Filename extraction result: "${fileNameExtracted || 'none'}"`);
     
     if (fileNameExtracted) {
-      // For corrupted PDFs with poor text extraction, trust filename more
-      const hasCorruptedText = text.length < 100 || text.includes('BaseFont') || text.includes('ArialMT');
+      // Check for various indicators of corrupted or metadata-heavy PDFs
+      const hasCorruptedText = text.length < 100 || 
+                              text.includes('BaseFont') || 
+                              text.includes('ArialMT') || 
+                              text.includes('Google Docs Renderer') ||
+                              text.includes('FontDescriptor') ||
+                              text.includes('Encoding') ||
+                              text.includes('TrueType');
       
-      if (hasCorruptedText) {
-        console.log(`🔧 Corrupted PDF detected - trusting filename extraction: "${fileNameExtracted}"`);
-        // More lenient validation for corrupted PDFs
+      const hasPrimaryMetadataInText = text.includes('Google Docs Renderer') || text.includes('BaseFont ArialMT');
+      
+      if (hasCorruptedText || hasPrimaryMetadataInText) {
+        console.log(`🔧 Corrupted/metadata PDF detected - prioritizing filename extraction: "${fileNameExtracted}"`);
+        // More lenient validation for corrupted PDFs - just check basic structure
         if (fileNameExtracted.length >= 6 && fileNameExtracted.split(' ').length >= 2) {
+          console.log(`✅ Using filename as primary source due to text corruption`);
           return this.formatVietnameseName(fileNameExtracted);
         }
       } else {
@@ -415,13 +424,45 @@ export class VietnameseCVExtractor {
       }
     }
     
-    // Special handling for Google Docs generated filenames
-    if (fileName.includes('_Backend_Developer') || fileName.includes('_Developer') || fileName.includes('_Engineer')) {
-      const nameMatch = fileName.match(/^([A-Z][a-z]+_[A-Z][a-z]+_[A-Z][a-z]+)_/);
+    // Special handling for Google Docs generated filenames or job-suffixed filenames
+    if (fileName.includes('_Backend_Developer') || fileName.includes('_Developer') || fileName.includes('_Engineer') || fileName.includes('_Frontend_Developer') || fileName.includes('_Full_Stack_Developer')) {
+      console.log(`🔍 Analyzing job-suffixed filename: "${fileName}"`);
+      
+      // Look for pattern like "Cao_Phu_Vinh_Backend_Developer.pdf"
+      const nameMatch = fileName.match(/^([A-Z][a-z]+(?:_[A-Z][a-z]+){1,3})_(?:Backend_|Frontend_|Full_Stack_)?(?:Developer|Engineer)/i);
       if (nameMatch) {
         const extractedName = nameMatch[1].replace(/_/g, ' ');
-        console.log(`📋 Google Docs filename pattern detected: "${extractedName}"`);
-        return extractedName;
+        console.log(`📋 Job-suffixed filename pattern detected: "${extractedName}"`);
+        
+        // Validate the extracted name is reasonable
+        if (extractedName.length >= 6 && extractedName.split(' ').length >= 2) {
+          return extractedName;
+        }
+      }
+      
+      // Fallback: try to extract first 2-4 parts before job title
+      const parts = fileName.replace(/\.pdf$/i, '').split('_');
+      if (parts.length >= 4) { // Need at least name parts + job title
+        const nameParts = [];
+        for (let i = 0; i < parts.length; i++) {
+          const part = parts[i];
+          // Stop when we hit common job title words
+          if (/^(Backend|Frontend|Full|Stack|Developer|Engineer|Manager|Analyst)$/i.test(part)) {
+            break;
+          }
+          nameParts.push(part);
+        }
+        
+        if (nameParts.length >= 2 && nameParts.length <= 4) {
+          const extractedName = nameParts
+            .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+            .join(' ');
+          console.log(`📋 Fallback job-suffixed extraction: "${extractedName}"`);
+          
+          if (extractedName.length >= 6) {
+            return extractedName;
+          }
+        }
       }
     }
     
@@ -896,6 +937,13 @@ export class VietnameseCVExtractor {
     }
 
     const trimmed = name.trim();
+    
+    // First check if it's PDF metadata
+    if (this.isPDFMetadata(trimmed)) {
+      console.log(`❌ Vietnamese name rejected as PDF metadata: "${trimmed}"`);
+      return false;
+    }
+
     const words = trimmed.split(/\s+/);
 
     // Must have at least 2 words, max 6
@@ -931,6 +979,13 @@ export class VietnameseCVExtractor {
     }
 
     const trimmed = name.trim();
+    
+    // First check if it's PDF metadata
+    if (this.isPDFMetadata(trimmed)) {
+      console.log(`❌ English name rejected as PDF metadata: "${trimmed}"`);
+      return false;
+    }
+
     const words = trimmed.split(/\s+/);
 
     // Must have at least 2 words (first + last name), max 5
@@ -984,7 +1039,8 @@ export class VietnameseCVExtractor {
       'leading', 'author', 'creator', 'producer', 'title', 'subject',
       'keywords', 'moddate', 'creationdate', 'pdf', 'generator',
       'googledocs', 'renderer', 'microsoft', 'adobe', 'skia',
-      'identity', 'objstm', 'first', 'type font', 'type fontdescriptor'
+      'identity', 'objstm', 'first', 'type font', 'type fontdescriptor',
+      'google docs renderer', 'docs renderer', 'pdf renderer'
     ];
     
     // Check if text contains PDF metadata keywords
