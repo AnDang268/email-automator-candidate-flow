@@ -201,28 +201,29 @@ export class VietnameseCVExtractor {
       return this.formatVietnameseName(relaxedName);
     }
 
-    // ENHANCED: For image-based PDFs, be more lenient with filename extraction
-    const hasMinimumContent = text.length > 100 && text.split(/\s+/).length > 10;
-    const isImageBasedPDF = text.length < 50 || text.split(/\s+/).length < 5;
-    
-    // Try filename extraction
+    // Try filename extraction - prioritize this for corrupted PDFs
     const fileNameExtracted = this.extractNameFromFilename(fileName || '');
+    console.log(`📂 Filename extraction result: "${fileNameExtracted || 'none'}"`);
     
-    if (hasMinimumContent && fileNameExtracted) {
-      // Standard validation for text-based PDFs
-      if (this.isValidVietnameseName(fileNameExtracted)) {
-        console.log(`⚠️ Using filename as fallback: "${fileNameExtracted}"`);
-        return this.formatVietnameseName(fileNameExtracted);
+    if (fileNameExtracted) {
+      // For corrupted PDFs with poor text extraction, trust filename more
+      const hasCorruptedText = text.length < 100 || text.includes('BaseFont') || text.includes('ArialMT');
+      
+      if (hasCorruptedText) {
+        console.log(`🔧 Corrupted PDF detected - trusting filename extraction: "${fileNameExtracted}"`);
+        // More lenient validation for corrupted PDFs
+        if (fileNameExtracted.length >= 6 && fileNameExtracted.split(' ').length >= 2) {
+          return this.formatVietnameseName(fileNameExtracted);
+        }
+      } else {
+        // Standard validation for good text extraction
+        if (this.isValidVietnameseName(fileNameExtracted)) {
+          console.log(`⚠️ Using filename as fallback: "${fileNameExtracted}"`);
+          return this.formatVietnameseName(fileNameExtracted);
+        }
       }
-    } else if (isImageBasedPDF && fileNameExtracted) {
-      // BYPASS VALIDATION: For image-based PDFs, trust filename extraction more
-      console.log(`🖼️ Image-based PDF detected - bypassing strict validation for filename: "${fileNameExtracted}"`);
-      // More lenient validation for image-based PDFs
-      if (fileNameExtracted.length >= 6 && fileNameExtracted.split(' ').length >= 2) {
-        return this.formatVietnameseName(fileNameExtracted);
-      }
-    } else if (!fileNameExtracted) {
-      console.warn(`❌ Insufficient text content (${text.length} chars) and no filename extraction possible`);
+    } else {
+      console.warn(`❌ No filename extraction possible from: "${fileName || 'no filename'}"`);
     }
 
     console.warn(`❌ Could not extract valid Vietnamese name from any source`);
@@ -310,10 +311,10 @@ export class VietnameseCVExtractor {
   private static extractNameFromEnglishPatterns(text: string): string {
     console.log(`🔍 Looking for name using English CV patterns...`);
     
-    // English CV patterns
+    // English CV patterns with PDF metadata exclusion
     const patterns = [
-      // "Name: NAME" or "Full Name: NAME" pattern
-      /(?:Name|Full\s+Name)[:\s]+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/gi,
+      // "Full Name: NAME" pattern (but not "Name BaseFont" or similar PDF metadata)
+      /(?:Full\s+Name)[:\s]+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/gi,
       
       // Name at document start (often first line in English CVs)
       /^([A-Z][A-Z\s]+)$/gm,
@@ -338,6 +339,12 @@ export class VietnameseCVExtractor {
           if (nameMatch) {
             const potentialName = nameMatch[1].trim();
             console.log(`🎯 English pattern ${index + 1} found potential name: "${potentialName}"`);
+            
+            // Skip PDF metadata patterns
+            if (this.isPDFMetadata(potentialName)) {
+              console.log(`❌ Rejected PDF metadata: "${potentialName}"`);
+              continue;
+            }
             
             if (this.isValidEnglishName(potentialName)) {
               return potentialName;
@@ -386,6 +393,8 @@ export class VietnameseCVExtractor {
       const nameWithoutExtension = fileName.replace(/\.pdf$/i, '');
       const nameParts = nameWithoutExtension.split('_');
       
+      console.log(`🔍 Processing underscore-separated filename: "${fileName}" → parts: [${nameParts.join(', ')}]`);
+      
       if (nameParts.length >= 2 && nameParts.length <= 5) {
         // Convert to proper case and join with spaces
         const extractedName = nameParts
@@ -394,10 +403,15 @@ export class VietnameseCVExtractor {
         
         console.log(`📋 Vietnamese name without diacritics detected: "${extractedName}"`);
         
-        // For names without diacritics, be more lenient with validation
+        // For names without diacritics, be more lenient with validation - just check basic structure
         if (extractedName.length >= 6 && extractedName.split(' ').length >= 2) {
+          console.log(`✅ Filename extraction successful: "${extractedName}"`);
           return extractedName;
+        } else {
+          console.log(`❌ Filename extraction failed validation: length=${extractedName.length}, words=${extractedName.split(' ').length}`);
         }
+      } else {
+        console.log(`❌ Invalid name parts count: ${nameParts.length} (expected 2-5)`);
       }
     }
     
@@ -611,7 +625,7 @@ export class VietnameseCVExtractor {
         console.log(`📞 Pattern ${index + 1} found ${matches.length} matches`);
         
         for (const match of matches) {
-          let cleanPhone = match
+          const cleanPhone = match
             .replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|Di động|phone|tel|mobile|Contact|Liên hệ|Thông tin liên hệ)[:\s]*/i, '')
             .replace(/[^\d+]/g, '');
 
@@ -955,6 +969,44 @@ export class VietnameseCVExtractor {
   }
 
   /**
+   * Check if text appears to be PDF metadata rather than a real name
+   */
+  private static isPDFMetadata(text: string): boolean {
+    if (!text) return false;
+    
+    const lowerText = text.toLowerCase();
+    
+    // Common PDF metadata keywords that indicate this is not a name
+    const pdfMetadataKeywords = [
+      'basefont', 'arialmt', 'encoding', 'winansiencoding',
+      'fontdescriptor', 'truetype', 'subtype', 'firstchar', 'lastchar',
+      'widths', 'avgwidth', 'maxwidth', 'fontweight', 'xheight',
+      'leading', 'author', 'creator', 'producer', 'title', 'subject',
+      'keywords', 'moddate', 'creationdate', 'pdf', 'generator',
+      'googledocs', 'renderer', 'microsoft', 'adobe', 'skia',
+      'identity', 'objstm', 'first', 'type font', 'type fontdescriptor'
+    ];
+    
+    // Check if text contains PDF metadata keywords
+    for (const keyword of pdfMetadataKeywords) {
+      if (lowerText.includes(keyword)) {
+        return true;
+      }
+    }
+    
+    // Check for patterns that look like PDF metadata
+    const metadataPatterns = [
+      /^[A-Z][a-z]+ [A-Z][a-z]+[A-Z][a-z]+ [A-Z][a-z]+ [A-Z][a-z]+$/,  // "Name BaseFont ArialMT Encoding WinAnsiEncoding"
+      /Font\s+.*Type/i,
+      /Encoding.*Ansi/i,
+      /^Type\s+/i,
+      /\d+\s+\d+\s+obj/i
+    ];
+    
+    return metadataPatterns.some(pattern => pattern.test(text));
+  }
+
+  /**
    * Relaxed validation for difficult extraction cases
    */
   private static isValidVietnameseNameRelaxed(name: string): boolean {
@@ -1092,6 +1144,7 @@ export class VietnameseCVExtractor {
       return null;
     }
     
+    // Try the enhanced filename extraction logic
     const extractedName = this.extractNameFromFilename(fileName);
     
     if (extractedName && extractedName.length >= 6) {
@@ -1109,6 +1162,35 @@ export class VietnameseCVExtractor {
         education: undefined,
         extractedText: `Filename-based extraction from: ${fileName}`
       };
+    }
+    
+    // If standard extraction fails, try a more aggressive approach for underscore names
+    if (fileName.match(/[A-Z_]+\.pdf$/i)) {
+      const baseName = fileName.replace(/\.pdf$/i, '');
+      const parts = baseName.split('_').filter(part => part.length > 1);
+      
+      if (parts.length >= 2) {
+        const aggressiveName = parts
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+          .join(' ');
+        
+        console.log(`🔧 Aggressive filename extraction: "${aggressiveName}"`);
+        
+        if (aggressiveName.length >= 6) {
+          return {
+            full_name: aggressiveName,
+            email: "",
+            phone: "",
+            address: undefined,
+            linkedin_url: undefined,
+            gender: undefined,
+            skills: undefined,
+            experience: undefined,
+            education: undefined,
+            extractedText: `Aggressive filename-based extraction from: ${fileName}`
+          };
+        }
+      }
     }
     
     console.log(`❌ Filename fallback failed for: "${fileName}"`);
