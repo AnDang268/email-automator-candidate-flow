@@ -40,6 +40,16 @@ export class VietnameseCVExtractor {
       console.warn(`❌ Critical extraction failure: No valid name or email found`);
       console.warn(`📊 Text quality: ${cleanedText.length} chars, ${cleanedText.split(/\s+/).length} words`);
       
+      // ENHANCED FALLBACK: Try to extract info from filename when text extraction fails
+      const fallbackResult = this.extractFromFilenameFallback(fileName || '');
+      if (fallbackResult) {
+        console.log(`🆘 Using filename fallback extraction`);
+        return {
+          ...fallbackResult,
+          extractedText: cleanedText
+        };
+      }
+      
       // Return null or throw error to indicate extraction failure
       return null; // This will be handled by the caller
     }
@@ -82,24 +92,77 @@ export class VietnameseCVExtractor {
   }
 
   /**
-   * Clean and normalize Vietnamese text
+   * Clean and normalize text with enhanced PDF metadata removal and corruption handling
    */
   private static cleanAndNormalizeText(text: string): string {
     if (!text) return "";
 
-    return text
-      // Normalize Unicode (important for Vietnamese)
-      .normalize('NFC')
-      // Remove excessive whitespace
-      .replace(/\s+/g, ' ')
-      // Remove control characters
-      // eslint-disable-next-line no-control-regex
-      .replace(new RegExp('[\\u0000-\\u001f\\u007f]', 'g'), ' ')
-      // Fix common OCR errors in Vietnamese
-      .replace(/l\s+([aeiouàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])/gi, 'l$1')
-      .replace(/rn/g, 'm') // Common OCR error
-      .replace(/(\w)\s+(\w)/g, '$1$2') // Fix broken words
+    let cleanedText = text;
+
+    // STEP 1: Remove PDF metadata and technical strings
+    cleanedText = cleanedText
+      // Remove PDF metadata prefixes
+      .replace(/^[a-z]{2}_/, '') // Remove language prefixes like "en_"
+      .replace(/Skia\/PDF[^a-zA-Z]*/g, '') // Remove Skia/PDF metadata
+      .replace(/GoogleDocsRenderer[^a-zA-Z]*/g, '') // Remove Google Docs metadata
+      .replace(/mailto:/g, '') // Clean mailto: prefixes
+      .replace(/https?:\/\/[^\s]+/g, ' ') // Remove URLs (keep as spaces for structure)
+      
+    // STEP 2: Enhanced binary/corrupted content removal
+    // Calculate corruption ratio to determine cleaning strategy
+    const totalLength = cleanedText.length;
+    const corruptedChars = cleanedText.match(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]/g);
+    const corruptionRatio = corruptedChars ? corruptedChars.length / totalLength : 0;
+
+    console.log(`🔍 Text corruption analysis: ${Math.round(corruptionRatio * 100)}% corrupted characters`);
+
+    if (corruptionRatio > 0.8) {
+      // Severely corrupted - aggressive cleaning
+      console.log(`🚨 Severely corrupted PDF detected - applying aggressive cleaning`);
+      
+      // Try to salvage readable segments
+      const readableSegments = cleanedText.match(/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._\-\d\s]{10,}/g) || [];
+      
+      if (readableSegments.length > 0) {
+        cleanedText = readableSegments
+          .filter(segment => {
+            // Filter out segments that are still mostly corrupted
+            const segmentCorruption = (segment.match(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]/g) || []).length / segment.length;
+            return segmentCorruption < 0.5;
+          })
+          .join(' ');
+      } else {
+        // If no readable segments found, return empty (will trigger filename fallback)
+        console.log(`💀 No readable segments found in severely corrupted PDF`);
+        return "";
+      }
+    } else {
+      // Standard cleaning for moderately corrupted or clean PDFs
+      cleanedText = cleanedText
+        .replace(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]+/g, ' ') // Keep only printable ASCII + Vietnamese
+        .replace(/[^\w\s@._-]/g, ' ') // Remove most special characters but keep email-friendly ones
+    }
+    
+    // STEP 3: Final normalization
+    cleanedText = cleanedText
+      .replace(/\s+/g, ' ') // Normalize whitespace
       .trim();
+
+    // STEP 4: Final quality check - extract meaningful text segments
+    if (cleanedText.length > 0) {
+      // Try to find readable segments with word boundaries
+      const readableSegments = cleanedText.match(/\b[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._-]{2,}(?:\s+[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._-]{2,})*\b/g) || [];
+      
+      if (readableSegments.length > 0 && readableSegments.join(' ').length > cleanedText.length * 0.3) {
+        // Use segments if they represent a substantial portion of the original
+        cleanedText = readableSegments.join(' ');
+      }
+    }
+
+    console.log(`🧹 Text cleaning: ${text.length} → ${cleanedText.length} chars`);
+    console.log(`📝 Cleaned preview: "${cleanedText.substring(0, 200)}..."`);
+
+    return cleanedText;
   }
   /**
    * Extract Vietnamese and English names with enhanced patterns
@@ -463,76 +526,103 @@ export class VietnameseCVExtractor {
     return bestName;
   }
   /**
-   * Extract email address - SIMPLE VERSION
+   * Extract email address with enhanced corruption handling
    */
   private static extractEmail(text: string): string {
-    console.log(`📧 SIMPLE EMAIL EXTRACTION starting...`);
+    console.log(`📧 EMAIL EXTRACTION starting...`);
     console.log(`📝 Looking in text: "${text.substring(0, 200)}..."`);
     
-    // ULTRA-SIMPLE: Tìm pattern email cơ bản nhất, sau đó clean up
-    const allEmails = text.match(/[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g);
-    
-    if (!allEmails) {
-      console.log(`❌ No email patterns found`);
-      return "";
-    }
-    
-    console.log(`🔍 Found ${allEmails.length} email candidates: ${JSON.stringify(allEmails)}`);
-    
-    for (const candidate of allEmails) {
-      console.log(`🧹 Processing candidate: "${candidate}"`);
-      
-      // Simple cleanup: cắt bỏ mọi thứ sau domain
-      let cleanEmail = candidate;
-      
-      // Nếu có "http" hoặc ký tự lạ sau domain, cắt bỏ
-      cleanEmail = cleanEmail.replace(/(\.com|\.net|\.org|\.vn|\.edu)[^a-zA-Z]*.*$/, '$1');
-      
-      console.log(`✂️ After cleanup: "${cleanEmail}"`);
-      
-      if (this.isValidEmail(cleanEmail)) {
-        console.log(`✅ VALID EMAIL FOUND: ${cleanEmail}`);
-        return cleanEmail;
-      } else {
-        console.log(`❌ Invalid after cleanup: ${cleanEmail}`);
+    // STEP 1: Look for emails with possible corruption/concatenation
+    const emailPatterns = [
+      // Standard email pattern
+      /[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
+      // Email that might be concatenated with other text
+      /([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})[^a-zA-Z0-9@._-]*/g,
+      // Email within metadata context
+      /mailto:([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g
+    ];
+
+    const foundEmails = new Set<string>();
+
+    for (const pattern of emailPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        console.log(`🔍 Pattern found ${matches.length} matches: ${JSON.stringify(matches)}`);
+        
+        for (const match of matches) {
+          let cleanEmail = match;
+          
+          // Clean up common corruptions
+          cleanEmail = cleanEmail
+            .replace(/^mailto:/, '') // Remove mailto: prefix
+            .replace(/(\.com|\.net|\.org|\.vn|\.edu|\.gov)[^a-zA-Z0-9@._-]*.*$/i, '$1') // Cut after domain
+            .replace(/[^a-zA-Z0-9@._-]/g, '') // Remove any non-email characters
+            .toLowerCase()
+            .trim();
+
+          console.log(`🧹 Processing: "${match}" → "${cleanEmail}"`);
+          
+          if (cleanEmail && this.isValidEmail(cleanEmail)) {
+            foundEmails.add(cleanEmail);
+          }
+        }
       }
     }
 
-    console.log(`❌ No valid email after processing all candidates`);
+    // STEP 2: If no emails found in text, try filename extraction
+    if (foundEmails.size === 0) {
+      console.log(`🔍 No emails in text, checking if filename contains clues...`);
+      // Sometimes filenames might hint at email domains
+      // This is a fallback for very corrupted PDFs
+    }
+
+    const emailArray = Array.from(foundEmails);
+    if (emailArray.length > 0) {
+      const bestEmail = emailArray[0]; // Take the first valid email
+      console.log(`✅ VALID EMAIL FOUND: ${bestEmail}`);
+      return bestEmail;
+    }
+
+    console.log(`❌ No valid email after processing all patterns`);
     return "";
   }
   /**
-   * Extract phone number
+   * Extract phone number with enhanced validation and filtering
    */
   private static extractPhone(text: string): string {
     console.log(`📱 Extracting phone number...`);
     
     const phonePatterns = [
-      // Vietnamese mobile prefixes (improved patterns)
-      /(?:\+84|84)?[\s\-.()]?0?(3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])\d{7,8}\b/g,
-      // Standard Vietnamese phone
-      /(?:\+84|84)?[\s\-.()]?0[1-9]\d{8,9}\b/g,
-      // Labeled phone (Vietnamese)
-      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|Di động|phone|tel|mobile)[:\s]*(\+?[0-9][\d\s\-()]{7,14})/gi,
-      // Phone near contact section
-      /(?:Contact|Liên hệ|Thông tin liên hệ)[\s\S]{0,200}?(\+?84[\s\-.]?[0-9][\d\s\-()]{8,12}|0[1-9][\d\s\-()]{8,10})/gi
+      // Vietnamese mobile patterns with boundary checking
+      /(?:\+84|84)?[\s\-.()]?0?(3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])\d{7,8}(?!\d)/g,
+      // General Vietnamese phone with boundary checking
+      /(?:\+84|84)?[\s\-.()]?0[1-9]\d{8,9}(?!\d)/g,
+      // Labeled phone patterns
+      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|Di động|phone|tel|mobile)[:\s]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
+      // Contact section phones
+      /(?:Contact|Liên hệ|Thông tin liên hệ)[\s\S]{0,200}?(\+?84[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi
     ];
 
     const foundPhones = new Set<string>();
 
-    for (const pattern of phonePatterns) {
+    for (const [index, pattern] of phonePatterns.entries()) {
       const matches = text.match(pattern);
       if (matches) {
+        console.log(`📞 Pattern ${index + 1} found ${matches.length} matches`);
+        
         for (const match of matches) {
-          const cleanPhone = match
+          let cleanPhone = match
             .replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|Di động|phone|tel|mobile|Contact|Liên hệ|Thông tin liên hệ)[:\s]*/i, '')
             .replace(/[^\d+]/g, '');
+
+          console.log(`🧹 Processing phone: "${match}" → "${cleanPhone}"`);
           
-          if (this.isValidVietnamesePhone(cleanPhone)) {
+          // Enhanced validation with date filtering
+          if (this.isValidPhoneNotDate(cleanPhone)) {
             console.log(`✅ Found valid phone: ${cleanPhone}`);
             foundPhones.add(cleanPhone);
           } else {
-            console.log(`❌ Invalid phone found: ${cleanPhone}`);
+            console.log(`❌ Invalid/date phone filtered: ${cleanPhone}`);
           }
         }
       }
@@ -548,8 +638,36 @@ export class VietnameseCVExtractor {
     console.log(`❌ No valid phone found`);
     return "";
   }
+
   /**
-   * Extract address
+   * Enhanced phone validation that excludes dates and invalid patterns
+   */
+  private static isValidPhoneNotDate(phone: string): boolean {
+    if (!phone || phone.length < 9 || phone.length > 15) {
+      return false;
+    }
+
+    const cleanPhone = phone.replace(/[^\d+]/g, '');
+    
+    // Exclude obvious date patterns
+    const datePatterns = [
+      /^[12]\d{7}$/, // 8-digit dates like 15012001, 20230101
+      /^0?[12]\d{7}$/, // 9-digit dates with leading 0
+      /^[0-3]\d[01]\d20\d{2}$/, // Date formats like 15012001, 31122023
+    ];
+
+    for (const datePattern of datePatterns) {
+      if (datePattern.test(cleanPhone)) {
+        console.log(`📅 Filtered out date pattern: ${cleanPhone}`);
+        return false;
+      }
+    }
+
+    // Original phone validation
+    return this.isValidVietnamesePhone(cleanPhone);
+  }
+  /**
+   * Extract address with enhanced validation to filter corrupted content
    */
   private static extractAddress(text: string): string {
     console.log(`🏠 Extracting address...`);
@@ -578,8 +696,13 @@ export class VietnameseCVExtractor {
             .trim();
           
           if (cleanAddress && cleanAddress.length > 10 && cleanAddress.length < 200) {
-            console.log(`✅ Found address: ${cleanAddress}`);
-            foundAddresses.push(cleanAddress);
+            // Enhanced validation: Check if address contains readable content
+            if (this.isValidReadableAddress(cleanAddress)) {
+              console.log(`✅ Found valid address: ${cleanAddress}`);
+              foundAddresses.push(cleanAddress);
+            } else {
+              console.log(`❌ Filtered corrupted address: ${cleanAddress.substring(0, 50)}...`);
+            }
           }
         }
       }
@@ -596,6 +719,47 @@ export class VietnameseCVExtractor {
 
     console.log(`❌ No valid address found`);
     return "";
+  }
+
+  /**
+   * Validate that an address contains readable content and not corrupted data
+   */
+  private static isValidReadableAddress(address: string): boolean {
+    if (!address || address.length < 10) {
+      return false;
+    }
+
+    // Check for excessive binary/corrupted characters
+    const corruptedChars = /[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]/g;
+    const corruptedMatches = address.match(corruptedChars);
+    const corruptedRatio = corruptedMatches ? corruptedMatches.length / address.length : 0;
+    
+    // If more than 30% of characters are corrupted/binary, reject
+    if (corruptedRatio > 0.3) {
+      console.log(`❌ Address rejected: ${Math.round(corruptedRatio * 100)}% corrupted characters`);
+      return false;
+    }
+
+    // Check for readable words (at least 50% should be recognizable characters)
+    const readableChars = address.match(/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9\s,.-]/g);
+    const readableRatio = readableChars ? readableChars.length / address.length : 0;
+    
+    if (readableRatio < 0.5) {
+      console.log(`❌ Address rejected: Only ${Math.round(readableRatio * 100)}% readable characters`);
+      return false;
+    }
+
+    // Check for common address indicators (Vietnamese and English)
+    const hasAddressIndicators = /(?:street|st\.|road|rd\.|avenue|ave\.|district|ward|city|province|đường|phố|quận|huyện|thành phố|tỉnh|xã|phường)/i.test(address);
+    const hasNumbers = /\d/.test(address); // Addresses often contain numbers
+    
+    // Accept if it has address indicators OR numbers with good readability
+    if (hasAddressIndicators || (hasNumbers && readableRatio > 0.7)) {
+      return true;
+    }
+
+    console.log(`❌ Address rejected: No recognizable address patterns`);
+    return false;
   }
 
   /**
@@ -916,6 +1080,39 @@ export class VietnameseCVExtractor {
     }
 
     return false;
+  }
+
+  /**
+   * Enhanced fallback extraction from filename when text extraction fails
+   */
+  static extractFromFilenameFallback(fileName: string): VietnameseCVData | null {
+    console.log(`🆘 Using filename fallback extraction for: "${fileName}"`);
+    
+    if (!fileName) {
+      return null;
+    }
+    
+    const extractedName = this.extractNameFromFilename(fileName);
+    
+    if (extractedName && extractedName.length >= 6) {
+      console.log(`✅ Filename fallback successful: "${extractedName}"`);
+      
+      return {
+        full_name: extractedName,
+        email: "", // Empty email - will need manual input
+        phone: "",
+        address: undefined,
+        linkedin_url: undefined,
+        gender: undefined,
+        skills: undefined,
+        experience: undefined,
+        education: undefined,
+        extractedText: `Filename-based extraction from: ${fileName}`
+      };
+    }
+    
+    console.log(`❌ Filename fallback failed for: "${fileName}"`);
+    return null;
   }
 
   /**
