@@ -20,12 +20,25 @@ export interface VietnameseCVData {
 
 export class VietnameseCVExtractor {
   /**
-   * Extract candidate information from Vietnamese CV text
+   * Extract candidate information from Vietnamese CV text - ENHANCED
    */
   static extractCandidateInfo(text: string, fileName?: string): VietnameseCVData | null {
     console.log(`🇻🇳 Starting Vietnamese CV extraction for: ${fileName || 'unknown'}`);
     console.log(`📄 Input text length: ${text.length} characters`);
     console.log(`📝 Text preview: "${text.substring(0, 300)}..."`);
+
+    // ENHANCED: Early edge case detection
+    if (!text || text.length < 20) {
+      console.warn(`❌ Text too short for meaningful extraction: ${text.length} chars`);
+      return this.extractFromFilenameFallback(fileName || '');
+    }
+    
+    // Check for severely corrupted PDF (mostly binary/metadata)
+    const readableRatio = (text.match(/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]/g) || []).length / text.length;
+    if (readableRatio < 0.1) {
+      console.warn(`❌ Text severely corrupted (${Math.round(readableRatio * 100)}% readable) - using filename fallback`);
+      return this.extractFromFilenameFallback(fileName || '');
+    }
 
     // Clean and normalize the text first
     const cleanedText = this.cleanAndNormalizeText(text);
@@ -62,7 +75,27 @@ export class VietnameseCVExtractor {
     const education = this.extractEducation(cleanedText);
     
     const finalEmail = email || ""; // Don't generate fake emails anymore
-    const finalName = name || "Unknown Candidate";
+    
+    // CRITICAL: Final validation to prevent PDF metadata as names
+    let finalName = name || "Unknown Candidate";
+    
+    // Double-check the extracted name one more time
+    if (finalName && finalName !== "Unknown Candidate") {
+      if (this.isPDFMetadata(finalName)) {
+        console.warn(`🚨 CRITICAL: Final validation caught PDF metadata as name: "${finalName}"`);
+        console.warn(`🔄 Falling back to filename extraction...`);
+        
+        // Try filename extraction as final fallback
+        const filenameName = this.extractNameFromFilename(fileName || '');
+        if (filenameName && !this.isPDFMetadata(filenameName)) {
+          finalName = filenameName;
+          console.log(`✅ Using filename extracted name: "${finalName}"`);
+        } else {
+          console.warn(`❌ No valid filename extraction available - blocking import`);
+          return null; // Block the import completely
+        }
+      }
+    }
     
     const result: VietnameseCVData = {
       full_name: finalName,
@@ -173,32 +206,47 @@ export class VietnameseCVExtractor {
 
     // Try text-based extraction methods first (more reliable)
     const textMethods = [
-      () => this.extractNameFromHeader(text),
-      () => this.extractNameFromPatterns(text),
-      () => this.extractNameFromEnglishPatterns(text), // New method for English CVs
-      () => this.extractNameFromPosition(text),
-      () => this.extractNameFromContext(text)
+      { name: "Header", method: () => this.extractNameFromHeader(text) },
+      { name: "Vietnamese Patterns", method: () => this.extractNameFromPatterns(text) },
+      { name: "English Patterns", method: () => this.extractNameFromEnglishPatterns(text) },
+      { name: "Position", method: () => this.extractNameFromPosition(text) },
+      { name: "Context", method: () => this.extractNameFromContext(text) }
     ];
 
-    for (const [index, method] of textMethods.entries()) {
+    for (const [index, { name: methodName, method }] of textMethods.entries()) {
       try {
-        const name = method();
-        if (name && this.isValidVietnameseName(name)) {
-          console.log(`✅ Text method ${index + 1} found valid name: "${name}"`);
-          return this.formatVietnameseName(name);
-        } else if (name) {
-          console.log(`⚠️ Text method ${index + 1} found name but invalid: "${name}"`);
+        const extractedName = method();
+        console.log(`🔍 Method "${methodName}" extracted: "${extractedName || 'none'}"`);
+        
+        if (extractedName) {
+          // ENHANCED: Check for PDF metadata before validation
+          if (this.isPDFMetadata(extractedName)) {
+            console.warn(`🚨 Method "${methodName}" extracted PDF metadata: "${extractedName}" - REJECTING`);
+            continue;
+          }
+          
+          if (this.isValidVietnameseName(extractedName)) {
+            console.log(`✅ Method "${methodName}" found valid name: "${extractedName}"`);
+            return this.formatVietnameseName(extractedName);
+          } else {
+            console.log(`❌ Method "${methodName}" found name but invalid: "${extractedName}"`);
+          }
         }
       } catch (error) {
-        console.warn(`⚠️ Name extraction method ${index + 1} failed:`, error.message);
+        console.warn(`⚠️ Name extraction method "${methodName}" failed:`, error.message);
       }
     }
 
     // Try relaxed text extraction before falling back to filename
     const relaxedName = this.extractNameRelaxed(text);
     if (relaxedName && relaxedName.length > 4) {
-      console.log(`✅ Relaxed extraction found: "${relaxedName}"`);
-      return this.formatVietnameseName(relaxedName);
+      // ENHANCED: Check for PDF metadata in relaxed extraction too
+      if (this.isPDFMetadata(relaxedName)) {
+        console.warn(`🚨 Relaxed extraction found PDF metadata: "${relaxedName}" - REJECTING`);
+      } else {
+        console.log(`✅ Relaxed extraction found: "${relaxedName}"`);
+        return this.formatVietnameseName(relaxedName);
+      }
     }
 
     // Try filename extraction - prioritize this for corrupted PDFs
@@ -280,16 +328,25 @@ export class VietnameseCVExtractor {
   private static extractNameFromPatterns(text: string): string {
     console.log(`🔍 Looking for name using Vietnamese CV patterns...`);
     
-    // Common Vietnamese CV patterns
+    // Common Vietnamese CV patterns - ENHANCED with more variations
     const patterns = [
-      // "Họ và tên: NAME" pattern
-      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên)[:\s]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      // "Họ và tên: NAME" pattern (with and without diacritics)
+      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Ho\s+va\s+ten|Ho\s+ten|Ten)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      
+      // "Full Name" or "Fullname" patterns
+      /(?:Full\s*Name|Fullname|Họ\s+tên\s+đầy\s+đủ)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      
+      // "Name:" at start of line
+      /^(?:Name|Tên)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gm,
       
       // "CURRICULUM VITAE" followed by name  
-      /CURRICULUM\s+VITAE\s+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      /(?:CURRICULUM\s+VITAE|CV|Resume|Hồ\s+sơ)\s+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
       
       // Name before email or phone (Vietnamese context)
-      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)(?:\s+[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\s+(?:\+84|0)[1-9]\d{8,9})/gi
+      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)(?:\s+[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\s+(?:\+84|0)[1-9]\d{8,9})/gi,
+      
+      // Vietnamese personal information section
+      /(?:Thông\s+tin\s+cá\s+nhân|Thông\s+tin\s+liên\s+hệ|Personal\s+Information)[\s\S]{0,200}?(?:Họ\s+tên|Tên|Name)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi
     ];
 
     for (const [index, pattern] of patterns.entries()) {
@@ -648,14 +705,18 @@ export class VietnameseCVExtractor {
     console.log(`📱 Extracting phone number...`);
     
     const phonePatterns = [
-      // Vietnamese mobile patterns with boundary checking
-      /(?:\+84|84)?[\s\-.()]?0?(3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])\d{7,8}(?!\d)/g,
-      // General Vietnamese phone with boundary checking
+      // Vietnamese mobile patterns with boundary checking - ENHANCED
+      /(?:\+84|84)?[\s\-.()]?0?(3[2-9]|5[25689]|7[06-9]|8[1-689]|9[0-46-9])\d{7,8}(?!\d)/g,
+      // General Vietnamese landline and mobile with boundary checking
       /(?:\+84|84)?[\s\-.()]?0[1-9]\d{8,9}(?!\d)/g,
-      // Labeled phone patterns
-      /(?:Phone|Tel|Mobile|SĐT|Điện thoại|Di động|phone|tel|mobile)[:\s]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
-      // Contact section phones
-      /(?:Contact|Liên hệ|Thông tin liên hệ)[\s\S]{0,200}?(\+?84[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi
+      // Labeled phone patterns - ENHANCED with Vietnamese variations
+      /(?:Phone|Tel|Mobile|SĐT|S\u0110T|Điện\s+thoại|Di\s+động|Đt|phone|tel|mobile|sđt|điện\s*thoại|di\s*động)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
+      // Contact section phones - ENHANCED  
+      /(?:Contact|Liên\s+hệ|Thông\s+tin\s+liên\s+hệ|Liên\s+lạc)[\s\S]{0,200}?(\+?84[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
+      // Phone in personal info section
+      /(?:Thông\s+tin\s+cá\s+nhân|Personal\s+Information)[\s\S]{0,300}?(?:Phone|Tel|Mobile|SĐT|Điện\s+thoại|Di\s+động|Đt)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
+      // Phone number in format: "Số điện thoại: xxxx"
+      /(?:Số\s+điện\s+thoại|Phone\s+number)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi
     ];
 
     const foundPhones = new Set<string>();
@@ -728,16 +789,22 @@ export class VietnameseCVExtractor {
     console.log(`🏠 Extracting address...`);
     
     const addressPatterns = [
-      // Vietnamese address patterns
-      /(?:Địa chỉ|Address|Nơi ở|Chỗ ở)[:\s]*([^\n]+)/gi,
-      // City/Province patterns
-      /(?:TP\.?|Thành phố|City|Tỉnh|Province)\s*([^\n,]+)/gi,
-      // District patterns
-      /(?:Quận|Huyện|Q\.|H\.)\s*([^\n,]+)/gi,
-      // Street patterns
-      /(?:Đường|Phố|Street|St\.)\s*([^\n,]+)/gi,
-      // Address near contact section
-      /(?:Contact|Liên hệ|Thông tin)[\s\S]{0,300}?(?:Địa chỉ|Address)[:\s]*([^\n]+)/gi
+      // Vietnamese address patterns - ENHANCED
+      /(?:Địa\s*chỉ|Address|Nơi\s*ở|Chỗ\s*ở|Đ\/C|Dia\s*chi)[::\s\-]*([^\n]+)/gi,
+      // Full address in personal information section
+      /(?:Thông\s+tin\s+cá\s+nhân|Personal\s+Information)[\s\S]{0,400}?(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s\-]*([^\n]+)/gi,
+      // City/Province patterns - ENHANCED
+      /(?:TP\.?|Thành\s+phố|City|Tỉnh|Province|Tp\.|T\.P)\s*([^\n,]+)/gi,
+      // District patterns - ENHANCED
+      /(?:Quận|Huyện|Q\.|H\.|Quan|Huyen)\s*([^\n,]+)/gi,
+      // Ward patterns
+      /(?:Phường|Xã|P\.|X\.|Phuong|Xa)\s*([^\n,]+)/gi,
+      // Street patterns - ENHANCED  
+      /(?:Đường|Phố|Street|St\.|Duong|Pho)\s*([^\n,]+)/gi,
+      // Address near contact section - ENHANCED
+      /(?:Contact|Liên\s+hệ|Thông\s+tin|Liên\s+lạc|Lien\s+he)[\s\S]{0,400}?(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s\-]*([^\n]+)/gi,
+      // Common Vietnamese address format: "Số XX, Đường YYY, Quận ZZZ, TP AAA"
+      /(?:Số\s*\d+[^\n,]*,\s*(?:Đường|Phố)[^\n,]*,\s*(?:Quận|Huyện)[^\n,]*,\s*(?:TP|Thành\s+phố)[^\n]+)/gi
     ];
 
     const foundAddresses = [];
@@ -832,14 +899,20 @@ export class VietnameseCVExtractor {
     console.log(`🛠️ Extracting skills...`);
     
     const skillsPatterns = [
-      // Vietnamese skills section
-      /(?:Kỹ năng|Skills|Abilities|Năng lực|Chuyên môn)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
-      // Technical skills
-      /(?:Technical\s+Skills|Programming|Lập trình|Công nghệ)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
-      // Professional skills
-      /(?:Professional\s+Skills|Chuyên nghiệp|Nghề nghiệp)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
-      // Software skills
-      /(?:Software|Phần mềm|Tools|Công cụ)[:\s]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi
+      // Vietnamese skills section - ENHANCED
+      /(?:Kỹ\s*năng|Skills|Abilities|Năng\s*lực|Chuyên\s*môn|Ky\s*nang|Nang\s*luc|Chuyen\s*mon)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Technical skills - ENHANCED
+      /(?:Technical\s+Skills|Programming|Lập\s*trình|Công\s*nghệ|Lap\s*trinh|Cong\s*nghe|Kỹ\s*thuật|Ky\s*thuat)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Professional skills - ENHANCED
+      /(?:Professional\s+Skills|Chuyên\s*nghiệp|Nghề\s*nghiệp|Chuyen\s*nghiep|Nghe\s*nghiep)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Software and tools - ENHANCED
+      /(?:Software|Phần\s*mềm|Tools|Công\s*cụ|Phan\s*mem|Cong\s*cu|Công\s*nghệ|Cong\s*nghe)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Computer skills
+      /(?:Computer\s*Skills|Tin\s*học|Tin\s*hoc|IT\s*Skills)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Language skills 
+      /(?:Language\s*Skills|Ngoại\s*ngữ|Ngoai\s*ngu|Languages|Ngôn\s*ngữ|Ngon\s*ngu)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      // Certifications
+      /(?:Certifications?|Chứng\s*chỉ|Chung\s*chi|Bằng\s*cấp|Bang\s*cap)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi
     ];
 
     const foundSkills = [];
@@ -923,13 +996,17 @@ export class VietnameseCVExtractor {
       'address', 'linkedin', 'skype', 'facebook', 'website', 'www',
       'objective', 'summary', 'experience', 'education', 'skills', 'projects',
       'languages', 'certifications', 'awards', 'references', 'hobbies',
-      '@', 'http', 'www.', '.com', '.net', '.org', '+84', '0'
+      '@', 'http', 'www.', '.com', '.net', '.org', '+84', '0',
+      // PDF metadata patterns
+      'google docs renderer', 'docs renderer', 'pdf renderer', 'renderer',
+      'basefont', 'arialmt', 'encoding', 'fontdescriptor', 'truetype',
+      'google docs', 'microsoft', 'adobe', 'creator', 'producer'
     ];
 
     return nonNameIndicators.some(indicator => lowerLine.includes(indicator));
   }
   /**
-   * Validate Vietnamese name
+   * Validate Vietnamese name - ENHANCED with non-diacritics support
    */
   private static isValidVietnameseName(name: string): boolean {
     if (!name || name.length < 6 || name.length > 50) {
@@ -961,6 +1038,24 @@ export class VietnameseCVExtractor {
     // Should not contain numbers or special characters
     if (/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(trimmed)) {
       return false;
+    }
+
+    // ENHANCED: Check for common Vietnamese family names (with and without diacritics)
+    const commonVietnameseFamilyNames = [
+      'Nguyễn', 'Nguyen', 'Trần', 'Tran', 'Lê', 'Le', 'Phạm', 'Pham', 'Hoàng', 'Hoang',
+      'Huỳnh', 'Huynh', 'Phan', 'Vũ', 'Vu', 'Võ', 'Vo', 'Đặng', 'Dang', 'Bùi', 'Bui',
+      'Đỗ', 'Do', 'Hồ', 'Ho', 'Ngô', 'Ngo', 'Dương', 'Duong', 'Lý', 'Ly'
+    ];
+    
+    const firstWord = words[0];
+    const hasVietnameseFamilyName = commonVietnameseFamilyNames.some(familyName => 
+      firstWord.toLowerCase() === familyName.toLowerCase()
+    );
+    
+    // If it has a Vietnamese family name, be more lenient
+    if (hasVietnameseFamilyName) {
+      console.log(`✅ Detected Vietnamese family name: "${firstWord}"`);
+      return true;
     }
 
     // Should match Vietnamese or English name pattern
