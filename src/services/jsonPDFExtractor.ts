@@ -7,7 +7,7 @@
 
 import * as pdfjsLib from 'pdfjs-dist';
 import { VietnameseCVExtractor, VietnameseCVData } from './vietnameseCVExtractor';
-import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor';
+import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor';\nimport { UniversalCVExtractor } from './universalCVExtractor';
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';
@@ -175,8 +175,8 @@ export class JSONPDFExtractor {
         };
       }
       
-      // Step 2: Apply FIXED Vietnamese CV extraction
-      const cvData = FixedVietnameseCVExtractor.extractCandidateInfo(
+      // Step 2: Apply UNIVERSAL CV extraction (English + Vietnamese)
+      const cvData = UniversalCVExtractor.extractCandidateInfo(
         jsonResult.cleanedText, 
         file.name
       );

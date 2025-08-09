@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { JSONPDFExtractor } from "./jsonPDFExtractor";
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor, VietnameseCVData } from "./vietnameseCVExtractor";
-import { FixedVietnameseCVExtractor } from "./fixedVietnameseCVExtractor";
+import { FixedVietnameseCVExtractor } from "./fixedVietnameseCVExtractor";\nimport { UniversalCVExtractor } from "./universalCVExtractor";
 import { OCRService } from "./ocrService";
 import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 import { ValidationUtils } from "@/utils/validationUtils";
@@ -272,7 +272,7 @@ export class EnhancedCVSolution {
       }
 
       // Apply FIXED Vietnamese CV extraction
-      const cvData = FixedVietnameseCVExtractor.extractCandidateInfo(
+      const cvData = UniversalCVExtractor.extractCandidateInfo(
         extractionResult.text, 
         file.name
       );
@@ -341,7 +341,7 @@ export class EnhancedCVSolution {
         };
       }
 
-      const cvData = FixedVietnameseCVExtractor.extractCandidateInfo(
+      const cvData = UniversalCVExtractor.extractCandidateInfo(
         ocrResult.text, 
         file.name
       );
@@ -393,8 +393,8 @@ export class EnhancedCVSolution {
    */
   private static async tryLegacyExtraction(file: File): Promise<CVExtractionResult> {
     try {
-      // Use filename-based extraction as last resort
-      const filenameResult = FixedVietnameseCVExtractor.extractFromFilenameFallback(file.name);
+      // Use universal filename-based extraction as last resort
+      const filenameResult = UniversalCVExtractor.extractCandidateInfo('', file.name);
       
       if (filenameResult && filenameResult.full_name) {
         return {
