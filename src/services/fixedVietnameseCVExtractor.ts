@@ -137,40 +137,34 @@ export class FixedVietnameseCVExtractor {
       .replace(/GoogleDocsRenderer[^a-zA-Z]*/g, '') // Remove Google Docs metadata
       .replace(/mailto:/g, '') // Clean mailto: prefixes
       
-    // STEP 2: FIXED - Less aggressive corruption handling
+    // STEP 2: FIXED - Much more lenient corruption handling
     const totalLength = cleanedText.length;
     const corruptedChars = cleanedText.match(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]/g);
     const corruptionRatio = corruptedChars ? corruptedChars.length / totalLength : 0;
 
     console.log(`🔍 FIXED text corruption analysis: ${Math.round(corruptionRatio * 100)}% corrupted characters`);
 
-    if (corruptionRatio > 0.95) { // Changed from 0.8 to 0.95
-      console.log(`🚨 Extremely corrupted PDF detected - applying gentle cleaning`);
+    // FIXED: Extract readable segments first, regardless of corruption ratio
+    const readableSegments = cleanedText.match(/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._\-\d\s:]{4,}/g) || [];
+    
+    if (readableSegments.length > 0) {
+      // Very gentle filtering - just remove obviously corrupted segments
+      const goodSegments = readableSegments.filter(segment => {
+        const segmentCorruption = (segment.match(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]/g) || []).length / segment.length;
+        return segmentCorruption < 0.9; // Very lenient - allow up to 90% corruption
+      });
       
-      // More lenient segment extraction
-      const readableSegments = cleanedText.match(/[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._\-\d\s]{6,}/g) || [];
-      
-      if (readableSegments.length > 0) {
-        cleanedText = readableSegments
-          .filter(segment => {
-            // Very lenient segment filtering
-            const segmentCorruption = (segment.match(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]/g) || []).length / segment.length;
-            return segmentCorruption < 0.8; // Changed from 0.5 to 0.8
-          })
-          .join(' ');
-        
-        console.log(`🔧 Salvaged ${readableSegments.length} readable segments`);
+      if (goodSegments.length > 0) {
+        cleanedText = goodSegments.join(' ');
+        console.log(`🔧 Salvaged ${goodSegments.length} readable segments from ${readableSegments.length} total`);
       } else {
-        console.log(`💀 No readable segments found in extremely corrupted PDF`);
-        return "";
+        // Fallback: use original text with minimal cleaning
+        cleanedText = cleanedText.replace(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._\-:\n\r]/g, ' ');
+        console.log(`🆘 Using minimally cleaned text as fallback`);
       }
     } else {
-      // FIXED: More lenient standard cleaning
-      cleanedText = cleanedText
-        .replace(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9\n\r]+/g, ' ') // Keep more content
-        .replace(/[^\w\s@._\-àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮÝỲỶỸỴĐ]/g, ' ');
-      
-      console.log(`🧽 Applied gentle cleaning for ${Math.round(corruptionRatio * 100)}% corruption ratio`);
+      console.log(`💀 No readable segments found - using raw text`);
+      // Keep the raw text for filename extraction
     }
     
     // STEP 3: Final normalization
@@ -358,47 +352,34 @@ export class FixedVietnameseCVExtractor {
     return true;
   }
 
-  // Keep other methods from original class (placeholder for now)
+  /**
+   * Extract name from document header (first lines)
+   */
   private static extractNameFromHeader(text: string): string {
-    // Implementation would be copied from original
-    return "";
-  }
-
-  private static extractNameFromPatterns(text: string): string {
-    // Implementation would be copied from original
-    return "";
-  }
-
-  private static extractNameFromEnglishPatterns(text: string): string {
-    // Implementation would be copied from original
-    return "";
-  }
-
-  private static extractNameFromPosition(text: string): string {
-    // Implementation would be copied from original
-    return "";
-  }
-
-  private static extractNameFromContext(text: string): string {
-    // Implementation would be copied from original
-    return "";
-  }
-
-  private static extractNameFromFilename(fileName: string): string {
-    if (!fileName) return "";
+    console.log(`🔍 FIXED looking for name in document header...`);
     
-    // Enhanced handling for Vietnamese names WITHOUT diacritics
-    if (fileName.match(/^[A-Z]+(_[A-Z]+){1,4}\.pdf$/i)) {
-      const nameWithoutExtension = fileName.replace(/\.pdf$/i, '');
-      const nameParts = nameWithoutExtension.split('_');
+    const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+    
+    // Check first 5 lines for name patterns
+    for (let i = 0; i < Math.min(5, lines.length); i++) {
+      const line = lines[i];
+      console.log(`📝 Checking line ${i + 1}: "${line.substring(0, 50)}..."`);
       
-      if (nameParts.length >= 2 && nameParts.length <= 5) {
-        const extractedName = nameParts
-          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-          .join(' ');
+      // Skip lines that are obviously not names
+      if (this.isNotName(line)) {
+        console.log(`❌ Line ${i + 1} is not a name`);
+        continue;
+      }
+      
+      // Look for name patterns
+      const nameMatch = line.match(/([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+){1,5})/);
+      
+      if (nameMatch) {
+        const potentialName = nameMatch[1].trim();
+        console.log(`🎯 Found potential name in line ${i + 1}: "${potentialName}"`);
         
-        if (extractedName.length >= 6 && extractedName.split(' ').length >= 2) {
-          return extractedName;
+        if (this.fixedIsValidVietnameseName(potentialName)) {
+          return potentialName;
         }
       }
     }
@@ -406,12 +387,235 @@ export class FixedVietnameseCVExtractor {
     return "";
   }
 
+  /**
+   * Extract name using Vietnamese CV patterns
+   */
+  private static extractNameFromPatterns(text: string): string {
+    console.log(`🔍 FIXED looking for name using Vietnamese CV patterns...`);
+    
+    const patterns = [
+      // "Họ và tên: NAME" pattern
+      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Ho\s+va\s+ten)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)*)/gi,
+      
+      // "Full Name" patterns
+      /(?:Full\s*Name|Fullname)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)*)/gi,
+      
+      // Name before contact info
+      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)(?:\s+[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\s+(?:\+84|0)[1-9]\d{8,9})/gi
+    ];
+
+    for (const [index, pattern] of patterns.entries()) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const nameMatch = match.match(/([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)*)/);
+          
+          if (nameMatch) {
+            const potentialName = nameMatch[1].trim();
+            console.log(`🎯 Pattern ${index + 1} found potential name: "${potentialName}"`);
+            
+            if (this.fixedIsValidVietnameseName(potentialName)) {
+              return potentialName;
+            }
+          }
+        }
+      }
+    }
+    
+    return "";
+  }
+
+  /**
+   * Extract name using English CV patterns
+   */
+  private static extractNameFromEnglishPatterns(text: string): string {
+    console.log(`🔍 FIXED looking for name using English CV patterns...`);
+    
+    const patterns = [
+      // "Full Name: NAME" pattern
+      /(?:Full\s+Name)[:\s]+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/gi,
+      
+      // Name at document start
+      /^([A-Z][A-Z\s]+)$/gm,
+      
+      // Name before contact info
+      /([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})[\s\n]*(?:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|(?:\+?1)?[0-9\s\-.()]{10,14})/gi
+    ];
+
+    for (const [index, pattern] of patterns.entries()) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const nameMatch = match.match(/([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){1,4})/);
+          
+          if (nameMatch) {
+            const potentialName = nameMatch[1].trim();
+            console.log(`🎯 English pattern ${index + 1} found potential name: "${potentialName}"`);
+            
+            if (!this.fixedIsPDFMetadata(potentialName) && this.fixedIsValidVietnameseName(potentialName)) {
+              return potentialName;
+            }
+          }
+        }
+      }
+    }
+    
+    return "";
+  }
+
+  /**
+   * Extract name from document position (usually at the top)
+   */
+  private static extractNameFromPosition(text: string): string {
+    console.log(`🔍 FIXED looking for name by position...`);
+    
+    // Get first 500 characters
+    const firstPart = text.substring(0, 500);
+    const namePattern = /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/g;
+    
+    const matches = firstPart.match(namePattern) || [];
+    
+    for (const match of matches) {
+      const potentialName = match.trim();
+      console.log(`🎯 Position-based extraction found: "${potentialName}"`);
+      
+      if (this.fixedIsValidVietnameseName(potentialName)) {
+        return potentialName;
+      }
+    }
+    
+    return "";
+  }
+
+  /**
+   * Extract name from context clues
+   */
+  private static extractNameFromContext(text: string): string {
+    console.log(`🔍 FIXED looking for name using context clues...`);
+    
+    const contextPatterns = [
+      // Name before phone/email
+      /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)[\s\n]*(?:(?:Phone|Tel|Mobile|SĐT|Điện thoại)[:\s]*(?:\+84|0)[1-9]\d{8,9}|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi,
+      
+      // Name in contact section
+      /(?:Contact|Liên hệ|Thông tin)[\s\S]*?([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi
+    ];
+
+    for (const [index, pattern] of contextPatterns.entries()) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const nameMatch = match.match(/([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/);
+          
+          if (nameMatch) {
+            const potentialName = nameMatch[1].trim();
+            console.log(`🎯 Context pattern ${index + 1} found potential name: "${potentialName}"`);
+            
+            if (this.fixedIsValidVietnameseName(potentialName)) {
+              return potentialName;
+            }
+          }
+        }
+      }
+    }
+    
+    return "";
+  }
+  
+  /**
+   * Check if line is not a name
+   */
+  private static isNotName(line: string): boolean {
+    const lowerLine = line.toLowerCase();
+    
+    const nonNameIndicators = [
+      'curriculum', 'vitae', 'resume', 'cv', 'email', 'phone', 'tel', 'mobile',
+      'address', 'linkedin', 'skype', 'facebook', 'website', 'www',
+      'objective', 'summary', 'experience', 'education', 'skills', 'projects',
+      'languages', 'certifications', 'awards', 'references', 'hobbies',
+      '@', 'http', 'www.', '.com', '.net', '.org', '+84', '0',
+      // PDF metadata patterns
+      'google docs renderer', 'docs renderer', 'pdf renderer', 'renderer',
+      'basefont', 'arialmt', 'encoding', 'fontdescriptor', 'truetype',
+      'google docs', 'microsoft', 'adobe', 'creator', 'producer', 'skia'
+    ];
+
+    return nonNameIndicators.some(indicator => lowerLine.includes(indicator));
+  }
+
+  private static extractNameFromFilename(fileName: string): string {
+    if (!fileName) return "";
+    
+    console.log(`📂 FIXED extracting name from filename: "${fileName}"`);
+    
+    // Handle underscore-separated names (like TRAN_LAM_MINH_QUYEN.pdf)
+    if (fileName.match(/^[A-Z]+(_[A-Z]+){1,4}\.pdf$/i)) {
+      const nameWithoutExtension = fileName.replace(/\.pdf$/i, '');
+      const nameParts = nameWithoutExtension.split('_');
+      
+      console.log(`🔍 Processing underscore-separated filename: parts = [${nameParts.join(', ')}]`);
+      
+      if (nameParts.length >= 2 && nameParts.length <= 5) {
+        const extractedName = nameParts
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+          .join(' ');
+        
+        console.log(`📋 Vietnamese name without diacritics detected: "${extractedName}"`);
+        
+        if (extractedName.length >= 4 && extractedName.split(' ').length >= 2) {
+          console.log(`✅ Filename extraction successful: "${extractedName}"`);
+          return extractedName;
+        }
+      }
+    }
+    
+    // Handle job-suffixed filenames (like Cao_Phu_Vinh_Backend_Developer.pdf)
+    if (fileName.includes('_Backend_Developer') || fileName.includes('_Developer') || 
+        fileName.includes('_Engineer') || fileName.includes('_Frontend_Developer')) {
+      console.log(`🔍 Analyzing job-suffixed filename: "${fileName}"`);
+      
+      const nameMatch = fileName.match(/^([A-Z][a-z]+(?:_[A-Z][a-z]+){1,3})_(?:Backend_|Frontend_|Full_Stack_)?(?:Developer|Engineer)/i);
+      if (nameMatch) {
+        const extractedName = nameMatch[1].replace(/_/g, ' ');
+        console.log(`📋 Job-suffixed filename pattern detected: "${extractedName}"`);
+        
+        if (extractedName.length >= 4 && extractedName.split(' ').length >= 2) {
+          return extractedName;
+        }
+      }
+    }
+    
+    // Standard filename processing
+    const cleanName = fileName
+      .replace(/\.(pdf|doc|docx|txt)$/i, '')
+      .replace(/^(cv|resume|curriculum|vitae)[\s_-]*/i, '')
+      .replace(/[\s_-]+/g, ' ')
+      .trim();
+    
+    const nameMatch = cleanName.match(/([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐA-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/);
+    
+    if (nameMatch) {
+      const potentialName = nameMatch[1].trim();
+      console.log(`📂 Filename extraction found: "${potentialName}"`);
+      
+      if (this.fixedIsValidVietnameseName(potentialName)) {
+        return potentialName;
+      }
+    }
+    
+    return "";
+  }
+
   private static extractFromFilenameFallback(fileName: string): VietnameseCVData | null {
+    console.log(`🆘 FIXED using filename fallback extraction for: "${fileName}"`);
+    
     if (!fileName) return null;
     
     const extractedName = this.extractNameFromFilename(fileName);
     
-    if (extractedName && extractedName.length >= 6) {
+    if (extractedName && extractedName.length >= 3) { // More lenient length requirement
+      console.log(`✅ Filename fallback successful: "${extractedName}"`);
+      
       return {
         full_name: extractedName,
         email: "",
@@ -426,6 +630,37 @@ export class FixedVietnameseCVExtractor {
       };
     }
     
+    // If standard extraction fails, try aggressive approach
+    if (fileName.match(/[A-Z_]+\.pdf$/i)) {
+      const baseName = fileName.replace(/\.pdf$/i, '');
+      const parts = baseName.split('_').filter(part => part.length > 1);
+      
+      if (parts.length >= 2) {
+        const aggressiveName = parts
+          .slice(0, 4) // Take first 4 parts maximum
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+          .join(' ');
+        
+        console.log(`🔧 Aggressive filename extraction: "${aggressiveName}"`);
+        
+        if (aggressiveName.length >= 3) {
+          return {
+            full_name: aggressiveName,
+            email: "",
+            phone: "",
+            address: undefined,
+            linkedin_url: undefined,
+            gender: undefined,
+            skills: undefined,
+            experience: undefined,
+            education: undefined,
+            extractedText: `Aggressive filename-based extraction from: ${fileName}`
+          };
+        }
+      }
+    }
+    
+    console.log(`❌ Filename fallback failed for: "${fileName}"`);
     return null;
   }
 
@@ -438,19 +673,197 @@ export class FixedVietnameseCVExtractor {
   }
 
   private static extractEmail(text: string): string {
-    const emailPattern = /[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-    const match = text.match(emailPattern);
-    return match ? match[0] : "";
+    console.log(`📧 FIXED extracting email address...`);
+    console.log(`📝 Looking in text: "${text.substring(0, 200)}..."`);
+    
+    // FIXED: Better email extraction with cleanup
+    const emailPatterns = [
+      // Standard email pattern
+      /\b[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g,
+      // Email after mailto:
+      /mailto:([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g
+    ];
+
+    const foundEmails = new Set();
+
+    for (const pattern of emailPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          let cleanEmail = match;
+          
+          // Clean up mailto: prefix
+          cleanEmail = cleanEmail.replace(/^mailto:/, '');
+          
+          // Extract just the email part (remove any trailing junk)
+          const emailMatch = cleanEmail.match(/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+          if (emailMatch) {
+            const email = emailMatch[0].toLowerCase().trim();
+            console.log(`🔧 Cleaned email: "${email}"`);
+            
+            if (this.isValidEmail(email)) {
+              foundEmails.add(email);
+            }
+          }
+        }
+      }
+    }
+
+    const emailArray = Array.from(foundEmails);
+    if (emailArray.length > 0) {
+      const bestEmail = emailArray[0];
+      console.log(`✅ FIXED email found: ${bestEmail}`);
+      return bestEmail;
+    }
+
+    console.log(`❌ No valid email found`);
+    return "";
+  }
+  
+  private static isValidEmail(email: string): boolean {
+    if (!email || email.length < 5 || email.length > 50) {
+      return false;
+    }
+    
+    const emailRegex = /^[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.[a-zA-Z]{2,}$/;
+    return emailRegex.test(email);
   }
 
   private static extractPhone(text: string): string {
-    const phonePattern = /(?:\+84|84)?[\s\-.()]?0?[1-9]\d{8,9}(?!\d)/g;
-    const match = text.match(phonePattern);
-    return match ? match[0] : "";
+    console.log(`📱 FIXED extracting phone number...`);
+    
+    const phonePatterns = [
+      // Vietnamese mobile patterns with better boundaries
+      /\b(?:\+84|84)?[\s\-.()]?0?(3[2-9]|5[25689]|7[06-9]|8[1-689]|9[0-46-9])\d{7,8}\b/g,
+      // General Vietnamese patterns
+      /\b(?:\+84|84)?[\s\-.()]?0[1-9]\d{8,9}\b/g,
+      // Labeled patterns
+      /(?:Phone|Tel|Mobile|SĐT|Điện\s+thoại|Di\s+động)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi
+    ];
+
+    const foundPhones = new Set();
+
+    for (const pattern of phonePatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanPhone = match
+            .replace(/^(Phone|Tel|Mobile|SĐT|Điện thoại|Di động)[:\s]*/i, '')
+            .replace(/[^\d+]/g, '');
+
+          console.log(`🔧 Processing phone: "${match}" → "${cleanPhone}"`);
+          
+          if (this.isValidVietnamesePhone(cleanPhone)) {
+            console.log(`✅ FIXED valid phone: ${cleanPhone}`);
+            foundPhones.add(cleanPhone);
+          } else {
+            console.log(`❌ Invalid phone: ${cleanPhone}`);
+          }
+        }
+      }
+    }
+
+    const phoneArray = Array.from(foundPhones);
+    if (phoneArray.length > 0) {
+      console.log(`✅ Selected phone: ${phoneArray[0]}`);
+      return phoneArray[0];
+    }
+
+    console.log(`❌ No valid phone found`);
+    return "";
+  }
+  
+  private static isValidVietnamesePhone(phone: string): boolean {
+    if (!phone || phone.length < 9 || phone.length > 15) {
+      return false;
+    }
+
+    const cleanPhone = phone.replace(/[^\d+]/g, '');
+    
+    // FIXED: Exclude date patterns that look like phone numbers
+    const datePatterns = [
+      /^[12]\d{7}$/, // 8-digit dates like 20230101
+      /^0?[12]\d{7}$/, // 9-digit dates with leading 0
+      /^[0-3]\d[01]\d20\d{2}$/, // Date formats like 15012023
+      /^320001\d{3}$/, // Specific corrupted pattern we're seeing
+    ];
+
+    for (const datePattern of datePatterns) {
+      if (datePattern.test(cleanPhone)) {
+        console.log(`📅 Filtered out date/corrupted pattern: ${cleanPhone}`);
+        return false;
+      }
+    }
+
+    // Vietnamese patterns
+    const vietnamesePatterns = [
+      /^0[1-9]\d{8,9}$/,           // Vietnamese local: 0xxxxxxxxx
+      /^\+84[1-9]\d{8,9}$/,        // Vietnamese international: +84xxxxxxxxx
+      /^84[1-9]\d{8,9}$/           // Vietnamese without +: 84xxxxxxxxx
+    ];
+
+    return vietnamesePatterns.some(pattern => pattern.test(cleanPhone));
   }
 
   private static extractAddress(text: string): string {
+    console.log(`🏠 FIXED extracting address...`);
+    
+    // FIXED: Don't extract corrupted binary data as addresses
+    const addressPatterns = [
+      // Vietnamese address patterns with better validation
+      /(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s\-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,100})/gi,
+      // City/Province patterns
+      /(?:TP\.|Thành\s+phố|City|Tỉnh|Province)\s*([a-zA-ZÀ-ỹĐđ\s,.-]{5,50})/gi,
+      // Street patterns
+      /(?:Số\s*\d+[^\n,]*,\s*(?:Đường|Phố)[^\n,]*,\s*(?:Quận|Huyện)[^\n,]*)/gi
+    ];
+
+    for (const pattern of addressPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanAddress = match
+            .replace(/^(Địa chỉ|Address|Nơi ở|TP\.|Thành phố|City|Tỉnh|Province)[:\s]*/i, '')
+            .trim();
+          
+          // FIXED: Validate address contains readable content
+          if (this.isValidReadableAddress(cleanAddress)) {
+            console.log(`✅ FIXED address found: ${cleanAddress}`);
+            return cleanAddress;
+          }
+        }
+      }
+    }
+
+    console.log(`❌ No valid address found`);
     return "";
+  }
+  
+  private static isValidReadableAddress(address: string): boolean {
+    if (!address || address.length < 10 || address.length > 200) {
+      return false;
+    }
+
+    // FIXED: Check for corrupted/binary characters
+    const readableChars = address.match(/[a-zA-ZÀ-ỹĐđ0-9\s,.-]/g);
+    const readableRatio = readableChars ? readableChars.length / address.length : 0;
+    
+    // Must be at least 70% readable characters
+    if (readableRatio < 0.7) {
+      console.log(`❌ Address rejected: Only ${Math.round(readableRatio * 100)}% readable`);
+      return false;
+    }
+
+    // Check for address indicators
+    const hasAddressIndicators = /(?:street|st\.|road|rd\.|avenue|ave\.|district|ward|city|province|đường|phố|quận|huyện|thành phố|tỉnh|xã|phường|số)/i.test(address);
+    const hasNumbers = /\d/.test(address);
+    
+    if (hasAddressIndicators || hasNumbers) {
+      return true;
+    }
+
+    console.log(`❌ Address rejected: No recognizable patterns`);
+    return false;
   }
 
   private static extractLinkedIn(text: string): string {
@@ -460,14 +873,70 @@ export class FixedVietnameseCVExtractor {
   }
 
   private static extractSkills(text: string): string {
+    console.log(`🛠️ FIXED extracting skills...`);
+    
+    const skillsPatterns = [
+      /(?:Kỹ\s*năng|Skills|Abilities)[::\s\-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,500})/gi,
+      /(?:Technical\s+Skills|Programming|Lập\s*trình)[::\s\-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,500})/gi,
+    ];
+
+    for (const pattern of skillsPatterns) {
+      const matches = text.match(pattern);
+      if (matches) {
+        for (const match of matches) {
+          const cleanSkills = match
+            .replace(/^(Kỹ năng|Skills|Abilities|Technical\s+Skills|Programming|Lập trình)[:\s]*/i, '')
+            .trim();
+          
+          if (cleanSkills && cleanSkills.length > 5 && this.isValidReadableContent(cleanSkills)) {
+            console.log(`✅ FIXED skills found: ${cleanSkills.substring(0, 100)}...`);
+            return cleanSkills;
+          }
+        }
+      }
+    }
+
+    console.log(`❌ No skills section found`);
     return "";
   }
 
   private static extractExperience(text: string): string {
+    const expPatterns = [
+      /(?:Kinh nghiệm|Experience|Work\s+Experience)[::\s]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,1000})/gi,
+    ];
+
+    for (const pattern of expPatterns) {
+      const match = text.match(pattern);
+      if (match && match[1] && this.isValidReadableContent(match[1])) {
+        return match[1].trim().substring(0, 1000);
+      }
+    }
+
     return "";
   }
 
   private static extractEducation(text: string): string {
+    const eduPatterns = [
+      /(?:Học vấn|Education|Academic)[::\s]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,500})/gi,
+    ];
+
+    for (const pattern of eduPatterns) {
+      const match = text.match(pattern);
+      if (match && match[1] && this.isValidReadableContent(match[1])) {
+        return match[1].trim().substring(0, 500);
+      }
+    }
+
     return "";
+  }
+  
+  private static isValidReadableContent(content: string): boolean {
+    if (!content || content.length < 5) return false;
+    
+    // Check if content is mostly readable
+    const readableChars = content.match(/[a-zA-ZÀ-ỹĐđ0-9\s,.-]/g);
+    const readableRatio = readableChars ? readableChars.length / content.length : 0;
+    
+    return readableRatio > 0.6; // Must be at least 60% readable
   }
 }
