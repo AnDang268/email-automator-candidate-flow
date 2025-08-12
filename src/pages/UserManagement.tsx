@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { Mail } from "lucide-react";
@@ -30,6 +31,7 @@ interface Profile {
   email: string;
   full_name: string;
   role: string;
+  role_code?: string;
   is_active: boolean;
   created_at: string;
 }
@@ -39,6 +41,7 @@ const UserManagement = () => {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<Set<string>>(new Set()); // Track updating profiles
   const { user, profile } = useAuth();
+  const { can } = usePermissions();
 
   useEffect(() => {
     fetchProfiles();
@@ -48,7 +51,7 @@ const UserManagement = () => {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id, email, full_name, role, role_code, is_active, created_at")
         .order("created_at", { ascending: false });
 
       if (error) {
@@ -203,8 +206,8 @@ const UserManagement = () => {
     }
   };
 
-  // Check if current user is admin
-  if (!profile || profile.role !== "admin") {
+  // Check if current user has admin permissions
+  if (!can.accessAdminFeatures()) {
     return (
       <div className="flex items-center justify-center p-6">
         <Card>
@@ -265,10 +268,19 @@ const UserManagement = () => {
                     <TableCell>
                       <Badge
                         variant={
-                          profile.role === "admin" ? "destructive" : "secondary"
+                          profile.role === "admin" || profile.role_code === "super_admin" || profile.role_code === "hr_admin" 
+                            ? "destructive" 
+                            : "secondary"
                         }
                       >
-                        {profile.role === "admin" ? "Admin" : "User"}
+                        {profile.role_code 
+                          ? (profile.role_code === "super_admin" ? "👑 Super Admin" 
+                            : profile.role_code === "hr_admin" ? "🛡️ HR Admin"
+                            : profile.role_code === "hr_staff" ? "👥 HR Staff"
+                            : profile.role_code === "vote_admin" ? "🗳️ Vote Admin"
+                            : "👀 User")
+                          : (profile.role === "admin" ? "Admin" : "User")
+                        }
                       </Badge>
                     </TableCell>
                     <TableCell>

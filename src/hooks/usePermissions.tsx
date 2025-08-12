@@ -24,6 +24,7 @@ export interface UserPermissions {
   reports: Permission;
   talent_pool: Permission;
   system: Permission;
+  vote_show?: Permission;
 }
 
 export interface Role {
@@ -161,9 +162,15 @@ export const usePermissions = () => {
         const role_code = profile?.role_code;
         const role = profile?.role;
         
-        // Primary permission check
+        // Check vote_show specific permissions first
+        if (permissions?.vote_show?.edit || permissions?.vote_show?.add) {
+          return true;
+        }
+        
+        // Primary permission check via role codes
         if (role_code === "super_admin" || 
             role_code === "hr_admin" || 
+            role_code === "vote_admin" ||
             role === "admin" ||
             role === "super_admin" ||
             role === "hr_admin") {
@@ -179,6 +186,12 @@ export const usePermissions = () => {
         
         return false;
       },
+
+      // Vote Show specific permission methods
+      canViewVoteShow: () => permissions?.vote_show?.view || can.canAccessVoteShow(),
+      canAddVoteContent: () => permissions?.vote_show?.add || can.canManageVoteShow(),
+      canEditVoteContent: () => permissions?.vote_show?.edit || can.canManageVoteShow(),
+      canDeleteVoteContent: () => permissions?.vote_show?.delete || can.canManageVoteShow(),
 
       // Consistency checks for UI elements
       canAccessUserManagement: () => {

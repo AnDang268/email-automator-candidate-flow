@@ -314,6 +314,7 @@ const PermissionManagement = () => {
         reports: { view: false, add: false, edit: false, delete: false },
         talent_pool: { view: false, add: false, edit: false, delete: false },
         system: { view: false, add: false, edit: false, delete: false },
+        vote_show: { view: false, add: false, edit: false, delete: false },
       };
 
       // Create a deep copy of current permissions
@@ -504,6 +505,12 @@ const PermissionManagement = () => {
                             edit: false,
                             delete: false,
                           },
+                          vote_show: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
                         },
                       });
                     }}
@@ -575,12 +582,13 @@ const PermissionManagement = () => {
                       <div className="grid gap-4">
                         {[
                           "candidates",
-                          "applications",
+                          "applications", 
                           "users",
                           "email_templates",
                           "reports",
                           "talent_pool",
                           "system",
+                          "vote_show",
                         ].map((resource) => (
                           <Card key={resource}>
                             <CardHeader className="pb-2">
@@ -700,6 +708,12 @@ const PermissionManagement = () => {
                                 delete: false,
                               },
                               system: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              vote_show: {
                                 view: false,
                                 add: false,
                                 edit: false,
