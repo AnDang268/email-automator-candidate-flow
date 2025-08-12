@@ -452,7 +452,7 @@ export class EnhancedCVSolution {
   private static async enhanceExtractedData(
     cvData: VietnameseCVData,
     file: File,
-    processingStats: any
+    processingStats: { extractionTime?: number; [key: string]: unknown }
   ): Promise<EnhancedCVData> {
     console.log('🔧 Enhancing extracted CV data...');
 

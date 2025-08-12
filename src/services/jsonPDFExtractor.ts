@@ -26,7 +26,7 @@ export interface PDFTextItem {
 export interface PDFPageContent {
   pageNumber: number;
   items: PDFTextItem[];
-  styles: Record<string, any>;
+  styles: Record<string, { fontName?: string; fontSize?: number; [key: string]: unknown }>;
   text: string;
   cleanText: string;
 }

@@ -328,7 +328,7 @@ export class VoteScoringService {
       criteria_name: (score as { vote_scoring_criteria: { name: string } }).vote_scoring_criteria.name,
       criteria_weight: (score as { vote_scoring_criteria: { weight: number } }).vote_scoring_criteria.weight,
       score: score.score,
-      weighted_score: score.score * (score as any).vote_scoring_criteria.weight,
+      weighted_score: score.score * (score as { vote_scoring_criteria: { weight: number } }).vote_scoring_criteria.weight,
       notes: score.notes,
       created_at: score.created_at
     }));
