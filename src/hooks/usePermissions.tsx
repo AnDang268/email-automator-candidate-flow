@@ -141,7 +141,43 @@ export const usePermissions = () => {
 
       accessAdminFeatures: () => {
         const role_code = profile?.role_code;
-        return role_code === "super_admin" || role_code === "hr_admin";
+        const role = profile?.role;
+        // Support both role_code and role field for backward compatibility
+        // Also support admin role from standard role field
+        return role_code === "super_admin" || 
+               role_code === "hr_admin" || 
+               role === "admin" ||
+               role === "super_admin" ||
+               role === "hr_admin";
+      },
+
+      // Vote Show specific permissions
+      canAccessVoteShow: () => {
+        // Allow any authenticated user to access Vote Show
+        return !!profile && profile.is_active;
+      },
+
+      canManageVoteShow: () => {
+        const role_code = profile?.role_code;
+        const role = profile?.role;
+        
+        // Primary permission check
+        if (role_code === "super_admin" || 
+            role_code === "hr_admin" || 
+            role === "admin" ||
+            role === "super_admin" ||
+            role === "hr_admin") {
+          return true;
+        }
+        
+        // Fallback: If no specific role codes, allow any authenticated user to manage Vote Show
+        // This provides a fallback when permissions system is not fully configured
+        if (!!profile && profile.is_active && !role_code) {
+          console.log("Vote Show: Using fallback permission for user without role_code");
+          return true;
+        }
+        
+        return false;
       },
 
       // Consistency checks for UI elements

@@ -119,7 +119,7 @@ const App = () => {
               <Route
                 path="/voting/admin"
                 element={
-                  <ProtectedRoute adminOnly>
+                  <ProtectedRoute voteShowAdmin>
                     <AppLayout>
                       <VotingAdmin />
                     </AppLayout>

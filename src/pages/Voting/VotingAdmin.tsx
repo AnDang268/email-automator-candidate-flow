@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { Copy, ExternalLink, Settings, RotateCcw, Trash2, History, Download, Vote, Mail, Send, Users } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import type { 
   VoteAct, 
   VoteJudge, 
@@ -21,6 +22,7 @@ import type {
   VoteJudgeToken 
 } from "@/types/voting";
 import { VoteEmailService } from "@/services/voting/voteEmailService";
+import { VotePermissionDebug } from "@/components/voting/VotePermissionDebug";
 
 // Voting Admin page to manage master data: Judges & Acts  
 // - Integrated with HR Authentication system
@@ -101,8 +103,9 @@ const VotingAdmin: React.FC = () => {
     queryFn: fetchVoteScoringCriteria 
   });
 
-  // Check if user is admin (from HR system)
-  const isAdmin = user?.role === 'admin';
+  // Check if user is admin (from HR system or Vote Show permissions)
+  const { can } = usePermissions();
+  const isAdmin = can.canManageVoteShow();
   const canWrite = isAdmin;
 
   // Local form states
@@ -472,6 +475,8 @@ const VotingAdmin: React.FC = () => {
       </header>
 
       <main className="container mx-auto px-4 pb-12 space-y-10">
+        <VotePermissionDebug />
+        
         {!canWrite && (
           <Card className="border-amber-200 bg-amber-50">
             <CardContent className="py-4">

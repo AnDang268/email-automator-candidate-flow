@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Link } from "react-router-dom";
 import { Trophy, Users, Vote, BarChart3, Settings, Eye, Plus } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { VoteActService } from "@/services/voting/voteActService";
 import { VoteJudgeService } from "@/services/voting/voteJudgeService";
 import { VoteScoringService } from "@/services/voting/voteScoringService";
@@ -14,7 +15,8 @@ import { VotingPeriodStatus } from "@/components/voting/VotingPeriodStatus";
 
 const VotingDashboard: React.FC = () => {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const { can } = usePermissions();
+  const isAdmin = can.canManageVoteShow();
 
   // Set page metadata
   React.useEffect(() => {
