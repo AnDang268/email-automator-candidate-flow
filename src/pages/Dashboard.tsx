@@ -37,6 +37,8 @@ import {
   Settings,
   Eye,
   Trash2,
+  Vote,
+  Trophy,
 } from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -74,6 +76,7 @@ import { CandidateService } from "@/services/candidateService";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
+import { VotingPeriodStatus } from "@/components/voting/VotingPeriodStatus";
 
 function Dashboard() {
   const { user, profile, signOut } = useAuth();
@@ -510,6 +513,75 @@ function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Voting System Widget */}
+        <Card className="mb-8 bg-gradient-to-r from-purple-50 to-blue-50 border-purple-200">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-purple-800">
+                  <Vote className="h-6 w-6" />
+                  Hệ thống Voting
+                </CardTitle>
+                <CardDescription className="text-purple-600">
+                  Quản lý và theo dõi cuộc thi tài năng
+                </CardDescription>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" asChild className="border-purple-300 text-purple-700 hover:bg-purple-100">
+                  <button onClick={() => navigate('/voting')}>
+                    <Trophy className="h-4 w-4 mr-2" />
+                    Dashboard
+                  </button>
+                </Button>
+                {profile?.role_code && ['super_admin', 'hr_admin'].includes(profile.role_code) && (
+                  <Button asChild className="bg-purple-600 hover:bg-purple-700">
+                    <button onClick={() => navigate('/voting/admin')}>
+                      <Settings className="h-4 w-4 mr-2" />
+                      Quản lý
+                    </button>
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {/* Period Status */}
+              <VotingPeriodStatus variant="compact" />
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-purple-200">
+                <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                  <Users className="h-5 w-5 text-purple-600" />
+                </div>
+                <div>
+                  <p className="font-medium text-purple-800">Tiết mục</p>
+                  <p className="text-sm text-purple-600">Quản lý danh sách</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-purple-200">
+                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                  <CheckCircle className="h-5 w-5 text-green-600" />
+                </div>
+                <div>
+                  <p className="font-medium text-green-800">Chấm điểm</p>
+                  <p className="text-sm text-green-600">Theo dõi tiến độ</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-purple-200">
+                <div className="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center">
+                  <Trophy className="h-5 w-5 text-yellow-600" />
+                </div>
+                <div>
+                  <p className="font-medium text-yellow-800">Kết quả</p>
+                  <p className="text-sm text-yellow-600">Xem bảng xếp hạng</p>
+                </div>
+              </div>
+            </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Main Tabs */}
         <Tabs defaultValue="candidates" className="space-y-6">

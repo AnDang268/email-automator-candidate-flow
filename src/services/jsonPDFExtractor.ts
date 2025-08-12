@@ -7,7 +7,8 @@
 
 import * as pdfjsLib from 'pdfjs-dist';
 import { VietnameseCVExtractor, VietnameseCVData } from './vietnameseCVExtractor';
-import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor';\nimport { UniversalCVExtractor } from './universalCVExtractor';
+import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor';
+import { UniversalCVExtractor } from './universalCVExtractor';
 
 // Configure PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';

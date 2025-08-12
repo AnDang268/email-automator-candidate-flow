@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Home, Users, UserSearch, LogOut, Shield } from "lucide-react";
+import { Home, Users, UserSearch, LogOut, Shield, Vote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -21,6 +21,12 @@ const menuItems = [
     title: "Trang chủ",
     url: "/",
     icon: Home,
+    adminOnly: false,
+  },
+  {
+    title: "Hệ thống Voting",
+    url: "/voting",
+    icon: Vote,
     adminOnly: false,
   },
   {

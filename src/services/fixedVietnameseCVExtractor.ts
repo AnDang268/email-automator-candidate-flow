@@ -305,7 +305,7 @@ export class FixedVietnameseCVExtractor {
     }
 
     // FIXED: Allow periods and hyphens in names
-    if (/[\d@#$%^&*()_+=\[\]{};:"\\|<>?/]/.test(trimmed)) {
+    if (/[\d@#$%^&*()_+=[\]{};:"\\|<>?/]/.test(trimmed)) {
       console.log(`❌ Name rejected: contains invalid characters`);
       return false;
     }
