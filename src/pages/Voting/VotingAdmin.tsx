@@ -203,7 +203,7 @@ const VotingAdmin: React.FC = () => {
       setNewActName("");
       setNewActDesc("");
     },
-    onError: (e: any) => toast.error(e.message || "Không thể thêm tiết mục"),
+    onError: (e: Error) => toast.error(e.message || "Không thể thêm tiết mục"),
   });
 
   const mUpdateAct = useMutation({
@@ -221,7 +221,7 @@ const VotingAdmin: React.FC = () => {
       qc.invalidateQueries({ queryKey: ["vote_acts"] }); 
       toast.success("Đã cập nhật tiết mục"); 
     },
-    onError: (e: any) => toast.error(e.message || "Không thể cập nhật tiết mục"),
+    onError: (e: Error) => toast.error(e.message || "Không thể cập nhật tiết mục"),
   });
 
   const mDeleteAct = useMutation({
@@ -233,7 +233,7 @@ const VotingAdmin: React.FC = () => {
       qc.invalidateQueries({ queryKey: ["vote_acts"] }); 
       toast.success("Đã xóa tiết mục"); 
     },
-    onError: (e: any) => toast.error(e.message || "Không thể xóa tiết mục"),
+    onError: (e: Error) => toast.error(e.message || "Không thể xóa tiết mục"),
   });
 
   // Mutations for Judges
@@ -254,7 +254,7 @@ const VotingAdmin: React.FC = () => {
       setNewJudgeName("");
       setNewJudgeEmail("");
     },
-    onError: (e: any) => toast.error(e.message || "Không thể thêm giám khảo"),
+    onError: (e: Error) => toast.error(e.message || "Không thể thêm giám khảo"),
   });
 
   const mUpdateJudge = useMutation({
@@ -272,7 +272,7 @@ const VotingAdmin: React.FC = () => {
       qc.invalidateQueries({ queryKey: ["vote_judges"] }); 
       toast.success("Đã cập nhật giám khảo"); 
     },
-    onError: (e: any) => toast.error(e.message || "Không thể cập nhật giám khảo"),
+    onError: (e: Error) => toast.error(e.message || "Không thể cập nhật giám khảo"),
   });
 
   const mDeleteJudge = useMutation({
@@ -284,7 +284,7 @@ const VotingAdmin: React.FC = () => {
       qc.invalidateQueries({ queryKey: ["vote_judges"] }); 
       toast.success("Đã xóa giám khảo"); 
     },
-    onError: (e: any) => toast.error(e.message || "Không thể xóa giám khảo"),
+    onError: (e: Error) => toast.error(e.message || "Không thể xóa giám khảo"),
   });
 
   // Generate judge token and update genlink
@@ -319,7 +319,7 @@ const VotingAdmin: React.FC = () => {
         toast.success("Đã tạo link chấm điểm cho giám khảo");
       }
     },
-    onError: (e: any) => toast.error(e.message || "Không thể tạo link"),
+    onError: (e: Error) => toast.error(e.message || "Không thể tạo link"),
   });
 
   // Mutations for Scoring Criteria
@@ -349,7 +349,7 @@ const VotingAdmin: React.FC = () => {
       setNewCriteriaMinScore("0");
       setNewCriteriaMaxScore("20");
     },
-    onError: (e: any) => toast.error(e.message || "Không thể thêm tiêu chí"),
+    onError: (e: Error) => toast.error(e.message || "Không thể thêm tiêu chí"),
   });
 
   const mUpdateCriteria = useMutation({
@@ -364,7 +364,7 @@ const VotingAdmin: React.FC = () => {
       qc.invalidateQueries({ queryKey: ["vote_scoring_criteria"] }); 
       toast.success("Đã cập nhật tiêu chí"); 
     },
-    onError: (e: any) => toast.error(e.message || "Không thể cập nhật tiêu chí"),
+    onError: (e: Error) => toast.error(e.message || "Không thể cập nhật tiêu chí"),
   });
 
   const mDeleteCriteria = useMutation({
@@ -376,7 +376,7 @@ const VotingAdmin: React.FC = () => {
       qc.invalidateQueries({ queryKey: ["vote_scoring_criteria"] }); 
       toast.success("Đã xóa tiêu chí"); 
     },
-    onError: (e: any) => toast.error(e.message || "Không thể xóa tiêu chí"),
+    onError: (e: Error) => toast.error(e.message || "Không thể xóa tiêu chí"),
   });
 
   // Reset all scores function
@@ -518,7 +518,7 @@ const VotingAdmin: React.FC = () => {
               {loadingActs ? (
                 <div className="text-sm text-muted-foreground">Đang tải...</div>
               ) : errorActs ? (
-                <div className="text-sm text-destructive">Lỗi: {(errorActs as any).message}</div>
+                <div className="text-sm text-destructive">Lỗi: {errorActs instanceof Error ? errorActs.message : 'Unknown error'}</div>
               ) : (
                 <Table>
                   <TableHeader>
@@ -711,7 +711,7 @@ const VotingAdmin: React.FC = () => {
               {loadingJudges ? (
                 <div className="text-sm text-muted-foreground">Đang tải...</div>
               ) : errorJudges ? (
-                <div className="text-sm text-destructive">Lỗi: {(errorJudges as any).message}</div>
+                <div className="text-sm text-destructive">Lỗi: {errorJudges instanceof Error ? errorJudges.message : 'Unknown error'}</div>
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
@@ -983,7 +983,7 @@ const VotingAdmin: React.FC = () => {
               {loadingCriteria ? (
                 <div className="text-sm text-muted-foreground">Đang tải...</div>
               ) : errorCriteria ? (
-                <div className="text-sm text-destructive">Lỗi: {(errorCriteria as any).message}</div>
+                <div className="text-sm text-destructive">Lỗi: {errorCriteria instanceof Error ? errorCriteria.message : 'Unknown error'}</div>
               ) : (
                 <Table>
                   <TableHeader>

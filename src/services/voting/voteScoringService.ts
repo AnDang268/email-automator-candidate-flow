@@ -275,7 +275,7 @@ export class VoteScoringService {
     if (error) throw error;
     
     let totalScore = 0;
-    (data ?? []).forEach((item: any) => {
+    (data ?? []).forEach((item: { score: number; vote_scoring_criteria: { weight: number } }) => {
       totalScore += item.score * item.vote_scoring_criteria.weight;
     });
     
@@ -323,10 +323,10 @@ export class VoteScoringService {
     if (error) throw error;
     
     return (data ?? []).map(score => ({
-      act_name: (score as any).vote_acts.name,
-      judge_name: (score as any).vote_judges.name,
-      criteria_name: (score as any).vote_scoring_criteria.name,
-      criteria_weight: (score as any).vote_scoring_criteria.weight,
+      act_name: (score as { vote_acts: { name: string } }).vote_acts.name,
+      judge_name: (score as { vote_judges: { name: string } }).vote_judges.name,
+      criteria_name: (score as { vote_scoring_criteria: { name: string } }).vote_scoring_criteria.name,
+      criteria_weight: (score as { vote_scoring_criteria: { weight: number } }).vote_scoring_criteria.weight,
       score: score.score,
       weighted_score: score.score * (score as any).vote_scoring_criteria.weight,
       notes: score.notes,
@@ -356,7 +356,7 @@ export class VoteScoringService {
     
     const results = (data ?? []).map(act => {
       const scores = act.vote_scores || [];
-      const totalScore = scores.reduce((sum: number, score: any) => sum + score.score, 0);
+      const totalScore = scores.reduce((sum: number, score: { score: number }) => sum + score.score, 0);
       const averageScore = scores.length > 0 ? totalScore / scores.length : 0;
       
       return {
@@ -366,7 +366,7 @@ export class VoteScoringService {
         total_score: totalScore,
         average_score: averageScore,
         judge_count: scores.length,
-        scores: scores.map((score: any) => ({
+        scores: scores.map((score: { vote_judges: { name: string }; score: number }) => ({
           judge_name: score.vote_judges.name,
           score: score.score
         }))

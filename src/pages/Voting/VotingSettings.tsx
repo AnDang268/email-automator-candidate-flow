@@ -123,7 +123,7 @@ const VotingSettings: React.FC = () => {
   });
 
   // Handle input changes
-  const updateSetting = (key: keyof VotingSystemSettings, value: any) => {
+  const updateSetting = (key: keyof VotingSystemSettings, value: string | boolean | number) => {
     setSettings(prev => ({ ...prev, [key]: value }));
     setIsDirty(true);
   };

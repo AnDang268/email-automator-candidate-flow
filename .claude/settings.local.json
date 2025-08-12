@@ -16,7 +16,9 @@
       "WebFetch(domain:api.github.com)",
       "Bash(supabase:*)",
       "Bash(npm install:*)",
-      "Bash(npx supabase:*)"
+      "Bash(npx supabase:*)",
+      "Bash(git fetch:*)",
+      "Bash(npm run build:*)"
     ],
     "deny": []
   }
