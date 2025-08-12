@@ -12,6 +12,11 @@ import Auth from "./pages/Auth";
 import TalentPool from "./pages/TalentPool";
 import UserManagement from "./pages/UserManagement";
 import PermissionManagement from "./pages/PermissionManagement";
+import VotingDashboard from "./pages/Voting/VotingDashboard";
+import VotingAdmin from "./pages/Voting/VotingAdmin";
+import JudgeScoring from "./pages/Voting/JudgeScoring";
+import VotingResults from "./pages/Voting/VotingResults";
+import VotingSettings from "./pages/Voting/VotingSettings";
 
 import NotFound from "./pages/NotFound";
 
@@ -86,6 +91,61 @@ const App = () => {
                   <ProtectedRoute adminOnly>
                     <AppLayout>
                       <PermissionManagement />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              {/* Voting System Routes */}
+              <Route
+                path="/voting"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <VotingDashboard />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/voting/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <VotingDashboard />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/voting/admin"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AppLayout>
+                      <VotingAdmin />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/voting/results"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <VotingResults />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/voting/judge/:token"
+                element={<JudgeScoring />}
+              />
+              <Route
+                path="/voting/settings"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AppLayout>
+                      <VotingSettings />
                     </AppLayout>
                   </ProtectedRoute>
                 }

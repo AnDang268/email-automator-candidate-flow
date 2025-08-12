@@ -10,7 +10,13 @@
       "mcp__ide__getDiagnostics",
       "Bash(sed:*)",
       "Bash(npm run lint)",
-      "Bash(bash:*)"
+      "Bash(bash:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:api.github.com)",
+      "Bash(supabase:*)",
+      "Bash(npm install:*)",
+      "Bash(npx supabase:*)"
     ],
     "deny": []
   }

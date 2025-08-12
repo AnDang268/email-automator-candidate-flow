@@ -454,7 +454,7 @@ export class PDFExtractionComparison {
     
     // Quick JSON test
     const jsonStart = Date.now();
-    let jsonResult = { success: false, confidence: 0 };
+    const jsonResult = { success: false, confidence: 0 };
     try {
       const result = await JSONPDFExtractor.extractCVFromJSON(file);
       jsonResult.success = result.success;
@@ -466,7 +466,7 @@ export class PDFExtractionComparison {
     
     // Quick binary test  
     const binaryStart = Date.now();
-    let binaryResult = { success: false, confidence: 0 };
+    const binaryResult = { success: false, confidence: 0 };
     try {
       const result = await EnhancedPDFTextExtractor.extractCleanText(file);
       if (result && result.text.length > 50) {
