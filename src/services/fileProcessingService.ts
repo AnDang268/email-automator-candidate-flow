@@ -32,7 +32,7 @@ export class FileProcessingService {
                 linkedin_url:
                   row.linkedin_url || row["LinkedIn URL"] || row.linkedin || "",
                 cv_url: row.cv_url || row["CV URL"] || "",
-                source: row.source || row.Source || "import", // Valid source from candidate_sources
+                source: row.source || row.Source || "cv_upload", // Valid source from candidate_sources
                 gender: row.gender || row.Gender || "",
               }))
               .filter(
@@ -102,7 +102,7 @@ export class FileProcessingService {
                 rowData.linkedin ||
                 "",
               cv_url: rowData.cv_url || rowData["cv url"] || "",
-              source: rowData.source || "import",
+              source: rowData.source || "cv_upload",
               gender: rowData.gender || "",
             };
 
@@ -139,7 +139,7 @@ export class FileProcessingService {
               linkedin_url:
                 row.linkedin_url || row.linkedinUrl || row.linkedin || "",
               cv_url: row.cv_url || row.cvUrl || "",
-              source: row.source || "import", // Valid source from candidate_sources
+              source: row.source || "cv_upload", // Valid source from candidate_sources
               gender: row.gender || "",
             }))
             .filter(

@@ -294,7 +294,7 @@ export class EnhancedImportService {
               }
             }
 
-            // Create candidate with enhanced data
+            // Create candidate with enhanced data - fix source mapping
             const enhancedCandidateData = {
               full_name: candidateData.full_name,
               email: candidateData.email,
@@ -302,8 +302,8 @@ export class EnhancedImportService {
               linkedin_url: candidateData.linkedin_url || null,
               cv_url: filePath,
               source: await mapToValidCandidateSource(
-                candidateData.source,
-                "cv_upload",
+                candidateData.source || "enhanced_import",
+                "enhanced_import",
               ),
               gender: candidateData.gender || null,
               // AI categorization fields
