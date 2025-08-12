@@ -1082,7 +1082,11 @@ export class PDFImportFixService {
       'bold', 'italic', 'regular', 'normal', 'light', 'medium', 'black',
       'fontname', 'flags', 'ascent', 'descent', 'capheight', 'stemv',
       'type', 'catalog', 'page', 'pages', 'procset', 'font', 'xobject',
-      'mt', 'pdf', 'document', 'unknown', 'null', 'undefined'
+      'mt', 'pdf', 'document', 'unknown', 'null', 'undefined',
+      // PDF filters and compression methods
+      'filter', 'flatedecode', 'filterdecode', 'asciihexdecode', 'ascii85decode',
+      'lzwdecode', 'runlengthdecode', 'ccittfaxdecode', 'jbig2decode', 'dctdecode',
+      'stream', 'endstream', 'xref', 'trailer', 'endobj', 'length', 'predictor'
     ];
     
     // Check if name is exactly a metadata term
@@ -1095,6 +1099,19 @@ export class PDFImportFixService {
     const containedTerms = metadataTerms.filter(term => lowerName.includes(term));
     if (containedTerms.length >= 2) {
       console.log(`❌ Name "${name}" contains multiple metadata terms: ${containedTerms.join(', ')}`);
+      return true;
+    }
+    
+    // CRITICAL: Check for specific PDF filter patterns like "Filter Flatedecode"
+    const filterPatterns = [
+      /^filter\s+[a-z]+decode$/i,  // "Filter Flatedecode", "Filter ASCIIHexDecode"
+      /^[a-z]+decode$/i,           // "Flatedecode", "LZWDecode", etc.
+      /filter\s+/i,                // Any text starting with "Filter "
+      /^[A-Z]+[a-z]*MT$/i         // Font names like "ArialMT", "TimesRomanMT"  
+    ];
+    
+    if (filterPatterns.some(pattern => pattern.test(name))) {
+      console.log(`❌ Name "${name}" matches PDF filter/technical pattern`);
       return true;
     }
     

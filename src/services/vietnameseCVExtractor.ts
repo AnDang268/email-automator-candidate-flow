@@ -27,6 +27,10 @@ export class VietnameseCVExtractor {
     console.log(`📄 Input text length: ${text.length} characters`);
     console.log(`📝 Text preview: "${text.substring(0, 300)}..."`);
 
+    // CRITICAL: Ensure we have clean, isolated state for each extraction
+    const extractionId = `extract_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    console.log(`🔑 Extraction ID: ${extractionId}`);
+
     // ENHANCED: Early edge case detection
     if (!text || text.length < 20) {
       console.warn(`❌ Text too short for meaningful extraction: ${text.length} chars`);
@@ -97,6 +101,35 @@ export class VietnameseCVExtractor {
       }
     }
     
+    // CRITICAL: Final cross-validation to prevent data pollution
+    console.log(`🔍 Final validation for extraction ${extractionId}:`);
+    console.log(`   - Name: "${finalName}" (from ${fileName})`);
+    console.log(`   - Email: "${finalEmail}"`);
+    console.log(`   - Phone: "${phone}"`);
+    
+    // Ensure the extracted name makes sense for this specific file
+    if (fileName && finalName && finalName !== "Unknown Candidate") {
+      const nameFromFile = this.extractNameFromFilename(fileName);
+      if (nameFromFile && nameFromFile !== finalName && !this.isPDFMetadata(nameFromFile)) {
+        console.warn(`⚠️ Potential name mismatch:`);
+        console.warn(`   - Extracted: "${finalName}"`);
+        console.warn(`   - Filename suggests: "${nameFromFile}"`);
+        console.warn(`   - File: ${fileName}`);
+        
+        // If filename suggests a different valid name, consider it
+        if (this.isValidVietnameseNameRelaxed(nameFromFile) && !this.isValidVietnameseNameRelaxed(finalName)) {
+          console.log(`🔄 Using filename-based name as it seems more reliable`);
+          finalName = nameFromFile;
+        }
+      }
+    }
+    
+    // Final sanity check: reject if we still have obvious PDF metadata
+    if (this.isPDFMetadata(finalName)) {
+      console.error(`🚨 CRITICAL: Final validation failed - rejecting PDF metadata as name: "${finalName}"`);
+      return null;
+    }
+
     const result: VietnameseCVData = {
       full_name: finalName,
       email: finalEmail,
@@ -110,7 +143,7 @@ export class VietnameseCVExtractor {
       extractedText: cleanedText
     };
 
-    console.log(`✅ Vietnamese CV extraction completed:`, {
+    console.log(`✅ Vietnamese CV extraction completed for ${extractionId}:`, {
       name: result.full_name,
       email: result.email,
       phone: result.phone || 'Not found',
@@ -1135,7 +1168,14 @@ export class VietnameseCVExtractor {
       'keywords', 'moddate', 'creationdate', 'pdf', 'generator',
       'googledocs', 'renderer', 'microsoft', 'adobe', 'skia',
       'identity', 'objstm', 'first', 'type font', 'type fontdescriptor',
-      'google docs renderer', 'docs renderer', 'pdf renderer'
+      'google docs renderer', 'docs renderer', 'pdf renderer',
+      // PDF filters and compression methods
+      'filter', 'flatedecode', 'filterdecode', 'asciihexdecode', 'ascii85decode',
+      'lzwdecode', 'runlengthdecode', 'ccittfaxdecode', 'jbig2decode', 'dctdecode',
+      'jpxdecode', 'crypt', 'length', 'decodeparms', 'predictor',
+      // PDF structure keywords
+      'stream', 'endstream', 'startxref', 'xref', 'trailer', 'endobj',
+      'catalog', 'pages', 'page', 'procset', 'font', 'xobject', 'colorspace'
     ];
     
     // Check if text contains PDF metadata keywords
@@ -1151,7 +1191,13 @@ export class VietnameseCVExtractor {
       /Font\s+.*Type/i,
       /Encoding.*Ansi/i,
       /^Type\s+/i,
-      /\d+\s+\d+\s+obj/i
+      /\d+\s+\d+\s+obj/i,
+      // PDF Filter patterns - exactly what we're seeing
+      /^Filter\s+[A-Z][a-z]+decode$/i,  // "Filter Flatedecode", "Filter ASCIIHexDecode", etc.
+      /^[A-Z][a-z]+decode$/i,  // "Flatedecode", "LZWDecode", etc.
+      /Filter\s+/i,  // Any text starting with "Filter "
+      /^[A-Z]+[a-z]*MT$/i,  // Font names like "ArialMT", "TimesRomanMT"
+      /^TI[A-Z]+\w*$/i  // Technical identifiers like "TINj4" etc.
     ];
     
     return metadataPatterns.some(pattern => pattern.test(text));
