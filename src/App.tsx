@@ -6,14 +6,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { AppSidebar } from "@/components/AppSidebar";
+import { ImprovedAppSidebar } from "@/components/ImprovedAppSidebar";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import TalentPool from "./pages/TalentPool";
 import UserManagement from "./pages/UserManagement";
 import PermissionManagement from "./pages/PermissionManagement";
-import MasterDataManagement from "./pages/MasterDataManagement";
-import VotingDashboard from "./pages/Voting/VotingDashboard";
+import ImprovedMasterDataManagement from "./pages/ImprovedMasterDataManagement";
+import ImprovedVotingDashboard from "./pages/Voting/ImprovedVotingDashboard";
 import VotingAdmin from "./pages/Voting/VotingAdmin";
 import JudgeScoring from "./pages/Voting/JudgeScoring";
 import VotingResults from "./pages/Voting/VotingResults";
@@ -26,7 +26,7 @@ const queryClient = new QueryClient();
 const AppLayout = ({ children }: { children: React.ReactNode }) => (
   <SidebarProvider>
     <div className="min-h-screen flex w-full">
-      <AppSidebar />
+      <ImprovedAppSidebar />
       <div className="flex-1 flex flex-col">
         <header className="h-12 flex items-center border-b bg-background px-4">
           <SidebarTrigger />
@@ -101,7 +101,7 @@ const App = () => {
                 element={
                   <ProtectedRoute adminOnly>
                     <AppLayout>
-                      <MasterDataManagement />
+                      <ImprovedMasterDataManagement />
                     </AppLayout>
                   </ProtectedRoute>
                 }
@@ -112,7 +112,7 @@ const App = () => {
                 element={
                   <ProtectedRoute>
                     <AppLayout>
-                      <VotingDashboard />
+                      <ImprovedVotingDashboard />
                     </AppLayout>
                   </ProtectedRoute>
                 }
@@ -122,7 +122,7 @@ const App = () => {
                 element={
                   <ProtectedRoute>
                     <AppLayout>
-                      <VotingDashboard />
+                      <ImprovedVotingDashboard />
                     </AppLayout>
                   </ProtectedRoute>
                 }
@@ -157,6 +157,38 @@ const App = () => {
                   <ProtectedRoute adminOnly>
                     <AppLayout>
                       <VotingSettings />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              {/* Dashboard route for compatibility */}
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Index />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              {/* Missing voting sub-routes */}
+              <Route
+                path="/voting/judges"
+                element={
+                  <ProtectedRoute voteShowAdmin>
+                    <AppLayout>
+                      <VotingAdmin />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/voting/acts"
+                element={
+                  <ProtectedRoute voteShowAdmin>
+                    <AppLayout>
+                      <VotingAdmin />
                     </AppLayout>
                   </ProtectedRoute>
                 }

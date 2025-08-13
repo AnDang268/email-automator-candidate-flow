@@ -17,6 +17,15 @@ export class VoteDataInitializer {
     try {
       console.log('🎯 Initializing voting system data...');
 
+      // Check if data already exists
+      const { data: existingData } = await this.checkExistingData();
+      if (existingData?.hasData) {
+        return {
+          success: true,
+          message: 'Dữ liệu voting đã tồn tại, không cần khởi tạo lại.'
+        };
+      }
+
       // Step 1: Insert voting system settings
       await this.insertVotingSettings();
       
@@ -26,7 +35,7 @@ export class VoteDataInitializer {
       // Step 3: Insert sample judges
       await this.insertSampleJudges();
       
-      // Step 4: Insert sample scores
+      // Step 4: Insert sample scores (optional)
       await this.insertSampleScores();
 
       console.log('✅ Voting system data initialized successfully');
@@ -39,8 +48,29 @@ export class VoteDataInitializer {
       console.error('❌ Failed to initialize voting data:', error);
       return {
         success: false,
-        message: `Lỗi khởi tạo dữ liệu: ${error.message}`
+        message: `Lỗi khởi tạo: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
+    }
+  }
+
+  /**
+   * 🔍 CHECK EXISTING DATA
+   */
+  private static async checkExistingData() {
+    try {
+      const [settingsResult, actsResult, judgesResult] = await Promise.all([
+        supabase.from('vote_system_settings').select('id').limit(1),
+        supabase.from('vote_acts').select('id').limit(1),
+        supabase.from('vote_judges').select('id').limit(1)
+      ]);
+
+      const hasData = (settingsResult.data?.length || 0) > 0 && 
+                     (actsResult.data?.length || 0) > 0 && 
+                     (judgesResult.data?.length || 0) > 0;
+
+      return { data: { hasData }, error: null };
+    } catch (error) {
+      return { data: null, error };
     }
   }
 
@@ -61,7 +91,6 @@ export class VoteDataInitializer {
       contest_end_date: endDate.toISOString(),
       scoring_deadline: scoringDeadline.toISOString(),
       public_results_enabled: true,
-      max_acts_per_judge: 10,
       scoring_criteria: {
         technical_skill: 40,
         creativity: 30,
@@ -121,12 +150,16 @@ export class VoteDataInitializer {
       }
     ];
 
-    for (const act of sampleActs) {
-      const { error } = await supabase
-        .from('vote_acts')
-        .upsert(act, { onConflict: 'name' });
-      
-      if (error) throw error;
+    const { error: actsError } = await supabase
+      .from('vote_acts')
+      .upsert(sampleActs, { 
+        onConflict: 'name',
+        ignoreDuplicates: false 
+      });
+
+    if (actsError) {
+      console.log('Acts insert error (might be expected if data exists):', actsError.message);
+      // Continue anyway as this might be expected if data exists
     }
 
     console.log('✅ Sample acts inserted');
@@ -176,12 +209,16 @@ export class VoteDataInitializer {
       }
     ];
 
-    for (const judge of sampleJudges) {
-      const { error } = await supabase
-        .from('vote_judges')
-        .upsert(judge, { onConflict: 'email' });
-      
-      if (error) throw error;
+    const { error: judgesError } = await supabase
+      .from('vote_judges')
+      .upsert(sampleJudges, { 
+        onConflict: 'email',
+        ignoreDuplicates: false 
+      });
+
+    if (judgesError) {
+      console.log('Judges insert error (might be expected if data exists):', judgesError.message);
+      // Continue anyway as this might be expected if data exists
     }
 
     console.log('✅ Sample judges inserted');

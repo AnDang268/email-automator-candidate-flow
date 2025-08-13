@@ -1,0 +1,477 @@
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { 
+  Plus, UserPlus, Download, RefreshCw, Users, UserCheck, UserX, 
+  FileText, TrendingUp, Search, Eye, Edit, Trash2, Upload,
+  BarChart3, Target, Clock, Filter, ChevronDown, Calendar,
+  Vote, Settings, CheckCircle2, AlertCircle, Zap
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { CandidateService } from "@/services/candidateService";
+import { CandidateWithApplication } from "@/types/database";
+import { 
+  PageHeader, 
+  ResponsiveContainer, 
+  ResponsiveGrid, 
+  StatsCard, 
+  ActionButtonGroup, 
+  ListView, 
+  MobileCard 
+} from "@/components/ui/responsive-layout";
+import { AddCandidateDialog } from "@/components/AddCandidateDialog";
+import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
+import { EnhancedBatchImportDialog } from "@/components/EnhancedBatchImportDialog";
+import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
+import { EditCandidateDialog } from "@/components/EditCandidateDialog";
+import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
+import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
+import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
+
+const Dashboard = () => {
+  const { user, profile } = useAuth();
+  const { can } = usePermissions();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // State management
+  const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
+  const [talentPoolCandidates, setTalentPoolCandidates] = useState<CandidateWithApplication[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const [dateFrom, setDateFrom] = useState<Date>();
+  const [dateTo, setDateTo] = useState<Date>();
+
+  // Dialog states
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [showBatchImportDialog, setShowBatchImportDialog] = useState(false);
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithApplication | null>(null);
+  const [editCandidate, setEditCandidate] = useState<CandidateWithApplication | null>(null);
+  const [candidateToDelete, setCandidateToDelete] = useState<CandidateWithApplication | null>(null);
+
+  // Fetch candidates data
+  const fetchCandidates = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [candidatesData, talentPoolData] = await Promise.all([
+        CandidateService.fetchAllCandidatesWithApplications(),
+        CandidateService.fetchTalentPoolCandidates()
+      ]);
+      setCandidates(candidatesData || []);
+      setTalentPoolCandidates(talentPoolData || []);
+    } catch (error) {
+      toast({
+        title: "Lỗi tải dữ liệu",
+        description: "Không thể tải danh sách ứng viên. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchCandidates();
+  }, [fetchCandidates]);
+
+  // Handle URL parameters for deep linking
+  useEffect(() => {
+    const candidateId = searchParams.get('candidate');
+    const action = searchParams.get('action');
+    
+    if (candidateId && action === 'create-app') {
+      const candidate = talentPoolCandidates.find(c => c.id === candidateId);
+      if (candidate) {
+        setSelectedCandidate(candidate);
+      }
+    }
+  }, [searchParams, talentPoolCandidates]);
+
+  // Statistics calculations
+  const stats = useMemo(() => {
+    const total = candidates.length;
+    const pending = candidates.filter(c => c.applications?.[0]?.status === 'PENDING').length;
+    const interview = candidates.filter(c => c.applications?.[0]?.status === 'INTERVIEW').length;
+    const accepted = candidates.filter(c => c.applications?.[0]?.status === 'ACCEPT').length;
+    const rejected = candidates.filter(c => c.applications?.[0]?.status === 'REJECT').length;
+    
+    return { total, pending, interview, accepted, rejected };
+  }, [candidates]);
+
+  // Filtered candidates
+  const filteredCandidates = useMemo(() => {
+    return candidates.filter(candidate => {
+      const matchesSearch = searchTerm === "" || 
+        candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        candidate.email.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesStatus = statusFilter === "all" || 
+        candidate.applications?.[0]?.status === statusFilter;
+      
+      const matchesSource = sourceFilter === "all" || 
+        candidate.source === sourceFilter;
+
+      return matchesSearch && matchesStatus && matchesSource;
+    });
+  }, [candidates, searchTerm, statusFilter, sourceFilter]);
+
+  // Event handlers
+  const handleStatClick = (status: string) => {
+    setStatusFilter(status === 'total' ? 'all' : status.toUpperCase());
+  };
+
+  const handleRefresh = () => {
+    fetchCandidates();
+    toast({
+      title: "Đã làm mới",
+      description: "Dữ liệu đã được cập nhật",
+    });
+  };
+
+  const handleViewCandidate = (candidate: CandidateWithApplication) => {
+    setSelectedCandidate(candidate);
+  };
+
+  const handleEditCandidate = (candidate: CandidateWithApplication) => {
+    setEditCandidate(candidate);
+  };
+
+  const handleDeleteCandidate = (candidate: CandidateWithApplication) => {
+    setCandidateToDelete(candidate);
+  };
+
+  const handleCreateApplication = async (candidateId: string) => {
+    const candidate = talentPoolCandidates.find(c => c.id === candidateId);
+    if (candidate) {
+      setSelectedCandidate(candidate);
+    }
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("all");
+    setSourceFilter("all");
+    setDateFrom(undefined);
+    setDateTo(undefined);
+  };
+
+  // Action button configurations
+  const mainActions = [
+    {
+      label: "Thêm ứng viên",
+      icon: <UserPlus className="h-4 w-4" />,
+      onClick: () => setShowAddDialog(true),
+      variant: "default" as const
+    },
+    {
+      label: "Import CV",
+      icon: <Upload className="h-4 w-4" />,
+      onClick: () => setShowImportDialog(true),
+      variant: "outline" as const
+    },
+    {
+      label: "Import Batch",
+      icon: <Zap className="h-4 w-4" />,
+      onClick: () => setShowBatchImportDialog(true),
+      variant: "outline" as const
+    },
+    {
+      label: "Export báo cáo",
+      icon: <Download className="h-4 w-4" />,
+      onClick: () => setShowExportDialog(true),
+      variant: "outline" as const
+    }
+  ];
+
+  const votingActions = can.canManageVoteShow() ? [
+    {
+      label: "Dashboard Voting",
+      icon: <Vote className="h-4 w-4" />,
+      onClick: () => navigate('/voting'),
+      variant: "secondary" as const
+    },
+    {
+      label: "Quản lý Voting",
+      icon: <Settings className="h-4 w-4" />,
+      onClick: () => navigate('/voting/admin'),
+      variant: "outline" as const
+    }
+  ] : [];
+
+  // Render candidate item for list view
+  const renderCandidateItem = (candidate: CandidateWithApplication, index: number) => {
+    const application = candidate.applications?.[0];
+    const statusConfig = {
+      'PENDING': { label: 'Chờ xử lý', variant: 'secondary' as const },
+      'INTERVIEW': { label: 'Phỏng vấn', variant: 'default' as const },
+      'ACCEPT': { label: 'Chấp nhận', variant: 'default' as const },
+      'REJECT': { label: 'Từ chối', variant: 'destructive' as const }
+    };
+
+    const status = application?.status ? statusConfig[application.status] : null;
+
+    return (
+      <MobileCard
+        key={candidate.id}
+        title={candidate.full_name}
+        subtitle={candidate.email}
+        status={status ? { label: status.label, variant: status.variant } : undefined}
+        metadata={[
+          { label: "Nguồn", value: candidate.source || "N/A" },
+          { label: "Vị trí", value: application?.position || "N/A" },
+          { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
+        ]}
+        actions={
+          <div className="flex gap-1">
+            <Button size="sm" variant="ghost" onClick={() => handleViewCandidate(candidate)}>
+              <Eye className="h-4 w-4" />
+            </Button>
+            {can.editCandidate() && (
+              <Button size="sm" variant="ghost" onClick={() => handleEditCandidate(candidate)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            )}
+            {can.deleteCandidate() && (
+              <Button size="sm" variant="ghost" onClick={() => handleDeleteCandidate(candidate)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+        }
+      />
+    );
+  };
+
+  // Filter controls
+  const filterControls = (
+    <div className="flex flex-col sm:flex-row gap-4">
+      <div className="flex-1">
+        <Input
+          placeholder="Tìm kiếm theo tên, email..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full"
+          icon={<Search className="h-4 w-4" />}
+        />
+      </div>
+      <div className="flex gap-2">
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Trạng thái" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả</SelectItem>
+            <SelectItem value="PENDING">Chờ xử lý</SelectItem>
+            <SelectItem value="INTERVIEW">Phỏng vấn</SelectItem>
+            <SelectItem value="ACCEPT">Chấp nhận</SelectItem>
+            <SelectItem value="REJECT">Từ chối</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant="outline" onClick={clearFilters}>
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Làm mới
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      <PageHeader
+        title="HR Management Dashboard"
+        description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
+        badge={`${stats.total} ứng viên`}
+        breadcrumbs={[
+          { label: "Dashboard", href: "/" }
+        ]}
+        actions={
+          <div className="flex flex-col sm:flex-row gap-2">
+            <ActionButtonGroup actions={votingActions} size="sm" />
+            <ActionButtonGroup actions={mainActions} />
+          </div>
+        }
+      />
+
+      <ResponsiveContainer>
+        <div className="space-y-8 py-8">
+          {/* Statistics Cards */}
+          <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 5 }}>
+            <StatsCard
+              title="Tổng ứng viên"
+              value={stats.total}
+              icon={<Users className="h-4 w-4" />}
+              trend={{ value: 12, isPositive: true }}
+              onClick={() => handleStatClick('total')}
+              loading={loading}
+            />
+            <StatsCard
+              title="Chờ xử lý"
+              value={stats.pending}
+              description="Cần xem xét"
+              icon={<Clock className="h-4 w-4" />}
+              onClick={() => handleStatClick('pending')}
+              loading={loading}
+            />
+            <StatsCard
+              title="Phỏng vấn"
+              value={stats.interview}
+              description="Đang phỏng vấn"
+              icon={<Users className="h-4 w-4" />}
+              onClick={() => handleStatClick('interview')}
+              loading={loading}
+            />
+            <StatsCard
+              title="Chấp nhận"
+              value={stats.accepted}
+              description="Đã tuyển"
+              icon={<CheckCircle2 className="h-4 w-4" />}
+              onClick={() => handleStatClick('accept')}
+              loading={loading}
+            />
+            <StatsCard
+              title="Từ chối"
+              value={stats.rejected}
+              description="Không phù hợp"
+              icon={<UserX className="h-4 w-4" />}
+              onClick={() => handleStatClick('reject')}
+              loading={loading}
+            />
+          </ResponsiveGrid>
+
+          {/* Main Content Tabs */}
+          <Tabs defaultValue="candidates" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="candidates">Ứng viên ({candidates.length})</TabsTrigger>
+              <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates.length})</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="candidates" className="mt-6">
+              <ListView
+                title="Danh sách ứng viên"
+                description="Quản lý tất cả ứng viên trong hệ thống"
+                items={filteredCandidates}
+                renderItem={renderCandidateItem}
+                filters={filterControls}
+                loading={loading}
+                emptyState={
+                  <div className="text-center py-12">
+                    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Chưa có ứng viên nào</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Bắt đầu bằng cách thêm ứng viên mới hoặc import CV
+                    </p>
+                    <Button onClick={() => setShowAddDialog(true)}>
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Thêm ứng viên đầu tiên
+                    </Button>
+                  </div>
+                }
+              />
+            </TabsContent>
+            
+            <TabsContent value="talent-pool" className="mt-6">
+              <ListView
+                title="Talent Pool"
+                description="Kho tài năng và ứng viên tiềm năng"
+                items={talentPoolCandidates}
+                renderItem={(candidate, index) => (
+                  <MobileCard
+                    key={candidate.id}
+                    title={candidate.full_name}
+                    subtitle={candidate.email}
+                    metadata={[
+                      { label: "Nguồn", value: candidate.source || "N/A" },
+                      { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
+                    ]}
+                    actions={
+                      <div className="flex gap-1">
+                        <Button size="sm" onClick={() => handleViewCandidate(candidate)}>
+                          <Eye className="h-4 w-4 mr-1" />
+                          Xem
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => handleCreateApplication(candidate.id)}>
+                          <Plus className="h-4 w-4 mr-1" />
+                          Tạo đơn
+                        </Button>
+                      </div>
+                    }
+                  />
+                )}
+                loading={loading}
+                emptyState={
+                  <div className="text-center py-12">
+                    <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Talent Pool trống</h3>
+                    <p className="text-muted-foreground">
+                      Chưa có ứng viên tiềm năng nào trong kho tài năng
+                    </p>
+                  </div>
+                }
+              />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </ResponsiveContainer>
+
+      {/* Dialogs */}
+      <AddCandidateDialog
+        open={showAddDialog}
+        onOpenChange={setShowAddDialog}
+        onSuccess={fetchCandidates}
+      />
+      <ImportCandidatesDialog
+        open={showImportDialog}
+        onOpenChange={setShowImportDialog}
+        onSuccess={fetchCandidates}
+      />
+      <EnhancedBatchImportDialog
+        open={showBatchImportDialog}
+        onOpenChange={setShowBatchImportDialog}
+        onSuccess={fetchCandidates}
+      />
+      <ExportCandidatesDialog
+        open={showExportDialog}
+        onOpenChange={setShowExportDialog}
+      />
+      {selectedCandidate && (
+        <CandidateDetailDialog
+          candidate={selectedCandidate}
+          open={!!selectedCandidate}
+          onOpenChange={(open) => !open && setSelectedCandidate(null)}
+        />
+      )}
+      {editCandidate && (
+        <EditCandidateDialog
+          candidate={editCandidate}
+          open={!!editCandidate}
+          onOpenChange={(open) => !open && setEditCandidate(null)}
+          onSuccess={fetchCandidates}
+        />
+      )}
+      {candidateToDelete && (
+        <DeleteCandidateDialog
+          candidate={candidateToDelete}
+          open={!!candidateToDelete}
+          onOpenChange={(open) => !open && setCandidateToDelete(null)}
+          onSuccess={fetchCandidates}
+        />
+      )}
+    </div>
+  );
+};
+
+export default Dashboard;

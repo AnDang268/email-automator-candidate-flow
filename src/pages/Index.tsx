@@ -1,4 +1,4 @@
-import Dashboard from "./Dashboard";
+import ImprovedDashboard from "./ImprovedDashboard";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
 
@@ -8,7 +8,10 @@ const Index = () => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p>Đang tải...</p>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>Đang tải...</p>
+        </div>
       </div>
     );
   }
@@ -17,7 +20,7 @@ const Index = () => {
     return <Navigate to="/auth" replace />;
   }
 
-  return <Dashboard />;
+  return <ImprovedDashboard />;
 };
 
 export default Index;
