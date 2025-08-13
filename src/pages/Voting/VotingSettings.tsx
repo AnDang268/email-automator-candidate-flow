@@ -23,6 +23,7 @@ import {
   CheckCircle
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 
 interface VotingSystemSettings {
@@ -47,6 +48,7 @@ interface VotingSystemSettings {
 
 const VotingSettings: React.FC = () => {
   const { user } = useAuth();
+  const { can } = usePermissions();
   const qc = useQueryClient();
 
   // Set page metadata
@@ -129,7 +131,7 @@ const VotingSettings: React.FC = () => {
   };
 
   const handleSave = () => {
-    if (!user?.role || !['admin', 'super_admin', 'hr_admin'].includes(user.role)) {
+    if (!can.canManageVoteShow()) {
       toast.error("Cần quyền admin để thay đổi cài đặt");
       return;
     }
@@ -161,7 +163,7 @@ const VotingSettings: React.FC = () => {
   };
 
   // Check if user can edit settings
-  const canEdit = user?.role && ['admin', 'super_admin', 'hr_admin'].includes(user.role);
+  const canEdit = can.canManageVoteShow();
 
   if (isLoading) {
     return (

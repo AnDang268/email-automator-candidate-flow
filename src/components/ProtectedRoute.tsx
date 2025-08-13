@@ -7,11 +7,13 @@ import { Card, CardContent } from "@/components/ui/card";
 interface ProtectedRouteProps {
   children: ReactNode;
   adminOnly?: boolean;
+  voteShowAdmin?: boolean;
 }
 
 const ProtectedRoute = ({
   children,
   adminOnly = false,
+  voteShowAdmin = false,
 }: ProtectedRouteProps) => {
   const { user, profile, loading } = useAuth();
   const { can, loading: permissionsLoading } = usePermissions();
@@ -39,6 +41,20 @@ const ProtectedRoute = ({
           <CardContent className="pt-6">
             <p className="text-center text-muted-foreground">
               Bạn không có quyền truy cập trang này
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (voteShowAdmin && !can.canManageVoteShow()) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-center text-muted-foreground">
+              Bạn không có quyền quản lý hệ thống Vote Show
             </p>
           </CardContent>
         </Card>

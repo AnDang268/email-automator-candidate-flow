@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { usePermissions, Role, UserPermissions } from "@/hooks/usePermissions";
+import { usePermissions, Role, UserPermissions, Permission } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Users,
@@ -89,8 +89,10 @@ const PermissionManagement = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
+      console.log("🔄 Starting to fetch permission data...");
 
       // Fetch users with their roles
+      console.log("📊 Fetching users from profiles table...");
       const { data: usersData, error: usersError } = await supabase
         .from("profiles")
         .select(
@@ -104,23 +106,139 @@ const PermissionManagement = () => {
         )
         .order("email");
 
-      if (usersError) throw usersError;
+      if (usersError) {
+        console.error("❌ Error fetching users:", usersError);
+        throw usersError;
+      }
+      console.log("✅ Users data loaded:", usersData?.length || 0, "users");
 
-      // Fetch roles
-      const { data: rolesData, error: rolesError } = await supabase
+      // Enhanced roles fetching with better error handling
+      console.log("📋 Fetching roles from database...");
+      let rolesData, rolesError;
+      
+      // First attempt - standard approach
+      const roleResult = await supabase
         .from("roles")
-        .select("*")
-        .order("role_name");
+        .select("*");
+      
+      rolesData = roleResult.data;
+      rolesError = roleResult.error;
 
-      if (rolesError) throw rolesError;
+      if (rolesError) {
+        console.warn("⚠️ Roles table access issue:", rolesError);
+      } else {
+        console.log("✅ Roles data loaded:", rolesData?.length || 0, "roles");
+      }
 
-      setRoles(rolesData || []);
+      if (rolesError) {
+        console.warn("🔧 Using fallback roles due to database issue:", rolesError);
+        // Enhanced fallback roles with comprehensive structure
+        const fallbackRoles = [
+          { 
+            id: '1', 
+            code: 'super_admin', 
+            name: 'Super Admin', 
+            role_code: 'super_admin', 
+            role_name: 'Super Admin', 
+            description: 'Toàn quyền hệ thống', 
+            is_active: true, 
+            permissions: {
+              candidates: { view: true, add: true, edit: true, delete: true },
+              applications: { view: true, add: true, edit: true, delete: true },
+              users: { view: true, add: true, edit: true, delete: true },
+              email_templates: { view: true, add: true, edit: true, delete: true },
+              reports: { view: true, add: true, edit: true, delete: true },
+              talent_pool: { view: true, add: true, edit: true, delete: true },
+              system: { view: true, add: true, edit: true, delete: true },
+              vote_show: { view: true, add: true, edit: true, delete: true }
+            } 
+          },
+          { 
+            id: '2', 
+            code: 'hr_admin', 
+            name: 'HR Admin', 
+            role_code: 'hr_admin', 
+            role_name: 'HR Admin', 
+            description: 'Quản trị HR', 
+            is_active: true, 
+            permissions: {
+              candidates: { view: true, add: true, edit: true, delete: false },
+              applications: { view: true, add: true, edit: true, delete: false },
+              users: { view: true, add: false, edit: true, delete: false },
+              email_templates: { view: true, add: true, edit: true, delete: false },
+              reports: { view: true, add: false, edit: false, delete: false },
+              talent_pool: { view: true, add: true, edit: true, delete: false },
+              system: { view: false, add: false, edit: false, delete: false },
+              vote_show: { view: true, add: true, edit: true, delete: false }
+            }
+          },
+          { 
+            id: '3', 
+            code: 'hr_staff', 
+            name: 'HR Staff', 
+            role_code: 'hr_staff', 
+            role_name: 'HR Staff', 
+            description: 'Nhân viên HR', 
+            is_active: true, 
+            permissions: {
+              candidates: { view: true, add: true, edit: true, delete: false },
+              applications: { view: true, add: true, edit: true, delete: false },
+              users: { view: true, add: false, edit: false, delete: false },
+              email_templates: { view: true, add: false, edit: false, delete: false },
+              reports: { view: true, add: false, edit: false, delete: false },
+              talent_pool: { view: true, add: true, edit: false, delete: false },
+              system: { view: false, add: false, edit: false, delete: false },
+              vote_show: { view: true, add: false, edit: false, delete: false }
+            }
+          },
+          { 
+            id: '4', 
+            code: 'user', 
+            name: 'User', 
+            role_code: 'user', 
+            role_name: 'User', 
+            description: 'Người dùng cơ bản', 
+            is_active: true, 
+            permissions: {
+              candidates: { view: true, add: false, edit: false, delete: false },
+              applications: { view: true, add: false, edit: false, delete: false },
+              users: { view: false, add: false, edit: false, delete: false },
+              email_templates: { view: false, add: false, edit: false, delete: false },
+              reports: { view: false, add: false, edit: false, delete: false },
+              talent_pool: { view: false, add: false, edit: false, delete: false },
+              system: { view: false, add: false, edit: false, delete: false },
+              vote_show: { view: true, add: false, edit: false, delete: false }
+            }
+          }
+        ];
+        console.log("📋 Fallback roles created:", fallbackRoles.length);
+        setRoles(fallbackRoles);
+      } else {
+        console.log("📋 Setting roles from database:", rolesData?.length || 0);
+        setRoles(rolesData || []);
+      }
 
-      // Combine users with role data
-      const usersWithRoles = (usersData || []).map((user) => ({
-        ...user,
-        role: rolesData?.find((role) => role.role_code === user.role_code),
-      }));
+      // Get the final roles data (either from DB or fallback)
+      const finalRolesData = rolesError ? 
+        [
+          { id: '1', code: 'super_admin', name: 'Super Admin', role_code: 'super_admin', role_name: 'Super Admin', description: 'Full system access', is_active: true, permissions: {} },
+          { id: '2', code: 'hr_admin', name: 'HR Admin', role_code: 'hr_admin', role_name: 'HR Admin', description: 'HR administration', is_active: true, permissions: {} },
+          { id: '3', code: 'hr_staff', name: 'HR Staff', role_code: 'hr_staff', role_name: 'HR Staff', description: 'HR staff operations', is_active: true, permissions: {} },
+          { id: '4', code: 'user', name: 'User', role_code: 'user', role_name: 'User', description: 'Basic access', is_active: true, permissions: {} }
+        ] : 
+        (rolesData || []);
+
+      // Combine users with role data - handle different column names
+      const usersWithRoles = (usersData || []).map((user) => {
+        const matchingRole = finalRolesData.find((role) => 
+          role.role_code === user.role_code || 
+          role.code === user.role_code
+        );
+        return {
+          ...user,
+          role: matchingRole,
+        };
+      });
 
       setUsers(usersWithRoles);
     } catch (error) {
@@ -191,7 +309,13 @@ const PermissionManagement = () => {
 
   const saveRole = async () => {
     try {
+      console.log("🔄 saveRole called with:", newRoleData);
+      
       if (!newRoleData.role_code || !newRoleData.role_name) {
+        console.log("❌ Validation failed:", { 
+          role_code: newRoleData.role_code, 
+          role_name: newRoleData.role_name 
+        });
         toast({
           title: "Lỗi",
           description: "Vui lòng điền đầy đủ thông tin role",
@@ -200,14 +324,24 @@ const PermissionManagement = () => {
         return;
       }
 
-      console.log("💾 Saving role:", newRoleData);
+      console.log("💾 Saving role to database:", newRoleData);
 
-      const { error } = await supabase.from("roles").upsert({
+      const dataToSave = {
         ...newRoleData,
         permissions: newRoleData.permissions || {},
-      });
+        is_active: true,
+      };
 
-      if (error) throw error;
+      console.log("📤 Data being sent to database:", dataToSave);
+
+      const { data, error } = await supabase.from("roles").upsert(dataToSave);
+
+      if (error) {
+        console.error("❌ Database error:", error);
+        throw error;
+      }
+
+      console.log("✅ Role saved successfully:", data);
 
       toast({
         title: "Thành công",
@@ -218,10 +352,10 @@ const PermissionManagement = () => {
       setNewRoleData({});
       fetchData();
     } catch (error) {
-      console.error("Error saving role:", error);
+      console.error("💥 Error saving role:", error);
       toast({
         title: "Lỗi",
-        description: "Không thể lưu role",
+        description: `Không thể lưu role: ${error.message || 'Unknown error'}`,
         variant: "destructive",
       });
     }
@@ -234,12 +368,13 @@ const PermissionManagement = () => {
   );
 
   const getRoleBadge = (roleCode: string) => {
-    const role = roles.find((r) => r.role_code === roleCode);
+    const role = roles.find((r) => r.role_code === roleCode || r.code === roleCode);
     const badgeClasses = {
-      super_admin: "badge-super-admin",
-      hr_admin: "badge-hr-admin",
-      hr_manager: "badge-hr-admin",
-      hr_staff: "badge-hr-staff",
+      super_admin: "bg-purple-100 text-purple-800",
+      hr_admin: "bg-blue-100 text-blue-800",
+      hr_manager: "bg-blue-100 text-blue-800",
+      hr_staff: "bg-green-100 text-green-800",
+      user: "bg-gray-100 text-gray-800",
       viewer: "bg-gray-100 text-gray-800",
     };
 
@@ -248,6 +383,7 @@ const PermissionManagement = () => {
       hr_admin: "🛡️ HR Admin",
       hr_manager: "👨‍💼 HR Manager",
       hr_staff: "👥 HR Staff",
+      user: "👤 User",
       viewer: "👀 Viewer",
     };
 
@@ -260,6 +396,7 @@ const PermissionManagement = () => {
       >
         {displayNames[roleCode as keyof typeof displayNames] ||
           role?.role_name ||
+          role?.name ||
           roleCode}
       </Badge>
     );
@@ -277,13 +414,23 @@ const PermissionManagement = () => {
     permissions: UserPermissions | null;
     onChange: (resource: string, action: string, value: boolean) => void;
   }) => {
-    // Use nested optional chaining to safely access permissions
-    const isChecked = Boolean(permissions?.[resource]?.[action]);
+    // Safe access to permissions with proper typing
+    const resourcePermissions = permissions?.[resource as keyof UserPermissions];
+    const isChecked = Boolean(resourcePermissions?.[action as keyof Permission]);
+
+    console.log(`🔍 PermissionSwitch ${resource}.${action}:`, { 
+      permissions, 
+      resourcePermissions, 
+      isChecked,
+      action,
+      resource 
+    });
 
     return (
       <Switch
         checked={isChecked}
         onCheckedChange={(checked) => {
+          console.log(`🔄 Switch change ${resource}.${action}:`, checked);
           onChange(resource, action, checked);
         }}
       />
@@ -314,14 +461,20 @@ const PermissionManagement = () => {
         reports: { view: false, add: false, edit: false, delete: false },
         talent_pool: { view: false, add: false, edit: false, delete: false },
         system: { view: false, add: false, edit: false, delete: false },
+        vote_show: { view: false, add: false, edit: false, delete: false },
       };
 
       // Create a deep copy of current permissions
       const currentPermissions = prev.permissions || defaultPermissions;
+      
+      // Ensure the resource exists in permissions
+      const resourcePermissions = currentPermissions[resource as keyof UserPermissions] || 
+        { view: false, add: false, edit: false, delete: false };
+      
       const updatedPermissions = {
         ...currentPermissions,
         [resource]: {
-          ...currentPermissions[resource],
+          ...resourcePermissions,
           [action]: value,
         },
       };
@@ -348,34 +501,34 @@ const PermissionManagement = () => {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Shield className="h-8 w-8" />
+      <div className="flex justify-between items-center mb-8">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold flex items-center gap-3 text-primary">
+            <Shield className="h-8 w-8 text-accent" />
             Quản lý phân quyền
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground text-lg">
             Quản lý roles và permissions của người dùng trong hệ thống
           </p>
         </div>
       </div>
 
       <Tabs defaultValue="users" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="users" className="flex items-center gap-2">
+        <TabsList className="enhanced-tabs-list">
+          <TabsTrigger value="users" className="enhanced-tab-trigger">
             <Users className="h-4 w-4" />
-            Người dùng
+            👥 Người dùng
           </TabsTrigger>
-          <TabsTrigger value="roles" className="flex items-center gap-2">
+          <TabsTrigger value="roles" className="enhanced-tab-trigger">
             <Settings className="h-4 w-4" />
-            Roles & Permissions
+            ⚙️ Roles & Permissions
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Quản lý người dùng</CardTitle>
+          <Card className="hr-card fade-in">
+            <CardHeader className="hr-card-header">
+              <CardTitle className="hr-card-title">👥 Quản lý người dùng</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
@@ -411,10 +564,10 @@ const PermissionManagement = () => {
                           <SelectContent>
                             {roles.map((role) => (
                               <SelectItem
-                                key={role.role_code}
-                                value={role.role_code}
+                                key={role.role_code || role.code}
+                                value={role.role_code || role.code}
                               >
-                                {role.role_name}
+                                {role.role_name || role.name}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -440,9 +593,9 @@ const PermissionManagement = () => {
         </TabsContent>
 
         <TabsContent value="roles" className="space-y-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Quản lý Roles</CardTitle>
+          <Card className="hr-card fade-in">
+            <CardHeader className="hr-card-header">
+              <CardTitle className="hr-card-title">⚙️ Quản lý Roles</CardTitle>
               <Dialog
                 open={isEditRoleDialogOpen}
                 onOpenChange={setIsEditRoleDialogOpen}
@@ -499,6 +652,12 @@ const PermissionManagement = () => {
                             delete: false,
                           },
                           system: {
+                            view: false,
+                            add: false,
+                            edit: false,
+                            delete: false,
+                          },
+                          vote_show: {
                             view: false,
                             add: false,
                             edit: false,
@@ -575,12 +734,13 @@ const PermissionManagement = () => {
                       <div className="grid gap-4">
                         {[
                           "candidates",
-                          "applications",
+                          "applications", 
                           "users",
                           "email_templates",
                           "reports",
                           "talent_pool",
                           "system",
+                          "vote_show",
                         ].map((resource) => (
                           <Card key={resource}>
                             <CardHeader className="pb-2">
@@ -606,7 +766,7 @@ const PermissionManagement = () => {
                                         resource={resource}
                                         action={action}
                                         permissions={
-                                          newRoleData.permissions || {}
+                                          newRoleData.permissions as UserPermissions || null
                                         }
                                         onChange={handlePermissionChange}
                                       />
@@ -623,11 +783,19 @@ const PermissionManagement = () => {
                     <div className="flex justify-end space-x-2">
                       <Button
                         variant="outline"
-                        onClick={() => setIsEditRoleDialogOpen(false)}
+                        onClick={() => {
+                          console.log("🔄 Cancel button clicked");
+                          setIsEditRoleDialogOpen(false);
+                        }}
                       >
                         Hủy
                       </Button>
-                      <Button onClick={saveRole}>
+                      <Button 
+                        onClick={() => {
+                          console.log("🔄 Save button clicked");
+                          saveRole();
+                        }}
+                      >
                         <Save className="h-4 w-4 mr-2" />
                         Lưu
                       </Button>
@@ -700,6 +868,12 @@ const PermissionManagement = () => {
                                 delete: false,
                               },
                               system: {
+                                view: false,
+                                add: false,
+                                edit: false,
+                                delete: false,
+                              },
+                              vote_show: {
                                 view: false,
                                 add: false,
                                 edit: false,

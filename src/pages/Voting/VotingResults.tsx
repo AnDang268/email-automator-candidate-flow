@@ -10,6 +10,7 @@ import { Trophy, Star, Users, BarChart3, ArrowLeft, Medal, Crown, Download, File
 import { VoteScoringService } from "@/services/voting/voteScoringService";
 import { VoteActService } from "@/services/voting/voteActService";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { VoteExportService } from "@/services/voting/voteExportService";
 import { toast } from "sonner";
 import {
@@ -23,6 +24,7 @@ import {
 
 const VotingResults: React.FC = () => {
   const { user } = useAuth();
+  const { can } = usePermissions();
   
   // Export state
   const [isExporting, setIsExporting] = React.useState(false);
@@ -209,7 +211,7 @@ const VotingResults: React.FC = () => {
                     Về Dashboard
                   </Link>
                 </Button>
-                {user?.role === 'admin' && (
+                {can.canManageVoteShow() && (
                   <Button variant="outline" asChild>
                     <Link to="/voting/admin">Quản lý</Link>
                   </Button>
@@ -362,7 +364,7 @@ const VotingResults: React.FC = () => {
                 <p className="text-sm mb-4">
                   Kết quả sẽ hiển thị khi các giám khảo bắt đầu chấm điểm
                 </p>
-                {user?.role === 'admin' && (
+                {can.canManageVoteShow() && (
                   <Button variant="outline" asChild>
                     <Link to="/voting/admin">
                       <Star className="w-4 h-4 mr-2" />
