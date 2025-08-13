@@ -45,9 +45,22 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
 
     setLoading(true);
     try {
-      // Create user in auth
-      const { data: authData, error: authError } =
-        await supabase.auth.admin.createUser({
+      // First check if user already exists
+      const { data: existingProfile, error: checkError } = await supabase
+        .from("profiles")
+        .select("email")
+        .eq("email", formData.email)
+        .single();
+
+      if (existingProfile) {
+        toast.error("Email này đã tồn tại trong hệ thống");
+        setLoading(false);
+        return;
+      }
+
+      // Try using admin API (if service role key is configured)
+      try {
+        const { data: authData, error: authError } = await supabase.auth.admin.createUser({
           email: formData.email,
           password: formData.password,
           email_confirm: false,
@@ -56,31 +69,60 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
           },
         });
 
-      if (authError) {
-        toast.error("Lỗi tạo tài khoản: " + authError.message);
-        return;
-      }
-
-      // Update profile
-      if (authData.user) {
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .update({
-            full_name: formData.full_name,
-            role: formData.role,
-          })
-          .eq("id", authData.user.id);
-
-        if (profileError) {
-          console.error("Profile update error:", profileError);
+        if (authError) {
+          throw authError;
         }
-      }
 
-      toast.success("Tạo người dùng thành công");
-      setFormData({ email: "", full_name: "", role: "user", password: "" });
-      setOpen(false);
-      onUserAdded();
+        // Update profile if user was created
+        if (authData.user) {
+          const { error: profileError } = await supabase
+            .from("profiles")
+            .update({
+              full_name: formData.full_name,
+              role: formData.role,
+              role_code: formData.role === "admin" ? "hr_admin" : "user",
+            })
+            .eq("id", authData.user.id);
+
+          if (profileError) {
+            console.error("Profile update error:", profileError);
+          }
+        }
+
+        toast.success("Tạo người dùng thành công");
+        setFormData({ email: "", full_name: "", role: "user", password: "" });
+        setOpen(false);
+        onUserAdded();
+        
+      } catch (adminError) {
+        console.warn("Admin API not available, creating invite instead:", adminError);
+        
+        // Fallback: Send invitation email instead
+        const { data, error } = await supabase.auth.signInWithOtp({
+          email: formData.email,
+          options: {
+            shouldCreateUser: true,
+            data: {
+              full_name: formData.full_name,
+              role: formData.role,
+              role_code: formData.role === "admin" ? "hr_admin" : "user",
+            }
+          }
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        toast.success(`Đã gửi email mời tham gia đến ${formData.email}. Họ sẽ cần kiểm tra email để thiết lập tài khoản.`);
+        setFormData({ email: "", full_name: "", role: "user", password: "" });
+        setOpen(false);
+        
+        // Don't call onUserAdded since user isn't created yet
+      }
+      
     } catch (error: unknown) {
+      console.error("User creation error:", error);
       toast.error("Có lỗi xảy ra: " + (error as Error).message);
     } finally {
       setLoading(false);

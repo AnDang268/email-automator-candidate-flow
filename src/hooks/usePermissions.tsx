@@ -56,28 +56,110 @@ export const usePermissions = () => {
       setLoading(true);
       setError(null);
 
-      // Get role with permissions
-      const { data: roleData, error } = await supabase
+      // Check if roles table exists and try to get permissions from there
+      const { data: roleData, error: roleError } = await supabase
         .from("roles")
         .select("*")
-        .eq("role_code", profile?.role_code)
+        .eq("code", profile?.role_code)
         .eq("is_active", true)
         .single();
 
-      if (error) {
-        console.error("Error fetching permissions:", error);
-        setError(`Không thể tải quyền người dùng: ${error.message}`);
+      if (roleError && roleError.code !== 'PGRST116') {
+        console.warn("Roles table not available, using fallback permissions:", roleError);
+      }
+
+      // If we have role data with permissions, use it
+      if (roleData?.permissions) {
+        setRole(roleData);
+        setPermissions(roleData.permissions as UserPermissions);
         return;
       }
 
-      setRole(roleData);
-      setPermissions(roleData.permissions as UserPermissions);
+      // Fallback: Create default permissions based on role_code or role
+      const defaultPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
+      setPermissions(defaultPermissions);
+      
     } catch (error) {
       console.error("Error in fetchUserPermissions:", error);
       setError("Có lỗi xảy ra khi tải quyền người dùng");
+      
+      // Even on error, provide fallback permissions
+      const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
+      setPermissions(fallbackPermissions);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Create default permissions based on role
+  const createDefaultPermissions = (roleCode: string | undefined): UserPermissions => {
+    const isAdmin = roleCode === 'super_admin' || roleCode === 'hr_admin' || roleCode === 'admin';
+    const isStaff = roleCode === 'hr_staff';
+    
+    return {
+      candidates: {
+        view: true,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        export: isAdmin || isStaff,
+        import: isAdmin,
+      },
+      applications: {
+        view: true,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        status_change: isAdmin || isStaff,
+      },
+      users: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+        role_change: isAdmin,
+      },
+      email_templates: {
+        view: isAdmin || isStaff,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      email_logs: {
+        view: isAdmin || isStaff,
+        add: false,
+        edit: false,
+        delete: false,
+      },
+      reports: {
+        view: true,
+        add: false,
+        edit: false,
+        delete: false,
+        export: isAdmin || isStaff,
+      },
+      talent_pool: {
+        view: true,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+      },
+      system: {
+        view: isAdmin,
+        add: false,
+        edit: isAdmin,
+        delete: false,
+        backup: isAdmin,
+        settings: isAdmin,
+      },
+      vote_show: {
+        view: true,
+        add: isAdmin || roleCode === 'vote_admin',
+        edit: isAdmin || roleCode === 'vote_admin',
+        delete: isAdmin || roleCode === 'vote_admin',
+        export: isAdmin || roleCode === 'vote_admin',
+      },
+    };
   };
 
   // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
