@@ -77,7 +77,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import { VotingPeriodStatus } from "@/components/voting/VotingPeriodStatus";
-import { CandidateSourcesStatus } from "@/components/CandidateSourcesStatus";
+// import { CandidateSourcesStatus } from "@/components/CandidateSourcesStatus";
 
 function Dashboard() {
   const { user, profile, signOut } = useAuth();
@@ -584,8 +584,8 @@ function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Candidate Sources Management */}
-        <CandidateSourcesStatus />
+        {/* Candidate Sources Management - Moved to Master Data Management page */}
+        {/* <CandidateSourcesStatus /> */}
 
         {/* Main Tabs */}
         <Tabs defaultValue="candidates" className="space-y-6">
