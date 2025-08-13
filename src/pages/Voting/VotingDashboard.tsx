@@ -12,11 +12,17 @@ import { VoteActService } from "@/services/voting/voteActService";
 import { VoteJudgeService } from "@/services/voting/voteJudgeService";
 import { VoteScoringService } from "@/services/voting/voteScoringService";
 import { VotingPeriodStatus } from "@/components/voting/VotingPeriodStatus";
+import { VoteDataInitializer } from "@/services/voting/voteDataInitializer";
+import { useToast } from "@/hooks/use-toast";
 
 const VotingDashboard: React.FC = () => {
   const { user } = useAuth();
   const { can } = usePermissions();
+  const { toast } = useToast();
   const isAdmin = can.canManageVoteShow();
+  
+  // Add state for initialization
+  const [isInitializing, setIsInitializing] = React.useState(false);
 
   // Set page metadata
   React.useEffect(() => {
@@ -52,6 +58,46 @@ const VotingDashboard: React.FC = () => {
     queryKey: ["vote_judges_count"],
     queryFn: VoteJudgeService.fetchAll
   });
+
+  // Check if data needs to be initialized
+  const { data: dataStatus } = useQuery({
+    queryKey: ["voting_data_status"],
+    queryFn: VoteDataInitializer.checkVotingDataStatus
+  });
+
+  const hasData = dataStatus?.hasSettings && (dataStatus?.actsCount > 0 || dataStatus?.judgesCount > 0);
+
+  // Initialize voting data
+  const handleInitializeData = async () => {
+    setIsInitializing(true);
+    try {
+      const result = await VoteDataInitializer.initializeVotingData();
+      
+      if (result.success) {
+        toast({
+          title: "Khởi tạo thành công",
+          description: result.message,
+        });
+        
+        // Refetch all data
+        window.location.reload();
+      } else {
+        toast({
+          title: "Lỗi khởi tạo",
+          description: result.message,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể khởi tạo dữ liệu: ${error.message}`,
+        variant: "destructive",
+      });
+    } finally {
+      setIsInitializing(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -100,6 +146,42 @@ const VotingDashboard: React.FC = () => {
         <section>
           <VotingPeriodStatus showDetails={true} />
         </section>
+
+        {/* Data Initialization Alert */}
+        {!hasData && isAdmin && (
+          <section>
+            <Card className="border-yellow-200 bg-yellow-50">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="h-6 w-6 text-yellow-600" />
+                  <div>
+                    <CardTitle className="text-yellow-800">
+                      Hệ thống voting chưa được khởi tạo
+                    </CardTitle>
+                    <CardDescription className="text-yellow-700">
+                      Chưa có dữ liệu cuộc thi. Khởi tạo dữ liệu mẫu để bắt đầu sử dụng hệ thống voting.
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4">
+                  <Button 
+                    onClick={handleInitializeData}
+                    disabled={isInitializing}
+                    className="bg-yellow-600 hover:bg-yellow-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    {isInitializing ? "Đang khởi tạo..." : "Khởi tạo dữ liệu mẫu"}
+                  </Button>
+                  <p className="text-sm text-yellow-700">
+                    Sẽ tạo: 5 tiết mục, 5 giám khảo, cài đặt cuộc thi và dữ liệu điểm mẫu
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+        )}
 
         {/* Statistics Cards */}
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

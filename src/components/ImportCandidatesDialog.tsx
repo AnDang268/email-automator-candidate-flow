@@ -64,6 +64,7 @@ import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
+import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // New language-specific extractor
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -445,47 +446,82 @@ export function ImportCandidatesDialog({
           });
         }
         
-        console.log("📄 Using enhanced PDF extraction for import");
+        console.log("📄 Using enhanced language-specific PDF extraction for import");
         
-        // Use enhanced PDF extraction for better text quality
+        // Use new language-specific extractor
         if (selectedFile.type === "application/pdf") {
-          setOcrStage("Sử dụng enhanced PDF extraction...");
+          setOcrStage("Đang phân tích ngôn ngữ và trích xuất dữ liệu...");
           
-          // Wrap enhanced import with monitoring and language config
-          const languageConfig = LanguageDetectionService.getExtractionStrategy(
-            preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
-          );
-          const importPromise = PDFImportFixService.createCandidateProfileSafely(selectedFile);
+          // First extract text from PDF
+          const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, false);
           
-          result = await PDFImportFixService.monitorImportProgress(
-            importPromise.then(candidateProfile => {
-              if (candidateProfile) {
-                return {
-                  success: 1,
-                  failed: 0,
-                  errors: [],
-                  duplicates: 0
-                };
-              } else {
-                return {
-                  success: 0,
-                  failed: 1,
-                  errors: ["Enhanced PDF extraction failed"],
-                  duplicates: 0
-                };
-              }
-            }),
-            (progress, message) => {
-              setUploadProgress(Math.min(progress, 90));
-              setOcrStage(message);
+          if (textExtraction.isValid && textExtraction.sanitizedText) {
+            // Use language-specific extractor
+            const extractionResult = await LanguageSpecificCVExtractor.extractCV(
+              textExtraction.sanitizedText, 
+              selectedFile.name
+            );
+            
+            if (extractionResult.success && extractionResult.data) {
+              const cvData = extractionResult.data;
+              setOcrStage(`Đã phát hiện CV ${cvData.language} với độ tin cậy ${Math.round(cvData.confidence_score * 100)}%`);
+              
+              toast({
+                title: `Trích xuất thành công (${cvData.language})`,
+                description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
+              });
+              
+              // Convert to format expected by import system
+              const candidateData = {
+                full_name: cvData.full_name,
+                email: cvData.email,
+                phone: cvData.phone,
+                linkedin_url: cvData.linkedin_url,
+                address: cvData.address,
+                gender: cvData.gender,
+                cv_url: null,
+                source: await getDefaultImportSource(),
+              };
+
+              const profileData = {
+                experience_years: 0,
+                education: cvData.education || null,
+                certs: null,
+                language_skills: null,
+                salary_expectation_low: null,
+                salary_expectation_high: null,
+                career_level: null,
+                job_type: "full_time",
+                preferred_location: null,
+                preferred_industries: null,
+                career_objectives: null,
+                birthday: null,
+                marital_status: null,
+                nationality: cvData.language === 'vietnamese' ? "Vietnamese" : "International",
+              };
+              
+              // Import with enhanced language-specific data
+              result = await importAICandidate(candidateData, profileData, cvData.extractedText, {
+                language: cvData.language,
+                confidence: cvData.confidence_score,
+                method: cvData.extraction_method
+              });
+            } else {
+              throw new Error(`Language-specific extraction failed: ${extractionResult.errors.join(', ')}`);
             }
-          );
+          } else {
+            throw new Error("Could not extract text from PDF");
+          }
         } else {
+          // Non-PDF files use existing logic  
+          console.log("📄 Using standard import for non-PDF files");
+          
           // For non-PDF files, use standard import with language config
           const languageConfig = LanguageDetectionService.getExtractionStrategy(
             preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
           );
-          const importPromise = ImportExportService.importCandidates(selectedFile, {
+          
+          result = await ImportExportService.importCandidates(selectedFile, {
             onOCRProgress: (progress: number, stage: string, confidence?: number) => {
               setOcrProgress(progress);
               setOcrStage(stage);
@@ -494,14 +530,6 @@ export function ImportCandidatesDialog({
               }
             }
           });
-          
-          result = await PDFImportFixService.monitorImportProgress(
-            importPromise,
-            (progress, message) => {
-              setUploadProgress(Math.min(progress, 90));
-              setOcrStage(message);
-            }
-          );
         }
       }
 

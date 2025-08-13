@@ -29,17 +29,43 @@ class CandidateSourceService {
         .eq("is_active", true)
         .order("sort_order");
 
-      if (error) throw error;
+      if (error) {
+        console.error("Database error fetching candidate sources:", error);
+        // Try to initialize sources if table doesn't exist or is empty
+        await this.initializeSourcesIfNeeded();
+        // Retry once
+        const { data: retrySources, error: retryError } = await supabase
+          .from("candidate_sources")
+          .select("*")
+          .eq("is_active", true)
+          .order("sort_order");
+        
+        if (retryError) throw retryError;
+        this.sources = retrySources || [];
+      } else {
+        this.sources = sources || [];
+      }
 
-      this.sources = sources || [];
+      // If no sources found, initialize them
+      if (this.sources.length === 0) {
+        await this.initializeSourcesIfNeeded();
+        // Fetch again after initialization
+        const { data: newSources } = await supabase
+          .from("candidate_sources")
+          .select("*")
+          .eq("is_active", true)
+          .order("sort_order");
+        this.sources = newSources || [];
+      }
+
       this.lastFetch = now;
-      
       return this.sources;
-    } catch (error) {
-      console.error("Error fetching candidate sources:", error);
       
-      // Return fallback sources if database fetch fails
-      return this.getFallbackSources();
+    } catch (error) {
+      console.error("Critical error with candidate sources:", error);
+      
+      // Only use minimal fallback as last resort
+      return this.getMinimalFallback();
     }
   }
 
@@ -67,9 +93,9 @@ class CandidateSourceService {
   static async getSourcesForImport(): Promise<CandidateSource[]> {
     const sources = await this.getAllSources();
     
-    // Return sources commonly used for imports
+    // Return sources commonly used for imports (updated to match new codes)
     const importSources = sources.filter(source =>
-      ['cv_upload', 'enhanced_import', 'import', 'pdf_fallback', 'ai_import'].includes(source.code)
+      ['CV_UPLOAD', 'ENHANCED_IMPORT', 'AI_IMPORT', 'WEBSITE', 'LINKEDIN'].includes(source.code)
     );
     
     return importSources.length > 0 ? importSources : sources.slice(0, 3);
@@ -78,8 +104,8 @@ class CandidateSourceService {
   static async getDefaultImportSource(): Promise<string> {
     const importSources = await this.getSourcesForImport();
     
-    // Prefer enhanced_import for AI imports, fallback to cv_upload, then first available
-    const preferredOrder = ['enhanced_import', 'cv_upload', 'ai_import', 'import'];
+    // Prefer ENHANCED_IMPORT for AI imports, fallback to CV_UPLOAD, then AI_IMPORT
+    const preferredOrder = ['ENHANCED_IMPORT', 'CV_UPLOAD', 'AI_IMPORT', 'WEBSITE'];
     
     for (const preferred of preferredOrder) {
       const found = importSources.find(source => source.code === preferred);
@@ -89,14 +115,29 @@ class CandidateSourceService {
     return importSources[0]?.code || "OTHER";
   }
 
-  private static getFallbackSources(): CandidateSource[] {
+  /**
+   * 🔧 INITIALIZE SOURCES IF NEEDED
+   */
+  private static async initializeSourcesIfNeeded(): Promise<void> {
+    try {
+      // Dynamic import to avoid circular dependency
+      const { CandidateSourceInitializer } = await import('./candidateSourceInitializer');
+      await CandidateSourceInitializer.initializeCandidateSources();
+      console.log('✅ Candidate sources initialized automatically');
+    } catch (error) {
+      console.error('Failed to auto-initialize candidate sources:', error);
+    }
+  }
+
+  /**
+   * 🆘 MINIMAL FALLBACK
+   * Only used as absolute last resort
+   */
+  private static getMinimalFallback(): CandidateSource[] {
+    console.warn('⚠️ Using minimal fallback sources - database may be unavailable');
     return [
-      { id: 1, code: "WEBSITE", label: "Website", is_active: true, sort_order: 1 },
-      { id: 2, code: "LINKEDIN", label: "LinkedIn", is_active: true, sort_order: 2 },
-      { id: 3, code: "REFERRAL", label: "Referral", is_active: true, sort_order: 3 },
-      { id: 4, code: "OTHER", label: "Other", is_active: true, sort_order: 4 },
-      { id: 5, code: "cv_upload", label: "CV Upload", is_active: true, sort_order: 5 },
-      { id: 6, code: "enhanced_import", label: "Enhanced AI Import", is_active: true, sort_order: 6 },
+      { id: 999, code: "OTHER", label: "Khác", is_active: true, sort_order: 1 },
+      { id: 998, code: "CV_UPLOAD", label: "Upload CV", is_active: true, sort_order: 2 },
     ];
   }
 
