@@ -77,11 +77,11 @@ const UserManagement = () => {
     try {
       setUpdating((prev) => new Set(prev).add(userId));
 
-      // Update user status without creating hr_actions record
-      const { error } = await supabase
-        .from("profiles")
-        .update({ is_active: !currentStatus })
-        .eq("id", userId);
+      // Update user status using RPC to avoid trigger issues
+      const { error } = await supabase.rpc('toggle_user_status_safe', {
+        user_id: userId,
+        new_status: !currentStatus
+      });
 
       if (error) {
         console.error("Toggle user status error:", error);
@@ -146,14 +146,13 @@ const UserManagement = () => {
     try {
       setUpdating((prev) => new Set(prev).add(userId));
 
-      // Update user role without creating hr_actions record
-      const { error } = await supabase
-        .from("profiles")
-        .update({ 
-          role: newRole,
-          role_code: newRole === "admin" ? "super_admin" : "user" 
-        })
-        .eq("id", userId);
+      // Update user role using RPC to avoid trigger issues
+      const role_code = newRole === "admin" ? "super_admin" : "user";
+      const { error } = await supabase.rpc('update_user_role_safe', {
+        user_id: userId,
+        new_role: newRole,
+        new_role_code: role_code
+      });
 
       if (error) {
         console.error("Update user role error:", error);
