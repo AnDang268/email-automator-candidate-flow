@@ -157,30 +157,23 @@ export class CandidateSourceInitializer {
       {
         code: 'AI_IMPORT',
         label: 'AI Import',
-        description: 'Import CV tự động bằng AI và xử lý thông minh',
+        description: 'Import CV tự động bằng AI và xử lý ngôn ngữ thông minh',
         is_active: true,
         sort_order: 8
-      },
-      {
-        code: 'ENHANCED_IMPORT',
-        label: 'Enhanced Import',
-        description: 'Import CV nâng cao với xử lý ngôn ngữ đặc biệt',
-        is_active: true,
-        sort_order: 9
       },
       {
         code: 'WALK_IN',
         label: 'Walk-in',
         description: 'Ứng viên đến trực tiếp văn phòng',
         is_active: true,
-        sort_order: 10
+        sort_order: 9
       },
       {
         code: 'EVENT',
         label: 'Sự kiện tuyển dụng',
         description: 'Job fair, career talk và các sự kiện tuyển dụng',
         is_active: true,
-        sort_order: 11
+        sort_order: 10
       },
       {
         code: 'OTHER',

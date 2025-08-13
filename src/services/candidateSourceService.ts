@@ -93,9 +93,9 @@ class CandidateSourceService {
   static async getSourcesForImport(): Promise<CandidateSource[]> {
     const sources = await this.getAllSources();
     
-    // Return sources commonly used for imports (updated to match new codes)
+    // Return sources commonly used for imports
     const importSources = sources.filter(source =>
-      ['CV_UPLOAD', 'ENHANCED_IMPORT', 'AI_IMPORT', 'WEBSITE', 'LINKEDIN'].includes(source.code)
+      ['CV_UPLOAD', 'AI_IMPORT', 'WEBSITE', 'LINKEDIN'].includes(source.code)
     );
     
     return importSources.length > 0 ? importSources : sources.slice(0, 3);
@@ -104,8 +104,8 @@ class CandidateSourceService {
   static async getDefaultImportSource(): Promise<string> {
     const importSources = await this.getSourcesForImport();
     
-    // Prefer ENHANCED_IMPORT for AI imports, fallback to CV_UPLOAD, then AI_IMPORT
-    const preferredOrder = ['ENHANCED_IMPORT', 'CV_UPLOAD', 'AI_IMPORT', 'WEBSITE'];
+    // Prefer AI_IMPORT for automated imports, fallback to CV_UPLOAD
+    const preferredOrder = ['AI_IMPORT', 'CV_UPLOAD', 'WEBSITE', 'LINKEDIN'];
     
     for (const preferred of preferredOrder) {
       const found = importSources.find(source => source.code === preferred);

@@ -334,7 +334,19 @@ const PermissionManagement = () => {
 
       console.log("📤 Data being sent to database:", dataToSave);
 
-      const { data, error } = await supabase.from("roles").upsert(dataToSave);
+      let result;
+      if (selectedRole && selectedRole.id) {
+        // Update existing role
+        result = await supabase
+          .from("roles")
+          .update(dataToSave)
+          .eq("id", selectedRole.id);
+      } else {
+        // Insert new role
+        result = await supabase.from("roles").insert(dataToSave);
+      }
+
+      const { data, error } = result;
 
       if (error) {
         console.error("❌ Database error:", error);
@@ -345,11 +357,12 @@ const PermissionManagement = () => {
 
       toast({
         title: "Thành công",
-        description: "Đã lưu role thành công",
+        description: selectedRole ? "Đã cập nhật role thành công" : "Đã tạo role mới thành công",
       });
 
       setIsEditRoleDialogOpen(false);
       setNewRoleData({});
+      setSelectedRole(null);
       fetchData();
     } catch (error) {
       console.error("💥 Error saving role:", error);
@@ -488,8 +501,8 @@ const PermissionManagement = () => {
     });
   };
 
-  // Admin check for Super Admin only
-  const isAdmin = profile?.role_code === "super_admin";
+  // Admin check - allow hr_admin and super_admin to edit permissions
+  const isAdmin = profile?.role_code === "super_admin" || profile?.role_code === "hr_admin";
 
   if (loading) {
     return (
