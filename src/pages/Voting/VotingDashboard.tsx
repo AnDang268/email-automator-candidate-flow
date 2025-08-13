@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Link } from "react-router-dom";
-import { Trophy, Users, Vote, BarChart3, Settings, Eye, Plus } from "lucide-react";
+import { Trophy, Users, Vote, BarChart3, Settings, Eye, Plus, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { VoteActService } from "@/services/voting/voteActService";
