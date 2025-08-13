@@ -79,7 +79,7 @@ export function AppSidebar() {
     <Sidebar className={isCollapsed ? "w-14" : "w-60"} collapsible="icon">
       <SidebarContent>
         {/* Logo Section */}
-        <div className="p-4 border-b">
+        <div className="p-4 border-b bg-gradient-to-r from-primary/5 to-accent/5">
           {!isCollapsed ? (
             <div className="flex items-center space-x-3">
               <img
@@ -87,7 +87,7 @@ export function AppSidebar() {
                 alt="Kiên Thành Tín Logo"
                 className="h-8 w-auto"
               />
-              <span className="font-semibold text-sm">HR System</span>
+              <span className="font-semibold text-lg text-primary">HR System</span>
             </div>
           ) : (
             <img
@@ -100,7 +100,7 @@ export function AppSidebar() {
 
         {/* Navigation Menu */}
         <SidebarGroup>
-          <SidebarGroupLabel>Menu chính</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Menu chính</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {visibleMenuItems.map((item) => (
@@ -118,13 +118,13 @@ export function AppSidebar() {
         </SidebarGroup>
 
         {/* User Info and Logout */}
-        <div className="mt-auto p-4 border-t">
+        <div className="mt-auto p-4 border-t bg-gradient-to-r from-secondary/30 to-accent/10">
           {!isCollapsed && (
-            <div className="mb-3">
-              <p className="text-sm font-medium">
+            <div className="mb-3 p-3 rounded-lg bg-white/50 backdrop-blur-sm">
+              <p className="text-sm font-semibold text-foreground">
                 {profile?.full_name || "Người dùng"}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs font-medium text-primary">
                 {profile?.role_code === "super_admin"
                   ? "👑 Super Admin"
                   : profile?.role_code === "hr_admin"
