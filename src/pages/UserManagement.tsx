@@ -86,24 +86,23 @@ const UserManagement = () => {
       if (error) {
         console.error("Toggle user status error:", error);
 
-        // Handle specific error types
-        if (error.code === "23503") {
-          toast.error("Lỗi ràng buộc dữ liệu. Vui lòng thử lại sau.");
-        } else if (
-          error.message.includes("duplicate") ||
-          error.code === "409"
-        ) {
-          toast.error("Có conflict khi cập nhật. Vui lòng thử lại.");
-        } else if (error.message.includes("hr_action_types")) {
-          toast.error(
-            "Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.",
-          );
+        // If RPC function doesn't exist, fallback to direct update
+        if (error.message.includes("function") && error.message.includes("does not exist")) {
+          console.warn("RPC function not found, trying direct update...");
+          const { error: directError } = await supabase
+            .from("profiles")
+            .update({ is_active: !currentStatus })
+            .eq("id", userId);
+            
+          if (directError) {
+            console.error("Direct update also failed:", directError);
+            toast.error("Không thể cập nhật trạng thái người dùng");
+            return;
+          }
         } else {
-          toast.error(
-            "Lỗi khi cập nhật trạng thái người dùng: " + error.message,
-          );
+          toast.error("Lỗi khi cập nhật trạng thái người dùng");
+          return;
         }
-        return;
       }
 
       // Update local state immediately for better UX
@@ -157,24 +156,26 @@ const UserManagement = () => {
       if (error) {
         console.error("Update user role error:", error);
 
-        // Handle specific error types
-        if (error.code === "23503") {
-          toast.error(
-            "Lỗi ràng buộc dữ liệu. Không thể thay đổi quyền lúc này.",
-          );
-        } else if (
-          error.message.includes("duplicate") ||
-          error.code === "409"
-        ) {
-          toast.error("Có conflict khi cập nhật quyền. Vui lòng thử lại.");
-        } else if (error.message.includes("hr_action_types")) {
-          toast.error(
-            "Lỗi hệ thống liên quan đến hr_action_types. Vui lòng liên hệ admin.",
-          );
+        // If RPC function doesn't exist, fallback to direct update
+        if (error.message.includes("function") && error.message.includes("does not exist")) {
+          console.warn("RPC function not found, trying direct update...");
+          const { error: directError } = await supabase
+            .from("profiles")
+            .update({ 
+              role: newRole,
+              role_code: role_code 
+            })
+            .eq("id", userId);
+            
+          if (directError) {
+            console.error("Direct update also failed:", directError);
+            toast.error("Không thể cập nhật quyền người dùng");
+            return;
+          }
         } else {
-          toast.error("Lỗi khi cập nhật quyền: " + error.message);
+          toast.error("Lỗi khi cập nhật quyền người dùng");
+          return;
         }
-        return;
       }
 
       // Update local state
