@@ -149,7 +149,10 @@ const UserManagement = () => {
       // Update user role without creating hr_actions record
       const { error } = await supabase
         .from("profiles")
-        .update({ role: newRole })
+        .update({ 
+          role: newRole,
+          role_code: newRole === "admin" ? "super_admin" : "user" 
+        })
         .eq("id", userId);
 
       if (error) {
@@ -325,24 +328,30 @@ const UserManagement = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() =>
+                              onClick={() => {
+                                const currentRole = profile.role_code || profile.role;
+                                const isAdmin = currentRole === "super_admin" || currentRole === "admin";
                                 updateUserRole(
                                   profile.id,
-                                  profile.role === "admin" ? "user" : "admin",
-                                )
-                              }
+                                  isAdmin ? "user" : "admin",
+                                );
+                              }}
                               disabled={updating.has(profile.id)}
                               title={
                                 updating.has(profile.id)
                                   ? "Đang cập nhật..."
-                                  : profile.role === "admin"
-                                    ? "Hạ quyền xuống User"
-                                    : "Nâng quyền lên Admin"
+                                  : (() => {
+                                      const currentRole = profile.role_code || profile.role;
+                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                      return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
+                                    })()
                               }
                             >
-                              {profile.role === "admin"
-                                ? "Hạ quyền"
-                                : "Nâng quyền"}
+                              {(() => {
+                                const currentRole = profile.role_code || profile.role;
+                                const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                return isAdmin ? "Hạ quyền" : "Nâng quyền";
+                              })()}
                             </Button>
                             <Button
                               variant="outline"
