@@ -191,7 +191,13 @@ const PermissionManagement = () => {
 
   const saveRole = async () => {
     try {
+      console.log("🔄 saveRole called with:", newRoleData);
+      
       if (!newRoleData.role_code || !newRoleData.role_name) {
+        console.log("❌ Validation failed:", { 
+          role_code: newRoleData.role_code, 
+          role_name: newRoleData.role_name 
+        });
         toast({
           title: "Lỗi",
           description: "Vui lòng điền đầy đủ thông tin role",
@@ -200,14 +206,24 @@ const PermissionManagement = () => {
         return;
       }
 
-      console.log("💾 Saving role:", newRoleData);
+      console.log("💾 Saving role to database:", newRoleData);
 
-      const { error } = await supabase.from("roles").upsert({
+      const dataToSave = {
         ...newRoleData,
         permissions: newRoleData.permissions || {},
-      });
+        is_active: true,
+      };
 
-      if (error) throw error;
+      console.log("📤 Data being sent to database:", dataToSave);
+
+      const { data, error } = await supabase.from("roles").upsert(dataToSave);
+
+      if (error) {
+        console.error("❌ Database error:", error);
+        throw error;
+      }
+
+      console.log("✅ Role saved successfully:", data);
 
       toast({
         title: "Thành công",
@@ -218,10 +234,10 @@ const PermissionManagement = () => {
       setNewRoleData({});
       fetchData();
     } catch (error) {
-      console.error("Error saving role:", error);
+      console.error("💥 Error saving role:", error);
       toast({
         title: "Lỗi",
-        description: "Không thể lưu role",
+        description: `Không thể lưu role: ${error.message || 'Unknown error'}`,
         variant: "destructive",
       });
     }
@@ -277,13 +293,23 @@ const PermissionManagement = () => {
     permissions: UserPermissions | null;
     onChange: (resource: string, action: string, value: boolean) => void;
   }) => {
-    // Use nested optional chaining to safely access permissions
-    const isChecked = Boolean(permissions?.[resource]?.[action]);
+    // Safe access to permissions with proper typing
+    const resourcePermissions = permissions?.[resource as keyof UserPermissions];
+    const isChecked = Boolean(resourcePermissions?.[action as keyof Permission]);
+
+    console.log(`🔍 PermissionSwitch ${resource}.${action}:`, { 
+      permissions, 
+      resourcePermissions, 
+      isChecked,
+      action,
+      resource 
+    });
 
     return (
       <Switch
         checked={isChecked}
         onCheckedChange={(checked) => {
+          console.log(`🔄 Switch change ${resource}.${action}:`, checked);
           onChange(resource, action, checked);
         }}
       />
@@ -319,10 +345,15 @@ const PermissionManagement = () => {
 
       // Create a deep copy of current permissions
       const currentPermissions = prev.permissions || defaultPermissions;
+      
+      // Ensure the resource exists in permissions
+      const resourcePermissions = currentPermissions[resource as keyof UserPermissions] || 
+        { view: false, add: false, edit: false, delete: false };
+      
       const updatedPermissions = {
         ...currentPermissions,
         [resource]: {
-          ...currentPermissions[resource],
+          ...resourcePermissions,
           [action]: value,
         },
       };
@@ -614,7 +645,7 @@ const PermissionManagement = () => {
                                         resource={resource}
                                         action={action}
                                         permissions={
-                                          newRoleData.permissions || {}
+                                          newRoleData.permissions as UserPermissions || null
                                         }
                                         onChange={handlePermissionChange}
                                       />
@@ -631,11 +662,19 @@ const PermissionManagement = () => {
                     <div className="flex justify-end space-x-2">
                       <Button
                         variant="outline"
-                        onClick={() => setIsEditRoleDialogOpen(false)}
+                        onClick={() => {
+                          console.log("🔄 Cancel button clicked");
+                          setIsEditRoleDialogOpen(false);
+                        }}
                       >
                         Hủy
                       </Button>
-                      <Button onClick={saveRole}>
+                      <Button 
+                        onClick={() => {
+                          console.log("🔄 Save button clicked");
+                          saveRole();
+                        }}
+                      >
                         <Save className="h-4 w-4 mr-2" />
                         Lưu
                       </Button>
