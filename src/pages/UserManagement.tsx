@@ -78,31 +78,22 @@ const UserManagement = () => {
       setUpdating((prev) => new Set(prev).add(userId));
 
       // Update user status using RPC to avoid trigger issues
-      const { error } = await supabase.rpc('toggle_user_status_safe', {
+      const { data, error } = await supabase.rpc('toggle_user_status_safe', {
         user_id: userId,
         new_status: !currentStatus
       });
 
       if (error) {
-        console.error("Toggle user status error:", error);
+        console.error("Toggle user status RPC error:", error);
+        toast.error("Không thể cập nhật trạng thái người dùng");
+        return;
+      }
 
-        // If RPC function doesn't exist, fallback to direct update
-        if (error.message.includes("function") && error.message.includes("does not exist")) {
-          console.warn("RPC function not found, trying direct update...");
-          const { error: directError } = await supabase
-            .from("profiles")
-            .update({ is_active: !currentStatus })
-            .eq("id", userId);
-            
-          if (directError) {
-            console.error("Direct update also failed:", directError);
-            toast.error("Không thể cập nhật trạng thái người dùng");
-            return;
-          }
-        } else {
-          toast.error("Lỗi khi cập nhật trạng thái người dùng");
-          return;
-        }
+      // Check if RPC function returned success
+      if (data && !data.success) {
+        console.error("RPC function failed:", data.error);
+        toast.error("Lỗi: " + data.error);
+        return;
       }
 
       // Update local state immediately for better UX
@@ -147,35 +138,23 @@ const UserManagement = () => {
 
       // Update user role using RPC to avoid trigger issues
       const role_code = newRole === "admin" ? "super_admin" : "user";
-      const { error } = await supabase.rpc('update_user_role_safe', {
+      const { data, error } = await supabase.rpc('update_user_role_safe', {
         user_id: userId,
         new_role: newRole,
         new_role_code: role_code
       });
 
       if (error) {
-        console.error("Update user role error:", error);
+        console.error("Update user role RPC error:", error);
+        toast.error("Không thể cập nhật quyền người dùng");
+        return;
+      }
 
-        // If RPC function doesn't exist, fallback to direct update
-        if (error.message.includes("function") && error.message.includes("does not exist")) {
-          console.warn("RPC function not found, trying direct update...");
-          const { error: directError } = await supabase
-            .from("profiles")
-            .update({ 
-              role: newRole,
-              role_code: role_code 
-            })
-            .eq("id", userId);
-            
-          if (directError) {
-            console.error("Direct update also failed:", directError);
-            toast.error("Không thể cập nhật quyền người dùng");
-            return;
-          }
-        } else {
-          toast.error("Lỗi khi cập nhật quyền người dùng");
-          return;
-        }
+      // Check if RPC function returned success
+      if (data && !data.success) {
+        console.error("RPC function failed:", data.error);
+        toast.error("Lỗi: " + data.error);
+        return;
       }
 
       // Update local state
