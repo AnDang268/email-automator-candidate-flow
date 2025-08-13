@@ -12,6 +12,7 @@ import Auth from "./pages/Auth";
 import TalentPool from "./pages/TalentPool";
 import UserManagement from "./pages/UserManagement";
 import PermissionManagement from "./pages/PermissionManagement";
+import MasterDataManagement from "./pages/MasterDataManagement";
 import VotingDashboard from "./pages/Voting/VotingDashboard";
 import VotingAdmin from "./pages/Voting/VotingAdmin";
 import JudgeScoring from "./pages/Voting/JudgeScoring";
@@ -91,6 +92,16 @@ const App = () => {
                   <ProtectedRoute adminOnly>
                     <AppLayout>
                       <PermissionManagement />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/master-data"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AppLayout>
+                      <MasterDataManagement />
                     </AppLayout>
                   </ProtectedRoute>
                 }
