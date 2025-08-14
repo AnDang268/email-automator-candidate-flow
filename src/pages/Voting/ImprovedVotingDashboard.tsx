@@ -348,7 +348,7 @@ const ImprovedVotingDashboard: React.FC = () => {
                           <div>
                             <div className="font-medium text-sm">{act.act_name}</div>
                             <div className="text-xs text-muted-foreground">
-                              {act.judge_count} giám khảo • {act.category || 'Performance'}
+                              {act.judge_count} giám khảo • Performance
                             </div>
                           </div>
                         </div>

@@ -426,9 +426,11 @@ export function ImportCandidatesDialog({
           };
 
           // Import with enhanced data and language config
-          const languageConfig = LanguageDetectionService.getExtractionStrategy(
-            preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
-          );
+          const languageConfig = {
+            language: preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage,
+            patterns: {},
+            strategy: 'enhanced'
+          };
           result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText, languageConfig);
 
           toast({
@@ -479,24 +481,24 @@ export function ImportCandidatesDialog({
                 linkedin_url: cvData.linkedin_url,
                 address: cvData.address,
                 gender: cvData.gender,
-                cv_url: null,
+                cv_url: undefined,
                 source: await getDefaultImportSource(),
               };
 
               const profileData = {
                 experience_years: 0,
-                education: cvData.education || null,
-                certs: null,
-                language_skills: null,
-                salary_expectation_low: null,
-                salary_expectation_high: null,
-                career_level: null,
+                education: cvData.education || undefined,
+                certs: undefined,
+                language_skills: undefined,
+                salary_expectation_low: undefined,
+                salary_expectation_high: undefined,
+                career_level: undefined,
                 job_type: "full_time",
-                preferred_location: null,
-                preferred_industries: null,
-                career_objectives: null,
-                birthday: null,
-                marital_status: null,
+                preferred_location: undefined,
+                preferred_industries: undefined,
+                career_objectives: undefined,
+                birthday: undefined,
+                marital_status: undefined,
                 nationality: cvData.language === 'vietnamese' ? "Vietnamese" : "International",
               };
               

@@ -344,8 +344,8 @@ export class AutoCategorizationService {
     candidateData: Candidate | { experience_years?: number },
   ): CVCategory["level"] {
     // Check explicit experience years from candidate data
-    if (candidateData.experience_years) {
-      const years = parseInt(candidateData.experience_years);
+    if ('experience_years' in candidateData && candidateData.experience_years) {
+      const years = parseInt(String(candidateData.experience_years));
       if (years <= 1) return "entry_level";
       if (years <= 3) return "junior";
       if (years <= 5) return "mid_level";

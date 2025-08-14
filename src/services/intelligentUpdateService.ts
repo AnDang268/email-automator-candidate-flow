@@ -188,7 +188,7 @@ export class IntelligentUpdateService {
       // Step 0: Permission checks
       if (userPermissions) {
         // Check general permission to change status
-        if (!userPermissions.changeStatus()) {
+        if (!userPermissions.applications.edit) {
           return {
             success: false,
             message: "Bạn không có quyền thay đổi trạng thái ứng viên",
@@ -199,7 +199,7 @@ export class IntelligentUpdateService {
         // Special check for ACCEPT status editing
         if (
           applicationData.status === "ACCEPT" &&
-          !userPermissions.editAcceptedApplication()
+          !userPermissions.applications.edit
         ) {
           return {
             success: false,

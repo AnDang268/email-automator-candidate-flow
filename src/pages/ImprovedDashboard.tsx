@@ -110,17 +110,10 @@ const Dashboard = () => {
     }
     
     const total = candidates.length;
-<<<<<<< HEAD
     const pending = candidates.filter(c => c?.applications?.[0]?.status === 'PENDING').length;
     const interview = candidates.filter(c => c?.applications?.[0]?.status === 'INTERVIEW').length;
     const accepted = candidates.filter(c => c?.applications?.[0]?.status === 'ACCEPT').length;
     const rejected = candidates.filter(c => c?.applications?.[0]?.status === 'REJECT').length;
-=======
-    const pending = candidates.filter(c => c.application?.status === 'PENDING').length;
-    const interview = candidates.filter(c => c.application?.status === 'INTERVIEW').length;
-    const accepted = candidates.filter(c => c.application?.status === 'ACCEPT').length;
-    const rejected = candidates.filter(c => c.application?.status === 'REJECT').length;
->>>>>>> 0511bf533ef24a9607b9ef09cd6e36667b064fb3
     
     return { total, pending, interview, accepted, rejected };
   }, [candidates]);
@@ -135,13 +128,8 @@ const Dashboard = () => {
       if (!candidate) return false;
       
       const matchesSearch = searchTerm === "" || 
-<<<<<<< HEAD
         (candidate.full_name && candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (candidate.email && candidate.email.toLowerCase().includes(searchTerm.toLowerCase()));
-=======
-        candidate.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        candidate.email?.toLowerCase().includes(searchTerm.toLowerCase());
->>>>>>> 0511bf533ef24a9607b9ef09cd6e36667b064fb3
       
       const matchesStatus = statusFilter === "all" || 
         candidate.application?.status === statusFilter;

@@ -90,7 +90,7 @@ export class PDFExtractionComparison {
    */
   private static async benchmarkJSONExtraction(file: File): Promise<ExtractionBenchmark> {
     const startTime = Date.now();
-    const startMemory = performance.memory?.usedJSHeapSize || 0;
+    const startMemory = (performance as any).memory?.usedJSHeapSize || 0;
     
     try {
       console.log('🚀 Testing JSON extraction...');
@@ -98,7 +98,7 @@ export class PDFExtractionComparison {
       const extractionResult = await JSONPDFExtractor.extractCVFromJSON(file);
       
       const extractionTime = Date.now() - startTime;
-      const endMemory = performance.memory?.usedJSHeapSize || 0;
+      const endMemory = (performance as any).memory?.usedJSHeapSize || 0;
       const memoryUsed = endMemory - startMemory;
       
       if (extractionResult.success && extractionResult.cvData) {

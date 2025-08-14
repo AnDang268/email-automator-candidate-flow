@@ -137,7 +137,7 @@ export class EnhancedImportService {
             const candidateData = candidates[0];
             const duplicateResult =
               await SmartDuplicateDetectionService.detectDuplicates(
-                candidateData,
+                { ...candidateData, extractedText },
                 extractedText,
                 file.name,
               );
@@ -174,7 +174,7 @@ export class EnhancedImportService {
             await updateProgress("categorizing", 75, "Auto-categorizing CV...");
             const categorization = await AutoCategorizationService.categorizeCV(
               extractedText,
-              candidateData,
+              { ...candidateData, id: crypto.randomUUID(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() },
             );
 
             await updateProgress(

@@ -159,7 +159,7 @@ export class VoteActService {
       const averageScore = judgeCount > 0 ? totalScore / judgeCount : 0;
       
       // Calculate detailed scores by criteria
-      const criteriaScores = act.vote_detailed_scores?.reduce((acc: Record<string, { criteria_name: string; weight: number; max_score: number; scores: number[] }>, score: { criteria_id: string; score: number; vote_scoring_criteria: { name: string; weight: number; max_score: number } }) => {
+      const criteriaScores = act.vote_detailed_scores?.reduce((acc: Record<string, { criteria_name: string; weight: number; max_score: number; scores: number[] }>, score: any) => {
         const criteriaId = score.criteria_id;
         if (!acc[criteriaId]) {
           acc[criteriaId] = {

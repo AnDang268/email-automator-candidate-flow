@@ -232,22 +232,24 @@ export class LanguageSpecificCVExtractor {
       }
     });
 
-    if (!extracted.name && !extracted.email) {
+    const extractedData = extracted as Record<string, string>;
+    
+    if (!extractedData.name && !extractedData.email) {
       return null;
     }
 
-    const confidence = this.calculateConfidence(extracted, 'vietnamese');
+    const confidence = this.calculateConfidence(extractedData, 'vietnamese');
 
     return {
-      full_name: extracted.name || this.generateFallbackName(fileName),
-      email: extracted.email,
-      phone: extracted.phone,
-      address: extracted.address,
-      linkedin_url: extracted.linkedin,
+      full_name: extractedData.name || this.generateFallbackName(fileName),
+      email: extractedData.email,
+      phone: extractedData.phone,
+      address: extractedData.address,
+      linkedin_url: extractedData.linkedin,
       gender: undefined,
-      skills: extracted.skills,
-      experience: extracted.experience,
-      education: extracted.education,
+      skills: extractedData.skills,
+      experience: extractedData.experience,
+      education: extractedData.education,
       extractedText: text,
       language: 'vietnamese',
       confidence_score: confidence,

@@ -5,6 +5,12 @@
 
 export class UnicodeSanitizer {
   /**
+   * Sanitize Vietnamese text for safe processing
+   */
+  static sanitizeVietnameseText(text: string): string {
+    return this.sanitizeForJSON(text);
+  }
+  /**
    * Sanitize text for safe JSON serialization
    * Handles Vietnamese characters and prevents Unicode escape sequence errors
    * ENHANCED for PDF import issues
