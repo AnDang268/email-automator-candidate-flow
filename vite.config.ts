@@ -19,9 +19,83 @@ export default defineConfig(({ mode }) => ({
     },
   },
   optimizeDeps: {
-    include: ['pdfjs-dist/build/pdf', 'pdfjs-dist/build/pdf.worker'],
+    include: [
+      'react',
+      'react-dom',
+      '@supabase/supabase-js',
+      'pdfjs-dist/build/pdf', 
+      'pdfjs-dist/build/pdf.worker'
+    ],
   },
   worker: {
     format: 'es'
+  },
+  build: {
+    target: 'es2020',
+    sourcemap: mode === 'development',
+    minify: mode === 'production' ? 'terser' : false,
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Vendor chunks
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'ui-vendor': [
+            '@radix-ui/react-dialog',
+            '@radix-ui/react-dropdown-menu',
+            '@radix-ui/react-tabs',
+            '@radix-ui/react-toast',
+            'lucide-react'
+          ],
+          'supabase-vendor': ['@supabase/supabase-js'],
+          'query-vendor': ['@tanstack/react-query'],
+          'form-vendor': ['react-hook-form', '@hookform/resolvers', 'zod'],
+          'pdf-vendor': ['pdfjs-dist'],
+          'excel-vendor': ['exceljs', 'papaparse'],
+          
+          // Feature chunks
+          'services': [
+            './src/services/candidateService.ts',
+            './src/services/authService.ts',
+            './src/services/importExportService.ts'
+          ],
+          'voting': [
+            './src/services/voting/voteActService.ts',
+            './src/services/voting/voteJudgeService.ts',
+            './src/services/voting/voteScoringService.ts'
+          ]
+        },
+        chunkFileNames: (chunkInfo) => {
+          if (chunkInfo.name.includes('vendor')) {
+            return 'assets/vendor/[name]-[hash].js';
+          }
+          return 'assets/chunks/[name]-[hash].js';
+        },
+        assetFileNames: (assetInfo) => {
+          if (assetInfo.name?.endsWith('.css')) {
+            return 'assets/styles/[name]-[hash].css';
+          }
+          return 'assets/[name]-[hash][extname]';
+        },
+        entryFileNames: 'assets/[name]-[hash].js'
+      }
+    },
+    terserOptions: mode === 'production' ? {
+      compress: {
+        drop_console: true,
+        drop_debugger: true,
+        pure_funcs: ['console.log', 'console.debug', 'console.info']
+      },
+      mangle: {
+        safari10: true
+      },
+      format: {
+        comments: false
+      }
+    } : undefined
+  },
+  define: {
+    // Remove development logs in production
+    __DEV__: mode === 'development'
   }
 }));

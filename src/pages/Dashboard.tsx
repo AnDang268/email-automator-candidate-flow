@@ -302,15 +302,15 @@ function Dashboard() {
 
   // Calculate statistics
   const stats = {
-    total: candidates.length,
-    pending: candidates.filter((c) => c.application?.status === "PENDING")
-      .length,
-    interview: candidates.filter((c) => c.application?.status === "INTERVIEW")
-      .length,
-    accepted: candidates.filter((c) => c.application?.status === "ACCEPT")
-      .length,
-    rejected: candidates.filter((c) => c.application?.status === "REJECT")
-      .length,
+    total: candidates?.length || 0,
+    pending: candidates?.filter((c) => c.application?.status === "PENDING")
+      ?.length || 0,
+    interview: candidates?.filter((c) => c.application?.status === "INTERVIEW")
+      ?.length || 0,
+    accepted: candidates?.filter((c) => c.application?.status === "ACCEPT")
+      ?.length || 0,
+    rejected: candidates?.filter((c) => c.application?.status === "REJECT")
+      ?.length || 0,
   };
 
   const handleEditStatus = (candidate: CandidateWithApplication) => {
@@ -735,7 +735,7 @@ function Dashboard() {
                     <Loader2 className="h-8 w-8 animate-spin" />
                     <span className="ml-2">Đang tải dữ liệu...</span>
                   </div>
-                ) : candidates.length === 0 ? (
+                ) : (candidates?.length || 0) === 0 ? (
                   <div className="text-center py-12">
                     <p className="text-muted-foreground">
                       Không tìm thấy ứng viên nào.
@@ -800,7 +800,7 @@ function Dashboard() {
                       <CardHeader className="pb-2">
                         <CardDescription>Tổng ứng viên</CardDescription>
                         <CardTitle className="text-2xl">
-                          {talentPoolCandidates.length}
+                          {talentPoolCandidates?.length || 0}
                         </CardTitle>
                       </CardHeader>
                     </Card>
@@ -811,7 +811,7 @@ function Dashboard() {
                           {
                             talentPoolCandidates.filter(
                               (c) => c.candidate_profiles,
-                            ).length
+                            )?.length || 0
                           }
                         </CardTitle>
                       </CardHeader>
@@ -823,7 +823,7 @@ function Dashboard() {
                           {
                             talentPoolCandidates.filter(
                               (c) => !c.candidate_profiles,
-                            ).length
+                            )?.length || 0
                           }
                         </CardTitle>
                       </CardHeader>
@@ -847,7 +847,7 @@ function Dashboard() {
                         </Card>
                       ))}
                     </div>
-                  ) : filteredTalentPoolCandidates.length === 0 ? (
+                  ) : (filteredTalentPoolCandidates?.length || 0) === 0 ? (
                     <Card>
                       <CardContent className="p-12 text-center">
                         <div className="text-muted-foreground">

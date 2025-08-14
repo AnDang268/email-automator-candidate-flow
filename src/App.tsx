@@ -8,19 +8,22 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ImprovedAppSidebar } from "@/components/ImprovedAppSidebar";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import Index from "./pages/Index";
-import Auth from "./pages/Auth";
-import TalentPool from "./pages/TalentPool";
-import UserManagement from "./pages/UserManagement";
-import PermissionManagement from "./pages/PermissionManagement";
-import ImprovedMasterDataManagement from "./pages/ImprovedMasterDataManagement";
-import ImprovedVotingDashboard from "./pages/Voting/ImprovedVotingDashboard";
-import VotingAdmin from "./pages/Voting/VotingAdmin";
-import JudgeScoring from "./pages/Voting/JudgeScoring";
-import VotingResults from "./pages/Voting/VotingResults";
-import VotingSettings from "./pages/Voting/VotingSettings";
+import { lazy, Suspense } from "react";
+import { PageLoading } from "@/components/ui/loading-states";
 
-import NotFound from "./pages/NotFound";
+// Lazy load pages for code splitting
+const Index = lazy(() => import("./pages/Index"));
+const Auth = lazy(() => import("./pages/Auth"));
+const TalentPool = lazy(() => import("./pages/TalentPool"));
+const UserManagement = lazy(() => import("./pages/UserManagement"));
+const PermissionManagement = lazy(() => import("./pages/PermissionManagement"));
+const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
+const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
+const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
+const VotingResults = lazy(() => import("./pages/Voting/VotingResults"));
+const VotingSettings = lazy(() => import("./pages/Voting/VotingSettings"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
@@ -61,7 +64,9 @@ const RootRoute = () => {
   // If user exists, render the dashboard with layout
   return (
     <AppLayout>
-      <Index />
+      <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
+        <Index />
+      </Suspense>
     </AppLayout>
   );
 };
@@ -75,129 +80,171 @@ const App = () => {
           <Sonner />
           <AuthProvider>
             <BrowserRouter>
-            <Routes>
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/" element={<RootRoute />} />
-              <Route
-                path="/users"
-                element={
-                  <ProtectedRoute adminOnly>
-                    <AppLayout>
-                      <UserManagement />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/permissions"
-                element={
-                  <ProtectedRoute adminOnly>
-                    <AppLayout>
-                      <PermissionManagement />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/master-data"
-                element={
-                  <ProtectedRoute adminOnly>
-                    <AppLayout>
-                      <ImprovedMasterDataManagement />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              {/* Voting System Routes */}
-              <Route
-                path="/voting"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <ImprovedVotingDashboard />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/voting/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <ImprovedVotingDashboard />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/voting/admin"
-                element={
-                  <ProtectedRoute voteShowAdmin>
-                    <AppLayout>
-                      <VotingAdmin />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/voting/results"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <VotingResults />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/voting/judge/:token"
-                element={<JudgeScoring />}
-              />
-              <Route
-                path="/voting/settings"
-                element={
-                  <ProtectedRoute adminOnly>
-                    <AppLayout>
-                      <VotingSettings />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              {/* Dashboard route for compatibility */}
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Index />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              {/* Missing voting sub-routes */}
-              <Route
-                path="/voting/judges"
-                element={
-                  <ProtectedRoute voteShowAdmin>
-                    <AppLayout>
-                      <VotingAdmin />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/voting/acts"
-                element={
-                  <ProtectedRoute voteShowAdmin>
-                    <AppLayout>
-                      <VotingAdmin />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <Suspense fallback={<PageLoading message="Đang tải..." />}>
+              <Routes>
+                <Route 
+                  path="/auth" 
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải trang đăng nhập..." />}>
+                      <Auth />
+                    </Suspense>
+                  } 
+                />
+                <Route path="/" element={<RootRoute />} />
+                <Route
+                  path="/users"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý người dùng..." />}>
+                          <UserManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/permissions"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý quyền..." />}>
+                          <PermissionManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/master-data"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
+                          <ImprovedMasterDataManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Voting System Routes */}
+                <Route
+                  path="/voting"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                          <ImprovedVotingDashboard />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                          <ImprovedVotingDashboard />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/admin"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản trị voting..." />}>
+                          <VotingAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/results"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
+                          <VotingResults />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/judge/:token"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải trang chấm điểm..." />}>
+                      <JudgeScoring />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/voting/settings"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải cài đặt voting..." />}>
+                          <VotingSettings />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Dashboard route for compatibility */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
+                          <Index />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Missing voting sub-routes */}
+                <Route
+                  path="/voting/judges"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý giám khảo..." />}>
+                          <VotingAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/acts"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý tiết mục..." />}>
+                          <VotingAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route 
+                  path="*" 
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải..." />}>
+                      <NotFound />
+                    </Suspense>
+                  } 
+                />
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </AuthProvider>
       </TooltipProvider>

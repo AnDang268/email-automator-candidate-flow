@@ -103,21 +103,31 @@ const Dashboard = () => {
 
   // Statistics calculations
   const stats = useMemo(() => {
+    if (!candidates || !Array.isArray(candidates)) {
+      return { total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 };
+    }
+    
     const total = candidates.length;
-    const pending = candidates.filter(c => c.applications?.[0]?.status === 'PENDING').length;
-    const interview = candidates.filter(c => c.applications?.[0]?.status === 'INTERVIEW').length;
-    const accepted = candidates.filter(c => c.applications?.[0]?.status === 'ACCEPT').length;
-    const rejected = candidates.filter(c => c.applications?.[0]?.status === 'REJECT').length;
+    const pending = candidates.filter(c => c?.applications?.[0]?.status === 'PENDING').length;
+    const interview = candidates.filter(c => c?.applications?.[0]?.status === 'INTERVIEW').length;
+    const accepted = candidates.filter(c => c?.applications?.[0]?.status === 'ACCEPT').length;
+    const rejected = candidates.filter(c => c?.applications?.[0]?.status === 'REJECT').length;
     
     return { total, pending, interview, accepted, rejected };
   }, [candidates]);
 
   // Filtered candidates
   const filteredCandidates = useMemo(() => {
+    if (!candidates || !Array.isArray(candidates)) {
+      return [];
+    }
+    
     return candidates.filter(candidate => {
+      if (!candidate) return false;
+      
       const matchesSearch = searchTerm === "" || 
-        candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        candidate.email.toLowerCase().includes(searchTerm.toLowerCase());
+        (candidate.full_name && candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (candidate.email && candidate.email.toLowerCase().includes(searchTerm.toLowerCase()));
       
       const matchesStatus = statusFilter === "all" || 
         candidate.applications?.[0]?.status === statusFilter;
@@ -355,8 +365,8 @@ const Dashboard = () => {
           {/* Main Content Tabs */}
           <Tabs defaultValue="candidates" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="candidates">Ứng viên ({candidates.length})</TabsTrigger>
-              <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates.length})</TabsTrigger>
+              <TabsTrigger value="candidates">Ứng viên ({candidates?.length || 0})</TabsTrigger>
+              <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
             </TabsList>
             
             <TabsContent value="candidates" className="mt-6">

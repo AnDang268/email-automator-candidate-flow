@@ -223,14 +223,14 @@ export const MobileListItem: React.FC<MobileListItemProps> = ({
 
 // Mobile-optimized table alternative
 interface MobileTableProps {
-  data: Record<string, any>[];
+  data: Record<string, unknown>[];
   columns: {
     key: string;
     label: string;
-    render?: (value: any, row: Record<string, any>) => React.ReactNode;
+    render?: (value: unknown, row: Record<string, unknown>) => React.ReactNode;
     priority: 'high' | 'medium' | 'low'; // Controls visibility on mobile
   }[];
-  onRowClick?: (row: Record<string, any>) => void;
+  onRowClick?: (row: Record<string, unknown>) => void;
   emptyState?: React.ReactNode;
 }
 
