@@ -19,7 +19,9 @@
       "Bash(npx supabase:*)",
       "Bash(git fetch:*)",
       "Bash(npm run build:*)",
-      "Bash(psql:*)"
+      "Bash(psql:*)",
+      "Bash(npx vitest:*)",
+      "Bash(npm run typecheck:*)"
     ],
     "deny": []
   }
