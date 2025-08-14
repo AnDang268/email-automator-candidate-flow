@@ -28,10 +28,10 @@ const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => (
   <SidebarProvider>
-    <div className="min-h-screen flex w-full">
+    <div className="min-h-screen flex w-full bg-background">
       <ImprovedAppSidebar />
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-12 flex items-center border-b bg-background px-4 sticky top-0 z-10">
+        <header className="h-12 flex items-center border-b bg-background px-4 sticky top-0 z-10 flex-shrink-0">
           <SidebarTrigger />
         </header>
         <main className="flex-1 overflow-auto p-6">{children}</main>

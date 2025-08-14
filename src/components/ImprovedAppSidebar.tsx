@@ -13,12 +13,11 @@ import {
 } from "@/components/ui/sidebar";
 import { 
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
-  BarChart3, Settings, Award, UserPlus, FileText, TrendingUp,
-  Calendar, Target, Zap
+  BarChart3, Settings, Award, UserPlus, FileText,
+  Target, Zap
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
