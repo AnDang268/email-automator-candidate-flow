@@ -112,27 +112,35 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, [session, signOut]); // Added signOut to dependencies to ensure fresh closure
 
   useEffect(() => {
-    // Set up auth state listener
+    let isMounted = true;
+
+    // Set up auth state listener FIRST
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!isMounted) return;
+      
+      console.log('Auth state change:', event, !!session);
       setSession(session);
       setUser(session?.user ?? null);
 
       if (session?.user) {
         // Fetch user profile after authentication
         setTimeout(() => {
-          fetchProfile(session.user.id);
+          if (isMounted) {
+            fetchProfile(session.user.id);
+          }
         }, 0);
       } else {
         setProfile(null);
       }
-
-      setLoading(false);
     });
 
-    // Check for existing session
+    // THEN check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!isMounted) return;
+      
+      console.log('Initial session check:', !!session);
       setSession(session);
       setUser(session?.user ?? null);
 
@@ -143,7 +151,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   return (
