@@ -444,7 +444,16 @@ export function StatusUpdateDialog({
       const result = await IntelligentUpdateService.intelligentUpdate(
         candidate.id,
         applicationData,
-        can,
+        permissions || {
+          candidates: { view: false, add: false, edit: false, delete: false },
+          applications: { view: false, add: false, edit: false, delete: false, status_change: false },
+          users: { view: false, add: false, edit: false, delete: false },
+          email_templates: { view: false, add: false, edit: false, delete: false },
+          email_logs: { view: false, add: false, edit: false, delete: false },
+          reports: { view: false, add: false, edit: false, delete: false },
+          talent_pool: { view: false, add: false, edit: false, delete: false },
+          system: { view: false, add: false, edit: false, delete: false }
+        },
       );
 
       if (result.success) {
