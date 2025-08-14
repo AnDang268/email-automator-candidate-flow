@@ -308,7 +308,6 @@ const Dashboard = () => {
       <PageHeader
         title="HR Management Dashboard"
         description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
-        badge={`${stats.total} ứng viên`}
         breadcrumbs={[
           { label: "Dashboard", href: "/" }
         ]}

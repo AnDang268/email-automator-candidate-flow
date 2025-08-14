@@ -99,7 +99,7 @@ export const PageHeader = ({
           </div>
 
           {actions && (
-            <div className="flex flex-wrap items-center gap-2 lg:gap-3">
+            <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 lg:gap-3">
               {actions}
             </div>
           )}
@@ -179,8 +179,8 @@ export const ActionButtonGroup = ({
 }) => (
   <div className={cn(
     'flex gap-2',
-    orientation === 'vertical' ? 'flex-col' : 'flex-row flex-wrap',
-    'lg:flex-row lg:flex-nowrap'
+    orientation === 'vertical' ? 'flex-col' : 'flex-row',
+    'flex-wrap sm:flex-nowrap'
   )}>
     {actions.map((action, index) => (
       <Button
@@ -189,14 +189,17 @@ export const ActionButtonGroup = ({
         size={size}
         onClick={action.onClick}
         disabled={action.disabled || action.loading}
-        className="flex-1 lg:flex-none"
+        className={cn(
+          "whitespace-nowrap",
+          size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2'
+        )}
       >
         {action.loading ? (
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
         ) : (
-          action.icon && <div className="mr-2">{action.icon}</div>
+          action.icon && <span className="mr-2">{action.icon}</span>
         )}
-        {action.label}
+        <span>{action.label}</span>
       </Button>
     ))}
   </div>
