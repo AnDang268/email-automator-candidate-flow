@@ -62,6 +62,7 @@ const Dashboard = () => {
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithApplication | null>(null);
   const [editCandidate, setEditCandidate] = useState<CandidateWithApplication | null>(null);
   const [candidateToDelete, setCandidateToDelete] = useState<CandidateWithApplication | null>(null);
+  const [applicationCandidate, setApplicationCandidate] = useState<CandidateWithApplication | null>(null);
 
   // Fetch candidates data
   const fetchCandidates = useCallback(async () => {
@@ -171,7 +172,13 @@ const Dashboard = () => {
     
     const candidate = talentPoolCandidates.find(c => c.id === candidateId);
     if (candidate) {
-      setSelectedCandidate(candidate);
+      // Open status update dialog to create application
+      setApplicationCandidate(candidate);
+      
+      toast({
+        title: "Tạo hồ sơ ứng tuyển",
+        description: `Mở form tạo hồ sơ ứng tuyển cho ${candidate.full_name}`,
+      });
     }
   };
 
@@ -418,7 +425,7 @@ const Dashboard = () => {
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => handleCreateApplication(candidate.id)}>
                           <Plus className="h-4 w-4 mr-1" />
-                          Tạo đơn
+                          Tạo hồ sơ
                         </Button>
                       </div>
                     }
@@ -481,6 +488,14 @@ const Dashboard = () => {
           open={!!candidateToDelete}
           onOpenChange={(open) => !open && setCandidateToDelete(null)}
           onConfirm={fetchCandidates}
+        />
+      )}
+      {applicationCandidate && (
+        <StatusUpdateDialog
+          candidate={applicationCandidate}
+          open={!!applicationCandidate}
+          onOpenChange={(open) => !open && setApplicationCandidate(null)}
+          onUpdate={fetchCandidates}
         />
       )}
     </div>
