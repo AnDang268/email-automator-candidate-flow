@@ -143,11 +143,11 @@ export function EditCandidateDialog({
       // Clean up empty string values
       const cleanData = {
         ...data,
-        linkedin_url: data.linkedin_url || null,
-        cv_url: data.cv_url || null,
-        phone: data.phone || null,
-        address: data.address || null,
-        gender: data.gender || null,
+        linkedin_url: data.linkedin_url || undefined,
+        cv_url: data.cv_url || undefined,
+        phone: data.phone || undefined,
+        address: data.address || undefined,
+        gender: data.gender || undefined,
       };
 
       await CandidateService.updateCandidate(candidate.id, cleanData);

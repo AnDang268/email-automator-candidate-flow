@@ -178,12 +178,12 @@ export function AddCandidateDialog({
         // Update existing candidate
         const cleanData = {
           full_name: data.full_name,
-          phone: data.phone || null,
-          address: data.address || null,
-          linkedin_url: data.linkedin_url || null,
-          cv_url: data.cv_url || null,
-          source: data.source || null,
-          gender: data.gender || null,
+          phone: data.phone || undefined,
+          address: data.address || undefined,
+          linkedin_url: data.linkedin_url || undefined,
+          cv_url: data.cv_url || undefined,
+          source: data.source || undefined,
+          gender: data.gender || undefined,
         };
 
         await CandidateService.updateCandidate(existingCandidate.id, cleanData);
@@ -196,11 +196,11 @@ export function AddCandidateDialog({
         // Create new candidate
         const cleanData = {
           ...data,
-          linkedin_url: data.linkedin_url || null,
-          cv_url: data.cv_url || null,
-          phone: data.phone || null,
-          address: data.address || null,
-          gender: data.gender || null,
+          linkedin_url: data.linkedin_url || undefined,
+          cv_url: data.cv_url || undefined,
+          phone: data.phone || undefined,
+          address: data.address || undefined,
+          gender: data.gender || undefined,
         };
 
         await CandidateService.createCandidate(cleanData);
