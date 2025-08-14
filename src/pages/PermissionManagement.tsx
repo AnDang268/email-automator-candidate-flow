@@ -26,6 +26,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions, Role, UserPermissions, Permission } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
+import { PermissionSystemHealthChecker } from "@/utils/permissionSystemHealth";
 import {
   Users,
   Shield,
@@ -35,6 +36,9 @@ import {
   Edit,
   Trash2,
   Eye,
+  AlertTriangle,
+  CheckCircle,
+  Zap,
 } from "lucide-react";
 import {
   Dialog,
@@ -116,10 +120,10 @@ const PermissionManagement = () => {
       console.log("📋 Fetching roles from database...");
       let rolesData, rolesError;
       
-      // First attempt - standard approach
+      // First attempt - standard approach with explicit column selection
       const roleResult = await supabase
         .from("roles")
-        .select("*");
+        .select("id, code, name, role_code, role_name, description, permissions, is_active, created_at, updated_at");
       
       rolesData = roleResult.data;
       rolesError = roleResult.error;
@@ -232,9 +236,13 @@ const PermissionManagement = () => {
       // Combine users with role data - handle different column names
       const usersWithRoles = (usersData || []).map((user) => {
         const matchingRole = finalRolesData.find((role) => 
-          role.role_code === user.role_code || 
+          (role.role_code && role.role_code === user.role_code) ||
+          (role.code && role.code === user.role_code) ||
           role.code === user.role_code
         );
+        
+        console.log(`👤 User ${user.email}: role_code="${user.role_code}", matched role:`, matchingRole?.name || 'No match');
+        
         return {
           ...user,
           role: matchingRole,
@@ -382,12 +390,18 @@ const PermissionManagement = () => {
   );
 
   const getRoleBadge = (roleCode: string) => {
-    const role = roles.find((r) => (r as any).role_code === roleCode || (r as any).code === roleCode);
+    const role = roles.find((r) => 
+      (r as any).role_code === roleCode || 
+      (r as any).code === roleCode ||
+      r.code === roleCode
+    );
+    
     const badgeClasses = {
       super_admin: "bg-purple-100 text-purple-800",
       hr_admin: "bg-blue-100 text-blue-800",
       hr_manager: "bg-blue-100 text-blue-800",
       hr_staff: "bg-green-100 text-green-800",
+      vote_admin: "bg-pink-100 text-pink-800",
       user: "bg-gray-100 text-gray-800",
       viewer: "bg-gray-100 text-gray-800",
     };
@@ -397,6 +411,7 @@ const PermissionManagement = () => {
       hr_admin: "🛡️ HR Admin",
       hr_manager: "👨‍💼 HR Manager",
       hr_staff: "👥 HR Staff",
+      vote_admin: "🗳️ Vote Admin",
       user: "👤 User",
       viewer: "👀 Viewer",
     };
@@ -411,7 +426,8 @@ const PermissionManagement = () => {
         {displayNames[roleCode as keyof typeof displayNames] ||
           (role as any)?.role_name ||
           (role as any)?.name ||
-          roleCode}
+          roleCode ||
+          'Unknown Role'}
       </Badge>
     );
   };
@@ -505,6 +521,76 @@ const PermissionManagement = () => {
   // Admin check - allow hr_admin and super_admin to edit permissions
   const isAdmin = profile?.role_code === "super_admin" || profile?.role_code === "hr_admin";
 
+  // Health check and fix functions
+  const handleHealthCheck = async () => {
+    try {
+      setLoading(true);
+      const health = await PermissionSystemHealthChecker.checkHealth();
+      const report = PermissionSystemHealthChecker.formatHealthReport(health);
+      
+      console.log("Permission System Health Report:", report);
+      
+      toast({
+        title: "Chẩn đoán hoàn thành",
+        description: "Kiểm tra console để xem báo cáo chi tiết",
+      });
+      
+      if (health.issues.length > 0) {
+        toast({
+          title: `Phát hiện ${health.issues.length} vấn đề`,
+          description: `${health.issues.slice(0, 2).join(', ')}${health.issues.length > 2 ? '...' : ''}`,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Hệ thống khỏe mạnh",
+          description: "Không phát hiện vấn đề nào",
+        });
+      }
+    } catch (error) {
+      console.error("Health check error:", error);
+      toast({
+        title: "Lỗi chẩn đoán",
+        description: "Không thể kiểm tra tình trạng hệ thống",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFixPermissionSystem = async () => {
+    try {
+      setLoading(true);
+      const result = await PermissionSystemHealthChecker.fixPermissionSystem();
+      
+      if (result.success) {
+        toast({
+          title: "Sửa chữa thành công",
+          description: result.message,
+        });
+        
+        // Refresh data after fixing
+        fetchData();
+      } else {
+        toast({
+          title: "Sửa chữa thất bại",
+          description: result.message,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Fix permission system error:", error);
+      toast({
+        title: "Lỗi sửa chữa",
+        description: "Không thể sửa chữa hệ thống phân quyền",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-6">
@@ -525,6 +611,27 @@ const PermissionManagement = () => {
             Quản lý roles và permissions của người dùng trong hệ thống
           </p>
         </div>
+        
+        {isAdmin && (
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={handleHealthCheck}
+              disabled={loading}
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Chẩn đoán hệ thống
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={handleFixPermissionSystem}
+              disabled={loading}
+            >
+              <Zap className="h-4 w-4 mr-2" />
+              Sửa chữa hệ thống
+            </Button>
+          </div>
+        )}
       </div>
 
       <Tabs defaultValue="users" className="w-full">
@@ -578,10 +685,10 @@ const PermissionManagement = () => {
                           <SelectContent>
                             {roles.map((role) => (
                               <SelectItem
-                                key={(role as any).role_code || (role as any).code}
+                                key={(role as any).role_code || (role as any).code || role.id}
                                 value={(role as any).role_code || (role as any).code}
                               >
-                                {(role as any).role_name || (role as any).name}
+                                {(role as any).role_name || (role as any).name || (role as any).role_code || (role as any).code}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -825,14 +932,14 @@ const PermissionManagement = () => {
                     <CardHeader className="flex flex-row items-center justify-between">
                       <div>
                         <CardTitle className="text-base">
-                          {role.role_name}
+                          {(role as any).role_name || (role as any).name || role.role_code}
                         </CardTitle>
                         <p className="text-sm text-muted-foreground">
-                          {role.description}
+                          {role.description || 'No description available'}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">
-                        {getRoleBadge(role.role_code)}
+                        {getRoleBadge((role as any).role_code || (role as any).code)}
                         <Button
                           variant="outline"
                           size="sm"

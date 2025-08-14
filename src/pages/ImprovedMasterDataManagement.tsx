@@ -40,6 +40,8 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import CandidateSourceService, { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
+import { MasterDataInitializer } from "@/utils/initializeMasterData";
+import { DatabaseHealth } from "@/utils/databaseHealth";
 import {
   Settings,
   Database,
@@ -53,6 +55,8 @@ import {
   MapPin,
   Save,
   X,
+  Zap,
+  Activity,
 } from "lucide-react";
 import { 
   PageHeader, 
@@ -125,13 +129,34 @@ const ImprovedMasterDataManagement = () => {
         supabase.from("candidate_sources").select("*").order("name")
       ]);
 
-      if (genderResponse.error) throw genderResponse.error;
-      if (locationResponse.error) throw locationResponse.error;
-      if (sourcesResponse.error) throw sourcesResponse.error;
+      // Handle missing tables gracefully
+      if (genderResponse.error && genderResponse.error.code === '42P01') {
+        console.warn("gender_options table does not exist");
+        setGenderOptions([]);
+      } else if (genderResponse.error) {
+        throw genderResponse.error;
+      } else {
+        setGenderOptions(genderResponse.data || []);
+      }
 
-      setGenderOptions(genderResponse.data || []);
-      setLocationOptions(locationResponse.data || []);
-      setCandidateSources(sourcesResponse.data || []);
+      if (locationResponse.error && locationResponse.error.code === '42P01') {
+        console.warn("location_options table does not exist");
+        setLocationOptions([]);
+      } else if (locationResponse.error) {
+        throw locationResponse.error;
+      } else {
+        setLocationOptions(locationResponse.data || []);
+      }
+
+      if (sourcesResponse.error && sourcesResponse.error.code === '42P01') {
+        console.warn("candidate_sources table does not exist");
+        setCandidateSources([]);
+      } else if (sourcesResponse.error) {
+        throw sourcesResponse.error;
+      } else {
+        setCandidateSources(sourcesResponse.data || []);
+      }
+
     } catch (error) {
       console.error("Error fetching master data:", error);
       toast({
@@ -377,6 +402,83 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Initialize all master data function
+  const handleInitializeAllMasterData = async () => {
+    try {
+      setIsInitializing(true);
+      const result = await MasterDataInitializer.initializeAllMasterData();
+      
+      if (result.success) {
+        toast({
+          title: "Thành công",
+          description: result.message,
+        });
+        fetchAllMasterData();
+      } else {
+        toast({
+          title: "Cảnh báo",
+          description: result.message,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Error initializing master data:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể khởi tạo dữ liệu danh mục",
+        variant: "destructive",
+      });
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
+  // Database diagnostic function
+  const handleDatabaseDiagnostic = async () => {
+    try {
+      setLoading(true);
+      const health = await DatabaseHealth.checkHealth();
+      const report = DatabaseHealth.formatHealthReport(health);
+      
+      console.log("Database Health Report:", report);
+      
+      toast({
+        title: "Chẩn đoán hoàn thành",
+        description: "Kiểm tra console để xem báo cáo chi tiết",
+      });
+      
+      // Also show key issues in toast if any
+      if (!health.connected) {
+        toast({
+          title: "Lỗi kết nối",
+          description: "Không thể kết nối đến database",
+          variant: "destructive",
+        });
+      } else {
+        const missingTables = Object.entries(health.tables || {})
+          .filter(([_, info]) => !info.exists)
+          .map(([name, _]) => name);
+        
+        if (missingTables.length > 0) {
+          toast({
+            title: `Thiếu ${missingTables.length} bảng`,
+            description: `Bảng thiếu: ${missingTables.join(', ')}`,
+            variant: "destructive",
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Database diagnostic error:", error);
+      toast({
+        title: "Lỗi chẩn đoán",
+        description: "Không thể chạy chẩn đoán database",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getStatusBadge = (isActive: boolean) => (
     <Badge variant={isActive ? "default" : "secondary"}>
       {isActive ? "Hoạt động" : "Tạm dừng"}
@@ -408,7 +510,7 @@ const ImprovedMasterDataManagement = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setItemToDelete({ type: 'gender', item: gender as any })}
+            onClick={() => setItemToDelete({ type: 'gender', item: gender as Record<string, unknown> })}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -445,7 +547,7 @@ const ImprovedMasterDataManagement = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setItemToDelete({ type: 'location', item: location as any })}
+            onClick={() => setItemToDelete({ type: 'location', item: location as Record<string, unknown> })}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -462,7 +564,7 @@ const ImprovedMasterDataManagement = () => {
       
       switch (type) {
         case 'gender':
-          await handleGenderDelete(item as unknown as GenderOption);
+          await handleGenderDelete(item as GenderOption);
           break;
         case 'location':
           // Similar implementation for location delete
@@ -486,6 +588,21 @@ const ImprovedMasterDataManagement = () => {
         actions={
           <ActionButtonGroup 
             actions={[
+              {
+                label: "Khởi tạo dữ liệu",
+                icon: <Zap className="w-4 h-4" />,
+                onClick: handleInitializeAllMasterData,
+                variant: "secondary" as const,
+                loading: isInitializing,
+                disabled: isInitializing
+              },
+              {
+                label: "Chẩn đoán DB",
+                icon: <Activity className="w-4 h-4" />,
+                onClick: handleDatabaseDiagnostic,
+                variant: "outline" as const,
+                disabled: loading
+              },
               {
                 label: "Làm mới",
                 icon: <RefreshCw className="w-4 h-4" />,
@@ -563,12 +680,22 @@ const ImprovedMasterDataManagement = () => {
                     <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
                     <h3 className="text-lg font-semibold">Chưa có tùy chọn giới tính nào</h3>
                     <p className="text-muted-foreground mb-4">
-                      Thêm các tùy chọn giới tính cho hệ thống
+                      Thêm các tùy chọn giới tính cho hệ thống hoặc khởi tạo dữ liệu mặc định
                     </p>
-                    <Button onClick={handleGenderAdd}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Thêm tùy chọn đầu tiên
-                    </Button>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleInitializeAllMasterData} disabled={isInitializing}>
+                        {isInitializing ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+                        ) : (
+                          <Zap className="mr-2 h-4 w-4" />
+                        )}
+                        {isInitializing ? "Đang khởi tạo..." : "Khởi tạo mặc định"}
+                      </Button>
+                      <Button onClick={handleGenderAdd} variant="outline">
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm thủ công
+                      </Button>
+                    </div>
                   </div>
                 }
               />
@@ -602,8 +729,34 @@ const ImprovedMasterDataManagement = () => {
                     <MapPin className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
                     <h3 className="text-lg font-semibold">Chưa có địa điểm nào</h3>
                     <p className="text-muted-foreground mb-4">
-                      Thêm các địa điểm cho hệ thống
+                      Thêm các địa điểm cho hệ thống hoặc khởi tạo dữ liệu mặc định
                     </p>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleInitializeAllMasterData} disabled={isInitializing}>
+                        {isInitializing ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+                        ) : (
+                          <Zap className="mr-2 h-4 w-4" />
+                        )}
+                        {isInitializing ? "Đang khởi tạo..." : "Khởi tạo mặc định"}
+                      </Button>
+                      <Button 
+                        onClick={() => {
+                          setSelectedLocation(null);
+                          setLocationFormData({
+                            code: '',
+                            label: '',
+                            is_active: true,
+                            sort_order: locationOptions.length + 1
+                          });
+                          setIsLocationDialogOpen(true);
+                        }}
+                        variant="outline"
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm thủ công
+                      </Button>
+                    </div>
                   </div>
                 }
               />
@@ -615,7 +768,7 @@ const ImprovedMasterDataManagement = () => {
                 title="Nguồn ứng viên"
                 description="Quản lý các nguồn tuyển dụng ứng viên"
                 items={Array.isArray(candidateSources) ? candidateSources : []}
-                renderItem={(source: any, index: number) => (
+                renderItem={(source: CandidateSource, index: number) => (
                   <MobileCard
                     key={source?.id || index}
                     title={source?.label || 'N/A'}

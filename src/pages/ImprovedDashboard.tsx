@@ -97,11 +97,19 @@ const Dashboard = () => {
     const action = searchParams.get('action');
     const tab = searchParams.get('tab');
     
-    // Handle actions
+    // Handle actions only once, then clear to prevent re-triggering
     if (action === 'add-candidate') {
       setShowAddDialog(true);
+      // Clear action parameter after handling
+      const newSearchParams = new URLSearchParams(searchParams);
+      newSearchParams.delete('action');
+      setSearchParams(newSearchParams, { replace: true });
     } else if (action === 'import') {
       setShowImportDialog(true);
+      // Clear action parameter after handling
+      const newSearchParams = new URLSearchParams(searchParams);
+      newSearchParams.delete('action');
+      setSearchParams(newSearchParams, { replace: true });
     }
     
     // Handle candidate-specific actions
@@ -109,9 +117,14 @@ const Dashboard = () => {
       const candidate = talentPoolCandidates.find(c => c.id === candidateId);
       if (candidate) {
         setSelectedCandidate(candidate);
+        // Clear parameters after handling
+        const newSearchParams = new URLSearchParams(searchParams);
+        newSearchParams.delete('action');
+        newSearchParams.delete('candidate');
+        setSearchParams(newSearchParams, { replace: true });
       }
     }
-  }, [searchParams, talentPoolCandidates]);
+  }, [searchParams, talentPoolCandidates, setSearchParams]);
 
   // Statistics calculations
   const stats = useMemo(() => {
@@ -512,6 +525,13 @@ const Dashboard = () => {
                 description: `Ứng viên ${candidateToDelete.full_name} đã được xóa thành công.`,
               });
               setCandidateToDelete(null);
+              
+              // Clear URL parameters to prevent unwanted dialog reopening
+              const newSearchParams = new URLSearchParams(searchParams);
+              newSearchParams.delete('action');
+              newSearchParams.delete('candidate');
+              setSearchParams(newSearchParams);
+              
               fetchCandidates();
             } catch (error) {
               toast({
