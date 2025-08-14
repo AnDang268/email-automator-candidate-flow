@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Eye, Mail, Search, Filter, CalendarIcon, X } from "lucide-react";
+import { Eye, Mail, Search, CalendarIcon, X } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -49,7 +49,7 @@ const statusColors = {
 
 export function EmailLogsTable() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedEmail, setSelectedEmail] =
+  const [, setSelectedEmail] =
     useState<EmailLogWithCandidate | null>(null);
   const [emailLogs, setEmailLogs] = useState<EmailLogWithCandidate[]>([]);
   const [loading, setLoading] = useState(true);

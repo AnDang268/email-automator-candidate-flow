@@ -45,7 +45,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     this.props.onError?.(error, errorInfo);
 
     // Use our error handler utility
-    ErrorBoundaryHelper.componentDidCatch(error, errorInfo);
+    ErrorBoundaryHelper.componentDidCatch(error, { componentStack: errorInfo.componentStack || '' });
   }
 
   retry = () => {

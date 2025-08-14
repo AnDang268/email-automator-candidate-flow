@@ -22,7 +22,6 @@ import {
   User,
   Heart,
   DollarSign,
-  BookOpen,
   Target,
   Clock,
   Edit,
@@ -102,7 +101,7 @@ export function CandidateDetailDialog({
         .from("candidate_profiles")
         .select("*")
         .eq("candidate_id", candidateId)
-        .abortSignal(signal)
+        .abortSignal(signal!)
         .maybeSingle();
 
       // Check if request was aborted

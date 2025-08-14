@@ -20,8 +20,8 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
   interviewDate = "Sẽ thông báo sau",
   interviewLocation = "66 An Dương Vương, P. An Lạc, TP. HCM",
   interviewer = "HR Manager",
-  contactPerson = "Chị Ngọc",
-  contactPhone = "0919 534 349",
+  _contactPerson = "Chị Ngọc",
+  _contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>
@@ -196,8 +196,8 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
 export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
   candidateName,
   position,
-  contactPerson = "Chị Ngọc",
-  contactPhone = "0919 534 349",
+  _contactPerson = "Chị Ngọc",
+  _contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>

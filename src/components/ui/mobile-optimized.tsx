@@ -1,14 +1,14 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { ChevronRight, MoreVertical, X } from 'lucide-react';
-import { useMobile } from '@/hooks/use-mobile';
+import { ChevronRight } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 // Mobile-first responsive modal
 interface ResponsiveModalProps {
@@ -26,7 +26,7 @@ export const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
   description,
   size = 'md'
 }) => {
-  const isMobile = useMobile();
+  const isMobile = useIsMobile();
 
   if (isMobile) {
     return (
@@ -90,7 +90,7 @@ export const ActionSheet: React.FC<ActionSheetProps> = ({
   actions,
   title = "Tùy chọn"
 }) => {
-  const isMobile = useMobile();
+  const isMobile = useIsMobile();
 
   if (isMobile) {
     return (
@@ -240,7 +240,7 @@ export const MobileTable: React.FC<MobileTableProps> = ({
   onRowClick,
   emptyState
 }) => {
-  const isMobile = useMobile();
+  const isMobile = useIsMobile();
   
   if (data.length === 0 && emptyState) {
     return <div>{emptyState}</div>;
@@ -308,7 +308,7 @@ export const MobileTable: React.FC<MobileTableProps> = ({
             >
               {columns.map((column) => (
                 <td key={column.key} className="px-4 py-3">
-                  {column.render ? column.render(row[column.key], row) : row[column.key]}
+                  {column.render ? column.render(row[column.key], row) : String(row[column.key] ?? '')}
                 </td>
               ))}
             </tr>

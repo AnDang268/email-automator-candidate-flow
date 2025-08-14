@@ -46,7 +46,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     setLoading(true);
     try {
       // First check if user already exists
-      const { data: existingProfile, error: checkError } = await supabase
+      const { data: existingProfile } = await supabase
         .from("profiles")
         .select("email")
         .eq("email", formData.email)
@@ -98,7 +98,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         console.warn("Admin API not available, creating invite instead:", adminError);
         
         // Fallback: Send invitation email instead
-        const { data, error } = await supabase.auth.signInWithOtp({
+        const { error } = await supabase.auth.signInWithOtp({
           email: formData.email,
           options: {
             shouldCreateUser: true,
@@ -138,7 +138,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     setLoading(true);
     try {
       // Use custom password reset function that goes through N8N templates
-      const { data, error } = await supabase.rpc(
+      const { error } = await supabase.rpc(
         "send_custom_password_reset_email",
         {
           user_email: formData.email,

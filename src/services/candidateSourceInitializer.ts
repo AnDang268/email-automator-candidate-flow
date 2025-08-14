@@ -95,7 +95,7 @@ export class CandidateSourceInitializer {
       console.error('❌ Failed to initialize candidate sources:', error);
       return {
         success: false,
-        message: `Lỗi khởi tạo nguồn ứng viên: ${error.message}`
+        message: `Lỗi khởi tạo nguồn ứng viên: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
     }
   }
@@ -256,7 +256,7 @@ export class CandidateSourceInitializer {
       console.error('❌ Failed to cleanup candidate sources:', error);
       return {
         success: false,
-        message: `Lỗi dọn dẹp nguồn ứng viên: ${error.message}`
+        message: `Lỗi dọn dẹp nguồn ứng viên: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
     }
   }
@@ -346,7 +346,7 @@ export class CandidateSourceInitializer {
       console.error('❌ Failed to migrate sources:', error);
       return {
         success: false,
-        message: `Lỗi di chuyển nguồn: ${error.message}`
+        message: `Lỗi di chuyển nguồn: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
     }
   }

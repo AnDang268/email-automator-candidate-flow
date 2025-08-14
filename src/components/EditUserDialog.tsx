@@ -115,7 +115,7 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
     setLoading(true);
     try {
       // Use custom password reset function that goes through N8N templates
-      const { data, error } = await supabase.rpc(
+      const { error } = await supabase.rpc(
         "send_custom_password_reset_email",
         {
           user_email: formData.email,

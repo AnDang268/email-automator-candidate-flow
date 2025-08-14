@@ -101,7 +101,7 @@ export function EmailQueueMonitor() {
     };
   }, [loadEmailQueue]);
 
-  const getStatusBadge = (status: string | null) => {
+  const getStatusBadge = (status: string | null | undefined) => {
     switch (status) {
       case "SENT":
         return (
@@ -134,7 +134,7 @@ export function EmailQueueMonitor() {
     }
   };
 
-  const getTemplateBadge = (templateCode: string | null) => {
+  const getTemplateBadge = (templateCode: string | null | undefined) => {
     switch (templateCode) {
       case "TEMPLATE_INTERVIEW_INVITATION":
         return <Badge variant="secondary">Mời phỏng vấn</Badge>;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -20,14 +20,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -41,7 +33,6 @@ import {
   Save,
   X,
   Check,
-  RotateCcw,
   Code,
   Eye,
   FileText,
@@ -156,7 +147,7 @@ export function EmailTemplateManager() {
         template_code: template.template_code,
         subject: template.subject,
         content: template.content,
-        is_active: template.is_active,
+        is_active: template.is_active ?? false,
       },
     });
   };
@@ -232,7 +223,7 @@ export function EmailTemplateManager() {
           template_name: template.template_name,
           subject_template: subjectContent,
           body_template: htmlContent,
-          is_active: template.is_active,
+          is_active: template.is_active ?? false,
         },
       });
 
@@ -273,7 +264,7 @@ export function EmailTemplateManager() {
           template_name: template.template_name,
           subject_template: subjectContent,
           body_template: plaintextContent,
-          is_active: template.is_active,
+          is_active: template.is_active ?? false,
         },
       });
 

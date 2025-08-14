@@ -91,7 +91,7 @@ const VotingDashboard: React.FC = () => {
     } catch (error) {
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể khởi tạo dữ liệu: ${error.message}`,
+        description: `Không thể khởi tạo dữ liệu: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       });
     } finally {

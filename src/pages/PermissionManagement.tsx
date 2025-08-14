@@ -369,7 +369,7 @@ const PermissionManagement = () => {
       console.error("💥 Error saving role:", error);
       toast({
         title: "Lỗi",
-        description: `Không thể lưu role: ${error.message || 'Unknown error'}`,
+        description: `Không thể lưu role: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       });
     }

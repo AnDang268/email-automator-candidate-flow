@@ -1,5 +1,4 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import CandidateSourceService from "@/services/candidateSourceService";
 import { getDefaultImportSource } from "@/services/candidateSourceUtils";
 import LanguageDetectionService, { CVLanguage } from "@/services/languageDetectionService";
 import { useDropzone } from "react-dropzone";
@@ -19,7 +18,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -56,7 +54,6 @@ import {
 import { AIConfigDialog } from "./AIConfigDialog";
 import { AIConfigService } from "@/services/aiConfigService";
 import {
-  GeminiAIService,
   GeminiCandidateData,
   GeminiProfileData,
 } from "@/services/geminiAIService";
@@ -339,7 +336,7 @@ export function ImportCandidatesDialog({
         });
       }, 200);
 
-      let result: ImportResult;
+      let result: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
 
       if (aiMode && isAIAvailable && selectedFile.type === "application/pdf") {
         // AI PDF processing with enhanced extraction
@@ -404,7 +401,7 @@ export function ImportCandidatesDialog({
             linkedin_url: enhancedData.linkedin_url,
             address: enhancedData.address,
             gender: enhancedData.gender,
-            cv_url: null,
+            cv_url: undefined,
             source: await getDefaultImportSource(),
           };
 
@@ -487,7 +484,7 @@ export function ImportCandidatesDialog({
 
               const profileData = {
                 experience_years: 0,
-                education: cvData.education || undefined,
+                education: cvData.education ? [{ degree: cvData.education }] : undefined,
                 certs: undefined,
                 language_skills: undefined,
                 salary_expectation_low: undefined,
@@ -518,10 +515,7 @@ export function ImportCandidatesDialog({
           // Non-PDF files use existing logic  
           console.log("📄 Using standard import for non-PDF files");
           
-          // For non-PDF files, use standard import with language config
-          const languageConfig = LanguageDetectionService.getExtractionStrategy(
-            preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage
-          );
+          // For non-PDF files, use standard import
           
           result = await ImportExportService.importCandidates(selectedFile, {
             onOCRProgress: (progress: number, stage: string, confidence?: number) => {
@@ -583,7 +577,6 @@ export function ImportCandidatesDialog({
     candidateData: GeminiCandidateData,
     profileData?: GeminiProfileData,
     extractedText?: string,
-    languageConfig?: { language: string; patterns: Record<string, RegExp[]>; strategy: string },
   ): Promise<ImportResult> => {
     const result: ImportResult = {
       success: 0,
@@ -661,12 +654,12 @@ export function ImportCandidatesDialog({
       const newCandidate = await CandidateService.createCandidate({
         full_name: candidateData.full_name,
         email: candidateData.email,
-        phone: candidateData.phone || null,
-        linkedin_url: candidateData.linkedin_url || null,
-        cv_url: candidateData.cv_url || null,
+        phone: candidateData.phone || undefined,
+        linkedin_url: candidateData.linkedin_url || undefined,
+        cv_url: candidateData.cv_url || undefined,
         source: candidateData.source || await getDefaultImportSource(),
-        gender: candidateData.gender || null,
-        address: candidateData.address || null,
+        gender: candidateData.gender || undefined,
+        address: candidateData.address || undefined,
       });
 
       // Create candidate profile (always create for AI imports)
@@ -683,7 +676,7 @@ export function ImportCandidatesDialog({
     } catch (error) {
       console.error("AI candidate import failed:", error);
       result.failed++;
-      result.errors.push(`Failed to import AI candidate: ${error.message}`);
+      result.errors.push(`Failed to import AI candidate: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
 
     return result;

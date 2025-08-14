@@ -64,7 +64,7 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
     } catch (error) {
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể khởi tạo: ${error.message}`,
+        description: `Không thể khởi tạo: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       });
     } finally {
@@ -94,7 +94,7 @@ export const CandidateSourcesStatus: React.FC<CandidateSourcesStatusProps> = ({
     } catch (error) {
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể dọn dẹp: ${error.message}`,
+        description: `Không thể dọn dẹp: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       });
     } finally {

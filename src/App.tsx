@@ -14,7 +14,6 @@ import { PageLoading } from "@/components/ui/loading-states";
 // Lazy load pages for code splitting
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
-const TalentPool = lazy(() => import("./pages/TalentPool"));
 const UserManagement = lazy(() => import("./pages/UserManagement"));
 const PermissionManagement = lazy(() => import("./pages/PermissionManagement"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));

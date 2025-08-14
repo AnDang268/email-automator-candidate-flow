@@ -203,13 +203,13 @@ export class AIConfigService {
       }
     } catch (error) {
       this.secureLog("❌ AI config test failed:", error);
-      if (error.name === "TimeoutError") {
+      if (error instanceof Error && error.name === "TimeoutError") {
         return {
           success: false,
           message: "Connection timeout - check endpoint and network",
         };
       }
-      return { success: false, message: `Connection failed: ${error.message}` };
+      return { success: false, message: `Connection failed: ${error instanceof Error ? error.message : 'Unknown error'}` };
     }
   }
 

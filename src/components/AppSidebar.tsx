@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Home, Users, UserSearch, LogOut, Shield, Vote, Database } from "lucide-react";
+import { Home, Users, LogOut, Shield, Vote, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -55,7 +55,6 @@ export function AppSidebar() {
   const { profile, signOut } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
-  const currentPath = location.pathname;
 
   const isCollapsed = state === "collapsed";
 
@@ -75,7 +74,6 @@ export function AppSidebar() {
     return true;
   });
 
-  const isActive = (path: string) => currentPath === path;
   const getNavClass = ({ isActive }: { isActive: boolean }) =>
     isActive
       ? "bg-accent text-accent-foreground font-medium"
