@@ -1,14 +1,13 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ImprovedAppSidebar } from "@/components/ImprovedAppSidebar";
+import { OperaStyleSidebar } from "@/components/OperaStyleSidebar";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { PageLoading } from "@/components/ui/loading-states";
 
 // Lazy load pages for code splitting
@@ -26,19 +25,24 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
-const AppLayout = ({ children }: { children: React.ReactNode }) => (
-  <SidebarProvider>
-    <div className="min-h-screen flex w-full bg-background">
-      <ImprovedAppSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-12 flex items-center border-b bg-background px-4 sticky top-0 z-10 flex-shrink-0">
-          <SidebarTrigger />
-        </header>
-        <main className="flex-1 overflow-auto p-6">{children}</main>
+const AppLayout = ({ children }: { children: React.ReactNode }) => {
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <OperaStyleSidebar onToggle={setSidebarExpanded} />
+      <div 
+        className={`transition-all duration-300 ${
+          sidebarExpanded ? 'lg:ml-72 ml-0' : 'lg:ml-16 ml-0'
+        }`}
+      >
+        <main className="min-h-screen p-4 lg:p-6">
+          {children}
+        </main>
       </div>
     </div>
-  </SidebarProvider>
-);
+  );
+};
 
 // Root route handler
 const RootRoute = () => {
