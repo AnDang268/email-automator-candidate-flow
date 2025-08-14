@@ -207,12 +207,13 @@ const PermissionManagement = () => {
               reports: { view: false, add: false, edit: false, delete: false },
               talent_pool: { view: false, add: false, edit: false, delete: false },
               system: { view: false, add: false, edit: false, delete: false },
-              vote_show: { view: true, add: false, edit: false, delete: false }
+              vote_show: { view: true, add: false, edit: false, delete: false },
+              email_logs: { view: false, add: false, edit: false, delete: false }
             }
           }
         ];
         console.log("📋 Fallback roles created:", fallbackRoles.length);
-        setRoles(fallbackRoles);
+        setRoles(fallbackRoles as any);
       } else {
         console.log("📋 Setting roles from database:", rolesData?.length || 0);
         setRoles(rolesData || []);
@@ -381,7 +382,7 @@ const PermissionManagement = () => {
   );
 
   const getRoleBadge = (roleCode: string) => {
-    const role = roles.find((r) => r.role_code === roleCode || r.code === roleCode);
+    const role = roles.find((r) => (r as any).role_code === roleCode || (r as any).code === roleCode);
     const badgeClasses = {
       super_admin: "bg-purple-100 text-purple-800",
       hr_admin: "bg-blue-100 text-blue-800",
@@ -408,8 +409,8 @@ const PermissionManagement = () => {
         }
       >
         {displayNames[roleCode as keyof typeof displayNames] ||
-          role?.role_name ||
-          role?.name ||
+          (role as any)?.role_name ||
+          (role as any)?.name ||
           roleCode}
       </Badge>
     );
@@ -577,10 +578,10 @@ const PermissionManagement = () => {
                           <SelectContent>
                             {roles.map((role) => (
                               <SelectItem
-                                key={role.role_code || role.code}
-                                value={role.role_code || role.code}
+                                key={(role as any).role_code || (role as any).code}
+                                value={(role as any).role_code || (role as any).code}
                               >
-                                {role.role_name || role.name}
+                                {(role as any).role_name || (role as any).name}
                               </SelectItem>
                             ))}
                           </SelectContent>
