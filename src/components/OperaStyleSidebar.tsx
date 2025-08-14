@@ -198,16 +198,19 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
   };
 
   const isActive = (url: string) => {
+    // More precise matching to avoid multiple highlights
     if (url === "/") {
-      return currentPath === "/" || currentPath.startsWith("/?");
+      return currentPath === "/" || (currentPath.startsWith("/?") && currentPath.split("?")[1] === searchParams.toString());
     }
     if (url.includes("?tab=")) {
-      return currentPath.includes(url.split("?")[1]);
+      const tabParam = url.split("?tab=")[1];
+      return currentPath === "/" && searchParams.get("tab") === tabParam;
     }
     if (url.includes("?action=")) {
-      return currentPath.includes(url.split("?")[1]);
+      const actionParam = url.split("?action=")[1];
+      return currentPath === "/" && searchParams.get("action") === actionParam;
     }
-    return currentPath === url || currentPath.startsWith(url + "/");
+    return currentPath === url;
   };
 
   const getVisibleMenuItems = (items: typeof menuConfig[0]['items']) => {
@@ -319,14 +322,16 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
                     <NavLink
                       key={itemIndex}
                       to={item.url}
-                      className={({ isActive: navIsActive }) =>
-                        cn(
+                      className={({ isActive: navIsActive }) => {
+                        // Use custom isActive logic instead of NavLink's default
+                        const active = isActive(item.url);
+                        return cn(
                           "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                          navIsActive || isActive(item.url)
+                          active
                             ? "bg-blue-50 text-blue-700 shadow-sm"
                             : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                        )
-                      }
+                        );
+                      }}
                     >
                       <div className={cn("flex-shrink-0", item.color)}>
                         <item.icon className="h-5 w-5" />

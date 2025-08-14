@@ -459,13 +459,13 @@ const VotingAdmin: React.FC = () => {
                     Chưa đăng nhập
                   </Badge>
                 )}
-                <Button variant="outline" asChild>
+                <Button variant="outline" asChild className="border-white/40 text-white hover:bg-white/20 bg-transparent">
                   <Link to="/voting/settings">
                     <Settings className="w-4 h-4 mr-2" />
                     Cài đặt
                   </Link>
                 </Button>
-                <Button variant="outline" asChild>
+                <Button variant="outline" asChild className="border-white/40 text-white hover:bg-white/20 bg-transparent">
                   <Link to="/dashboard">Về Dashboard</Link>
                 </Button>
               </div>

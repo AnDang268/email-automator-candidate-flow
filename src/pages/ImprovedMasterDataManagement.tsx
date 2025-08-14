@@ -484,10 +484,17 @@ const ImprovedMasterDataManagement = () => {
           { label: "Danh mục", href: "/master-data" }
         ]}
         actions={
-          <Button onClick={fetchAllMasterData} variant="outline">
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Làm mới
-          </Button>
+          <ActionButtonGroup 
+            actions={[
+              {
+                label: "Làm mới",
+                icon: <RefreshCw className="w-4 h-4" />,
+                onClick: fetchAllMasterData,
+                variant: "outline" as const
+              }
+            ]}
+            context="header"
+          />
         }
       />
 

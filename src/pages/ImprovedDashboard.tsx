@@ -205,25 +205,25 @@ const Dashboard = () => {
       label: "Thêm ứng viên",
       icon: <UserPlus className="h-4 w-4" />,
       onClick: () => setShowAddDialog(true),
-      variant: "default" as const
+      variant: "secondary" as const
     },
     {
       label: "Import CV",
       icon: <Upload className="h-4 w-4" />,
       onClick: () => setShowImportDialog(true),
-      variant: "outline" as const
+      variant: "secondary" as const
     },
     {
       label: "Import Batch",
       icon: <Zap className="h-4 w-4" />,
       onClick: () => setShowBatchImportDialog(true),
-      variant: "outline" as const
+      variant: "secondary" as const
     },
     {
       label: "Export báo cáo",
       icon: <Download className="h-4 w-4" />,
       onClick: () => setShowExportDialog(true),
-      variant: "outline" as const
+      variant: "secondary" as const
     }
   ];
 
@@ -232,7 +232,7 @@ const Dashboard = () => {
       label: "Dashboard Voting",
       icon: <Vote className="h-4 w-4" />,
       onClick: () => navigate('/voting'),
-      variant: "secondary" as const
+      variant: "outline" as const
     },
     {
       label: "Quản lý Voting",
@@ -329,8 +329,8 @@ const Dashboard = () => {
         ]}
         actions={
           <div className="flex flex-col sm:flex-row gap-2">
-            <ActionButtonGroup actions={votingActions} size="sm" />
-            <ActionButtonGroup actions={mainActions} />
+            <ActionButtonGroup actions={votingActions} size="sm" context="header" />
+            <ActionButtonGroup actions={mainActions} context="header" />
           </div>
         }
       />
@@ -504,7 +504,23 @@ const Dashboard = () => {
           candidate={candidateToDelete}
           open={!!candidateToDelete}
           onOpenChange={(open) => !open && setCandidateToDelete(null)}
-          onConfirm={fetchCandidates}
+          onConfirm={async () => {
+            try {
+              await CandidateService.deleteCandidate(candidateToDelete.id);
+              toast({
+                title: "Đã xóa ứng viên",
+                description: `Ứng viên ${candidateToDelete.full_name} đã được xóa thành công.`,
+              });
+              setCandidateToDelete(null);
+              fetchCandidates();
+            } catch (error) {
+              toast({
+                title: "Lỗi xóa ứng viên",
+                description: error instanceof Error ? error.message : "Không thể xóa ứng viên. Vui lòng thử lại.",
+                variant: "destructive",
+              });
+            }
+          }}
         />
       )}
       {applicationCandidate && (

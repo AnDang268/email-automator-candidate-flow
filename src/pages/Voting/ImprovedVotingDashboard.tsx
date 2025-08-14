@@ -140,7 +140,7 @@ const ImprovedVotingDashboard: React.FC = () => {
       label: "Quản lý",
       icon: <Settings className="w-4 h-4" />,
       onClick: () => {},
-      variant: "default" as const,
+      variant: "secondary" as const,
       href: "/voting/admin"
     },
     {
@@ -180,8 +180,8 @@ const ImprovedVotingDashboard: React.FC = () => {
         ]}
         actions={
           <div className="flex flex-col sm:flex-row gap-2">
-            <ActionButtonGroup actions={adminActions} size="sm" />
-            <ActionButtonGroup actions={mainActions} />
+            <ActionButtonGroup actions={adminActions} size="sm" context="header" />
+            <ActionButtonGroup actions={mainActions} context="header" />
           </div>
         }
       />

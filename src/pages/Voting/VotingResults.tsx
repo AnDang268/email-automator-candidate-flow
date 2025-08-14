@@ -165,7 +165,7 @@ const VotingResults: React.FC = () => {
               <div className="flex items-center gap-2">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" disabled={isExporting}>
+                    <Button variant="outline" disabled={isExporting} className="border-white/40 text-white hover:bg-white/20 bg-transparent">
                       {isExporting ? (
                         <>
                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
@@ -205,14 +205,14 @@ const VotingResults: React.FC = () => {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <Button variant="outline" asChild>
+                <Button variant="outline" asChild className="border-white/40 text-white hover:bg-white/20 bg-transparent">
                   <Link to="/voting">
                     <ArrowLeft className="w-4 h-4 mr-2" />
                     Về Dashboard
                   </Link>
                 </Button>
                 {can.canManageVoteShow() && (
-                  <Button variant="outline" asChild>
+                  <Button variant="outline" asChild className="border-white/40 text-white hover:bg-white/20 bg-transparent">
                     <Link to="/voting/admin">Quản lý</Link>
                   </Button>
                 )}

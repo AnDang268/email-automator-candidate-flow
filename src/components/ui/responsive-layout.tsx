@@ -164,7 +164,8 @@ export const StatsCard = ({
 export const ActionButtonGroup = ({
   actions,
   orientation = 'horizontal',
-  size = 'default'
+  size = 'default',
+  context = 'default'
 }: {
   actions: {
     label: string
@@ -176,6 +177,7 @@ export const ActionButtonGroup = ({
   }[]
   orientation?: 'horizontal' | 'vertical'
   size?: 'sm' | 'default' | 'lg'
+  context?: 'default' | 'header'
 }) => (
   <div className={cn(
     'flex gap-2',
@@ -192,8 +194,8 @@ export const ActionButtonGroup = ({
         className={cn(
           "whitespace-nowrap font-medium transition-all duration-200",
           size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
-          action.variant === 'default' && 'bg-white/10 hover:bg-white/20 text-white border-white/20',
-          action.variant === 'outline' && 'border-white/30 text-white hover:bg-white/10'
+          context === 'header' && action.variant === 'secondary' && 'header-button-secondary',
+          context === 'header' && action.variant === 'outline' && 'header-button-outline'
         )}
       >
         {action.loading ? (

@@ -126,3 +126,26 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  /* Force header button styling to override any shadcn defaults */
+  .header-button-secondary {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    color: white !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+  }
+  
+  .header-button-secondary:hover {
+    background-color: rgba(255, 255, 255, 0.3) !important;
+  }
+  
+  .header-button-outline {
+    background-color: transparent !important;
+    color: white !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
+  }
+  
+  .header-button-outline:hover {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+  }
+}
