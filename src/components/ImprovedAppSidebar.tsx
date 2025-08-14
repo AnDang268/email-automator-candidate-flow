@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
+import { DashboardStatsService, DashboardStats } from "@/services/dashboardStatsService";
 
 // Menu configuration with better organization
 const menuConfig = [
@@ -139,16 +140,37 @@ export function ImprovedAppSidebar() {
   const { profile, signOut } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
-  const [stats, setStats] = useState({ candidates: 0, applications: 0, voting: 0 });
+  const [stats, setStats] = useState<DashboardStats>({ candidates: 0, applications: 0, voting: 0 });
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
   
   const currentPath = location.pathname;
   const isCollapsed = state === "collapsed";
 
   // Fetch real-time stats
   useEffect(() => {
-    // This would fetch real stats from your services
-    // For now, using mock data
-    setStats({ candidates: 156, applications: 89, voting: 24 });
+    const fetchStats = async () => {
+      try {
+        setIsLoadingStats(true);
+        const realStats = await DashboardStatsService.getDashboardStats();
+        setStats(realStats);
+      } catch (error) {
+        console.error('Error loading dashboard stats:', error);
+        // Keep default values on error
+      } finally {
+        setIsLoadingStats(false);
+      }
+    };
+
+    fetchStats();
+
+    // Set up real-time subscription
+    const unsubscribe = DashboardStatsService.subscribeToStatsUpdates((newStats) => {
+      setStats(newStats);
+    });
+
+    return () => {
+      unsubscribe();
+    };
   }, []);
 
   const handleSignOut = async () => {
@@ -229,15 +251,21 @@ export function ImprovedAppSidebar() {
               {/* Quick Stats */}
               <div className="grid grid-cols-3 gap-2 text-center text-white">
                 <div className="bg-white/20 rounded px-2 py-1">
-                  <div className="text-sm font-bold">{stats.candidates}</div>
+                  <div className="text-sm font-bold">
+                    {isLoadingStats ? "..." : stats.candidates}
+                  </div>
                   <div className="text-xs">Ứng viên</div>
                 </div>
                 <div className="bg-white/20 rounded px-2 py-1">
-                  <div className="text-sm font-bold">{stats.applications}</div>
+                  <div className="text-sm font-bold">
+                    {isLoadingStats ? "..." : stats.applications}
+                  </div>
                   <div className="text-xs">Đơn ứng</div>
                 </div>
                 <div className="bg-white/20 rounded px-2 py-1">
-                  <div className="text-sm font-bold">{stats.voting}</div>
+                  <div className="text-sm font-bold">
+                    {isLoadingStats ? "..." : stats.voting}
+                  </div>
                   <div className="text-xs">Voting</div>
                 </div>
               </div>
