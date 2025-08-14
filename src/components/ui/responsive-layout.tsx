@@ -252,7 +252,7 @@ export const ListView = ({
               <div key={i} className="h-16 bg-muted animate-pulse rounded" />
             ))}
           </div>
-        ) : items.length === 0 ? (
+        ) : (items?.length || 0) === 0 ? (
           emptyState || (
             <div className="text-center py-12">
               <p className="text-muted-foreground">Không có dữ liệu</p>

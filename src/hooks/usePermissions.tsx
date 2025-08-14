@@ -332,7 +332,7 @@ export const usePermissions = () => {
     fetchUserPermissions,
     // Helper method to check if user has any permissions
     hasAnyPermissions: () =>
-      Boolean(permissions && Object.keys(permissions).length > 0),
+      Boolean(permissions && Object.keys(permissions || {}).length > 0),
     // Helper method to check role
     isRole: (roleCode: string) => profile?.role_code === roleCode,
     isSuperAdmin: () => profile?.role_code === "super_admin",

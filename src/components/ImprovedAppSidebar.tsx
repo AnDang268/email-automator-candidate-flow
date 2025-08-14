@@ -255,7 +255,7 @@ export function ImprovedAppSidebar() {
           {menuConfig.map((section, sectionIndex) => {
             const visibleItems = getVisibleMenuItems(section.items);
             
-            if (visibleItems.length === 0) return null;
+            if (!visibleItems || visibleItems.length === 0) return null;
 
             return (
               <SidebarGroup key={sectionIndex} className="px-3 mb-6">
