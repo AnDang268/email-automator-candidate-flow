@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -408,7 +408,7 @@ const ImprovedMasterDataManagement = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setItemToDelete({ type: 'gender', item: gender })}
+            onClick={() => setItemToDelete({ type: 'gender', item: gender as any })}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -445,7 +445,7 @@ const ImprovedMasterDataManagement = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setItemToDelete({ type: 'location', item: location })}
+            onClick={() => setItemToDelete({ type: 'location', item: location as any })}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -462,7 +462,7 @@ const ImprovedMasterDataManagement = () => {
       
       switch (type) {
         case 'gender':
-          await handleGenderDelete(item);
+          await handleGenderDelete(item as unknown as GenderOption);
           break;
         case 'location':
           // Similar implementation for location delete
@@ -607,19 +607,19 @@ const ImprovedMasterDataManagement = () => {
               <ListView
                 title="Nguồn ứng viên"
                 description="Quản lý các nguồn tuyển dụng ứng viên"
-                items={candidateSources}
-                renderItem={(source, index) => (
+                items={Array.isArray(candidateSources) ? candidateSources : []}
+                renderItem={(source: any, index: number) => (
                   <MobileCard
-                    key={source.id}
-                    title={source.label}
-                    subtitle={source.description || `Mã: ${source.code}`}
-                    status={source.is_active ? 
+                    key={source?.id || index}
+                    title={source?.label || 'N/A'}
+                    subtitle={source?.description || `Mã: ${source?.code || 'N/A'}`}
+                    status={source?.is_active ? 
                       { label: "Hoạt động", variant: "default" } : 
                       { label: "Tạm dừng", variant: "secondary" }
                     }
                     metadata={[
-                      { label: "Mã", value: source.code },
-                      { label: "Thứ tự", value: source.sort_order?.toString() || "0" }
+                      { label: "Mã", value: source?.code || 'N/A' },
+                      { label: "Thứ tự", value: source?.sort_order?.toString() || "0" }
                     ]}
                   />
                 )}
@@ -807,7 +807,7 @@ const ImprovedMasterDataManagement = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa "{itemToDelete?.item?.label}"? 
+              Bạn có chắc chắn muốn xóa "{(itemToDelete?.item as any)?.label || 'mục này'}"? 
               Hành động này không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>

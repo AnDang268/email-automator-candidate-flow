@@ -68,11 +68,13 @@ const Dashboard = () => {
     try {
       setLoading(true);
       const [candidatesData, talentPoolData] = await Promise.all([
-        CandidateService.fetchAllCandidatesWithApplications(),
-        CandidateService.fetchTalentPoolCandidates()
+        CandidateService.getCandidatesWithApplications(),
+        CandidateService.getCandidatesWithApplications()
       ]);
-      setCandidates(candidatesData || []);
-      setTalentPoolCandidates(talentPoolData || []);
+      
+      // Ensure arrays are properly set with fallback to empty arrays
+      setCandidates(Array.isArray(candidatesData) ? candidatesData : []);
+      setTalentPoolCandidates(Array.isArray(talentPoolData) ? talentPoolData : []);
     } catch (error) {
       toast({
         title: "Lỗi tải dữ liệu",
@@ -93,7 +95,7 @@ const Dashboard = () => {
     const candidateId = searchParams.get('candidate');
     const action = searchParams.get('action');
     
-    if (candidateId && action === 'create-app') {
+    if (candidateId && action === 'create-app' && Array.isArray(talentPoolCandidates)) {
       const candidate = talentPoolCandidates.find(c => c.id === candidateId);
       if (candidate) {
         setSelectedCandidate(candidate);
@@ -103,24 +105,32 @@ const Dashboard = () => {
 
   // Statistics calculations
   const stats = useMemo(() => {
+    if (!candidates || !Array.isArray(candidates)) {
+      return { total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 };
+    }
+    
     const total = candidates.length;
-    const pending = candidates.filter(c => c.applications?.[0]?.status === 'PENDING').length;
-    const interview = candidates.filter(c => c.applications?.[0]?.status === 'INTERVIEW').length;
-    const accepted = candidates.filter(c => c.applications?.[0]?.status === 'ACCEPT').length;
-    const rejected = candidates.filter(c => c.applications?.[0]?.status === 'REJECT').length;
+    const pending = candidates.filter(c => c.application?.status === 'PENDING').length;
+    const interview = candidates.filter(c => c.application?.status === 'INTERVIEW').length;
+    const accepted = candidates.filter(c => c.application?.status === 'ACCEPT').length;
+    const rejected = candidates.filter(c => c.application?.status === 'REJECT').length;
     
     return { total, pending, interview, accepted, rejected };
   }, [candidates]);
 
   // Filtered candidates
   const filteredCandidates = useMemo(() => {
+    if (!candidates || !Array.isArray(candidates)) {
+      return [];
+    }
+    
     return candidates.filter(candidate => {
       const matchesSearch = searchTerm === "" || 
-        candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        candidate.email.toLowerCase().includes(searchTerm.toLowerCase());
+        candidate.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        candidate.email?.toLowerCase().includes(searchTerm.toLowerCase());
       
       const matchesStatus = statusFilter === "all" || 
-        candidate.applications?.[0]?.status === statusFilter;
+        candidate.application?.status === statusFilter;
       
       const matchesSource = sourceFilter === "all" || 
         candidate.source === sourceFilter;
@@ -155,6 +165,8 @@ const Dashboard = () => {
   };
 
   const handleCreateApplication = async (candidateId: string) => {
+    if (!Array.isArray(talentPoolCandidates)) return;
+    
     const candidate = talentPoolCandidates.find(c => c.id === candidateId);
     if (candidate) {
       setSelectedCandidate(candidate);
@@ -214,7 +226,7 @@ const Dashboard = () => {
 
   // Render candidate item for list view
   const renderCandidateItem = (candidate: CandidateWithApplication, index: number) => {
-    const application = candidate.applications?.[0];
+    const application = candidate.application;
     const statusConfig = {
       'PENDING': { label: 'Chờ xử lý', variant: 'secondary' as const },
       'INTERVIEW': { label: 'Phỏng vấn', variant: 'default' as const },
@@ -265,7 +277,7 @@ const Dashboard = () => {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full"
-          icon={<Search className="h-4 w-4" />}
+          
         />
       </div>
       <div className="flex gap-2">
@@ -388,7 +400,7 @@ const Dashboard = () => {
                 title="Talent Pool"
                 description="Kho tài năng và ứng viên tiềm năng"
                 items={talentPoolCandidates}
-                renderItem={(candidate, index) => (
+                renderItem={(candidate: CandidateWithApplication, index: number) => (
                   <MobileCard
                     key={candidate.id}
                     title={candidate.full_name}
@@ -436,16 +448,16 @@ const Dashboard = () => {
       <ImportCandidatesDialog
         open={showImportDialog}
         onOpenChange={setShowImportDialog}
-        onSuccess={fetchCandidates}
+        onImportComplete={fetchCandidates}
       />
       <EnhancedBatchImportDialog
         open={showBatchImportDialog}
         onOpenChange={setShowBatchImportDialog}
-        onSuccess={fetchCandidates}
       />
       <ExportCandidatesDialog
         open={showExportDialog}
         onOpenChange={setShowExportDialog}
+        candidates={candidates}
       />
       {selectedCandidate && (
         <CandidateDetailDialog
@@ -459,7 +471,7 @@ const Dashboard = () => {
           candidate={editCandidate}
           open={!!editCandidate}
           onOpenChange={(open) => !open && setEditCandidate(null)}
-          onSuccess={fetchCandidates}
+          onUpdate={fetchCandidates}
         />
       )}
       {candidateToDelete && (
@@ -467,7 +479,7 @@ const Dashboard = () => {
           candidate={candidateToDelete}
           open={!!candidateToDelete}
           onOpenChange={(open) => !open && setCandidateToDelete(null)}
-          onSuccess={fetchCandidates}
+          onConfirm={fetchCandidates}
         />
       )}
     </div>
