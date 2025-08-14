@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useLocation, NavLink } from "react-router-dom";
+import { useLocation, useSearchParams, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
@@ -146,6 +146,7 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
   const [isLoadingStats, setIsLoadingStats] = useState(true);
   
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { profile, signOut } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
