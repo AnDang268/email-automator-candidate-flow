@@ -1,4 +1,4 @@
-import { useLocation, NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Sidebar,
@@ -51,7 +51,6 @@ const menuItems = [
 
 export function AppSidebar() {
   const { state } = useSidebar();
-  const location = useLocation();
   const { profile, signOut } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
