@@ -43,56 +43,8 @@ export const usePermissions = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (profile?.role_code) {
-      fetchUserPermissions();
-    } else {
-      setLoading(false);
-    }
-  }, [profile?.role_code, fetchUserPermissions]);
-
-  const fetchUserPermissions = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      // Check if roles table exists and try to get permissions from there
-      const { data: roleData, error: roleError } = await supabase
-        .from("roles")
-        .select("*")
-        .eq("code", profile?.role_code)
-        .eq("is_active", true)
-        .single();
-
-      if (roleError && roleError.code !== 'PGRST116') {
-        console.warn("Roles table not available, using fallback permissions:", roleError);
-      }
-
-      // If we have role data with permissions, use it
-      if (roleData?.permissions) {
-        setRole(roleData);
-        setPermissions(roleData.permissions as UserPermissions);
-        return;
-      }
-
-      // Fallback: Create default permissions based on role_code or role
-      const defaultPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
-      setPermissions(defaultPermissions);
-      
-    } catch (error) {
-      console.error("Error in fetchUserPermissions:", error);
-      setError("Có lỗi xảy ra khi tải quyền người dùng");
-      
-      // Even on error, provide fallback permissions
-      const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
-      setPermissions(fallbackPermissions);
-    } finally {
-      setLoading(false);
-    }
-  }, [profile?.role_code, profile?.role]);
-
   // Create default permissions based on role
-  const createDefaultPermissions = (roleCode: string | undefined): UserPermissions => {
+  const createDefaultPermissions = useCallback((roleCode: string | undefined): UserPermissions => {
     const isAdmin = roleCode === 'super_admin' || roleCode === 'hr_admin' || roleCode === 'admin';
     const isStaff = roleCode === 'hr_staff';
     
@@ -160,7 +112,55 @@ export const usePermissions = () => {
         export: isAdmin || roleCode === 'vote_admin',
       },
     };
-  };
+  }, []);
+
+  const fetchUserPermissions = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Check if roles table exists and try to get permissions from there
+      const { data: roleData, error: roleError } = await supabase
+        .from("roles")
+        .select("*")
+        .eq("code", profile?.role_code)
+        .eq("is_active", true)
+        .single();
+
+      if (roleError && roleError.code !== 'PGRST116') {
+        console.warn("Roles table not available, using fallback permissions:", roleError);
+      }
+
+      // If we have role data with permissions, use it
+      if (roleData?.permissions) {
+        setRole(roleData);
+        setPermissions(roleData.permissions as UserPermissions);
+        return;
+      }
+
+      // Fallback: Create default permissions based on role_code or role
+      const defaultPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
+      setPermissions(defaultPermissions);
+      
+    } catch (error) {
+      console.error("Error in fetchUserPermissions:", error);
+      setError("Có lỗi xảy ra khi tải quyền người dùng");
+      
+      // Even on error, provide fallback permissions
+      const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
+      setPermissions(fallbackPermissions);
+    } finally {
+      setLoading(false);
+    }
+  }, [profile?.role_code, profile?.role, createDefaultPermissions]);
+
+  useEffect(() => {
+    if (profile?.role_code) {
+      fetchUserPermissions();
+    } else {
+      setLoading(false);
+    }
+  }, [profile?.role_code, fetchUserPermissions]);
 
   // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
   const can = useMemo(
