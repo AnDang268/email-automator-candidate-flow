@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "./useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -49,9 +49,9 @@ export const usePermissions = () => {
     } else {
       setLoading(false);
     }
-  }, [profile?.role_code]);
+  }, [profile?.role_code, fetchUserPermissions]);
 
-  const fetchUserPermissions = async () => {
+  const fetchUserPermissions = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -89,7 +89,7 @@ export const usePermissions = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [profile?.role_code, profile?.role]);
 
   // Create default permissions based on role
   const createDefaultPermissions = (roleCode: string | undefined): UserPermissions => {

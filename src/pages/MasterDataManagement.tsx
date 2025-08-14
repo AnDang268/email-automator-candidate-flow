@@ -72,6 +72,12 @@ const MasterDataManagement = () => {
   const [loading, setLoading] = useState(true);
   const [isInitializing, setIsInitializing] = useState(false);
 
+  useEffect(() => {
+    if (can.accessAdminFeatures()) {
+      fetchAllMasterData();
+    }
+  }, [can]);
+
   // Check permissions
   if (!can.accessAdminFeatures()) {
     return (
@@ -86,10 +92,6 @@ const MasterDataManagement = () => {
       </div>
     );
   }
-
-  useEffect(() => {
-    fetchAllMasterData();
-  }, []);
 
   const fetchAllMasterData = async () => {
     try {

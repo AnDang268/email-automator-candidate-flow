@@ -6,6 +6,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 
 export interface CandidateSourceData {
   code: string;
@@ -188,7 +189,7 @@ export class CandidateSourceInitializer {
   /**
    * 📊 GET CURRENT SOURCES
    */
-  private static async getCurrentSources(): Promise<any[]> {
+  private static async getCurrentSources(): Promise<Database['public']['Tables']['candidate_sources']['Row'][]> {
     try {
       const { data, error } = await supabase
         .from('candidate_sources')

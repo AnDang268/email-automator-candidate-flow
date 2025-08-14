@@ -12,7 +12,7 @@ import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor';
 export interface DemoResult {
   method: string;
   success: boolean;
-  data?: any;
+  data?: Record<string, unknown>;
   errors: string[];
   warnings: string[];
   processing_time: number;

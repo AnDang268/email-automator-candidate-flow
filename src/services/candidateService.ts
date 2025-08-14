@@ -35,14 +35,11 @@ export class CandidateService {
         });
 
       if (hrActionError) {
-        console.error("Error logging hr_action:", hrActionError);
         return { success: false, error: hrActionError };
       } else {
-        console.log("HR action logged successfully:", hrActionResult);
         return { success: true, data: hrActionResult };
       }
     } catch (error) {
-      console.error("Exception while logging hr_action:", error);
       return { success: false, error };
     }
   }
