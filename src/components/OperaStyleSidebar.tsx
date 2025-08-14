@@ -201,6 +201,12 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
     if (url === "/") {
       return currentPath === "/" || currentPath.startsWith("/?");
     }
+    if (url.includes("?tab=")) {
+      return currentPath.includes(url.split("?")[1]);
+    }
+    if (url.includes("?action=")) {
+      return currentPath.includes(url.split("?")[1]);
+    }
     return currentPath === url || currentPath.startsWith(url + "/");
   };
 

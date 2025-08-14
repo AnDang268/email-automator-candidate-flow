@@ -65,9 +65,9 @@ export const PageHeader = ({
   breadcrumbs?: { label: string; href?: string }[]
   className?: string
 }) => (
-  <div className={cn('bg-gradient-to-r from-blue-600 to-purple-600 text-white', className)}>
+  <div className={cn('bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg', className)}>
     <ResponsiveContainer>
-      <div className="py-8 lg:py-12">
+      <div className="py-6 lg:py-8">
         {breadcrumbs && (
           <nav className="mb-4 text-sm text-blue-100">
             {breadcrumbs.map((crumb, index) => (
@@ -190,8 +190,10 @@ export const ActionButtonGroup = ({
         onClick={action.onClick}
         disabled={action.disabled || action.loading}
         className={cn(
-          "whitespace-nowrap",
-          size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2'
+          "whitespace-nowrap font-medium transition-all duration-200",
+          size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
+          action.variant === 'default' && 'bg-white/10 hover:bg-white/20 text-white border-white/20',
+          action.variant === 'outline' && 'border-white/30 text-white hover:bg-white/10'
         )}
       >
         {action.loading ? (

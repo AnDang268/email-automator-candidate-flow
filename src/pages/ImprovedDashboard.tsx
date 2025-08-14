@@ -95,7 +95,16 @@ const Dashboard = () => {
   useEffect(() => {
     const candidateId = searchParams.get('candidate');
     const action = searchParams.get('action');
+    const tab = searchParams.get('tab');
     
+    // Handle actions
+    if (action === 'add-candidate') {
+      setShowAddDialog(true);
+    } else if (action === 'import') {
+      setShowImportDialog(true);
+    }
+    
+    // Handle candidate-specific actions
     if (candidateId && action === 'create-app' && Array.isArray(talentPoolCandidates)) {
       const candidate = talentPoolCandidates.find(c => c.id === candidateId);
       if (candidate) {
@@ -311,7 +320,7 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
       <PageHeader
         title="HR Management Dashboard"
         description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
@@ -373,7 +382,15 @@ const Dashboard = () => {
           </ResponsiveGrid>
 
           {/* Main Content Tabs */}
-          <Tabs defaultValue="candidates" className="w-full">
+          <Tabs 
+            value={searchParams.get('tab') || 'candidates'} 
+            onValueChange={(value) => {
+              const newSearchParams = new URLSearchParams(searchParams);
+              newSearchParams.set('tab', value);
+              setSearchParams(newSearchParams);
+            }}
+            className="w-full"
+          >
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="candidates">Ứng viên ({candidates?.length || 0})</TabsTrigger>
               <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
