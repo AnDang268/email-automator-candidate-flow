@@ -812,7 +812,7 @@ const ImprovedMasterDataManagement = () => {
         case 'gender':
           await handleGenderDelete(item as GenderOption);
           break;
-        case 'location':
+        case 'location': {
           // Similar implementation for location delete
           const { error } = await supabase
             .from("location_options")
@@ -834,6 +834,7 @@ const ImprovedMasterDataManagement = () => {
             description: "Đã xóa tùy chọn địa điểm",
           });
           break;
+        }
         case 'source':
           await handleSourceDelete(item as CandidateSource);
           break;
@@ -1107,43 +1108,6 @@ const ImprovedMasterDataManagement = () => {
                     >
                       <RefreshCw className="w-4 h-4 mr-2" />
                       Làm mới dữ liệu
-                    </Button>
-                    <Button
-                      onClick={async () => {
-                        console.log('🧪 Direct test - fetching candidate sources...');
-                        try {
-                          const { data, error } = await supabase
-                            .from("candidate_sources")
-                            .select("*")
-                            .order("sort_order");
-                          
-                          if (error) {
-                            console.error('❌ Direct test error:', error);
-                          } else {
-                            console.log('✅ Direct test success:', data?.length, 'records');
-                            console.log('📄 Sample data:', data?.slice(0, 3));
-                            setCandidateSources(data || []);
-                          }
-                        } catch (err) {
-                          console.error('💥 Direct test exception:', err);
-                        }
-                      }}
-                      variant="secondary"
-                      size="sm"
-                    >
-                      🧪 Test Direct
-                    </Button>
-                    <Button
-                      onClick={handleInitializeSources}
-                      disabled={isInitializing}
-                      variant="outline"
-                    >
-                      {isInitializing ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
-                      ) : (
-                        <Database className="w-4 h-4 mr-2" />
-                      )}
-                      {isInitializing ? "Đang khởi tạo..." : "Khởi tạo mặc định"}
                     </Button>
                   </div>
                 }
