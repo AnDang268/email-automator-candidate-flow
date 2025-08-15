@@ -24,7 +24,7 @@ export interface ExtractionBenchmark {
   };
   memoryUsage?: number;
   errors: string[];
-  details: any;
+  details: Record<string, unknown> | null;
 }
 
 export interface ComparisonResult {
@@ -90,7 +90,7 @@ export class PDFExtractionComparison {
    */
   private static async benchmarkJSONExtraction(file: File): Promise<ExtractionBenchmark> {
     const startTime = Date.now();
-    const startMemory = (performance as any).memory?.usedJSHeapSize || 0;
+    const startMemory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize || 0;
     
     try {
       console.log('🚀 Testing JSON extraction...');
@@ -98,7 +98,7 @@ export class PDFExtractionComparison {
       const extractionResult = await JSONPDFExtractor.extractCVFromJSON(file);
       
       const extractionTime = Date.now() - startTime;
-      const endMemory = (performance as any).memory?.usedJSHeapSize || 0;
+      const endMemory = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize || 0;
       const memoryUsed = endMemory - startMemory;
       
       if (extractionResult.success && extractionResult.cvData) {
@@ -406,7 +406,13 @@ export class PDFExtractionComparison {
     };
   }
 
-  private static calculateCompletenessScore(candidateInfo: any): number {
+  private static calculateCompletenessScore(candidateInfo: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    hasAddress: boolean;
+    hasSkills: boolean;
+  }): number {
     let score = 0;
     if (candidateInfo.name) score += 40;
     if (candidateInfo.email) score += 30;
@@ -416,7 +422,7 @@ export class PDFExtractionComparison {
     return score;
   }
 
-  private static generateRecommendations(benchmarks: ExtractionBenchmark[], winner: any): string[] {
+  private static generateRecommendations(benchmarks: ExtractionBenchmark[], winner: ExtractionBenchmark & { score: number }): string[] {
     const recommendations: string[] = [];
     
     if (winner.method.includes('JSON')) {
@@ -438,7 +444,7 @@ export class PDFExtractionComparison {
     return recommendations;
   }
 
-  private static generateSummary(winner: any, totalMethods: number): string {
+  private static generateSummary(winner: ExtractionBenchmark & { score: number }, totalMethods: number): string {
     return `${winner.method} là phương pháp tốt nhất với confidence ${(winner.confidence * 100).toFixed(1)}% và thời gian xử lý ${winner.extractionTime}ms. Đã test ${totalMethods} phương pháp.`;
   }
 

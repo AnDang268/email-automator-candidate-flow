@@ -356,7 +356,7 @@ export class LanguageSpecificCVExtractor {
 
     const patterns = [
       // Standard Vietnamese patterns
-      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{2,40})/gi,
+      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{2,40})/gi,
       // Name before contact info
       /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{2,40})[\s\n]*(?:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|(?:\+84|0)[1-9]\d{8,9})/gi,
       // Document header (first 3 lines)
@@ -402,7 +402,7 @@ export class LanguageSpecificCVExtractor {
       /(?:Full\s+Name|Name)[:\s]+([A-Z][a-zA-Z\s]{2,40})/gi,
       /(?:Candidate|Applicant)[:\s]+([A-Z][a-zA-Z\s]{2,40})/gi,
       // Name before email/phone
-      /([A-Z][a-zA-Z\s]{2,40})[\s\n]*(?:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|[\+]?[0-9\s\-\(\)]{10,15})/gi,
+      /([A-Z][a-zA-Z\s]{2,40})[\s\n]*(?:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|[+]?[0-9\s-()]{10,15})/gi,
       // Document header
       /^([A-Z][A-Z\s]{4,40})$/gm
     ];
@@ -467,7 +467,7 @@ export class LanguageSpecificCVExtractor {
     const patterns = [
       // US/International patterns
       /\b(?:\+1)?[\s\-.]?\d{3}[\s\-.]?\d{3}[\s\-.]?\d{4}\b/g,
-      /(?:Phone|Tel|Mobile)[:\s]*(\+?[\d\s\-\(\)]{10,15})/gi
+      /(?:Phone|Tel|Mobile)[:\s]*(\+?[\d\s-()]{10,15})/gi
     ];
 
     for (const pattern of patterns) {
@@ -570,7 +570,7 @@ export class LanguageSpecificCVExtractor {
   }
 
   private static extractLinkedIn(text: string): string {
-    const linkedinPattern = /(?:linkedin\.com\/in\/|linkedin\.com\/profile\/)([a-zA-Z0-9\-]+)/gi;
+    const linkedinPattern = /(?:linkedin\.com\/in\/|linkedin\.com\/profile\/)([a-zA-Z0-9-]+)/gi;
     const match = text.match(linkedinPattern);
     return match ? `https://${match[0]}` : '';
   }
@@ -714,7 +714,7 @@ export class LanguageSpecificCVExtractor {
     return '';
   }
 
-  private static calculateConfidence(data: any, language: string): number {
+  private static calculateConfidence(data: Record<string, unknown>, language: string): number {
     let score = 0;
     
     if (data.name && data.name !== 'Unknown' && !data.name.startsWith('Candidate ')) score += 0.3;

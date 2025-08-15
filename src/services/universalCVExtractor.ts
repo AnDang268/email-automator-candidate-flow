@@ -211,7 +211,7 @@ export class UniversalCVExtractor {
   private static extractNameByPatterns(text: string, language: string): string {
     const patterns = language === 'vietnamese' ? [
       // Vietnamese patterns
-      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Full\s+Name)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{2,40})/gi,
+      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Full\s+Name)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{2,40})/gi,
       /(?:Name|Tên)[:\s]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]{2,40})/gi,
     ] : [
       // English patterns
@@ -434,7 +434,7 @@ export class UniversalCVExtractor {
    * ROBUST LINKEDIN EXTRACTION
    */
   private static extractLinkedInRobust(text: string): string {
-    const linkedinPattern = /(?:linkedin\.com\/in\/|linkedin\.com\/profile\/)([a-zA-Z0-9\-]+)/gi;
+    const linkedinPattern = /(?:linkedin\.com\/in\/|linkedin\.com\/profile\/)([a-zA-Z0-9-]+)/gi;
     const match = text.match(linkedinPattern);
     return match ? `https://${match[0]}` : '';
   }
@@ -518,7 +518,7 @@ export class UniversalCVExtractor {
     if (this.containsPDFMetadata(name)) return false;
     
     // Check for invalid characters
-    if (/[\d@#$%^&*()_+=\[\]{};:"\\|<>?\/]/.test(name)) return false;
+    if (/[\d@#$%^&*()_+=[\]{};:"\\|<>?/]/.test(name)) return false;
     
     // Language-specific validation
     if (language === 'vietnamese') {
@@ -564,7 +564,7 @@ export class UniversalCVExtractor {
   /**
    * CALCULATE CONFIDENCE SCORE
    */
-  private static calculateConfidenceScore(data: any): number {
+  private static calculateConfidenceScore(data: Record<string, unknown>): number {
     let score = 0;
     
     if (data.name && data.name !== 'Unknown' && !data.name.startsWith('Candidate ')) score += 0.3;

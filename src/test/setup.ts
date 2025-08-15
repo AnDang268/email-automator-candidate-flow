@@ -106,14 +106,14 @@ Object.defineProperty(window, 'matchMedia', {
 
 // Mock Sidebar components
 vi.mock('@/components/ui/sidebar', () => ({
-  SidebarProvider: ({ children }: { children: any }) => children,
-  Sidebar: ({ children }: { children: any }) => children,
-  SidebarContent: ({ children }: { children: any }) => children,
-  SidebarGroup: ({ children }: { children: any }) => children,
-  SidebarGroupContent: ({ children }: { children: any }) => children,
-  SidebarMenu: ({ children }: { children: any }) => children,
-  SidebarMenuItem: ({ children }: { children: any }) => children,
-  SidebarMenuButton: ({ children, ...props }: any) => children,
+  SidebarProvider: ({ children }: { children: React.ReactNode }) => children,
+  Sidebar: ({ children }: { children: React.ReactNode }) => children,
+  SidebarContent: ({ children }: { children: React.ReactNode }) => children,
+  SidebarGroup: ({ children }: { children: React.ReactNode }) => children,
+  SidebarGroupContent: ({ children }: { children: React.ReactNode }) => children,
+  SidebarMenu: ({ children }: { children: React.ReactNode }) => children,
+  SidebarMenuItem: ({ children }: { children: React.ReactNode }) => children,
+  SidebarMenuButton: ({ children, ...props }: { children: React.ReactNode; [key: string]: unknown }) => children,
   useSidebar: () => ({
     state: 'expanded',
     open: true,

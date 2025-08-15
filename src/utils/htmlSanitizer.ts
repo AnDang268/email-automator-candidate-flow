@@ -13,7 +13,7 @@ export const sanitizeEmailHTML = (html: string): string => {
       'style', 'class', 'href', 'src', 'alt', 'width', 'height',
       'align', 'border', 'cellpadding', 'cellspacing'
     ],
-    ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+    ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
     ADD_TAGS: ['style'],
     ADD_ATTR: ['target'],
     FORBID_TAGS: ['script', 'object', 'embed', 'form', 'input', 'button'],

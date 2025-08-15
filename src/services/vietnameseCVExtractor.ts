@@ -364,13 +364,13 @@ export class VietnameseCVExtractor {
     // Common Vietnamese CV patterns - ENHANCED with more variations
     const patterns = [
       // "Họ và tên: NAME" pattern (with and without diacritics)
-      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Ho\s+va\s+ten|Ho\s+ten|Ten)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Ho\s+va\s+ten|Ho\s+ten|Ten)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
       
       // "Full Name" or "Fullname" patterns
-      /(?:Full\s*Name|Fullname|Họ\s+tên\s+đầy\s+đủ)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
+      /(?:Full\s*Name|Fullname|Họ\s+tên\s+đầy\s+đủ)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
       
       // "Name:" at start of line
-      /^(?:Name|Tên)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gm,
+      /^(?:Name|Tên)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gm,
       
       // "CURRICULUM VITAE" followed by name  
       /(?:CURRICULUM\s+VITAE|CV|Resume|Hồ\s+sơ)\s+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
@@ -379,7 +379,7 @@ export class VietnameseCVExtractor {
       /([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)(?:\s+[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\s+(?:\+84|0)[1-9]\d{8,9})/gi,
       
       // Vietnamese personal information section
-      /(?:Thông\s+tin\s+cá\s+nhân|Thông\s+tin\s+liên\s+hệ|Personal\s+Information)[\s\S]{0,200}?(?:Họ\s+tên|Tên|Name)[:\s\-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi
+      /(?:Thông\s+tin\s+cá\s+nhân|Thông\s+tin\s+liên\s+hệ|Personal\s+Information)[\s\S]{0,200}?(?:Họ\s+tên|Tên|Name)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi
     ];
 
     for (const [index, pattern] of patterns.entries()) {
@@ -743,13 +743,13 @@ export class VietnameseCVExtractor {
       // General Vietnamese landline and mobile with boundary checking
       /(?:\+84|84)?[\s\-.()]?0[1-9]\d{8,9}(?!\d)/g,
       // Labeled phone patterns - ENHANCED with Vietnamese variations
-      /(?:Phone|Tel|Mobile|SĐT|S\u0110T|Điện\s+thoại|Di\s+động|Đt|phone|tel|mobile|sđt|điện\s*thoại|di\s*động)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
+      /(?:Phone|Tel|Mobile|SĐT|S\u0110T|Điện\s+thoại|Di\s+động|Đt|phone|tel|mobile|sđt|điện\s*thoại|di\s*động)[::\s-]*(\+?84?[\s-.]?0?[1-9][\d\s-()]{8,12})/gi,
       // Contact section phones - ENHANCED  
-      /(?:Contact|Liên\s+hệ|Thông\s+tin\s+liên\s+hệ|Liên\s+lạc)[\s\S]{0,200}?(\+?84[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
+      /(?:Contact|Liên\s+hệ|Thông\s+tin\s+liên\s+hệ|Liên\s+lạc)[\s\S]{0,200}?(\+?84[\s-.]?0?[1-9][\d\s-()]{8,12})/gi,
       // Phone in personal info section
-      /(?:Thông\s+tin\s+cá\s+nhân|Personal\s+Information)[\s\S]{0,300}?(?:Phone|Tel|Mobile|SĐT|Điện\s+thoại|Di\s+động|Đt)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi,
+      /(?:Thông\s+tin\s+cá\s+nhân|Personal\s+Information)[\s\S]{0,300}?(?:Phone|Tel|Mobile|SĐT|Điện\s+thoại|Di\s+động|Đt)[::\s-]*(\+?84?[\s-.]?0?[1-9][\d\s-()]{8,12})/gi,
       // Phone number in format: "Số điện thoại: xxxx"
-      /(?:Số\s+điện\s+thoại|Phone\s+number)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi
+      /(?:Số\s+điện\s+thoại|Phone\s+number)[::\s-]*(\+?84?[\s-.]?0?[1-9][\d\s-()]{8,12})/gi
     ];
 
     const foundPhones = new Set<string>();
@@ -823,9 +823,9 @@ export class VietnameseCVExtractor {
     
     const addressPatterns = [
       // Vietnamese address patterns - ENHANCED
-      /(?:Địa\s*chỉ|Address|Nơi\s*ở|Chỗ\s*ở|Đ\/C|Dia\s*chi)[::\s\-]*([^\n]+)/gi,
+      /(?:Địa\s*chỉ|Address|Nơi\s*ở|Chỗ\s*ở|Đ\/C|Dia\s*chi)[::\s-]*([^\n]+)/gi,
       // Full address in personal information section
-      /(?:Thông\s+tin\s+cá\s+nhân|Personal\s+Information)[\s\S]{0,400}?(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s\-]*([^\n]+)/gi,
+      /(?:Thông\s+tin\s+cá\s+nhân|Personal\s+Information)[\s\S]{0,400}?(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s-]*([^\n]+)/gi,
       // City/Province patterns - ENHANCED
       /(?:TP\.?|Thành\s+phố|City|Tỉnh|Province|Tp\.|T\.P)\s*([^\n,]+)/gi,
       // District patterns - ENHANCED
@@ -835,7 +835,7 @@ export class VietnameseCVExtractor {
       // Street patterns - ENHANCED  
       /(?:Đường|Phố|Street|St\.|Duong|Pho)\s*([^\n,]+)/gi,
       // Address near contact section - ENHANCED
-      /(?:Contact|Liên\s+hệ|Thông\s+tin|Liên\s+lạc|Lien\s+he)[\s\S]{0,400}?(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s\-]*([^\n]+)/gi,
+      /(?:Contact|Liên\s+hệ|Thông\s+tin|Liên\s+lạc|Lien\s+he)[\s\S]{0,400}?(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s-]*([^\n]+)/gi,
       // Common Vietnamese address format: "Số XX, Đường YYY, Quận ZZZ, TP AAA"
       /(?:Số\s*\d+[^\n,]*,\s*(?:Đường|Phố)[^\n,]*,\s*(?:Quận|Huyện)[^\n,]*,\s*(?:TP|Thành\s+phố)[^\n]+)/gi
     ];
@@ -933,19 +933,19 @@ export class VietnameseCVExtractor {
     
     const skillsPatterns = [
       // Vietnamese skills section - ENHANCED
-      /(?:Kỹ\s*năng|Skills|Abilities|Năng\s*lực|Chuyên\s*môn|Ky\s*nang|Nang\s*luc|Chuyen\s*mon)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      /(?:Kỹ\s*năng|Skills|Abilities|Năng\s*lực|Chuyên\s*môn|Ky\s*nang|Nang\s*luc|Chuyen\s*mon)[::\s-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
       // Technical skills - ENHANCED
-      /(?:Technical\s+Skills|Programming|Lập\s*trình|Công\s*nghệ|Lap\s*trinh|Cong\s*nghe|Kỹ\s*thuật|Ky\s*thuat)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      /(?:Technical\s+Skills|Programming|Lập\s*trình|Công\s*nghệ|Lap\s*trinh|Cong\s*nghe|Kỹ\s*thuật|Ky\s*thuat)[::\s-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
       // Professional skills - ENHANCED
-      /(?:Professional\s+Skills|Chuyên\s*nghiệp|Nghề\s*nghiệp|Chuyen\s*nghiep|Nghe\s*nghiep)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      /(?:Professional\s+Skills|Chuyên\s*nghiệp|Nghề\s*nghiệp|Chuyen\s*nghiep|Nghe\s*nghiep)[::\s-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
       // Software and tools - ENHANCED
-      /(?:Software|Phần\s*mềm|Tools|Công\s*cụ|Phan\s*mem|Cong\s*cu|Công\s*nghệ|Cong\s*nghe)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      /(?:Software|Phần\s*mềm|Tools|Công\s*cụ|Phan\s*mem|Cong\s*cu|Công\s*nghệ|Cong\s*nghe)[::\s-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
       // Computer skills
-      /(?:Computer\s*Skills|Tin\s*học|Tin\s*hoc|IT\s*Skills)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      /(?:Computer\s*Skills|Tin\s*học|Tin\s*hoc|IT\s*Skills)[::\s-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
       // Language skills 
-      /(?:Language\s*Skills|Ngoại\s*ngữ|Ngoai\s*ngu|Languages|Ngôn\s*ngữ|Ngon\s*ngu)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
+      /(?:Language\s*Skills|Ngoại\s*ngữ|Ngoai\s*ngu|Languages|Ngôn\s*ngữ|Ngon\s*ngu)[::\s-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi,
       // Certifications
-      /(?:Certifications?|Chứng\s*chỉ|Chung\s*chi|Bằng\s*cấp|Bang\s*cap)[::\s\-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi
+      /(?:Certifications?|Chứng\s*chỉ|Chung\s*chi|Bằng\s*cấp|Bang\s*cap)[::\s-]*([^]+?)(?:\n\n|\n(?:[A-Z][a-z]+:)|$)/gi
     ];
 
     const foundSkills = [];

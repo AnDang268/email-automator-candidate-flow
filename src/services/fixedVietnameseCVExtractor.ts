@@ -738,7 +738,7 @@ export class FixedVietnameseCVExtractor {
       // General Vietnamese patterns
       /\b(?:\+84|84)?[\s\-.()]?0[1-9]\d{8,9}\b/g,
       // Labeled patterns
-      /(?:Phone|Tel|Mobile|SĐT|Điện\s+thoại|Di\s+động)[::\s\-]*(\+?84?[\s\-.]?0?[1-9][\d\s\-()]{8,12})/gi
+      /(?:Phone|Tel|Mobile|SĐT|Điện\s+thoại|Di\s+động)[::\s-]*(\+?84?[\s-.]?0?[1-9][\d\s-()]{8,12})/gi
     ];
 
     const foundPhones = new Set();
@@ -811,7 +811,7 @@ export class FixedVietnameseCVExtractor {
     // FIXED: Don't extract corrupted binary data as addresses
     const addressPatterns = [
       // Vietnamese address patterns with better validation
-      /(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s\-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,100})/gi,
+      /(?:Địa\s*chỉ|Address|Nơi\s*ở)[::\s-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,100})/gi,
       // City/Province patterns
       /(?:TP\.|Thành\s+phố|City|Tỉnh|Province)\s*([a-zA-ZÀ-ỹĐđ\s,.-]{5,50})/gi,
       // Street patterns
@@ -876,8 +876,8 @@ export class FixedVietnameseCVExtractor {
     console.log(`🛠️ FIXED extracting skills...`);
     
     const skillsPatterns = [
-      /(?:Kỹ\s*năng|Skills|Abilities)[::\s\-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,500})/gi,
-      /(?:Technical\s+Skills|Programming|Lập\s*trình)[::\s\-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,500})/gi,
+      /(?:Kỹ\s*năng|Skills|Abilities)[::\s-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,500})/gi,
+      /(?:Technical\s+Skills|Programming|Lập\s*trình)[::\s-]*([a-zA-ZÀ-ỹĐđ0-9\s,.-]{10,500})/gi,
     ];
 
     for (const pattern of skillsPatterns) {

@@ -118,15 +118,13 @@ const PermissionManagement = () => {
 
       // Enhanced roles fetching with better error handling
       console.log("📋 Fetching roles from database...");
-      let rolesData, rolesError;
-      
       // First attempt - standard approach with explicit column selection
       const roleResult = await supabase
         .from("roles")
         .select("id, code, name, role_code, role_name, description, permissions, is_active, created_at, updated_at");
       
-      rolesData = roleResult.data;
-      rolesError = roleResult.error;
+      const rolesData = roleResult.data;
+      const rolesError = roleResult.error;
 
       if (rolesError) {
         console.warn("⚠️ Roles table access issue:", rolesError);
@@ -217,7 +215,7 @@ const PermissionManagement = () => {
           }
         ];
         console.log("📋 Fallback roles created:", fallbackRoles.length);
-        setRoles(fallbackRoles as any);
+        setRoles(fallbackRoles as Role[]);
       } else {
         console.log("📋 Setting roles from database:", rolesData?.length || 0);
         setRoles(rolesData || []);
@@ -391,8 +389,8 @@ const PermissionManagement = () => {
 
   const getRoleBadge = (roleCode: string) => {
     const role = roles.find((r) => 
-      (r as any).role_code === roleCode || 
-      (r as any).code === roleCode ||
+      (r as Role & { role_code?: string; code?: string }).role_code === roleCode || 
+      (r as Role & { role_code?: string; code?: string }).code === roleCode ||
       r.code === roleCode
     );
     
@@ -424,8 +422,8 @@ const PermissionManagement = () => {
         }
       >
         {displayNames[roleCode as keyof typeof displayNames] ||
-          (role as any)?.role_name ||
-          (role as any)?.name ||
+          (role as Role & { role_name?: string; name?: string })?.role_name ||
+          (role as Role & { role_name?: string; name?: string })?.name ||
           roleCode ||
           'Unknown Role'}
       </Badge>
@@ -685,10 +683,10 @@ const PermissionManagement = () => {
                           <SelectContent>
                             {roles.map((role) => (
                               <SelectItem
-                                key={(role as any).role_code || (role as any).code || role.id}
-                                value={(role as any).role_code || (role as any).code}
+                                key={(role as Role & { role_code?: string; code?: string }).role_code || (role as Role & { role_code?: string; code?: string }).code || role.id}
+                                value={(role as Role & { role_code?: string; code?: string }).role_code || (role as Role & { role_code?: string; code?: string }).code}
                               >
-                                {(role as any).role_name || (role as any).name || (role as any).role_code || (role as any).code}
+                                {(role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).role_name || (role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).name || (role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).role_code || (role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).code}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -932,14 +930,14 @@ const PermissionManagement = () => {
                     <CardHeader className="flex flex-row items-center justify-between">
                       <div>
                         <CardTitle className="text-base">
-                          {(role as any).role_name || (role as any).name || role.role_code}
+                          {(role as Role & { role_name?: string; name?: string }).role_name || (role as Role & { role_name?: string; name?: string }).name || role.role_code}
                         </CardTitle>
                         <p className="text-sm text-muted-foreground">
                           {role.description || 'No description available'}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">
-                        {getRoleBadge((role as any).role_code || (role as any).code)}
+                        {getRoleBadge((role as Role & { role_code?: string; code?: string }).role_code || (role as Role & { role_code?: string; code?: string }).code)}
                         <Button
                           variant="outline"
                           size="sm"
