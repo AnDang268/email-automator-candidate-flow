@@ -38,6 +38,7 @@ import {
   FileText,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { sanitizeEmailHTML, sanitizeTemplateInput } from "@/utils/htmlSanitizer";
 import { EmailTemplate } from "@/types/database";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -460,7 +461,7 @@ export function EmailTemplateManager() {
             </DialogHeader>
             <div className="border rounded-lg overflow-hidden">
               <div
-                dangerouslySetInnerHTML={{ __html: previewTemplate }}
+                dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(previewTemplate) }}
                 className="max-h-96 overflow-y-auto"
               />
             </div>
@@ -738,7 +739,7 @@ export function EmailTemplateManager() {
             <div className="space-y-4">
               <div className="border rounded-lg p-4 bg-gray-50">
                 <div
-                  dangerouslySetInnerHTML={{ __html: previewTemplate }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(previewTemplate) }}
                   className="prose max-w-none"
                 />
               </div>
