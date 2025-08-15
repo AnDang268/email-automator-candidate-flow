@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,13 +8,6 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -65,8 +59,6 @@ import {
   Zap,
   Activity,
   Mail,
-  FileText,
-  Template,
 } from "lucide-react";
 import { 
   PageHeader, 
@@ -94,17 +86,6 @@ interface LocationOption {
   sort_order: number;
 }
 
-interface EmailTemplate {
-  id?: string;
-  name: string;
-  type: 'interview_invitation' | 'rejection' | 'offer' | 'follow_up' | 'reminder' | 'custom';
-  subject: string;
-  content: string;
-  variables: string[];
-  is_active: boolean;
-  created_at?: string;
-  updated_at?: string;
-}
 
 const ImprovedMasterDataManagement = () => {
   const { profile } = useAuth();
@@ -129,11 +110,8 @@ const ImprovedMasterDataManagement = () => {
   const [isLocationDialogOpen, setIsLocationDialogOpen] = useState(false);
   const [locationFormData, setLocationFormData] = useState<Partial<LocationOption>>({});
 
-  // Email Templates State
-  const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
-  const [selectedEmailTemplate, setSelectedEmailTemplate] = useState<EmailTemplate | null>(null);
-  const [isEmailTemplateDialogOpen, setIsEmailTemplateDialogOpen] = useState(false);
-  const [emailTemplateFormData, setEmailTemplateFormData] = useState<Partial<EmailTemplate>>({});
+  // Email Templates State - just for count
+  const [emailTemplatesCount, setEmailTemplatesCount] = useState(0);
 
   // Delete confirmation state
   const [itemToDelete, setItemToDelete] = useState<{
@@ -181,12 +159,34 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      // Fetch all tables
+      // Fetch all tables (just count for email templates)
+      const fetchEmailTemplatesCount = async () => {
+        try {
+          const { count, error } = await supabase
+            .from('email_templates')
+            .select('*', { count: 'exact', head: true });
+          
+          if (error && error.code === '42P01') {
+            setEmailTemplatesCount(0);
+            return { success: true, missing: true };
+          } else if (error) {
+            setEmailTemplatesCount(0);
+            return { success: false, error };
+          } else {
+            setEmailTemplatesCount(count || 0);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          setEmailTemplatesCount(0);
+          return { success: false, error };
+        }
+      };
+
       const [genderResult, locationResult, sourcesResult, templatesResult] = await Promise.all([
         fetchTable("gender_options", setGenderOptions),
         fetchTable("location_options", setLocationOptions), 
         fetchTable("candidate_sources", setCandidateSources),
-        fetchTable("email_templates", setEmailTemplates)
+        fetchEmailTemplatesCount()
       ]);
 
       // Check if all failed
@@ -570,18 +570,6 @@ const ImprovedMasterDataManagement = () => {
     </Badge>
   );
 
-  // Email template type labels
-  const getEmailTypeLabel = (type: string) => {
-    const types = {
-      'interview_invitation': 'Mời phỏng vấn',
-      'rejection': 'Từ chối',
-      'offer': 'Chào mừng',
-      'follow_up': 'Theo dõi',
-      'reminder': 'Nhắc nhở',
-      'custom': 'Tùy chỉnh'
-    };
-    return types[type as keyof typeof types] || type;
-  };
 
   // Render functions
   const renderGenderItem = (gender: GenderOption, index: number) => (
@@ -740,8 +728,8 @@ const ImprovedMasterDataManagement = () => {
             />
             <StatsCard
               title="Email Templates"
-              value={emailTemplates?.length || 0}
-              description={`${emailTemplates?.filter(t => t?.is_active)?.length || 0} đang hoạt động`}
+              value={emailTemplatesCount}
+              description={`${emailTemplatesCount} mẫu email`}
               icon={<Mail className="h-4 w-4" />}
               loading={loading}
             />
@@ -751,14 +739,14 @@ const ImprovedMasterDataManagement = () => {
                 (candidateSources?.length || 0) + 
                 (genderOptions?.length || 0) +
                 (locationOptions?.length || 0) +
-                (emailTemplates?.length || 0)
+                emailTemplatesCount
               }
               description={`${
                 (candidateSources?.filter(s => s?.is_active)?.length || 0) + 
                 (genderOptions?.filter(g => g?.is_active)?.length || 0) +
                 (locationOptions?.filter(l => l?.is_active)?.length || 0) +
-                (emailTemplates?.filter(t => t?.is_active)?.length || 0)
-              } đang sử dụng`}
+                emailTemplatesCount
+              } tổng cộng`}
               icon={<CheckCircle className="h-4 w-4" />}
               loading={loading}
             />
@@ -770,7 +758,7 @@ const ImprovedMasterDataManagement = () => {
               <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="sources">Nguồn ứng viên ({candidateSources?.length || 0})</TabsTrigger>
-              <TabsTrigger value="emails">Email Templates ({emailTemplates?.length || 0})</TabsTrigger>
+              <TabsTrigger value="emails">Email Templates ({emailTemplatesCount})</TabsTrigger>
             </TabsList>
             
             {/* Gender Options Tab */}
@@ -930,83 +918,7 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Email Templates Tab */}
             <TabsContent value="emails" className="mt-6">
-              <ListView
-                title="Email Templates"
-                description="Quản lý mẫu email cho quy trình tuyển dụng"
-                items={Array.isArray(emailTemplates) ? emailTemplates : []}
-                renderItem={(template: EmailTemplate, index: number) => (
-                  <MobileCard
-                    key={template?.id || index}
-                    title={template?.name || 'N/A'}
-                    subtitle={template?.subject || 'Không có tiêu đề'}
-                    status={template?.is_active ? 
-                      { label: "Hoạt động", variant: "default" } : 
-                      { label: "Tạm dừng", variant: "secondary" }
-                    }
-                    metadata={[
-                      { label: "Loại", value: getEmailTypeLabel(template?.type || 'custom') },
-                      { label: "Biến số", value: `${template?.variables?.length || 0} biến` }
-                    ]}
-                    actions={
-                      <div className="flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setSelectedEmailTemplate(template);
-                            setEmailTemplateFormData(template);
-                            setIsEmailTemplateDialogOpen(true);
-                          }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    }
-                  />
-                )}
-                loading={loading}
-                actions={
-                  <Button onClick={() => {
-                    setSelectedEmailTemplate(null);
-                    setEmailTemplateFormData({
-                      name: '',
-                      type: 'custom',
-                      subject: '',
-                      content: '',
-                      variables: [],
-                      is_active: true
-                    });
-                    setIsEmailTemplateDialogOpen(true);
-                  }}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Thêm mẫu email
-                  </Button>
-                }
-                emptyState={
-                  <div className="text-center py-12">
-                    <Mail className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có mẫu email nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Tạo mẫu email đầu tiên cho quy trình tuyển dụng
-                    </p>
-                    <Button onClick={() => {
-                      setSelectedEmailTemplate(null);
-                      setEmailTemplateFormData({
-                        name: '',
-                        type: 'custom',
-                        subject: '',
-                        content: '',
-                        variables: [],
-                        is_active: true
-                      });
-                      setIsEmailTemplateDialogOpen(true);
-                    }}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Tạo mẫu email
-                    </Button>
-                  </div>
-                }
-              />
+              <EmailTemplateManager />
             </TabsContent>
           </Tabs>
         </div>
@@ -1173,105 +1085,6 @@ const ImprovedMasterDataManagement = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Email Template Dialog */}
-      <Dialog open={isEmailTemplateDialogOpen} onOpenChange={setIsEmailTemplateDialogOpen}>
-        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedEmailTemplate ? "Sửa mẫu email" : "Thêm mẫu email"}
-            </DialogTitle>
-            <DialogDescription>
-              Tạo hoặc chỉnh sửa mẫu email cho quy trình tuyển dụng
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="email-name">Tên mẫu *</Label>
-                <Input
-                  id="email-name"
-                  value={emailTemplateFormData.name || ""}
-                  onChange={(e) => setEmailTemplateFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Ví dụ: Thư mời phỏng vấn"
-                />
-              </div>
-              
-              <div className="grid gap-2">
-                <Label htmlFor="email-type">Loại mẫu</Label>
-                <Select
-                  value={emailTemplateFormData.type || "custom"}
-                  onValueChange={(value) => setEmailTemplateFormData(prev => ({ ...prev, type: value as EmailTemplate['type'] }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="interview_invitation">Mời phỏng vấn</SelectItem>
-                    <SelectItem value="rejection">Từ chối</SelectItem>
-                    <SelectItem value="offer">Chào mừng</SelectItem>
-                    <SelectItem value="follow_up">Theo dõi</SelectItem>
-                    <SelectItem value="reminder">Nhắc nhở</SelectItem>
-                    <SelectItem value="custom">Tùy chỉnh</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="email-subject">Tiêu đề email *</Label>
-              <Input
-                id="email-subject"
-                value={emailTemplateFormData.subject || ""}
-                onChange={(e) => setEmailTemplateFormData(prev => ({ ...prev, subject: e.target.value }))}
-                placeholder="Ví dụ: Thư mời phỏng vấn - {{position}}"
-              />
-            </div>
-            
-            <div className="grid gap-2">
-              <Label htmlFor="email-content">Nội dung email *</Label>
-              <Textarea
-                id="email-content"
-                value={emailTemplateFormData.content || ""}
-                onChange={(e) => setEmailTemplateFormData(prev => ({ ...prev, content: e.target.value }))}
-                placeholder="Nhập nội dung email. Sử dụng {{tênBiến}} để tạo biến động..."
-                rows={8}
-                className="font-mono text-sm"
-              />
-              <p className="text-xs text-muted-foreground">
-                Sử dụng {"{{"} và {"}}"} để tạo biến động. Ví dụ: {"{"}{"candidateName"}{"}"}
-              </p>
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="email-active"
-                checked={emailTemplateFormData.is_active !== false}
-                onCheckedChange={(checked) => setEmailTemplateFormData(prev => ({ ...prev, is_active: checked }))}
-              />
-              <Label htmlFor="email-active">Kích hoạt mẫu</Label>
-            </div>
-          </div>
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEmailTemplateDialogOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
-              Hủy
-            </Button>
-            <Button onClick={() => {
-              // Save email template logic here
-              toast({
-                title: "Thông báo",
-                description: "Tính năng này sẽ được bổ sung sau khi setup database email_templates table",
-              });
-              setIsEmailTemplateDialogOpen(false);
-            }}>
-              <Save className="w-4 h-4 mr-2" />
-              Lưu
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
