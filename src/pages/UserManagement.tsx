@@ -226,18 +226,19 @@ const UserManagement = () => {
               <AddUserDialog onUserAdded={fetchProfiles} />
             </div>
           </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Họ tên</TableHead>
-                  <TableHead>Quyền</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Ngày tạo</TableHead>
-                  <TableHead>Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="min-w-[200px]">Email</TableHead>
+                    <TableHead className="min-w-[150px]">Họ tên</TableHead>
+                    <TableHead className="min-w-[120px]">Quyền</TableHead>
+                    <TableHead className="min-w-[100px]">Trạng thái</TableHead>
+                    <TableHead className="min-w-[100px]">Ngày tạo</TableHead>
+                    <TableHead className="min-w-[250px]">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
               <TableBody>
                 {profiles.map((profile) => (
                   <TableRow key={profile.id}>
@@ -276,13 +277,13 @@ const UserManagement = () => {
                       {new Date(profile.created_at).toLocaleDateString("vi-VN")}
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-col gap-2 min-w-[200px]">
                         {profile.id !== user?.id && (
                           <>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center justify-between">
                               <Label
                                 htmlFor={`user-status-${profile.id}`}
-                                className="text-sm"
+                                className="text-sm whitespace-nowrap"
                               >
                                 Trạng thái:
                               </Label>
@@ -300,47 +301,51 @@ const UserManagement = () => {
                                 aria-label={`Bật/tắt trạng thái hoạt động cho ${profile.full_name || profile.email}`}
                               />
                             </div>
-                            <EditUserDialog
-                              profile={profile}
-                              onUserUpdated={fetchProfiles}
-                            />
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const currentRole = profile.role_code || profile.role;
-                                const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                updateUserRole(
-                                  profile.id,
-                                  isAdmin ? "user" : "admin",
-                                );
-                              }}
-                              disabled={updating.has(profile.id)}
-                              title={
-                                updating.has(profile.id)
-                                  ? "Đang cập nhật..."
-                                  : (() => {
-                                      const currentRole = profile.role_code || profile.role;
-                                      const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                      return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
-                                    })()
-                              }
-                            >
-                              {(() => {
-                                const currentRole = profile.role_code || profile.role;
-                                const isAdmin = currentRole === "super_admin" || currentRole === "admin";
-                                return isAdmin ? "Hạ quyền" : "Nâng quyền";
-                              })()}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => sendActivationEmail(profile.email)}
-                              disabled={updating.has(profile.id)}
-                              title="Gửi email kích hoạt tài khoản"
-                            >
-                              <Mail className="w-4 h-4" />
-                            </Button>
+                            <div className="flex flex-wrap gap-1">
+                              <EditUserDialog
+                                profile={profile}
+                                onUserUpdated={fetchProfiles}
+                              />
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const currentRole = profile.role_code || profile.role;
+                                  const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                  updateUserRole(
+                                    profile.id,
+                                    isAdmin ? "user" : "admin",
+                                  );
+                                }}
+                                disabled={updating.has(profile.id)}
+                                className="text-xs"
+                                title={
+                                  updating.has(profile.id)
+                                    ? "Đang cập nhật..."
+                                    : (() => {
+                                        const currentRole = profile.role_code || profile.role;
+                                        const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                        return isAdmin ? "Hạ quyền xuống User" : "Nâng quyền lên Admin";
+                                      })()
+                                }
+                              >
+                                {(() => {
+                                  const currentRole = profile.role_code || profile.role;
+                                  const isAdmin = currentRole === "super_admin" || currentRole === "admin";
+                                  return isAdmin ? "Hạ quyền" : "Nâng quyền";
+                                })()}
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => sendActivationEmail(profile.email)}
+                                disabled={updating.has(profile.id)}
+                                title="Gửi email kích hoạt tài khoản"
+                                className="px-2"
+                              >
+                                <Mail className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </>
                         )}
                         {profile.id === user?.id && (
@@ -352,8 +357,9 @@ const UserManagement = () => {
                     </TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
-            </Table>
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       </div>

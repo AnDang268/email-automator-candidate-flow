@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
-  BarChart3, TrendingUp, Users, Trophy, Eye, Download, 
-  RefreshCw, Activity, Target, Star, Award, Clock
+  TrendingUp, Users, Trophy, Eye, Download, 
+  RefreshCw, Activity, Target, Star, Clock
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -222,7 +222,7 @@ const VotingAnalytics: React.FC = () => {
       <ResponsiveContainer>
         <div className="space-y-8 py-8">
           {/* Key Metrics */}
-          <ResponsiveGrid cols={{ base: 2, sm: 2, lg: 4 }}>
+          <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 4 }} gap="gap-4">
             <StatsCard
               title="Tổng tiết mục"
               value={stats?.total_acts || 0}
@@ -237,6 +237,7 @@ const VotingAnalytics: React.FC = () => {
               description="Số giám khảo tham gia"
               icon={<Users className="h-4 w-4" />}
               loading={isLoading}
+              trend={stats?.total_judges > 0 ? "up" : undefined}
             />
             <StatsCard
               title="Điểm trung bình"
@@ -258,11 +259,11 @@ const VotingAnalytics: React.FC = () => {
 
           {/* Analytics Tabs */}
           <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="overview">Tổng quan</TabsTrigger>
-              <TabsTrigger value="performance">Hiệu suất</TabsTrigger>
-              <TabsTrigger value="judges">Giám khảo</TabsTrigger>
-              <TabsTrigger value="export">Xuất dữ liệu</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4 gap-1">
+              <TabsTrigger value="overview" className="text-xs sm:text-sm">Tổng quan</TabsTrigger>
+              <TabsTrigger value="performance" className="text-xs sm:text-sm">Hiệu suất</TabsTrigger>
+              <TabsTrigger value="judges" className="text-xs sm:text-sm">Giám khảo</TabsTrigger>
+              <TabsTrigger value="export" className="text-xs sm:text-sm">Xuất dữ liệu</TabsTrigger>
             </TabsList>
 
             {/* Overview Tab */}
@@ -282,9 +283,18 @@ const VotingAnalytics: React.FC = () => {
                     {loadingLeaderboard ? (
                       <div className="space-y-4">
                         {[1, 2, 3, 4, 5].map(i => (
-                          <div key={i} className="flex items-center justify-between">
-                            <div className="h-4 w-32 bg-gray-200 rounded animate-pulse" />
-                            <div className="h-4 w-16 bg-gray-200 rounded animate-pulse" />
+                          <div key={i} className="flex items-center justify-between py-2">
+                            <div className="flex items-center gap-3 flex-1">
+                              <div className="h-6 w-12 bg-muted rounded animate-pulse" />
+                              <div className="space-y-2 flex-1">
+                                <div className="h-4 w-3/4 bg-muted rounded animate-pulse" />
+                                <div className="h-3 w-1/2 bg-muted rounded animate-pulse" />
+                              </div>
+                            </div>
+                            <div className="text-right space-y-1">
+                              <div className="h-5 w-12 bg-muted rounded animate-pulse" />
+                              <div className="h-3 w-16 bg-muted rounded animate-pulse" />
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -386,7 +396,7 @@ const VotingAnalytics: React.FC = () => {
                               Hạng {index + 1}
                             </Badge>
                           </div>
-                          <div className="grid grid-cols-3 gap-4 text-sm">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                             <div>
                               <p className="text-muted-foreground">Điểm trung bình</p>
                               <p className="font-bold text-lg">{act.average_score.toFixed(1)}</p>
@@ -502,32 +512,32 @@ const VotingAnalytics: React.FC = () => {
                     </div>
                   ) : exportData && exportData.length > 0 ? (
                     <div className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <Button 
                           onClick={() => handleExport('excel')} 
                           disabled={isExporting}
-                          className="h-20 flex-col"
+                          className="h-16 sm:h-20 flex-col"
                         >
-                          <Download className="h-6 w-6 mb-2" />
-                          Xuất Excel
+                          <Download className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                          <span className="text-sm">Xuất Excel</span>
                         </Button>
                         <Button 
                           onClick={() => handleExport('csv')} 
                           disabled={isExporting}
                           variant="outline"
-                          className="h-20 flex-col"
+                          className="h-16 sm:h-20 flex-col"
                         >
-                          <Download className="h-6 w-6 mb-2" />
-                          Xuất CSV
+                          <Download className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                          <span className="text-sm">Xuất CSV</span>
                         </Button>
                         <Button 
                           onClick={() => handleExport('json')} 
                           disabled={isExporting}
                           variant="outline"
-                          className="h-20 flex-col"
+                          className="h-16 sm:h-20 flex-col sm:col-span-2 lg:col-span-1"
                         >
-                          <Download className="h-6 w-6 mb-2" />
-                          Xuất JSON
+                          <Download className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                          <span className="text-sm">Xuất JSON</span>
                         </Button>
                       </div>
                       <div className="mt-6 p-4 bg-blue-50 rounded-lg">

@@ -123,7 +123,7 @@ export const StatsCard = ({
   value: string | number
   description?: string
   icon?: React.ReactNode
-  trend?: { value: number; isPositive: boolean }
+  trend?: 'up' | 'down' | 'stable' | undefined
   onClick?: () => void
   loading?: boolean
 }) => (
@@ -150,10 +150,15 @@ export const StatsCard = ({
       )}
       {trend && (
         <div className={cn(
-          'text-xs font-medium mt-1',
-          trend.isPositive ? 'text-green-600' : 'text-red-600'
+          'text-xs font-medium mt-1 flex items-center gap-1',
+          trend === 'up' ? 'text-green-600' : 
+          trend === 'down' ? 'text-red-600' : 
+          'text-blue-600'
         )}>
-          {trend.isPositive ? '↗' : '↘'} {Math.abs(trend.value)}%
+          {trend === 'up' && '↗'}
+          {trend === 'down' && '↘'}
+          {trend === 'stable' && '→'}
+          {trend === 'up' ? 'Tăng' : trend === 'down' ? 'Giảm' : 'Ổn định'}
         </div>
       )}
     </CardContent>

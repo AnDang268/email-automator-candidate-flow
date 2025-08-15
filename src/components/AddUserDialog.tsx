@@ -218,12 +218,14 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
                 setFormData({ ...formData, role: value })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Chọn quyền" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="user">User</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
+              <SelectContent align="start" className="w-full min-w-[--radix-select-trigger-width]">
+                <SelectItem value="user">👀 User</SelectItem>
+                <SelectItem value="hr_staff">👥 HR Staff</SelectItem>
+                <SelectItem value="hr_admin">🛡️ HR Admin</SelectItem>
+                <SelectItem value="admin">👑 Super Admin</SelectItem>
               </SelectContent>
             </Select>
           </div>
