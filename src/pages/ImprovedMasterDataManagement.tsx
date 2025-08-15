@@ -8,6 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -57,6 +64,9 @@ import {
   X,
   Zap,
   Activity,
+  Mail,
+  FileText,
+  Template,
 } from "lucide-react";
 import { 
   PageHeader, 
@@ -84,6 +94,18 @@ interface LocationOption {
   sort_order: number;
 }
 
+interface EmailTemplate {
+  id?: string;
+  name: string;
+  type: 'interview_invitation' | 'rejection' | 'offer' | 'follow_up' | 'reminder' | 'custom';
+  subject: string;
+  content: string;
+  variables: string[];
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 const ImprovedMasterDataManagement = () => {
   const { profile } = useAuth();
   const { can } = usePermissions();
@@ -107,9 +129,15 @@ const ImprovedMasterDataManagement = () => {
   const [isLocationDialogOpen, setIsLocationDialogOpen] = useState(false);
   const [locationFormData, setLocationFormData] = useState<Partial<LocationOption>>({});
 
+  // Email Templates State
+  const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
+  const [selectedEmailTemplate, setSelectedEmailTemplate] = useState<EmailTemplate | null>(null);
+  const [isEmailTemplateDialogOpen, setIsEmailTemplateDialogOpen] = useState(false);
+  const [emailTemplateFormData, setEmailTemplateFormData] = useState<Partial<EmailTemplate>>({});
+
   // Delete confirmation state
   const [itemToDelete, setItemToDelete] = useState<{
-    type: 'source' | 'gender' | 'location';
+    type: 'source' | 'gender' | 'location' | 'email_template';
     item: Record<string, unknown>;
   } | null>(null);
 
@@ -123,45 +151,80 @@ const ImprovedMasterDataManagement = () => {
     try {
       setLoading(true);
       
-      const [genderResponse, locationResponse, sourcesResponse] = await Promise.all([
-        supabase.from("gender_options").select("*").order("sort_order"),
-        supabase.from("location_options").select("*").order("sort_order"),
-        supabase.from("candidate_sources").select("*").order("name")
+      // Fetch each table separately to handle errors individually
+      const fetchTable = async (tableName: string, setter: (data: unknown[]) => void) => {
+        try {
+          const { data, error } = await supabase
+            .from(tableName)
+            .select("*")
+            .order(tableName === "candidate_sources" ? "name" : "sort_order");
+          
+          if (error) {
+            if (error.code === '42P01') {
+              console.warn(`${tableName} table does not exist`);
+              setter([]);
+              return { success: true, missing: true };
+            } else {
+              console.error(`Error fetching ${tableName}:`, error);
+              setter([]);
+              return { success: false, error };
+            }
+          } else {
+            setter(data || []);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          console.error(`Exception fetching ${tableName}:`, error);
+          setter([]);
+          return { success: false, error };
+        }
+      };
+
+      // Fetch all tables
+      const [genderResult, locationResult, sourcesResult, templatesResult] = await Promise.all([
+        fetchTable("gender_options", setGenderOptions),
+        fetchTable("location_options", setLocationOptions), 
+        fetchTable("candidate_sources", setCandidateSources),
+        fetchTable("email_templates", setEmailTemplates)
       ]);
 
-      // Handle missing tables gracefully
-      if (genderResponse.error && genderResponse.error.code === '42P01') {
-        console.warn("gender_options table does not exist");
-        setGenderOptions([]);
-      } else if (genderResponse.error) {
-        throw genderResponse.error;
-      } else {
-        setGenderOptions(genderResponse.data || []);
-      }
+      // Check if all failed
+      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success;
+      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success;
 
-      if (locationResponse.error && locationResponse.error.code === '42P01') {
-        console.warn("location_options table does not exist");
-        setLocationOptions([]);
-      } else if (locationResponse.error) {
-        throw locationResponse.error;
+      if (allFailed) {
+        toast({
+          title: "Lỗi kết nối",
+          description: "Không thể kết nối đến database. Vui lòng kiểm tra kết nối mạng hoặc liên hệ admin.",
+          variant: "destructive",
+        });
+      } else if (!someSucceeded) {
+        toast({
+          title: "Cảnh báo",
+          description: "Một số bảng dữ liệu chưa được tạo. Hãy thử khởi tạo dữ liệu mặc định.",
+          variant: "destructive",
+        });
       } else {
-        setLocationOptions(locationResponse.data || []);
-      }
-
-      if (sourcesResponse.error && sourcesResponse.error.code === '42P01') {
-        console.warn("candidate_sources table does not exist");
-        setCandidateSources([]);
-      } else if (sourcesResponse.error) {
-        throw sourcesResponse.error;
-      } else {
-        setCandidateSources(sourcesResponse.data || []);
+        // Show success message if at least some data loaded
+        const missingTables = [];
+        if (genderResult.missing) missingTables.push("gender_options");
+        if (locationResult.missing) missingTables.push("location_options");
+        if (sourcesResult.missing) missingTables.push("candidate_sources");
+        if (templatesResult.missing) missingTables.push("email_templates");
+        
+        if (missingTables.length > 0) {
+          toast({
+            title: "Dữ liệu tải thành công",
+            description: `Một số bảng chưa tồn tại: ${missingTables.join(", ")}. Hãy khởi tạo dữ liệu mặc định.`,
+          });
+        }
       }
 
     } catch (error) {
-      console.error("Error fetching master data:", error);
+      console.error("Unexpected error fetching master data:", error);
       toast({
-        title: "Lỗi",
-        description: "Không thể tải dữ liệu danh mục",
+        title: "Lỗi không xác định",
+        description: "Đã xảy ra lỗi không mong muốn khi tải dữ liệu",
         variant: "destructive",
       });
     } finally {
@@ -442,16 +505,11 @@ const ImprovedMasterDataManagement = () => {
       
       console.log("Database Health Report:", report);
       
-      toast({
-        title: "Chẩn đoán hoàn thành",
-        description: "Kiểm tra console để xem báo cáo chi tiết",
-      });
-      
-      // Also show key issues in toast if any
+      // Provide detailed feedback to user
       if (!health.connected) {
         toast({
-          title: "Lỗi kết nối",
-          description: "Không thể kết nối đến database",
+          title: "❌ Lỗi kết nối database",
+          description: "Không thể kết nối đến database. Kiểm tra mạng hoặc cấu hình Supabase.",
           variant: "destructive",
         });
       } else {
@@ -459,19 +517,45 @@ const ImprovedMasterDataManagement = () => {
           .filter(([_, info]) => !info.exists)
           .map(([name, _]) => name);
         
-        if (missingTables.length > 0) {
+        const existingTables = Object.entries(health.tables || {})
+          .filter(([_, info]) => info.exists)
+          .map(([name, info]) => `${name} (${info.count || 0} records)`);
+
+        if (missingTables.length === 0) {
           toast({
-            title: `Thiếu ${missingTables.length} bảng`,
-            description: `Bảng thiếu: ${missingTables.join(', ')}`,
-            variant: "destructive",
+            title: "✅ Database khỏe mạnh",
+            description: `Tất cả ${existingTables.length} bảng đều tồn tại và hoạt động tốt.`,
           });
+        } else {
+          const masterDataMissingTables = missingTables.filter(table => 
+            ['gender_options', 'location_options', 'candidate_sources'].includes(table)
+          );
+
+          if (masterDataMissingTables.length > 0) {
+            toast({
+              title: `⚠️ Thiếu ${missingTables.length} bảng`,
+              description: `Bảng thiếu: ${missingTables.join(', ')}. Hãy chạy migration hoặc khởi tạo dữ liệu.`,
+              variant: "destructive",
+            });
+          } else {
+            toast({
+              title: "✅ Master data OK",
+              description: `Các bảng master data đã sẵn sàng. Còn thiếu ${missingTables.length} bảng khác.`,
+            });
+          }
         }
+
+        // Log detailed report for admin
+        toast({
+          title: "📊 Báo cáo chi tiết",
+          description: "Xem console để biết thêm thông tin về từng bảng.",
+        });
       }
     } catch (error) {
       console.error("Database diagnostic error:", error);
       toast({
-        title: "Lỗi chẩn đoán",
-        description: "Không thể chạy chẩn đoán database",
+        title: "❌ Lỗi chẩn đoán",
+        description: `Không thể chạy chẩn đoán: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive",
       });
     } finally {
@@ -484,6 +568,19 @@ const ImprovedMasterDataManagement = () => {
       {isActive ? "Hoạt động" : "Tạm dừng"}
     </Badge>
   );
+
+  // Email template type labels
+  const getEmailTypeLabel = (type: string) => {
+    const types = {
+      'interview_invitation': 'Mời phỏng vấn',
+      'rejection': 'Từ chối',
+      'offer': 'Chào mừng',
+      'follow_up': 'Theo dõi',
+      'reminder': 'Nhắc nhở',
+      'custom': 'Tùy chỉnh'
+    };
+    return types[type as keyof typeof types] || type;
+  };
 
   // Render functions
   const renderGenderItem = (gender: GenderOption, index: number) => (
@@ -621,44 +718,63 @@ const ImprovedMasterDataManagement = () => {
           <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 4 }}>
             <StatsCard
               title="Nguồn ứng viên"
-              value={candidateSources.length}
-              description="Tổng số nguồn"
+              value={candidateSources?.length || 0}
+              description={`${candidateSources?.filter(s => s?.is_active)?.length || 0} đang hoạt động`}
               icon={<Users className="h-4 w-4" />}
               loading={loading}
+              trend={(candidateSources?.length || 0) >= 5 ? "up" : "down"}
             />
             <StatsCard
               title="Tùy chọn giới tính"
-              value={genderOptions.length}
-              description="Tổng số tùy chọn"
+              value={genderOptions?.length || 0}
+              description={`${genderOptions?.filter(g => g?.is_active)?.length || 0} đang hoạt động`}
               icon={<Users className="h-4 w-4" />}
               loading={loading}
+              trend={(genderOptions?.length || 0) >= 2 ? "up" : "down"}
             />
             <StatsCard
               title="Địa điểm"
-              value={locationOptions.length}
-              description="Tổng số địa điểm"
+              value={locationOptions?.length || 0}
+              description={`${locationOptions?.filter(l => l?.is_active)?.length || 0} đang hoạt động`}
               icon={<MapPin className="h-4 w-4" />}
               loading={loading}
+              trend={(locationOptions?.length || 0) >= 3 ? "up" : "down"}
             />
             <StatsCard
-              title="Đang hoạt động"
+              title="Email Templates"
+              value={emailTemplates?.length || 0}
+              description={`${emailTemplates?.filter(t => t?.is_active)?.length || 0} đang hoạt động`}
+              icon={<Mail className="h-4 w-4" />}
+              loading={loading}
+              trend={(emailTemplates?.length || 0) >= 3 ? "up" : "down"}
+            />
+            <StatsCard
+              title="Tổng danh mục"
               value={
-                candidateSources.filter(s => s.is_active).length + 
-                genderOptions.filter(g => g.is_active).length +
-                locationOptions.filter(l => l.is_active).length
+                (candidateSources?.length || 0) + 
+                (genderOptions?.length || 0) +
+                (locationOptions?.length || 0) +
+                (emailTemplates?.length || 0)
               }
-              description="Tổng số đang dùng"
+              description={`${
+                (candidateSources?.filter(s => s?.is_active)?.length || 0) + 
+                (genderOptions?.filter(g => g?.is_active)?.length || 0) +
+                (locationOptions?.filter(l => l?.is_active)?.length || 0) +
+                (emailTemplates?.filter(t => t?.is_active)?.length || 0)
+              } đang sử dụng`}
               icon={<CheckCircle className="h-4 w-4" />}
               loading={loading}
+              trend={(candidateSources?.length || 0) > 0 ? "up" : "down"}
             />
           </ResponsiveGrid>
 
           {/* Main Content Tabs */}
           <Tabs defaultValue="genders" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="genders">Giới tính ({genderOptions.length})</TabsTrigger>
-              <TabsTrigger value="locations">Địa điểm ({locationOptions.length})</TabsTrigger>
-              <TabsTrigger value="sources">Nguồn ứng viên ({candidateSources.length})</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+              <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+              <TabsTrigger value="sources">Nguồn ứng viên ({candidateSources?.length || 0})</TabsTrigger>
+              <TabsTrigger value="emails">Email Templates ({emailTemplates?.length || 0})</TabsTrigger>
             </TabsList>
             
             {/* Gender Options Tab */}
@@ -810,6 +926,87 @@ const ImprovedMasterDataManagement = () => {
                     <Button onClick={handleInitializeSources}>
                       <Database className="mr-2 h-4 w-4" />
                       Khởi tạo nguồn mặc định
+                    </Button>
+                  </div>
+                }
+              />
+            </TabsContent>
+
+            {/* Email Templates Tab */}
+            <TabsContent value="emails" className="mt-6">
+              <ListView
+                title="Email Templates"
+                description="Quản lý mẫu email cho quy trình tuyển dụng"
+                items={Array.isArray(emailTemplates) ? emailTemplates : []}
+                renderItem={(template: EmailTemplate, index: number) => (
+                  <MobileCard
+                    key={template?.id || index}
+                    title={template?.name || 'N/A'}
+                    subtitle={template?.subject || 'Không có tiêu đề'}
+                    status={template?.is_active ? 
+                      { label: "Hoạt động", variant: "default" } : 
+                      { label: "Tạm dừng", variant: "secondary" }
+                    }
+                    metadata={[
+                      { label: "Loại", value: getEmailTypeLabel(template?.type || 'custom') },
+                      { label: "Biến số", value: `${template?.variables?.length || 0} biến` }
+                    ]}
+                    actions={
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setSelectedEmailTemplate(template);
+                            setEmailTemplateFormData(template);
+                            setIsEmailTemplateDialogOpen(true);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    }
+                  />
+                )}
+                loading={loading}
+                actions={
+                  <Button onClick={() => {
+                    setSelectedEmailTemplate(null);
+                    setEmailTemplateFormData({
+                      name: '',
+                      type: 'custom',
+                      subject: '',
+                      content: '',
+                      variables: [],
+                      is_active: true
+                    });
+                    setIsEmailTemplateDialogOpen(true);
+                  }}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Thêm mẫu email
+                  </Button>
+                }
+                emptyState={
+                  <div className="text-center py-12">
+                    <Mail className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Chưa có mẫu email nào</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Tạo mẫu email đầu tiên cho quy trình tuyển dụng
+                    </p>
+                    <Button onClick={() => {
+                      setSelectedEmailTemplate(null);
+                      setEmailTemplateFormData({
+                        name: '',
+                        type: 'custom',
+                        subject: '',
+                        content: '',
+                        variables: [],
+                        is_active: true
+                      });
+                      setIsEmailTemplateDialogOpen(true);
+                    }}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Tạo mẫu email
                     </Button>
                   </div>
                 }
@@ -979,6 +1176,106 @@ const ImprovedMasterDataManagement = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Email Template Dialog */}
+      <Dialog open={isEmailTemplateDialogOpen} onOpenChange={setIsEmailTemplateDialogOpen}>
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedEmailTemplate ? "Sửa mẫu email" : "Thêm mẫu email"}
+            </DialogTitle>
+            <DialogDescription>
+              Tạo hoặc chỉnh sửa mẫu email cho quy trình tuyển dụng
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="email-name">Tên mẫu *</Label>
+                <Input
+                  id="email-name"
+                  value={emailTemplateFormData.name || ""}
+                  onChange={(e) => setEmailTemplateFormData(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="Ví dụ: Thư mời phỏng vấn"
+                />
+              </div>
+              
+              <div className="grid gap-2">
+                <Label htmlFor="email-type">Loại mẫu</Label>
+                <Select
+                  value={emailTemplateFormData.type || "custom"}
+                  onValueChange={(value) => setEmailTemplateFormData(prev => ({ ...prev, type: value as EmailTemplate['type'] }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="interview_invitation">Mời phỏng vấn</SelectItem>
+                    <SelectItem value="rejection">Từ chối</SelectItem>
+                    <SelectItem value="offer">Chào mừng</SelectItem>
+                    <SelectItem value="follow_up">Theo dõi</SelectItem>
+                    <SelectItem value="reminder">Nhắc nhở</SelectItem>
+                    <SelectItem value="custom">Tùy chỉnh</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="email-subject">Tiêu đề email *</Label>
+              <Input
+                id="email-subject"
+                value={emailTemplateFormData.subject || ""}
+                onChange={(e) => setEmailTemplateFormData(prev => ({ ...prev, subject: e.target.value }))}
+                placeholder="Ví dụ: Thư mời phỏng vấn - {{position}}"
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="email-content">Nội dung email *</Label>
+              <Textarea
+                id="email-content"
+                value={emailTemplateFormData.content || ""}
+                onChange={(e) => setEmailTemplateFormData(prev => ({ ...prev, content: e.target.value }))}
+                placeholder="Nhập nội dung email. Sử dụng {{tênBiến}} để tạo biến động..."
+                rows={8}
+                className="font-mono text-sm"
+              />
+              <p className="text-xs text-muted-foreground">
+                Sử dụng {"{{"} và {"}}"} để tạo biến động. Ví dụ: {"{"}{"candidateName"}{"}"}
+              </p>
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="email-active"
+                checked={emailTemplateFormData.is_active !== false}
+                onCheckedChange={(checked) => setEmailTemplateFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="email-active">Kích hoạt mẫu</Label>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEmailTemplateDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={() => {
+              // Save email template logic here
+              toast({
+                title: "Thông báo",
+                description: "Tính năng này sẽ được bổ sung sau khi setup database email_templates table",
+              });
+              setIsEmailTemplateDialogOpen(false);
+            }}>
+              <Save className="w-4 h-4 mr-2" />
+              Lưu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

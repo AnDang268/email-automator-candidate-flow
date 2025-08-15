@@ -20,6 +20,7 @@ const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVoting
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
 const VotingResults = lazy(() => import("./pages/Voting/VotingResults"));
+const VotingAnalytics = lazy(() => import("./pages/Voting/VotingAnalytics"));
 const VotingSettings = lazy(() => import("./pages/Voting/VotingSettings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -174,6 +175,18 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
                           <VotingResults />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/analytics"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải analytics voting..." />}>
+                          <VotingAnalytics />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

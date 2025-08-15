@@ -26,11 +26,24 @@ export class CandidateSourceInitializer {
     try {
       console.log('🔧 Initializing candidate sources...');
       
-      // Step 1: Check current sources
+      // Step 1: Check if table exists first
+      const { data: tableCheck, error: tableError } = await supabase
+        .from('candidate_sources')
+        .select('id')
+        .limit(1);
+      
+      if (tableError && tableError.code === '42P01') {
+        return {
+          success: false,
+          message: 'Bảng candidate_sources chưa được tạo. Vui lòng chạy migration database trước.'
+        };
+      }
+      
+      // Step 2: Check current sources
       const currentSources = await this.getCurrentSources();
       console.log(`📊 Found ${currentSources.length} existing sources`);
       
-      // Step 2: Insert standard sources
+      // Step 3: Insert standard sources
       const standardSources = this.getStandardSources();
       let insertedCount = 0;
       let updatedCount = 0;
@@ -196,7 +209,13 @@ export class CandidateSourceInitializer {
         .select('*')
         .order('sort_order');
       
-      if (error) throw error;
+      if (error) {
+        if (error.code === '42P01') {
+          console.warn('candidate_sources table does not exist yet');
+          return [];
+        }
+        throw error;
+      }
       return data || [];
       
     } catch (error) {

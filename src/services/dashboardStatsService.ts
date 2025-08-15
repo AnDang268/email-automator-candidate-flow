@@ -36,28 +36,33 @@ export class DashboardStatsService {
       // This could be from vote_shows, acts, or judges table depending on your schema
       let votingCount = 0;
       
-      // Try to get vote shows count first
-      const { count: voteShowsCount, error: voteShowsError } = await supabase
-        .from('vote_shows')
-        .select('*', { count: 'exact', head: true });
-
-      if (!voteShowsError && voteShowsCount !== null) {
-        votingCount = voteShowsCount;
-      } else {
-        // Fallback to acts count if vote_shows doesn't exist
-        const { count: actsCount, error: actsError } = await supabase
-          .from('acts')
+      try {
+        // Try to get vote acts count first
+        const { count: voteActsCount, error: voteActsError } = await supabase
+          .from('vote_acts')
           .select('*', { count: 'exact', head: true });
 
-        if (!actsError && actsCount !== null) {
-          votingCount = actsCount;
+        if (!voteActsError && voteActsCount !== null) {
+          votingCount = voteActsCount;
+        } else {
+          // Fallback to older acts table if vote_acts doesn't exist
+          const { count: actsCount, error: actsError } = await supabase
+            .from('acts')
+            .select('*', { count: 'exact', head: true });
+
+          if (!actsError && actsCount !== null) {
+            votingCount = actsCount;
+          }
         }
+      } catch (votingError) {
+        console.warn('Could not fetch voting count:', votingError);
+        votingCount = 0;
       }
 
       return {
         candidates: candidatesCount || 0,
         applications: applicationsCount || 0,
-        voting: votingCount
+        voting: votingCount || 0
       };
     } catch (error) {
       console.error('Error fetching dashboard stats:', error);

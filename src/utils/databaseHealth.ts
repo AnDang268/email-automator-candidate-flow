@@ -25,6 +25,13 @@ export class DatabaseHealth {
     'candidate_sources',
     'gender_options',
     'location_options',
+    'roles',
+    'user_permissions',
+    'vote_acts',
+    'vote_judges',
+    'vote_scores',
+    'vote_detailed_scores',
+    'vote_scoring_criteria'
   ];
 
   static async checkHealth(): Promise<DatabaseHealthResult> {

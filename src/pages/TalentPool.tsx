@@ -63,10 +63,10 @@ export default function TalentPool() {
     fetchTalentPool();
   }, [fetchTalentPool]);
 
-  const filteredCandidates = candidates.filter(
+  const filteredCandidates = (candidates || []).filter(
     (candidate) =>
-      candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      candidate.email.toLowerCase().includes(searchTerm.toLowerCase()),
+      candidate?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      candidate?.email?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleViewCandidate = (candidate: TalentPoolCandidate) => {
@@ -148,14 +148,14 @@ export default function TalentPool() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Tổng ứng viên</CardDescription>
-            <CardTitle className="text-2xl">{candidates.length}</CardTitle>
+            <CardTitle className="text-2xl">{candidates?.length || 0}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Có profile đầy đủ</CardDescription>
             <CardTitle className="text-2xl">
-              {candidates.filter((c) => c.candidate_profiles).length}
+              {candidates?.filter((c) => c?.candidate_profiles)?.length || 0}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -163,7 +163,7 @@ export default function TalentPool() {
           <CardHeader className="pb-2">
             <CardDescription>Chưa có profile</CardDescription>
             <CardTitle className="text-2xl">
-              {candidates.filter((c) => !c.candidate_profiles).length}
+              {candidates?.filter((c) => !c?.candidate_profiles)?.length || 0}
             </CardTitle>
           </CardHeader>
         </Card>

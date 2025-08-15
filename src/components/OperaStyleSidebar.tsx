@@ -7,7 +7,7 @@ import { DashboardStatsService, DashboardStats } from "@/services/dashboardStats
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, ChevronRight, Menu, X
+  Target, Zap, ChevronRight, Menu, X, Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -128,7 +128,7 @@ const menuConfig = [
         title: "Danh mục",
         url: "/master-data",
         icon: Database,
-        description: "Quản lý danh mục",
+        description: "Quản lý danh mục & email",
         adminOnly: true,
         color: "text-slate-600"
       }
