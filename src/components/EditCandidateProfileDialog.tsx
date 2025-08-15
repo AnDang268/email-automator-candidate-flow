@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { CandidateProfileInsert } from "@/types/database";
 import {
   Dialog,
   DialogContent,
@@ -199,7 +200,7 @@ export function EditCandidateProfileDialog({
             : null,
       };
 
-      await CandidateProfileService.upsertCandidateProfile(profileData as any);
+      await CandidateProfileService.upsertCandidateProfile(profileData as CandidateProfileInsert);
       toast.success("Cập nhật hồ sơ thành công!");
       onUpdate?.();
       onOpenChange(false);

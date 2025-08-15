@@ -1164,7 +1164,7 @@ const ImprovedMasterDataManagement = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa "{(itemToDelete?.item as any)?.label || 'mục này'}"? 
+              Bạn có chắc chắn muốn xóa "{(itemToDelete?.item as Record<string, unknown>)?.label || (itemToDelete?.item as Record<string, unknown>)?.name || 'mục này'}"? 
               Hành động này không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>
