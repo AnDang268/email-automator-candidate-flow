@@ -180,7 +180,7 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
     <div>
       <h3>Interview Invitation Email Template</h3>
       <div
-        dangerouslySetInnerHTML={{ __html: htmlContent }}
+        dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(htmlContent) }}
         style={{
           border: "1px solid #ddd",
           padding: "20px",
@@ -346,7 +346,7 @@ export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
     <div>
       <h3>Rejection Email Template</h3>
       <div
-        dangerouslySetInnerHTML={{ __html: htmlContent }}
+        dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(htmlContent) }}
         style={{
           border: "1px solid #ddd",
           padding: "20px",
