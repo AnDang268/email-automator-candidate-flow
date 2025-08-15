@@ -122,7 +122,6 @@ export interface IAIService {
   
   // Configuration
   updateConfig(config: Record<string, unknown>): Promise<ServiceResult<void>>;
-  testConnection(): Promise<ServiceResult<boolean>>;
 }
 
 // Voting System Interfaces

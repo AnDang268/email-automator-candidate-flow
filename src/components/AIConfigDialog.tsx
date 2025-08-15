@@ -23,9 +23,6 @@ import { Separator } from "@/components/ui/separator";
 import {
   Settings,
   Brain,
-  TestTube,
-  CheckCircle,
-  XCircle,
   RotateCcw,
   Loader2,
   AlertTriangle,
@@ -54,18 +51,12 @@ export function AIConfigDialog({
     isValid: true,
     errors: [],
   });
-  const [isTestingConnection, setIsTestingConnection] = useState(false);
-  const [testResult, setTestResult] = useState<{
-    success?: boolean;
-    message?: string;
-  }>({});
   const [isSaving, setIsSaving] = useState(false);
 
   // Validate config whenever it changes
   useEffect(() => {
     const newValidation = AIConfigService.validateConfig(config);
     setValidation(newValidation);
-    setTestResult({}); // Clear test result when config changes
   }, [config]);
 
   const handleConfigChange = (field: keyof AIConfig, value: string | number | boolean) => {
@@ -75,28 +66,6 @@ export function AIConfigDialog({
     }));
   };
 
-  const handleTestConnection = async () => {
-    setIsTestingConnection(true);
-    setTestResult({});
-
-    try {
-      const result = await AIConfigService.testConfig(config);
-      setTestResult(result);
-
-      if (result.success) {
-        toast.success("AI connection test successful!");
-      } else {
-        toast.error(`Connection test failed: ${result.message}`);
-      }
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      setTestResult({ success: false, message: errorMessage });
-      toast.error(`Connection test failed: ${errorMessage}`);
-    } finally {
-      setIsTestingConnection(false);
-    }
-  };
 
   const handleSaveConfig = async () => {
     if (!validation.isValid) {
@@ -328,43 +297,6 @@ export function AIConfigDialog({
                 </Alert>
               )}
 
-              {/* Connection Test */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">Connection Test</CardTitle>
-                  <CardDescription>Test your AI configuration</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Button
-                    onClick={handleTestConnection}
-                    disabled={!validation.isValid || isTestingConnection}
-                    variant="outline"
-                    className="w-full"
-                  >
-                    {isTestingConnection ? (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <TestTube className="w-4 h-4 mr-2" />
-                    )}
-                    {isTestingConnection
-                      ? "Testing Connection..."
-                      : "Test Connection"}
-                  </Button>
-
-                  {testResult.message && (
-                    <Alert
-                      variant={testResult.success ? "default" : "destructive"}
-                    >
-                      {testResult.success ? (
-                        <CheckCircle className="w-4 h-4" />
-                      ) : (
-                        <XCircle className="w-4 h-4" />
-                      )}
-                      <AlertDescription>{testResult.message}</AlertDescription>
-                    </Alert>
-                  )}
-                </CardContent>
-              </Card>
             </>
           )}
 

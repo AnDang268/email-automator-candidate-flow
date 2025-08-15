@@ -28,16 +28,45 @@ const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
-      <OperaStyleSidebar onToggle={setSidebarExpanded} />
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        className="fixed top-4 left-4 z-[60] lg:hidden bg-white shadow-lg rounded-lg p-2 border"
+      >
+        {isMobileMenuOpen ? (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        ) : (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        )}
+      </button>
+
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      <OperaStyleSidebar 
+        onToggle={setSidebarExpanded}
+        isMobileMenuOpen={isMobileMenuOpen}
+        onMobileMenuToggle={setIsMobileMenuOpen}
+      />
       <div 
         className={`transition-all duration-300 ${
-          sidebarExpanded ? 'lg:ml-72 ml-0' : 'lg:ml-16 ml-0'
-        }`}
+          sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
+        } ml-0`}
       >
-        <main className="min-h-screen p-4 lg:p-6">
+        <main className="min-h-screen p-4 lg:p-6 pt-16 lg:pt-4">
           {children}
         </main>
       </div>

@@ -128,32 +128,4 @@ export class AuthEmailService {
     }
   }
 
-  /**
-   * Test auth email system by sending a test activation email
-   */
-  static async testAuthEmailSystem(): Promise<boolean> {
-    const testEmail = "test@example.com";
-    const testName = "Test User";
-
-    console.log("🧪 Testing auth email system...");
-
-    try {
-      // Test sending activation email
-      const result = await this.sendActivationEmail(testEmail, testName);
-
-      if (result) {
-        console.log("✅ Auth email system test passed!");
-        toast.success("Auth email system working correctly!");
-        return true;
-      } else {
-        console.log("❌ Auth email system test failed!");
-        toast.error("Auth email system test failed");
-        return false;
-      }
-    } catch (error) {
-      console.error("❌ Auth email system test error:", error);
-      toast.error("Auth email system test error");
-      return false;
-    }
-  }
 }

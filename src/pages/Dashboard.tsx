@@ -58,7 +58,6 @@ import { BatchImportDialog } from "@/components/BatchImportDialog";
 import { ExportCandidatesDialog } from "@/components/ExportCandidatesDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
-import { EmailAutomationTest } from "@/components/EmailAutomationTest";
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 import {
@@ -96,7 +95,6 @@ function Dashboard() {
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isBatchImportDialogOpen, setIsBatchImportDialogOpen] = useState(false);
-  const [showTestDialog, setShowTestDialog] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -607,9 +605,6 @@ function Dashboard() {
             <TabsTrigger value="templates" className="enhanced-tab-trigger">
               📝 Templates
             </TabsTrigger>
-            <TabsTrigger value="automation" className="enhanced-tab-trigger">
-              🚀 Email Test
-            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="candidates" className="space-y-6">
@@ -991,9 +986,6 @@ function Dashboard() {
             <EmailTemplateManager />
           </TabsContent>
 
-          <TabsContent value="automation">
-            <EmailAutomationTest />
-          </TabsContent>
         </Tabs>
       </div>
 
@@ -1012,12 +1004,6 @@ function Dashboard() {
         onImportComplete={fetchCandidates}
       />
 
-      {/* Test Dialog */}
-      <Dialog open={showTestDialog} onOpenChange={setShowTestDialog}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-auto">
-          <EmailAutomationTest />
-        </DialogContent>
-      </Dialog>
 
       {/* Batch Import Dialog */}
       <BatchImportDialog

@@ -138,9 +138,15 @@ const menuConfig = [
 
 interface OperaStyleSidebarProps {
   onToggle?: (expanded: boolean) => void;
+  isMobileMenuOpen?: boolean;
+  onMobileMenuToggle?: (open: boolean) => void;
 }
 
-export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
+export function OperaStyleSidebar({ 
+  onToggle, 
+  isMobileMenuOpen = false, 
+  onMobileMenuToggle 
+}: OperaStyleSidebarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [stats, setStats] = useState<DashboardStats>({ candidates: 0, applications: 0, voting: 0 });
   const [isLoadingStats, setIsLoadingStats] = useState(true);
@@ -224,19 +230,15 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
 
   return (
     <>
-      {/* Overlay for mobile */}
-      {isExpanded && (
-        <div 
-          className="fixed inset-0 bg-black/20 z-40 lg:hidden"
-          onClick={() => setIsExpanded(false)}
-        />
-      )}
-      
       {/* Sidebar */}
       <div 
         className={cn(
           "fixed left-0 top-0 h-full bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-50",
-          isExpanded ? "w-72" : "w-16"
+          // Desktop behavior
+          "hidden lg:block",
+          isExpanded ? "lg:w-72" : "lg:w-16",
+          // Mobile behavior
+          isMobileMenuOpen ? "block w-72" : "hidden"
         )}
         onMouseEnter={() => {
           // Only auto-expand on desktop
@@ -257,12 +259,24 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
             variant="ghost"
             size="sm"
             onClick={handleToggle}
-            className="w-10 h-10 p-0 hover:bg-blue-100"
+            className="w-10 h-10 p-0 hover:bg-blue-100 hidden lg:flex"
           >
             {isExpanded ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
           
-          {isExpanded && (
+          {/* Mobile close button */}
+          {isMobileMenuOpen && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onMobileMenuToggle?.(false)}
+              className="w-10 h-10 p-0 hover:bg-blue-100 lg:hidden"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          )}
+          
+          {(isExpanded || isMobileMenuOpen) && (
             <div className="ml-3 flex items-center space-x-2">
               <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
                 <Zap className="h-5 w-5 text-white" />
@@ -323,6 +337,12 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
                     <NavLink
                       key={itemIndex}
                       to={item.url}
+                      onClick={() => {
+                        // Close mobile menu when navigating
+                        if (onMobileMenuToggle) {
+                          onMobileMenuToggle(false);
+                        }
+                      }}
                       className={({ isActive: navIsActive }) => {
                         // Use custom isActive logic instead of NavLink's default
                         const active = isActive(item.url);
@@ -338,7 +358,7 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
                         <item.icon className="h-5 w-5" />
                       </div>
                       
-                      {isExpanded ? (
+                      {(isExpanded || isMobileMenuOpen) ? (
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
                             <span className="truncate">{item.title}</span>
@@ -373,7 +393,7 @@ export function OperaStyleSidebar({ onToggle }: OperaStyleSidebarProps) {
 
         {/* User section */}
         <div className="border-t border-gray-100 p-3">
-          {isExpanded ? (
+          {(isExpanded || isMobileMenuOpen) ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
                 <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-sm">

@@ -149,69 +149,6 @@ export class AIConfigService {
     };
   }
 
-  /**
-   * Test AI configuration
-   */
-  static async testConfig(
-    config: AIConfig,
-  ): Promise<{ success: boolean; message: string }> {
-    if (!config.enabled) {
-      return { success: false, message: "AI is disabled" };
-    }
-
-    const validation = this.validateConfig(config);
-    if (!validation.isValid) {
-      return { success: false, message: validation.errors.join(", ") };
-    }
-
-    try {
-      const testPayload = {
-        contents: [
-          {
-            parts: [
-              {
-                text: 'Test message: Please respond with "AI connection successful"',
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: config.temperature,
-          maxOutputTokens: 100,
-        },
-      };
-
-      const response = await fetch(`${config.endpoint}?key=${config.apiKey}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(testPayload),
-        signal: AbortSignal.timeout(config.timeout),
-      });
-
-      if (!response.ok) {
-        throw new Error(`API error: ${response.status} ${response.statusText}`);
-      }
-
-      const data = await response.json();
-
-      if (data.candidates && data.candidates[0]) {
-        return { success: true, message: "AI connection successful!" };
-      } else {
-        return { success: false, message: "Invalid AI response format" };
-      }
-    } catch (error) {
-      this.secureLog("❌ AI config test failed:", error);
-      if (error instanceof Error && error.name === "TimeoutError") {
-        return {
-          success: false,
-          message: "Connection timeout - check endpoint and network",
-        };
-      }
-      return { success: false, message: `Connection failed: ${error instanceof Error ? error.message : 'Unknown error'}` };
-    }
-  }
 
   /**
    * Reset configuration to defaults

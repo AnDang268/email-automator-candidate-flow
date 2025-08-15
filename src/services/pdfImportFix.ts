@@ -35,19 +35,7 @@ export class PDFImportFixService {
         return false;
       }
       
-      // 2. Test database connection
-      const dbTest = await this.testDatabaseConnection();
-      if (!dbTest) {
-        toast.error("Không thể kết nối database. Vui lòng thử lại sau.");
-        return false;
-      }
-      
-      // 3. Check storage permissions
-      const storageTest = await this.testStorageAccess();
-      if (!storageTest) {
-        toast.error("Không thể truy cập storage. Vui lòng kiểm tra quyền.");
-        return false;
-      }
+      // Database and storage checks removed - relying on operation-level error handling
       
       console.log("✅ Import preparation successful");
       return true;
@@ -58,50 +46,7 @@ export class PDFImportFixService {
     }
   }
   
-  /**
-   * Test database connection and permissions
-   */
-  static async testDatabaseConnection(): Promise<boolean> {
-    try {
-      const { data, error } = await supabase
-        .from("candidates")
-        .select("id")
-        .limit(1);
-        
-      if (error) {
-        console.error("Database connection test failed:", error);
-        return false;
-      }
-      
-      console.log("✅ Database connection test passed");
-      return true;
-    } catch (error) {
-      console.error("Database connection test exception:", error);
-      return false;
-    }
-  }
   
-  /**
-   * Test storage access permissions
-   */
-  static async testStorageAccess(): Promise<boolean> {
-    try {
-      const { data, error } = await supabase.storage
-        .from("candidate-files")
-        .list("", { limit: 1 });
-        
-      if (error) {
-        console.error("Storage access test failed:", error);
-        return false;
-      }
-      
-      console.log("✅ Storage access test passed");
-      return true;
-    } catch (error) {
-      console.error("Storage access test exception:", error);
-      return false;
-    }
-  }
     /**
    * Enhanced PDF content validation and extraction with adaptive processing
    * Uses centralized configuration and intelligent fallback chain
