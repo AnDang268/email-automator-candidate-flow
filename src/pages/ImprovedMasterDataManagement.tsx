@@ -439,6 +439,120 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Candidate Sources CRUD Functions
+  const handleSourceSave = async () => {
+    try {
+      setSaving(true);
+      
+      if (!sourceFormData.code || !sourceFormData.label) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng điền đầy đủ mã và tên nguồn ứng viên",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const sourceData = {
+        ...sourceFormData,
+        is_active: sourceFormData.is_active ?? true,
+        sort_order: sourceFormData.sort_order || candidateSources.length + 1
+      };
+
+      const { error } = await supabase
+        .from("candidate_sources")
+        .upsert(sourceData);
+
+      if (error) {
+        if (error.code === '42P01') {
+          const newId = Math.max(...candidateSources.map(s => s.id || 0), 0) + 1;
+          const newSource = { ...sourceData, id: newId } as CandidateSource;
+          
+          if (selectedSource) {
+            setCandidateSources(prev => prev.map(s => 
+              s.id === selectedSource.id ? newSource : s
+            ));
+          } else {
+            setCandidateSources(prev => [...prev, newSource]);
+          }
+        } else {
+          throw error;
+        }
+      } else {
+        fetchAllMasterData();
+      }
+
+      toast({
+        title: "Thành công",
+        description: selectedSource ? "Đã cập nhật nguồn ứng viên thành công" : "Đã tạo nguồn ứng viên mới thành công",
+      });
+
+      setIsSourceDialogOpen(false);
+      setSelectedSource(null);
+      setSourceFormData({});
+      
+    } catch (error) {
+      console.error("Error saving source:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể lưu nguồn ứng viên",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSourceEdit = (source: CandidateSource) => {
+    setSelectedSource(source);
+    setSourceFormData(source);
+    setIsSourceDialogOpen(true);
+  };
+
+  const handleSourceAdd = () => {
+    setSelectedSource(null);
+    setSourceFormData({
+      code: '',
+      label: '',
+      description: '',
+      is_active: true,
+      sort_order: candidateSources.length + 1
+    });
+    setIsSourceDialogOpen(true);
+  };
+
+  const handleSourceDelete = async (source: CandidateSource) => {
+    try {
+      const { error } = await supabase
+        .from("candidate_sources")
+        .delete()
+        .eq("id", source.id);
+
+      if (error) {
+        if (error.code === '42P01') {
+          // Table doesn't exist, remove from memory
+          setCandidateSources(prev => prev.filter(s => s.id !== source.id));
+        } else {
+          throw error;
+        }
+      } else {
+        fetchAllMasterData();
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa nguồn ứng viên",
+      });
+    } catch (error) {
+      console.error("Error deleting source:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa nguồn ứng viên",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Initialize sources function
   const handleInitializeSources = async () => {
     try {
@@ -654,8 +768,37 @@ const ImprovedMasterDataManagement = () => {
           break;
         case 'location':
           // Similar implementation for location delete
+          const { error } = await supabase
+            .from("location_options")
+            .delete()
+            .eq("id", (item as LocationOption).id);
+
+          if (error) {
+            if (error.code === '42P01') {
+              setLocationOptions(prev => prev.filter(l => l.id !== (item as LocationOption).id));
+            } else {
+              throw error;
+            }
+          } else {
+            fetchAllMasterData();
+          }
+
+          toast({
+            title: "Thành công",
+            description: "Đã xóa tùy chọn địa điểm",
+          });
+          break;
+        case 'source':
+          await handleSourceDelete(item as CandidateSource);
           break;
       }
+    } catch (error) {
+      console.error("Error deleting item:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa mục này",
+        variant: "destructive",
+      });
     } finally {
       setItemToDelete(null);
     }
@@ -881,11 +1024,33 @@ const ImprovedMasterDataManagement = () => {
                       { label: "Mã", value: source?.code || 'N/A' },
                       { label: "Thứ tự", value: source?.sort_order?.toString() || "0" }
                     ]}
+                    actions={
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleSourceEdit(source)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setItemToDelete({ type: 'source', item: source as Record<string, unknown> })}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    }
                   />
                 )}
                 loading={loading}
                 actions={
                   <div className="flex gap-2">
+                    <Button onClick={handleSourceAdd}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Thêm nguồn ứng viên
+                    </Button>
                     <Button
                       onClick={handleInitializeSources}
                       disabled={isInitializing}
@@ -907,10 +1072,16 @@ const ImprovedMasterDataManagement = () => {
                     <p className="text-muted-foreground mb-4">
                       Khởi tạo dữ liệu mặc định để bắt đầu sử dụng
                     </p>
-                    <Button onClick={handleInitializeSources}>
-                      <Database className="mr-2 h-4 w-4" />
-                      Khởi tạo nguồn mặc định
-                    </Button>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleInitializeSources}>
+                        <Database className="mr-2 h-4 w-4" />
+                        Khởi tạo nguồn mặc định
+                      </Button>
+                      <Button onClick={handleSourceAdd} variant="outline">
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm thủ công
+                      </Button>
+                    </div>
                   </div>
                 }
               />
@@ -1055,6 +1226,88 @@ const ImprovedMasterDataManagement = () => {
               Hủy
             </Button>
             <Button onClick={handleLocationSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Candidate Sources Dialog */}
+      <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin cho nguồn ứng viên
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="source-code">Mã nguồn *</Label>
+              <Input
+                id="source-code"
+                value={sourceFormData.code || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value }))}
+                placeholder="WEBSITE, LINKEDIN, REFERRAL..."
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="source-label">Tên hiển thị *</Label>
+              <Input
+                id="source-label"
+                value={sourceFormData.label || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, label: e.target.value }))}
+                placeholder="Website, LinkedIn, Giới thiệu..."
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="source-description">Mô tả</Label>
+              <Textarea
+                id="source-description"
+                value={sourceFormData.description || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Mô tả chi tiết về nguồn ứng viên..."
+                rows={3}
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="source-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="source-sort"
+                type="number"
+                value={sourceFormData.sort_order || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="source-active"
+                checked={sourceFormData.is_active !== false}
+                onCheckedChange={(checked) => setSourceFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="source-active">Kích hoạt</Label>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsSourceDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleSourceSave} disabled={saving}>
               {saving ? (
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
               ) : (

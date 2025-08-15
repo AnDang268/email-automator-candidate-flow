@@ -12,6 +12,19 @@ dist
 dist-ssr
 *.local
 
+# Environment variables - CRITICAL SECURITY
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# Database and secrets
+*.db
+*.sqlite
+*.sqlite3
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -23,3 +36,6 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Supabase
+.supabase

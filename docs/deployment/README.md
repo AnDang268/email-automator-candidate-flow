@@ -12,9 +12,9 @@ Complete guide for deploying the email automation system to Supabase with GitHub
 2. Add these 3 secrets:
 
 ```
-SUPABASE_PROJECT_REF=gfsokdunlgahmjdarwaf
-SUPABASE_DB_PASSWORD=Kh0iNguyenAn@
-SUPABASE_ACCESS_TOKEN=<service_role_key_or_personal_token>
+SUPABASE_PROJECT_REF=your_project_ref_here
+SUPABASE_DB_PASSWORD=your_secure_database_password
+SUPABASE_ACCESS_TOKEN=your_service_role_key_or_personal_token
 ```
 
 ### Step 2: Test Setup
@@ -59,7 +59,7 @@ SUPABASE_ACCESS_TOKEN=<service_role_key_or_personal_token>
 # Setup environment
 echo "SUPABASE_ACCESS_TOKEN=<token>" > .env.local
 echo "SUPABASE_PROJECT_REF=gfsokdunlgahmjdarwaf" >> .env.local
-echo "SUPABASE_DB_PASSWORD=Kh0iNguyenAn@" >> .env.local
+echo "SUPABASE_DB_PASSWORD=your_secure_password" >> .env.local
 
 # Link project
 npx supabase link --project-ref gfsokdunlgahmjdarwaf
