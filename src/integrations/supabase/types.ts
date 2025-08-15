@@ -4,1255 +4,1812 @@ export type Json =
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[];
+  | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "12.2.3 (519615d)";
-  };
+    PostgrestVersion: "12.2.3 (519615d)"
+  }
   public: {
     Tables: {
       application_status_options: {
         Row: {
-          code: string;
-          created_at: string | null;
-          description: string | null;
-          id: number;
-          is_active: boolean | null;
-          label: string;
-          sort_order: number | null;
-          template_code: string | null;
-        };
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+          template_code: string | null
+        }
         Insert: {
-          code: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label: string;
-          sort_order?: number | null;
-          template_code?: string | null;
-        };
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+          template_code?: string | null
+        }
         Update: {
-          code?: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label?: string;
-          sort_order?: number | null;
-          template_code?: string | null;
-        };
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+          template_code?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "fk_status_templatecode";
-            columns: ["template_code"];
-            isOneToOne: false;
-            referencedRelation: "email_templates";
-            referencedColumns: ["template_code"];
+            foreignKeyName: "fk_status_templatecode"
+            columns: ["template_code"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
+            referencedColumns: ["template_code"]
           },
-        ];
-      };
+        ]
+      }
       applications: {
         Row: {
-          applied_date: string | null;
-          auto_processed: boolean | null;
-          candidate_id: string | null;
-          created_at: string | null;
-          decision_date: string | null;
-          decision_reason: string | null;
-          department: string | null;
-          email_sent: boolean | null;
-          email_template: string | null;
-          hr_handler: string | null;
-          id: string;
-          interview_date: string | null;
-          interview_location: string | null;
-          interview_type: string | null;
-          interviewer: string | null;
-          last_action_date: string | null;
-          notes: string | null;
-          position: string;
-          priority: string | null;
-          salary_offer: number | null;
-          start_date: string | null;
-          status: string | null;
-          updated_at: string | null;
-        };
+          applied_date: string | null
+          auto_processed: boolean | null
+          candidate_id: string | null
+          created_at: string | null
+          decision_date: string | null
+          decision_reason: string | null
+          department: string | null
+          email_sent: boolean | null
+          email_template: string | null
+          hr_handler: string | null
+          id: string
+          interview_date: string | null
+          interview_location: string | null
+          interview_type: string | null
+          interviewer: string | null
+          last_action_date: string | null
+          notes: string | null
+          position: string
+          priority: string | null
+          salary_offer: number | null
+          start_date: string | null
+          status: string | null
+          updated_at: string | null
+        }
         Insert: {
-          applied_date?: string | null;
-          auto_processed?: boolean | null;
-          candidate_id?: string | null;
-          created_at?: string | null;
-          decision_date?: string | null;
-          decision_reason?: string | null;
-          department?: string | null;
-          email_sent?: boolean | null;
-          email_template?: string | null;
-          hr_handler?: string | null;
-          id?: string;
-          interview_date?: string | null;
-          interview_location?: string | null;
-          interview_type?: string | null;
-          interviewer?: string | null;
-          last_action_date?: string | null;
-          notes?: string | null;
-          position: string;
-          priority?: string | null;
-          salary_offer?: number | null;
-          start_date?: string | null;
-          status?: string | null;
-          updated_at?: string | null;
-        };
+          applied_date?: string | null
+          auto_processed?: boolean | null
+          candidate_id?: string | null
+          created_at?: string | null
+          decision_date?: string | null
+          decision_reason?: string | null
+          department?: string | null
+          email_sent?: boolean | null
+          email_template?: string | null
+          hr_handler?: string | null
+          id?: string
+          interview_date?: string | null
+          interview_location?: string | null
+          interview_type?: string | null
+          interviewer?: string | null
+          last_action_date?: string | null
+          notes?: string | null
+          position: string
+          priority?: string | null
+          salary_offer?: number | null
+          start_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
         Update: {
-          applied_date?: string | null;
-          auto_processed?: boolean | null;
-          candidate_id?: string | null;
-          created_at?: string | null;
-          decision_date?: string | null;
-          decision_reason?: string | null;
-          department?: string | null;
-          email_sent?: boolean | null;
-          email_template?: string | null;
-          hr_handler?: string | null;
-          id?: string;
-          interview_date?: string | null;
-          interview_location?: string | null;
-          interview_type?: string | null;
-          interviewer?: string | null;
-          last_action_date?: string | null;
-          notes?: string | null;
-          position?: string;
-          priority?: string | null;
-          salary_offer?: number | null;
-          start_date?: string | null;
-          status?: string | null;
-          updated_at?: string | null;
-        };
+          applied_date?: string | null
+          auto_processed?: boolean | null
+          candidate_id?: string | null
+          created_at?: string | null
+          decision_date?: string | null
+          decision_reason?: string | null
+          department?: string | null
+          email_sent?: boolean | null
+          email_template?: string | null
+          hr_handler?: string | null
+          id?: string
+          interview_date?: string | null
+          interview_location?: string | null
+          interview_type?: string | null
+          interviewer?: string | null
+          last_action_date?: string | null
+          notes?: string | null
+          position?: string
+          priority?: string | null
+          salary_offer?: number | null
+          start_date?: string | null
+          status?: string | null
+          updated_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "applications_candidate_id_fkey";
-            columns: ["candidate_id"];
-            isOneToOne: false;
-            referencedRelation: "candidates";
-            referencedColumns: ["id"];
+            foreignKeyName: "applications_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "fk_applications_status";
-            columns: ["status"];
-            isOneToOne: false;
-            referencedRelation: "application_status_options";
-            referencedColumns: ["code"];
+            foreignKeyName: "fk_applications_status"
+            columns: ["status"]
+            isOneToOne: false
+            referencedRelation: "application_status_options"
+            referencedColumns: ["code"]
           },
-        ];
-      };
+        ]
+      }
       candidate_profiles: {
         Row: {
-          achievements: string | null;
-          availability_date: string | null;
-          birthday: string | null;
-          candidate_id: string;
-          career_level: string | null;
-          career_objectives: string | null;
-          certs: Json | null;
-          created_at: string | null;
-          current_company: string | null;
-          current_position: string | null;
-          cv_summary: string | null;
-          education: Json | null;
-          experience_years: number | null;
-          job_type: string | null;
-          language_skills: Json | null;
-          marital_status: string | null;
-          nationality: string | null;
-          preferred_industries: string | null;
-          preferred_location: string | null;
-          professional_references: Json | null;
-          salary_expectation_high: number | null;
-          salary_expectation_low: number | null;
-          skills: string | null;
-          soft_skills: Json | null;
-          technical_skills: Json | null;
-          updated_at: string | null;
-          work_history: Json | null;
-        };
+          achievements: string | null
+          availability_date: string | null
+          birthday: string | null
+          candidate_id: string
+          career_level: string | null
+          career_objectives: string | null
+          certs: Json | null
+          created_at: string | null
+          current_company: string | null
+          current_position: string | null
+          cv_summary: string | null
+          education: Json | null
+          experience_years: number | null
+          job_type: string | null
+          language_skills: Json | null
+          marital_status: string | null
+          nationality: string | null
+          preferred_industries: string | null
+          preferred_location: string | null
+          professional_references: Json | null
+          salary_expectation_high: number | null
+          salary_expectation_low: number | null
+          skills: string | null
+          soft_skills: Json | null
+          technical_skills: Json | null
+          updated_at: string | null
+          work_history: Json | null
+        }
         Insert: {
-          achievements?: string | null;
-          availability_date?: string | null;
-          birthday?: string | null;
-          candidate_id: string;
-          career_level?: string | null;
-          career_objectives?: string | null;
-          certs?: Json | null;
-          created_at?: string | null;
-          current_company?: string | null;
-          current_position?: string | null;
-          cv_summary?: string | null;
-          education?: Json | null;
-          experience_years?: number | null;
-          job_type?: string | null;
-          language_skills?: Json | null;
-          marital_status?: string | null;
-          nationality?: string | null;
-          preferred_industries?: string | null;
-          preferred_location?: string | null;
-          professional_references?: Json | null;
-          salary_expectation_high?: number | null;
-          salary_expectation_low?: number | null;
-          skills?: string | null;
-          soft_skills?: Json | null;
-          technical_skills?: Json | null;
-          updated_at?: string | null;
-          work_history?: Json | null;
-        };
+          achievements?: string | null
+          availability_date?: string | null
+          birthday?: string | null
+          candidate_id: string
+          career_level?: string | null
+          career_objectives?: string | null
+          certs?: Json | null
+          created_at?: string | null
+          current_company?: string | null
+          current_position?: string | null
+          cv_summary?: string | null
+          education?: Json | null
+          experience_years?: number | null
+          job_type?: string | null
+          language_skills?: Json | null
+          marital_status?: string | null
+          nationality?: string | null
+          preferred_industries?: string | null
+          preferred_location?: string | null
+          professional_references?: Json | null
+          salary_expectation_high?: number | null
+          salary_expectation_low?: number | null
+          skills?: string | null
+          soft_skills?: Json | null
+          technical_skills?: Json | null
+          updated_at?: string | null
+          work_history?: Json | null
+        }
         Update: {
-          achievements?: string | null;
-          availability_date?: string | null;
-          birthday?: string | null;
-          candidate_id?: string;
-          career_level?: string | null;
-          career_objectives?: string | null;
-          certs?: Json | null;
-          created_at?: string | null;
-          current_company?: string | null;
-          current_position?: string | null;
-          cv_summary?: string | null;
-          education?: Json | null;
-          experience_years?: number | null;
-          job_type?: string | null;
-          language_skills?: Json | null;
-          marital_status?: string | null;
-          nationality?: string | null;
-          preferred_industries?: string | null;
-          preferred_location?: string | null;
-          professional_references?: Json | null;
-          salary_expectation_high?: number | null;
-          salary_expectation_low?: number | null;
-          skills?: string | null;
-          soft_skills?: Json | null;
-          technical_skills?: Json | null;
-          updated_at?: string | null;
-          work_history?: Json | null;
-        };
+          achievements?: string | null
+          availability_date?: string | null
+          birthday?: string | null
+          candidate_id?: string
+          career_level?: string | null
+          career_objectives?: string | null
+          certs?: Json | null
+          created_at?: string | null
+          current_company?: string | null
+          current_position?: string | null
+          cv_summary?: string | null
+          education?: Json | null
+          experience_years?: number | null
+          job_type?: string | null
+          language_skills?: Json | null
+          marital_status?: string | null
+          nationality?: string | null
+          preferred_industries?: string | null
+          preferred_location?: string | null
+          professional_references?: Json | null
+          salary_expectation_high?: number | null
+          salary_expectation_low?: number | null
+          skills?: string | null
+          soft_skills?: Json | null
+          technical_skills?: Json | null
+          updated_at?: string | null
+          work_history?: Json | null
+        }
         Relationships: [
           {
-            foreignKeyName: "candidate_profiles_candidate_id_fkey";
-            columns: ["candidate_id"];
-            isOneToOne: true;
-            referencedRelation: "candidates";
-            referencedColumns: ["id"];
+            foreignKeyName: "candidate_profiles_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: true
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       candidate_sources: {
         Row: {
-          code: string;
-          created_at: string | null;
-          description: string | null;
-          id: number;
-          is_active: boolean | null;
-          label: string;
-          sort_order: number | null;
-        };
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+          updated_at: string | null
+        }
         Insert: {
-          code: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label: string;
-          sort_order?: number | null;
-        };
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
         Update: {
-          code?: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label?: string;
-          sort_order?: number | null;
-        };
-        Relationships: [];
-      };
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       candidates: {
         Row: {
-          address: string | null;
-          ai_confidence_score: number | null;
-          career_level: string | null;
-          created_at: string | null;
-          cv_url: string | null;
-          department: string | null;
-          email: string;
-          full_name: string;
-          gender: string | null;
-          id: string;
-          linkedin_url: string | null;
-          phone: string | null;
-          processing_metadata: Json | null;
-          source: string | null;
-          suggested_position: string | null;
-          updated_at: string | null;
-        };
+          address: string | null
+          ai_confidence_score: number | null
+          career_level: string | null
+          created_at: string | null
+          cv_url: string | null
+          department: string | null
+          email: string
+          full_name: string
+          gender: string | null
+          id: string
+          linkedin_url: string | null
+          phone: string | null
+          processing_metadata: Json | null
+          source: string | null
+          suggested_position: string | null
+          updated_at: string | null
+        }
         Insert: {
-          address?: string | null;
-          ai_confidence_score?: number | null;
-          career_level?: string | null;
-          created_at?: string | null;
-          cv_url?: string | null;
-          department?: string | null;
-          email: string;
-          full_name: string;
-          gender?: string | null;
-          id?: string;
-          linkedin_url?: string | null;
-          phone?: string | null;
-          processing_metadata?: Json | null;
-          source?: string | null;
-          suggested_position?: string | null;
-          updated_at?: string | null;
-        };
+          address?: string | null
+          ai_confidence_score?: number | null
+          career_level?: string | null
+          created_at?: string | null
+          cv_url?: string | null
+          department?: string | null
+          email: string
+          full_name: string
+          gender?: string | null
+          id?: string
+          linkedin_url?: string | null
+          phone?: string | null
+          processing_metadata?: Json | null
+          source?: string | null
+          suggested_position?: string | null
+          updated_at?: string | null
+        }
         Update: {
-          address?: string | null;
-          ai_confidence_score?: number | null;
-          career_level?: string | null;
-          created_at?: string | null;
-          cv_url?: string | null;
-          department?: string | null;
-          email?: string;
-          full_name?: string;
-          gender?: string | null;
-          id?: string;
-          linkedin_url?: string | null;
-          phone?: string | null;
-          processing_metadata?: Json | null;
-          source?: string | null;
-          suggested_position?: string | null;
-          updated_at?: string | null;
-        };
+          address?: string | null
+          ai_confidence_score?: number | null
+          career_level?: string | null
+          created_at?: string | null
+          cv_url?: string | null
+          department?: string | null
+          email?: string
+          full_name?: string
+          gender?: string | null
+          id?: string
+          linkedin_url?: string | null
+          phone?: string | null
+          processing_metadata?: Json | null
+          source?: string | null
+          suggested_position?: string | null
+          updated_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "fk_candidates_gender";
-            columns: ["gender"];
-            isOneToOne: false;
-            referencedRelation: "gender_options";
-            referencedColumns: ["code"];
+            foreignKeyName: "fk_candidates_gender"
+            columns: ["gender"]
+            isOneToOne: false
+            referencedRelation: "gender_options"
+            referencedColumns: ["code"]
           },
           {
-            foreignKeyName: "fk_candidates_source";
-            columns: ["source"];
-            isOneToOne: false;
-            referencedRelation: "candidate_sources";
-            referencedColumns: ["code"];
+            foreignKeyName: "fk_candidates_source"
+            columns: ["source"]
+            isOneToOne: false
+            referencedRelation: "candidate_sources"
+            referencedColumns: ["code"]
           },
-        ];
-      };
+        ]
+      }
       departments: {
         Row: {
-          code: string;
-          created_at: string | null;
-          description: string | null;
-          id: number;
-          is_active: boolean | null;
-          name: string;
-          sort_order: number | null;
-        };
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          name: string
+          sort_order: number | null
+        }
         Insert: {
-          code: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          name: string;
-          sort_order?: number | null;
-        };
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          name: string
+          sort_order?: number | null
+        }
         Update: {
-          code?: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          name?: string;
-          sort_order?: number | null;
-        };
-        Relationships: [];
-      };
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          name?: string
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
-          batch_id: string | null;
-          candidate_id: string | null;
-          content: string | null;
-          embedding: string | null;
-          file_id: string | null;
-          file_name: string | null;
-          id: number;
-          imported_at: string | null;
-          metadata: Json | null;
-          processed_at: string | null;
-          processing_status: string | null;
-          processing_type: string | null;
-        };
+          batch_id: string | null
+          candidate_id: string | null
+          content: string | null
+          embedding: string | null
+          file_id: string | null
+          file_name: string | null
+          id: number
+          imported_at: string | null
+          metadata: Json | null
+          processed_at: string | null
+          processing_status: string | null
+          processing_type: string | null
+        }
         Insert: {
-          batch_id?: string | null;
-          candidate_id?: string | null;
-          content?: string | null;
-          embedding?: string | null;
-          file_id?: string | null;
-          file_name?: string | null;
-          id?: number;
-          imported_at?: string | null;
-          metadata?: Json | null;
-          processed_at?: string | null;
-          processing_status?: string | null;
-          processing_type?: string | null;
-        };
+          batch_id?: string | null
+          candidate_id?: string | null
+          content?: string | null
+          embedding?: string | null
+          file_id?: string | null
+          file_name?: string | null
+          id?: number
+          imported_at?: string | null
+          metadata?: Json | null
+          processed_at?: string | null
+          processing_status?: string | null
+          processing_type?: string | null
+        }
         Update: {
-          batch_id?: string | null;
-          candidate_id?: string | null;
-          content?: string | null;
-          embedding?: string | null;
-          file_id?: string | null;
-          file_name?: string | null;
-          id?: number;
-          imported_at?: string | null;
-          metadata?: Json | null;
-          processed_at?: string | null;
-          processing_status?: string | null;
-          processing_type?: string | null;
-        };
+          batch_id?: string | null
+          candidate_id?: string | null
+          content?: string | null
+          embedding?: string | null
+          file_id?: string | null
+          file_name?: string | null
+          id?: number
+          imported_at?: string | null
+          metadata?: Json | null
+          processed_at?: string | null
+          processing_status?: string | null
+          processing_type?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "documents_candidate_id_fkey";
-            columns: ["candidate_id"];
-            isOneToOne: false;
-            referencedRelation: "candidates";
-            referencedColumns: ["id"];
+            foreignKeyName: "documents_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       email_logs: {
         Row: {
-          application_id: string | null;
-          candidate_email: string | null;
-          clicked_at: string | null;
-          email_body: string | null;
-          email_quality_score: number | null;
-          error_message: string | null;
-          id: string;
-          n8n_execution_id: string | null;
-          opened_at: string | null;
-          replied_at: string | null;
-          sent_at: string | null;
-          status: string | null;
-          subject: string | null;
-          template_used: string | null;
-          template_variables_complete: boolean | null;
-        };
+          application_id: string | null
+          candidate_email: string | null
+          clicked_at: string | null
+          email_body: string | null
+          email_quality_score: number | null
+          error_message: string | null
+          id: string
+          n8n_execution_id: string | null
+          opened_at: string | null
+          replied_at: string | null
+          sent_at: string | null
+          status: string | null
+          subject: string | null
+          template_used: string | null
+          template_variables_complete: boolean | null
+        }
         Insert: {
-          application_id?: string | null;
-          candidate_email?: string | null;
-          clicked_at?: string | null;
-          email_body?: string | null;
-          email_quality_score?: number | null;
-          error_message?: string | null;
-          id?: string;
-          n8n_execution_id?: string | null;
-          opened_at?: string | null;
-          replied_at?: string | null;
-          sent_at?: string | null;
-          status?: string | null;
-          subject?: string | null;
-          template_used?: string | null;
-          template_variables_complete?: boolean | null;
-        };
+          application_id?: string | null
+          candidate_email?: string | null
+          clicked_at?: string | null
+          email_body?: string | null
+          email_quality_score?: number | null
+          error_message?: string | null
+          id?: string
+          n8n_execution_id?: string | null
+          opened_at?: string | null
+          replied_at?: string | null
+          sent_at?: string | null
+          status?: string | null
+          subject?: string | null
+          template_used?: string | null
+          template_variables_complete?: boolean | null
+        }
         Update: {
-          application_id?: string | null;
-          candidate_email?: string | null;
-          clicked_at?: string | null;
-          email_body?: string | null;
-          email_quality_score?: number | null;
-          error_message?: string | null;
-          id?: string;
-          n8n_execution_id?: string | null;
-          opened_at?: string | null;
-          replied_at?: string | null;
-          sent_at?: string | null;
-          status?: string | null;
-          subject?: string | null;
-          template_used?: string | null;
-          template_variables_complete?: boolean | null;
-        };
+          application_id?: string | null
+          candidate_email?: string | null
+          clicked_at?: string | null
+          email_body?: string | null
+          email_quality_score?: number | null
+          error_message?: string | null
+          id?: string
+          n8n_execution_id?: string | null
+          opened_at?: string | null
+          replied_at?: string | null
+          sent_at?: string | null
+          status?: string | null
+          subject?: string | null
+          template_used?: string | null
+          template_variables_complete?: boolean | null
+        }
         Relationships: [
           {
-            foreignKeyName: "email_logs_application_id_fkey";
-            columns: ["application_id"];
-            isOneToOne: false;
-            referencedRelation: "applications";
-            referencedColumns: ["id"];
+            foreignKeyName: "email_logs_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "fk_email_logs_template";
-            columns: ["template_used"];
-            isOneToOne: false;
-            referencedRelation: "email_templates";
-            referencedColumns: ["template_code"];
+            foreignKeyName: "fk_email_logs_template"
+            columns: ["template_used"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
+            referencedColumns: ["template_code"]
           },
-        ];
-      };
+        ]
+      }
       email_templates: {
         Row: {
-          body_template: string;
-          created_at: string | null;
-          created_by: string | null;
-          id: string;
-          is_active: boolean | null;
-          subject_template: string;
-          template_code: string;
-          template_name: string;
-          updated_at: string | null;
-          variables: Json | null;
-        };
+          body_template: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          subject_template: string
+          template_code: string
+          template_name: string
+          updated_at: string | null
+          variables: Json | null
+        }
         Insert: {
-          body_template: string;
-          created_at?: string | null;
-          created_by?: string | null;
-          id?: string;
-          is_active?: boolean | null;
-          subject_template: string;
-          template_code: string;
-          template_name: string;
-          updated_at?: string | null;
-          variables?: Json | null;
-        };
+          body_template: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          subject_template: string
+          template_code: string
+          template_name: string
+          updated_at?: string | null
+          variables?: Json | null
+        }
         Update: {
-          body_template?: string;
-          created_at?: string | null;
-          created_by?: string | null;
-          id?: string;
-          is_active?: boolean | null;
-          subject_template?: string;
-          template_code?: string;
-          template_name?: string;
-          updated_at?: string | null;
-          variables?: Json | null;
-        };
-        Relationships: [];
-      };
+          body_template?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          subject_template?: string
+          template_code?: string
+          template_name?: string
+          updated_at?: string | null
+          variables?: Json | null
+        }
+        Relationships: []
+      }
       gender_options: {
         Row: {
-          code: string;
-          created_at: string | null;
-          id: number;
-          is_active: boolean | null;
-          label: string;
-        };
+          code: string
+          created_at: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+        }
         Insert: {
-          code: string;
-          created_at?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label: string;
-        };
+          code: string
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+        }
         Update: {
-          code?: string;
-          created_at?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label?: string;
-        };
-        Relationships: [];
-      };
+          code?: string
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
       hr_action_types: {
         Row: {
-          code: string;
-          created_at: string | null;
-          description: string | null;
-          id: number;
-          is_active: boolean | null;
-          label: string;
-          sort_order: number | null;
-        };
+          code: string
+          created_at: string | null
+          description: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+        }
         Insert: {
-          code: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label: string;
-          sort_order?: number | null;
-        };
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+        }
         Update: {
-          code?: string;
-          created_at?: string | null;
-          description?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          label?: string;
-          sort_order?: number | null;
-        };
-        Relationships: [];
-      };
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
       hr_actions: {
         Row: {
-          action_type: string;
-          application_id: string | null;
-          id: string;
-          metadata: Json | null;
-          new_value: string | null;
-          old_value: string | null;
-          performed_at: string | null;
-          performed_by: string;
-          source: string | null;
-        };
+          action_type: string
+          application_id: string | null
+          id: string
+          metadata: Json | null
+          new_value: string | null
+          old_value: string | null
+          performed_at: string | null
+          performed_by: string
+          source: string | null
+        }
         Insert: {
-          action_type: string;
-          application_id?: string | null;
-          id?: string;
-          metadata?: Json | null;
-          new_value?: string | null;
-          old_value?: string | null;
-          performed_at?: string | null;
-          performed_by: string;
-          source?: string | null;
-        };
+          action_type: string
+          application_id?: string | null
+          id?: string
+          metadata?: Json | null
+          new_value?: string | null
+          old_value?: string | null
+          performed_at?: string | null
+          performed_by: string
+          source?: string | null
+        }
         Update: {
-          action_type?: string;
-          application_id?: string | null;
-          id?: string;
-          metadata?: Json | null;
-          new_value?: string | null;
-          old_value?: string | null;
-          performed_at?: string | null;
-          performed_by?: string;
-          source?: string | null;
-        };
+          action_type?: string
+          application_id?: string | null
+          id?: string
+          metadata?: Json | null
+          new_value?: string | null
+          old_value?: string | null
+          performed_at?: string | null
+          performed_by?: string
+          source?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "fk_hr_actions_action_type";
-            columns: ["action_type"];
-            isOneToOne: false;
-            referencedRelation: "hr_action_types";
-            referencedColumns: ["code"];
+            foreignKeyName: "fk_hr_actions_action_type"
+            columns: ["action_type"]
+            isOneToOne: false
+            referencedRelation: "hr_action_types"
+            referencedColumns: ["code"]
           },
           {
-            foreignKeyName: "hr_actions_application_id_fkey";
-            columns: ["application_id"];
-            isOneToOne: false;
-            referencedRelation: "applications";
-            referencedColumns: ["id"];
+            foreignKeyName: "hr_actions_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       interviewers: {
         Row: {
-          code: string;
-          created_at: string | null;
-          department_id: number | null;
-          email: string | null;
-          id: number;
-          is_active: boolean | null;
-          name: string;
-          sort_order: number | null;
-          title: string | null;
-        };
+          code: string
+          created_at: string | null
+          department_id: number | null
+          email: string | null
+          id: number
+          is_active: boolean | null
+          name: string
+          sort_order: number | null
+          title: string | null
+        }
         Insert: {
-          code: string;
-          created_at?: string | null;
-          department_id?: number | null;
-          email?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          name: string;
-          sort_order?: number | null;
-          title?: string | null;
-        };
+          code: string
+          created_at?: string | null
+          department_id?: number | null
+          email?: string | null
+          id?: number
+          is_active?: boolean | null
+          name: string
+          sort_order?: number | null
+          title?: string | null
+        }
         Update: {
-          code?: string;
-          created_at?: string | null;
-          department_id?: number | null;
-          email?: string | null;
-          id?: number;
-          is_active?: boolean | null;
-          name?: string;
-          sort_order?: number | null;
-          title?: string | null;
-        };
+          code?: string
+          created_at?: string | null
+          department_id?: number | null
+          email?: string | null
+          id?: number
+          is_active?: boolean | null
+          name?: string
+          sort_order?: number | null
+          title?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "interviewers_department_id_fkey";
-            columns: ["department_id"];
-            isOneToOne: false;
-            referencedRelation: "departments";
-            referencedColumns: ["id"];
+            foreignKeyName: "interviewers_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
+      location_options: {
+        Row: {
+          code: string
+          created_at: string | null
+          id: number
+          is_active: boolean | null
+          label: string
+          sort_order: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          label: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          label?: string
+          sort_order?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      permissions: {
+        Row: {
+          code: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          module: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          module: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          module?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
-          created_at: string;
-          email: string;
-          full_name: string | null;
-          id: string;
-          is_active: boolean;
-          role: string;
-          role_code: string | null;
-          updated_at: string;
-        };
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          is_active: boolean
+          role: string
+          role_code: string | null
+          updated_at: string
+        }
         Insert: {
-          created_at?: string;
-          email: string;
-          full_name?: string | null;
-          id: string;
-          is_active?: boolean;
-          role?: string;
-          role_code?: string | null;
-          updated_at?: string;
-        };
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id: string
+          is_active?: boolean
+          role?: string
+          role_code?: string | null
+          updated_at?: string
+        }
         Update: {
-          created_at?: string;
-          email?: string;
-          full_name?: string | null;
-          id?: string;
-          is_active?: boolean;
-          role?: string;
-          role_code?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          is_active?: boolean
+          role?: string
+          role_code?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      role_permissions: {
+        Row: {
+          created_at: string | null
+          id: string
+          permission_id: string | null
+          role_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          permission_id?: string | null
+          role_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          permission_id?: string | null
+          role_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_id_fkey"
+            columns: ["permission_id"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_permissions_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roles: {
         Row: {
-          created_at: string | null;
-          description: string | null;
-          id: string;
-          is_active: boolean | null;
-          permissions: Json;
-          role_code: string;
-          role_name: string;
-          updated_at: string | null;
-        };
+          code: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          permissions: Json | null
+          role_code: string | null
+          role_name: string | null
+          updated_at: string | null
+        }
         Insert: {
-          created_at?: string | null;
-          description?: string | null;
-          id?: string;
-          is_active?: boolean | null;
-          permissions?: Json;
-          role_code: string;
-          role_name: string;
-          updated_at?: string | null;
-        };
+          code: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          permissions?: Json | null
+          role_code?: string | null
+          role_name?: string | null
+          updated_at?: string | null
+        }
         Update: {
-          created_at?: string | null;
-          description?: string | null;
-          id?: string;
-          is_active?: boolean | null;
-          permissions?: Json;
-          role_code?: string;
-          role_name?: string;
-          updated_at?: string | null;
-        };
-        Relationships: [];
-      };
+          code?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          permissions?: Json | null
+          role_code?: string | null
+          role_name?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vote_acts: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          performance_order: number | null
+          performer: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          performance_order?: number | null
+          performer?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          performance_order?: number | null
+          performer?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vote_detailed_scores: {
+        Row: {
+          act_id: string | null
+          created_at: string | null
+          created_by: string | null
+          criteria_id: string | null
+          id: string
+          judge_id: string | null
+          notes: string | null
+          score: number
+          updated_at: string | null
+        }
+        Insert: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          criteria_id?: string | null
+          id?: string
+          judge_id?: string | null
+          notes?: string | null
+          score: number
+          updated_at?: string | null
+        }
+        Update: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          criteria_id?: string | null
+          id?: string
+          judge_id?: string | null
+          notes?: string | null
+          score?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_detailed_scores_act_id_fkey"
+            columns: ["act_id"]
+            isOneToOne: false
+            referencedRelation: "vote_acts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vote_detailed_scores_criteria_id_fkey"
+            columns: ["criteria_id"]
+            isOneToOne: false
+            referencedRelation: "vote_scoring_criteria"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vote_detailed_scores_judge_id_fkey"
+            columns: ["judge_id"]
+            isOneToOne: false
+            referencedRelation: "vote_judges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vote_judge_tokens: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          judge_id: string | null
+          token: string | null
+          used_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          judge_id?: string | null
+          token?: string | null
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          judge_id?: string | null
+          token?: string | null
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_judge_tokens_judge_id_fkey"
+            columns: ["judge_id"]
+            isOneToOne: false
+            referencedRelation: "vote_judges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vote_judges: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          email: string | null
+          genlink: string | null
+          id: string
+          name: string
+          notes: string | null
+          organization: string | null
+          phone: string | null
+          profile_id: string | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          email?: string | null
+          genlink?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          organization?: string | null
+          phone?: string | null
+          profile_id?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          email?: string | null
+          genlink?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          organization?: string | null
+          phone?: string | null
+          profile_id?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_judges_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vote_scores: {
+        Row: {
+          act_id: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          judge_id: string | null
+          score: number
+          updated_at: string | null
+        }
+        Insert: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          judge_id?: string | null
+          score: number
+          updated_at?: string | null
+        }
+        Update: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          judge_id?: string | null
+          score?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_scores_act_id_fkey"
+            columns: ["act_id"]
+            isOneToOne: false
+            referencedRelation: "vote_acts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vote_scores_judge_id_fkey"
+            columns: ["judge_id"]
+            isOneToOne: false
+            referencedRelation: "vote_judges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vote_scoring_criteria: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          max_score: number | null
+          min_score: number | null
+          name: string
+          updated_at: string | null
+          weight: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          max_score?: number | null
+          min_score?: number | null
+          name: string
+          updated_at?: string | null
+          weight?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          max_score?: number | null
+          min_score?: number | null
+          name?: string
+          updated_at?: string | null
+          weight?: number | null
+        }
+        Relationships: []
+      }
+      vote_settings: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          key: string
+          updated_at: string | null
+          value: Json | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          key: string
+          updated_at?: string | null
+          value?: Json | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          key?: string
+          updated_at?: string | null
+          value?: Json | null
+        }
+        Relationships: []
+      }
+      vote_survey_responses: {
+        Row: {
+          act_id: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          payload: Json
+        }
+        Insert: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          payload: Json
+        }
+        Update: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          payload?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_survey_responses_act_id_fkey"
+            columns: ["act_id"]
+            isOneToOne: false
+            referencedRelation: "vote_acts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vote_system_settings: {
+        Row: {
+          allow_judge_comments: boolean
+          auto_send_reminders: boolean
+          contest_description: string | null
+          contest_end_date: string | null
+          contest_name: string
+          contest_start_date: string | null
+          created_at: string
+          email_notifications_enabled: boolean
+          id: string
+          judge_can_edit_scores: boolean
+          max_acts_per_judge: number | null
+          max_score_per_criteria: number
+          public_results_enabled: boolean
+          reminder_frequency_hours: number
+          require_all_criteria: boolean
+          scoring_criteria: Json | null
+          scoring_deadline: string | null
+          show_partial_results: boolean
+          updated_at: string
+        }
+        Insert: {
+          allow_judge_comments?: boolean
+          auto_send_reminders?: boolean
+          contest_description?: string | null
+          contest_end_date?: string | null
+          contest_name?: string
+          contest_start_date?: string | null
+          created_at?: string
+          email_notifications_enabled?: boolean
+          id?: string
+          judge_can_edit_scores?: boolean
+          max_acts_per_judge?: number | null
+          max_score_per_criteria?: number
+          public_results_enabled?: boolean
+          reminder_frequency_hours?: number
+          require_all_criteria?: boolean
+          scoring_criteria?: Json | null
+          scoring_deadline?: string | null
+          show_partial_results?: boolean
+          updated_at?: string
+        }
+        Update: {
+          allow_judge_comments?: boolean
+          auto_send_reminders?: boolean
+          contest_description?: string | null
+          contest_end_date?: string | null
+          contest_name?: string
+          contest_start_date?: string | null
+          created_at?: string
+          email_notifications_enabled?: boolean
+          id?: string
+          judge_can_edit_scores?: boolean
+          max_acts_per_judge?: number | null
+          max_score_per_criteria?: number
+          public_results_enabled?: boolean
+          reminder_frequency_hours?: number
+          require_all_criteria?: boolean
+          scoring_criteria?: Json | null
+          scoring_deadline?: string | null
+          show_partial_results?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      vote_votes: {
+        Row: {
+          act_id: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          metadata: Json | null
+          value: number | null
+        }
+        Insert: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          metadata?: Json | null
+          value?: number | null
+        }
+        Update: {
+          act_id?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          metadata?: Json | null
+          value?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vote_votes_act_id_fkey"
+            columns: ["act_id"]
+            isOneToOne: false
+            referencedRelation: "vote_acts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_config: {
         Row: {
-          created_at: string | null;
-          id: string;
-          is_active: boolean | null;
-          name: string;
-          secret_key: string | null;
-          updated_at: string | null;
-          url: string;
-        };
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          secret_key: string | null
+          updated_at: string | null
+          url: string
+        }
         Insert: {
-          created_at?: string | null;
-          id?: string;
-          is_active?: boolean | null;
-          name: string;
-          secret_key?: string | null;
-          updated_at?: string | null;
-          url: string;
-        };
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          secret_key?: string | null
+          updated_at?: string | null
+          url: string
+        }
         Update: {
-          created_at?: string | null;
-          id?: string;
-          is_active?: boolean | null;
-          name?: string;
-          secret_key?: string | null;
-          updated_at?: string | null;
-          url?: string;
-        };
-        Relationships: [];
-      };
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          secret_key?: string | null
+          updated_at?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
       webhook_queue: {
         Row: {
-          attempts: number | null;
-          created_at: string | null;
-          data: Json | null;
-          error_message: string | null;
-          id: string;
-          max_attempts: number | null;
-          operation: string;
-          payload: Json | null;
-          processed: boolean | null;
-          processed_at: string | null;
-          table_name: string | null;
-        };
+          attempts: number | null
+          created_at: string | null
+          data: Json | null
+          error_message: string | null
+          id: string
+          max_attempts: number | null
+          operation: string
+          payload: Json | null
+          processed: boolean | null
+          processed_at: string | null
+          table_name: string | null
+        }
         Insert: {
-          attempts?: number | null;
-          created_at?: string | null;
-          data?: Json | null;
-          error_message?: string | null;
-          id?: string;
-          max_attempts?: number | null;
-          operation: string;
-          payload?: Json | null;
-          processed?: boolean | null;
-          processed_at?: string | null;
-          table_name?: string | null;
-        };
+          attempts?: number | null
+          created_at?: string | null
+          data?: Json | null
+          error_message?: string | null
+          id?: string
+          max_attempts?: number | null
+          operation: string
+          payload?: Json | null
+          processed?: boolean | null
+          processed_at?: string | null
+          table_name?: string | null
+        }
         Update: {
-          attempts?: number | null;
-          created_at?: string | null;
-          data?: Json | null;
-          error_message?: string | null;
-          id?: string;
-          max_attempts?: number | null;
-          operation?: string;
-          payload?: Json | null;
-          processed?: boolean | null;
-          processed_at?: string | null;
-          table_name?: string | null;
-        };
-        Relationships: [];
-      };
-    };
+          attempts?: number | null
+          created_at?: string | null
+          data?: Json | null
+          error_message?: string | null
+          id?: string
+          max_attempts?: number | null
+          operation?: string
+          payload?: Json | null
+          processed?: boolean | null
+          processed_at?: string | null
+          table_name?: string | null
+        }
+        Relationships: []
+      }
+    }
     Views: {
       batch_processing_summary: {
         Row: {
-          batch_end: string | null;
-          batch_id: string | null;
-          batch_start: string | null;
-          candidates_created: number | null;
-          files_count: number | null;
-          processing_date: string | null;
-          processing_type: string | null;
-        };
-        Relationships: [];
-      };
+          batch_end: string | null
+          batch_id: string | null
+          batch_start: string | null
+          candidates_created: number | null
+          files_count: number | null
+          processing_date: string | null
+          processing_type: string | null
+        }
+        Relationships: []
+      }
+      user_all_permissions: {
+        Row: {
+          email: string | null
+          has_permission: boolean | null
+          module: string | null
+          permission_code: string | null
+          permission_name: string | null
+          permission_source: string | null
+          role_code: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
       v_email_automation_health: {
         Row: {
-          avg_quality_score: number | null;
-          email_click_rate: number | null;
-          email_open_rate: number | null;
-          failed_emails_24h: number | null;
-          interview_emails: number | null;
-          job_offer_emails: number | null;
-          rejection_emails: number | null;
-          success_rate_pct: number | null;
-          successful_emails_24h: number | null;
-          template_completion_rate: number | null;
-          total_emails_24h: number | null;
-          total_emails_7d: number | null;
-          variable_completion_pct: number | null;
-        };
-        Relationships: [];
-      };
+          avg_quality_score: number | null
+          email_click_rate: number | null
+          email_open_rate: number | null
+          failed_emails_24h: number | null
+          interview_emails: number | null
+          job_offer_emails: number | null
+          rejection_emails: number | null
+          success_rate_pct: number | null
+          successful_emails_24h: number | null
+          template_completion_rate: number | null
+          total_emails_24h: number | null
+          total_emails_7d: number | null
+          variable_completion_pct: number | null
+        }
+        Relationships: []
+      }
       v_email_stats: {
         Row: {
-          avg_quality_score: number | null;
-          complete_templates: number | null;
-          failed: number | null;
-          first_sent: string | null;
-          incomplete_templates: number | null;
-          last_sent: string | null;
-          sent_date: string | null;
-          success_rate_pct: number | null;
-          successful: number | null;
-          template_used: string | null;
-          total_sent: number | null;
-        };
+          avg_quality_score: number | null
+          complete_templates: number | null
+          failed: number | null
+          first_sent: string | null
+          incomplete_templates: number | null
+          last_sent: string | null
+          sent_date: string | null
+          success_rate_pct: number | null
+          successful: number | null
+          template_used: string | null
+          total_sent: number | null
+        }
         Relationships: [
           {
-            foreignKeyName: "fk_email_logs_template";
-            columns: ["template_used"];
-            isOneToOne: false;
-            referencedRelation: "email_templates";
-            referencedColumns: ["template_code"];
+            foreignKeyName: "fk_email_logs_template"
+            columns: ["template_used"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
+            referencedColumns: ["template_code"]
           },
-        ];
-      };
-    };
+        ]
+      }
+    }
     Functions: {
       binary_quantize: {
-        Args: { "": string } | { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": string } | { "": unknown }
+        Returns: unknown
+      }
+      calculate_weighted_score: {
+        Args: { act_uuid: string; judge_uuid: string }
+        Returns: number
+      }
       can_access_application: {
-        Args: { app_id: string };
-        Returns: boolean;
-      };
+        Args: { app_id: string }
+        Returns: boolean
+      }
       can_user_access_application: {
-        Args: { app_id: string };
-        Returns: boolean;
-      };
+        Args: { app_id: string }
+        Returns: boolean
+      }
       check_email_automation_health: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<PropertyKey, never>
         Returns: {
-          health_status: string;
-          total_emails_24h: number;
-          successful_emails_24h: number;
-          failed_emails_24h: number;
-          success_rate: number;
-          last_check: string;
-        }[];
-      };
+          failed_emails_24h: number
+          health_status: string
+          last_check: string
+          success_rate: number
+          successful_emails_24h: number
+          total_emails_24h: number
+        }[]
+      }
       check_vector_extension_status: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<PropertyKey, never>
         Returns: {
-          extension_name: string;
-          current_schema: string;
-          recommended_action: string;
-          migration_command: string;
-        }[];
-      };
+          current_schema: string
+          extension_name: string
+          migration_command: string
+          recommended_action: string
+        }[]
+      }
       cleanup_old_email_logs: {
-        Args: { retention_days?: number };
-        Returns: number;
-      };
+        Args: { retention_days?: number }
+        Returns: number
+      }
       cleanup_old_webhooks: {
-        Args: { days_to_keep?: number };
-        Returns: number;
-      };
+        Args: { days_to_keep?: number }
+        Returns: number
+      }
       create_webhook_entry: {
         Args: {
-          p_table_name: string;
-          p_operation: string;
-          p_payload: Json;
-          p_max_attempts?: number;
-        };
-        Returns: string;
-      };
+          p_max_attempts?: number
+          p_operation: string
+          p_payload: Json
+          p_table_name: string
+        }
+        Returns: string
+      }
       emergency_log_email: {
         Args: {
-          p_application_id: string;
-          p_candidate_email: string;
-          p_template_used: string;
-          p_subject: string;
-          p_email_body: string;
-          p_status?: string;
-        };
-        Returns: string;
-      };
+          p_application_id: string
+          p_candidate_email: string
+          p_email_body: string
+          p_status?: string
+          p_subject: string
+          p_template_used: string
+        }
+        Returns: string
+      }
       get_auth_security_instructions: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<PropertyKey, never>
         Returns: {
-          setting_name: string;
-          current_status: string;
-          recommended_value: string;
-          configuration_location: string;
-        }[];
-      };
+          configuration_location: string
+          current_status: string
+          recommended_value: string
+          setting_name: string
+        }[]
+      }
       get_batch_stats: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<PropertyKey, never>
         Returns: {
-          total_documents: number;
-          single_processed: number;
-          batch_processed: number;
-          today_processed: number;
-          pending_files: number;
-        }[];
-      };
+          batch_processed: number
+          pending_files: number
+          single_processed: number
+          today_processed: number
+          total_documents: number
+        }[]
+      }
       get_current_user_role: {
-        Args: Record<PropertyKey, never>;
-        Returns: string;
-      };
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_unprocessed_files: {
-        Args: { folder_file_ids: string[] };
-        Returns: string[];
-      };
+        Args: { folder_file_ids: string[] }
+        Returns: string[]
+      }
       get_user_permissions: {
-        Args: { user_id: string };
-        Returns: Json;
-      };
+        Args: { user_id: string }
+        Returns: Json
+      }
       get_user_role: {
-        Args: { user_id: string };
-        Returns: string;
-      };
+        Args: { user_id: string }
+        Returns: string
+      }
       get_user_role_secure: {
-        Args: { check_user_id: string };
-        Returns: string;
-      };
+        Args: { check_user_id: string }
+        Returns: string
+      }
       get_webhook_batch: {
-        Args: { batch_size?: number };
+        Args: { batch_size?: number }
         Returns: {
-          id: string;
-          table_name: string;
-          operation: string;
-          payload: Json;
-          created_at: string;
-          attempts: number;
-          max_attempts: number;
-        }[];
-      };
+          attempts: number
+          created_at: string
+          id: string
+          max_attempts: number
+          operation: string
+          payload: Json
+          table_name: string
+        }[]
+      }
       get_webhook_stats: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<PropertyKey, never>
         Returns: {
-          total_pending: number;
-          total_processed_today: number;
-          total_failed_today: number;
-          oldest_pending: string;
-          avg_processing_time: unknown;
-        }[];
-      };
+          avg_processing_time: unknown
+          oldest_pending: string
+          total_failed_today: number
+          total_pending: number
+          total_processed_today: number
+        }[]
+      }
       halfvec_avg: {
-        Args: { "": number[] };
-        Returns: unknown;
-      };
+        Args: { "": number[] }
+        Returns: unknown
+      }
       halfvec_out: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       halfvec_send: {
-        Args: { "": unknown };
-        Returns: string;
-      };
+        Args: { "": unknown }
+        Returns: string
+      }
       halfvec_typmod_in: {
-        Args: { "": unknown[] };
-        Returns: number;
-      };
+        Args: { "": unknown[] }
+        Returns: number
+      }
       hnsw_bit_support: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       hnsw_halfvec_support: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       hnsw_sparsevec_support: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       hnswhandler: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       is_admin: {
-        Args: { user_id: string };
-        Returns: boolean;
-      };
+        Args: { user_id: string }
+        Returns: boolean
+      }
       is_current_user_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_profile_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_system_admin: {
-        Args: Record<PropertyKey, never>;
-        Returns: boolean;
-      };
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_user_admin: {
-        Args: { check_user_id: string };
-        Returns: boolean;
-      };
+        Args: { check_user_id: string }
+        Returns: boolean
+      }
       ivfflat_bit_support: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       ivfflat_halfvec_support: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       ivfflathandler: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       l2_norm: {
-        Args: { "": unknown } | { "": unknown };
-        Returns: number;
-      };
+        Args: { "": unknown } | { "": unknown }
+        Returns: number
+      }
       l2_normalize: {
-        Args: { "": string } | { "": unknown } | { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": string } | { "": unknown } | { "": unknown }
+        Returns: unknown
+      }
       log_security_event: {
-        Args: { event_type: string; acting_user_id: string; details?: Json };
-        Returns: undefined;
-      };
+        Args: { acting_user_id: string; details?: Json; event_type: string }
+        Returns: undefined
+      }
       mark_email_sent: {
-        Args: { application_id: string };
-        Returns: boolean;
-      };
+        Args: { application_id: string }
+        Returns: boolean
+      }
       mark_webhook_processed: {
-        Args: { webhook_id: string; success?: boolean; error_msg?: string };
-        Returns: boolean;
-      };
+        Args: { error_msg?: string; success?: boolean; webhook_id: string }
+        Returns: boolean
+      }
       match_documents: {
         Args: {
-          query_embedding: string;
-          similarity_threshold?: number;
-          match_count?: number;
-        };
+          match_count?: number
+          query_embedding: string
+          similarity_threshold?: number
+        }
         Returns: {
-          id: number;
-          content: string;
-          metadata: Json;
-          similarity: number;
-        }[];
-      };
+          content: string
+          id: number
+          metadata: Json
+          similarity: number
+        }[]
+      }
       process_email_queue: {
-        Args: Record<PropertyKey, never>;
-        Returns: Json;
-      };
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       process_stuck_webhooks: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<PropertyKey, never>
         Returns: {
-          processed_count: number;
-          error_count: number;
-        }[];
-      };
+          error_count: number
+          processed_count: number
+        }[]
+      }
       process_webhook_queue: {
-        Args: Record<PropertyKey, never>;
+        Args: Record<PropertyKey, never>
         Returns: {
-          processed_count: number;
-          failed_count: number;
-          details: Json;
-        }[];
-      };
+          details: Json
+          failed_count: number
+          processed_count: number
+        }[]
+      }
       reset_email_status_for_testing: {
-        Args: { application_id: string };
-        Returns: boolean;
-      };
+        Args: { application_id: string }
+        Returns: boolean
+      }
       schedule_email_cleanup: {
-        Args: Record<PropertyKey, never>;
-        Returns: undefined;
-      };
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       secure_email_log_insert: {
         Args: {
-          p_application_id: string;
-          p_candidate_email: string;
-          p_template_used: string;
-          p_subject: string;
-          p_email_body: string;
-          p_status?: string;
-          p_api_key?: string;
-        };
-        Returns: string;
-      };
+          p_api_key?: string
+          p_application_id: string
+          p_candidate_email: string
+          p_email_body: string
+          p_status?: string
+          p_subject: string
+          p_template_used: string
+        }
+        Returns: string
+      }
       sparsevec_out: {
-        Args: { "": unknown };
-        Returns: unknown;
-      };
+        Args: { "": unknown }
+        Returns: unknown
+      }
       sparsevec_send: {
-        Args: { "": unknown };
-        Returns: string;
-      };
+        Args: { "": unknown }
+        Returns: string
+      }
       sparsevec_typmod_in: {
-        Args: { "": unknown[] };
-        Returns: number;
-      };
+        Args: { "": unknown[] }
+        Returns: number
+      }
+      toggle_user_status_safe: {
+        Args: { new_status: boolean; user_id: string }
+        Returns: Json
+      }
       trigger_forgot_password_email: {
-        Args: {
-          user_email: string;
-          reset_token: string;
-          redirect_url?: string;
-        };
-        Returns: boolean;
-      };
+        Args: { redirect_url?: string; reset_token: string; user_email: string }
+        Returns: boolean
+      }
       trigger_password_reset_email: {
-        Args: {
-          user_email: string;
-          reset_token: string;
-          redirect_url?: string;
-        };
-        Returns: boolean;
-      };
+        Args: { redirect_url?: string; reset_token: string; user_email: string }
+        Returns: boolean
+      }
+      update_user_role_safe: {
+        Args: { new_role: string; new_role_code: string; user_id: string }
+        Returns: Json
+      }
       validate_email_payload: {
-        Args: { payload: Json };
+        Args: { payload: Json }
         Returns: {
-          is_valid: boolean;
-          error_message: string;
-        }[];
-      };
+          error_message: string
+          is_valid: boolean
+        }[]
+      }
       validate_email_template_input: {
         Args: {
-          template_name: string;
-          subject_template: string;
-          body_template: string;
-        };
-        Returns: boolean;
-      };
+          body_template: string
+          subject_template: string
+          template_name: string
+        }
+        Returns: boolean
+      }
       validate_role_change: {
         Args: {
-          target_user_id: string;
-          new_role: string;
-          requesting_user_id: string;
-        };
-        Returns: boolean;
-      };
+          new_role: string
+          requesting_user_id: string
+          target_user_id: string
+        }
+        Returns: boolean
+      }
       vector_avg: {
-        Args: { "": number[] };
-        Returns: string;
-      };
+        Args: { "": number[] }
+        Returns: string
+      }
       vector_dims: {
-        Args: { "": string } | { "": unknown };
-        Returns: number;
-      };
+        Args: { "": string } | { "": unknown }
+        Returns: number
+      }
       vector_norm: {
-        Args: { "": string };
-        Returns: number;
-      };
+        Args: { "": string }
+        Returns: number
+      }
       vector_out: {
-        Args: { "": string };
-        Returns: unknown;
-      };
+        Args: { "": string }
+        Returns: unknown
+      }
       vector_send: {
-        Args: { "": string };
-        Returns: string;
-      };
+        Args: { "": string }
+        Returns: string
+      }
       vector_typmod_in: {
-        Args: { "": unknown[] };
-        Returns: number;
-      };
+        Args: { "": unknown[] }
+        Returns: number
+      }
       webhook_monitoring_summary: {
-        Args: Record<PropertyKey, never>;
-        Returns: undefined;
-      };
-    };
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+    }
     Enums: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-};
+      [_ in never]: never
+    }
+  }
+}
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<
-  keyof Database,
-  "public"
->];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R;
+      Row: infer R
     }
     ? R
     : never
@@ -1260,98 +1817,98 @@ export type Tables<
         DefaultSchema["Views"])
     ? (DefaultSchema["Tables"] &
         DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R;
+        Row: infer R
       }
       ? R
       : never
-    : never;
+    : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I;
+      Insert: infer I
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I;
+        Insert: infer I
       }
       ? I
       : never
-    : never;
+    : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U;
+      Update: infer U
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U;
+        Update: infer U
       }
       ? U
       : never
-    : never;
+    : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never;
+    : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never;
+    : never
 
 export const Constants = {
   public: {
     Enums: {},
   },
-} as const;
+} as const
