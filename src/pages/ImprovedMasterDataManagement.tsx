@@ -182,10 +182,39 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
+      // Fetch candidate sources specifically with proper typing
+      const fetchCandidateSources = async () => {
+        try {
+          const { data, error } = await supabase
+            .from("candidate_sources")
+            .select("*")
+            .order("sort_order");
+          
+          if (error) {
+            if (error.code === '42P01') {
+              console.warn(`candidate_sources table does not exist`);
+              setCandidateSources([]);
+              return { success: true, missing: true };
+            } else {
+              console.error(`Error fetching candidate_sources:`, error);
+              setCandidateSources([]);
+              return { success: false, error };
+            }
+          } else {
+            setCandidateSources(data || []);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          console.error(`Exception fetching candidate_sources:`, error);
+          setCandidateSources([]);
+          return { success: false, error };
+        }
+      };
+
       const [genderResult, locationResult, sourcesResult, templatesResult] = await Promise.all([
         fetchTable("gender_options", setGenderOptions),
         fetchTable("location_options", setLocationOptions), 
-        fetchTable("candidate_sources", setCandidateSources),
+        fetchCandidateSources(),
         fetchEmailTemplatesCount()
       ]);
 

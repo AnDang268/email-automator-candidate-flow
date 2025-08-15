@@ -60,6 +60,110 @@ type EditingState = {
   };
 };
 
+// Utility functions for converting between plaintext and HTML
+const convertPlaintextToHTML = (plaintext: string): string => {
+  if (!plaintext) return "";
+  
+  // Create basic HTML structure
+  const lines = plaintext.split('\n');
+  let html = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Template</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #ffffff;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .divider {
+            border-top: 2px solid #333;
+            margin: 15px 0;
+        }
+        .content {
+            margin-bottom: 15px;
+        }
+        .signature {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>`;
+
+  let inHeader = true;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    
+    if (line.includes('═══') || line.includes('====')) {
+      html += '    <div class="divider"></div>\n';
+      inHeader = false;
+    } else if (line === '') {
+      html += '    <br>\n';
+    } else if (inHeader && (line.includes('THƯ') || line.includes('THÔNG BÁO') || line.includes('CÔNG TY'))) {
+      html += `    <div class="header">${escapeHtml(line)}</div>\n`;
+    } else if (line.startsWith('•') || line.startsWith('-')) {
+      html += `    <div class="content">${escapeHtml(line)}</div>\n`;
+    } else if (line.includes('Trân trọng') || line.includes('Bộ phận') || line.includes('Email:')) {
+      html += `    <div class="signature">${escapeHtml(line)}</div>\n`;
+    } else {
+      html += `    <div class="content">${escapeHtml(line)}</div>\n`;
+    }
+  }
+  
+  html += `</body>
+</html>`;
+
+  return html;
+};
+
+const convertHTMLToPlaintext = (html: string): string => {
+  if (!html) return "";
+  
+  // Remove HTML tags and convert to plaintext
+  let plaintext = html
+    .replace(/<style[^>]*>.*?<\/style>/gs, '') // Remove style tags
+    .replace(/<script[^>]*>.*?<\/script>/gs, '') // Remove script tags
+    .replace(/<[^>]*>/g, '') // Remove all HTML tags
+    .replace(/&nbsp;/g, ' ') // Replace non-breaking spaces
+    .replace(/&amp;/g, '&') // Decode HTML entities
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ') // Normalize whitespace
+    .trim();
+
+  // Clean up extra spaces and newlines
+  plaintext = plaintext
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line.length > 0)
+    .join('\n');
+
+  return plaintext;
+};
+
+const escapeHtml = (text: string): string => {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
 export function EmailTemplateManager() {
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -214,15 +318,23 @@ export function EmailTemplateManager() {
   };
 
   const handleUpdateToHTML = (template: EmailTemplate) => {
-    const htmlContent = getEmailTemplateHTML(template.template_code);
+    // First try to get predefined HTML template by code
+    let htmlContent = getEmailTemplateHTML(template.template_code);
     const subjectContent = getEmailSubjectTemplate(template.template_code);
+
+    // If no predefined template found, convert current content to HTML
+    if (!htmlContent && (template.content || template.body_template)) {
+      const currentContent = template.body_template || template.content || "";
+      // Convert plaintext to basic HTML
+      htmlContent = convertPlaintextToHTML(currentContent);
+    }
 
     if (htmlContent) {
       setEditingInline({
         id: template.id,
         data: {
           template_name: template.template_name,
-          subject_template: subjectContent,
+          subject_template: subjectContent || template.subject,
           body_template: htmlContent,
           is_active: template.is_active ?? false,
         },
@@ -235,35 +347,57 @@ export function EmailTemplateManager() {
     } else {
       toast({
         title: "Lỗi",
-        description: "Không tìm thấy template HTML cho mã này",
+        description: "Không thể chuyển đổi template sang HTML",
         variant: "destructive",
       });
     }
   };
 
   const handlePreviewHTML = (template: EmailTemplate) => {
-    const htmlContent = getEmailTemplateHTML(template.template_code);
+    // First try to get predefined HTML template by code
+    let htmlContent = getEmailTemplateHTML(template.template_code);
+    
+    // If no predefined template, try to use current body_template or content
+    if (!htmlContent) {
+      const currentContent = template.body_template || template.content || "";
+      if (currentContent.includes('<html>') || currentContent.includes('<div>') || currentContent.includes('<p>')) {
+        // Already HTML format
+        htmlContent = currentContent;
+      } else {
+        // Convert plaintext to HTML for preview
+        htmlContent = convertPlaintextToHTML(currentContent);
+      }
+    }
+
     if (htmlContent) {
       setPreviewTemplate(htmlContent);
     } else {
       toast({
         title: "Lỗi",
-        description: "Không tìm thấy template HTML để preview",
+        description: "Không có nội dung để preview",
         variant: "destructive",
       });
     }
   };
 
   const handleConvertToPlaintext = (template: EmailTemplate) => {
-    const plaintextContent = getEmailTemplateContent(template.template_code);
+    // First try to get predefined plaintext template by code
+    let plaintextContent = getEmailTemplateContent(template.template_code);
     const subjectContent = getEmailSubjectTemplate(template.template_code);
+
+    // If no predefined template found, convert current content to plaintext
+    if (!plaintextContent && (template.content || template.body_template)) {
+      const currentContent = template.body_template || template.content || "";
+      // Convert HTML to plaintext
+      plaintextContent = convertHTMLToPlaintext(currentContent);
+    }
 
     if (plaintextContent) {
       setEditingInline({
         id: template.id,
         data: {
           template_name: template.template_name,
-          subject_template: subjectContent,
+          subject_template: subjectContent || template.subject,
           body_template: plaintextContent,
           is_active: template.is_active ?? false,
         },
@@ -276,7 +410,7 @@ export function EmailTemplateManager() {
     } else {
       toast({
         title: "Lỗi",
-        description: "Không tìm thấy template plaintext cho mã này",
+        description: "Không thể chuyển đổi template sang plaintext",
         variant: "destructive",
       });
     }
