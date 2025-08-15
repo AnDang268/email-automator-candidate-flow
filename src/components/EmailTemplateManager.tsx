@@ -265,12 +265,17 @@ export function EmailTemplateManager() {
     if (!editingInline) return;
 
     try {
+      console.log('💾 Saving template update:', editingInline.data);
+      
       const { error } = await supabase
         .from("email_templates")
         .update(editingInline.data)
         .eq("id", editingInline.id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Database update error:', error);
+        throw error;
+      }
 
       // Update local state
       setTemplates((prevTemplates) =>
@@ -333,8 +338,9 @@ export function EmailTemplateManager() {
       setEditingInline({
         id: template.id,
         data: {
+          template_code: template.template_code,
           template_name: template.template_name,
-          subject_template: subjectContent || template.subject,
+          subject_template: subjectContent || template.subject_template || template.subject,
           body_template: htmlContent,
           is_active: template.is_active ?? false,
         },
@@ -396,8 +402,9 @@ export function EmailTemplateManager() {
       setEditingInline({
         id: template.id,
         data: {
+          template_code: template.template_code,
           template_name: template.template_name,
-          subject_template: subjectContent || template.subject,
+          subject_template: subjectContent || template.subject_template || template.subject,
           body_template: plaintextContent,
           is_active: template.is_active ?? false,
         },

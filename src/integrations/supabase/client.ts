@@ -15,9 +15,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
   },
   realtime: {
-    params: {
-      eventsPerSecond: 10,
-    },
+    enabled: false, // Disable realtime to prevent WebSocket connection errors
   },
   global: {
     headers: {
