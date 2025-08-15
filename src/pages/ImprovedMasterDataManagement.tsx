@@ -157,7 +157,8 @@ const ImprovedMasterDataManagement = () => {
           const { data, error } = await supabase
             .from(tableName)
             .select("*")
-            .order(tableName === "candidate_sources" ? "name" : "sort_order");
+            .order(tableName === "candidate_sources" ? "name" : 
+                   tableName === "email_templates" ? "created_at" : "sort_order");
           
           if (error) {
             if (error.code === '42P01') {
@@ -722,7 +723,6 @@ const ImprovedMasterDataManagement = () => {
               description={`${candidateSources?.filter(s => s?.is_active)?.length || 0} đang hoạt động`}
               icon={<Users className="h-4 w-4" />}
               loading={loading}
-              trend={(candidateSources?.length || 0) >= 5 ? "up" : "down"}
             />
             <StatsCard
               title="Tùy chọn giới tính"
@@ -730,7 +730,6 @@ const ImprovedMasterDataManagement = () => {
               description={`${genderOptions?.filter(g => g?.is_active)?.length || 0} đang hoạt động`}
               icon={<Users className="h-4 w-4" />}
               loading={loading}
-              trend={(genderOptions?.length || 0) >= 2 ? "up" : "down"}
             />
             <StatsCard
               title="Địa điểm"
@@ -738,7 +737,6 @@ const ImprovedMasterDataManagement = () => {
               description={`${locationOptions?.filter(l => l?.is_active)?.length || 0} đang hoạt động`}
               icon={<MapPin className="h-4 w-4" />}
               loading={loading}
-              trend={(locationOptions?.length || 0) >= 3 ? "up" : "down"}
             />
             <StatsCard
               title="Email Templates"
@@ -746,7 +744,6 @@ const ImprovedMasterDataManagement = () => {
               description={`${emailTemplates?.filter(t => t?.is_active)?.length || 0} đang hoạt động`}
               icon={<Mail className="h-4 w-4" />}
               loading={loading}
-              trend={(emailTemplates?.length || 0) >= 3 ? "up" : "down"}
             />
             <StatsCard
               title="Tổng danh mục"
@@ -764,7 +761,6 @@ const ImprovedMasterDataManagement = () => {
               } đang sử dụng`}
               icon={<CheckCircle className="h-4 w-4" />}
               loading={loading}
-              trend={(candidateSources?.length || 0) > 0 ? "up" : "down"}
             />
           </ResponsiveGrid>
 
