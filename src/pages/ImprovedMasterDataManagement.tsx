@@ -97,6 +97,14 @@ const ImprovedMasterDataManagement = () => {
   const [selectedSource, setSelectedSource] = useState<CandidateSource | null>(null);
   const [isSourceDialogOpen, setIsSourceDialogOpen] = useState(false);
   const [sourceFormData, setSourceFormData] = useState<Partial<CandidateSource>>({});
+
+  // Debug candidate sources state changes
+  useEffect(() => {
+    console.log('🔄 Candidate sources state updated:', candidateSources.length, 'items');
+    if (candidateSources.length > 0) {
+      console.log('Sample sources:', candidateSources.slice(0, 2).map(s => ({ code: s.code, label: s.label })));
+    }
+  }, [candidateSources]);
   
   // Gender Options State
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
@@ -185,12 +193,14 @@ const ImprovedMasterDataManagement = () => {
       // Fetch candidate sources specifically with proper typing
       const fetchCandidateSources = async () => {
         try {
+          console.log('🔍 Fetching candidate sources...');
           const { data, error } = await supabase
             .from("candidate_sources")
             .select("*")
             .order("sort_order");
           
           if (error) {
+            console.error('❌ Error fetching candidate_sources:', error);
             if (error.code === '42P01') {
               console.warn(`candidate_sources table does not exist`);
               setCandidateSources([]);
@@ -201,11 +211,13 @@ const ImprovedMasterDataManagement = () => {
               return { success: false, error };
             }
           } else {
+            console.log('✅ Fetched candidate sources successfully:', data?.length || 0, 'records');
+            console.log('First few records:', data?.slice(0, 3));
             setCandidateSources(data || []);
             return { success: true, missing: false };
           }
         } catch (error) {
-          console.error(`Exception fetching candidate_sources:`, error);
+          console.error(`💥 Exception fetching candidate_sources:`, error);
           setCandidateSources([]);
           return { success: false, error };
         }
@@ -1079,6 +1091,17 @@ const ImprovedMasterDataManagement = () => {
                     <Button onClick={handleSourceAdd}>
                       <Plus className="w-4 h-4 mr-2" />
                       Thêm nguồn ứng viên
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        console.log('🔄 Manual refresh triggered');
+                        fetchAllMasterData();
+                      }}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Làm mới dữ liệu
                     </Button>
                     <Button
                       onClick={handleInitializeSources}
