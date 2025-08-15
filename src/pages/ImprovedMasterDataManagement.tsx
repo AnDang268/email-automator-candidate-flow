@@ -135,6 +135,7 @@ const ImprovedMasterDataManagement = () => {
   // Define fetchAllMasterData function
   const fetchAllMasterData = useCallback(async () => {
     try {
+      console.log('📊 Starting fetchAllMasterData...');
       setLoading(true);
       
       // Fetch each table separately to handle errors individually
@@ -194,6 +195,9 @@ const ImprovedMasterDataManagement = () => {
       const fetchCandidateSources = async () => {
         try {
           console.log('🔍 Fetching candidate sources...');
+          console.log('👤 Current user profile:', profile);
+          console.log('🔑 Can access admin features:', can.accessAdminFeatures());
+          
           const { data, error } = await supabase
             .from("candidate_sources")
             .select("*")
@@ -276,6 +280,7 @@ const ImprovedMasterDataManagement = () => {
 
   // Fetch data on component mount
   useEffect(() => {
+    console.log('🚀 ImprovedMasterDataManagement component mounted, starting data fetch...');
     fetchAllMasterData();
   }, [fetchAllMasterData]);
 
@@ -1102,6 +1107,31 @@ const ImprovedMasterDataManagement = () => {
                     >
                       <RefreshCw className="w-4 h-4 mr-2" />
                       Làm mới dữ liệu
+                    </Button>
+                    <Button
+                      onClick={async () => {
+                        console.log('🧪 Direct test - fetching candidate sources...');
+                        try {
+                          const { data, error } = await supabase
+                            .from("candidate_sources")
+                            .select("*")
+                            .order("sort_order");
+                          
+                          if (error) {
+                            console.error('❌ Direct test error:', error);
+                          } else {
+                            console.log('✅ Direct test success:', data?.length, 'records');
+                            console.log('📄 Sample data:', data?.slice(0, 3));
+                            setCandidateSources(data || []);
+                          }
+                        } catch (err) {
+                          console.error('💥 Direct test exception:', err);
+                        }
+                      }}
+                      variant="secondary"
+                      size="sm"
+                    >
+                      🧪 Test Direct
                     </Button>
                     <Button
                       onClick={handleInitializeSources}

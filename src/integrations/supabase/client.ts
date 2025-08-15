@@ -14,12 +14,14 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     autoRefreshToken: true,
   },
-  realtime: {
-    enabled: false, // Disable realtime to prevent WebSocket connection errors
-  },
   global: {
     headers: {
       'X-Client-Info': 'email-automator-candidate-flow',
     },
   },
 });
+
+// Disable realtime connections completely to prevent WebSocket errors
+if (supabase.realtime) {
+  supabase.realtime.disconnect();
+}
