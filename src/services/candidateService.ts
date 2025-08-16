@@ -112,7 +112,7 @@ export class CandidateService {
           console.log('✅ CandidateService: Got data from safe function:', safeData.length);
           
           // Transform the safe function result to match expected format
-          const transformedData: CandidateWithApplication[] = safeData.map((row: any) => ({
+          const transformedData: CandidateWithApplication[] = safeData.map((row: Record<string, unknown>) => ({
             id: row.id,
             full_name: row.full_name,
             email: row.email,
