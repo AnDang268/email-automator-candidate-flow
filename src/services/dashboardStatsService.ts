@@ -12,24 +12,46 @@ export class DashboardStatsService {
    */
   static async getDashboardStats(): Promise<DashboardStats> {
     try {
-      // Fetch candidates count
+      console.log('🔍 Fetching dashboard stats...');
+      
+      // First, try using the safe function
+      try {
+        const { data: safeFunctionResult, error: safeFunctionError } = await supabase
+          .rpc('get_dashboard_stats_safe');
+        
+        if (!safeFunctionError && safeFunctionResult?.stats) {
+          console.log('✅ Got stats from safe function:', safeFunctionResult.stats);
+          return {
+            candidates: safeFunctionResult.stats.candidates || 0,
+            applications: safeFunctionResult.stats.applications || 0,
+            voting: safeFunctionResult.stats.voting || 0
+          };
+        }
+      } catch (functionError) {
+        console.warn('⚠️ Safe function failed, falling back to direct queries:', functionError);
+      }
+      
+      // Fallback to direct queries
+      console.log('🔄 Fallback: Fetching candidates count...');
       const { count: candidatesCount, error: candidatesError } = await supabase
         .from('candidates')
-        .select('*', { count: 'exact', head: true });
+        .select('id', { count: 'exact', head: true });
 
       if (candidatesError) {
-        console.error('Error fetching candidates count:', candidatesError);
+        console.error('❌ Error fetching candidates count:', candidatesError);
+      } else {
+        console.log('✅ Candidates count:', candidatesCount);
       }
 
-      // Fetch applications count (assuming this refers to some application table)
-      // If you don't have an applications table, we can count candidate statuses
+      console.log('🔄 Fallback: Fetching applications count...');
       const { count: applicationsCount, error: applicationsError } = await supabase
-        .from('candidates')
-        .select('*', { count: 'exact', head: true })
-        .not('status', 'is', null);
+        .from('applications')
+        .select('id', { count: 'exact', head: true });
 
       if (applicationsError) {
-        console.error('Error fetching applications count:', applicationsError);
+        console.error('❌ Error fetching applications count:', applicationsError);
+      } else {
+        console.log('✅ Applications count:', applicationsCount);
       }
 
       // Fetch voting related count

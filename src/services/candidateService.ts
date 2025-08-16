@@ -48,18 +48,27 @@ export class CandidateService {
     CandidateWithApplication[]
   > {
     try {
+      console.log('🔍 CandidateService: Fetching candidates...');
+      
       const { data: candidates, error: candidatesError } = await supabase
         .from("candidates")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (candidatesError) throw candidatesError;
+      if (candidatesError) {
+        console.error('❌ CandidateService: Error fetching candidates:', candidatesError);
+        throw candidatesError;
+      }
+
+      console.log('✅ CandidateService: Fetched candidates:', candidates?.length || 0);
 
       if (!candidates || candidates.length === 0) {
+        console.log('⚠️ CandidateService: No candidates found');
         return [];
       }
 
       // Fetch applications for all candidates
+      console.log('🔍 CandidateService: Fetching applications...');
       const candidateIds = candidates.map((c) => c.id);
       const { data: applications, error: applicationsError } = await supabase
         .from("applications")
@@ -67,7 +76,12 @@ export class CandidateService {
         .in("candidate_id", candidateIds)
         .order("created_at", { ascending: false });
 
-      if (applicationsError) throw applicationsError;
+      if (applicationsError) {
+        console.error('❌ CandidateService: Error fetching applications:', applicationsError);
+        throw applicationsError;
+      }
+
+      console.log('✅ CandidateService: Fetched applications:', applications?.length || 0);
 
       // Combine candidates with their most recent application
       const candidatesWithApplications: CandidateWithApplication[] =
@@ -83,10 +97,50 @@ export class CandidateService {
           };
         });
 
+      console.log('✅ CandidateService: Combined data successfully');
       return candidatesWithApplications;
     } catch (error) {
-      console.error("Error fetching candidates with applications:", error);
-      throw error;
+      console.error("❌ CandidateService: Error fetching candidates with applications:", error);
+      
+      // Try using the safe function as fallback
+      try {
+        console.log('🔄 CandidateService: Trying safe function fallback...');
+        const { data: safeData, error: safeError } = await supabase
+          .rpc('get_candidates_with_applications_safe');
+        
+        if (!safeError && safeData) {
+          console.log('✅ CandidateService: Got data from safe function:', safeData.length);
+          
+          // Transform the safe function result to match expected format
+          const transformedData: CandidateWithApplication[] = safeData.map((row: any) => ({
+            id: row.id,
+            full_name: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            cv_url: row.cv_url,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+            application: row.application_id ? {
+              id: row.application_id,
+              candidate_id: row.id,
+              status: row.application_status,
+              position: row.application_position,
+              department: row.application_department,
+              priority: row.application_priority,
+              created_at: row.application_created_at,
+              updated_at: row.application_created_at
+            } : null
+          }));
+          
+          return transformedData;
+        }
+      } catch (safeFunctionError) {
+        console.error('❌ CandidateService: Safe function also failed:', safeFunctionError);
+      }
+      
+      // If all else fails, return empty array instead of throwing
+      console.warn('⚠️ CandidateService: Returning empty array due to errors');
+      return [];
     }
   }
 
