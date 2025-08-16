@@ -14,18 +14,21 @@ export class DashboardStatsService {
     try {
       console.log('🔍 Fetching dashboard stats...');
       
-      // First, try using the safe function
+      // First, try using the improved safe function
       try {
         const { data: safeFunctionResult, error: safeFunctionError } = await supabase
           .rpc('get_dashboard_stats_safe');
         
         if (!safeFunctionError && safeFunctionResult?.stats) {
-          console.log('✅ Got stats from safe function:', safeFunctionResult.stats);
+          console.log('✅ Got stats from safe function:', safeFunctionResult);
           return {
             candidates: safeFunctionResult.stats.candidates || 0,
             applications: safeFunctionResult.stats.applications || 0,
             voting: safeFunctionResult.stats.voting || 0
           };
+        } else {
+          console.error('❌ Safe function error:', safeFunctionError);
+          console.log('🔍 Safe function result:', safeFunctionResult);
         }
       } catch (functionError) {
         console.warn('⚠️ Safe function failed, falling back to direct queries:', functionError);
@@ -132,5 +135,28 @@ export class DashboardStatsService {
     return () => {
       supabase.removeChannel(channel);
     };
+  }
+
+  /**
+   * Test user permissions for debugging dashboard issues
+   */
+  static async testUserPermissions() {
+    try {
+      console.log('🔍 Testing user permissions...');
+      
+      const { data: result, error } = await supabase
+        .rpc('test_user_permissions');
+      
+      if (error) {
+        console.error('❌ Error testing permissions:', error);
+        return null;
+      }
+      
+      console.log('✅ Permission test result:', result);
+      return result;
+    } catch (error) {
+      console.error('❌ Exception testing permissions:', error);
+      return null;
+    }
   }
 }
