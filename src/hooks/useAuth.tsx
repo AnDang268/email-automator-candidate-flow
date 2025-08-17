@@ -4,6 +4,7 @@ import {
   useEffect,
   useState,
   useCallback,
+  useMemo,
   ReactNode,
 } from "react";
 import { User, Session } from "@supabase/supabase-js";
@@ -40,7 +41,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [lastActivity, setLastActivity] = useState(Date.now());
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
@@ -94,7 +94,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     let timeoutId: NodeJS.Timeout;
 
     const resetTimeout = () => {
-      setLastActivity(Date.now());
       clearTimeout(timeoutId);
       timeoutId = setTimeout(
         () => {
@@ -178,16 +177,19 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     };
   }, []);
 
+  const contextValue = useMemo(
+    () => ({
+      user,
+      session,
+      profile,
+      loading,
+      signOut,
+    }),
+    [user, session, profile, loading, signOut]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        session,
-        profile,
-        loading,
-        signOut,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );
