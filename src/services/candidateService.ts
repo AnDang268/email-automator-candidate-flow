@@ -131,6 +131,33 @@ export class CandidateService {
         console.error('❌ CandidateService: Safe function also failed:', safeFunctionError);
       }
       
+      // Emergency fallback: try simplified function
+      try {
+        console.log('🚨 CandidateService: Using emergency fallback...');
+        const { data: emergencyData, error: emergencyError } = await supabase
+          .rpc('get_candidates_simple');
+        
+        if (!emergencyError && emergencyData) {
+          console.log('✅ CandidateService: Got data from emergency function:', emergencyData.length);
+          
+          // Transform emergency data to expected format
+          const transformedData: CandidateWithApplication[] = emergencyData.map((row: Record<string, unknown>) => ({
+            id: row.id,
+            full_name: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            cv_url: row.cv_url,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+            application: null // Emergency function doesn't include applications
+          }));
+          
+          return transformedData;
+        }
+      } catch (emergencyError) {
+        console.error('❌ CandidateService: Emergency function also failed:', emergencyError);
+      }
+      
       // If all else fails, return empty array instead of throwing
       console.warn('⚠️ CandidateService: Returning empty array due to errors');
       return [];
