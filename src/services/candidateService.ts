@@ -105,14 +105,14 @@ export class CandidateService {
       // Try using the safe function as fallback
       try {
         console.log('🔄 CandidateService: Trying safe function fallback...');
-        const { data: safeData, error: safeError } = await supabase
+        const { data: safeResult, error: safeError } = await supabase
           .rpc('get_candidates_with_applications_safe');
         
-        if (!safeError && safeData) {
-          console.log('✅ CandidateService: Got data from safe function:', safeData.length);
+        if (!safeError && safeResult?.success && safeResult?.data) {
+          console.log('✅ CandidateService: Got data from safe function:', safeResult.count);
           
           // Transform the safe function result to match expected format
-          const transformedData: CandidateWithApplication[] = safeData.map((row: Record<string, unknown>) => ({
+          const transformedData: CandidateWithApplication[] = safeResult.data.map((row: Record<string, unknown>) => ({
             id: row.id,
             full_name: row.full_name,
             email: row.email,
@@ -120,19 +120,12 @@ export class CandidateService {
             cv_url: row.cv_url,
             created_at: row.created_at,
             updated_at: row.updated_at,
-            application: row.application_id ? {
-              id: row.application_id,
-              candidate_id: row.id,
-              status: row.application_status,
-              position: row.application_position,
-              department: row.application_department,
-              priority: row.application_priority,
-              created_at: row.application_created_at,
-              updated_at: row.application_created_at
-            } : null
+            application: row.application
           }));
           
           return transformedData;
+        } else {
+          console.error('❌ CandidateService: Safe function returned error:', safeResult?.error || safeError);
         }
       } catch (safeFunctionError) {
         console.error('❌ CandidateService: Safe function also failed:', safeFunctionError);
