@@ -51,6 +51,26 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const fetchProfile = async (userId: string) => {
     try {
+      console.log('🔍 Fetching profile for user:', userId);
+      
+      // First try using the test permissions function to get user info
+      try {
+        const { data: permissionData, error: permissionError } = await supabase
+          .rpc('test_user_permissions');
+        
+        if (!permissionError && permissionData?.user_profile) {
+          console.log('✅ Got profile from test_user_permissions:', permissionData.user_profile);
+          setProfile(permissionData.user_profile);
+          return;
+        } else {
+          console.warn('⚠️ test_user_permissions failed:', permissionError);
+        }
+      } catch (functionError) {
+        console.warn('⚠️ test_user_permissions function failed:', functionError);
+      }
+      
+      // Fallback to direct query
+      console.log('🔄 Fallback: Direct profile query');
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -58,13 +78,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         .single();
 
       if (error) {
-        console.error("Error fetching profile:", error);
+        console.error("❌ Error fetching profile:", error);
         return;
       }
 
+      console.log('✅ Got profile from direct query:', data);
       setProfile(data);
     } catch (error) {
-      console.error("Error in fetchProfile:", error);
+      console.error("❌ Error in fetchProfile:", error);
     }
   };
 
