@@ -131,6 +131,14 @@ const menuConfig = [
         description: "Quản lý danh mục & email",
         adminOnly: true,
         color: "text-slate-600"
+      },
+      {
+        title: "Cấu hình Email",
+        url: "/email-config",
+        icon: Mail,
+        description: "Cấu hình gửi email tự động",
+        adminOnly: true,
+        color: "text-blue-600"
       }
     ]
   }
