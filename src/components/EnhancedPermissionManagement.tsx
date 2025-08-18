@@ -154,12 +154,42 @@ const EnhancedPermissionManagement: React.FC = () => {
       if (rolesError) throw rolesError;
       setRoles(rolesData || []);
 
-      // Fetch user roles using helper function
-      const { data: userRolesData, error: userRolesError } = await supabase
-        .rpc('get_all_user_roles');
-
-      if (userRolesError) throw userRolesError;
-      setUserRoles(userRolesData || []);
+      // Fetch user roles using helper function, with fallback if RPC fails
+      let userRolesData = [];
+      try {
+        const { data, error } = await supabase.rpc('get_all_user_roles');
+        if (error) throw error;
+        userRolesData = data || [];
+      } catch (rpcError) {
+        console.warn('RPC get_all_user_roles failed, trying direct query:', rpcError);
+        // Fallback to direct query
+        const { data, error } = await supabase
+          .from('user_roles')
+          .select(`
+            user_id,
+            role_code,
+            is_primary,
+            is_active,
+            profiles!user_roles_user_id_fkey(email, full_name),
+            roles!user_roles_role_code_fkey(name, role_group_id),
+            role_groups!roles_role_group_id_fkey(name)
+          `)
+          .eq('is_active', true);
+        
+        if (!error && data) {
+          userRolesData = data.map(ur => ({
+            user_id: ur.user_id,
+            user_email: ur.profiles?.email || '',
+            user_name: ur.profiles?.full_name || '',
+            role_code: ur.role_code,
+            role_name: ur.roles?.name || '',
+            role_group_name: ur.role_groups?.name || '',
+            is_primary: ur.is_primary,
+            is_active: ur.is_active
+          }));
+        }
+      }
+      setUserRoles(userRolesData);
 
       // Fetch role templates
       const { data: templatesData, error: templatesError } = await supabase
