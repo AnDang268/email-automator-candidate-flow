@@ -137,6 +137,8 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
+                {/* Redirect /permissions to /users for backward compatibility */}
+                <Route path="/permissions" element={<Navigate to="/users" replace />} />
                 <Route
                   path="/master-data"
                   element={
