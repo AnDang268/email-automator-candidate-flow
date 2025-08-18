@@ -16,8 +16,8 @@ const Auth = lazy(() => import("./pages/Auth"));
 const UserManagement = lazy(() => import("./pages/UserManagement"));
 const PermissionManagement = lazy(() => import("./pages/PermissionManagement"));
 const EnhancedPermissionManagement = lazy(() => import("./components/EnhancedPermissionManagement"));
-const TestPermissionUI = lazy(() => import("./components/TestPermissionUI"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+const EmailConfiguration = lazy(() => import("./pages/EmailConfiguration"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
@@ -151,24 +151,24 @@ const App = () => {
                   }
                 />
                 <Route
-                  path="/test-permissions"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải test permissions..." />}>
-                          <TestPermissionUI />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
                   path="/master-data"
                   element={
                     <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
                           <ImprovedMasterDataManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/email-config"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
+                          <EmailConfiguration />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
