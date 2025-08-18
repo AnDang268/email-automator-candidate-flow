@@ -123,6 +123,14 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [newRoleDialog, setNewRoleDialog] = useState(false);
   const [copyTemplateDialog, setCopyTemplateDialog] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [copyRoleGroupDialog, setCopyRoleGroupDialog] = useState(false);
+  const [sourceUser, setSourceUser] = useState<string>("");
+  const [targetUser, setTargetUser] = useState<string>("");
+  
+  // State for new role assignment
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState<string>("");
+  const [setPrimaryRole, setSetPrimaryRole] = useState(false);
 
   // Fetch all data
   const fetchData = useCallback(async () => {
@@ -245,6 +253,112 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
   };
 
+  // Copy all roles from one user to another
+  const copyUserRoles = async (fromUserId: string, toUserId: string) => {
+    try {
+      // Get source user's roles
+      const sourceUserRoles = userRoles.filter(ur => ur.user_id === fromUserId);
+      
+      if (sourceUserRoles.length === 0) {
+        toast({
+          title: "Thông báo",
+          description: "Người dùng nguồn không có quyền nào để copy",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Add each role to target user
+      let copiedCount = 0;
+      for (const role of sourceUserRoles) {
+        try {
+          await addRoleToUser(toUserId, role.role_code, undefined, false);
+          copiedCount++;
+        } catch (error) {
+          console.warn(`Failed to copy role ${role.role_code}:`, error);
+        }
+      }
+
+      if (copiedCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã copy ${copiedCount} quyền thành công`,
+        });
+        fetchData();
+      } else {
+        toast({
+          title: "Lỗi",
+          description: "Không thể copy quyền nào",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Error copying user roles:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể copy quyền người dùng",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Add multiple roles to user
+  const addMultipleRoles = async () => {
+    if (!selectedUser || selectedRoles.length === 0) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng chọn người dùng và ít nhất một quyền",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      let addedCount = 0;
+      for (const roleCode of selectedRoles) {
+        try {
+          await addRoleToUser(
+            selectedUser, 
+            roleCode, 
+            selectedGroup || undefined, 
+            setPrimaryRole && addedCount === 0 // Only first role can be primary
+          );
+          addedCount++;
+        } catch (error) {
+          console.warn(`Failed to add role ${roleCode}:`, error);
+        }
+      }
+
+      if (addedCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã thêm ${addedCount} quyền thành công`,
+        });
+        
+        // Reset form
+        setSelectedRoles([]);
+        setSelectedGroup("");
+        setSetPrimaryRole(false);
+        setNewRoleDialog(false);
+        
+        fetchData();
+      } else {
+        toast({
+          title: "Lỗi",
+          description: "Không thể thêm quyền nào",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Error adding multiple roles:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể thêm quyền",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Remove role from user
   const removeUserRole = async (userId: string, roleCode: string) => {
     try {
@@ -318,24 +432,44 @@ const EnhancedPermissionManagement: React.FC = () => {
           </Button>
           <Dialog open={copyTemplateDialog} onOpenChange={setCopyTemplateDialog}>
             <DialogTrigger asChild>
-              <Button>
+              <Button variant="outline">
                 <Copy className="w-4 h-4 mr-2" />
                 Copy Template
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Copy Role Template</DialogTitle>
+                <DialogTitle>Copy Roles Between Users</DialogTitle>
                 <DialogDescription>
-                  Áp dụng template quyền cho người dùng
+                  Copy tất cả quyền từ một người dùng sang người dùng khác
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label>Chọn người dùng</Label>
-                  <Select value={selectedUser} onValueChange={setSelectedUser}>
+                  <Label>Từ người dùng (nguồn)</Label>
+                  <Select value={sourceUser} onValueChange={setSourceUser}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Chọn người dùng" />
+                      <SelectValue placeholder="Chọn người dùng nguồn" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.values(groupedUsers).map((userGroup) => (
+                        <SelectItem key={userGroup.user_id} value={userGroup.user_id}>
+                          <div className="flex items-center gap-2">
+                            <span>{userGroup.user_name}</span>
+                            <Badge variant="outline" className="text-xs">
+                              {userGroup.roles.length} roles
+                            </Badge>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Đến người dùng (đích)</Label>
+                  <Select value={targetUser} onValueChange={setTargetUser}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Chọn người dùng đích" />
                     </SelectTrigger>
                     <SelectContent>
                       {users.map(user => (
@@ -346,34 +480,35 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div>
-                  <Label>Chọn template</Label>
-                  <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Chọn template" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {roleTemplates.map(template => (
-                        <SelectItem key={template.id} value={template.id}>
-                          {template.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {sourceUser && (
+                  <div className="p-3 bg-gray-50 rounded-lg">
+                    <Label className="text-sm font-medium">Quyền sẽ được copy:</Label>
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {userRoles
+                        .filter(ur => ur.user_id === sourceUser)
+                        .map((role, index) => (
+                          <Badge key={index} variant="outline" className="text-xs">
+                            {role.role_name}
+                            {role.is_primary && ' (Chính)'}
+                          </Badge>
+                        ))
+                      }
+                    </div>
+                  </div>
+                )}
                 <Button 
                   onClick={() => {
-                    if (selectedUser && selectedTemplate) {
-                      copyTemplateToUser(selectedTemplate, selectedUser);
-                      setCopyTemplateDialog(false);
-                      setSelectedUser("");
-                      setSelectedTemplate("");
+                    if (sourceUser && targetUser) {
+                      copyUserRoles(sourceUser, targetUser);
+                      setCopyRoleGroupDialog(false);
+                      setSourceUser("");
+                      setTargetUser("");
                     }
                   }}
-                  disabled={!selectedUser || !selectedTemplate}
+                  disabled={!sourceUser || !targetUser || sourceUser === targetUser}
                   className="w-full"
                 >
-                  Áp dụng Template
+                  Copy Roles
                 </Button>
               </div>
             </DialogContent>
@@ -436,6 +571,20 @@ const EnhancedPermissionManagement: React.FC = () => {
                           }}>
                             <Plus className="w-4 h-4 mr-2" />
                             Thêm quyền
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => {
+                            setSourceUser(userGroup.user_id);
+                            setCopyRoleGroupDialog(true);
+                          }}>
+                            <Users className="w-4 h-4 mr-2" />
+                            Copy roles từ user này
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => {
+                            setTargetUser(userGroup.user_id);
+                            setCopyRoleGroupDialog(true);
+                          }}>
+                            <Users className="w-4 h-4 mr-2" />
+                            Copy roles đến user này
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -640,48 +789,145 @@ const EnhancedPermissionManagement: React.FC = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Add Role Dialog */}
+      {/* Add Multiple Roles Dialog */}
       <Dialog open={newRoleDialog} onOpenChange={setNewRoleDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Thêm quyền cho người dùng</DialogTitle>
+            <DialogDescription>
+              Chọn một hoặc nhiều quyền để thêm cho người dùng
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-6">
+            {/* Selected User Display */}
+            {selectedUser && (
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <Label className="text-sm font-medium">Người dùng được chọn:</Label>
+                <div className="mt-1">
+                  {users.find(u => u.id === selectedUser)?.full_name || 
+                   users.find(u => u.id === selectedUser)?.email}
+                </div>
+              </div>
+            )}
+
+            {/* Role Selection by Groups */}
             <div>
-              <Label>Chọn role</Label>
-              <Select>
-                <SelectTrigger>
-                  <SelectValue placeholder="Chọn role" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map(role => (
-                    <SelectItem key={role.code} value={role.code}>
-                      {role.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label className="text-base font-medium">Chọn quyền theo nhóm:</Label>
+              <div className="mt-3 space-y-4">
+                {roleGroups.map(group => {
+                  const groupRoles = roles.filter(r => r.role_group_id === group.id);
+                  return (
+                    <div key={group.id} className="border rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div 
+                          className="w-3 h-3 rounded-full" 
+                          style={{ backgroundColor: group.color }}
+                        />
+                        <Label className="font-medium">{group.name}</Label>
+                        <Badge variant="outline" className="text-xs">
+                          {groupRoles.length} roles
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {groupRoles.map(role => (
+                          <div key={role.code} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              id={role.code}
+                              checked={selectedRoles.includes(role.code)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedRoles([...selectedRoles, role.code]);
+                                } else {
+                                  setSelectedRoles(selectedRoles.filter(r => r !== role.code));
+                                }
+                              }}
+                              className="rounded"
+                            />
+                            <Label htmlFor={role.code} className="text-sm cursor-pointer">
+                              {role.name}
+                            </Label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <div>
-              <Label>Chọn nhóm quyền</Label>
-              <Select>
-                <SelectTrigger>
-                  <SelectValue placeholder="Chọn nhóm" />
-                </SelectTrigger>
-                <SelectContent>
-                  {roleGroups.map(group => (
-                    <SelectItem key={group.id} value={group.id}>
-                      {group.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+
+            {/* Selected Roles Display */}
+            {selectedRoles.length > 0 && (
+              <div className="p-3 bg-green-50 rounded-lg">
+                <Label className="text-sm font-medium">Quyền được chọn ({selectedRoles.length}):</Label>
+                <div className="flex flex-wrap gap-1 mt-2">
+                  {selectedRoles.map(roleCode => {
+                    const role = roles.find(r => r.code === roleCode);
+                    return (
+                      <Badge key={roleCode} variant="outline" className="text-xs">
+                        {role?.name || roleCode}
+                        <button
+                          onClick={() => setSelectedRoles(selectedRoles.filter(r => r !== roleCode))}
+                          className="ml-1 text-red-500 hover:text-red-700"
+                        >
+                          ×
+                        </button>
+                      </Badge>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Group and Primary Role Settings */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label>Nhóm quyền (tùy chọn)</Label>
+                <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Chọn nhóm" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Không chọn nhóm</SelectItem>
+                    {roleGroups.map(group => (
+                      <SelectItem key={group.id} value={group.id}>
+                        {group.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center space-x-2 pt-6">
+                <Switch 
+                  id="primary" 
+                  checked={setPrimaryRole}
+                  onCheckedChange={setSetPrimaryRole}
+                />
+                <Label htmlFor="primary">Đặt role đầu tiên làm quyền chính</Label>
+              </div>
             </div>
-            <div className="flex items-center space-x-2">
-              <Switch id="primary" />
-              <Label htmlFor="primary">Đặt làm quyền chính</Label>
+
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setNewRoleDialog(false);
+                  setSelectedRoles([]);
+                  setSelectedGroup("");
+                  setSetPrimaryRole(false);
+                }}
+                className="flex-1"
+              >
+                Hủy
+              </Button>
+              <Button 
+                onClick={addMultipleRoles}
+                disabled={selectedRoles.length === 0}
+                className="flex-1"
+              >
+                Thêm {selectedRoles.length} quyền
+              </Button>
             </div>
-            <Button className="w-full">Thêm quyền</Button>
           </div>
         </DialogContent>
       </Dialog>
