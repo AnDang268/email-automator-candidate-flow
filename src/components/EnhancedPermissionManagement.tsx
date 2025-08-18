@@ -182,9 +182,27 @@ const EnhancedPermissionManagement: React.FC = () => {
 
     } catch (error) {
       console.error('Error fetching data:', error);
+      
+      // Set fallback data if database is not accessible
+      setRoleGroups([
+        { id: '1', name: 'Quản trị hệ thống', description: 'Nhóm quyền quản trị cấp cao', color: '#DC2626', icon: '⚡', is_system: true },
+        { id: '2', name: 'Nhân sự', description: 'Nhóm quyền cho bộ phận nhân sự', color: '#059669', icon: '👥', is_system: true },
+        { id: '3', name: 'Ứng viên', description: 'Nhóm quyền cho ứng viên', color: '#7C3AED', icon: '👤', is_system: true }
+      ]);
+      
+      setRoles([
+        { code: 'super_admin', name: 'Super Administrator', description: 'Quyền tối cao', permissions: {}, role_group_id: '1', color: '#DC2626' },
+        { code: 'admin', name: 'Administrator', description: 'Quản trị viên', permissions: {}, role_group_id: '1', color: '#DC2626' },
+        { code: 'hr_admin', name: 'HR Administrator', description: 'Quản trị nhân sự', permissions: {}, role_group_id: '2', color: '#059669' }
+      ]);
+      
+      setUsers([]);
+      setUserRoles([]);
+      setRoleTemplates([]);
+      
       toast({
-        title: "Lỗi",
-        description: "Không thể tải dữ liệu phân quyền",
+        title: "Cảnh báo",
+        description: "Đang sử dụng dữ liệu mẫu do không kết nối được database",
         variant: "destructive",
       });
     } finally {
