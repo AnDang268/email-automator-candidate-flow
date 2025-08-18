@@ -110,17 +110,10 @@ const menuConfig = [
     group: "Quản trị hệ thống",
     items: [
       {
-        title: "Người dùng",
+        title: "Người dùng & Phân quyền",
         url: "/users",
         icon: UserSearch,
-        description: "Quản lý tài khoản",
-        adminOnly: true,
-      },
-      {
-        title: "Phân quyền",
-        url: "/permissions", 
-        icon: Shield,
-        description: "Thiết lập quyền hạn",
+        description: "Quản lý tài khoản và quyền hạn",
         adminOnly: true,
       },
       {

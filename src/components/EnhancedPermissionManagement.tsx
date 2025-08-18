@@ -132,83 +132,77 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [selectedGroup, setSelectedGroup] = useState<string>("");
   const [setPrimaryRole, setSetPrimaryRole] = useState(false);
 
-  // Fetch all data
+  // Fetch all data with optimized parallel requests
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      // Fetch role groups
-      const { data: groupsData, error: groupsError } = await supabase
-        .from('role_groups')
-        .select('*')
-        .order('name');
-
-      if (groupsError) throw groupsError;
-      setRoleGroups(groupsData || []);
-
-      // Fetch roles  
-      const { data: rolesData, error: rolesError } = await supabase
-        .from('roles')
-        .select('*')
-        .order('sort_order', { ascending: false });
-
-      if (rolesError) throw rolesError;
-      setRoles(rolesData || []);
-
-      // Fetch user roles using helper function, with fallback if RPC fails
-      let userRolesData = [];
-      try {
-        const { data, error } = await supabase.rpc('get_all_user_roles');
-        if (error) throw error;
-        userRolesData = data || [];
-      } catch (rpcError) {
-        console.warn('RPC get_all_user_roles failed, trying direct query:', rpcError);
-        // Fallback to direct query
-        const { data, error } = await supabase
-          .from('user_roles')
-          .select(`
-            user_id,
-            role_code,
-            is_primary,
-            is_active,
+      // Run all requests in parallel for better performance
+      const [
+        groupsResponse,
+        rolesResponse,
+        userRolesResponse,
+        templatesResponse,
+        usersResponse
+      ] = await Promise.allSettled([
+        supabase.from('role_groups').select('*').order('name'),
+        supabase.from('roles').select('*').order('sort_order', { ascending: false }),
+        supabase.rpc('get_all_user_roles').then(r => r.error ? 
+          supabase.from('user_roles').select(`
+            user_id, role_code, is_primary, is_active,
             profiles!user_roles_user_id_fkey(email, full_name),
             roles!user_roles_role_code_fkey(name, role_group_id),
             role_groups!roles_role_group_id_fkey(name)
-          `)
-          .eq('is_active', true);
-        
-        if (!error && data) {
-          userRolesData = data.map(ur => ({
-            user_id: ur.user_id,
-            user_email: ur.profiles?.email || '',
-            user_name: ur.profiles?.full_name || '',
-            role_code: ur.role_code,
-            role_name: ur.roles?.name || '',
-            role_group_name: ur.role_groups?.name || '',
-            is_primary: ur.is_primary,
-            is_active: ur.is_active
-          }));
+          `).eq('is_active', true)
+          : r
+        ),
+        supabase.from('role_templates').select('*').order('name'),
+        supabase.from('profiles').select('id, email, full_name, is_active').eq('is_active', true).order('email')
+      ]);
+
+      // Process role groups
+      if (groupsResponse.status === 'fulfilled' && !groupsResponse.value.error) {
+        setRoleGroups(groupsResponse.value.data || []);
+      }
+
+      // Process roles  
+      if (rolesResponse.status === 'fulfilled' && !rolesResponse.value.error) {
+        setRoles(rolesResponse.value.data || []);
+      }
+
+      // Process user roles
+      if (userRolesResponse.status === 'fulfilled') {
+        if (!userRolesResponse.value.error) {
+          const rawData = userRolesResponse.value.data || [];
+          // Check if it's RPC format or direct query format
+          if (rawData.length > 0 && rawData[0].profiles) {
+            // Direct query format - transform it
+            const userRolesData = rawData.map((ur: any) => ({
+              user_id: ur.user_id,
+              user_email: ur.profiles?.email || '',
+              user_name: ur.profiles?.full_name || '',
+              role_code: ur.role_code,
+              role_name: ur.roles?.name || '',
+              role_group_name: ur.role_groups?.name || '',
+              is_primary: ur.is_primary,
+              is_active: ur.is_active
+            }));
+            setUserRoles(userRolesData);
+          } else {
+            // RPC format - use directly
+            setUserRoles(rawData);
+          }
         }
       }
-      setUserRoles(userRolesData);
 
-      // Fetch role templates
-      const { data: templatesData, error: templatesError } = await supabase
-        .from('role_templates')
-        .select('*')
-        .order('name');
+      // Process role templates
+      if (templatesResponse.status === 'fulfilled' && !templatesResponse.value.error) {
+        setRoleTemplates(templatesResponse.value.data || []);
+      }
 
-      if (templatesError) throw templatesError;
-      setRoleTemplates(templatesData || []);
-
-      // Fetch users
-      const { data: usersData, error: usersError } = await supabase
-        .from('profiles')
-        .select('id, email, full_name, is_active')
-        .eq('is_active', true)
-        .order('email');
-
-      if (usersError) throw usersError;
-      setUsers(usersData || []);
+      // Process users
+      if (usersResponse.status === 'fulfilled' && !usersResponse.value.error) {
+        setUsers(usersResponse.value.data || []);
+      }
 
     } catch (error) {
       console.error('Error fetching data:', error);

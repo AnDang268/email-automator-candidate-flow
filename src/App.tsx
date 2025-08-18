@@ -13,7 +13,7 @@ import { PageLoading } from "@/components/ui/loading-states";
 // Lazy load pages for code splitting
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
-const UserManagement = lazy(() => import("./pages/UserManagement"));
+const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
 const PermissionManagement = lazy(() => import("./pages/PermissionManagement"));
 const EnhancedPermissionManagement = lazy(() => import("./components/EnhancedPermissionManagement"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
@@ -131,19 +131,7 @@ const App = () => {
                     <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải quản lý người dùng..." />}>
-                          <UserManagement />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/permissions"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải quản lý quyền..." />}>
-                          <EnhancedPermissionManagement />
+                          <IntegratedUserManagement />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
