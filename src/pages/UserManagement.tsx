@@ -77,23 +77,31 @@ const UserManagement = () => {
     try {
       setUpdating((prev) => new Set(prev).add(userId));
 
-      // Update user status using RPC to avoid trigger issues
-      const { data, error } = await supabase.rpc('toggle_user_status_safe', {
+      // First try the RPC function
+      const { data: rpcData, error: rpcError } = await supabase.rpc('toggle_user_status_safe', {
         user_id: userId,
         new_status: !currentStatus
       });
 
-      if (error) {
-        console.error("Toggle user status RPC error:", error);
-        toast.error("Không thể cập nhật trạng thái người dùng");
-        return;
-      }
+      if (rpcError || (rpcData && !rpcData.success)) {
+        console.warn("RPC failed, trying direct update:", rpcError || rpcData?.error);
+        
+        // Fallback to direct database update
+        const { error: updateError } = await supabase
+          .from('profiles')
+          .update({ 
+            is_active: !currentStatus,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', userId);
 
-      // Check if RPC function returned success
-      if (data && !data.success) {
-        console.error("RPC function failed:", data.error);
-        toast.error("Lỗi: " + data.error);
-        return;
+        if (updateError) {
+          console.error("Direct update failed:", updateError);
+          toast.error("Không thể cập nhật trạng thái người dùng: " + updateError.message);
+          return;
+        }
+        
+        toast.info("Đã cập nhật trạng thái (quyền hạn chế)");
       }
 
       // Update local state immediately for better UX

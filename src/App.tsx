@@ -15,6 +15,7 @@ const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const UserManagement = lazy(() => import("./pages/UserManagement"));
 const PermissionManagement = lazy(() => import("./pages/PermissionManagement"));
+const EnhancedPermissionManagement = lazy(() => import("./components/EnhancedPermissionManagement"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
@@ -142,7 +143,7 @@ const App = () => {
                     <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải quản lý quyền..." />}>
-                          <PermissionManagement />
+                          <EnhancedPermissionManagement />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
