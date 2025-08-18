@@ -14,6 +14,7 @@ import { PageLoading } from "@/components/ui/loading-states";
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
+const EmailConfigPlaceholder = lazy(() => import("./pages/EmailConfigPlaceholder"));
 const PermissionManagement = lazy(() => import("./pages/PermissionManagement"));
 const EnhancedPermissionManagement = lazy(() => import("./components/EnhancedPermissionManagement"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
@@ -139,6 +140,18 @@ const App = () => {
                 />
                 {/* Redirect /permissions to /users for backward compatibility */}
                 <Route path="/permissions" element={<Navigate to="/users" replace />} />
+                <Route
+                  path="/email-config"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
+                          <EmailConfigPlaceholder />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/master-data"
                   element={
