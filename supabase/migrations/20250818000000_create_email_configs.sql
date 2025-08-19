@@ -131,19 +131,6 @@ CREATE POLICY "Users can view email configs" ON public.email_configs
 CREATE POLICY "Authenticated users can manage email configs" ON public.email_configs
     FOR ALL USING (auth.role() = 'authenticated');
 
--- Grant permissions
-GRANT SELECT ON public.email_configs TO authenticated;
-GRANT INSERT, UPDATE, DELETE ON public.email_configs TO authenticated;
-GRANT EXECUTE ON FUNCTION public.get_active_email_config() TO authenticated;
-GRANT EXECUTE ON FUNCTION public.switch_email_config(UUID) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.test_smtp_connection(TEXT, INTEGER, TEXT, TEXT, BOOLEAN) TO authenticated;
-
--- Add comments
-COMMENT ON TABLE public.email_configs IS 'Email configuration settings for switching between N8N and direct SMTP';
-COMMENT ON FUNCTION public.get_active_email_config() IS 'Get the currently active email configuration';
-COMMENT ON FUNCTION public.switch_email_config(UUID) IS 'Switch to a different email configuration';
-COMMENT ON FUNCTION public.test_smtp_connection(TEXT, INTEGER, TEXT, TEXT, BOOLEAN) IS 'Test SMTP connection settings';
-
 -- Create function to test SMTP connection
 CREATE OR REPLACE FUNCTION public.test_smtp_connection(
     p_host TEXT,
@@ -165,3 +152,16 @@ BEGIN
     );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Grant permissions
+GRANT SELECT ON public.email_configs TO authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.email_configs TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_active_email_config() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.switch_email_config(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.test_smtp_connection(TEXT, INTEGER, TEXT, TEXT, BOOLEAN) TO authenticated;
+
+-- Add comments
+COMMENT ON TABLE public.email_configs IS 'Email configuration settings for switching between N8N and direct SMTP';
+COMMENT ON FUNCTION public.get_active_email_config() IS 'Get the currently active email configuration';
+COMMENT ON FUNCTION public.switch_email_config(UUID) IS 'Switch to a different email configuration';
+COMMENT ON FUNCTION public.test_smtp_connection(TEXT, INTEGER, TEXT, TEXT, BOOLEAN) IS 'Test SMTP connection settings';
