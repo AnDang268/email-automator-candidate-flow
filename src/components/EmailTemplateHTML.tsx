@@ -214,7 +214,7 @@ export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
     <div>
       <h3>Email Template Preview</h3>
       <div
-        dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(htmlContent) }}
+        dangerouslySetInnerHTML={{ __html: htmlContent }}
         style={{
           border: "1px solid #ddd",
           padding: "20px",

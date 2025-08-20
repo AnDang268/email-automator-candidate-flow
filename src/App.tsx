@@ -15,8 +15,6 @@ const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
 const EmailConfigPlaceholder = lazy(() => import("./pages/EmailConfigPlaceholder"));
-const PermissionManagement = lazy(() => import("./pages/PermissionManagement"));
-const EnhancedPermissionManagement = lazy(() => import("./components/EnhancedPermissionManagement"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));

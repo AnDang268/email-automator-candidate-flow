@@ -20,8 +20,8 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
   interviewDate = "Sẽ thông báo sau",
   interviewLocation = "66 An Dương Vương, P. An Lạc, TP. HCM",
   interviewer = "HR Manager",
-  _contactPerson = "Chị Ngọc",
-  _contactPhone = "0919 534 349",
+  contactPerson = "Chị Ngọc",
+  contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>
@@ -180,7 +180,7 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
     <div>
       <h3>Interview Invitation Email Template</h3>
       <div
-        dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(htmlContent) }}
+        dangerouslySetInnerHTML={{ __html: htmlContent }}
         style={{
           border: "1px solid #ddd",
           padding: "20px",
@@ -196,8 +196,8 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
 export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
   candidateName,
   position,
-  _contactPerson = "Chị Ngọc",
-  _contactPhone = "0919 534 349",
+  contactPerson = "Chị Ngọc",
+  contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>
@@ -346,7 +346,7 @@ export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
     <div>
       <h3>Rejection Email Template</h3>
       <div
-        dangerouslySetInnerHTML={{ __html: sanitizeEmailHTML(htmlContent) }}
+        dangerouslySetInnerHTML={{ __html: htmlContent }}
         style={{
           border: "1px solid #ddd",
           padding: "20px",

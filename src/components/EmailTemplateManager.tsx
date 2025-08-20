@@ -38,7 +38,7 @@ import {
   FileText,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { sanitizeEmailHTML, sanitizeTemplateInput } from "@/utils/htmlSanitizer";
+import { sanitizeEmailHTML } from "@/utils/htmlSanitizer";
 import { EmailTemplate } from "@/types/database";
 import { useToast } from "@/hooks/use-toast";
 import {
