@@ -150,6 +150,7 @@ export type Database = {
       }
       candidate_profiles: {
         Row: {
+          access_log: Json | null
           achievements: string | null
           availability_date: string | null
           birthday: string | null
@@ -161,6 +162,7 @@ export type Database = {
           current_company: string | null
           current_position: string | null
           cv_summary: string | null
+          data_classification: string | null
           education: Json | null
           experience_years: number | null
           job_type: string | null
@@ -179,6 +181,7 @@ export type Database = {
           work_history: Json | null
         }
         Insert: {
+          access_log?: Json | null
           achievements?: string | null
           availability_date?: string | null
           birthday?: string | null
@@ -190,6 +193,7 @@ export type Database = {
           current_company?: string | null
           current_position?: string | null
           cv_summary?: string | null
+          data_classification?: string | null
           education?: Json | null
           experience_years?: number | null
           job_type?: string | null
@@ -208,6 +212,7 @@ export type Database = {
           work_history?: Json | null
         }
         Update: {
+          access_log?: Json | null
           achievements?: string | null
           availability_date?: string | null
           birthday?: string | null
@@ -219,6 +224,7 @@ export type Database = {
           current_company?: string | null
           current_position?: string | null
           cv_summary?: string | null
+          data_classification?: string | null
           education?: Json | null
           experience_years?: number | null
           job_type?: string | null
@@ -395,6 +401,7 @@ export type Database = {
           processed_at: string | null
           processing_status: string | null
           processing_type: string | null
+          uploaded_by: string | null
         }
         Insert: {
           batch_id?: string | null
@@ -409,6 +416,7 @@ export type Database = {
           processed_at?: string | null
           processing_status?: string | null
           processing_type?: string | null
+          uploaded_by?: string | null
         }
         Update: {
           batch_id?: string | null
@@ -423,6 +431,7 @@ export type Database = {
           processed_at?: string | null
           processing_status?: string | null
           processing_type?: string | null
+          uploaded_by?: string | null
         }
         Relationships: [
           {
@@ -432,7 +441,83 @@ export type Database = {
             referencedRelation: "candidates"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      email_configs: {
+        Row: {
+          config_name: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          email_method: string
+          id: string
+          is_active: boolean | null
+          max_emails_per_day: number | null
+          max_emails_per_hour: number | null
+          smtp_from_email: string | null
+          smtp_from_name: string | null
+          smtp_host: string | null
+          smtp_password: string | null
+          smtp_port: number | null
+          smtp_use_ssl: boolean | null
+          smtp_use_tls: boolean | null
+          smtp_username: string | null
+          support_html: boolean | null
+          support_plaintext: boolean | null
+          updated_at: string | null
+        }
+        Insert: {
+          config_name: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          email_method: string
+          id?: string
+          is_active?: boolean | null
+          max_emails_per_day?: number | null
+          max_emails_per_hour?: number | null
+          smtp_from_email?: string | null
+          smtp_from_name?: string | null
+          smtp_host?: string | null
+          smtp_password?: string | null
+          smtp_port?: number | null
+          smtp_use_ssl?: boolean | null
+          smtp_use_tls?: boolean | null
+          smtp_username?: string | null
+          support_html?: boolean | null
+          support_plaintext?: boolean | null
+          updated_at?: string | null
+        }
+        Update: {
+          config_name?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          email_method?: string
+          id?: string
+          is_active?: boolean | null
+          max_emails_per_day?: number | null
+          max_emails_per_hour?: number | null
+          smtp_from_email?: string | null
+          smtp_from_name?: string | null
+          smtp_host?: string | null
+          smtp_password?: string | null
+          smtp_port?: number | null
+          smtp_use_ssl?: boolean | null
+          smtp_use_tls?: boolean | null
+          smtp_username?: string | null
+          support_html?: boolean | null
+          support_plaintext?: boolean | null
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       email_logs: {
         Row: {
@@ -505,11 +590,15 @@ export type Database = {
       }
       email_templates: {
         Row: {
+          approved_by: string | null
           body_template: string
+          content_hash: string | null
           created_at: string | null
           created_by: string | null
           id: string
           is_active: boolean | null
+          is_validated: boolean | null
+          security_level: string | null
           subject_template: string
           template_code: string
           template_name: string
@@ -517,11 +606,15 @@ export type Database = {
           variables: Json | null
         }
         Insert: {
+          approved_by?: string | null
           body_template: string
+          content_hash?: string | null
           created_at?: string | null
           created_by?: string | null
           id?: string
           is_active?: boolean | null
+          is_validated?: boolean | null
+          security_level?: string | null
           subject_template: string
           template_code: string
           template_name: string
@@ -529,18 +622,30 @@ export type Database = {
           variables?: Json | null
         }
         Update: {
+          approved_by?: string | null
           body_template?: string
+          content_hash?: string | null
           created_at?: string | null
           created_by?: string | null
           id?: string
           is_active?: boolean | null
+          is_validated?: boolean | null
+          security_level?: string | null
           subject_template?: string
           template_code?: string
           template_name?: string
           updated_at?: string | null
           variables?: Json | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "email_templates_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       gender_options: {
         Row: {
@@ -790,6 +895,42 @@ export type Database = {
         }
         Relationships: []
       }
+      role_groups: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          icon: string | null
+          id: string
+          is_system: boolean | null
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_system?: boolean | null
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_system?: boolean | null
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       role_permissions: {
         Row: {
           created_at: string | null
@@ -826,9 +967,54 @@ export type Database = {
           },
         ]
       }
+      role_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          id: string
+          is_public: boolean | null
+          name: string
+          role_group_id: string | null
+          template_data: Json
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          name: string
+          role_group_id?: string | null
+          template_data: Json
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          name?: string
+          role_group_id?: string | null
+          template_data?: Json
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_templates_role_group_id_fkey"
+            columns: ["role_group_id"]
+            isOneToOne: false
+            referencedRelation: "role_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roles: {
         Row: {
           code: string
+          color: string | null
           created_at: string | null
           description: string | null
           id: string
@@ -836,11 +1022,14 @@ export type Database = {
           name: string
           permissions: Json | null
           role_code: string | null
+          role_group_id: string | null
           role_name: string | null
+          sort_order: number | null
           updated_at: string | null
         }
         Insert: {
           code: string
+          color?: string | null
           created_at?: string | null
           description?: string | null
           id?: string
@@ -848,11 +1037,14 @@ export type Database = {
           name: string
           permissions?: Json | null
           role_code?: string | null
+          role_group_id?: string | null
           role_name?: string | null
+          sort_order?: number | null
           updated_at?: string | null
         }
         Update: {
           code?: string
+          color?: string | null
           created_at?: string | null
           description?: string | null
           id?: string
@@ -860,10 +1052,112 @@ export type Database = {
           name?: string
           permissions?: Json | null
           role_code?: string | null
+          role_group_id?: string | null
           role_name?: string | null
+          sort_order?: number | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "roles_role_group_id_fkey"
+            columns: ["role_group_id"]
+            isOneToOne: false
+            referencedRelation: "role_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_logs: {
+        Row: {
+          created_at: string | null
+          event_data: Json | null
+          event_type: string
+          id: string
+          ip_address: unknown | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_type: string
+          id?: string
+          ip_address?: unknown | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_type?: string
+          id?: string
+          ip_address?: unknown | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          expires_at: string | null
+          granted_at: string | null
+          granted_by: string | null
+          id: string
+          is_active: boolean | null
+          is_primary: boolean | null
+          notes: string | null
+          role_code: string
+          role_group_id: string | null
+          user_id: string
+        }
+        Insert: {
+          expires_at?: string | null
+          granted_at?: string | null
+          granted_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_primary?: boolean | null
+          notes?: string | null
+          role_code: string
+          role_group_id?: string | null
+          user_id: string
+        }
+        Update: {
+          expires_at?: string | null
+          granted_at?: string | null
+          granted_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_primary?: boolean | null
+          notes?: string | null
+          role_code?: string
+          role_group_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fk_user_roles_group"
+            columns: ["role_group_id"]
+            isOneToOne: false
+            referencedRelation: "role_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_user_roles_role"
+            columns: ["role_code"]
+            isOneToOne: false
+            referencedRelation: "roles"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       vote_acts: {
         Row: {
@@ -1383,19 +1677,6 @@ export type Database = {
         }
         Relationships: []
       }
-      user_all_permissions: {
-        Row: {
-          email: string | null
-          has_permission: boolean | null
-          module: string | null
-          permission_code: string | null
-          permission_name: string | null
-          permission_source: string | null
-          role_code: string | null
-          user_id: string | null
-        }
-        Relationships: []
-      }
       v_email_automation_health: {
         Row: {
           avg_quality_score: number | null
@@ -1440,6 +1721,24 @@ export type Database = {
       }
     }
     Functions: {
+      audit_function_security: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          function_name: string
+          has_secure_search_path: boolean
+          is_security_definer: boolean
+          recommendation: string
+        }[]
+      }
+      audit_table_security: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          has_rls: boolean
+          policy_count: number
+          security_status: string
+          table_name: string
+        }[]
+      }
       binary_quantize: {
         Args: { "": string } | { "": unknown }
         Returns: unknown
@@ -1456,6 +1755,10 @@ export type Database = {
         Args: { app_id: string }
         Returns: boolean
       }
+      check_data_access: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       check_email_automation_health: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1466,6 +1769,18 @@ export type Database = {
           successful_emails_24h: number
           total_emails_24h: number
         }[]
+      }
+      check_extension_security: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          extension_name: string
+          schema_name: string
+          security_risk: string
+        }[]
+      }
+      check_user_access: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       check_vector_extension_status: {
         Args: Record<PropertyKey, never>
@@ -1484,6 +1799,23 @@ export type Database = {
         Args: { days_to_keep?: number }
         Returns: number
       }
+      copy_role_template: {
+        Args: {
+          target_group_id?: string
+          target_user_id: string
+          template_id: string
+        }
+        Returns: Json
+      }
+      create_secure_email_template: {
+        Args: {
+          content: string
+          security_level?: string
+          subject: string
+          template_code: string
+        }
+        Returns: Json
+      }
       create_webhook_entry: {
         Args: {
           p_max_attempts?: number
@@ -1492,6 +1824,32 @@ export type Database = {
           p_table_name: string
         }
         Returns: string
+      }
+      debug_candidates_access: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          current_user_id: string
+          current_user_role: string
+          rls_enabled: boolean
+          sample_candidate_name: string
+          total_candidates: number
+        }[]
+      }
+      debug_remaining_errors: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      debug_rls_access: {
+        Args: { table_name: string }
+        Returns: Json
+      }
+      debug_user_access_for_admin: {
+        Args: { admin_email: string }
+        Returns: Json
+      }
+      emergency_admin_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       emergency_log_email: {
         Args: {
@@ -1503,6 +1861,39 @@ export type Database = {
           p_template_used: string
         }
         Returns: string
+      }
+      fix_admin_access: {
+        Args: { admin_email: string }
+        Returns: Json
+      }
+      get_active_email_config: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          config_name: string
+          email_method: string
+          id: string
+          smtp_from_email: string
+          smtp_from_name: string
+          smtp_host: string
+          smtp_password: string
+          smtp_port: number
+          smtp_use_ssl: boolean
+          smtp_use_tls: boolean
+          smtp_username: string
+        }[]
+      }
+      get_all_user_roles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          is_active: boolean
+          is_primary: boolean
+          role_code: string
+          role_group_name: string
+          role_name: string
+          user_email: string
+          user_id: string
+          user_name: string
+        }[]
       }
       get_auth_security_instructions: {
         Args: Record<PropertyKey, never>
@@ -1523,17 +1914,76 @@ export type Database = {
           total_documents: number
         }[]
       }
+      get_candidate_profile_secure: {
+        Args: { candidate_id_param: string }
+        Returns: {
+          access_log: Json | null
+          achievements: string | null
+          availability_date: string | null
+          birthday: string | null
+          candidate_id: string
+          career_level: string | null
+          career_objectives: string | null
+          certs: Json | null
+          created_at: string | null
+          current_company: string | null
+          current_position: string | null
+          cv_summary: string | null
+          data_classification: string | null
+          education: Json | null
+          experience_years: number | null
+          job_type: string | null
+          language_skills: Json | null
+          marital_status: string | null
+          nationality: string | null
+          preferred_industries: string | null
+          preferred_location: string | null
+          professional_references: Json | null
+          salary_expectation_high: number | null
+          salary_expectation_low: number | null
+          skills: string | null
+          soft_skills: Json | null
+          technical_skills: Json | null
+          updated_at: string | null
+          work_history: Json | null
+        }
+      }
+      get_candidates_simple: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_candidates_with_applications_safe: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      get_dashboard_stats_safe: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       get_unprocessed_files: {
         Args: { folder_file_ids: string[] }
         Returns: string[]
       }
-      get_user_permissions: {
-        Args: { user_id: string }
+      get_user_effective_permissions: {
+        Args: { target_user_id: string }
         Returns: Json
+      }
+      get_user_permissions_secure: {
+        Args: { target_user_id?: string }
+        Returns: {
+          email: string
+          has_permission: boolean
+          module: string
+          permission_code: string
+          permission_name: string
+          permission_source: string
+          role_code: string
+          user_id: string
+        }[]
       }
       get_user_role: {
         Args: { user_id: string }
@@ -1701,6 +2151,10 @@ export type Database = {
         }
         Returns: string
       }
+      secure_password_reset: {
+        Args: { user_email: string }
+        Returns: Json
+      }
       sparsevec_out: {
         Args: { "": unknown }
         Returns: unknown
@@ -1712,6 +2166,45 @@ export type Database = {
       sparsevec_typmod_in: {
         Args: { "": unknown[] }
         Returns: number
+      }
+      switch_email_config: {
+        Args: { config_id: string }
+        Returns: boolean
+      }
+      test_admin_access: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_role: string
+          applications_count: number
+          candidates_count: number
+          profiles_count: number
+        }[]
+      }
+      test_complete_access: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      test_data_access: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      test_no_recursion: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      test_smtp_connection: {
+        Args: {
+          p_host: string
+          p_password: string
+          p_port: number
+          p_use_tls?: boolean
+          p_username: string
+        }
+        Returns: Json
+      }
+      test_user_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       toggle_user_status_safe: {
         Args: { new_status: boolean; user_id: string }
@@ -1736,6 +2229,10 @@ export type Database = {
           is_valid: boolean
         }[]
       }
+      validate_email_template: {
+        Args: { content: string; subject: string; template_code: string }
+        Returns: Json
+      }
       validate_email_template_input: {
         Args: {
           body_template: string
@@ -1743,6 +2240,10 @@ export type Database = {
           template_name: string
         }
         Returns: boolean
+      }
+      validate_password_strength: {
+        Args: { password: string }
+        Returns: Json
       }
       validate_role_change: {
         Args: {
