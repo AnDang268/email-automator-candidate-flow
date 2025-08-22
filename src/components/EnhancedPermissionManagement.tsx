@@ -20,8 +20,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -51,16 +49,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 interface RoleGroup {
   id: string;
@@ -122,8 +110,6 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<string>("");
   const [newRoleDialog, setNewRoleDialog] = useState(false);
   const [copyTemplateDialog, setCopyTemplateDialog] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
-  const [copyRoleGroupDialog, setCopyRoleGroupDialog] = useState(false);
   const [sourceUser, setSourceUser] = useState<string>("");
   const [targetUser, setTargetUser] = useState<string>("");
   

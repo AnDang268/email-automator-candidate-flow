@@ -196,8 +196,6 @@ export const InterviewInvitationTemplate: React.FC<EmailTemplateProps> = ({
 export const RejectionTemplate: React.FC<EmailTemplateProps> = ({
   candidateName,
   position,
-  contactPerson = "Chị Ngọc",
-  contactPhone = "0919 534 349",
 }) => {
   const htmlContent = `
 <!DOCTYPE html>
