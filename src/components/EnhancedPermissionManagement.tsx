@@ -110,6 +110,8 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<string>("");
   const [newRoleDialog, setNewRoleDialog] = useState(false);
   const [copyTemplateDialog, setCopyTemplateDialog] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [copyRoleGroupDialog, setCopyRoleGroupDialog] = useState(false);
   const [sourceUser, setSourceUser] = useState<string>("");
   const [targetUser, setTargetUser] = useState<string>("");
   
