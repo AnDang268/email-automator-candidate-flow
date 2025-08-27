@@ -14,31 +14,86 @@ The HR Email Automation System is a comprehensive candidate management platform 
 - **Deployment**: GitHub Actions CI/CD
 - **Testing**: Vitest + Testing Library
 
-## 📁 Project Structure
+## 📁 Current Project Structure
 
 ```
-├── src/
-│   ├── components/          # Reusable UI components
-│   │   ├── ui/             # shadcn/ui base components
-│   │   ├── voting/         # Voting system components
-│   │   └── *.tsx           # Feature-specific components
-│   ├── pages/              # Route-level components
-│   │   ├── Voting/         # Voting system pages
-│   │   └── *.tsx           # Main pages
-│   ├── services/           # Business logic & API calls
-│   │   ├── core/           # Base service architecture
-│   │   ├── voting/         # Voting system services
-│   │   └── *.ts            # Feature services
-│   ├── hooks/              # Custom React hooks
-│   ├── types/              # TypeScript type definitions
-│   ├── utils/              # Utility functions
-│   └── integrations/       # External service integrations
-├── supabase/
-│   ├── migrations/         # Database schema migrations
-│   ├── functions/          # Edge Functions
-│   └── config.toml         # Supabase configuration
-├── docs/                   # Project documentation
-└── scripts/               # Build and utility scripts
+├── src/                    # Source code (182 TypeScript files)
+│   ├── components/         # React components (50+ files)
+│   │   ├── ui/            # shadcn/ui base components (40+ components)
+│   │   ├── voting/        # Voting system components
+│   │   │   ├── VotePermissionDebug.tsx
+│   │   │   ├── VotingPeriodStatus.tsx
+│   │   │   ├── acts/      # Voting acts components
+│   │   │   ├── judges/    # Judge management components
+│   │   │   ├── results/   # Results display components
+│   │   │   └── scoring/   # Scoring components
+│   │   ├── email-config/  # Email configuration components
+│   │   │   ├── EmailConfigForm.tsx
+│   │   │   ├── EmailConfigTestDialog.tsx
+│   │   │   └── EmailProviderGuide.tsx
+│   │   └── *.tsx          # Feature-specific components
+│   │                      # (CandidateCard, BatchImportDialog, etc.)
+│   ├── pages/             # Route-level pages
+│   │   ├── Voting/        # Voting system pages
+│   │   │   ├── Acts/      # Act management pages
+│   │   │   ├── Judges/    # Judge management pages
+│   │   │   ├── Public/    # Public voting interface
+│   │   │   ├── Scoring/   # Scoring pages
+│   │   │   └── *.tsx      # Main voting pages
+│   │   └── *.tsx          # Core application pages
+│   ├── services/          # Business logic layer (50+ services)
+│   │   ├── core/          # Base service architecture
+│   │   │   ├── BaseService.ts
+│   │   │   ├── ServiceContainer.ts
+│   │   │   └── interfaces.ts
+│   │   ├── voting/        # Voting system services
+│   │   │   ├── voteActService.ts
+│   │   │   ├── voteJudgeService.ts
+│   │   │   ├── voteScoringService.ts
+│   │   │   ├── voteEmailService.ts
+│   │   │   └── voteDataInitializer.ts
+│   │   ├── refactored/    # Refactored services
+│   │   │   └── CandidateServiceV2.ts
+│   │   └── *.ts           # Feature services
+│   │                      # (candidateService, authService, etc.)
+│   ├── hooks/             # Custom React hooks
+│   │   ├── useAuth.tsx
+│   │   ├── usePermissions.tsx
+│   │   ├── useEnhancedPermissions.tsx
+│   │   ├── useKeyboardNavigation.tsx
+│   │   └── use-*.tsx      # Utility hooks
+│   ├── types/             # TypeScript definitions
+│   │   ├── database.ts    # Supabase generated types
+│   │   ├── voting.ts      # Voting system types
+│   │   └── emailConfig.ts # Email configuration types
+│   ├── utils/             # Utility functions
+│   │   ├── errorHandler.ts
+│   │   ├── logger.ts
+│   │   ├── performance.ts
+│   │   ├── validationUtils.ts
+│   │   └── *.ts           # Other utilities
+│   ├── integrations/      # External service integrations
+│   │   └── supabase/      # Supabase client and types
+│   └── styles/            # Global styles
+│       └── design-system.css
+├── supabase/              # Backend configuration
+│   ├── migrations/        # Database schema (54 migration files)
+│   ├── functions/         # Edge Functions (4 functions)
+│   │   ├── parse-cv/
+│   │   ├── process-email-automation/
+│   │   ├── process-email-queue/
+│   │   └── send-direct-email/
+│   └── config.toml        # Supabase configuration
+├── docs/                  # Project documentation (12 files)
+│   ├── architecture/      # System architecture
+│   ├── setup/            # Setup guides
+│   ├── deployment/       # Deployment guides
+│   ├── CODE_CONVENTIONS.md
+│   ├── SERVICE_ARCHITECTURE.md
+│   └── *.md              # Other documentation
+├── scripts/              # Build and utility scripts
+├── public/               # Static assets
+└── dist/                 # Build output
 ```
 
 ## 🗄️ Database Schema
