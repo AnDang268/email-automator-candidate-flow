@@ -24,7 +24,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { format, addDays, isAfter, isBefore } from "date-fns";
+import { format, isAfter, isBefore } from "date-fns";
 import { CalendarIcon, Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +33,7 @@ import {
   CandidateWithApplication,
   ApplicationFormData,
 } from "@/types/database";
-import { CandidateService } from "@/services/candidateService";
+
 import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -561,8 +561,6 @@ export function StatusUpdateDialog({
   };
 
   if (!candidate) return null;
-
-  const selectedStatus = statusOptions.find((opt) => opt.value === status);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,20 +25,16 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import CandidateSourceService, { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
 import {
-  Settings,
   Database,
   Plus,
   Edit,
-  Trash2,
   RefreshCw,
   CheckCircle,
-  AlertTriangle,
   Users,
   MapPin,
 } from "lucide-react";
@@ -52,7 +48,6 @@ interface GenderOption {
 }
 
 const MasterDataManagement = () => {
-  const { profile } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
 
@@ -64,9 +59,6 @@ const MasterDataManagement = () => {
   
   // Gender Options State
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
-  const [selectedGender, setSelectedGender] = useState<GenderOption | null>(null);
-  const [isGenderDialogOpen, setIsGenderDialogOpen] = useState(false);
-  const [genderFormData, setGenderFormData] = useState<Partial<GenderOption>>({});
 
   // Loading states
   const [loading, setLoading] = useState(true);

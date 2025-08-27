@@ -1,28 +1,18 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
@@ -39,12 +29,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
-import CandidateSourceService, { CandidateSource } from "@/services/candidateSourceService";
+import { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
 import { MasterDataInitializer } from "@/utils/initializeMasterData";
 import { DatabaseHealth } from "@/utils/databaseHealth";
 import {
-  Settings,
   Database,
   Plus,
   Edit,
@@ -228,8 +217,8 @@ const ImprovedMasterDataManagement = () => {
       };
 
       const [genderResult, locationResult, sourcesResult, templatesResult] = await Promise.all([
-        fetchTable("gender_options", setGenderOptions),
-        fetchTable("location_options", setLocationOptions), 
+        fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
+        fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])), 
         fetchCandidateSources(),
         fetchEmailTemplatesCount()
       ]);
@@ -724,15 +713,10 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
-  const getStatusBadge = (isActive: boolean) => (
-    <Badge variant={isActive ? "default" : "secondary"}>
-      {isActive ? "Hoạt động" : "Tạm dừng"}
-    </Badge>
-  );
 
 
   // Render functions
-  const renderGenderItem = (gender: GenderOption, index: number) => (
+  const renderGenderItem = (gender: GenderOption) => (
     <MobileCard
       key={gender.id}
       title={gender.label}
@@ -756,7 +740,7 @@ const ImprovedMasterDataManagement = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setItemToDelete({ type: 'gender', item: gender as Record<string, unknown> })}
+            onClick={() => setItemToDelete({ type: 'gender', item: gender as unknown as Record<string, unknown> })}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -765,7 +749,7 @@ const ImprovedMasterDataManagement = () => {
     />
   );
 
-  const renderLocationItem = (location: LocationOption, index: number) => (
+  const renderLocationItem = (location: LocationOption) => (
     <MobileCard
       key={location.id}
       title={location.label}
@@ -793,7 +777,7 @@ const ImprovedMasterDataManagement = () => {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setItemToDelete({ type: 'location', item: location as Record<string, unknown> })}
+            onClick={() => setItemToDelete({ type: 'location', item: location as unknown as Record<string, unknown> })}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -810,18 +794,18 @@ const ImprovedMasterDataManagement = () => {
       
       switch (type) {
         case 'gender':
-          await handleGenderDelete(item as GenderOption);
+          await handleGenderDelete(item as unknown as GenderOption);
           break;
         case 'location': {
           // Similar implementation for location delete
           const { error } = await supabase
             .from("location_options")
             .delete()
-            .eq("id", (item as LocationOption).id);
+            .eq("id", (item as unknown as LocationOption).id);
 
           if (error) {
             if (error.code === '42P01') {
-              setLocationOptions(prev => prev.filter(l => l.id !== (item as LocationOption).id));
+              setLocationOptions(prev => prev.filter(l => l.id !== (item as unknown as LocationOption).id));
             } else {
               throw error;
             }
@@ -836,7 +820,7 @@ const ImprovedMasterDataManagement = () => {
           break;
         }
         case 'source':
-          await handleSourceDelete(item as CandidateSource);
+          await handleSourceDelete(item as unknown as CandidateSource);
           break;
       }
     } catch (error) {
@@ -957,7 +941,7 @@ const ImprovedMasterDataManagement = () => {
                 title="Tùy chọn giới tính"
                 description="Quản lý các tùy chọn giới tính cho ứng viên"
                 items={genderOptions}
-                renderItem={renderGenderItem}
+                renderItem={(item: unknown) => renderGenderItem(item as GenderOption)}
                 loading={loading}
                 actions={
                   <Button onClick={handleGenderAdd}>
@@ -997,7 +981,7 @@ const ImprovedMasterDataManagement = () => {
                 title="Tùy chọn địa điểm"
                 description="Quản lý các địa điểm cho ứng viên"
                 items={locationOptions}
-                renderItem={renderLocationItem}
+                renderItem={(item: unknown) => renderLocationItem(item as LocationOption)}
                 loading={loading}
                 actions={
                   <Button onClick={() => {
@@ -1058,39 +1042,42 @@ const ImprovedMasterDataManagement = () => {
                 title="Nguồn ứng viên"
                 description="Quản lý các nguồn tuyển dụng ứng viên"
                 items={Array.isArray(candidateSources) ? candidateSources : []}
-                renderItem={(source: CandidateSource, index: number) => (
-                  <MobileCard
-                    key={source?.id || index}
-                    title={source?.label || 'N/A'}
-                    subtitle={source?.description || `Mã: ${source?.code || 'N/A'}`}
-                    status={source?.is_active ? 
-                      { label: "Hoạt động", variant: "default" } : 
-                      { label: "Tạm dừng", variant: "secondary" }
-                    }
-                    metadata={[
-                      { label: "Mã", value: source?.code || 'N/A' },
-                      { label: "Thứ tự", value: source?.sort_order?.toString() || "0" }
-                    ]}
-                    actions={
-                      <div className="flex gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleSourceEdit(source)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setItemToDelete({ type: 'source', item: source as Record<string, unknown> })}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    }
-                  />
-                )}
+                renderItem={(item: unknown, index: number) => {
+                  const source = item as CandidateSource;
+                  return (
+                    <MobileCard
+                      key={source?.id || index}
+                      title={source?.label || 'N/A'}
+                      subtitle={source?.description || `Mã: ${source?.code || 'N/A'}`}
+                      status={source?.is_active ? 
+                        { label: "Hoạt động", variant: "default" } : 
+                        { label: "Tạm dừng", variant: "secondary" }
+                      }
+                      metadata={[
+                        { label: "Mã", value: source?.code || 'N/A' },
+                        { label: "Thứ tự", value: source?.sort_order?.toString() || "0" }
+                      ]}
+                      actions={
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSourceEdit(source)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setItemToDelete({ type: 'source', item: source as unknown as Record<string, unknown> })}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      }
+                    />
+                  );
+                }}
                 loading={loading}
                 actions={
                   <div className="flex gap-2">
@@ -1301,8 +1288,7 @@ const ImprovedMasterDataManagement = () => {
               <Input
                 id="source-code"
                 value={sourceFormData.code || ""}
-                onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value }))}
-                placeholder="WEBSITE, LINKEDIN, REFERRAL..."
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
               />
             </div>
             
@@ -1371,7 +1357,7 @@ const ImprovedMasterDataManagement = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa "{(itemToDelete?.item as Record<string, unknown>)?.label || (itemToDelete?.item as Record<string, unknown>)?.name || 'mục này'}"? 
+              Bạn có chắc chắn muốn xóa mục này? 
               Hành động này không thể hoàn tác.
             </AlertDialogDescription>
           </AlertDialogHeader>

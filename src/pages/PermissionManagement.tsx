@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,13 +30,9 @@ import { PermissionSystemHealthChecker } from "@/utils/permissionSystemHealth";
 import {
   Users,
   Shield,
-  Settings,
   Save,
   Plus,
   Edit,
-  Trash2,
-  Eye,
-  AlertTriangle,
   CheckCircle,
   Zap,
 } from "lucide-react";
@@ -66,7 +62,6 @@ const PermissionManagement = () => {
   const [users, setUsers] = useState<Profile[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [isEditRoleDialogOpen, setIsEditRoleDialogOpen] = useState(false);
   const [newRoleData, setNewRoleData] = useState<Partial<Role>>({});

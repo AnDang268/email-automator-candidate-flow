@@ -7,7 +7,7 @@ import { DashboardStatsService, DashboardStats } from "@/services/dashboardStats
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, ChevronRight, Menu, X, Mail
+  Target, Zap, Menu, X, Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -351,7 +351,7 @@ export function OperaStyleSidebar({
                           onMobileMenuToggle(false);
                         }
                       }}
-                      className={({ isActive: navIsActive }) => {
+                      className={() => {
                         // Use custom isActive logic instead of NavLink's default
                         const active = isActive(item.url);
                         return cn(

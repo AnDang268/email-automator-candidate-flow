@@ -7,7 +7,6 @@ import {
   Database,
   Mail,
   CheckCircle,
-  AlertCircle,
   XCircle,
   Clock,
 } from "lucide-react";

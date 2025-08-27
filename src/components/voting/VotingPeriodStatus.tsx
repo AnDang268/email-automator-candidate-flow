@@ -7,10 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { 
   Clock, 
   CheckCircle, 
-  AlertTriangle, 
   Calendar, 
   Play, 
-  Pause, 
   Square,
   Users,
   Trophy

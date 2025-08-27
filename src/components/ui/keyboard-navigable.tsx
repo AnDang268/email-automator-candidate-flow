@@ -26,7 +26,7 @@ export const KeyboardNavigableList: React.FC<KeyboardNavigableListProps> = ({
     direction,
     loop,
     itemSelector: '[data-navigable]',
-    onSelect: (element, index) => {
+    onSelect: (_element, index) => {
       onSelect?.(index);
     }
   });
