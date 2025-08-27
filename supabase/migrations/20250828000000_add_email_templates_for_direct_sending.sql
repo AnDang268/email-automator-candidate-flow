@@ -22,10 +22,12 @@ CREATE INDEX IF NOT EXISTS idx_email_templates_code ON public.email_templates (c
 CREATE INDEX IF NOT EXISTS idx_email_templates_category ON public.email_templates (category);
 CREATE INDEX IF NOT EXISTS idx_email_templates_active ON public.email_templates (isActive);
 
--- Insert default templates for candidate status changes
-INSERT INTO public.email_templates (name, code, subject, htmlContent, textContent, variables, category, isActive) VALUES
+-- Insert default templates for candidate status changes ONLY if they don't exist
+-- This preserves existing email template content in database
+INSERT INTO public.email_templates (name, code, subject, htmlContent, textContent, variables, category, isActive) 
+SELECT * FROM (VALUES
 
--- Interview Invitation Template
+-- Interview Invitation Template (only insert if not exists)
 (
     'Thư mời phỏng vấn',
     'TEMPLATE_INTERVIEW_INVITATION',
@@ -323,8 +325,11 @@ Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{company
     'recruitment',
     true
 )
-
-ON CONFLICT (code) DO NOTHING;
+) AS default_templates(name, code, subject, htmlContent, textContent, variables, category, isActive)
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.email_templates 
+    WHERE code = default_templates.code
+);
 
 -- Add email_logs table enhancement to track email method and config
 ALTER TABLE public.email_logs 

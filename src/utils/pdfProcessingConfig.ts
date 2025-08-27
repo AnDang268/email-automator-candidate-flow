@@ -279,7 +279,7 @@ export class PDFProcessingConfig {
       return null;
     }
 
-    console.log(`📦 Using cached processing result for: ${cacheKey}`);
+    // Using cached processing result
     return cached.result;
   }
 
@@ -298,7 +298,7 @@ export class PDFProcessingConfig {
       timestamp: Date.now()
     });
 
-    console.log(`💾 Cached processing result for: ${cacheKey}`);
+    // Processing result cached successfully
   }
 
   /**

@@ -22,7 +22,9 @@
       "Bash(psql:*)",
       "Bash(npx vitest:*)",
       "Bash(npm run typecheck:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(npm update:*)",
+      "Bash(npm audit fix:*)"
     ],
     "deny": [],
     "defaultMode": "acceptEdits"
