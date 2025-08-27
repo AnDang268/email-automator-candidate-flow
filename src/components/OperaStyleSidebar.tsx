@@ -198,6 +198,23 @@ export function OperaStyleSidebar({
 
   const currentPath = location.pathname;
 
+  // Filter menu items based on permissions
+  const getVisibleMenuItems = (items: any[]) => {
+    return items.filter(item => {
+      // Check admin-only restrictions
+      if (item.adminOnly && !can('manage_users')) {
+        return false;
+      }
+      
+      // Check vote admin restrictions
+      if (item.voteAdmin && !can('vote_show_admin')) {
+        return false;
+      }
+      
+      return true;
+    });
+  };
+
   // Fetch dashboard stats
   useEffect(() => {
     const fetchStats = async () => {
