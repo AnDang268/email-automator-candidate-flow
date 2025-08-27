@@ -12,7 +12,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { 
-  Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
+  Home, Users, UserSearch, LogOut, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap
 } from "lucide-react";

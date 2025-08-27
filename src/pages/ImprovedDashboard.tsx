@@ -1,20 +1,13 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { 
-  Plus, UserPlus, Download, RefreshCw, Users, UserCheck, UserX, 
-  FileText, TrendingUp, Search, Eye, Edit, Trash2, Upload,
-  BarChart3, Target, Clock, Filter, ChevronDown, Calendar,
-  Vote, Settings, CheckCircle2, AlertCircle, Zap
+  Plus, UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
+  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CandidateService } from "@/services/candidateService";
@@ -39,7 +32,6 @@ import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 
 const Dashboard = () => {
-  const { user, profile } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -53,8 +45,6 @@ const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
-  const [dateFrom, setDateFrom] = useState<Date>();
-  const [dateTo, setDateTo] = useState<Date>();
 
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -112,7 +102,6 @@ const Dashboard = () => {
   useEffect(() => {
     const candidateId = searchParams.get('candidate');
     const action = searchParams.get('action');
-    const tab = searchParams.get('tab');
     
     // Handle actions only once, then clear to prevent re-triggering
     if (action === 'add-candidate') {
@@ -199,13 +188,13 @@ const Dashboard = () => {
     setStatusFilter(status === 'total' ? 'all' : status.toUpperCase());
   };
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     fetchCandidates();
     toast({
       title: "Đã làm mới",
       description: "Dữ liệu đã được cập nhật",
     });
-  };
+  }, [fetchCandidates, toast]);
 
   const handleViewCandidate = (candidate: CandidateWithApplication) => {
     setSelectedCandidate(candidate);
@@ -238,8 +227,6 @@ const Dashboard = () => {
     setSearchTerm("");
     setStatusFilter("all");
     setSourceFilter("all");
-    setDateFrom(undefined);
-    setDateTo(undefined);
   };
 
   // Action button configurations
@@ -286,7 +273,7 @@ const Dashboard = () => {
   ] : [];
 
   // Render candidate item for list view
-  const renderCandidateItem = (candidate: CandidateWithApplication, index: number) => {
+  const renderCandidateItem = (candidate: CandidateWithApplication) => {
     const application = candidate.application;
     const statusConfig = {
       'PENDING': { label: 'Chờ xử lý', variant: 'secondary' as const },
@@ -295,7 +282,7 @@ const Dashboard = () => {
       'REJECT': { label: 'Từ chối', variant: 'destructive' as const }
     };
 
-    const status = application?.status ? statusConfig[application.status] : null;
+    const status = application?.status && statusConfig[application.status as keyof typeof statusConfig] ? statusConfig[application.status as keyof typeof statusConfig] : null;
 
     return (
       <MobileCard
@@ -386,7 +373,7 @@ const Dashboard = () => {
               title="Tổng ứng viên"
               value={stats.total}
               icon={<Users className="h-4 w-4" />}
-              trend={{ value: 12, isPositive: true }}
+              trend="up"
               onClick={() => handleStatClick('total')}
               loading={loading}
             />
@@ -444,7 +431,7 @@ const Dashboard = () => {
                 title="Danh sách ứng viên"
                 description="Quản lý tất cả ứng viên trong hệ thống"
                 items={filteredCandidates}
-                renderItem={renderCandidateItem}
+                renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
                 filters={filterControls}
                 loading={loading}
                 emptyState={
@@ -468,22 +455,22 @@ const Dashboard = () => {
                 title="Talent Pool"
                 description="Kho tài năng và ứng viên tiềm năng"
                 items={talentPoolCandidates}
-                renderItem={(candidate: CandidateWithApplication, index: number) => (
+                renderItem={(candidate: unknown) => (
                   <MobileCard
-                    key={candidate.id}
-                    title={candidate.full_name}
-                    subtitle={candidate.email}
+                    key={(candidate as CandidateWithApplication).id}
+                    title={(candidate as CandidateWithApplication).full_name}
+                    subtitle={(candidate as CandidateWithApplication).email}
                     metadata={[
-                      { label: "Nguồn", value: candidate.source || "N/A" },
-                      { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
+                      { label: "Nguồn", value: (candidate as CandidateWithApplication).source || "N/A" },
+                      { label: "Ngày tạo", value: new Date((candidate as CandidateWithApplication).created_at).toLocaleDateString('vi-VN') }
                     ]}
                     actions={
                       <div className="flex gap-1">
-                        <Button size="sm" onClick={() => handleViewCandidate(candidate)}>
+                        <Button size="sm" onClick={() => handleViewCandidate(candidate as CandidateWithApplication)}>
                           <Eye className="h-4 w-4 mr-1" />
                           Xem
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleCreateApplication(candidate.id)}>
+                        <Button size="sm" variant="outline" onClick={() => handleCreateApplication((candidate as CandidateWithApplication).id)}>
                           <Plus className="h-4 w-4 mr-1" />
                           Tạo hồ sơ
                         </Button>

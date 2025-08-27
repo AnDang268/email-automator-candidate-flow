@@ -62,13 +62,6 @@ import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   CandidateWithApplication,
   TalentPoolCandidate,
 } from "@/types/database";
@@ -80,7 +73,7 @@ import { VotingPeriodStatus } from "@/components/voting/VotingPeriodStatus";
 // import { CandidateSourcesStatus } from "@/components/CandidateSourcesStatus";
 
 function Dashboard() {
-  const { user, profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const navigate = useNavigate();
   const { can, loading: permissionsLoading } = usePermissions();
 
@@ -97,7 +90,6 @@ function Dashboard() {
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isBatchImportDialogOpen, setIsBatchImportDialogOpen] = useState(false);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
-  const [selectedCandidates, setSelectedCandidates] = useState<string[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [fromDate, setFromDate] = useState<Date | undefined>(undefined);
@@ -109,18 +101,8 @@ function Dashboard() {
   >([]);
   const [talentPoolLoading, setTalentPoolLoading] = useState(false);
   const [talentPoolSearchTerm, setTalentPoolSearchTerm] = useState("");
-  const [selectedTalentPoolCandidate, setSelectedTalentPoolCandidate] =
-    useState<TalentPoolCandidate | null>(null);
 
   const { toast } = useToast();
-
-  const handleSignOut = async () => {
-    await signOut();
-    toast({
-      title: "Đăng xuất thành công",
-      description: "Bạn đã đăng xuất khỏi hệ thống",
-    });
-  };
 
   // Fetch candidates from Supabase
   const fetchCandidates = useCallback(async () => {
@@ -1022,7 +1004,6 @@ function Dashboard() {
         open={isExportDialogOpen}
         onOpenChange={setIsExportDialogOpen}
         candidates={candidates}
-        selectedCandidates={selectedCandidates}
       />
 
       {/* Add Candidate Dialog */}
