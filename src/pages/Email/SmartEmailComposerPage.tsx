@@ -4,7 +4,7 @@
  * Page wrapper cho Smart Email Composer component với layout và breadcrumb
  */
 
-import React from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Bot, Mail, Zap } from 'lucide-react';

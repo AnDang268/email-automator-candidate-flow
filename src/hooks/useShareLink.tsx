@@ -10,7 +10,6 @@ import {
   shareLinkParserService,
   DocumentResult,
   ParseOptions,
-  DocumentFormat,
   SupportedPlatform
 } from '@/services/shareLinkParserService';
 
@@ -119,18 +118,18 @@ export function useShareLink() {
     });
   };
 
-  const downloadDocument = (document: { url: string; filename: string }) => {
+  const downloadDocument = (doc: { url: string; filename: string }) => {
     try {
       const link = document.createElement('a');
-      link.href = document.url;
-      link.download = document.filename;
+      link.href = doc.url;
+      link.download = doc.filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 
       toast({
         title: "Download Started",
-        description: `Downloading ${document.filename}`,
+        description: `Downloading ${doc.filename}`,
       });
     } catch (error) {
       toast({

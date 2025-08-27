@@ -4,7 +4,6 @@
  * Page wrapper cho ShareLink Processor component
  */
 
-import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -83,7 +82,6 @@ const ShareLinkProcessorPage = () => {
         onDocumentGenerated={(result) => {
           console.log('Document generated:', result);
         }}
-        supportedFormats={['markdown', 'docx', 'pdf']}
         maxFileSize={50 * 1024 * 1024} // 50MB
       />
 

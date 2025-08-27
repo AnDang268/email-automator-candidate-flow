@@ -191,12 +191,12 @@ export function EditCandidateProfileDialog({
       const profileData = {
         candidate_id: candidateId,
         ...values,
-        education: education.length > 0 ? education : null,
-        certs: certificates.length > 0 ? certificates : null,
+        education: education.length > 0 ? education as unknown as Record<string, unknown> : undefined,
+        certs: certificates.length > 0 ? certificates as unknown as Record<string, unknown> : undefined,
         language_skills:
           Object.keys(languageSkills).length > 0
-            ? languageSkills
-            : null,
+            ? languageSkills as Record<string, unknown>
+            : undefined,
       };
 
       await CandidateProfileService.upsertCandidateProfile(profileData);

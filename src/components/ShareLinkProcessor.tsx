@@ -24,7 +24,6 @@ import {
   CheckCircle,
   AlertCircle,
   ExternalLink,
-  Save,
   Eye
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -101,7 +100,6 @@ const FORMAT_INFO = {
 export default function ShareLinkProcessor({
   onDocumentGenerated,
   supportedFormats = [DocumentFormat.MARKDOWN, DocumentFormat.PDF],
-  maxFileSize = 50 * 1024 * 1024, // 50MB
   className
 }: ShareLinkProcessorProps) {
   const [url, setUrl] = useState('');
@@ -126,7 +124,6 @@ export default function ShareLinkProcessor({
 
     // Check if it's a supported platform
     const isSupported = Object.values(SupportedPlatform).some(platform => {
-      const info = PLATFORM_INFO[platform];
       return url.includes(platform === SupportedPlatform.CHATGPT ? 'chatgpt.com' : 
                          platform === SupportedPlatform.GOOGLE_DOCS ? 'docs.google.com' : 
                          platform === SupportedPlatform.NOTION ? 'notion.so' :
@@ -206,17 +203,17 @@ export default function ShareLinkProcessor({
     }
   };
 
-  const handleDownload = (document: GeneratedDocument) => {
+  const handleDownload = (doc: GeneratedDocument) => {
     const link = document.createElement('a');
-    link.href = document.url;
-    link.download = document.filename;
+    link.href = doc.url;
+    link.download = doc.filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 
     toast({
       title: "Download Started",
-      description: `Downloading ${document.filename}`,
+      description: `Downloading ${doc.filename}`,
     });
   };
 
