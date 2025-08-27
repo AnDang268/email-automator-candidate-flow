@@ -90,10 +90,6 @@ interface RoleTemplate {
   is_public: boolean;
 }
 
-interface ApiResponse<T> {
-  data: T | null;
-  error: Error | null;
-}
 
 interface UserRoleWithRelations {
   user_id: string;
@@ -142,6 +138,20 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<string>("");
   const [setPrimaryRole, setSetPrimaryRole] = useState(false);
+
+  // Handler for role selection to avoid deep nesting
+  const handleRoleSelection = useCallback((roleCode: string, checked: boolean) => {
+    if (checked) {
+      setSelectedRoles([...selectedRoles, roleCode]);
+    } else {
+      setSelectedRoles(selectedRoles.filter(r => r !== roleCode));
+    }
+  }, [selectedRoles]);
+
+  // Handler for removing selected roles
+  const handleRemoveSelectedRole = useCallback((roleCode: string) => {
+    setSelectedRoles(selectedRoles.filter(r => r !== roleCode));
+  }, [selectedRoles]);
 
   // Helper functions to process API responses
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -881,13 +891,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                               type="checkbox"
                               id={role.code}
                               checked={selectedRoles.includes(role.code)}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedRoles([...selectedRoles, role.code]);
-                                } else {
-                                  setSelectedRoles(selectedRoles.filter(r => r !== role.code));
-                                }
-                              }}
+                              onChange={(e) => handleRoleSelection(role.code, e.target.checked)}
                               className="rounded"
                             />
                             <Label htmlFor={role.code} className="text-sm cursor-pointer">
@@ -913,7 +917,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                       <Badge key={roleCode} variant="outline" className="text-xs">
                         {role?.name || roleCode}
                         <button
-                          onClick={() => setSelectedRoles(selectedRoles.filter(r => r !== roleCode))}
+                          onClick={() => handleRemoveSelectedRole(roleCode)}
                           className="ml-1 text-red-500 hover:text-red-700"
                         >
                           ×
