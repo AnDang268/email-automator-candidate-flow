@@ -35,6 +35,51 @@ export interface EnhancedPermissions {
   hasPermission: (permissionCode: string) => boolean;
 }
 
+// Helper function to create permissions from role code
+function createPermissionsFromRoleCode(roleCode: string): UserPermission[] {
+  const basePermissions: UserPermission[] = [
+    // Vote Show permissions
+    { permission_code: 'vote_show_access', permission_name: 'Vote Show Access', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+  ];
+
+  const adminPermissions: UserPermission[] = [
+    ...basePermissions,
+    { permission_code: 'vote_show_manage', permission_name: 'Vote Show Manage', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'vote_show_admin', permission_name: 'Vote Show Admin', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'vote_show_export', permission_name: 'Vote Show Export', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'hr_access', permission_name: 'HR Access', module: 'hr', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'hr_manage_candidates', permission_name: 'HR Manage Candidates', module: 'hr', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'hr_manage_applications', permission_name: 'HR Manage Applications', module: 'hr', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'hr_admin', permission_name: 'HR Admin', module: 'hr', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'user_management', permission_name: 'User Management', module: 'system', has_permission: true, permission_source: 'role_based' },
+    { permission_code: 'system_admin', permission_name: 'System Admin', module: 'system', has_permission: true, permission_source: 'role_based' },
+  ];
+
+  switch (roleCode) {
+    case 'super_admin':
+    case 'admin':
+    case 'hr_admin':
+      return adminPermissions;
+    case 'hr_staff':
+      return [
+        ...basePermissions,
+        { permission_code: 'hr_access', permission_name: 'HR Access', module: 'hr', has_permission: true, permission_source: 'role_based' },
+        { permission_code: 'hr_manage_candidates', permission_name: 'HR Manage Candidates', module: 'hr', has_permission: true, permission_source: 'role_based' },
+        { permission_code: 'hr_manage_applications', permission_name: 'HR Manage Applications', module: 'hr', has_permission: true, permission_source: 'role_based' },
+      ];
+    case 'vote_admin':
+      return [
+        ...basePermissions,
+        { permission_code: 'vote_show_manage', permission_name: 'Vote Show Manage', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+        { permission_code: 'vote_show_admin', permission_name: 'Vote Show Admin', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+        { permission_code: 'vote_show_export', permission_name: 'Vote Show Export', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+        { permission_code: 'vote_show_judge', permission_name: 'Vote Show Judge', module: 'vote_show', has_permission: true, permission_source: 'role_based' },
+      ];
+    default:
+      return basePermissions;
+  }
+}
+
 export function useEnhancedPermissions() {
   const { profile, loading: authLoading } = useAuth();
   const [permissions, setPermissions] = useState<UserPermission[]>([]);
@@ -53,10 +98,33 @@ export function useEnhancedPermissions() {
         setLoading(true);
         setError(null);
 
-        const { data, error: permError } = await supabase
-          .from('user_all_permissions')
-          .select('*')
-          .eq('user_id', profile.id);
+        // Try to fetch from user_roles first, fallback to basic role check
+        const { data: userRoles, error: userRolesError } = await supabase
+          .from('user_roles')
+          .select('*, roles(*)')
+          .eq('user_id', profile.id)
+          .eq('is_active', true);
+
+        // If user_roles doesn't exist or is empty, use profile role_code
+        let permissionsData: UserPermission[] = [];
+        
+        if (userRolesError || !userRoles || userRoles.length === 0) {
+          // Fallback: create permissions based on profile.role_code
+          if (profile.role_code) {
+            const rolePermissions = createPermissionsFromRoleCode(profile.role_code);
+            permissionsData = rolePermissions;
+          }
+        } else {
+          // Convert user_roles to permission format
+          permissionsData = userRoles.flatMap(userRole => {
+            if (userRole.roles) {
+              return createPermissionsFromRoleCode(userRole.role_code);
+            }
+            return [];
+          });
+        }
+
+        const { data, error: permError } = { data: permissionsData, error: null };
 
         if (permError) {
           console.error('Error fetching permissions:', permError);

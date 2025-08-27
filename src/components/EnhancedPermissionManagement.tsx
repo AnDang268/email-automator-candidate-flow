@@ -90,6 +90,29 @@ interface RoleTemplate {
   is_public: boolean;
 }
 
+interface ApiResponse<T> {
+  data: T | null;
+  error: Error | null;
+}
+
+interface UserRoleWithRelations {
+  user_id: string;
+  role_code: string;
+  is_primary: boolean;
+  is_active: boolean;
+  profiles?: {
+    email: string;
+    full_name: string;
+  };
+  roles?: {
+    name: string;
+    role_group_id: string;
+  };
+  role_groups?: {
+    name: string;
+  };
+}
+
 const EnhancedPermissionManagement: React.FC = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -120,18 +143,85 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [selectedGroup, setSelectedGroup] = useState<string>("");
   const [setPrimaryRole, setSetPrimaryRole] = useState(false);
 
+  // Helper functions to process API responses
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const processApiResponses = useCallback((responses: PromiseSettledResult<any>[]) => {
+    const [groupsResponse, rolesResponse, userRolesResponse, templatesResponse, usersResponse] = responses;
+    
+    // Process role groups
+    if (groupsResponse.status === 'fulfilled' && !groupsResponse.value.error) {
+      setRoleGroups(groupsResponse.value.data || []);
+    }
+
+    // Process roles  
+    if (rolesResponse.status === 'fulfilled' && !rolesResponse.value.error) {
+      setRoles(rolesResponse.value.data || []);
+    }
+
+    // Process user roles
+    if (userRolesResponse.status === 'fulfilled' && !userRolesResponse.value.error) {
+      const rawData = userRolesResponse.value.data || [];
+      // Process user roles inline to avoid dependency issue
+      if (rawData.length > 0 && (rawData[0] as UserRoleWithRelations).profiles) {
+        // Direct query format - transform it
+        const transformedData = rawData.map((ur: UserRoleWithRelations) => ({
+          user_id: ur.user_id,
+          user_email: ur.profiles?.email || '',
+          user_name: ur.profiles?.full_name || '',
+          role_code: ur.role_code,
+          role_name: ur.roles?.name || '',
+          role_group_name: ur.role_groups?.name || '',
+          is_primary: ur.is_primary,
+          is_active: ur.is_active
+        }));
+        setUserRoles(transformedData);
+      } else {
+        // RPC format - use directly
+        setUserRoles(rawData as UserRole[]);
+      }
+    }
+
+    // Process role templates
+    if (templatesResponse.status === 'fulfilled' && !templatesResponse.value.error) {
+      setRoleTemplates(templatesResponse.value.data || []);
+    }
+
+    // Process users
+    if (usersResponse.status === 'fulfilled' && !usersResponse.value.error) {
+      setUsers(usersResponse.value.data || []);
+    }
+  }, []);
+
+  const setFallbackData = useCallback(() => {
+    setRoleGroups([
+      { id: '1', name: 'Quản trị hệ thống', description: 'Nhóm quyền quản trị cấp cao', color: '#DC2626', icon: '⚡', is_system: true },
+      { id: '2', name: 'Nhân sự', description: 'Nhóm quyền cho bộ phận nhân sự', color: '#059669', icon: '👥', is_system: true },
+      { id: '3', name: 'Ứng viên', description: 'Nhóm quyền cho ứng viên', color: '#7C3AED', icon: '👤', is_system: true }
+    ]);
+    
+    setRoles([
+      { code: 'super_admin', name: 'Super Administrator', description: 'Quyền tối cao', permissions: {}, role_group_id: '1', color: '#DC2626' },
+      { code: 'admin', name: 'Administrator', description: 'Quản trị viên', permissions: {}, role_group_id: '1', color: '#DC2626' },
+      { code: 'hr_admin', name: 'HR Administrator', description: 'Quản trị nhân sự', permissions: {}, role_group_id: '2', color: '#059669' }
+    ]);
+    
+    setUsers([]);
+    setUserRoles([]);
+    setRoleTemplates([]);
+    
+    toast({
+      title: "Cảnh báo",
+      description: "Đang sử dụng dữ liệu mẫu do không kết nối được database",
+      variant: "destructive",
+    });
+  }, [toast]);
+
   // Fetch all data with optimized parallel requests
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       // Run all requests in parallel for better performance
-      const [
-        groupsResponse,
-        rolesResponse,
-        userRolesResponse,
-        templatesResponse,
-        usersResponse
-      ] = await Promise.allSettled([
+      const responses = await Promise.allSettled([
         supabase.from('role_groups').select('*').order('name'),
         supabase.from('roles').select('*').order('sort_order', { ascending: false }),
         supabase.rpc('get_all_user_roles').then(r => r.error ? 
@@ -147,80 +237,15 @@ const EnhancedPermissionManagement: React.FC = () => {
         supabase.from('profiles').select('id, email, full_name, is_active').eq('is_active', true).order('email')
       ]);
 
-      // Process role groups
-      if (groupsResponse.status === 'fulfilled' && !groupsResponse.value.error) {
-        setRoleGroups(groupsResponse.value.data || []);
-      }
-
-      // Process roles  
-      if (rolesResponse.status === 'fulfilled' && !rolesResponse.value.error) {
-        setRoles(rolesResponse.value.data || []);
-      }
-
-      // Process user roles
-      if (userRolesResponse.status === 'fulfilled') {
-        if (!userRolesResponse.value.error) {
-          const rawData = userRolesResponse.value.data || [];
-          // Check if it's RPC format or direct query format
-          if (rawData.length > 0 && rawData[0].profiles) {
-            // Direct query format - transform it
-            const userRolesData = rawData.map((ur: any) => ({
-              user_id: ur.user_id,
-              user_email: ur.profiles?.email || '',
-              user_name: ur.profiles?.full_name || '',
-              role_code: ur.role_code,
-              role_name: ur.roles?.name || '',
-              role_group_name: ur.role_groups?.name || '',
-              is_primary: ur.is_primary,
-              is_active: ur.is_active
-            }));
-            setUserRoles(userRolesData);
-          } else {
-            // RPC format - use directly
-            setUserRoles(rawData);
-          }
-        }
-      }
-
-      // Process role templates
-      if (templatesResponse.status === 'fulfilled' && !templatesResponse.value.error) {
-        setRoleTemplates(templatesResponse.value.data || []);
-      }
-
-      // Process users
-      if (usersResponse.status === 'fulfilled' && !usersResponse.value.error) {
-        setUsers(usersResponse.value.data || []);
-      }
+      processApiResponses(responses);
 
     } catch (error) {
       console.error('Error fetching data:', error);
-      
-      // Set fallback data if database is not accessible
-      setRoleGroups([
-        { id: '1', name: 'Quản trị hệ thống', description: 'Nhóm quyền quản trị cấp cao', color: '#DC2626', icon: '⚡', is_system: true },
-        { id: '2', name: 'Nhân sự', description: 'Nhóm quyền cho bộ phận nhân sự', color: '#059669', icon: '👥', is_system: true },
-        { id: '3', name: 'Ứng viên', description: 'Nhóm quyền cho ứng viên', color: '#7C3AED', icon: '👤', is_system: true }
-      ]);
-      
-      setRoles([
-        { code: 'super_admin', name: 'Super Administrator', description: 'Quyền tối cao', permissions: {}, role_group_id: '1', color: '#DC2626' },
-        { code: 'admin', name: 'Administrator', description: 'Quản trị viên', permissions: {}, role_group_id: '1', color: '#DC2626' },
-        { code: 'hr_admin', name: 'HR Administrator', description: 'Quản trị nhân sự', permissions: {}, role_group_id: '2', color: '#059669' }
-      ]);
-      
-      setUsers([]);
-      setUserRoles([]);
-      setRoleTemplates([]);
-      
-      toast({
-        title: "Cảnh báo",
-        description: "Đang sử dụng dữ liệu mẫu do không kết nối được database",
-        variant: "destructive",
-      });
+      setFallbackData();
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [processApiResponses, setFallbackData]);
 
   // Add role to user
   const addRoleToUser = async (userId: string, roleCode: string, groupId?: string, isPrimary = false) => {
@@ -253,8 +278,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
   };
 
-  // Copy role template to user
-  const copyTemplateToUser = async (templateId: string, userId: string) => {
+  // Copy role template to user  
+  const handleCopyTemplateToUser = async (templateId: string, userId: string) => {
     try {
       const { data, error } = await supabase
         .rpc('copy_role_template', {
@@ -516,8 +541,8 @@ const EnhancedPermissionManagement: React.FC = () => {
                     <div className="flex flex-wrap gap-1 mt-2">
                       {userRoles
                         .filter(ur => ur.user_id === sourceUser)
-                        .map((role, index) => (
-                          <Badge key={index} variant="outline" className="text-xs">
+                        .map((role) => (
+                          <Badge key={`${role.user_id}-${role.role_code}`} variant="outline" className="text-xs">
                             {role.role_name}
                             {role.is_primary && ' (Chính)'}
                           </Badge>
@@ -530,7 +555,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                   onClick={() => {
                     if (sourceUser && targetUser) {
                       copyUserRoles(sourceUser, targetUser);
-                      setCopyRoleGroupDialog(false);
+                      setCopyTemplateDialog(false);
                       setSourceUser("");
                       setTargetUser("");
                     }
@@ -604,27 +629,20 @@ const EnhancedPermissionManagement: React.FC = () => {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => {
                             setSourceUser(userGroup.user_id);
-                            setCopyRoleGroupDialog(true);
+                            setCopyTemplateDialog(true);
                           }}>
                             <Users className="w-4 h-4 mr-2" />
                             Copy roles từ user này
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => {
-                            setTargetUser(userGroup.user_id);
-                            setCopyRoleGroupDialog(true);
-                          }}>
-                            <Users className="w-4 h-4 mr-2" />
-                            Copy roles đến user này
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
                     
                     <div className="flex flex-wrap gap-2">
-                      {userGroup.roles.map((role: UserRole, index: number) => {
+                      {userGroup.roles.map((role: UserRole) => {
                         const Icon = getRoleIcon(role.role_group_name);
                         return (
-                          <div key={index} className="flex items-center gap-1">
+                          <div key={`${role.user_id}-${role.role_code}`} className="flex items-center gap-1">
                             <Badge 
                               variant={role.is_primary ? "default" : "secondary"}
                               className="flex items-center gap-1"
@@ -788,10 +806,10 @@ const EnhancedPermissionManagement: React.FC = () => {
                       <div className="space-y-2">
                         <div className="text-xs font-medium">Roles trong template:</div>
                         <div className="flex flex-wrap gap-1">
-                          {template.template_data.map((roleData, index) => {
+                          {template.template_data.map((roleData) => {
                             const role = roles.find(r => r.code === roleData.role_code);
                             return (
-                              <Badge key={index} variant="outline" className="text-xs">
+                              <Badge key={roleData.role_code} variant="outline" className="text-xs">
                                 {role?.name || roleData.role_code}
                                 {roleData.is_primary && ' (Chính)'}
                               </Badge>
@@ -802,10 +820,8 @@ const EnhancedPermissionManagement: React.FC = () => {
                       <Button 
                         className="w-full mt-3" 
                         size="sm"
-                        onClick={() => {
-                          setSelectedTemplate(template.id);
-                          setCopyTemplateDialog(true);
-                        }}
+                        onClick={() => handleCopyTemplateToUser(template.id, selectedUser)}
+                        disabled={!selectedUser}
                       >
                         <Copy className="w-4 h-4 mr-2" />
                         Sử dụng Template

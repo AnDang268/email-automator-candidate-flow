@@ -51,6 +51,14 @@ const Auth = () => {
     setLoading(true);
     setMessage("");
 
+    // Enhanced password validation
+    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/;
+    if (!passwordRegex.test(password)) {
+      setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
+      setLoading(false);
+      return;
+    }
+
     try {
       // Check if email already exists in profiles table
       const { data: existingProfile } = await supabase
@@ -255,15 +263,22 @@ const Auth = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password">Mật khẩu</Label>
+                    <Label htmlFor="signup-password">
+                      Mật khẩu (tối thiểu 8 ký tự)
+                    </Label>
                     <Input
                       id="signup-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
+                      minLength={8}
+                      pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$"
+                      title="Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số"
                     />
+                    <p className="text-xs text-muted-foreground">
+                      Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ cái và số
+                    </p>
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Đang đăng ký..." : "Đăng ký"}
