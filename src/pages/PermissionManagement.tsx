@@ -35,6 +35,7 @@ import {
   Edit,
   CheckCircle,
   Zap,
+  Settings,
 } from "lucide-react";
 import {
   Dialog,
@@ -242,7 +243,7 @@ const PermissionManagement = () => {
         };
       });
 
-      setUsers(usersWithRoles);
+      setUsers(usersWithRoles as any);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast({
@@ -384,9 +385,7 @@ const PermissionManagement = () => {
 
   const getRoleBadge = (roleCode: string) => {
     const role = roles.find((r) => 
-      (r as Role & { role_code?: string; code?: string }).role_code === roleCode || 
-      (r as Role & { role_code?: string; code?: string }).code === roleCode ||
-      r.code === roleCode
+      r.role_code === roleCode
     );
     
     const badgeClasses = {
@@ -678,10 +677,10 @@ const PermissionManagement = () => {
                           <SelectContent>
                             {roles.map((role) => (
                               <SelectItem
-                                key={(role as Role & { role_code?: string; code?: string }).role_code || (role as Role & { role_code?: string; code?: string }).code || role.id}
-                                value={(role as Role & { role_code?: string; code?: string }).role_code || (role as Role & { role_code?: string; code?: string }).code}
+                                key={role.role_code || role.id}
+                                value={role.role_code || ''}
                               >
-                                {(role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).role_name || (role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).name || (role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).role_code || (role as Role & { role_name?: string; name?: string; role_code?: string; code?: string }).code}
+                                {role.role_name || role.role_code || ''}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -932,7 +931,7 @@ const PermissionManagement = () => {
                         </p>
                       </div>
                       <div className="flex items-center space-x-2">
-                        {getRoleBadge((role as Role & { role_code?: string; code?: string }).role_code || (role as Role & { role_code?: string; code?: string }).code)}
+                        {getRoleBadge(role.role_code || '')}
                         <Button
                           variant="outline"
                           size="sm"

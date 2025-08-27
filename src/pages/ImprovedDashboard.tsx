@@ -188,13 +188,7 @@ const Dashboard = () => {
     setStatusFilter(status === 'total' ? 'all' : status.toUpperCase());
   };
 
-  const handleRefresh = useCallback(() => {
-    fetchCandidates();
-    toast({
-      title: "Đã làm mới",
-      description: "Dữ liệu đã được cập nhật",
-    });
-  }, [fetchCandidates, toast]);
+  // Removed unused handleRefresh function
 
   const handleViewCandidate = (candidate: CandidateWithApplication) => {
     setSelectedCandidate(candidate);
