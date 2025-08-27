@@ -201,10 +201,46 @@ const PermissionManagement = () => {
       // Get the final roles data (either from DB or fallback)
       const finalRolesData = rolesError ? 
         [
-          { id: '1', code: 'super_admin', name: 'Super Admin', role_code: 'super_admin', role_name: 'Super Admin', description: 'Full system access', is_active: true, permissions: {} },
-          { id: '2', code: 'hr_admin', name: 'HR Admin', role_code: 'hr_admin', role_name: 'HR Admin', description: 'HR administration', is_active: true, permissions: {} },
-          { id: '3', code: 'hr_staff', name: 'HR Staff', role_code: 'hr_staff', role_name: 'HR Staff', description: 'HR staff operations', is_active: true, permissions: {} },
-          { id: '4', code: 'user', name: 'User', role_code: 'user', role_name: 'User', description: 'Basic access', is_active: true, permissions: {} }
+          { 
+            id: '1', 
+            code: 'super_admin', 
+            name: 'Super Admin', 
+            role_code: 'super_admin', 
+            role_name: 'Super Admin', 
+            description: 'Full system access', 
+            is_active: true, 
+            permissions: {
+              candidates: { view: true, add: true, edit: true, delete: true },
+              applications: { view: true, add: true, edit: true, delete: true },
+              users: { view: true, add: true, edit: true, delete: true },
+              email_templates: { view: true, add: true, edit: true, delete: true },
+              email_logs: { view: true, add: true, edit: true, delete: true },
+              reports: { view: true, add: true, edit: true, delete: true },
+              talent_pool: { view: true, add: true, edit: true, delete: true },
+              system: { view: true, add: true, edit: true, delete: true },
+              analytics: { view: true, add: true, edit: true, delete: true }
+            }
+          },
+          { 
+            id: '2', 
+            code: 'hr_admin', 
+            name: 'HR Admin', 
+            role_code: 'hr_admin', 
+            role_name: 'HR Admin', 
+            description: 'HR administration', 
+            is_active: true, 
+            permissions: {
+              candidates: { view: true, add: true, edit: true, delete: true },
+              applications: { view: true, add: true, edit: true, delete: false },
+              users: { view: true, add: false, edit: false, delete: false },
+              email_templates: { view: true, add: true, edit: true, delete: false },
+              email_logs: { view: true, add: false, edit: false, delete: false },
+              reports: { view: true, add: true, edit: false, delete: false },
+              talent_pool: { view: true, add: true, edit: true, delete: false },
+              system: { view: false, add: false, edit: false, delete: false },
+              analytics: { view: true, add: false, edit: false, delete: false }
+            }
+          }
         ] : 
         (rolesData || []);
 

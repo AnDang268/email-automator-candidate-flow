@@ -12,14 +12,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
-import { Copy, ExternalLink, Settings, RotateCcw, Trash2, History, Download, Vote, Mail, Send, Users } from "lucide-react";
+import { Copy, ExternalLink, Settings, RotateCcw, Trash2, Vote, Mail, Send } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { 
   VoteAct, 
   VoteJudge, 
-  VoteScoringCriteria, 
-  VoteJudgeToken 
+  VoteScoringCriteria
 } from "@/types/voting";
 import { VoteEmailService } from "@/services/voting/voteEmailService";
 import { VotePermissionDebug } from "@/components/voting/VotePermissionDebug";
@@ -171,8 +170,8 @@ const VotingAdmin: React.FC = () => {
         contestName,
         contestDescription || undefined,
         contestDeadline || undefined,
-        (current, total) => {
-          // Could add progress indicator here if needed
+        () => {
+          // Progress callback not needed
         }
       );
 

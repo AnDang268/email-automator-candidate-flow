@@ -11,8 +11,6 @@ import {
 } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { VoteScoringService } from "@/services/voting/voteScoringService";
-import { VoteActService } from "@/services/voting/voteActService";
-import { VoteJudgeService } from "@/services/voting/voteJudgeService";
 import { VoteExportService } from "@/services/voting/voteExportService";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -60,18 +58,6 @@ const VotingAnalytics: React.FC = () => {
     queryFn: VoteScoringService.getDetailedLeaderboard,
     retry: 2,
     refetchInterval: 30000
-  });
-
-  const { data: acts, isLoading: loadingActs } = useQuery({
-    queryKey: ["analytics_acts", refreshKey],
-    queryFn: VoteActService.fetchAll,
-    retry: 2
-  });
-
-  const { data: judges, isLoading: loadingJudges } = useQuery({
-    queryKey: ["analytics_judges", refreshKey],
-    queryFn: VoteJudgeService.fetchAll,
-    retry: 2
   });
 
   const { data: exportData, isLoading: loadingExport } = useQuery({
@@ -147,7 +133,7 @@ const VotingAnalytics: React.FC = () => {
     ? judgeProgress.reduce((max, judge) => judge.completion_percentage > max.completion_percentage ? judge : max) 
     : null;
 
-  const isLoading = loadingStats || loadingProgress || loadingLeaderboard || loadingActs || loadingJudges;
+  const isLoading = loadingStats || loadingProgress || loadingLeaderboard;
 
   if (statsError) {
     return (

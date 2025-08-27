@@ -1,5 +1,5 @@
 import React from "react";
-import { useParams, Navigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import { Star, Save, RotateCcw, Eye, AlertTriangle } from "lucide-react";
 import { VoteJudgeService } from "@/services/voting/voteJudgeService";
 import { VoteActService } from "@/services/voting/voteActService";
 import { VoteScoringService } from "@/services/voting/voteScoringService";
-import type { VoteAct, VoteScoringCriteria } from "@/types/voting";
 
 const JudgeScoring: React.FC = () => {
   const { token } = useParams<{ token: string }>();

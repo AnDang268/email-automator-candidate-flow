@@ -4,7 +4,6 @@
  * Demo page showcasing the ShareLink document generator feature
  */
 
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -47,11 +46,10 @@ const PLATFORM_STATS = {
 };
 
 export default function ShareLinkDemo() {
-  const [activeResult, setActiveResult] = useState<DocumentResult | null>(null);
-  const { history, clearHistory, downloadDocument } = useShareLink();
+  const { history, clearHistory } = useShareLink();
 
-  const handleDocumentGenerated = (result: DocumentResult) => {
-    setActiveResult(result);
+  const handleDocumentGenerated = (_result: DocumentResult) => {
+    // Handle document generation
   };
 
   const calculateStats = () => {
