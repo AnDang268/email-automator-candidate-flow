@@ -8,7 +8,7 @@
 
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
-import { geminiAIService } from './geminiAIService';
+import { GeminiAIService } from './geminiAIService';
 import { shareLinkParserService } from './shareLinkParserService';
 import { EmailConfigService } from './emailConfigService';
 import { supabase } from '@/integrations/supabase/client';
@@ -93,6 +93,12 @@ export interface EmailSendResult {
  * Enhanced Email Template Service
  */
 export class EnhancedEmailTemplateService extends BaseService {
+  private geminiAIService: GeminiAIService;
+  
+  constructor() {
+    super('EnhancedEmailTemplateService');
+    this.geminiAIService = new GeminiAIService();
+  }
   private defaultTemplates: Partial<EmailTemplateInsert>[] = [
     {
       name: 'Thư mời phỏng vấn',
@@ -299,10 +305,6 @@ Bộ phận Hành chính – Nhân sự
 </html>`
     }
   ];
-
-  constructor() {
-    super('EnhancedEmailTemplateService');
-  }
 
   /**
    * Initialize default templates in database

@@ -7,7 +7,7 @@ import { DashboardStatsService, DashboardStats } from "@/services/dashboardStats
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail
+  Target, Zap, Menu, X, Mail, Bot, Link2, Cog
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -102,6 +102,37 @@ const menuConfig = [
         adminOnly: false,
         voteAdmin: true,
         color: "text-cyan-600"
+      }
+    ]
+  },
+  {
+    group: "📧 Email Automation",
+    items: [
+      {
+        title: "Smart Composer",
+        url: "/email/composer",
+        icon: Bot,
+        description: "AI-powered email composition",
+        adminOnly: false,
+        badge: "NEW",
+        color: "text-green-600"
+      },
+      {
+        title: "ShareLink Processor", 
+        url: "/email/sharelink",
+        icon: Link2,
+        description: "Process AI links → Documents",
+        adminOnly: false,
+        badge: "AI",
+        color: "text-purple-600"
+      },
+      {
+        title: "Flow Configuration",
+        url: "/email/config", 
+        icon: Cog,
+        description: "N8n ↔ Supabase switching",
+        adminOnly: true,
+        color: "text-blue-600"
       }
     ]
   },

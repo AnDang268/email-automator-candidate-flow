@@ -24,6 +24,11 @@ const VotingAnalytics = lazy(() => import("./pages/Voting/VotingAnalytics"));
 const VotingSettings = lazy(() => import("./pages/Voting/VotingSettings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
+// Email Automation Pages
+const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
+const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
+const EmailFlowConfigPage = lazy(() => import("./pages/Email/EmailFlowConfigPage"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -281,6 +286,45 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
+                
+                {/* Email Automation Routes */}
+                <Route
+                  path="/email/composer"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Smart Email Composer..." />}>
+                          <SmartEmailComposerPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/email/sharelink"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải ShareLink Processor..." />}>
+                          <ShareLinkProcessorPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/email/config"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Email Configuration..." />}>
+                          <EmailFlowConfigPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route 
                   path="*" 

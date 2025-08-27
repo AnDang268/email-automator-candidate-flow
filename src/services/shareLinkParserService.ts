@@ -6,7 +6,7 @@
 
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
-import { geminiAIService } from './geminiAIService';
+import { GeminiAIService } from './geminiAIService';
 import { logger } from '@/utils/logger';
 
 export enum SupportedPlatform {
@@ -344,7 +344,7 @@ export class ContentStructuringService extends BaseService {
       async () => {
         const prompt = this.buildStructuringPrompt(rawContent);
         
-        const aiResult = await geminiAIService.processText(prompt);
+        const aiResult = await this.geminiAIService.processText(prompt);
         
         if (!aiResult.success) {
           throw new Error('AI processing failed: ' + aiResult.error);
@@ -456,6 +456,7 @@ Return ONLY the JSON, no additional text.
 export class ShareLinkParserService extends BaseService {
   private contentExtractors: Map<SupportedPlatform, ContentExtractor>;
   private contentStructuringService: ContentStructuringService;
+  private geminiAIService: GeminiAIService;
 
   constructor() {
     super('ShareLinkParserService');
@@ -467,6 +468,7 @@ export class ShareLinkParserService extends BaseService {
     ]);
     
     this.contentStructuringService = new ContentStructuringService();
+    this.geminiAIService = new GeminiAIService();
   }
 
   async processShareLink(url: string, options: ParseOptions): Promise<ServiceResult<DocumentResult>> {

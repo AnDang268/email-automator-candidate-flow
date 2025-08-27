@@ -10,7 +10,7 @@
 
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
-import { geminiAIService } from './geminiAIService';
+import { GeminiAIService } from './geminiAIService';
 import { shareLinkParserService, SupportedPlatform } from './shareLinkParserService';
 import { logger } from '@/utils/logger';
 
@@ -93,6 +93,13 @@ export interface ContentExtractionResult {
  * AI Email Content Generator Service
  */
 export class AIEmailContentGenerator extends BaseService {
+  private geminiAIService: GeminiAIService;
+  
+  constructor() {
+    super('AIEmailContentGenerator');
+    this.geminiAIService = new GeminiAIService();
+  }
+  
   private readonly EMAIL_TEMPLATES = {
     interview: {
       vi: {
@@ -155,10 +162,6 @@ export class AIEmailContentGenerator extends BaseService {
       }
     }
   };
-
-  constructor() {
-    super('AIEmailContentGenerator');
-  }
 
   /**
    * Generate complete email content from context
@@ -377,7 +380,7 @@ export class AIEmailContentGenerator extends BaseService {
    * Generate content using AI
    */
   private async generateWithAI(context: string): Promise<Omit<GeneratedEmailContent, 'metadata' | 'suggestions'>> {
-    const aiResult = await geminiAIService.processText(context);
+    const aiResult = await this.geminiAIService.processText(context);
     
     if (!aiResult.success) {
       throw new Error(`AI generation failed: ${aiResult.error}`);
