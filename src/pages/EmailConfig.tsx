@@ -5,7 +5,7 @@
  * Uses existing emailConfigService and email_configs table
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,11 +54,6 @@ const EmailConfigPage = () => {
   
   const { toast } = useToast();
 
-  // Load configurations on mount
-  useEffect(() => {
-    loadConfigs();
-  }, [loadConfigs]);
-
   const loadConfigs = useCallback(async () => {
     setLoading(true);
     try {
@@ -80,9 +75,14 @@ const EmailConfigPage = () => {
     }
   }, [toast]);
 
+  // Load configurations on mount
+  useEffect(() => {
+    loadConfigs();
+  }, [loadConfigs]);
+
   const handleSwitchConfig = async (configId: string) => {
     try {
-      await EmailConfigService.switchConfig(configId);
+      await EmailConfigService.switchActiveConfig(configId);
       await loadConfigs(); // Reload to get updated active config
       
       toast({
@@ -155,13 +155,13 @@ const EmailConfigPage = () => {
     setTestResult(null);
 
     try {
-      const result = await EmailConfigService.testSmtpConnection({
-        host: formData.smtp_host,
-        port: formData.smtp_port,
-        username: formData.smtp_username,
-        password: formData.smtp_password,
-        use_tls: formData.smtp_use_tls
-      });
+      const result = await EmailConfigService.testSMTPConnection(
+        formData.smtp_host,
+        formData.smtp_port || 587,
+        formData.smtp_username || '',
+        formData.smtp_password || '',
+        formData.smtp_use_tls || true
+      );
 
       setTestResult(result);
       

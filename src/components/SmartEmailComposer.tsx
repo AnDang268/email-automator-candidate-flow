@@ -8,7 +8,7 @@
  * - Preview và scheduling
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import DOMPurify from 'dompurify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,8 +18,6 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import {
   Dialog,
@@ -33,19 +31,14 @@ import {
   Send, 
   Loader2, 
   Eye, 
-  Calendar, 
   Bot, 
   Link, 
   Settings,
-  CheckCircle,
   AlertCircle,
-  Mail,
-  Zap,
-  Clock
+  Mail
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { aiEmailContentGenerator, EmailGenerationContext } from '@/services/aiEmailContentGenerator';
-import { enhancedEmailTemplateService } from '@/services/enhancedEmailTemplateService';
 import { getEmailTemplateContent, getEmailTemplateHTML, getEmailSubjectTemplate } from '@/utils/emailTemplateContent';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig } from '@/types/emailConfig';
@@ -62,13 +55,6 @@ export interface SmartEmailComposerProps {
   config?: Partial<EmailComposerConfig>;
 }
 
-interface TemplateVariable {
-  key: string;
-  label: string;
-  required: boolean;
-  type: 'text' | 'date' | 'email' | 'url' | 'number';
-  defaultValue?: string;
-}
 
 const DEFAULT_CONFIG: EmailComposerConfig = {
   enableAIGeneration: true,
@@ -117,9 +103,9 @@ export default function SmartEmailComposer({
   const [isSending, setIsSending] = useState(false);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [isScheduled, setIsScheduled] = useState(false);
-  const [scheduledDate, setScheduledDate] = useState('');
-  const [scheduledTime, setScheduledTime] = useState('');
+  const [isScheduled] = useState(false);
+  const [scheduledDate] = useState('');
+  const [scheduledTime] = useState('');
   
   // Validation
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -146,25 +132,6 @@ export default function SmartEmailComposer({
   useEffect(() => {
     loadActiveEmailConfig();
   }, [loadActiveEmailConfig]);
-
-  // Load template on selection
-  useEffect(() => {
-    if (selectedTemplate) {
-      loadTemplate(selectedTemplate);
-    }
-  }, [selectedTemplate, loadTemplate]);
-
-  // Initialize with default company values
-  useEffect(() => {
-    setTemplateVariables(prev => ({
-      ...prev,
-      companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
-      companyEmail: 'nhansu@kienthanhtin.com',
-      companyWebsite: 'www.kienthanhtin.com',
-      contactPhone: '0919 534 349',
-      contactPerson: 'Chị Ngọc'
-    }));
-  }, []);
 
   /**
    * Load template content and variables
@@ -201,6 +168,26 @@ export default function SmartEmailComposer({
       });
     }
   }, [isHtmlMode, templateVariables, toast]);
+
+  // Load template on selection
+  useEffect(() => {
+    if (selectedTemplate) {
+      loadTemplate(selectedTemplate);
+    }
+  }, [selectedTemplate, loadTemplate]);
+
+  // Initialize with default company values
+  useEffect(() => {
+    setTemplateVariables(prev => ({
+      ...prev,
+      companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+      companyEmail: 'nhansu@kienthanhtin.com',
+      companyWebsite: 'www.kienthanhtin.com',
+      contactPhone: '0919 534 349',
+      contactPerson: 'Chị Ngọc'
+    }));
+  }, []);
+
 
   /**
    * Add recipient
@@ -451,8 +438,9 @@ export default function SmartEmailComposer({
    * Send via n8n webhook
    */
   const sendViaN8n = async (subject: string, content: string) => {
+    // For N8N method, we would need a webhook URL in the config
     if (!activeEmailConfig?.n8n_webhook_url) {
-      throw new Error('N8n webhook URL chưa được cấu hình');
+      throw new Error('N8N webhook URL chưa được cấu hình trong email config');
     }
 
     const payload = {
@@ -465,6 +453,7 @@ export default function SmartEmailComposer({
       source: 'smart_composer'
     };
 
+    // Use the configured N8N webhook URL
     const response = await fetch(activeEmailConfig.n8n_webhook_url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

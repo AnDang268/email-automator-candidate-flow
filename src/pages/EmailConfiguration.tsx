@@ -37,10 +37,6 @@ export const EmailConfiguration = () => {
   const [testDialogConfig, setTestDialogConfig] = useState<EmailConfig | null>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    loadConfigs();
-  }, [loadConfigs]);
-
   const loadConfigs = useCallback(async () => {
     try {
       setLoading(true);
@@ -61,6 +57,10 @@ export const EmailConfiguration = () => {
       setLoading(false);
     }
   }, [toast]);
+
+  useEffect(() => {
+    loadConfigs();
+  }, [loadConfigs]);
 
   const handleSwitchConfig = async (configId: string) => {
     try {

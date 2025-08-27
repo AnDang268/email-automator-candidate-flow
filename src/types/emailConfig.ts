@@ -14,6 +14,9 @@ export interface EmailConfig {
   smtp_use_tls?: boolean;
   smtp_use_ssl?: boolean;
   
+  // N8N Configuration
+  n8n_webhook_url?: string;
+  
   // Rate limiting
   max_emails_per_hour?: number;
   max_emails_per_day?: number;
@@ -41,6 +44,7 @@ export interface EmailConfigInsert {
   smtp_from_name?: string;
   smtp_use_tls?: boolean;
   smtp_use_ssl?: boolean;
+  n8n_webhook_url?: string;
   max_emails_per_hour?: number;
   max_emails_per_day?: number;
   support_html?: boolean;
