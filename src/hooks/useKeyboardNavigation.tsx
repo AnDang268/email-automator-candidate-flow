@@ -82,11 +82,11 @@ export const useFocusManagement = () => {
       }
     };
 
-    container.addEventListener('keydown', handleTabKey);
+    container.addEventListener('keydown', handleTabKey as EventListener);
     firstElement?.focus();
 
     return () => {
-      container.removeEventListener('keydown', handleTabKey);
+      container.removeEventListener('keydown', handleTabKey as EventListener);
     };
   }, [getFocusableElements]);
 

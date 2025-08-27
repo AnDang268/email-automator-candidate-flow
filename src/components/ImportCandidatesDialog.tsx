@@ -408,26 +408,21 @@ export function ImportCandidatesDialog({
           profileData = {
             experience_years: 0, // Will be extracted from experience text
             education: enhancedData.education || null,
-            certs: null,
-            language_skills: null,
-            salary_expectation_low: null,
-            salary_expectation_high: null,
-            career_level: null,
+            certs: undefined,
+            language_skills: undefined,
+            salary_expectation_low: undefined,
+            salary_expectation_high: undefined,
+            career_level: undefined,
             job_type: "full_time",
-            preferred_location: null,
-            preferred_industries: null,
-            career_objectives: null,
-            birthday: null,
-            marital_status: null,
+            preferred_location: undefined,
+            preferred_industries: undefined,
+            career_objectives: undefined,
+            birthday: undefined,
+            marital_status: undefined,
             nationality: "Vietnamese",
           };
 
-          // Import with enhanced data and language config
-          const languageConfig = {
-            language: preferredLanguage === CVLanguage.AUTO ? (detectedLanguage || CVLanguage.AUTO) : preferredLanguage,
-            patterns: {},
-            strategy: 'enhanced'
-          };
+          // Import with enhanced data
           result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
 
           toast({
