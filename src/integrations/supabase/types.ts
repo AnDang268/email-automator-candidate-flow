@@ -2064,6 +2064,10 @@ export type Database = {
         Args: { user_id: string }
         Returns: string
       }
+      get_user_role_optimized: {
+        Args: { user_id?: string }
+        Returns: string
+      }
       get_user_role_secure: {
         Args: { check_user_id?: string }
         Returns: string
@@ -2095,6 +2099,10 @@ export type Database = {
         Returns: boolean
       }
       is_current_user_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_current_user_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }

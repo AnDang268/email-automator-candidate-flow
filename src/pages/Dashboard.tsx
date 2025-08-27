@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import {
@@ -272,7 +273,7 @@ function Dashboard() {
     // Convert TalentPoolCandidate to CandidateWithApplication format for dialog
     const candidateWithApp: CandidateWithApplication = {
       ...candidate,
-      application: null, // Talent pool candidates don't have applications
+      application: undefined, // Talent pool candidates don't have applications
     };
     setSelectedCandidate(candidateWithApp);
     setViewDialogOpen(true);
@@ -282,7 +283,7 @@ function Dashboard() {
     // Convert to CandidateWithApplication format for delete dialog compatibility
     const candidateWithApp: CandidateWithApplication = {
       ...candidate,
-      application: null,
+      application: undefined,
     };
     setSelectedCandidate(candidateWithApp);
     setDeleteDialogOpen(true);

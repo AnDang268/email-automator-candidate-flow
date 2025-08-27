@@ -407,7 +407,7 @@ export function ImportCandidatesDialog({
 
           profileData = {
             experience_years: 0, // Will be extracted from experience text
-            education: enhancedData.education || null,
+            education: enhancedData.education ? [{ title: enhancedData.education }] : undefined,
             certs: undefined,
             language_skills: undefined,
             salary_expectation_low: undefined,
