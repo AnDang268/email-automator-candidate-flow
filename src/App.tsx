@@ -14,7 +14,7 @@ import { PageLoading } from "@/components/ui/loading-states";
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
-const EmailConfigPlaceholder = lazy(() => import("./pages/EmailConfigPlaceholder"));
+const EmailConfig = lazy(() => import("./pages/EmailConfig"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
@@ -27,7 +27,6 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Email Automation Pages
 const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
-const EmailFlowConfigPage = lazy(() => import("./pages/Email/EmailFlowConfigPage"));
 
 const queryClient = new QueryClient();
 
@@ -58,6 +57,14 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         <div 
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              setIsMobileMenuOpen(false);
+            }
+          }}
+          tabIndex={0}
+          role="button"
+          aria-label="Close mobile menu"
         />
       )}
 
@@ -149,7 +156,7 @@ const App = () => {
                     <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
-                          <EmailConfigPlaceholder />
+                          <EmailConfig />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
@@ -307,18 +314,6 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải ShareLink Processor..." />}>
                           <ShareLinkProcessorPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/email/config"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Email Configuration..." />}>
-                          <EmailFlowConfigPage />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

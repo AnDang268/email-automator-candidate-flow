@@ -343,24 +343,25 @@ export class CandidateService {
         finalUpsertData.email_template = templateCode;
       }
 
-      // Enhanced email handling - integrates with new webhook queue system
+      // Enhanced email handling - supports both N8N webhook and direct SMTP methods
       if (
         statusChanged &&
         ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)
       ) {
         // The enhanced trigger will automatically:
-        // 1. Check if email was already sent for this status
-        // 2. Insert new row into webhook_queue if not sent
-        // 3. Include all necessary data in the payload
+        // 1. Check active email configuration (N8N or DIRECT)
+        // 2. Send via appropriate method based on configuration
+        // 3. For N8N: Insert into webhook_queue for processing
+        // 4. For DIRECT: Send immediately via send-candidate-status-email Edge Function
         console.log(
-          `Status changed from ${existingApplication.status} to ${applicationData.status} - enhanced email trigger will handle webhook queue insertion`,
+          `Status changed from ${existingApplication.status} to ${applicationData.status} - enhanced email trigger will handle email routing based on active configuration`,
         );
 
-        // Note: The enhanced_email_trigger function will handle:
-        // - Duplicate prevention via email_status_sent tracking
-        // - Automatic webhook queue row insertion
+        // Note: The fn_candidate_status_webhook function will handle:
+        // - Email configuration detection (N8N vs DIRECT)
         // - Template selection based on status
         // - Payload construction with all candidate and application data
+        // - Direct email sending for DIRECT method or webhook queue for N8N method
       } else if (statusChanged) {
         // For other status changes (like back to PENDING), no emails will be triggered
         console.log(

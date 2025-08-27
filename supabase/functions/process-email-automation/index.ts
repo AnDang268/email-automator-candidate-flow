@@ -145,10 +145,12 @@ serve(async (req) => {
         );
 
         // Check if this webhook should trigger email processing
-        // Enhanced logic to support new webhook queue system with sendmail operation
+        // Enhanced logic to support both N8N and DIRECT email methods
         const shouldProcessEmail =
           (webhook.table_name === "applications" &&
             webhook.operation === "SEND_EMAIL") ||
+          (webhook.table_name === "applications" &&
+            webhook.operation === "SEND_EMAIL_DIRECT") ||
           (webhook.table_name === "email_automation" &&
             webhook.operation === "SEND_EMAIL") ||
           (webhook.table_name === "email_automation" &&
@@ -159,8 +161,14 @@ serve(async (req) => {
           webhook.operation === "sendmail";
 
         if (shouldProcessEmail) {
-          // Forward webhook to n8n for email processing
-          await forwardWebhookToN8n(webhook);
+          // Route based on operation type
+          if (webhook.operation === "SEND_EMAIL_DIRECT") {
+            // Send directly via Supabase Edge Function
+            await forwardWebhookToDirectEmail(webhook);
+          } else {
+            // Forward webhook to n8n for email processing
+            await forwardWebhookToN8n(webhook);
+          }
 
           // Mark webhook as processed
           const { error: processError } = await supabase
@@ -180,7 +188,7 @@ serve(async (req) => {
           }
 
           processedCount++;
-          console.log(`✅ Webhook ${webhook.id} forwarded to n8n successfully`);
+          console.log(`✅ Webhook ${webhook.id} processed successfully via ${webhook.operation === "SEND_EMAIL_DIRECT" ? "DIRECT" : "N8N"}`);
         } else {
           console.log(
             `⏭️ Skipping webhook with unsupported operation: ${webhook.operation}`,
@@ -254,6 +262,62 @@ serve(async (req) => {
     );
   }
 });
+
+// Forward webhook to direct email service
+async function forwardWebhookToDirectEmail(webhook: WebhookRecord) {
+  console.log(`📤 Forwarding webhook ${webhook.id} to direct email service...`);
+
+  try {
+    // Call the send-candidate-status-email Edge Function
+    const response = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-candidate-status-email`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+        "User-Agent": "Supabase-Email-Processor/1.0",
+      },
+      body: JSON.stringify(webhook.payload),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Direct email service responded with ${response.status}: ${errorText}`,
+      );
+    }
+
+    const result = await response.json();
+    console.log(`✅ Direct email response:`, {
+      status: response.status,
+      success: result.success || "unknown",
+      message: result.message || "no message",
+      recipient: result.recipient || "unknown",
+    });
+
+    // Update application status to mark email as sent if successful
+    if (result.success && webhook.payload?.application_id) {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      await supabase
+        .from("applications")
+        .update({
+          email_sent: true,
+          auto_processed: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", webhook.payload.application_id);
+
+      console.log(`✅ Application ${webhook.payload.application_id} marked as email sent`);
+    }
+
+    return result;
+  } catch (error) {
+    console.error(`❌ Failed to forward webhook to direct email service:`, error);
+    throw new Error(`Direct email forwarding failed: ${error.message}`);
+  }
+}
 
 // Forward webhook to n8n for email processing
 async function forwardWebhookToN8n(webhook: WebhookRecord) {

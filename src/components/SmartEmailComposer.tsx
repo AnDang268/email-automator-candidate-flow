@@ -9,6 +9,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import DOMPurify from 'dompurify';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,12 +47,10 @@ import { useToast } from '@/hooks/use-toast';
 import { aiEmailContentGenerator, EmailGenerationContext } from '@/services/aiEmailContentGenerator';
 import { enhancedEmailTemplateService } from '@/services/enhancedEmailTemplateService';
 import { getEmailTemplateContent, getEmailTemplateHTML, getEmailSubjectTemplate } from '@/utils/emailTemplateContent';
+import { EmailConfigService } from '@/services/emailConfigService';
+import type { EmailConfig } from '@/types/emailConfig';
 
 export interface EmailComposerConfig {
-  useN8nFlow: boolean;
-  n8nWebhookUrl?: string;
-  useSupabaseEmail: boolean;
-  allowScheduling: boolean;
   enableAIGeneration: boolean;
   maxRecipients: number;
 }
@@ -72,9 +71,6 @@ interface TemplateVariable {
 }
 
 const DEFAULT_CONFIG: EmailComposerConfig = {
-  useN8nFlow: false,
-  useSupabaseEmail: true,
-  allowScheduling: true,
   enableAIGeneration: true,
   maxRecipients: 50
 };
@@ -101,6 +97,8 @@ export default function SmartEmailComposer({
   const [templateVariables, setTemplateVariables] = useState<Record<string, string>>({});
   const [recipients, setRecipients] = useState<string[]>(initialRecipients);
   const [recipientInput, setRecipientInput] = useState('');
+  const [activeEmailConfig, setActiveEmailConfig] = useState<EmailConfig | null>(null);
+  const [loadingConfig, setLoadingConfig] = useState(true);
   
   // AI Generation
   const [aiShareLinks, setAiShareLinks] = useState<string[]>([]);
@@ -127,6 +125,27 @@ export default function SmartEmailComposer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   
   const { toast } = useToast();
+
+  // Load active email configuration
+  useEffect(() => {
+    loadActiveEmailConfig();
+  }, []);
+
+  const loadActiveEmailConfig = async () => {
+    try {
+      const activeConfig = await EmailConfigService.getActiveConfig();
+      setActiveEmailConfig(activeConfig);
+    } catch (error) {
+      console.error('Error loading active email config:', error);
+      toast({
+        title: "Không thể tải cấu hình email",
+        description: "Vui lòng kiểm tra cấu hình email trong phần quản trị",
+        variant: "destructive"
+      });
+    } finally {
+      setLoadingConfig(false);
+    }
+  };
 
   // Load template on selection
   useEffect(() => {
@@ -388,16 +407,20 @@ export default function SmartEmailComposer({
       const processedSubject = processTemplateContent(emailSubject);
       const processedContent = processTemplateContent(emailContent);
       
+      if (!activeEmailConfig) {
+        throw new Error('Chưa có cấu hình email nào được kích hoạt');
+      }
+
       let result;
 
-      if (config.useN8nFlow && config.n8nWebhookUrl) {
+      if (activeEmailConfig.email_method === 'N8N') {
         // Send via n8n webhook
         result = await sendViaN8n(processedSubject, processedContent);
-      } else if (config.useSupabaseEmail) {
-        // Send via Supabase/direct email
-        result = await sendViaSupabase(processedSubject, processedContent);
+      } else if (activeEmailConfig.email_method === 'DIRECT') {
+        // Send via direct SMTP
+        result = await sendViaDirect(processedSubject, processedContent);
       } else {
-        throw new Error('Không có phương thức gửi email nào được cấu hình');
+        throw new Error('Phương thức gửi email không được hỗ trợ');
       }
 
       toast({
@@ -428,7 +451,7 @@ export default function SmartEmailComposer({
    * Send via n8n webhook
    */
   const sendViaN8n = async (subject: string, content: string) => {
-    if (!config.n8nWebhookUrl) {
+    if (!activeEmailConfig?.n8n_webhook_url) {
       throw new Error('N8n webhook URL chưa được cấu hình');
     }
 
@@ -442,7 +465,7 @@ export default function SmartEmailComposer({
       source: 'smart_composer'
     };
 
-    const response = await fetch(config.n8nWebhookUrl, {
+    const response = await fetch(activeEmailConfig.n8n_webhook_url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -456,20 +479,35 @@ export default function SmartEmailComposer({
   };
 
   /**
-   * Send via Supabase
+   * Send via direct SMTP
    */
-  const sendViaSupabase = async (subject: string, content: string) => {
-    // Implementation would use EmailConfigService to send emails
-    // For now, this is a placeholder
-    const emailRequest = {
-      templateId: selectedTemplate,
-      variables: templateVariables,
-      recipients: recipients,
-      scheduledAt: isScheduled ? `${scheduledDate}T${scheduledTime}:00.000Z` : undefined,
-      priority: 'normal' as const
-    };
+  const sendViaDirect = async (subject: string, content: string) => {
+    if (!activeEmailConfig?.id) {
+      throw new Error('Cấu hình email không hợp lệ');
+    }
 
-    return await enhancedEmailTemplateService.sendTemplateEmail(emailRequest);
+    const results = [];
+    
+    // Send to each recipient individually
+    for (const recipient of recipients) {
+      try {
+        const result = await EmailConfigService.sendTestEmail(
+          activeEmailConfig.id,
+          recipient,
+          subject,
+          content
+        );
+        results.push({ recipient, ...result });
+      } catch (error) {
+        results.push({
+          recipient,
+          success: false,
+          message: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
+    }
+
+    return { results, totalSent: results.filter(r => r.success).length };
   };
 
   return (
@@ -480,8 +518,8 @@ export default function SmartEmailComposer({
           <CardTitle className="flex items-center gap-2">
             <Mail className="h-5 w-5" />
             Smart Email Composer
-            <Badge variant={config.useN8nFlow ? "default" : "secondary"}>
-              {config.useN8nFlow ? 'N8n Flow' : 'Direct Send'}
+            <Badge variant={activeEmailConfig?.email_method === 'N8N' ? "default" : "secondary"}>
+              {loadingConfig ? 'Loading...' : (activeEmailConfig?.email_method || 'No Config')}
             </Badge>
           </CardTitle>
         </CardHeader>
@@ -705,7 +743,7 @@ export default function SmartEmailComposer({
                   <div className="border rounded p-4 bg-white">
                     {isHtmlMode ? (
                       <div dangerouslySetInnerHTML={{ 
-                        __html: processTemplateContent(emailContent) 
+                        __html: DOMPurify.sanitize(processTemplateContent(emailContent))
                       }} />
                     ) : (
                       <pre className="whitespace-pre-wrap font-sans">
@@ -764,105 +802,73 @@ export default function SmartEmailComposer({
             </CardContent>
           </Card>
 
-          {/* Scheduling */}
-          {config.allowScheduling && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
-                  Lên lịch
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    checked={isScheduled}
-                    onCheckedChange={setIsScheduled}
-                  />
-                  <Label>Gửi theo lịch</Label>
-                </div>
-
-                {isScheduled && (
-                  <div className="space-y-3">
-                    <div>
-                      <Label>Ngày</Label>
-                      <Input
-                        type="date"
-                        value={scheduledDate}
-                        onChange={(e) => setScheduledDate(e.target.value)}
-                        className={errors.scheduledDate ? 'border-red-500' : ''}
-                      />
-                    </div>
-                    <div>
-                      <Label>Giờ</Label>
-                      <Input
-                        type="time"
-                        value={scheduledTime}
-                        onChange={(e) => setScheduledTime(e.target.value)}
-                        className={errors.scheduledTime ? 'border-red-500' : ''}
-                      />
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Send Configuration */}
+          {/* Email Configuration Info */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Settings className="h-4 w-4" />
-                Cấu hình gửi
+                Cấu hình hiện tại
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label>N8n Flow</Label>
-                  <div className="flex items-center gap-2">
-                    {config.useN8nFlow ? (
-                      <>
-                        <Zap className="h-4 w-4 text-blue-500" />
-                        <Badge variant="default">Enabled</Badge>
-                      </>
-                    ) : (
-                      <Badge variant="secondary">Disabled</Badge>
-                    )}
-                  </div>
+            <CardContent className="space-y-3">
+              {loadingConfig ? (
+                <div className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Đang tải cấu hình...</span>
                 </div>
-                
-                <div className="flex items-center justify-between">
-                  <Label>Direct Email</Label>
-                  <div className="flex items-center gap-2">
-                    {config.useSupabaseEmail ? (
-                      <>
-                        <CheckCircle className="h-4 w-4 text-green-500" />
-                        <Badge variant="default">Enabled</Badge>
-                      </>
-                    ) : (
-                      <Badge variant="secondary">Disabled</Badge>
-                    )}
-                  </div>
-                </div>
-
-                {config.enableAIGeneration && (
+              ) : activeEmailConfig ? (
+                <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label>AI Generation</Label>
-                    <div className="flex items-center gap-2">
-                      <Bot className="h-4 w-4 text-purple-500" />
-                      <Badge variant="default">Enabled</Badge>
-                    </div>
+                    <span className="text-sm font-medium">Tên:</span>
+                    <span className="text-sm">{activeEmailConfig.config_name}</span>
                   </div>
-                )}
-              </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Phương thức:</span>
+                    <Badge variant={activeEmailConfig.email_method === 'N8N' ? 'default' : 'secondary'}>
+                      {activeEmailConfig.email_method}
+                    </Badge>
+                  </div>
+                  {activeEmailConfig.description && (
+                    <div className="text-xs text-muted-foreground">
+                      {activeEmailConfig.description}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                  <AlertCircle className="h-8 w-8 mx-auto text-yellow-500 mb-2" />
+                  <p className="text-sm text-muted-foreground">Chưa có cấu hình email nào được kích hoạt</p>
+                  <p className="text-xs text-muted-foreground mt-1">Vui lòng cấu hình trong phần Email Config</p>
+                </div>
+              )}
             </CardContent>
           </Card>
+
+          {/* AI Generation Status */}
+          {config.enableAIGeneration && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Bot className="h-4 w-4" />
+                  AI Generation
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <Label>Trạng thái</Label>
+                  <div className="flex items-center gap-2">
+                    <Bot className="h-4 w-4 text-purple-500" />
+                    <Badge variant="default">Enabled</Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Send Button */}
           <Button 
             onClick={sendEmail} 
-            disabled={isSending || (!config.useN8nFlow && !config.useSupabaseEmail)}
+            disabled={isSending || !activeEmailConfig || loadingConfig}
             className="w-full"
             size="lg"
           >
@@ -874,7 +880,7 @@ export default function SmartEmailComposer({
             ) : (
               <>
                 <Send className="mr-2 h-4 w-4" />
-                {isScheduled ? 'Lên lịch gửi' : 'Gửi ngay'}
+                Gửi ngay
               </>
             )}
           </Button>
