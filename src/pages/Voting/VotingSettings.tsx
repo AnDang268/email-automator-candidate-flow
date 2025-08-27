@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
+// Removed unused Separator import
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
@@ -22,7 +22,7 @@ import {
   AlertTriangle,
   CheckCircle
 } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+// Removed unused useAuth import
 import { usePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -47,7 +47,6 @@ interface VotingSystemSettings {
 }
 
 const VotingSettings: React.FC = () => {
-  const { user } = useAuth();
   const { can } = usePermissions();
   const qc = useQueryClient();
 

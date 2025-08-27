@@ -9,7 +9,6 @@ import {
   TrendingUp, Users, Trophy, Eye, Download, 
   RefreshCw, Activity, Target, Star, Clock
 } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { VoteScoringService } from "@/services/voting/voteScoringService";
 import { VoteActService } from "@/services/voting/voteActService";
@@ -24,7 +23,7 @@ import {
 } from "@/components/ui/responsive-layout";
 
 const VotingAnalytics: React.FC = () => {
-  const { user } = useAuth();
+  // Removed unused user variable
   const { can } = usePermissions();
   const { toast } = useToast();
   const isAdmin = can.canManageVoteShow();
@@ -105,24 +104,15 @@ const VotingAnalytics: React.FC = () => {
     try {
       setIsExporting(true);
       
-      if (!exportData || exportData.length === 0) {
-        toast({
-          title: "Không có dữ liệu",
-          description: "Chưa có dữ liệu để xuất",
-          variant: "destructive"
-        });
-        return;
-      }
-
       switch (format) {
         case 'json':
-          VoteExportService.exportToJson(exportData, "voting-analytics");
+          await VoteExportService.exportResultsToJSON?.("voting-analytics");
           break;
         case 'csv':
-          VoteExportService.exportToCsv(exportData, "voting-analytics");
+          await VoteExportService.exportResultsToCSV?.("voting-analytics");
           break;
         case 'excel':
-          VoteExportService.exportToExcel(exportData, "voting-analytics");
+          await VoteExportService.exportComprehensiveReport?.("voting-analytics");
           break;
       }
 
@@ -225,19 +215,19 @@ const VotingAnalytics: React.FC = () => {
           <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 4 }} gap="gap-4">
             <StatsCard
               title="Tổng tiết mục"
-              value={stats?.total_acts || 0}
+              value={stats?.total_acts ?? 0}
               description="Số tiết mục tham gia"
               icon={<Trophy className="h-4 w-4" />}
               loading={isLoading}
-              trend={stats?.total_acts > 0 ? "up" : undefined}
+              trend={stats?.total_acts && stats.total_acts > 0 ? "up" : undefined}
             />
             <StatsCard
               title="Tổng giám khảo"
-              value={stats?.total_judges || 0}
+              value={stats?.total_judges ?? 0}
               description="Số giám khảo tham gia"
               icon={<Users className="h-4 w-4" />}
               loading={isLoading}
-              trend={stats?.total_judges > 0 ? "up" : undefined}
+              trend={stats?.total_judges && stats.total_judges > 0 ? "up" : undefined}
             />
             <StatsCard
               title="Điểm trung bình"

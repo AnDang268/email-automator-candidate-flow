@@ -7,9 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { Link } from "react-router-dom";
 import { 
   Trophy, Users, Vote, BarChart3, Settings, Eye, Plus, 
-  AlertTriangle, CheckCircle, RefreshCw, Zap, Clock
+  AlertTriangle, CheckCircle, RefreshCw
 } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { VoteActService } from "@/services/voting/voteActService";
 import { VoteJudgeService } from "@/services/voting/voteJudgeService";
@@ -26,7 +25,7 @@ import {
 } from "@/components/ui/responsive-layout";
 
 const ImprovedVotingDashboard: React.FC = () => {
-  const { user } = useAuth();
+  // Removed unused user variable
   const { can } = usePermissions();
   const { toast } = useToast();
   const isAdmin = can.canManageVoteShow();

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Search, UserPlus, Eye, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+// supabase import removed as it's not used directly in this component
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";

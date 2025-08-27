@@ -40,7 +40,7 @@ const UserManagement = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<Set<string>>(new Set()); // Track updating profiles
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const { can } = usePermissions();
 
   useEffect(() => {

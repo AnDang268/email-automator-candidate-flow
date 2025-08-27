@@ -6,10 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "react-router-dom";
-import { Trophy, Star, Users, BarChart3, ArrowLeft, Medal, Crown, Download, FileText, FileSpreadsheet, FileJson, TrendingUp } from "lucide-react";
+import { Trophy, Star, BarChart3, ArrowLeft, Medal, Crown, Download, FileText, FileSpreadsheet, FileJson, TrendingUp } from "lucide-react";
 import { VoteScoringService } from "@/services/voting/voteScoringService";
-import { VoteActService } from "@/services/voting/voteActService";
-import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { VoteExportService } from "@/services/voting/voteExportService";
 import { toast } from "sonner";
@@ -23,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const VotingResults: React.FC = () => {
-  const { user } = useAuth();
+  // Removed unused user variable
   const { can } = usePermissions();
   
   // Export state
