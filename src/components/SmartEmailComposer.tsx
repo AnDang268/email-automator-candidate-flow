@@ -126,12 +126,7 @@ export default function SmartEmailComposer({
   
   const { toast } = useToast();
 
-  // Load active email configuration
-  useEffect(() => {
-    loadActiveEmailConfig();
-  }, []);
-
-  const loadActiveEmailConfig = async () => {
+  const loadActiveEmailConfig = useCallback(async () => {
     try {
       const activeConfig = await EmailConfigService.getActiveConfig();
       setActiveEmailConfig(activeConfig);
@@ -145,7 +140,12 @@ export default function SmartEmailComposer({
     } finally {
       setLoadingConfig(false);
     }
-  };
+  }, [toast]);
+
+  // Load active email configuration
+  useEffect(() => {
+    loadActiveEmailConfig();
+  }, [loadActiveEmailConfig]);
 
   // Load template on selection
   useEffect(() => {
@@ -200,7 +200,7 @@ export default function SmartEmailComposer({
         variant: "destructive",
       });
     }
-  }, [isHtmlMode]);
+  }, [isHtmlMode, templateVariables, toast]);
 
   /**
    * Add recipient

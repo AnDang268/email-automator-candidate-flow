@@ -131,7 +131,7 @@ export class PermissionSystemHealthChecker {
 
   static async fixPermissionSystem(): Promise<{ success: boolean; message: string; details?: string[] | unknown }> {
     try {
-      console.log('🔧 Starting permission system fix...');
+      // Starting permission system fix
       
       // Manual fixes - don't rely on RPC
       const fixes = [];
@@ -143,7 +143,7 @@ export class PermissionSystemHealthChecker {
           .select('code, permissions')
           .limit(1);
 
-        console.log('Roles table check:', { existingRoles, checkError });
+        // Roles table check completed
         
         if (checkError && checkError.code === '42P01') {
           fixes.push('Roles table does not exist - requires database migration');

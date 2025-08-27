@@ -108,10 +108,8 @@ Ban tổ chức
     `;
 
     // TODO: Integrate with actual email service
-    // For now, we'll simulate sending the email and log it
-    console.log('Email would be sent to:', judge.email);
-    console.log('Subject:', subject);
-    console.log('Content:', htmlContent);
+    // For now, we'll simulate sending the email
+    // Email would be sent to judge with specified subject and content
     
     // Simulate async email sending
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -202,8 +200,7 @@ Ban tổ chức
     `;
 
     // TODO: Integrate with actual email service
-    console.log('Reminder email would be sent to:', judge.email);
-    console.log('Subject:', subject);
+    // Reminder email would be sent to judge with specified subject
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     // Log the email
@@ -291,8 +288,7 @@ Ban tổ chức
     `;
 
     // TODO: Integrate with actual email service
-    console.log('Completion email would be sent to:', adminEmail);
-    console.log('Subject:', subject);
+    // Completion email would be sent to admin with specified subject
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
 

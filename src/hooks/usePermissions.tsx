@@ -262,7 +262,7 @@ export const usePermissions = () => {
         // Fallback: If no specific role codes, allow any authenticated user to manage Vote Show
         // This provides a fallback when permissions system is not fully configured
         if (!!profile && profile.is_active && !role_code) {
-          console.log("Vote Show: Using fallback permission for user without role_code");
+          // Using fallback permission for user without role_code
           return true;
         }
         

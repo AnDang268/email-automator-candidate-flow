@@ -51,7 +51,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const fetchProfile = async (userId: string) => {
     try {
-      console.log('🔍 Fetching profile for user:', userId);
+      // Fetching profile for user
       
       // First try using the test permissions function to get user info
       try {
@@ -59,18 +59,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           .rpc('test_user_permissions');
         
         if (!permissionError && permissionData?.user_profile) {
-          console.log('✅ Got profile from test_user_permissions:', permissionData.user_profile);
+          // Got profile from test_user_permissions
           setProfile(permissionData.user_profile);
           return;
         } else {
-          console.warn('⚠️ test_user_permissions failed:', permissionError);
+          // test_user_permissions failed, continuing with fallback
         }
       } catch (functionError) {
-        console.warn('⚠️ test_user_permissions function failed:', functionError);
+        // test_user_permissions function failed, continuing with fallback
       }
       
       // Fallback to direct query
-      console.log('🔄 Fallback: Direct profile query');
+      // Fallback: Direct profile query
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -78,14 +78,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         .single();
 
       if (error) {
-        console.error("❌ Error fetching profile:", error);
+        // Error fetching profile, skipping
         return;
       }
 
-      console.log('✅ Got profile from direct query:', data);
+      // Got profile from direct query
       setProfile(data);
     } catch (error) {
-      console.error("❌ Error in fetchProfile:", error);
+      // Error in fetchProfile, handled gracefully
     }
   };
 
@@ -140,7 +140,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!isMounted) return;
       
-      console.log('Auth state change:', event, !!session);
+      // Auth state change detected
       setSession(session);
       setUser(session?.user ?? null);
 
@@ -160,7 +160,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!isMounted) return;
       
-      console.log('Initial session check:', !!session);
+      // Initial session check complete
       setSession(session);
       setUser(session?.user ?? null);
 

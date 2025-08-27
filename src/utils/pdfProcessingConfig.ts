@@ -323,13 +323,13 @@ export class PDFProcessingConfig {
   ): Promise<T> {
     const startTime = Date.now();
     
-    console.log(`🚀 Starting ${operationName} for file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)}MB)`);
+    // Starting operation for file processing
     
     try {
       const result = await operation();
       const duration = Date.now() - startTime;
       
-      console.log(`✅ ${operationName} completed in ${duration}ms`);
+      // Operation completed successfully
       
       // Log performance metrics for optimization
       if (duration > 10000) { // > 10 seconds

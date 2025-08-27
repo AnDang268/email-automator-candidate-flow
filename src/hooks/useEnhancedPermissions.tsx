@@ -159,7 +159,7 @@ export function useEnhancedPermissions() {
     const hasFallbackPermission = (): boolean => {
       // If no permissions loaded but user has profile, allow basic access
       if (permissions.length === 0 && profile?.is_active) {
-        console.log('Enhanced Permissions: Using fallback for user without permission data');
+        // Using fallback permission for user without permission data
         return true;
       }
       return false;
