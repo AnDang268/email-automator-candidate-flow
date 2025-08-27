@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_rate_limits: {
+        Row: {
+          access_count: number | null
+          blocked_until: string | null
+          created_at: string | null
+          endpoint: string
+          id: string
+          ip_address: unknown | null
+          last_access: string | null
+          user_id: string | null
+        }
+        Insert: {
+          access_count?: number | null
+          blocked_until?: string | null
+          created_at?: string | null
+          endpoint: string
+          id?: string
+          ip_address?: unknown | null
+          last_access?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          access_count?: number | null
+          blocked_until?: string | null
+          created_at?: string | null
+          endpoint?: string
+          id?: string
+          ip_address?: unknown | null
+          last_access?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "access_rate_limits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_status_options: {
         Row: {
           code: string
@@ -1067,6 +1108,36 @@ export type Database = {
           },
         ]
       }
+      security_audit_logs: {
+        Row: {
+          created_at: string | null
+          event_details: Json | null
+          event_type: string
+          id: string
+          ip_address: unknown | null
+          table_name: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_details?: Json | null
+          event_type: string
+          id?: string
+          ip_address?: unknown | null
+          table_name: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_details?: Json | null
+          event_type?: string
+          id?: string
+          ip_address?: unknown | null
+          table_name?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       security_logs: {
         Row: {
           created_at: string | null
@@ -1952,6 +2023,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_candidates_with_protection: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -1986,7 +2061,7 @@ export type Database = {
         Returns: string
       }
       get_user_role_secure: {
-        Args: { check_user_id: string }
+        Args: { check_user_id?: string }
         Returns: string
       }
       get_webhook_batch: {
@@ -2017,6 +2092,10 @@ export type Database = {
       }
       is_current_user_admin: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      is_hr_user: {
+        Args: { user_id?: string }
         Returns: boolean
       }
       is_profile_admin: {
@@ -2121,6 +2200,10 @@ export type Database = {
         Returns: Json
       }
       test_no_recursion: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      test_no_recursion_final: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
