@@ -265,7 +265,7 @@ const ImprovedMasterDataManagement = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, can, profile]);
 
   // Fetch data on component mount
   useEffect(() => {

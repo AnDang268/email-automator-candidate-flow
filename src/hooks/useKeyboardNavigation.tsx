@@ -59,7 +59,7 @@ export const useFocusManagement = () => {
 
   const getFocusableElements = useCallback((container: Element = document.body) => {
     return Array.from(container.querySelectorAll(focusableElementsSelector)) as HTMLElement[];
-  }, []);
+  }, [focusableElementsSelector]);
 
   const trapFocus = useCallback((container: Element) => {
     const focusableElements = getFocusableElements(container);
@@ -125,7 +125,7 @@ export const useArrowKeyNavigation = (
   const getNavigableItems = useCallback(() => {
     if (!containerRef.current) return [];
     return Array.from(containerRef.current.querySelectorAll(itemSelector)) as HTMLElement[];
-  }, [itemSelector]);
+  }, [itemSelector, containerRef]);
 
   const focusItem = useCallback((index: number) => {
     const items = getNavigableItems();
@@ -196,7 +196,7 @@ export const useArrowKeyNavigation = (
       container.addEventListener('keydown', handleKeyDown);
       return () => container.removeEventListener('keydown', handleKeyDown);
     }
-  }, [handleKeyDown]);
+  }, [handleKeyDown, containerRef]);
 
   return {
     focusItem,

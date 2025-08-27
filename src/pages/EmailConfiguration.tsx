@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,9 +39,9 @@ export const EmailConfiguration = () => {
 
   useEffect(() => {
     loadConfigs();
-  }, []);
+  }, [loadConfigs]);
 
-  const loadConfigs = async () => {
+  const loadConfigs = useCallback(async () => {
     try {
       setLoading(true);
       const [allConfigs, active] = await Promise.all([
@@ -60,7 +60,7 @@ export const EmailConfiguration = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   const handleSwitchConfig = async (configId: string) => {
     try {

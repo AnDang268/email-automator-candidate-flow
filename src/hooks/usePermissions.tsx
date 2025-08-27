@@ -320,7 +320,7 @@ export const usePermissions = () => {
         return can.editUser();
       },
     }),
-    [permissions, profile?.role_code, profile?.id],
+    [permissions, profile],
   );
 
   return {

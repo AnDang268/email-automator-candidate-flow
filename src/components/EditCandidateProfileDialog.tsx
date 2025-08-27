@@ -199,7 +199,7 @@ export function EditCandidateProfileDialog({
             : null,
       };
 
-      await CandidateProfileService.upsertCandidateProfile(profileData as any);
+      await CandidateProfileService.upsertCandidateProfile(profileData);
       toast.success("Cập nhật hồ sơ thành công!");
       onUpdate?.();
       onOpenChange(false);

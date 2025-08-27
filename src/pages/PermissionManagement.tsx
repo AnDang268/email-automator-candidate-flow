@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -67,26 +67,7 @@ const PermissionManagement = () => {
   const [isEditRoleDialogOpen, setIsEditRoleDialogOpen] = useState(false);
   const [newRoleData, setNewRoleData] = useState<Partial<Role>>({});
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  // Check if current user can access this page
-  if (!can.accessAdminFeatures()) {
-    return (
-      <div className="flex items-center justify-center p-6">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">
-              Bạn không có quyền truy cập trang này
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       console.log("🔄 Starting to fetch permission data...");
@@ -243,7 +224,7 @@ const PermissionManagement = () => {
         };
       });
 
-      setUsers(usersWithRoles as any);
+      setUsers(usersWithRoles);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast({
@@ -254,7 +235,26 @@ const PermissionManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Check if current user can access this page
+  if (!can.accessAdminFeatures()) {
+    return (
+      <div className="flex items-center justify-center p-6">
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-center text-muted-foreground">
+              Bạn không có quyền truy cập trang này
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const updateUserRole = async (userId: string, newRoleCode: string) => {
     try {

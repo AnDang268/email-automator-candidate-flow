@@ -150,7 +150,7 @@ function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }, [searchTerm, selectedStatus, fromDate, toDate]);
+  }, [searchTerm, selectedStatus, fromDate, toDate, toast]);
 
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
@@ -158,7 +158,7 @@ function Dashboard() {
     }, 500);
 
     return () => clearTimeout(debounceTimer);
-  }, [searchTerm, selectedStatus, fromDate, toDate]);
+  }, [searchTerm, selectedStatus, fromDate, toDate, fetchCandidates]);
 
   // Fetch Talent Pool candidates (those without applications)
   const fetchTalentPoolCandidates = useCallback(async () => {
@@ -183,13 +183,13 @@ function Dashboard() {
     } finally {
       setTalentPoolLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     if (!permissionsLoading && can.viewTalentPool()) {
       fetchTalentPoolCandidates();
     }
-  }, [permissionsLoading, fetchTalentPoolCandidates]);
+  }, [permissionsLoading, fetchTalentPoolCandidates, can]);
 
   // Talent Pool handlers
   const handleCreateApplication = async (candidateId: string) => {

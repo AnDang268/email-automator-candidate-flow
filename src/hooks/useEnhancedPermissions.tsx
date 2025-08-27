@@ -142,7 +142,7 @@ export function useEnhancedPermissions() {
     }
 
     fetchPermissions();
-  }, [profile?.id, authLoading]);
+  }, [profile?.id, profile?.role_code, authLoading]);
 
   // Permission checker functions
   const can: EnhancedPermissions = useMemo(() => {

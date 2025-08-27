@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -64,28 +64,7 @@ const MasterDataManagement = () => {
   const [loading, setLoading] = useState(true);
   const [isInitializing, setIsInitializing] = useState(false);
 
-  useEffect(() => {
-    if (can.accessAdminFeatures()) {
-      fetchAllMasterData();
-    }
-  }, [can]);
-
-  // Check permissions
-  if (!can.accessAdminFeatures()) {
-    return (
-      <div className="flex items-center justify-center p-6">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">
-              Bạn không có quyền truy cập trang này
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  const fetchAllMasterData = async () => {
+  const fetchAllMasterData = useCallback(async () => {
     try {
       setLoading(true);
       
@@ -120,7 +99,28 @@ const MasterDataManagement = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    if (can.accessAdminFeatures()) {
+      fetchAllMasterData();
+    }
+  }, [can, fetchAllMasterData]);
+
+  // Check permissions
+  if (!can.accessAdminFeatures()) {
+    return (
+      <div className="flex items-center justify-center p-6">
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-center text-muted-foreground">
+              Bạn không có quyền truy cập trang này
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const handleInitializeSources = async () => {
     try {

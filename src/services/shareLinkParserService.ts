@@ -34,11 +34,11 @@ export interface PlatformInfo {
 export interface RawContent {
   platform: SupportedPlatform;
   rawText: string;
-  structure?: any;
+  structure?: Record<string, unknown>;
   metadata: {
     title: string;
     extractedAt: string;
-    [key: string]: any;
+    [key: string]: unknown;
   };
 }
 
@@ -300,7 +300,7 @@ export class GoogleDocsExtractor extends ContentExtractor {
                    .trim();
   }
 
-  private parseGoogleDocStructure(text: string): any {
+  private parseGoogleDocStructure(text: string): Record<string, unknown> {
     // Basic structure parsing for Google Docs
     const lines = text.split('\n').filter(line => line.trim());
     const sections = [];
@@ -406,7 +406,7 @@ Return ONLY the JSON, no additional text.
     `;
   }
 
-  private parseAIResponse(response: string): any {
+  private parseAIResponse(response: string): Record<string, unknown> {
     try {
       // Clean the response
       let cleanResponse = response.trim();
