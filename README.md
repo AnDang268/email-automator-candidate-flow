@@ -1,23 +1,42 @@
-# 🎯 HR Email Automation System
+# 🚀 AI-Powered Email Automation System
 
-A comprehensive HR candidate management system with automated email workflows, built with React, TypeScript, and Supabase.
+A comprehensive HR candidate management system with **AI-powered email automation**, ShareLink document processing, and intelligent template management. Built with React, TypeScript, and Supabase.
 
-## 🚀 Features
+## 🌟 NEW: AI Email Automation Features
 
-### ✅ Core Functionality
+### 🤖 Smart Email Composer
+- **Template-based email composition** with dynamic variables
+- **AI content generation** from ChatGPT/AI shared links
+- **Dual sending methods**: Toggle between n8n workflow ↔ Supabase direct sending
+- **Email scheduling** and preview functionality
+- **Multi-recipient support** with bulk operations
 
-- **Candidate Management** - Create, update, track candidates
-- **Email Automation** - Automated interview invites, status updates
-- **Status Workflow** - PENDING → INTERVIEW → ACCEPTED/REJECTED
-- **User Management** - Authentication, permissions, roles
+### 📄 ShareLink Document Processor  
+- **Process AI share links** (ChatGPT, Google Docs, Notion) → Generate documents
+- **Multiple format support**: Markdown, DOCX, PDF
+- **AI content enhancement** and structured data extraction
+- **Bulk document processing** and management
+
+### ⚙️ Intelligent Configuration
+- **Config-based email routing**: Automatically switch between n8n/Supabase 
+- **Webhook testing** for n8n integration
+- **AI generation settings**: Tone, language, provider selection
+- **Real-time configuration** updates
+
+## 🎯 Core Features
+
+### ✅ Candidate Management
+- **Advanced candidate profiles** with document attachments
+- **Interview scheduling** with automated notifications
+- **Status workflow**: PENDING → INTERVIEW → ACCEPTED/REJECTED
+- **Bulk import/export** capabilities
 
 ### ✅ Email Operations
-
-- Interview invitation emails
-- Application status notifications
-- User activation emails
-- Password reset workflows
-- Welcome emails for new users
+- **Smart interview invitations** with AI personalization  
+- **Automated status notifications** based on workflow
+- **Template management** with variable substitution
+- **Email queue monitoring** and retry mechanisms
+- **Usage analytics** and delivery tracking
 
 ### ✅ DevOps Features
 
@@ -57,8 +76,16 @@ npm install
 Create `.env.local`:
 
 ```env
+# Supabase Configuration
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
+
+# AI Features (NEW)
+VITE_GEMINI_API_KEY=your-gemini-api-key
+
+# N8n Integration (Optional)
+VITE_N8N_WEBHOOK_URL=https://your-n8n-instance.com/webhook
+VITE_N8N_API_KEY=your-n8n-api-key
 ```
 
 #### Supabase Configuration
@@ -213,6 +240,13 @@ npx supabase db reset   # Reset database
 
 ### 📚 Documentation
 
+#### 🚀 New AI Email Automation Docs
+- **[📧 Email Automation System](docs/EMAIL_AUTOMATION_SYSTEM.md)** - Complete system overview and features
+- **[🗺️ UI-Database Mapping](docs/UI_SUPABASE_MAPPING.md)** - Detailed mapping between UI components and Supabase
+- **[📚 User Guide](docs/USER_GUIDE.md)** - Step-by-step guide for end users
+- **[🔌 API Reference](docs/API_REFERENCE.md)** - Complete API documentation and examples
+
+#### 🛠️ Technical Documentation  
 - **[System Architecture](docs/architecture/system-overview.md)** - Technical overview
 - **[Troubleshooting](docs/fixes/)** - Common issues and solutions
 
