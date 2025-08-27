@@ -33,7 +33,7 @@ import {
   Plus,
   CalendarIcon,
   X,
-  LogOut,
+  
   Settings,
   Eye,
   Trash2,
@@ -51,7 +51,7 @@ import { cn } from "@/lib/utils";
 import { CandidateCard } from "@/components/CandidateCard";
 import { WorkflowVisualization } from "@/components/WorkflowVisualization";
 import { EmailLogsTable } from "@/components/EmailLogsTable";
-import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
+
 import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { BatchImportDialog } from "@/components/BatchImportDialog";

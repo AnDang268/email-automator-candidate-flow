@@ -428,7 +428,7 @@ export function ImportCandidatesDialog({
             patterns: {},
             strategy: 'enhanced'
           };
-          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText, languageConfig);
+          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
 
           toast({
             title: "Enhanced extraction thành công",
@@ -500,11 +500,7 @@ export function ImportCandidatesDialog({
               };
               
               // Import with enhanced language-specific data
-              result = await importAICandidate(candidateData, profileData, cvData.extractedText, {
-                language: cvData.language,
-                confidence: cvData.confidence_score,
-                method: cvData.extraction_method
-              });
+              result = await importAICandidate(candidateData, profileData, cvData.extractedText);
             } else {
               throw new Error(`Language-specific extraction failed: ${extractionResult.errors.join(', ')}`);
             }
