@@ -51,12 +51,46 @@ const Auth = () => {
     setLoading(true);
     setMessage("");
 
-    // Enhanced password validation
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/;
-    if (!passwordRegex.test(password)) {
-      setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
-      setLoading(false);
-      return;
+    // Enhanced password security validation using database functions
+    try {
+      const { data: securityCheck, error: securityError } = await supabase
+        .rpc('check_password_security', {
+          password_input: password,
+          user_email: email
+        });
+
+      if (securityError) {
+        console.warn('Password security check failed, using fallback validation:', securityError);
+        // Fallback to basic regex validation
+        const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/;
+        if (!passwordRegex.test(password)) {
+          setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
+          setLoading(false);
+          return;
+        }
+      } else if (!securityCheck?.overall_secure) {
+        // Show comprehensive password security feedback
+        const issues = securityCheck?.password_strength?.issues || [];
+        const warnings = securityCheck?.security_warnings || [];
+        const allIssues = [...issues, ...warnings];
+        
+        setMessage(
+          allIssues.length > 0 
+            ? allIssues[0] 
+            : securityCheck?.recommendation || "Mật khẩu không đủ mạnh"
+        );
+        setLoading(false);
+        return;
+      }
+    } catch (validationError) {
+      console.warn('Password validation error, using fallback:', validationError);
+      // Fallback validation
+      const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$/;
+      if (!passwordRegex.test(password)) {
+        setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
+        setLoading(false);
+        return;
+      }
     }
 
     try {
@@ -276,9 +310,16 @@ const Auth = () => {
                       pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$"
                       title="Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số"
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Mật khẩu phải có ít nhất 8 ký tự, bao gồm chữ cái và số
-                    </p>
+                    <div className="text-xs text-muted-foreground space-y-1">
+                      <p>Yêu cầu mật khẩu mạnh:</p>
+                      <ul className="list-disc list-inside space-y-1">
+                        <li>Ít nhất 8 ký tự</li>
+                        <li>Chứa chữ hoa và chữ thường</li>
+                        <li>Chứa số và ký tự đặc biệt</li>
+                        <li>Không sử dụng mật khẩu phổ biến</li>
+                        <li>Không chứa thông tin cá nhân</li>
+                      </ul>
+                    </div>
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Đang đăng ký..." : "Đăng ký"}
