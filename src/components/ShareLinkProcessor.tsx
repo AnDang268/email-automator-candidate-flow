@@ -117,23 +117,20 @@ export default function ShareLinkProcessor({
     }
 
     try {
-      new URL(url);
+      const urlObj = new URL(url);
+      
+      // Must be http or https
+      if (!['http:', 'https:'].includes(urlObj.protocol)) {
+        return 'URL must use http:// or https://';
+      }
+      
+      // Must have a valid hostname
+      if (!urlObj.hostname || urlObj.hostname.length < 3) {
+        return 'URL must have a valid domain name';
+      }
+      
     } catch {
-      return 'Please enter a valid URL';
-    }
-
-    // Check if it's a supported platform
-    const isSupported = Object.values(SupportedPlatform).some(platform => {
-      return url.includes(platform === SupportedPlatform.CHATGPT ? 'chatgpt.com' : 
-                         platform === SupportedPlatform.GOOGLE_DOCS ? 'docs.google.com' : 
-                         platform === SupportedPlatform.NOTION ? 'notion.so' :
-                         platform === SupportedPlatform.GITHUB_GIST ? 'gist.github.com' :
-                         platform === SupportedPlatform.PASTEBIN ? 'pastebin.com' :
-                         'hackmd.io');
-    });
-
-    if (!isSupported) {
-      return 'URL is not from a supported platform';
+      return 'Please enter a valid URL (e.g., https://example.com)';
     }
 
     return null;
@@ -266,11 +263,37 @@ export default function ShareLinkProcessor({
               <Input
                 id="sharelink-url"
                 type="url"
-                placeholder="Paste your share link here..."
+                placeholder="Paste your share link here... (Ctrl+V or right-click to paste)"
                 value={url}
                 onChange={(e) => {
                   setUrl(e.target.value);
                   setError(null);
+                }}
+                onPaste={async (e) => {
+                  // Auto-detect pasted content
+                  setTimeout(() => {
+                    const pastedValue = (e.target as HTMLInputElement).value;
+                    if (pastedValue && pastedValue !== url) {
+                      console.log('Auto-detected pasted URL:', pastedValue);
+                      setUrl(pastedValue);
+                      setError(null);
+                    }
+                  }, 100);
+                }}
+                onFocus={() => {
+                  // If input is empty, try to read clipboard
+                  if (!url && navigator.clipboard?.readText) {
+                    navigator.clipboard.readText()
+                      .then(text => {
+                        if (text && text.startsWith('http') && text !== url) {
+                          setUrl(text);
+                          setError(null);
+                        }
+                      })
+                      .catch(() => {
+                        // Ignore clipboard errors
+                      });
+                  }
                 }}
                 disabled={isProcessing}
                 className={error ? 'border-red-500' : ''}
@@ -281,11 +304,14 @@ export default function ShareLinkProcessor({
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
+              <p className="text-xs text-muted-foreground">
+                💡 Tip: This tool can extract content from any website, not just supported platforms
+              </p>
             </div>
 
             {/* Supported Platforms */}
             <div className="space-y-2">
-              <Label className="text-sm text-muted-foreground">Supported Platforms</Label>
+              <Label className="text-sm text-muted-foreground">Optimized Platforms</Label>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(PLATFORM_INFO).map(([platform, info]) => (
                   <Badge 
@@ -296,7 +322,13 @@ export default function ShareLinkProcessor({
                     {info.name}
                   </Badge>
                 ))}
+                <Badge variant="outline" className="text-xs bg-gray-50 text-gray-700">
+                  + Any Website
+                </Badge>
               </div>
+              <p className="text-xs text-muted-foreground">
+                ⚡ Optimized extraction for listed platforms, universal extraction for others
+              </p>
             </div>
 
             {/* Format Selection */}
