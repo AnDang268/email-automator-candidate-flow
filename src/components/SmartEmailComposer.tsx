@@ -38,7 +38,7 @@ import {
   Mail
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { aiEmailContentGenerator, EmailGenerationContext } from '@/services/aiEmailContentGenerator';
+import { aiEmailContentGenerator, EmailGenerationContext, GeneratedEmailContent } from '@/services/aiEmailContentGenerator';
 import { getEmailTemplateContent, getEmailTemplateHTML, getEmailSubjectTemplate } from '@/utils/emailTemplateContent';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig } from '@/types/emailConfig';
@@ -112,7 +112,7 @@ export default function SmartEmailComposer({
   const [scheduledTime] = useState('');
   
   // AI Generation Results
-  const [lastGenerationResult, setLastGenerationResult] = useState<any>(null);
+  const [lastGenerationResult, setLastGenerationResult] = useState<GeneratedEmailContent | null>(null);
   const [showGenerationResult, setShowGenerationResult] = useState(true); // Default to true to show results
   
   // Validation
@@ -193,7 +193,7 @@ export default function SmartEmailComposer({
         loadTemplate(selectedTemplate);
       }
     }
-  }, [selectedTemplate, loadTemplate, config.useAIByDefault, config.enableAIGeneration]);
+  }, [selectedTemplate, loadTemplate, config.useAIByDefault, config.enableAIGeneration, aiShareLinks.length, aiCustomPrompt, generateAIContent]);
 
   // Initialize with default company values
   useEffect(() => {
@@ -273,7 +273,7 @@ export default function SmartEmailComposer({
   /**
    * Generate AI content
    */
-  const generateAIContent = async () => {
+  const generateAIContent = useCallback(async () => {
     if (!config.enableAIGeneration) {
       toast({
         title: "AI Generation không khả dụng",
@@ -359,7 +359,7 @@ export default function SmartEmailComposer({
       setIsGenerating(false);
       setGenerationProgress(0);
     }
-  };
+  }, [config.enableAIGeneration, aiShareLinks, aiCustomPrompt, templateVariables, recipients, selectedTemplate, aiTone, aiLanguage, isHtmlMode, config.showGenerationResults, toast]);
 
   /**
    * Process template with variables
@@ -702,6 +702,42 @@ export default function SmartEmailComposer({
                 {isGenerating && (
                   <Progress value={generationProgress} className="w-full" />
                 )}
+
+                {/* Test button to simulate AI result */}
+                {process.env.NODE_ENV === 'development' && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => {
+                      const mockResult = {
+                        subject: "Test AI Generated Subject",
+                        htmlBody: "<p>Test AI generated HTML content</p>",
+                        textBody: "Test AI generated text content",
+                        suggestedVariables: { testVar: "Test Value" },
+                        metadata: {
+                          generatedAt: new Date().toISOString(),
+                          sourceLinks: ["https://test.com"],
+                          aiConfidence: 0.85,
+                          wordCount: 150,
+                          estimatedReadTime: 2
+                        },
+                        suggestions: {
+                          alternativeSubjects: ["Alt Subject 1", "Alt Subject 2"],
+                          improvements: ["Add more details", "Consider personalization"],
+                          followUpActions: ["Schedule interview", "Prepare materials"]
+                        }
+                      };
+                      setLastGenerationResult(mockResult);
+                      setShowGenerationResult(true);
+                      toast({
+                        title: "Mock AI result created",
+                        description: "For testing purposes"
+                      });
+                    }}
+                  >
+                    🧪 Test AI Result
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}
@@ -1018,7 +1054,9 @@ export default function SmartEmailComposer({
 
                 {lastGenerationResult && (
                   <div className="text-xs text-muted-foreground">
-                    Lần cuối tạo: {new Date(lastGenerationResult.metadata.generatedAt).toLocaleString()}
+                    Lần cuối tạo: {lastGenerationResult?.metadata?.generatedAt 
+                      ? new Date(lastGenerationResult.metadata.generatedAt).toLocaleString()
+                      : 'Vừa xong'}
                   </div>
                 )}
               </CardContent>

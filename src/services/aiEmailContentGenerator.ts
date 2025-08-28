@@ -14,7 +14,8 @@ import { GeminiAIService } from './geminiAIService';
 import { 
   shareLinkParserService, 
   DocumentFormat,
-  SupportedPlatform
+  SupportedPlatform,
+  ContentSection
 } from '@/services/shareLinkParserService';
 import { logger } from '@/utils/logger';
 
@@ -235,7 +236,7 @@ export class AIEmailContentGenerator extends BaseService {
             title: data.content.title,
             content: data.content.sections.map(s => `${s.heading}: ${s.content}`).join('\n\n'),
             keyPoints: data.content.keyPoints,
-            extractedData: this.extractStructuredData(data.content.sections as any),
+            extractedData: this.extractStructuredData(data.content.sections as ContentSection[]),
             confidence: data.content.metadata.aiConfidence
           });
         }
@@ -250,7 +251,7 @@ export class AIEmailContentGenerator extends BaseService {
   /**
    * Extract structured data from content sections
    */
-  private extractStructuredData(sections: any[]): Record<string, string> {
+  private extractStructuredData(sections: ContentSection[]): Record<string, string> {
     const data: Record<string, string> = {};
     
     for (const section of sections) {
@@ -289,7 +290,7 @@ export class AIEmailContentGenerator extends BaseService {
     context: EmailGenerationContext, 
     extractedContent: ContentExtractionResult[]
   ): Promise<string> {
-    const templates = this.EMAIL_TEMPLATES as any;
+    const templates = this.EMAIL_TEMPLATES as Record<string, Record<string, { systemPrompt: string; structure: string[] }>>;
     const template = templates[context.emailType]?.[context.language];
     
     let aiContext = template?.systemPrompt || `Create a professional ${context.emailType} email in ${context.language === 'vi' ? 'Vietnamese' : 'English'}.`;
@@ -368,9 +369,9 @@ export class AIEmailContentGenerator extends BaseService {
     aiContext += `  }\n`;
     aiContext += `}\n\n`;
     
-    if (template && (template as any).structure) {
+    if (template && template.structure) {
       aiContext += `=== RECOMMENDED EMAIL STRUCTURE ===\n`;
-      const structure = (template as any).structure as string[];
+      const structure = template.structure;
       structure.forEach((item: string, index: number) => {
         aiContext += `${index + 1}. ${item}\n`;
       });
@@ -388,7 +389,7 @@ export class AIEmailContentGenerator extends BaseService {
     const aiResult = await GeminiAIService.extractStructuredData(context);
     
     try {
-      let cleanResponse = JSON.stringify(aiResult);
+      const cleanResponse = JSON.stringify(aiResult);
       
       // For AI email content generation, we need to return the expected format
       const parsed = typeof aiResult === 'object' ? aiResult : JSON.parse(cleanResponse);
