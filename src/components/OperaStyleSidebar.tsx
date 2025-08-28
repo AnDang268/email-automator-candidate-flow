@@ -3,7 +3,6 @@ import { useLocation, useSearchParams, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
-import { DashboardStatsService, DashboardStats } from "@/services/dashboardStatsService";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
@@ -188,8 +187,6 @@ export function OperaStyleSidebar({
   onMobileMenuToggle 
 }: OperaStyleSidebarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [stats, setStats] = useState<DashboardStats>({ candidates: 0, applications: 0, voting: 0 });
-  const [isLoadingStats, setIsLoadingStats] = useState(true);
   
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -199,30 +196,6 @@ export function OperaStyleSidebar({
 
   const currentPath = location.pathname;
 
-  // Fetch dashboard stats
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        setIsLoadingStats(true);
-        const realStats = await DashboardStatsService.getDashboardStats();
-        setStats(realStats);
-      } catch (error) {
-        console.error('Error loading dashboard stats:', error);
-        // Set fallback stats on error
-        setStats({ candidates: 0, applications: 0, voting: 0 });
-      } finally {
-        setIsLoadingStats(false);
-      }
-    };
-
-    fetchStats();
-
-    const unsubscribe = DashboardStatsService.subscribeToStatsUpdates((newStats) => {
-      setStats(newStats);
-    });
-
-    return () => unsubscribe();
-  }, []);
 
   const handleToggle = () => {
     const newExpanded = !isExpanded;
@@ -353,31 +326,6 @@ export function OperaStyleSidebar({
           )}
         </div>
 
-        {/* Stats - Only show when expanded */}
-        {isExpanded && (
-          <div className="p-3 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-purple-50">
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="bg-white rounded-lg p-2 shadow-sm">
-                <div className="text-lg font-bold text-blue-600">
-                  {isLoadingStats ? "..." : stats.candidates}
-                </div>
-                <div className="text-xs text-gray-600">Ứng viên</div>
-              </div>
-              <div className="bg-white rounded-lg p-2 shadow-sm">
-                <div className="text-lg font-bold text-green-600">
-                  {isLoadingStats ? "..." : stats.applications}
-                </div>
-                <div className="text-xs text-gray-600">Đơn ứng</div>
-              </div>
-              <div className="bg-white rounded-lg p-2 shadow-sm">
-                <div className="text-lg font-bold text-purple-600">
-                  {isLoadingStats ? "..." : stats.voting}
-                </div>
-                <div className="text-xs text-gray-600">Voting</div>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto py-2 min-h-0">
