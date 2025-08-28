@@ -7,6 +7,7 @@
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
 import { GeminiAIService } from './geminiAIService';
+import { AIConfigService } from './aiConfigService';
 import { logger } from '@/utils/logger';
 
 export enum SupportedPlatform {
@@ -557,7 +558,6 @@ export class ContentStructuringService extends BaseService {
       async () => {
         // Check if AI is available
         console.log('🧠 ContentStructuringService: Checking AI availability...');
-        const { AIConfigService } = await import('@/services/aiConfigService');
         const aiAvailable = AIConfigService.isAIAvailable();
         console.log('🤖 AI Status:', { available: aiAvailable });
         
