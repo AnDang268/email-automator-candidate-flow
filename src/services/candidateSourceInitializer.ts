@@ -27,7 +27,7 @@ export class CandidateSourceInitializer {
       console.log('🔧 Initializing candidate sources...');
       
       // Step 1: Check if table exists first
-      const { data: tableCheck, error: tableError } = await supabase
+      const { error: tableError } = await supabase
         .from('candidate_sources')
         .select('id')
         .limit(1);
@@ -291,7 +291,7 @@ export class CandidateSourceInitializer {
   }> {
     try {
       // Check if table exists and count sources
-      const { data, error, count } = await supabase
+      const { error, count } = await supabase
         .from('candidate_sources')
         .select('*', { count: 'exact', head: true });
       

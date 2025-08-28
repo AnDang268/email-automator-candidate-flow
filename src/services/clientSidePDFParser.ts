@@ -1,5 +1,6 @@
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
+import { OCRService } from "./ocrService";
 import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 
 export interface ExtractedCVData {
@@ -53,7 +54,7 @@ export class ClientSidePDFParser {
           throw new Error(`Enhanced extraction did not produce sufficient text (${extractionResult?.text.length || 0} < ${threshold.minCharacters} chars)`);
         }
       } catch (enhancedError) {
-        console.warn("⚠️ Enhanced extraction failed, falling back to legacy method:", enhancedError.message);
+        console.warn("⚠️ Enhanced extraction failed, falling back to legacy method:", String(enhancedError));
         
         // Step 2: Fallback to legacy text extraction
         extractedText = await this.extractTextFromPDF(file);
@@ -89,18 +90,18 @@ export class ClientSidePDFParser {
               console.log("💡 OCR suggestions:", validation.suggestions);
             }
           } else {
-            console.warn("⚠️ OCR quality concerns:", validation.issues);
-            console.log("🔄 Using enhanced extraction result");
-          }
-        } catch (ocrError) {
-          console.error("❌ OCR processing failed:", ocrError);
-          console.log(
-            "🔄 Using text extraction with image-based PDF notice",
-          );
+        console.warn("⚠️ OCR quality concerns:", validation.issues);
+        console.log("🔄 Using enhanced extraction result");
+      }
+    } catch (ocrError) {
+      console.error("❌ OCR processing failed:", String(ocrError));
+      console.log(
+        "🔄 Using text extraction with image-based PDF notice",
+      );
 
-          if (extractedText.length < 100) {
-            extractedText = `${extractedText}\n\n[IMAGE-BASED PDF NOTICE]\nThis appears to be an image-based PDF. OCR processing failed: ${ocrError.message}\nFor best results, please provide a text-based PDF or manually enter candidate information.`;
-          }
+      if (extractedText.length < 100) {
+        extractedText = `${extractedText}\n\n[IMAGE-BASED PDF NOTICE]\nThis appears to be an image-based PDF. OCR processing failed: ${String(ocrError)}\nFor best results, please provide a text-based PDF or manually enter candidate information.`;
+      }
         }
       }
 
@@ -210,7 +211,7 @@ export class ClientSidePDFParser {
             }
           }
         } catch (methodError) {
-          console.warn(`⚠️ Method ${index + 1} failed:`, methodError.message);
+          console.warn(`⚠️ Method ${index + 1} failed:`, String(methodError));
         }
       }
 
@@ -1032,212 +1033,6 @@ export class ClientSidePDFParser {
       `${isValid ? "✅" : "❌"} Phone validation: "${phone}" -> "${cleanPhone}" = ${isValid}`,
     );
     return isValid;
-  }
-
-  /**
-   * Validate Vietnamese name strictly - REJECT font metadata and technical terms
-   */
-  private static isValidVietnameseName(name: string): boolean {
-    if (!name || name.length < 6 || name.length > 50) {
-      console.log(`❌ Name length invalid: "${name}" (${name.length} chars)`);
-      return false;
-    }
-
-    const trimmed = name.trim();
-    console.log(`🔍 Validating name: "${trimmed}"`);
-
-    // EXPLICIT: Reject common font metadata patterns first
-    const fontPatterns = [
-      /arial/i,
-      /times/i,
-      /calibri/i,
-      /helvetica/i,
-      /verdana/i,
-      /font/i,
-      /bold/i,
-      /italic/i,
-      /flags/i,
-      /mt\b/i,
-    ];
-
-    for (const pattern of fontPatterns) {
-      if (pattern.test(trimmed)) {
-        console.log(`❌ Name matches font pattern ${pattern}: "${name}"`);
-        return false;
-      }
-    }
-
-    // CRITICAL: Reject font and technical terms immediately
-    const technicalTerms = [
-      "arial",
-      "times",
-      "calibri",
-      "courier",
-      "helvetica",
-      "verdana",
-      "tahoma",
-      "font",
-      "bold",
-      "italic",
-      "regular",
-      "normal",
-      "flags",
-      "mt",
-      "pdf",
-      "document",
-      "page",
-      "header",
-      "footer",
-      "title",
-      "content",
-      "unknown",
-      "test",
-      "sample",
-      "example",
-      "null",
-      "undefined",
-      "name",
-      "candidate",
-      "stream",
-      "endstream",
-      "obj",
-      "endobj",
-      "type",
-      "catalog",
-      "pages",
-    ];
-
-    const lowerName = trimmed.toLowerCase();
-    console.log(`🔍 Checking against technical terms: "${lowerName}"`);
-
-    for (const term of technicalTerms) {
-      if (lowerName.includes(term)) {
-        console.log(`❌ Name contains technical term "${term}": "${name}"`);
-        return false;
-      }
-    }
-
-    // Additional explicit checks for problematic combinations
-    if (lowerName.includes("arial") || lowerName.includes("flags")) {
-      console.log(`❌ Name contains font metadata (arial/flags): "${name}"`);
-      return false;
-    }
-
-    const words = trimmed.split(/\s+/);
-    console.log(`🔍 Name words: [${words.join(", ")}]`);
-
-    // Must have at least 2 words (Vietnamese names typically have family + given names)
-    if (words.length < 2 || words.length > 6) {
-      console.log(
-        `❌ Name word count invalid: "${name}" (${words.length} words)`,
-      );
-      return false;
-    }
-
-    // Check each word individually for technical terms
-    for (const word of words) {
-      const lowerWord = word.toLowerCase();
-      if (technicalTerms.includes(lowerWord)) {
-        console.log(`❌ Word is technical term: "${word}" in "${name}"`);
-        return false;
-      }
-    }
-
-    // No numbers or special characters
-    if (/[\d@#$%^&*()_+=[\]{};':"\\|,.<>?/]/.test(trimmed)) {
-      console.log(`❌ Name contains invalid characters: "${name}"`);
-      return false;
-    }
-
-    // Must start with uppercase letter
-    if (
-      !/^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/.test(
-        trimmed,
-      )
-    ) {
-      console.log(`❌ Name doesn't start with uppercase: "${name}"`);
-      return false;
-    }
-
-    // Each word should be reasonable length and start with uppercase
-    for (const word of words) {
-      if (word.length < 2 || word.length > 15) {
-        console.log(`❌ Word length invalid: "${word}" in "${name}"`);
-        return false;
-      }
-      if (
-        !/^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/.test(
-          word,
-        )
-      ) {
-        console.log(
-          `❌ Word doesn't start with uppercase: "${word}" in "${name}"`,
-        );
-        return false;
-      }
-
-      // Additional check: reject single-letter words (except common Vietnamese particles)
-      if (
-        word.length === 1 &&
-        ![
-          "A",
-          "À",
-          "Á",
-          "Ã",
-          "Ạ",
-          "Ă",
-          "Ắ",
-          "Ằ",
-          "Ẳ",
-          "Ặ",
-          "Ẵ",
-          "Â",
-          "Ấ",
-          "Ầ",
-          "Ẩ",
-          "Ậ",
-          "Ẫ",
-        ].includes(word)
-      ) {
-        console.log(`❌ Invalid single letter word: "${word}" in "${name}"`);
-        return false;
-      }
-    }
-
-    // Should contain Vietnamese or common characters
-    const vietnameseTest =
-      /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
-        trimmed,
-      );
-    const latinTest = /^[a-zA-Z\s]+$/.test(trimmed);
-
-    if (!vietnameseTest && !latinTest) {
-      console.log(`❌ Name not Vietnamese or Latin: "${name}"`);
-      return false;
-    }
-
-    // Reject common non-names
-    const commonNonNames = [
-      "unknown",
-      "test",
-      "sample",
-      "example",
-      "null",
-      "undefined",
-      "name",
-      "candidate",
-      "applicant",
-      "person",
-    ];
-    if (
-      commonNonNames.some((nonName) => trimmed.toLowerCase().includes(nonName))
-    ) {
-      console.log(`❌ Name contains non-name terms: "${name}"`);
-      return false;
-    }
-
-    console.log(`✅ Name validation passed: "${name}"`);
-    return true;
   }
 
   /**

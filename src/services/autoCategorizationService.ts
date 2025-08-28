@@ -277,7 +277,7 @@ export class AutoCategorizationService {
    */
   private static findPositionMatches(
     text: string,
-    name: string,
+    _name: string, // Marked as unused parameter
   ): Array<{
     position: string;
     skills: string[];
