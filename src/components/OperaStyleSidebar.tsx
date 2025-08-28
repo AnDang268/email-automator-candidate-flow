@@ -7,7 +7,7 @@ import { DashboardStatsService, DashboardStats } from "@/services/dashboardStats
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Cog
+  Target, Zap, Menu, X, Mail, Bot, Link2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

@@ -149,6 +149,15 @@ export abstract class ContentExtractor {
   protected async fetchWithRetry(url: string, options: RequestInit = {}, retries = 3): Promise<Response> {
     let lastError: Error | null = null;
     
+    // Check if this is a CORS-blocked domain and use Edge Function instead
+    const corsBlockedDomains = ['chatgpt.com', 'chat.openai.com'];
+    const hostname = new URL(url).hostname;
+    const isCorsBlocked = corsBlockedDomains.some(domain => hostname.includes(domain));
+    
+    if (isCorsBlocked) {
+      return this.fetchViaEdgeFunction(url);
+    }
+    
     for (let i = 0; i < retries; i++) {
       try {
         const controller = new AbortController();
@@ -157,6 +166,7 @@ export abstract class ContentExtractor {
         const response = await fetch(url, {
           ...options,
           signal: controller.signal,
+          mode: 'cors',
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -203,6 +213,11 @@ export abstract class ContentExtractor {
           lastError = new Error('Request timeout. The server may be slow or unresponsive.');
         }
         
+        // Check for CORS error
+        if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
+          throw new Error('CORS blocked: Cannot access this website directly from browser. This domain requires server-side processing. Please use a different URL or contact support.');
+        }
+        
         if (i === retries - 1) {
           throw lastError;
         }
@@ -214,6 +229,32 @@ export abstract class ContentExtractor {
     }
     
     throw lastError || new Error('Max retries exceeded');
+  }
+
+  private async fetchViaEdgeFunction(url: string): Promise<Response> {
+    try {
+      // Use Supabase Edge Function to fetch content (bypasses CORS)
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      const { data, error } = await supabase.functions.invoke('fetch-sharelink', {
+        body: { url }
+      });
+
+      if (error) {
+        throw new Error(`Edge function error: ${error.message}`);
+      }
+
+      // Create a Response object from the Edge Function result
+      return new Response(data.content, {
+        status: data.status || 200,
+        statusText: data.statusText || 'OK',
+        headers: data.headers || {}
+      });
+      
+    } catch (error) {
+      // Fallback error for CORS-blocked domains
+      throw new Error(`Cannot access ${new URL(url).hostname} directly due to CORS restrictions. This requires server-side processing that is not yet implemented. Please try a different URL or paste the content manually.`);
+    }
   }
 }
 

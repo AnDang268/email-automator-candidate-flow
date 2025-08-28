@@ -9,7 +9,10 @@
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
 import { GeminiAIService } from './geminiAIService';
-import { shareLinkParserService } from './shareLinkParserService';
+import { 
+  shareLinkParserService, 
+  DocumentFormat 
+} from './shareLinkParserService';
 import { EmailConfigService } from './emailConfigService';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
@@ -472,7 +475,7 @@ Bộ phận Hành chính – Nhân sự
         // Extract content from share link if provided
         if (request.shareLink) {
           const parseResult = await shareLinkParserService.processShareLink(request.shareLink, {
-            formats: ['markdown'],
+            formats: [DocumentFormat.MARKDOWN],
             onProgress: undefined
           });
 
@@ -488,7 +491,7 @@ Bộ phận Hành chính – Nhân sự
         const prompt = this.buildAIEmailPrompt(request, contentData);
 
         // Generate content with AI
-        const aiResult = await geminiAIService.processText(prompt);
+        const aiResult = await this.geminiAIService.processText(prompt);
 
         if (!aiResult.success) {
           throw new Error(`AI content generation failed: ${aiResult.error}`);

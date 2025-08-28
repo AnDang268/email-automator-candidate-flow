@@ -11,7 +11,11 @@
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
 import { GeminiAIService } from './geminiAIService';
-import { shareLinkParserService, SupportedPlatform } from './shareLinkParserService';
+import { 
+  shareLinkParserService, 
+  DocumentFormat,
+  SupportedPlatform
+} from '@/services/shareLinkParserService';
 import { logger } from '@/utils/logger';
 
 export interface EmailGenerationContext {
@@ -222,7 +226,7 @@ export class AIEmailContentGenerator extends BaseService {
     for (const link of links) {
       try {
         const parseResult = await shareLinkParserService.processShareLink(link, {
-          formats: ['markdown']
+          formats: [DocumentFormat.MARKDOWN]
         });
         
         if (parseResult.success && parseResult.data) {
@@ -232,12 +236,12 @@ export class AIEmailContentGenerator extends BaseService {
             title: data.content.title,
             content: data.content.sections.map(s => `${s.heading}: ${s.content}`).join('\n\n'),
             keyPoints: data.content.keyPoints,
-            extractedData: this.extractStructuredData(data.content.sections),
+            extractedData: this.extractStructuredData(data.content.sections as any),
             confidence: data.content.metadata.aiConfidence
           });
         }
       } catch (error) {
-        logger.warn(`Failed to extract content from link: ${link}`, 'AIEmailContentGenerator', { error: error.message });
+        logger.warn(`Failed to extract content from link: ${link}`, 'AIEmailContentGenerator', { error: (error as Error).message });
       }
     }
     
@@ -251,8 +255,8 @@ export class AIEmailContentGenerator extends BaseService {
     const data: Record<string, string> = {};
     
     for (const section of sections) {
-      const heading = section.heading.toLowerCase();
-      const content = section.content;
+      const heading = String(section.heading || '').toLowerCase();
+      const content = String(section.content || '');
       
       // Extract common patterns
       if (heading.includes('contact') || heading.includes('liên hệ')) {
@@ -264,15 +268,15 @@ export class AIEmailContentGenerator extends BaseService {
       }
       
       if (heading.includes('date') || heading.includes('time') || heading.includes('ngày') || heading.includes('thời gian')) {
-        data.extractedDateTime = content;
+        data.extractedDateTime = String(content);
       }
       
       if (heading.includes('location') || heading.includes('address') || heading.includes('địa điểm') || heading.includes('địa chỉ')) {
-        data.extractedLocation = content;
+        data.extractedLocation = String(content);
       }
       
       if (heading.includes('position') || heading.includes('job') || heading.includes('vị trí') || heading.includes('công việc')) {
-        data.extractedPosition = content;
+        data.extractedPosition = String(content);
       }
     }
     
@@ -286,7 +290,8 @@ export class AIEmailContentGenerator extends BaseService {
     context: EmailGenerationContext, 
     extractedContent: ContentExtractionResult[]
   ): Promise<string> {
-    const template = this.EMAIL_TEMPLATES[context.emailType]?.[context.language];
+    const templates = this.EMAIL_TEMPLATES as any;
+    const template = templates[context.emailType]?.[context.language];
     
     let aiContext = template?.systemPrompt || `Create a professional ${context.emailType} email in ${context.language === 'vi' ? 'Vietnamese' : 'English'}.`;
     
@@ -366,7 +371,7 @@ export class AIEmailContentGenerator extends BaseService {
     
     if (template?.structure) {
       aiContext += `=== RECOMMENDED EMAIL STRUCTURE ===\n`;
-      template.structure.forEach((item, index) => {
+      template.structure.forEach((item: string, index: number) => {
         aiContext += `${index + 1}. ${item}\n`;
       });
     }
@@ -406,7 +411,7 @@ export class AIEmailContentGenerator extends BaseService {
       };
     } catch (error) {
       logger.error('Failed to parse AI response', 'AIEmailContentGenerator', { 
-        error: error.message,
+        error: (error as Error).message,
         response: aiResult.data?.substring(0, 500)
       });
       
