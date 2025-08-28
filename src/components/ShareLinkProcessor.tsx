@@ -108,8 +108,14 @@ export default function ShareLinkProcessor({
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<DocumentResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [debugInfo, setDebugInfo] = useState<string[]>([]);
 
   const { toast } = useToast();
+
+  const addDebugInfo = (message: string) => {
+    const timestamp = new Date().toLocaleTimeString();
+    setDebugInfo(prev => [...prev.slice(-10), `[${timestamp}] ${message}`]);
+  };
 
   const validateUrl = (url: string): string | null => {
     if (!url.trim()) {
@@ -138,9 +144,14 @@ export default function ShareLinkProcessor({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('🚀 ShareLink Processing Started:', { url, selectedFormats, timestamp: new Date().toISOString() });
+    addDebugInfo(`🚀 Processing started for: ${url}`);
+    setDebugInfo([]); // Clear previous debug info
     
     const urlError = validateUrl(url);
     if (urlError) {
+      console.error('❌ URL Validation Failed:', urlError);
+      addDebugInfo(`❌ URL validation failed: ${urlError}`);
       setError(urlError);
       toast({
         title: "Invalid URL",
@@ -151,6 +162,8 @@ export default function ShareLinkProcessor({
     }
 
     if (selectedFormats.length === 0) {
+      console.error('❌ No formats selected');
+      addDebugInfo(`❌ No formats selected`);
       setError('Please select at least one output format');
       toast({
         title: "No Format Selected",
@@ -160,24 +173,49 @@ export default function ShareLinkProcessor({
       return;
     }
 
+    console.log('✅ Validation passed, starting processing...');
+    addDebugInfo(`✅ URL validation passed`);
+    addDebugInfo(`📋 Selected formats: ${selectedFormats.join(', ')}`);
     setIsProcessing(true);
     setProgress(0);
     setError(null);
     setResult(null);
 
     try {
+      console.log('📞 Calling ShareLink service...');
+      addDebugInfo(`📞 Calling ShareLink service...`);
       const processResult = await shareLinkParserService.processShareLink(url, {
         formats: selectedFormats,
         onProgress: (progressValue) => {
+          console.log('📈 Progress update:', progressValue);
           setProgress(progressValue);
         }
       });
 
+      console.log('📤 Service result:', { 
+        success: processResult.success, 
+        hasData: !!processResult.data, 
+        error: processResult.error 
+      });
+
       if (!processResult.success) {
+        console.error('❌ Service returned failure:', processResult.error);
+        addDebugInfo(`❌ Service failed: ${processResult.error}`);
         throw new Error(processResult.error || 'Processing failed');
       }
 
       const documentResult = processResult.data!;
+      console.log('✅ Processing completed successfully:', {
+        platform: documentResult.platform,
+        documentsGenerated: documentResult.documents.length,
+        title: documentResult.content.title,
+        wordCount: documentResult.metadata.wordCount
+      });
+      
+      addDebugInfo(`✅ Success! Generated ${documentResult.documents.length} documents`);
+      addDebugInfo(`📄 Title: ${documentResult.content.title}`);
+      addDebugInfo(`🔢 Word count: ${documentResult.metadata.wordCount}`);
+      
       setResult(documentResult);
       onDocumentGenerated?.(documentResult);
 
@@ -188,13 +226,27 @@ export default function ShareLinkProcessor({
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+      console.error('❌ ShareLink processing failed:', {
+        error: errorMessage,
+        url,
+        selectedFormats,
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      
+      addDebugInfo(`❌ Error: ${errorMessage}`);
+      if (error instanceof Error && error.stack) {
+        addDebugInfo(`📍 Stack: ${error.stack.split('\n')[0]}`);
+      }
+      
       setError(errorMessage);
       toast({
         title: "Processing Failed",
-        description: errorMessage,
+        description: `Error: ${errorMessage}`,
         variant: "destructive"
       });
     } finally {
+      console.log('🏁 Processing finished, cleaning up...');
+      addDebugInfo(`🏁 Processing finished`);
       setIsProcessing(false);
       setProgress(0);
     }
@@ -503,6 +555,56 @@ export default function ShareLinkProcessor({
                 );
               })}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Debug Info Panel - Only show in development or when there's debug info */}
+      {(import.meta.env.DEV || debugInfo.length > 0) && (
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle className="h-5 w-5 text-blue-600" />
+              Debug Information
+            </CardTitle>
+            <CardDescription>
+              Real-time processing logs for troubleshooting
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-gray-50 rounded-lg p-4 font-mono text-sm max-h-64 overflow-y-auto">
+              {debugInfo.length === 0 ? (
+                <div className="text-gray-500 italic">No debug information yet. Start processing to see logs.</div>
+              ) : (
+                debugInfo.map((info, index) => (
+                  <div key={index} className="py-1">
+                    {info}
+                  </div>
+                ))
+              )}
+            </div>
+            {debugInfo.length > 0 && (
+              <div className="mt-2 flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDebugInfo([])}
+                >
+                  Clear Logs
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const logs = debugInfo.join('\n');
+                    navigator.clipboard.writeText(logs);
+                    toast({ title: "Copied to clipboard" });
+                  }}
+                >
+                  Copy Logs
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

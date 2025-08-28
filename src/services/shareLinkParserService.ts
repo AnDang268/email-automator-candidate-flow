@@ -147,14 +147,17 @@ export abstract class ContentExtractor {
   abstract extractContent(url: string, shareId: string): Promise<RawContent>;
   
   protected async fetchWithRetry(url: string, options: RequestInit = {}, retries = 3): Promise<Response> {
+    console.log('🌐 Starting fetch with retry:', { url, retries, options: Object.keys(options) });
     let lastError: Error | null = null;
     
     // Check if this is a CORS-blocked domain and use Edge Function instead
     const corsBlockedDomains = ['chatgpt.com', 'chat.openai.com'];
     const hostname = new URL(url).hostname;
     const isCorsBlocked = corsBlockedDomains.some(domain => hostname.includes(domain));
+    console.log('🛡️ CORS check:', { hostname, isCorsBlocked, corsBlockedDomains });
     
     if (isCorsBlocked) {
+      console.log('🔀 Using Edge Function for CORS-blocked domain');
       return this.fetchViaEdgeFunction(url);
     }
     
@@ -232,19 +235,28 @@ export abstract class ContentExtractor {
   }
 
   private async fetchViaEdgeFunction(url: string): Promise<Response> {
+    console.log('⚡ Edge Function: Starting...');
     try {
       // Use Supabase Edge Function to fetch content (bypasses CORS)
+      console.log('📦 Loading Supabase client...');
       const { supabase } = await import('@/integrations/supabase/client');
       
+      console.log('🚀 Invoking fetch-sharelink Edge Function...', { url });
       const { data, error } = await supabase.functions.invoke('fetch-sharelink', {
         body: { url }
       });
+      console.log('✅ Edge Function response:', { hasData: !!data, hasError: !!error });
 
       if (error) {
+        console.error('❌ Edge Function error:', error);
         throw new Error(`Edge function error: ${error.message}`);
       }
 
       // Create a Response object from the Edge Function result
+      console.log('🏗️ Creating Response from Edge Function data:', { 
+        contentLength: data.content?.length || 0, 
+        status: data.status || 200 
+      });
       return new Response(data.content, {
         status: data.status || 200,
         statusText: data.statusText || 'OK',
@@ -253,6 +265,7 @@ export abstract class ContentExtractor {
       
     } catch (error) {
       // Instead of throwing an error, return a basic HTML response for fallback processing
+      console.error('❌ Edge Function failed, using fallback:', { error: error.message, url });
       logger.warn('Edge function failed, creating fallback response', 'ContentExtractor', { error: error.message, url });
       
       // Create a basic HTML structure that the parser can handle
@@ -281,11 +294,20 @@ export abstract class ContentExtractor {
  */
 export class ChatGPTExtractor extends ContentExtractor {
   async extractContent(url: string, shareId: string): Promise<RawContent> {
+    console.log('🤖 ChatGPT Extractor: Starting extraction...', { url, shareId });
     try {
+      console.log('🌐 Fetching ChatGPT URL...');
       const response = await this.fetchWithRetry(url);
+      console.log('✅ Response received:', { status: response.status, statusText: response.statusText });
       const html = await response.text();
+      console.log('📄 HTML received, length:', html.length);
       
       const content = this.parseChatGPTHTML(html);
+      console.log('✅ ChatGPT content parsed:', { 
+        title: content.title, 
+        messages: content.messages.length, 
+        textLength: content.text.length 
+      });
       
       return {
         platform: SupportedPlatform.CHATGPT,
@@ -299,6 +321,7 @@ export class ChatGPTExtractor extends ContentExtractor {
       };
     } catch (error) {
       // Instead of throwing, return a fallback structure
+      console.error('❌ ChatGPT extraction failed:', { error: error.message, url });
       logger.warn('ChatGPT extraction failed, using fallback', 'ChatGPTExtractor', { error: error.message, url });
       
       return {
@@ -533,24 +556,32 @@ export class ContentStructuringService extends BaseService {
     return this.execute(
       async () => {
         // Check if AI is available
+        console.log('🧠 ContentStructuringService: Checking AI availability...');
         const { AIConfigService } = await import('@/services/aiConfigService');
         const aiAvailable = AIConfigService.isAIAvailable();
+        console.log('🤖 AI Status:', { available: aiAvailable });
         
         let structured: Record<string, unknown>;
         
         if (aiAvailable) {
           // Use AI processing if available
+          console.log('🤖 Using AI processing...');
           const prompt = this.buildStructuringPrompt(rawContent);
+          console.log('📝 AI Prompt prepared, length:', prompt.length);
           const aiResult = await this.geminiAIService.processText(prompt);
+          console.log('🤖 AI Result:', { success: aiResult.success, error: aiResult.error });
           
           if (!aiResult.success) {
+            console.warn('⚠️ AI processing failed, using fallback:', aiResult.error);
             logger.warn('AI processing failed, using fallback', 'ContentStructuringService', { error: aiResult.error });
             structured = this.createFallbackStructure(rawContent);
           } else {
+            console.log('✅ AI processing successful, parsing response...');
             structured = this.parseAIResponse(aiResult.data);
           }
         } else {
           // Use fallback processing when AI is not configured
+          console.log('⚠️ AI not available, using fallback content structuring');
           logger.info('AI not configured, using fallback content structuring', 'ContentStructuringService');
           structured = this.createFallbackStructure(rawContent);
         }
@@ -780,13 +811,16 @@ export class ShareLinkParserService extends BaseService {
 
   async processShareLink(url: string, options: ParseOptions): Promise<ServiceResult<DocumentResult>> {
     const startTime = Date.now();
+    console.log('🔗 ShareLink Processing Started:', { url, formats: options.formats, timestamp: new Date().toISOString() });
     
     return this.execute(
       async () => {
         options.onProgress?.(10);
         
         // 1. Detect platform
+        console.log('📊 Step 1: Detecting platform...');
         const platformInfo = PlatformDetector.detectPlatform(url);
+        console.log('✅ Platform detected:', platformInfo);
         
         // Allow processing even if platform is not specifically recognized
         // The fallback extractor will handle unknown platforms
@@ -794,10 +828,17 @@ export class ShareLinkParserService extends BaseService {
         options.onProgress?.(25);
         
         // 2. Extract content
+        console.log('📊 Step 2: Selecting content extractor...');
         let extractor = this.contentExtractors.get(platformInfo.platform);
+        console.log('🔧 Available extractors:', Array.from(this.contentExtractors.keys()));
         
         // If no specific extractor found or platform is invalid, use fallback
         if (!extractor || !platformInfo.isValid) {
+          console.log('⚠️ Using fallback web extractor:', { 
+            hasSpecificExtractor: !!extractor, 
+            platformValid: platformInfo.isValid, 
+            platform: platformInfo.platform 
+          });
           logger.info('Using fallback web extractor', 'ShareLinkParserService', { platform: platformInfo.platform, url });
           extractor = this.fallbackExtractor;
           // Override platform to ChatGPT for fallback so UI shows correct platform
@@ -805,23 +846,41 @@ export class ShareLinkParserService extends BaseService {
             platformInfo.platform = SupportedPlatform.CHATGPT;
             platformInfo.isValid = true;
           }
+        } else {
+          console.log('✅ Using specific extractor for:', platformInfo.platform);
         }
         
+        console.log('🌐 Extracting content from URL...');
         const rawContent = await extractor.extractContent(url, platformInfo.shareId);
+        console.log('✅ Content extracted:', { 
+          textLength: rawContent.rawText.length, 
+          title: rawContent.metadata.title,
+          platform: rawContent.platform 
+        });
         options.onProgress?.(50);
         
         // 3. Structure content with AI
+        console.log('📊 Step 3: Structuring content...');
         const structuredResult = await this.contentStructuringService.structureContent(rawContent);
         
         if (!structuredResult.success) {
+          console.error('❌ Content structuring failed:', structuredResult.error);
           throw new Error('Failed to structure content: ' + structuredResult.error);
         }
         
         const structuredContent = structuredResult.data!;
+        console.log('✅ Content structured:', { 
+          title: structuredContent.title,
+          sections: structuredContent.sections.length,
+          keyPoints: structuredContent.keyPoints.length,
+          wordCount: structuredContent.metadata.wordCount
+        });
         options.onProgress?.(75);
         
         // 4. Generate documents
+        console.log('📊 Step 4: Generating documents...');
         const documents = await this.generateDocuments(structuredContent, options.formats);
+        console.log('✅ Documents generated:', documents.map(d => ({ format: d.format, size: d.size, filename: d.filename })));
         options.onProgress?.(100);
         
         return {
