@@ -125,14 +125,6 @@ const menuConfig = [
         adminOnly: false,
         badge: "AI",
         color: "text-purple-600"
-      },
-      {
-        title: "Flow Configuration",
-        url: "/email/config", 
-        icon: Cog,
-        description: "N8n ↔ Supabase switching",
-        adminOnly: true,
-        color: "text-blue-600"
       }
     ]
   },
@@ -279,6 +271,9 @@ export function OperaStyleSidebar({
           // Mobile behavior
           isMobileMenuOpen ? "block w-72" : "hidden"
         )}
+        role="navigation"
+        aria-label="Main navigation"
+        tabIndex={0}
         onMouseEnter={() => {
           // Only auto-expand on desktop
           if (window.innerWidth >= 1024 && !isExpanded) {
@@ -289,6 +284,25 @@ export function OperaStyleSidebar({
           // Only auto-collapse on desktop
           if (window.innerWidth >= 1024) {
             setIsExpanded(false);
+          }
+        }}
+        onFocus={() => {
+          // Auto-expand on focus for keyboard users
+          if (window.innerWidth >= 1024 && !isExpanded) {
+            setIsExpanded(true);
+          }
+        }}
+        onBlur={(e) => {
+          // Only collapse if focus is moving outside the sidebar
+          if (window.innerWidth >= 1024 && !e.currentTarget.contains(e.relatedTarget)) {
+            setIsExpanded(false);
+          }
+        }}
+        onKeyDown={(e) => {
+          // Allow keyboard navigation
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleToggle();
           }
         }}
       >
