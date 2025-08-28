@@ -52,6 +52,7 @@ import {
   ImportResult,
 } from "@/services/importExportService";
 import { AIConfigDialog } from "./AIConfigDialog";
+import { AIConfigTrigger } from "./AIConfigTrigger";
 import { AIConfigService } from "@/services/aiConfigService";
 import {
   GeminiCandidateData,
@@ -882,15 +883,11 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   <Badge variant={isAIAvailable ? "default" : "secondary"}>
                     {isAIAvailable ? "AI Ready" : "AI Inactive"}
                   </Badge>
-                  <AIConfigDialog
-                    open={aiConfigOpen}
-                    onOpenChange={setAiConfigOpen}
-                    trigger={
-                      <Button variant="outline" size="sm">
-                        <Settings className="w-4 h-4 mr-1" />
-                        Config
-                      </Button>
-                    }
+                  <AIConfigTrigger
+                    variant="outline"
+                    size="sm"
+                    showBadge={false}
+                    onConfigChange={(available) => setIsAIAvailable(available)}
                   />
                 </div>
               </div>

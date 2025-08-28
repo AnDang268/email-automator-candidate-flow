@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Link2, FileText, Download, Info } from 'lucide-react';
 import ShareLinkProcessor from '@/components/ShareLinkProcessor';
+import { AIConfigTrigger } from '@/components/AIConfigTrigger';
 
 const ShareLinkProcessorPage = () => {
   return (
@@ -26,6 +27,13 @@ const ShareLinkProcessorPage = () => {
           <p className="text-gray-600">
             Convert AI shared links (ChatGPT, Google Docs, Notion) into downloadable documents
           </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <AIConfigTrigger 
+            variant="outline"
+            showBadge={true}
+            badgePosition="top"
+          />
         </div>
       </div>
 

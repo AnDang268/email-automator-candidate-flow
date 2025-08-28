@@ -208,6 +208,8 @@ export function OperaStyleSidebar({
         setStats(realStats);
       } catch (error) {
         console.error('Error loading dashboard stats:', error);
+        // Set fallback stats on error
+        setStats({ candidates: 0, applications: 0, voting: 0 });
       } finally {
         setIsLoadingStats(false);
       }
