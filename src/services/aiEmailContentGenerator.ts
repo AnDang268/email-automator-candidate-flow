@@ -236,7 +236,7 @@ export class AIEmailContentGenerator extends BaseService {
             title: data.content.title,
             content: data.content.sections.map(s => `${s.heading}: ${s.content}`).join('\n\n'),
             keyPoints: data.content.keyPoints,
-            extractedData: this.extractStructuredData(data.content.sections as any),
+            extractedData: this.extractStructuredData(data.content.sections as unknown),
             confidence: data.content.metadata.aiConfidence
           });
         }
@@ -290,7 +290,7 @@ export class AIEmailContentGenerator extends BaseService {
     context: EmailGenerationContext, 
     extractedContent: ContentExtractionResult[]
   ): Promise<string> {
-    const templates = this.EMAIL_TEMPLATES as any;
+    const templates = this.EMAIL_TEMPLATES as Record<string, Record<string, unknown>>;
     const template = templates[context.emailType]?.[context.language];
     
     let aiContext = template?.systemPrompt || `Create a professional ${context.emailType} email in ${context.language === 'vi' ? 'Vietnamese' : 'English'}.`;
