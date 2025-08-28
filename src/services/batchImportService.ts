@@ -1,8 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { ImportExportService, ImportResult } from "./importExportService";
-import { PDFImportFixService } from "./pdfImportFix";
-import { ValidationUtils } from "@/utils/validationUtils";
-import { toast } from "sonner";
+import { logger } from "@/utils/logger";
 
 export interface BatchImportProgress {
   currentFile: number;

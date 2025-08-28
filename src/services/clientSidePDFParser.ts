@@ -1,6 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
-import { OCRService, OCRResult } from "./ocrService";
-import { EnhancedPDFTextExtractor, PDFExtractionResult } from "./enhancedPDFTextExtractor";
+import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor } from "./vietnameseCVExtractor";
 import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 
@@ -268,12 +266,12 @@ export class ClientSidePDFParser {
     try {
       // Handle common PDF text encoding issues for Vietnamese
       let decoded = encodedText
-        .replace(/\\(\d{3})/g, (match, octal) => {
+        .replace(/\\(\d{3})/g, (_, octal) => {
           // Convert octal codes to characters
           const charCode = parseInt(octal, 8);
           return String.fromCharCode(charCode);
         })
-        .replace(/\\u([0-9A-Fa-f]{4})/g, (match, hex) => {
+        .replace(/\\u([0-9A-Fa-f]{4})/g, (_, hex) => {
           // Convert Unicode escape sequences
           const charCode = parseInt(hex, 16);
           return String.fromCharCode(charCode);
@@ -951,7 +949,7 @@ export class ClientSidePDFParser {
     });
 
     return {
-      isValid,
+      isValid: Boolean(isValid),
       issues: [...issues, ...warnings.map((w) => `Warning: ${w}`)],
     };
   }
