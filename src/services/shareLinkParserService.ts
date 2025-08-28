@@ -484,15 +484,28 @@ export class ContentStructuringService extends BaseService {
   async structureContent(rawContent: RawContent): Promise<ServiceResult<StructuredContent>> {
     return this.execute(
       async () => {
-        const prompt = this.buildStructuringPrompt(rawContent);
+        // Check if AI is available
+        const { AIConfigService } = await import('@/services/aiConfigService');
+        const aiAvailable = AIConfigService.isAIAvailable();
         
-        const aiResult = await this.geminiAIService.processText(prompt);
+        let structured: Record<string, unknown>;
         
-        if (!aiResult.success) {
-          throw new Error('AI processing failed: ' + aiResult.error);
+        if (aiAvailable) {
+          // Use AI processing if available
+          const prompt = this.buildStructuringPrompt(rawContent);
+          const aiResult = await this.geminiAIService.processText(prompt);
+          
+          if (!aiResult.success) {
+            logger.warn('AI processing failed, using fallback', 'ContentStructuringService', { error: aiResult.error });
+            structured = this.createFallbackStructure(rawContent);
+          } else {
+            structured = this.parseAIResponse(aiResult.data);
+          }
+        } else {
+          // Use fallback processing when AI is not configured
+          logger.info('AI not configured, using fallback content structuring', 'ContentStructuringService');
+          structured = this.createFallbackStructure(rawContent);
         }
-
-        const structured = this.parseAIResponse(aiResult.data);
         
         return {
           title: structured.title,
@@ -587,6 +600,108 @@ Return ONLY the JSON, no additional text.
     }
   }
 
+  private createFallbackStructure(rawContent: RawContent): Record<string, unknown> {
+    // Extract title from metadata or use fallback
+    const title = rawContent.metadata.title || this.extractTitleFromText(rawContent.rawText) || 'Shared Content';
+    
+    // Create basic summary from first few sentences
+    const summary = this.createBasicSummary(rawContent.rawText);
+    
+    // Create basic sections
+    const sections = this.createBasicSections(rawContent.rawText);
+    
+    // Extract basic key points
+    const keyPoints = this.extractBasicKeyPoints(rawContent.rawText);
+    
+    return {
+      title,
+      summary,
+      sections,
+      keyPoints,
+      tags: ['imported', rawContent.platform],
+      confidence: 0.6 // Lower confidence for fallback processing
+    };
+  }
+
+  private extractTitleFromText(text: string): string {
+    // Try to extract title from first line or heading
+    const lines = text.trim().split('\n').filter(line => line.trim());
+    if (lines.length > 0) {
+      const firstLine = lines[0].trim();
+      // If first line looks like a title (short and not ending with punctuation)
+      if (firstLine.length < 100 && !firstLine.match(/[.!?]$/)) {
+        return firstLine;
+      }
+    }
+    return '';
+  }
+
+  private createBasicSummary(text: string): string {
+    // Take first 2-3 sentences as summary
+    const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 10);
+    const summarySentences = sentences.slice(0, 3).map(s => s.trim()).join('. ');
+    return summarySentences + (summarySentences.length > 0 ? '.' : 'Content extracted from shared link.');
+  }
+
+  private createBasicSections(text: string): ContentSection[] {
+    // Split text into paragraphs and create basic sections
+    const paragraphs = text.split('\n\n').filter(p => p.trim().length > 50);
+    
+    if (paragraphs.length === 0) {
+      return [{
+        heading: 'Content',
+        content: text.substring(0, 1000),
+        type: 'main' as const
+      }];
+    }
+    
+    return paragraphs.slice(0, 5).map((paragraph, index) => ({
+      heading: index === 0 ? 'Main Content' : `Section ${index + 1}`,
+      content: paragraph.trim(),
+      type: index === 0 ? 'main' as const : 'main' as const
+    }));
+  }
+
+  private extractBasicKeyPoints(text: string): string[] {
+    const keyPoints: string[] = [];
+    
+    // Look for bullet points or numbered lists
+    const bulletPattern = /^[•\-*]\s*(.+)$/gm;
+    const numberedPattern = /^\d+\.\s*(.+)$/gm;
+    
+    let match;
+    while ((match = bulletPattern.exec(text)) !== null && keyPoints.length < 5) {
+      keyPoints.push(match[1].trim());
+    }
+    
+    while ((match = numberedPattern.exec(text)) !== null && keyPoints.length < 5) {
+      keyPoints.push(match[1].trim());
+    }
+    
+    // If no bullet points found, extract sentences with important keywords
+    if (keyPoints.length === 0) {
+      const importantKeywords = ['important', 'key', 'main', 'primary', 'essential', 'critical'];
+      const sentences = text.split(/[.!?]+/);
+      
+      sentences.forEach(sentence => {
+        if (keyPoints.length < 3 && sentence.length > 20 && sentence.length < 200) {
+          const lowerSentence = sentence.toLowerCase();
+          if (importantKeywords.some(keyword => lowerSentence.includes(keyword))) {
+            keyPoints.push(sentence.trim());
+          }
+        }
+      });
+    }
+    
+    // Fallback: just take first few sentences as key points
+    if (keyPoints.length === 0) {
+      const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 10);
+      keyPoints.push(...sentences.slice(0, 3).map(s => s.trim()));
+    }
+    
+    return keyPoints;
+  }
+
   private countWords(text: string): number {
     return text.trim().split(/\s+/).length;
   }
@@ -625,9 +740,8 @@ export class ShareLinkParserService extends BaseService {
         // 1. Detect platform
         const platformInfo = PlatformDetector.detectPlatform(url);
         
-        if (!platformInfo.isValid) {
-          throw new Error('Unsupported or invalid share link');
-        }
+        // Allow processing even if platform is not specifically recognized
+        // The fallback extractor will handle unknown platforms
         
         options.onProgress?.(25);
         
@@ -638,6 +752,11 @@ export class ShareLinkParserService extends BaseService {
         if (!extractor || !platformInfo.isValid) {
           logger.info('Using fallback web extractor', 'ShareLinkParserService', { platform: platformInfo.platform, url });
           extractor = this.fallbackExtractor;
+          // Override platform to ChatGPT for fallback so UI shows correct platform
+          if (!platformInfo.isValid) {
+            platformInfo.platform = SupportedPlatform.CHATGPT;
+            platformInfo.isValid = true;
+          }
         }
         
         const rawContent = await extractor.extractContent(url, platformInfo.shareId);
