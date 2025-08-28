@@ -319,7 +319,7 @@ export class GenericWebExtractor extends ContentExtractor {
     }
   }
 
-  private parseGenericHTML(html: string, url: string): { title: string; text: string; sections: any[] } {
+  private parseGenericHTML(html: string, url: string): { title: string; text: string; sections: unknown[] } {
     // Extract title
     const titleMatch = html.match(/<title>(.*?)<\/title>/i);
     const title = titleMatch ? titleMatch[1].trim() : new URL(url).hostname;

@@ -189,8 +189,8 @@ export class OCRService {
         pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';
       } catch {
         try {
-          // Fallback to CDN
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+          // Fallback to CDN with correct version (5.4.54)
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js';
         } catch {
           // Final fallback - disable worker (slower but works)
           pdfjsLib.GlobalWorkerOptions.workerSrc = null;
@@ -249,7 +249,58 @@ export class OCRService {
     } catch (error) {
       console.error("Failed to convert PDF to images:", error);
       
-      // Fallback: create a placeholder canvas
+      // Check if this is a worker loading issue
+      const errorMessage = error.message || error.toString();
+      if (errorMessage.includes('worker') || errorMessage.includes('Worker')) {
+        console.warn('PDF.js worker issue detected, trying without worker...');
+        
+        try {
+          // Retry without worker
+          pdfjsLib.GlobalWorkerOptions.workerSrc = null;
+          const arrayBuffer = await file.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          const pdf = await loadingTask.promise;
+          
+          const canvases: HTMLCanvasElement[] = [];
+          
+          // Convert each page to canvas without worker
+          for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+            try {
+              const page = await pdf.getPage(pageNum);
+              const scale = 2.0;
+              const viewport = page.getViewport({ scale });
+              
+              const canvas = document.createElement('canvas');
+              const context = canvas.getContext('2d');
+              
+              if (context) {
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                
+                await page.render({
+                  canvasContext: context,
+                  viewport: viewport,
+                  canvas: canvas
+                }).promise;
+                
+                canvases.push(canvas);
+                console.log(`✅ Page ${pageNum} converted (no worker)`);
+              }
+            } catch (pageError) {
+              console.warn(`⚠️ Failed to convert page ${pageNum}:`, pageError);
+            }
+          }
+          
+          if (canvases.length > 0) {
+            console.log(`✅ PDF converted without worker: ${canvases.length} pages`);
+            return canvases;
+          }
+        } catch (retryError) {
+          console.error("Worker-less retry also failed:", retryError);
+        }
+      }
+      
+      // Fallback: create a placeholder canvas with error info
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       
@@ -262,11 +313,12 @@ export class OCRService {
         ctx.font = '16px Arial';
         ctx.fillText('PDF conversion failed', 50, 50);
         ctx.fillText(`File: ${file.name}`, 50, 80);
+        ctx.fillText(`Error: ${errorMessage.substring(0, 50)}...`, 50, 110);
         
         return [canvas];
       }
       
-      return [];
+      throw new Error(`Could not convert PDF to images: ${errorMessage}`);
     }
   }
   /**
