@@ -7,7 +7,7 @@ import { DashboardStatsService, DashboardStats } from "@/services/dashboardStats
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2
+  Target, Zap, Menu, X, Mail, Bot, Link2, Brain
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -125,6 +125,15 @@ const menuConfig = [
         adminOnly: false,
         badge: "AI",
         color: "text-purple-600"
+      },
+      {
+        title: "AI Configuration",
+        url: "/ai-config",
+        icon: Brain,
+        description: "Configure Gemini AI settings",
+        adminOnly: false,
+        badge: "CONFIG",
+        color: "text-blue-600"
       }
     ]
   },
@@ -264,12 +273,12 @@ export function OperaStyleSidebar({
       {/* Sidebar */}
       <div 
         className={cn(
-          "fixed left-0 top-0 h-full bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-50",
+          "fixed left-0 top-0 h-screen bg-white border-r border-gray-200 shadow-lg transition-all duration-300 z-50 flex flex-col",
           // Desktop behavior
-          "hidden lg:block",
+          "hidden lg:flex",
           isExpanded ? "lg:w-72" : "lg:w-16",
           // Mobile behavior
-          isMobileMenuOpen ? "block w-72" : "hidden"
+          isMobileMenuOpen ? "flex w-72" : "hidden lg:flex"
         )}
         role="navigation"
         aria-label="Main navigation"
@@ -369,7 +378,7 @@ export function OperaStyleSidebar({
         )}
 
         {/* Navigation */}
-        <div className="flex-1 overflow-y-auto py-2">
+        <div className="flex-1 overflow-y-auto py-2 min-h-0">
           {menuConfig.map((section, sectionIndex) => {
             const visibleItems = getVisibleMenuItems(section.items);
             

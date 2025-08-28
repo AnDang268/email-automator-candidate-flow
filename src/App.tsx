@@ -27,6 +27,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Email Automation Pages
 const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
+const AIConfig = lazy(() => import("./pages/AIConfig"));
 
 const queryClient = new QueryClient();
 
@@ -314,6 +315,18 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải ShareLink Processor..." />}>
                           <ShareLinkProcessorPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/ai-config"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải AI Configuration..." />}>
+                          <AIConfig />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
