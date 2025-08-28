@@ -46,6 +46,8 @@ import type { EmailConfig } from '@/types/emailConfig';
 export interface EmailComposerConfig {
   enableAIGeneration: boolean;
   maxRecipients: number;
+  useAIByDefault: boolean;
+  showGenerationResults: boolean;
 }
 
 export interface SmartEmailComposerProps {
@@ -58,7 +60,9 @@ export interface SmartEmailComposerProps {
 
 const DEFAULT_CONFIG: EmailComposerConfig = {
   enableAIGeneration: true,
-  maxRecipients: 50
+  maxRecipients: 50,
+  useAIByDefault: false,
+  showGenerationResults: true
 };
 
 const TEMPLATE_OPTIONS = [
@@ -106,6 +110,10 @@ export default function SmartEmailComposer({
   const [isScheduled] = useState(false);
   const [scheduledDate] = useState('');
   const [scheduledTime] = useState('');
+  
+  // AI Generation Results
+  const [lastGenerationResult, setLastGenerationResult] = useState<any>(null);
+  const [showGenerationResult, setShowGenerationResult] = useState(true); // Default to true to show results
   
   // Validation
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -172,9 +180,20 @@ export default function SmartEmailComposer({
   // Load template on selection
   useEffect(() => {
     if (selectedTemplate) {
-      loadTemplate(selectedTemplate);
+      if (config.useAIByDefault && config.enableAIGeneration) {
+        // If configured to use AI by default, generate AI content instead of loading static template
+        // But still load template as fallback
+        loadTemplate(selectedTemplate);
+        // Auto-generate AI content if we have minimal context
+        if (aiShareLinks.length > 0 || aiCustomPrompt.trim()) {
+          generateAIContent();
+        }
+      } else {
+        // Use static template by default
+        loadTemplate(selectedTemplate);
+      }
     }
-  }, [selectedTemplate, loadTemplate]);
+  }, [selectedTemplate, loadTemplate, config.useAIByDefault, config.enableAIGeneration]);
 
   // Initialize with default company values
   useEffect(() => {
@@ -314,6 +333,14 @@ export default function SmartEmailComposer({
           ...prev,
           ...generated.suggestedVariables
         }));
+
+        // Store generation results for display
+        console.log('Storing AI generation result:', generated);
+        setLastGenerationResult(generated);
+        if (config.showGenerationResults) {
+          setShowGenerationResult(true);
+        }
+        console.log('AI generation result stored, showGenerationResult:', config.showGenerationResults);
 
         toast({
           title: "Tạo nội dung thành công!",
@@ -577,8 +604,13 @@ export default function SmartEmailComposer({
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Bot className="h-5 w-5" />
-                  2. AI Content Generation (Tùy chọn)
+                  2. AI Content Generation {config.useAIByDefault ? '(Mặc định)' : '(Tùy chọn)'}
                 </CardTitle>
+                {config.useAIByDefault && (
+                  <div className="text-sm text-muted-foreground">
+                    AI sẽ tự động tạo nội dung khi chọn template. Bạn có thể chỉnh sửa thêm bên dưới.
+                  </div>
+                )}
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* Share Links */}
@@ -671,6 +703,105 @@ export default function SmartEmailComposer({
                   <Progress value={generationProgress} className="w-full" />
                 )}
               </CardContent>
+            </Card>
+          )}
+
+          {/* AI Generation Results */}
+          {config.enableAIGeneration && lastGenerationResult && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Bot className="h-5 w-5 text-purple-500" />
+                  Kết quả AI Generation
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setShowGenerationResult(!showGenerationResult)}
+                  >
+                    {showGenerationResult ? 'Ẩn' : 'Hiện'}
+                  </Button>
+                </CardTitle>
+              </CardHeader>
+              {showGenerationResult && (
+                <CardContent className="space-y-4">
+                  {/* Generation Metadata */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-3 bg-muted rounded-lg">
+                    <div className="text-center">
+                      <div className="text-sm text-muted-foreground">Độ tin cậy</div>
+                      <div className="font-bold text-lg">
+                        {(lastGenerationResult?.metadata?.aiConfidence * 100 || 0).toFixed(1)}%
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-sm text-muted-foreground">Số từ</div>
+                      <div className="font-bold text-lg">
+                        {lastGenerationResult?.metadata?.wordCount || 0}
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-sm text-muted-foreground">Thời gian đọc</div>
+                      <div className="font-bold text-lg">
+                        {lastGenerationResult?.metadata?.estimatedReadTime || 0} phút
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-sm text-muted-foreground">Nguồn</div>
+                      <div className="font-bold text-lg">
+                        {lastGenerationResult?.metadata?.sourceLinks?.length || 'Template'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Alternative Subjects */}
+                  {lastGenerationResult?.suggestions?.alternativeSubjects?.length > 0 && (
+                    <div>
+                      <Label className="text-sm font-medium">Gợi ý chủ đề khác:</Label>
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {lastGenerationResult.suggestions.alternativeSubjects.map((subject: string, index: number) => (
+                          <Badge 
+                            key={index} 
+                            variant="outline" 
+                            className="cursor-pointer hover:bg-primary hover:text-primary-foreground"
+                            onClick={() => setEmailSubject(subject)}
+                          >
+                            {subject}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Improvements */}
+                  {lastGenerationResult?.suggestions?.improvements?.length > 0 && (
+                    <div>
+                      <Label className="text-sm font-medium">Gợi ý cải thiện:</Label>
+                      <ul className="mt-2 space-y-1">
+                        {lastGenerationResult.suggestions.improvements.map((improvement: string, index: number) => (
+                          <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
+                            <AlertCircle className="h-3 w-3 mt-0.5 text-yellow-500" />
+                            {improvement}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Follow-up Actions */}
+                  {lastGenerationResult?.suggestions?.followUpActions?.length > 0 && (
+                    <div>
+                      <Label className="text-sm font-medium">Hành động tiếp theo:</Label>
+                      <ul className="mt-2 space-y-1">
+                        {lastGenerationResult.suggestions.followUpActions.map((action: string, index: number) => (
+                          <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
+                            <div className="h-2 w-2 rounded-full bg-blue-500 mt-2"></div>
+                            {action}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              )}
             </Card>
           )}
 
@@ -833,23 +964,63 @@ export default function SmartEmailComposer({
             </CardContent>
           </Card>
 
-          {/* AI Generation Status */}
+          {/* AI Configuration */}
           {config.enableAIGeneration && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
-                  <Bot className="h-4 w-4" />
-                  AI Generation
+                  <Settings className="h-4 w-4" />
+                  Cấu hình AI
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <Label>Trạng thái</Label>
+                  <Label className="text-sm">AI mặc định</Label>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={config.useAIByDefault}
+                      onCheckedChange={(checked) => {
+                        // Update config - in real app this would update global config
+                        Object.assign(config, { useAIByDefault: checked });
+                        // Force re-render
+                        setSelectedTemplate(prev => prev);
+                      }}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      {config.useAIByDefault ? 'Bật' : 'Tắt'}
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm">Hiện kết quả</Label>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={config.showGenerationResults}
+                      onCheckedChange={(checked) => {
+                        Object.assign(config, { showGenerationResults: checked });
+                        setShowGenerationResult(checked);
+                      }}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      {config.showGenerationResults ? 'Bật' : 'Tắt'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm">Trạng thái AI</Label>
                   <div className="flex items-center gap-2">
                     <Bot className="h-4 w-4 text-purple-500" />
                     <Badge variant="default">Enabled</Badge>
                   </div>
                 </div>
+
+                {lastGenerationResult && (
+                  <div className="text-xs text-muted-foreground">
+                    Lần cuối tạo: {new Date(lastGenerationResult.metadata.generatedAt).toLocaleString()}
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}

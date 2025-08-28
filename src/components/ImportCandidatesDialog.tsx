@@ -51,7 +51,6 @@ import {
   ImportExportService,
   ImportResult,
 } from "@/services/importExportService";
-import { AIConfigDialog } from "./AIConfigDialog";
 import { AIConfigTrigger } from "./AIConfigTrigger";
 import { AIConfigService } from "@/services/aiConfigService";
 import {
@@ -88,7 +87,6 @@ export function ImportCandidatesDialog({
   // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
   const [isAIAvailable, setIsAIAvailable] = useState(false);
-  const [aiConfigOpen, setAiConfigOpen] = useState(false);
   // OCR-specific state
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrStage, setOcrStage] = useState<string>("");
@@ -191,7 +189,6 @@ export function ImportCandidatesDialog({
         description: "Vui lòng cấu hình AI trước khi sử dụng.",
         variant: "destructive",
       });
-      setAiConfigOpen(true);
       return;
     }
 
