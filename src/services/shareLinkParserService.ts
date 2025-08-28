@@ -147,34 +147,73 @@ export abstract class ContentExtractor {
   abstract extractContent(url: string, shareId: string): Promise<RawContent>;
   
   protected async fetchWithRetry(url: string, options: RequestInit = {}, retries = 3): Promise<Response> {
+    let lastError: Error | null = null;
+    
     for (let i = 0; i < retries; i++) {
       try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+        
         const response = await fetch(url, {
           ...options,
+          signal: controller.signal,
           headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; ContentBot/1.0)',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.5',
+            'Accept-Encoding': 'gzip, deflate, br',
+            'DNT': '1',
+            'Connection': 'keep-alive',
+            'Upgrade-Insecure-Requests': '1',
             ...options.headers
           }
         });
+        
+        clearTimeout(timeoutId);
         
         if (response.ok) {
           return response;
         }
         
-        if (i === retries - 1) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        // Handle specific HTTP errors
+        if (response.status === 403) {
+          throw new Error('Access denied. The shared link may be private or requires authentication.');
         }
         
-        // Wait before retry
-        await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+        if (response.status === 404) {
+          throw new Error('Content not found. The shared link may be invalid or expired.');
+        }
+        
+        if (response.status === 429) {
+          throw new Error('Rate limited. Please try again later.');
+        }
+        
+        if (i === retries - 1) {
+          throw new Error(`Failed to fetch content: HTTP ${response.status} ${response.statusText}`);
+        }
+        
+        // Exponential backoff
+        const delay = Math.min(1000 * Math.pow(2, i), 10000);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        
       } catch (error) {
-        if (i === retries - 1) throw error;
-        await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+        lastError = error as Error;
+        
+        if (error.name === 'AbortError') {
+          lastError = new Error('Request timeout. The server may be slow or unresponsive.');
+        }
+        
+        if (i === retries - 1) {
+          throw lastError;
+        }
+        
+        // Exponential backoff
+        const delay = Math.min(1000 * Math.pow(2, i), 10000);
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
     }
     
-    throw new Error('Max retries exceeded');
+    throw lastError || new Error('Max retries exceeded');
   }
 }
 
@@ -250,6 +289,65 @@ export class ChatGPTExtractor extends ContentExtractor {
       title,
       text: messages.map(m => `**${m.role}**: ${m.content}`).join('\n\n'),
       messages
+    };
+  }
+}
+
+/**
+ * Generic Web Extractor (Fallback)
+ */
+export class GenericWebExtractor extends ContentExtractor {
+  async extractContent(url: string, shareId: string): Promise<RawContent> {
+    try {
+      const response = await this.fetchWithRetry(url);
+      const html = await response.text();
+      
+      const content = this.parseGenericHTML(html, url);
+      
+      return {
+        platform: SupportedPlatform.CHATGPT, // Default platform
+        rawText: content.text,
+        structure: { sections: content.sections },
+        metadata: {
+          title: content.title,
+          url: url,
+          extractedAt: new Date().toISOString()
+        }
+      };
+    } catch (error) {
+      throw new Error(`Web content extraction failed: ${error.message}`);
+    }
+  }
+
+  private parseGenericHTML(html: string, url: string): { title: string; text: string; sections: any[] } {
+    // Extract title
+    const titleMatch = html.match(/<title>(.*?)<\/title>/i);
+    const title = titleMatch ? titleMatch[1].trim() : new URL(url).hostname;
+    
+    // Clean HTML and extract text
+    const cleanHtml = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+                          .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+                          .replace(/<nav\b[^<]*(?:(?!<\/nav>)<[^<]*)*<\/nav>/gi, '')
+                          .replace(/<header\b[^<]*(?:(?!<\/header>)<[^<]*)*<\/header>/gi, '')
+                          .replace(/<footer\b[^<]*(?:(?!<\/footer>)<[^<]*)*<\/footer>/gi, '');
+    
+    // Extract main content
+    const mainMatch = cleanHtml.match(/<main\b[^>]*>(.*?)<\/main>/is) ||
+                     cleanHtml.match(/<article\b[^>]*>(.*?)<\/article>/is) ||
+                     cleanHtml.match(/<div\b[^>]*class="[^"]*content[^"]*"[^>]*>(.*?)<\/div>/is) ||
+                     [null, cleanHtml];
+    
+    const mainContent = mainMatch[1] || cleanHtml;
+    
+    // Extract text content
+    const textContent = mainContent.replace(/<[^>]*>/g, ' ')
+                                   .replace(/\s+/g, ' ')
+                                   .trim();
+    
+    return {
+      title,
+      text: textContent.substring(0, 50000), // Limit content size
+      sections: [{ heading: 'Content', content: textContent.substring(0, 10000) }]
     };
   }
 }
@@ -335,8 +433,11 @@ export class GoogleDocsExtractor extends ContentExtractor {
  * Content Structuring Service
  */
 export class ContentStructuringService extends BaseService {
+  private geminiAIService: GeminiAIService;
+
   constructor() {
     super('ContentStructuringService');
+    this.geminiAIService = new GeminiAIService();
   }
 
   async structureContent(rawContent: RawContent): Promise<ServiceResult<StructuredContent>> {
@@ -455,6 +556,7 @@ Return ONLY the JSON, no additional text.
  */
 export class ShareLinkParserService extends BaseService {
   private contentExtractors: Map<SupportedPlatform, ContentExtractor>;
+  private fallbackExtractor: GenericWebExtractor;
   private contentStructuringService: ContentStructuringService;
   private geminiAIService: GeminiAIService;
 
@@ -467,6 +569,7 @@ export class ShareLinkParserService extends BaseService {
       [SupportedPlatform.GOOGLE_DOCS, new GoogleDocsExtractor()]
     ]);
     
+    this.fallbackExtractor = new GenericWebExtractor();
     this.contentStructuringService = new ContentStructuringService();
     this.geminiAIService = new GeminiAIService();
   }
@@ -488,9 +591,12 @@ export class ShareLinkParserService extends BaseService {
         options.onProgress?.(25);
         
         // 2. Extract content
-        const extractor = this.contentExtractors.get(platformInfo.platform);
-        if (!extractor) {
-          throw new Error(`No extractor available for platform: ${platformInfo.platform}`);
+        let extractor = this.contentExtractors.get(platformInfo.platform);
+        
+        // If no specific extractor found or platform is invalid, use fallback
+        if (!extractor || !platformInfo.isValid) {
+          logger.info('Using fallback web extractor', 'ShareLinkParserService', { platform: platformInfo.platform, url });
+          extractor = this.fallbackExtractor;
         }
         
         const rawContent = await extractor.extractContent(url, platformInfo.shareId);
@@ -583,33 +689,163 @@ ${content.tags.map(tag => `\`${tag}\``).join(' ')}
   }
 
   private async generateDOCX(content: StructuredContent): Promise<GeneratedDocument> {
-    // For now, generate as text - would need docx library for proper DOCX
-    const docContent = `${content.title}\n\nSummary:\n${content.summary}\n\n${content.sections.map(section => `${section.heading}\n${section.content}\n`).join('\n')}`;
-    
-    const blob = new Blob([docContent], { type: 'text/plain' });
-    
-    return {
-      format: DocumentFormat.DOCX,
-      filename: this.generateFilename(content.title, 'txt'), // temporary
-      blob,
-      url: URL.createObjectURL(blob),
-      size: blob.size
-    };
+    try {
+      // Generate RTF format which can be opened by Word
+      const docContent = `{\\rtf1\\ansi\\deff0
+{\\fonttbl{\\f0\\fswiss Helvetica;}}
+{\\colortbl;\\red0\\green0\\blue0;}
+\\f0\\fs24\\cf0
+{\\b ${content.title}}\\par\\par
+{\\b Summary:}\\par
+${content.summary}\\par\\par
+${content.sections.map(section => `
+{\\b ${section.heading}}\\par
+${section.content}\\par\\par
+`).join('')}
+{\\b Key Points:}\\par
+${content.keyPoints.map(point => `\\bullet ${point}\\par`).join('')}
+}`;
+      
+      const blob = new Blob([docContent], { type: 'application/rtf' });
+      
+      return {
+        format: DocumentFormat.DOCX,
+        filename: this.generateFilename(content.title, 'rtf'),
+        blob,
+        url: URL.createObjectURL(blob),
+        size: blob.size
+      };
+    } catch (error) {
+      // Fallback to plain text
+      const docContent = `${content.title}\n\nSummary:\n${content.summary}\n\n${content.sections.map(section => `${section.heading}\n${section.content}\n`).join('\n')}`;
+      const blob = new Blob([docContent], { type: 'text/plain' });
+      
+      return {
+        format: DocumentFormat.DOCX,
+        filename: this.generateFilename(content.title, 'txt'),
+        blob,
+        url: URL.createObjectURL(blob),
+        size: blob.size
+      };
+    }
   }
 
   private async generatePDF(content: StructuredContent): Promise<GeneratedDocument> {
-    // For now, generate as text - would need PDF library for proper PDF
-    const pdfContent = `${content.title}\n\nSummary:\n${content.summary}\n\n${content.sections.map(section => `${section.heading}\n${section.content}\n`).join('\n')}`;
-    
-    const blob = new Blob([pdfContent], { type: 'text/plain' });
-    
-    return {
-      format: DocumentFormat.PDF,
-      filename: this.generateFilename(content.title, 'txt'), // temporary
-      blob,
-      url: URL.createObjectURL(blob),
-      size: blob.size
-    };
+    try {
+      // Generate HTML for PDF printing
+      const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${content.title}</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      line-height: 1.6; 
+      max-width: 800px; 
+      margin: 0 auto; 
+      padding: 20px;
+      color: #333;
+    }
+    h1 { 
+      color: #2563eb; 
+      border-bottom: 2px solid #2563eb; 
+      padding-bottom: 10px; 
+    }
+    h2 { 
+      color: #1e40af; 
+      margin-top: 30px; 
+    }
+    .summary { 
+      background: #f8fafc; 
+      padding: 15px; 
+      border-left: 4px solid #2563eb; 
+      margin: 20px 0; 
+    }
+    .section { 
+      margin: 25px 0; 
+    }
+    .key-points { 
+      background: #fefce8; 
+      padding: 15px; 
+      border-radius: 8px; 
+    }
+    ul { 
+      padding-left: 20px; 
+    }
+    .metadata { 
+      font-size: 0.9em; 
+      color: #6b7280; 
+      border-top: 1px solid #e5e7eb; 
+      margin-top: 40px; 
+      padding-top: 20px; 
+    }
+    @media print {
+      body { margin: 0; padding: 20px; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <h1>${content.title}</h1>
+  
+  <div class="summary">
+    <h2>Summary</h2>
+    <p>${content.summary}</p>
+  </div>
+
+  ${content.sections.map(section => `
+    <div class="section">
+      <h2>${section.heading}</h2>
+      <p>${section.content}</p>
+    </div>
+  `).join('')}
+
+  <div class="key-points">
+    <h2>Key Points</h2>
+    <ul>
+      ${content.keyPoints.map(point => `<li>${point}</li>`).join('')}
+    </ul>
+  </div>
+
+  ${content.tags.length > 0 ? `
+    <div class="tags">
+      <h2>Tags</h2>
+      <p>${content.tags.map(tag => `<span style="background:#e5e7eb;padding:2px 6px;border-radius:4px;margin-right:5px;">${tag}</span>`).join('')}</p>
+    </div>
+  ` : ''}
+
+  <div class="metadata">
+    <p><strong>Generated from:</strong> ${content.metadata.originalPlatform}</p>
+    <p><strong>Processing Date:</strong> ${new Date(content.metadata.processingDate).toLocaleString()}</p>
+    <p><strong>Word Count:</strong> ${content.metadata.wordCount}</p>
+    <p><strong>AI Confidence:</strong> ${(content.metadata.aiConfidence * 100).toFixed(1)}%</p>
+  </div>
+</body>
+</html>`;
+      
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      
+      return {
+        format: DocumentFormat.PDF,
+        filename: this.generateFilename(content.title, 'html'),
+        blob,
+        url: URL.createObjectURL(blob),
+        size: blob.size
+      };
+    } catch (error) {
+      // Fallback to plain text
+      const pdfContent = `${content.title}\n\nSummary:\n${content.summary}\n\n${content.sections.map(section => `${section.heading}\n${section.content}\n`).join('\n')}`;
+      const blob = new Blob([pdfContent], { type: 'text/plain' });
+      
+      return {
+        format: DocumentFormat.PDF,
+        filename: this.generateFilename(content.title, 'txt'),
+        blob,
+        url: URL.createObjectURL(blob),
+        size: blob.size
+      };
+    }
   }
 
   private generateFilename(title: string, extension: string): string {
