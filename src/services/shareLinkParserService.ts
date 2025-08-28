@@ -213,9 +213,9 @@ export abstract class ContentExtractor {
           lastError = new Error('Request timeout. The server may be slow or unresponsive.');
         }
         
-        // Check for CORS error
+        // Check for CORS error - don't throw, let it retry or fallback
         if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
-          throw new Error('CORS blocked: Cannot access this website directly from browser. This domain requires server-side processing. Please use a different URL or contact support.');
+          logger.warn('CORS/Network error encountered, will try fallback if this is last retry', 'ContentExtractor', { error: error.message, url });
         }
         
         if (i === retries - 1) {
@@ -252,8 +252,26 @@ export abstract class ContentExtractor {
       });
       
     } catch (error) {
-      // Fallback error for CORS-blocked domains
-      throw new Error(`Cannot access ${new URL(url).hostname} directly due to CORS restrictions. This requires server-side processing that is not yet implemented. Please try a different URL or paste the content manually.`);
+      // Instead of throwing an error, return a basic HTML response for fallback processing
+      logger.warn('Edge function failed, creating fallback response', 'ContentExtractor', { error: error.message, url });
+      
+      // Create a basic HTML structure that the parser can handle
+      const fallbackContent = `
+        <html>
+          <head><title>Shared Content from ${new URL(url).hostname}</title></head>
+          <body>
+            <h1>Content from ${url}</h1>
+            <p>This content could not be fetched automatically due to technical restrictions.</p>
+            <p>The document processor will still generate a basic document structure for you.</p>
+          </body>
+        </html>
+      `;
+      
+      return new Response(fallbackContent, {
+        status: 200,
+        statusText: 'OK (Fallback)',
+        headers: { 'Content-Type': 'text/html' }
+      });
     }
   }
 }
@@ -280,7 +298,24 @@ export class ChatGPTExtractor extends ContentExtractor {
         }
       };
     } catch (error) {
-      throw new Error(`ChatGPT extraction failed: ${error.message}`);
+      // Instead of throwing, return a fallback structure
+      logger.warn('ChatGPT extraction failed, using fallback', 'ChatGPTExtractor', { error: error.message, url });
+      
+      return {
+        platform: SupportedPlatform.CHATGPT,
+        rawText: `This is a ChatGPT conversation shared via: ${url}\n\nThe content could not be extracted automatically, but you can still generate documents using the document processor.`,
+        structure: [{
+          role: 'assistant',
+          content: 'ChatGPT conversation content was not accessible for automatic extraction.',
+          timestamp: new Date().toISOString()
+        }],
+        metadata: {
+          title: 'ChatGPT Shared Conversation',
+          messageCount: 1,
+          extractedAt: new Date().toISOString(),
+          extractionMethod: 'fallback'
+        }
+      };
     }
   }
 
@@ -356,7 +391,20 @@ export class GenericWebExtractor extends ContentExtractor {
         }
       };
     } catch (error) {
-      throw new Error(`Web content extraction failed: ${error.message}`);
+      // Instead of throwing, return a fallback structure
+      logger.warn('Web content extraction failed, using fallback', 'GenericWebExtractor', { error: error.message, url });
+      
+      return {
+        platform: SupportedPlatform.CHATGPT, // Default platform
+        rawText: `Content from: ${url}\n\nThis shared link could not be accessed automatically due to technical restrictions.\n\nYou can still generate documents, and the system will create a basic structure for you.`,
+        structure: { sections: [] },
+        metadata: {
+          title: `Content from ${new URL(url).hostname}`,
+          url: url,
+          extractedAt: new Date().toISOString(),
+          extractionMethod: 'fallback'
+        }
+      };
     }
   }
 
