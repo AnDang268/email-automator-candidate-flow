@@ -4,14 +4,89 @@
  * Page wrapper cho Smart Email Composer component với layout và breadcrumb
  */
 
+import { useState, Component, ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Bot, Mail, Zap } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Bot, Mail, Zap, AlertCircle } from 'lucide-react';
 import SmartEmailComposer from '@/components/SmartEmailComposer';
 
+// Error Boundary component
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  onError: (error: Error) => void;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error?: Error;
+}
+
+class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: any) {
+    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    this.props.onError(error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-4 border rounded-lg border-red-200 bg-red-50">
+          <p className="text-red-800 font-medium">Component failed to load</p>
+          <p className="text-red-600 text-sm mt-1">
+            {this.state.error?.message || 'Unknown error occurred'}
+          </p>
+          <button
+            onClick={() => {
+              this.setState({ hasError: false, error: undefined });
+              window.location.reload();
+            }}
+            className="mt-2 text-xs bg-red-600 text-white px-2 py-1 rounded"
+          >
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 const SmartEmailComposerPage = () => {
+  const [error, setError] = useState<string | null>(null);
+
+  const handleEmailComposerError = (error: Error) => {
+    console.error('🚨 SmartEmailComposer Error:', error);
+    setError(error.message);
+  };
+
   return (
     <div className="space-y-6">
+      {/* Error Display */}
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Email Composer Error:</strong> {error}
+            <button 
+              onClick={() => setError(null)} 
+              className="ml-2 text-xs underline"
+            >
+              Dismiss
+            </button>
+          </AlertDescription>
+        </Alert>
+      )}
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -76,11 +151,13 @@ const SmartEmailComposerPage = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <SmartEmailComposer 
-            onEmailSent={(result) => {
-              console.log('Email sent successfully:', result);
-            }}
-          />
+          <ErrorBoundary onError={handleEmailComposerError}>
+            <SmartEmailComposer 
+              onEmailSent={(result) => {
+                console.log('Email sent successfully:', result);
+              }}
+            />
+          </ErrorBoundary>
         </CardContent>
       </Card>
     </div>

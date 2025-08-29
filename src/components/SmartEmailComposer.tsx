@@ -79,8 +79,15 @@ export default function SmartEmailComposer({
   onEmailSent,
   config: propsConfig = {}
 }: SmartEmailComposerProps) {
+  console.log('🧪 SmartEmailComposer: Component initializing...', {
+    initialTemplate,
+    initialRecipients,
+    propsConfig
+  });
+
   // Configuration
   const config = { ...DEFAULT_CONFIG, ...propsConfig };
+  console.log('🧪 SmartEmailComposer: Config merged:', config);
   
   // State
   const [selectedTemplate, setSelectedTemplate] = useState<string>(initialTemplate || '');
@@ -122,10 +129,12 @@ export default function SmartEmailComposer({
 
   const loadActiveEmailConfig = useCallback(async () => {
     try {
+      console.log('🧪 SmartEmailComposer: Loading active email config...');
       const activeConfig = await EmailConfigService.getActiveConfig();
+      console.log('🧪 SmartEmailComposer: Active config loaded:', activeConfig);
       setActiveEmailConfig(activeConfig);
     } catch (error) {
-      console.error('Error loading active email config:', error);
+      console.error('❌ SmartEmailComposer: Error loading active email config:', error);
       toast({
         title: "Không thể tải cấu hình email",
         description: "Vui lòng kiểm tra cấu hình email trong phần quản trị",
@@ -146,10 +155,18 @@ export default function SmartEmailComposer({
    */
   const loadTemplate = useCallback((templateCode: string) => {
     try {
+      console.log('🧪 SmartEmailComposer: Loading template:', templateCode);
+      
       // Get template content from existing utils
       const textContent = getEmailTemplateContent(templateCode);
       const htmlContent = getEmailTemplateHTML(templateCode);
       const subject = getEmailSubjectTemplate(templateCode);
+      
+      console.log('🧪 SmartEmailComposer: Template content loaded:', {
+        hasTextContent: !!textContent,
+        hasHtmlContent: !!htmlContent,
+        subject
+      });
       
       if (textContent) {
         setEmailSubject(subject);
@@ -160,6 +177,8 @@ export default function SmartEmailComposer({
         const variables = variableMatches.map(match => match.replace(/[{}]/g, ''));
         const uniqueVariables = [...new Set(variables)];
         
+        console.log('🧪 SmartEmailComposer: Template variables extracted:', uniqueVariables);
+        
         // Set up variable inputs
         const newVariables: Record<string, string> = {};
         uniqueVariables.forEach(variable => {
@@ -167,11 +186,14 @@ export default function SmartEmailComposer({
         });
         
         setTemplateVariables(prev => ({ ...prev, ...newVariables }));
+      } else {
+        console.log('⚠️ SmartEmailComposer: No text content found for template:', templateCode);
       }
     } catch (error) {
+      console.error('❌ SmartEmailComposer: Error loading template:', error);
       toast({
         title: "Lỗi tải template",
-        description: "Không thể tải template đã chọn",
+        description: "Không thể tải template đã chọn: " + (error instanceof Error ? error.message : 'Unknown error'),
         variant: "destructive",
       });
     }
@@ -526,7 +548,10 @@ export default function SmartEmailComposer({
     return { results, totalSent: results.filter(r => r.success).length };
   };
 
-  return (
+  try {
+    console.log('🧪 SmartEmailComposer: Rendering component...');
+    
+    return (
     <div className="w-full max-w-6xl mx-auto space-y-6">
       {/* Header */}
       <Card>
@@ -1086,4 +1111,25 @@ export default function SmartEmailComposer({
       </div>
     </div>
   );
+  } catch (error) {
+    console.error('🚨 SmartEmailComposer: Render error:', error);
+    return (
+      <div className="w-full max-w-6xl mx-auto p-6">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Component Error:</strong> {error instanceof Error ? error.message : 'Unknown rendering error'}
+            <div className="mt-2">
+              <button 
+                onClick={() => window.location.reload()} 
+                className="text-xs bg-red-600 text-white px-2 py-1 rounded"
+              >
+                Reload Page
+              </button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 }

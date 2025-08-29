@@ -51,23 +51,37 @@ export abstract class BaseService {
     } catch (error) {
       const duration = Date.now() - startTime;
       
+      // Enhanced error logging with more context
+      const errorContext = {
+        error: error instanceof Error ? error.message : String(error),
+        context,
+        duration,
+        stack: error instanceof Error ? error.stack : undefined,
+        operationName,
+        serviceName: this.serviceName,
+        timestamp: new Date().toISOString()
+      };
+      
       logger.error(
         `${operationName} failed`,
         this.serviceName,
-        { 
-          error: error instanceof Error ? error.message : String(error),
-          context,
-          duration,
-          stack: error instanceof Error ? error.stack : undefined
-        }
+        errorContext
       );
+      
+      // Additional console logging for development debugging
+      if (process.env.NODE_ENV === 'development') {
+        console.group(`🚨 ${this.serviceName}.${operationName} Error Details`);
+        console.error('Original Error:', error);
+        console.table(errorContext);
+        console.groupEnd();
+      }
 
       const appError = ErrorHandler.handleError(error as Error, `${this.serviceName}.${operationName}`);
       
       return {
         success: false,
         error: this.getUserFriendlyError(appError),
-        metadata: { duration, timestamp: new Date().toISOString(), operationName }
+        metadata: { duration, timestamp: new Date().toISOString(), operationName, errorType: appError.type }
       };
     }
   }
@@ -149,6 +163,16 @@ export abstract class BaseService {
    * Convert internal error to user-friendly message
    */
   private getUserFriendlyError(error: { type: ErrorType; message: string }): string {
+    // In development, always show the actual error message for debugging
+    if (process.env.NODE_ENV === 'development') {
+      console.warn(`🔧 DEV MODE - BaseService Error Details:`, { 
+        type: error.type, 
+        message: error.message,
+        service: this.serviceName 
+      });
+      return `[${error.type}] ${error.message}`;
+    }
+    
     switch (error.type) {
       case ErrorType.VALIDATION:
         return error.message; // Validation messages are already user-friendly
@@ -161,9 +185,11 @@ export abstract class BaseService {
       case ErrorType.NOT_FOUND:
         return 'Không tìm thấy dữ liệu yêu cầu.';
       case ErrorType.EXTERNAL_API:
-        return 'Lỗi từ dịch vụ bên ngoài. Vui lòng thử lại sau.';
+        return `Lỗi từ dịch vụ bên ngoài: ${error.message}`;
       default:
-        return 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau.';
+        // Show more details for unknown errors
+        console.error(`❌ Unhandled error type in ${this.serviceName}:`, error);
+        return `Lỗi ${this.serviceName}: ${error.message}. Vui lòng thử lại sau.`;
     }
   }
 

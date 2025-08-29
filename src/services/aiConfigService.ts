@@ -75,13 +75,32 @@ export class AIConfigService {
    */
   static getConfig(): AIConfig {
     try {
+      // Check if localStorage is available
+      if (typeof localStorage === 'undefined') {
+        this.secureLog("⚠️ localStorage not available, using default config");
+        return { ...this.DEFAULT_CONFIG };
+      }
+
       const stored = localStorage.getItem(this.STORAGE_KEY);
       if (stored) {
-        const config = JSON.parse(stored);
-        return { ...this.DEFAULT_CONFIG, ...config };
+        try {
+          const config = JSON.parse(stored);
+          // Validate the parsed config has required properties
+          if (typeof config === 'object' && config !== null) {
+            return { ...this.DEFAULT_CONFIG, ...config };
+          } else {
+            this.secureLog("⚠️ Invalid config format in storage, using default");
+            return { ...this.DEFAULT_CONFIG };
+          }
+        } catch (parseError) {
+          this.secureLog("❌ Failed to parse stored config:", parseError);
+          // Clear corrupted data
+          localStorage.removeItem(this.STORAGE_KEY);
+          return { ...this.DEFAULT_CONFIG };
+        }
       }
     } catch (error) {
-      this.secureLog("❌ Failed to load AI config from storage:", error);
+      this.secureLog("❌ Failed to access localStorage:", error);
     }
     return { ...this.DEFAULT_CONFIG };
   }
@@ -163,8 +182,18 @@ export class AIConfigService {
    * Check if AI is available and configured
    */
   static isAIAvailable(): boolean {
-    const config = this.getConfig();
-    const validation = this.validateConfig(config);
-    return config.enabled && validation.isValid;
+    try {
+      const config = this.getConfig();
+      const validation = this.validateConfig(config);
+      this.secureLog("🧠 AI availability check:", {
+        enabled: config.enabled,
+        isValid: validation.isValid,
+        errors: validation.errors
+      });
+      return config.enabled && validation.isValid;
+    } catch (error) {
+      this.secureLog("❌ Error checking AI availability:", error);
+      return false;
+    }
   }
 }

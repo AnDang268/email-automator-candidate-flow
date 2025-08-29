@@ -17,12 +17,22 @@ import { useToast } from '@/hooks/use-toast';
 const AIConfigPage = () => {
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     const checkAIStatus = () => {
-      const available = AIConfigService.isAIAvailable();
-      setIsAIAvailable(available);
+      try {
+        console.log('🧠 Checking AI status...');
+        const available = AIConfigService.isAIAvailable();
+        console.log('✅ AI status checked:', available);
+        setIsAIAvailable(available);
+        setError(null); // Clear any previous errors
+      } catch (err) {
+        console.error('❌ Error checking AI status:', err);
+        setError(err instanceof Error ? err.message : 'Unknown error');
+        setIsAIAvailable(false);
+      }
     };
 
     checkAIStatus();
@@ -60,14 +70,24 @@ const AIConfigPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Error Display */}
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Configuration Error:</strong> {error}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-3 mb-2">
             <Brain className="h-8 w-8 text-blue-600" />
             <h1 className="text-2xl font-bold">AI Configuration</h1>
-            <Badge variant={isAIAvailable ? "default" : "secondary"} className="ml-2">
-              {isAIAvailable ? "ACTIVE" : "INACTIVE"}
+            <Badge variant={isAIAvailable ? "default" : error ? "destructive" : "secondary"} className="ml-2">
+              {error ? "ERROR" : isAIAvailable ? "ACTIVE" : "INACTIVE"}
             </Badge>
           </div>
           <p className="text-muted-foreground">
@@ -89,6 +109,38 @@ const AIConfigPage = () => {
           </CardTitle>
           <CardDescription>
             Current status of AI integration
+            {process.env.NODE_ENV === 'development' && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="ml-2"
+                onClick={() => {
+                  try {
+                    const config = AIConfigService.getConfig();
+                    const validation = AIConfigService.validateConfig(config);
+                    console.log('🧪 Debug Info:', {
+                      config: AIConfigService.getMaskedConfig(),
+                      validation,
+                      localStorage: typeof localStorage !== 'undefined',
+                      storageContent: localStorage?.getItem('ai_config')
+                    });
+                    toast({
+                      title: "Debug Info Logged",
+                      description: "Check console for detailed configuration info"
+                    });
+                  } catch (err) {
+                    console.error('Debug error:', err);
+                    toast({
+                      title: "Debug Error",
+                      description: err instanceof Error ? err.message : 'Unknown error',
+                      variant: "destructive"
+                    });
+                  }
+                }}
+              >
+                🐛 Debug
+              </Button>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

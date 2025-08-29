@@ -25,17 +25,29 @@ export class EmailConfigService {
    */
   static async getActiveConfig(): Promise<EmailConfig | null> {
     try {
+      console.log('📧 EmailConfigService: Fetching active config...');
       const { data, error } = await supabase
         .from("email_configs")
         .select("*")
         .eq("is_active", true)
         .single();
 
-      if (error && error.code !== 'PGRST116') throw error; // PGRST116 = no rows returned
+      if (error) {
+        if (error.code === 'PGRST116') {
+          // No active config found
+          console.log('⚠️ EmailConfigService: No active email config found');
+          return null;
+        }
+        console.error('❌ EmailConfigService: Database error:', error);
+        throw error;
+      }
+
+      console.log('✅ EmailConfigService: Active config found:', data?.config_name);
       return data || null;
     } catch (error) {
-      console.error("Error fetching active email config:", error);
-      throw error;
+      console.error("❌ EmailConfigService: Error fetching active email config:", error);
+      // Return null instead of throwing to prevent component crash
+      return null;
     }
   }
 

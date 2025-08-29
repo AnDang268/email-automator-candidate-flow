@@ -8,6 +8,7 @@ export enum ErrorType {
   NOT_FOUND = 'NOT_FOUND',
   INTERNAL = 'INTERNAL',
   EXTERNAL_API = 'EXTERNAL_API',
+  BUSINESS_LOGIC = 'BUSINESS_LOGIC',
 }
 
 export interface AppError {
@@ -46,8 +47,31 @@ export class ErrorHandler {
     if ('type' in error) {
       appError = error;
     } else {
+      // Smart error type detection based on error message and properties
+      let errorType = ErrorType.INTERNAL;
+      
+      if (this.isNetworkError(error)) {
+        errorType = ErrorType.NETWORK;
+      } else if (error.message.includes('401') || error.message.includes('unauthorized')) {
+        errorType = ErrorType.AUTHENTICATION;
+      } else if (error.message.includes('403') || error.message.includes('forbidden')) {
+        errorType = ErrorType.AUTHORIZATION;
+      } else if (error.message.includes('404') || error.message.includes('not found')) {
+        errorType = ErrorType.NOT_FOUND;
+      } else if (error.message.includes('validation') || error.message.includes('invalid')) {
+        errorType = ErrorType.VALIDATION;
+      } else if (context?.includes('API') || context?.includes('external')) {
+        errorType = ErrorType.EXTERNAL_API;
+      }
+      
+      console.log(`🔍 ErrorHandler: Classified error as ${errorType}:`, {
+        message: error.message,
+        context,
+        name: error.name
+      });
+      
       appError = this.createError(
-        ErrorType.INTERNAL,
+        errorType,
         error.message || 'Unknown error occurred',
         {
           context,
@@ -90,9 +114,16 @@ export class ErrorHandler {
   }
 
   static getUserFriendlyMessage(error: AppError): string {
+    // In development, show more detailed messages
+    if (process.env.NODE_ENV === 'development') {
+      return `[${error.type}] ${error.message}`;
+    }
+    
     switch (error.type) {
       case ErrorType.VALIDATION:
         return error.message;
+      case ErrorType.BUSINESS_LOGIC:
+        return error.message; // Business logic errors should have user-friendly messages
       case ErrorType.NETWORK:
         return 'Lỗi kết nối mạng. Vui lòng kiểm tra kết nối và thử lại.';
       case ErrorType.AUTHENTICATION:
@@ -102,9 +133,9 @@ export class ErrorHandler {
       case ErrorType.NOT_FOUND:
         return 'Không tìm thấy dữ liệu yêu cầu.';
       case ErrorType.EXTERNAL_API:
-        return 'Lỗi từ dịch vụ bên ngoài. Vui lòng thử lại sau.';
+        return `Lỗi từ dịch vụ bên ngoài: ${error.message}`;
       default:
-        return 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau.';
+        return `Lỗi hệ thống: ${error.message}. Vui lòng thử lại sau.`;
     }
   }
 }
