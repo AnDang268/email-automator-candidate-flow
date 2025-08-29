@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog,
   DialogContent,
@@ -215,7 +216,8 @@ export default function SmartEmailComposer({
         loadTemplate(selectedTemplate);
       }
     }
-  }, [selectedTemplate, loadTemplate, config.useAIByDefault, config.enableAIGeneration, aiShareLinks.length, aiCustomPrompt, generateAIContent]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTemplate, loadTemplate, config.useAIByDefault, config.enableAIGeneration, aiShareLinks.length, aiCustomPrompt]);
 
   // Initialize with default company values
   useEffect(() => {
@@ -382,6 +384,7 @@ export default function SmartEmailComposer({
       setGenerationProgress(0);
     }
   }, [config.enableAIGeneration, aiShareLinks, aiCustomPrompt, templateVariables, recipients, selectedTemplate, aiTone, aiLanguage, isHtmlMode, config.showGenerationResults, toast]);
+
 
   /**
    * Process template with variables
