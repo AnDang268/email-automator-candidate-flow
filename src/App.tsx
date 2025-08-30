@@ -31,6 +31,8 @@ const AIConfig = lazy(() => import("./pages/AIConfig"));
 
 // Asset Management Pages
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
+const ContractManagement = lazy(() => import("./pages/ContractManagement"));
+const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 
 const queryClient = new QueryClient();
 
@@ -343,6 +345,30 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
                           <AssetManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/contracts"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Hợp đồng..." />}>
+                          <ContractManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/network"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />}>
+                          <NetworkInfrastructureManagement />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

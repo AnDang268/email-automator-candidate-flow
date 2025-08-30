@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package
+  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -140,6 +140,15 @@ const menuConfig = [
     group: "🏭 Quản lý Tài sản",
     items: [
       {
+        title: "Hạ tầng Mạng",
+        url: "/network",
+        icon: Wifi,
+        description: "Quản lý mạng, WiFi, ISP từ Google Sheets",
+        adminOnly: false,
+        badge: "LIVE",
+        color: "text-cyan-600"
+      },
+      {
         title: "Tài sản & Thiết bị",
         url: "/assets",
         icon: Package,
@@ -147,6 +156,15 @@ const menuConfig = [
         adminOnly: false,
         badge: "NEW",
         color: "text-orange-600"
+      },
+      {
+        title: "Hợp đồng & Dịch vụ",
+        url: "/contracts",
+        icon: ScrollText,
+        description: "Quản lý hợp đồng mua sắm, bảo trì, dịch vụ",
+        adminOnly: false,
+        badge: "NEW",
+        color: "text-blue-600"
       }
     ]
   },
