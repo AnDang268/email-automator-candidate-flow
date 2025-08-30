@@ -149,12 +149,12 @@ const menuConfig = [
         color: "text-purple-600"
       },
       {
-        title: "AI Configuration",
+        title: "Global AI Settings",
         url: "/ai-config",
         icon: Brain,
-        description: "Configure Gemini AI settings",
+        description: "Configure Gemini AI API & global settings",
         adminOnly: false,
-        badge: "CONFIG",
+        badge: "GLOBAL",
         color: "text-blue-600"
       }
     ]

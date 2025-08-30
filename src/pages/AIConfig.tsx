@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Brain, Settings, CheckCircle, AlertCircle, ExternalLink, Key, Bot, Link2, FileText, Mail } from 'lucide-react';
+import { Brain, Settings, CheckCircle, AlertCircle, ExternalLink, Key, Bot, Link2, FileText, Mail, Info } from 'lucide-react';
 import { AIConfigDialog } from '@/components/AIConfigDialog';
 import { AIConfigService } from '@/services/aiConfigService';
 import { useToast } from '@/hooks/use-toast';
@@ -85,14 +85,23 @@ const AIConfigPage = () => {
         <div>
           <div className="flex items-center gap-3 mb-2">
             <Brain className="h-8 w-8 text-blue-600" />
-            <h1 className="text-2xl font-bold">AI Configuration</h1>
+            <h1 className="text-2xl font-bold">Global AI Configuration</h1>
             <Badge variant={isAIAvailable ? "default" : error ? "destructive" : "secondary"} className="ml-2">
               {error ? "ERROR" : isAIAvailable ? "ACTIVE" : "INACTIVE"}
             </Badge>
           </div>
           <p className="text-muted-foreground">
-            Configure Gemini AI for Smart Email Composer and ShareLink Processing
+            Configure Gemini AI API key and global settings for all AI features
           </p>
+          <div className="mt-2">
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription className="text-sm">
+                💡 <strong>Global Settings:</strong> This page configures the Gemini AI API key used by all AI features. 
+                Individual features may have additional local settings.
+              </AlertDescription>
+            </Alert>
+          </div>
         </div>
       </div>
 

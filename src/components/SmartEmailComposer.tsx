@@ -1044,8 +1044,11 @@ export default function SmartEmailComposer({
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Settings className="h-4 w-4" />
-                  Cấu hình AI
+                  Email AI Settings
                 </CardTitle>
+                <div className="text-sm text-muted-foreground">
+                  Cài đặt AI cho email composer này (không ảnh hưởng global settings)
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">

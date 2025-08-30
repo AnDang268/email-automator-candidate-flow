@@ -8,7 +8,7 @@ import { useState, Component, ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Bot, Mail, Zap, AlertCircle } from 'lucide-react';
+import { Bot, Mail, Zap, AlertCircle, Info } from 'lucide-react';
 import SmartEmailComposer from '@/components/SmartEmailComposer';
 
 // Error Boundary component
@@ -100,6 +100,15 @@ const SmartEmailComposerPage = () => {
           <p className="text-gray-600">
             Compose and send emails using AI content generation and smart templates
           </p>
+          <div className="mt-2">
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription className="text-sm">
+                💡 <strong>AI Settings:</strong> Local AI settings are in the composer below. 
+                For global Gemini API configuration, use "Global AI Settings" in sidebar.
+              </AlertDescription>
+            </Alert>
+          </div>
         </div>
       </div>
 

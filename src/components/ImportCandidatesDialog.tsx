@@ -880,12 +880,17 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   <Badge variant={isAIAvailable ? "default" : "secondary"}>
                     {isAIAvailable ? "AI Ready" : "AI Inactive"}
                   </Badge>
-                  <AIConfigTrigger
-                    variant="outline"
-                    size="sm"
-                    showBadge={false}
-                    onConfigChange={(available) => setIsAIAvailable(available)}
-                  />
+                  {!isAIAvailable && (
+                    <AIConfigTrigger
+                      variant="outline"
+                      size="sm"
+                      showBadge={false}
+                      onConfigChange={(available) => setIsAIAvailable(available)}
+                    >
+                      <Brain className="h-4 w-4 mr-1" />
+                      Setup AI for Import
+                    </AIConfigTrigger>
+                  )}
                 </div>
               </div>
             </CardHeader>
