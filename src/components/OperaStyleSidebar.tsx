@@ -120,20 +120,12 @@ const menuConfig = [
         title: "ShareLink Processor", 
         url: "/email/sharelink",
         icon: Link2,
-        description: "Process AI links → Documents",
+        description: "Process AI links → Documents + Batch Mode",
         adminOnly: false,
-        badge: "AI",
+        badge: "ENHANCED",
         color: "text-purple-600"
       },
-      {
-        title: "GPT Crawler", 
-        url: "/email/gpt-crawler",
-        icon: Bot,
-        description: "Batch crawl → Knowledge files",
-        adminOnly: false,
-        badge: "ADVANCED",
-        color: "text-indigo-600"
-      },
+
       {
         title: "AI Configuration",
         url: "/ai-config",

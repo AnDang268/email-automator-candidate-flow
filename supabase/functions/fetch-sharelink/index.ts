@@ -371,7 +371,7 @@ function extractBasicContent(html: string) {
   }
   
   // Enhanced content cleaning
-  let cleanHtml = html
+  const cleanHtml = html
     // Remove scripts, styles, and navigation
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')

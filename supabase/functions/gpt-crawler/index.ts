@@ -140,8 +140,9 @@ function extractFromNextData(html: string) {
   const messages: ChatGPTMessage[] = []
   const title = conversation.title || 'ChatGPT Conversation'
   
-  Object.values(conversation.mapping).forEach((node: any) => {
-    const message = node?.message
+  Object.values(conversation.mapping).forEach((node: unknown) => {
+    const nodeData = node as { message?: { content?: { parts?: string[] }, author?: { role?: string }, create_time?: number } };
+    const message = nodeData?.message
     if (message?.content?.parts) {
       const content = message.content.parts.join(' ')
       if (content.trim()) {
