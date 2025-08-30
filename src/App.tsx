@@ -29,6 +29,9 @@ const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailCompos
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
 const AIConfig = lazy(() => import("./pages/AIConfig"));
 
+// Asset Management Pages
+const AssetManagement = lazy(() => import("./pages/AssetManagement"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -327,6 +330,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải AI Configuration..." />}>
                           <AIConfig />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Asset Management Routes */}
+                <Route
+                  path="/assets"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
+                          <AssetManagement />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

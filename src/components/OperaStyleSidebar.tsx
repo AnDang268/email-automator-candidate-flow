@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Brain
+  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -133,6 +133,20 @@ const menuConfig = [
         adminOnly: false,
         badge: "CONFIG",
         color: "text-blue-600"
+      }
+    ]
+  },
+  {
+    group: "🏭 Quản lý Tài sản",
+    items: [
+      {
+        title: "Tài sản & Thiết bị",
+        url: "/assets",
+        icon: Package,
+        description: "Quản lý thiết bị, bảo hành, sửa chữa",
+        adminOnly: false,
+        badge: "NEW",
+        color: "text-orange-600"
       }
     ]
   },
