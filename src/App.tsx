@@ -27,6 +27,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Email Automation Pages
 const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
+const GPTCrawlerPage = lazy(() => import("./pages/Email/GPTCrawlerPage"));
 const AIConfig = lazy(() => import("./pages/AIConfig"));
 
 const queryClient = new QueryClient();
@@ -315,6 +316,18 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải ShareLink Processor..." />}>
                           <ShareLinkProcessorPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/email/gpt-crawler"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải GPT Crawler..." />}>
+                          <GPTCrawlerPage />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
