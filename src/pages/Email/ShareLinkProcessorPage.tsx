@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Link2, FileText, Download, Info, Bot, Upload, ExternalLink } from 'lucide-react';
 import ShareLinkProcessor from '@/components/ShareLinkProcessor';
+import ShareLinkHistory from '@/components/ShareLinkHistory';
 import { AIConfigTrigger } from '@/components/AIConfigTrigger';
 
 const ShareLinkProcessorPage = () => {
@@ -104,8 +105,15 @@ const ShareLinkProcessorPage = () => {
       <ShareLinkProcessor 
         onDocumentGenerated={(result) => {
           console.log('Document generated:', result);
+          // Refresh history when new document is generated
+          window.location.reload();
         }}
         maxFileSize={50 * 1024 * 1024} // 50MB
+      />
+
+      {/* ShareLink History */}
+      <ShareLinkHistory 
+        maxItems={10}
       />
 
       {/* Enhanced Usage Instructions */}

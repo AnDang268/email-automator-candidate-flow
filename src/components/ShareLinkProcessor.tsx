@@ -42,6 +42,8 @@ import {
   GeneratedDocument,
   SupportedPlatform
 } from '@/services/shareLinkParserService';
+import { shareLinkDatabaseService } from '@/services/shareLinkDatabaseService';
+import { useAuth } from '@/hooks/useAuth';
 
 export interface ShareLinkProcessorProps {
   onDocumentGenerated?: (result: DocumentResult) => void;
@@ -139,6 +141,7 @@ export default function ShareLinkProcessor({
   const [isBatchProcessing, setIsBatchProcessing] = useState(false);
 
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const addDebugInfo = (message: string) => {
     const timestamp = new Date().toLocaleTimeString();
@@ -246,6 +249,39 @@ export default function ShareLinkProcessor({
       
       setResult(documentResult);
       onDocumentGenerated?.(documentResult);
+
+      // Save to database if user is logged in
+      if (user) {
+        try {
+          const saveResult = await shareLinkDatabaseService.saveDocument({
+            user_id: user.id,
+            source_url: url,
+            source_platform: documentResult.platform,
+            title: documentResult.content.title,
+            content_summary: documentResult.content.summary,
+            word_count: documentResult.metadata.wordCount,
+            generated_formats: documentResult.documents.map(doc => doc.format),
+            file_urls: documentResult.documents.reduce((acc, doc) => {
+              acc[doc.format] = doc.url;
+              return acc;
+            }, {} as Record<string, string>),
+            metadata: {
+              processingTime: documentResult.metadata.processingTime,
+              extractedAt: documentResult.metadata.extractedAt,
+              keyPoints: documentResult.content.keyPoints,
+              tags: documentResult.content.tags
+            }
+          });
+
+          if (saveResult.success) {
+            addDebugInfo(`💾 Saved to database: ${saveResult.data?.id}`);
+          } else {
+            addDebugInfo(`⚠️ Database save failed: ${saveResult.error}`);
+          }
+        } catch (dbError) {
+          addDebugInfo(`⚠️ Database error: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`);
+        }
+      }
 
       toast({
         title: "Success!",
@@ -404,6 +440,27 @@ export default function ShareLinkProcessor({
     setBatchResults([]);
     addDebugInfo(`🚀 Batch processing started for ${urls.length} URLs`);
 
+    // Create batch job in database if user is logged in
+    let batchJobId: string | null = null;
+    if (user) {
+      try {
+        const jobResult = await shareLinkDatabaseService.createBatchJob({
+          user_id: user.id,
+          job_title: knowledgeTitle,
+          urls: urls,
+          total_urls: urls.length,
+          status: 'processing'
+        });
+
+        if (jobResult.success && jobResult.data) {
+          batchJobId = jobResult.data.id;
+          addDebugInfo(`📝 Created batch job: ${batchJobId}`);
+        }
+      } catch (dbError) {
+        addDebugInfo(`⚠️ Failed to create batch job: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`);
+      }
+    }
+
     try {
       const results: DocumentResult[] = [];
       
@@ -445,6 +502,22 @@ export default function ShareLinkProcessor({
       
       if (results.length > 0) {
         addDebugInfo(`🎉 Batch completed: ${results.length}/${urls.length} successful`);
+        
+        // Update batch job status if created
+        if (user && batchJobId) {
+          try {
+            await shareLinkDatabaseService.updateBatchJobProgress(batchJobId, {
+              processed_urls: urls.length,
+              successful_urls: results.length,
+              status: 'completed',
+              completed_at: new Date().toISOString()
+            });
+            addDebugInfo(`📝 Updated batch job status`);
+          } catch (dbError) {
+            addDebugInfo(`⚠️ Failed to update batch job: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`);
+          }
+        }
+
         toast({
           title: "Batch Processing Complete!",
           description: `Successfully processed ${results.length} out of ${urls.length} links`,
@@ -467,7 +540,7 @@ export default function ShareLinkProcessor({
     }
   };
 
-  const downloadBatchAsKnowledgeFile = () => {
+  const downloadBatchAsKnowledgeFile = async () => {
     if (batchResults.length === 0) return;
 
     // Create knowledge file format for Custom GPT
@@ -492,14 +565,47 @@ export default function ShareLinkProcessor({
     };
 
     const blob = new Blob([JSON.stringify(knowledgeFile, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+    const fileUrl = URL.createObjectURL(blob);
+    const filename = `${knowledgeTitle.replace(/[^a-zA-Z0-9]/g, '-')}-knowledge.json`;
+    
+    // Save knowledge file to database if user is logged in
+    if (user) {
+      try {
+        const saveResult = await shareLinkDatabaseService.saveKnowledgeFile({
+          user_id: user.id,
+          title: knowledgeTitle,
+          description: knowledgeFile.description,
+          file_url: fileUrl,
+          file_size: blob.size,
+          total_pages: knowledgeFile.metadata.total_pages,
+          total_words: knowledgeFile.metadata.total_words,
+          source_type: 'sharelinks',
+          export_format: 'custom_gpt',
+          metadata: {
+            batchResults: batchResults.length,
+            platforms: [...new Set(batchResults.map(r => r.platform))],
+            generatedAt: new Date().toISOString()
+          }
+        });
+
+        if (saveResult.success) {
+          addDebugInfo(`💾 Knowledge file saved to database: ${saveResult.data?.id}`);
+        } else {
+          addDebugInfo(`⚠️ Database save failed: ${saveResult.error}`);
+        }
+      } catch (dbError) {
+        addDebugInfo(`⚠️ Database error: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`);
+      }
+    }
+
+    // Download file
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `${knowledgeTitle.replace(/[^a-zA-Z0-9]/g, '-')}-knowledge.json`;
+    a.href = fileUrl;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(fileUrl);
 
     toast({
       title: "Knowledge File Downloaded!",
