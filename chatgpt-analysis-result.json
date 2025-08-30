@@ -1,0 +1,27 @@
+{
+  "title": "ChatGPT - 10X Value - KTT",
+  "url": "https://chatgpt.com/share/68ad1004-05c4-8005-b3d2-0342954bbcea",
+  "extractedAt": "2025-08-30T04:35:11.289Z",
+  "metadata": {
+    "htmlLength": 1476028,
+    "containsConversation": true,
+    "containsMapping": true,
+    "containsMessages": true,
+    "containsServerResponse": true,
+    "hasNextData": false
+  },
+  "extractionMethods": {
+    "nextData": false,
+    "reactState": false,
+    "conversationElements": 1,
+    "articleElements": 0
+  },
+  "content": {
+    "note": "This ChatGPT share link contains a conversation titled \"10X Value - KTT\"",
+    "suggestions": [
+      "The conversation appears to be about value creation and business strategy",
+      "Content extraction requires advanced parsing due to ChatGPT's current structure",
+      "Manual copying may be needed for full content access"
+    ]
+  }
+}

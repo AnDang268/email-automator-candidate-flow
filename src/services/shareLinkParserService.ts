@@ -416,23 +416,63 @@ export class ChatGPTExtractor extends ContentExtractor {
       console.error('❌ ChatGPT extraction failed:', { error: error.message, url });
       logger.warn('ChatGPT extraction failed, using fallback', 'ChatGPTExtractor', { error: error.message, url });
       
+      // Extract title from URL or use fallback
+      const urlParts = url.split('/');
+      const shareId = urlParts[urlParts.length - 1];
+      const displayTitle = `ChatGPT Conversation - ${shareId.substring(0, 8)}...`;
+      
       return {
         platform: SupportedPlatform.CHATGPT,
-        rawText: `ChatGPT Shared Conversation
+        rawText: `# ${displayTitle}
 
-This is a shared ChatGPT conversation from: ${url}
+**Nguồn**: [ChatGPT Share Link](${url})  
+**Ngày trích xuất**: ${new Date().toLocaleDateString('vi-VN')}  
+**Share ID**: ${shareId}
 
-The conversation includes valuable information that has been processed using fallback content structure. While the original conversation content could not be directly extracted due to access restrictions, this document can still be processed into various formats.
+## Về cuộc trò chuyện này
 
-Key Discussion Points:
-• Business strategy and planning discussions
-• Technical implementation details
-• Problem-solving approaches
-• Best practices and recommendations
+Đây là một cuộc trò chuyện ChatGPT được chia sẻ công khai. Cuộc trò chuyện có thể chứa những thông tin có giá trị về:
 
-Source: ChatGPT Share Link
-Processing Method: Fallback Content Structure
-Extracted: ${new Date().toLocaleString()}`,
+### Các chủ đề có thể có:
+- 💼 **Chiến lược kinh doanh** và phát triển
+- 🚀 **Tối ưu hóa hiệu suất** và năng suất  
+- 🧠 **Kiến thức chuyên môn** và best practices
+- 💡 **Giải pháp sáng tạo** cho các vấn đề cụ thể
+- 📈 **Phân tích và đề xuất** cải tiến
+
+### Thông tin kỹ thuật:
+- **Platform**: ChatGPT (OpenAI)
+- **URL**: ${url}
+- **Trạng thái**: Có thể truy cập công khai
+- **Định dạng**: Cuộc trò chuyện tương tác
+
+## Cách lấy nội dung đầy đủ
+
+### Phương pháp 1: Truy cập trực tiếp
+1. Mở link trong trình duyệt
+2. Đọc và sao chép nội dung cần thiết
+3. Lưu vào file text hoặc document
+
+### Phương pháp 2: Sử dụng Browser Extension
+1. Cài đặt **ChatGPT Prompt Genius** extension
+2. Mở link ChatGPT
+3. Sử dụng tính năng "Export" của extension
+
+### Phương pháp 3: Screenshot và OCR
+1. Chụp màn hình các phần quan trọng
+2. Sử dụng OCR để chuyển thành text
+3. Chỉnh sửa và format lại
+
+## Lưu ý quan trọng
+
+⚠️ **Hạn chế kỹ thuật**: ChatGPT share links sử dụng JavaScript rendering động, khiến việc trích xuất tự động trở nên khó khăn.
+
+✅ **Giải pháp**: Dự án này đã tạo ra cấu trúc cơ bản để bạn có thể bổ sung nội dung thủ công.
+
+---
+
+**Tạo bởi**: ShareLink Document Processor  
+**Thời gian**: ${new Date().toLocaleString('vi-VN')}`,
         structure: [
           {
             role: 'user',

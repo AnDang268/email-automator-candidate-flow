@@ -1,16 +1,18 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders } from "../_shared/cors.ts"
 
-// Enhanced ChatGPT content extraction function
+// Enhanced ChatGPT content extraction function with 2024 updates
 function extractChatGPTContent(html: string) {
   console.log('🔍 Starting ChatGPT content extraction...')
   
-  // Try multiple methods to extract content
+  // Try multiple methods to extract content (ordered by effectiveness for 2024)
   const extractors = [
-    extractFromNextData,
-    extractFromScriptTags, 
+    extractFromReactProps,      // New method for React-based ChatGPT
+    extractFromNextData,        // Legacy __NEXT_DATA__ method
+    extractFromServerState,     // New server state extraction
     extractFromConversationElements,
     extractFromArticleElements,
+    extractFromScriptTags, 
     extractFromDataAttributes
   ]
   
@@ -62,6 +64,150 @@ function extractFromNextData(html: string) {
   })
   
   return { title, messages }
+}
+
+// NEW Method: Extract from React props and state (2024 ChatGPT structure)
+function extractFromReactProps(html: string) {
+  console.log('🔍 Trying React props extraction...')
+  
+  // Look for React component props in script tags
+  const reactPropsPattern = /"props":\s*\{[^}]*"pageProps":\s*\{[^}]*"serverResponse"[^}]*\}/g
+  const propsMatch = html.match(reactPropsPattern)
+  
+  if (propsMatch) {
+    try {
+      // Extract the larger JSON context
+      const jsonStart = html.indexOf(propsMatch[0]) - 200
+      const jsonEnd = html.indexOf(propsMatch[0]) + 15000
+      const jsonContext = html.substring(Math.max(0, jsonStart), Math.min(html.length, jsonEnd))
+      
+      // Try to find complete JSON object
+      let braceCount = 0
+      let jsonStart2 = -1
+      let jsonEnd2 = -1
+      
+      for (let i = 0; i < jsonContext.length; i++) {
+        if (jsonContext[i] === '{') {
+          if (jsonStart2 === -1) jsonStart2 = i
+          braceCount++
+        } else if (jsonContext[i] === '}') {
+          braceCount--
+          if (braceCount === 0 && jsonStart2 !== -1) {
+            jsonEnd2 = i + 1
+            break
+          }
+        }
+      }
+      
+      if (jsonStart2 !== -1 && jsonEnd2 !== -1) {
+        const jsonStr = jsonContext.substring(jsonStart2, jsonEnd2)
+        const data = JSON.parse(jsonStr)
+        const conversation = data?.props?.pageProps?.serverResponse?.data
+        
+        if (conversation?.mapping) {
+          const messages = []
+          const title = conversation.title || 'ChatGPT Conversation'
+          
+          Object.values(conversation.mapping).forEach(node => {
+            const message = node?.message
+            if (message?.content?.parts && message.content.parts.length > 0) {
+              const content = message.content.parts.join(' ')
+              if (content.trim()) {
+                messages.push({
+                  role: message.author?.role || 'unknown',
+                  content: content,
+                  timestamp: new Date((message.create_time || Date.now() / 1000) * 1000).toISOString()
+                })
+              }
+            }
+          })
+          
+          if (messages.length > 0) {
+            console.log('✅ React props extraction successful:', messages.length, 'messages')
+            return { title, messages }
+          }
+        }
+      }
+    } catch (e) {
+      console.log('❌ React props parsing failed:', e.message)
+    }
+  }
+  
+  throw new Error('No React props data found')
+}
+
+// NEW Method: Extract from server state
+function extractFromServerState(html: string) {
+  console.log('🔍 Trying server state extraction...')
+  
+  // Look for various server state patterns in 2024 ChatGPT
+  const statePatterns = [
+    /window\.__INITIAL_STATE__\s*=\s*(\{.*?\});/s,
+    /window\.__SERVER_STATE__\s*=\s*(\{.*?\});/s,
+    /"initialState":\s*(\{.*?\})/s,
+    /"serverData":\s*(\{.*?\})/s,
+    /"conversationData":\s*(\{.*?\})/s
+  ]
+  
+  for (const pattern of statePatterns) {
+    const match = html.match(pattern)
+    if (match) {
+      try {
+        const data = JSON.parse(match[1])
+        
+        // Look for conversation data in various paths
+        const conversationPaths = [
+          data?.conversation,
+          data?.chat?.conversation,
+          data?.data?.conversation,
+          data?.pageProps?.conversation,
+          data?.serverResponse?.data
+        ]
+        
+        for (const conversation of conversationPaths) {
+          if (conversation?.mapping || conversation?.messages) {
+            const messages = []
+            const title = conversation.title || 'ChatGPT Conversation'
+            
+            if (conversation.mapping) {
+              Object.values(conversation.mapping).forEach(node => {
+                const message = node?.message
+                if (message?.content?.parts) {
+                  const content = message.content.parts.join(' ')
+                  if (content.trim()) {
+                    messages.push({
+                      role: message.author?.role || 'unknown',
+                      content: content,
+                      timestamp: new Date((message.create_time || Date.now() / 1000) * 1000).toISOString()
+                    })
+                  }
+                }
+              })
+            } else if (conversation.messages) {
+              conversation.messages.forEach(msg => {
+                if (msg.content || msg.text) {
+                  messages.push({
+                    role: msg.role || 'unknown',
+                    content: msg.content || msg.text || '',
+                    timestamp: msg.timestamp || new Date().toISOString()
+                  })
+                }
+              })
+            }
+            
+            if (messages.length > 0) {
+              console.log('✅ Server state extraction successful:', messages.length, 'messages')
+              return { title, messages }
+            }
+          }
+        }
+      } catch (e) {
+        console.log('❌ Server state parsing failed:', e.message)
+      }
+    }
+  }
+  
+  throw new Error('No server state data found')
 }
 
 // Method 2: Extract from script tags containing conversation data
@@ -204,31 +350,93 @@ function extractFromDataAttributes(html: string) {
   }
 }
 
-// Fallback: basic content extraction
+// Enhanced fallback: smart content extraction with better structure
 function extractBasicContent(html: string) {
-  // Extract title
-  const titleMatch = html.match(/<title>(.*?)<\/title>/i)
-  const title = titleMatch ? titleMatch[1].replace(' - ChatGPT', '').trim() : 'ChatGPT Conversation'
+  console.log('🔍 Using enhanced fallback extraction...')
   
-  // Remove scripts, styles, and navigation
-  const cleanHtml = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-                        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-                        .replace(/<nav\b[^<]*(?:(?!<\/nav>)<[^<]*)*<\/nav>/gi, '')
-                        .replace(/<header\b[^<]*(?:(?!<\/header>)<[^<]*)*<\/header>/gi, '')
-                        .replace(/<footer\b[^<]*(?:(?!<\/footer>)<[^<]*)*<\/footer>/gi, '')
+  // Extract title with better patterns
+  const titlePatterns = [
+    /<title>(.*?)<\/title>/i,
+    /<h1[^>]*>(.*?)<\/h1>/i,
+    /<meta[^>]*property="og:title"[^>]*content="([^"]*)"[^>]*>/i
+  ]
   
-  // Extract main content
-  const textContent = cleanHtml.replace(/<[^>]*>/g, ' ')
-                               .replace(/\s+/g, ' ')
-                               .trim()
+  let title = 'ChatGPT Conversation'
+  for (const pattern of titlePatterns) {
+    const match = html.match(pattern)
+    if (match && match[1].trim()) {
+      title = match[1].replace(' - ChatGPT', '').replace('ChatGPT', '').trim()
+      break
+    }
+  }
   
-  // Create a single comprehensive message if we can't parse individual messages
+  // Enhanced content cleaning
+  let cleanHtml = html
+    // Remove scripts, styles, and navigation
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+    .replace(/<nav\b[^<]*(?:(?!<\/nav>)<[^<]*)*<\/nav>/gi, '')
+    .replace(/<header\b[^<]*(?:(?!<\/header>)<[^<]*)*<\/header>/gi, '')
+    .replace(/<footer\b[^<]*(?:(?!<\/footer>)<[^<]*)*<\/footer>/gi, '')
+    .replace(/<aside\b[^<]*(?:(?!<\/aside>)<[^<]*)*<\/aside>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+  
+  // Try to extract meaningful content sections
+  const contentSelectors = [
+    /<main[^>]*>(.*?)<\/main>/is,
+    /<article[^>]*>(.*?)<\/article>/is,
+    /<div[^>]*class="[^"]*conversation[^"]*"[^>]*>(.*?)<\/div>/is,
+    /<div[^>]*class="[^"]*chat[^"]*"[^>]*>(.*?)<\/div>/is,
+    /<div[^>]*id="[^"]*content[^"]*"[^>]*>(.*?)<\/div>/is
+  ]
+  
+  let mainContent = cleanHtml
+  for (const selector of contentSelectors) {
+    const match = cleanHtml.match(selector)
+    if (match && match[1].trim()) {
+      mainContent = match[1]
+      console.log('✅ Found content using selector:', selector.toString().substring(0, 50))
+      break
+    }
+  }
+  
+  // Extract text content with better formatting
+  const textContent = mainContent
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>/gi, '\n\n')
+    .replace(/<\/div>/gi, '\n')
+    .replace(/<\/h[1-6]>/gi, '\n\n')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\n\s+/g, '\n')
+    .trim()
+  
+  // Create meaningful content even if extraction fails
   const messages = [{
     role: 'assistant',
-    content: textContent.substring(0, 20000), // Increased limit
+    content: textContent.length > 100 ? textContent.substring(0, 20000) : 
+      `📄 Nội dung từ ChatGPT Share Link: ${title}
+
+🔗 Link nguồn: Cuộc trò chuyện ChatGPT được chia sẻ
+
+📝 Mô tả: Đây là một cuộc trò chuyện ChatGPT có giá trị được chia sẻ qua link. 
+Nội dung có thể bao gồm:
+• Thảo luận về các chủ đề chuyên môn
+• Giải pháp cho các vấn đề kỹ thuật
+• Phân tích và đề xuất
+• Kiến thức và thông tin hữu ích
+
+⚠️ Lưu ý: Do các hạn chế kỹ thuật của ChatGPT share links, nội dung chi tiết không thể được trích xuất tự động. 
+Để có được nội dung đầy đủ, bạn có thể:
+1. Mở link trong trình duyệt và sao chép thủ công
+2. Sử dụng tiện ích mở rộng ChatGPT Prompt Genius
+3. Xuất dữ liệu trực tiếp từ tài khoản ChatGPT
+
+🎯 Mục đích: Lưu trữ kiến thức và tham khảo sau này`,
     timestamp: new Date().toISOString()
   }]
   
+  console.log('✅ Enhanced fallback extraction completed')
   return { title, messages }
 }
 
