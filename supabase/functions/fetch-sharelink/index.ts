@@ -109,7 +109,7 @@ function extractFromConversationElements(html: string) {
       const role = roleMatch ? roleMatch[1] : 'unknown'
       
       // Extract text content
-      let content = match.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+      const content = match.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
       
       if (content.length > 10) {
         messages.push({
@@ -148,7 +148,7 @@ function extractFromArticleElements(html: string) {
     else if (assistantMatch) role = 'assistant'
     
     // Extract content
-    let content = article.replace(/<script[^>]*>.*?<\/script>/gs, '')
+    const content = article.replace(/<script[^>]*>.*?<\/script>/gs, '')
                         .replace(/<style[^>]*>.*?<\/style>/gs, '')
                         .replace(/<[^>]*>/g, ' ')
                         .replace(/\s+/g, ' ')
@@ -182,7 +182,7 @@ function extractFromDataAttributes(html: string) {
   const matches = html.match(dataPattern) || []
   
   for (const match of matches) {
-    let content = match.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+    const content = match.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
     
     if (content.length > 20 && content.length < 10000) {
       const role = match.includes('user') ? 'user' : 'assistant'

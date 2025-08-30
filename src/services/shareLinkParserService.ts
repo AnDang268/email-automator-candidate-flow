@@ -280,7 +280,7 @@ export abstract class ContentExtractor {
           title: data.extractedData.title,
           messagesCount: data.extractedData.messages?.length || 0
         });
-        (this as any)._edgeFunctionExtractedData = data.extractedData;
+        (this as unknown as { _edgeFunctionExtractedData?: unknown })._edgeFunctionExtractedData = data.extractedData;
       }
 
       // Create a Response object from the Edge Function result
@@ -351,7 +351,7 @@ export class ChatGPTExtractor extends ContentExtractor {
     console.log('🤖 ChatGPT Extractor: Starting extraction...', { url, shareId });
     
     // Check if we have pre-extracted data from Edge Function
-    const edgeExtractedData = (this as any)._edgeFunctionExtractedData;
+    const edgeExtractedData = (this as unknown as { _edgeFunctionExtractedData?: unknown })._edgeFunctionExtractedData as { title: string; messages: { role: string; content: string; timestamp: string }[] } | undefined;
     if (edgeExtractedData) {
       console.log('✅ Using pre-extracted data from Edge Function:', {
         title: edgeExtractedData.title,
@@ -360,11 +360,11 @@ export class ChatGPTExtractor extends ContentExtractor {
       
       // Convert to our format
       const rawText = edgeExtractedData.messages
-        .map((msg: any) => `**${msg.role}**: ${msg.content}`)
+        .map((msg) => `**${msg.role}**: ${msg.content}`)
         .join('\n\n');
       
       // Clean up the stored data
-      delete (this as any)._edgeFunctionExtractedData;
+      delete (this as unknown as { _edgeFunctionExtractedData?: unknown })._edgeFunctionExtractedData;
       
       return {
         platform: SupportedPlatform.CHATGPT,
