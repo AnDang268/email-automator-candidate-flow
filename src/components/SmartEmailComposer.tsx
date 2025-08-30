@@ -738,10 +738,14 @@ export default function SmartEmailComposer({
                     size="sm" 
                     onClick={() => {
                       const mockResult = {
-                        subject: "Test AI Generated Subject",
-                        htmlBody: "<p>Test AI generated HTML content</p>",
-                        textBody: "Test AI generated text content",
-                        suggestedVariables: { testVar: "Test Value" },
+                        subject: "Thư mời phỏng vấn - Vị trí Frontend Developer",
+                        htmlBody: "<p>Kính chào anh/chị,</p><p>Chúng tôi rất vui mừng thông báo rằng hồ sơ của anh/chị đã được lọc và chúng tôi xin mời anh/chị tham gia buổi phỏng vấn cho vị trí Frontend Developer.</p><p>Thời gian: 14:00 ngày 31/08/2025<br/>Địa điểm: Tầng 5, tòa nhà ABC, số 123 đường XYZ</p><p>Trân trọng,<br/>Phòng Nhân sự</p>",
+                        textBody: "Kính chào anh/chị,\n\nChúng tôi rất vui mừng thông báo rằng hồ sơ của anh/chị đã được lọc và chúng tôi xin mời anh/chị tham gia buổi phỏng vấn cho vị trí Frontend Developer.\n\nThời gian: 14:00 ngày 31/08/2025\nĐịa điểm: Tầng 5, tòa nhà ABC, số 123 đường XYZ\n\nTrân trọng,\nPhòng Nhân sự",
+                        suggestedVariables: { 
+                          candidateName: "Nguyễn Văn A",
+                          position: "Frontend Developer",
+                          interviewTime: "14:00 ngày 31/08/2025"
+                        },
                         metadata: {
                           generatedAt: new Date().toISOString(),
                           sourceLinks: ["https://test.com"],
@@ -755,15 +759,21 @@ export default function SmartEmailComposer({
                           followUpActions: ["Schedule interview", "Prepare materials"]
                         }
                       };
+                      // Apply content to form fields
+                      setEmailSubject(mockResult.subject);
+                      setEmailContent(isHtmlMode ? mockResult.htmlBody : mockResult.textBody);
+                      
+                      // Store generation results for display
                       setLastGenerationResult(mockResult);
                       setShowGenerationResult(true);
+                      
                       toast({
-                        title: "Mock AI result created",
-                        description: "For testing purposes"
+                        title: "✅ Mock AI Applied",
+                        description: "Subject and content updated with realistic test data"
                       });
                     }}
                   >
-                    🧪 Test AI Result
+                    🧪 Test & Apply AI Result
                   </Button>
                 )}
               </CardContent>
