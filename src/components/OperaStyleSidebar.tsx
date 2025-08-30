@@ -105,6 +105,29 @@ const menuConfig = [
     ]
   },
   {
+    group: "🏢 Asset Management",
+    items: [
+      {
+        title: "Asset Dashboard",
+        url: "/assets",
+        icon: Database,
+        description: "Quản lý tài sản & thiết bị",
+        adminOnly: false,
+        badge: "NEW",
+        color: "text-indigo-600"
+      },
+      {
+        title: "Import Assets",
+        url: "/assets/import",
+        icon: Upload,
+        description: "Import từ Excel/CSV/Google Sheets",
+        adminOnly: false,
+        badge: "BULK",
+        color: "text-green-600"
+      }
+    ]
+  },
+  {
     group: "📧 Email Automation",
     items: [
       {

@@ -29,6 +29,10 @@ const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailCompos
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
 const AIConfig = lazy(() => import("./pages/AIConfig"));
 
+// Asset Management Pages
+const AssetManagement = lazy(() => import("./pages/AssetManagement"));
+const AssetImport = lazy(() => import("./pages/AssetImport"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -327,6 +331,32 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải AI Configuration..." />}>
                           <AIConfig />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Asset Management Routes */}
+                <Route
+                  path="/assets"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Asset Management..." />}>
+                          <AssetManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/assets/import"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Asset Import..." />}>
+                          <AssetImport />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
