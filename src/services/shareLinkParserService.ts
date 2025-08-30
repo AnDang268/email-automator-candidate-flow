@@ -263,12 +263,24 @@ export abstract class ContentExtractor {
         hasData: !!data, 
         hasError: !!error,
         dataType: typeof data,
-        errorType: typeof error
+        errorType: typeof error,
+        hasExtractedData: !!data?.extractedData,
+        isChatGPT: data?.isChatGPT,
+        extractionSuccess: data?.extractionSuccess
       });
 
       if (error) {
         console.error('❌ Edge Function error details:', error);
         throw new Error(`Edge function error: ${JSON.stringify(error)}`);
+      }
+
+      // Store extracted data for later use in ChatGPT extractor
+      if (data?.extractedData && data?.isChatGPT) {
+        console.log('💾 Storing extracted ChatGPT data for processing...', {
+          title: data.extractedData.title,
+          messagesCount: data.extractedData.messages?.length || 0
+        });
+        (this as any)._edgeFunctionExtractedData = data.extractedData;
       }
 
       // Create a Response object from the Edge Function result
@@ -337,6 +349,38 @@ export abstract class ContentExtractor {
 export class ChatGPTExtractor extends ContentExtractor {
   async extractContent(url: string, shareId: string): Promise<RawContent> {
     console.log('🤖 ChatGPT Extractor: Starting extraction...', { url, shareId });
+    
+    // Check if we have pre-extracted data from Edge Function
+    const edgeExtractedData = (this as any)._edgeFunctionExtractedData;
+    if (edgeExtractedData) {
+      console.log('✅ Using pre-extracted data from Edge Function:', {
+        title: edgeExtractedData.title,
+        messagesCount: edgeExtractedData.messages?.length || 0
+      });
+      
+      // Convert to our format
+      const rawText = edgeExtractedData.messages
+        .map((msg: any) => `**${msg.role}**: ${msg.content}`)
+        .join('\n\n');
+      
+      // Clean up the stored data
+      delete (this as any)._edgeFunctionExtractedData;
+      
+      return {
+        platform: SupportedPlatform.CHATGPT,
+        rawText,
+        structure: edgeExtractedData.messages,
+        metadata: {
+          title: edgeExtractedData.title,
+          messageCount: edgeExtractedData.messages.length,
+          extractedAt: new Date().toISOString(),
+          extractionMethod: 'edge_function_enhanced',
+          shareId: shareId,
+          sourceUrl: url
+        }
+      };
+    }
+    
     try {
       console.log('🌐 Fetching ChatGPT URL...');
       const response = await this.fetchWithRetry(url);
@@ -361,7 +405,10 @@ export class ChatGPTExtractor extends ContentExtractor {
         metadata: {
           title: content.title,
           messageCount: content.messages.length,
-          extractedAt: new Date().toISOString()
+          extractedAt: new Date().toISOString(),
+          extractionMethod: 'html_parsing',
+          shareId: shareId,
+          sourceUrl: url
         }
       };
     } catch (error) {
