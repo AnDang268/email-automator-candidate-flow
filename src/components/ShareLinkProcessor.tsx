@@ -14,6 +14,8 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Download, 
@@ -24,7 +26,12 @@ import {
   CheckCircle,
   AlertCircle,
   ExternalLink,
-  Eye
+  Eye,
+  Plus,
+  Trash2,
+  Bot,
+  Zap,
+  Upload
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -76,6 +83,18 @@ const PLATFORM_INFO = {
   }
 };
 
+// Extended platform support for batch processing
+const EXTENDED_PLATFORMS = [
+  { name: 'Claude AI', pattern: 'claude.ai', color: 'bg-amber-100 text-amber-800' },
+  { name: 'Perplexity', pattern: 'perplexity.ai', color: 'bg-cyan-100 text-cyan-800' },
+  { name: 'Bard', pattern: 'bard.google.com', color: 'bg-rose-100 text-rose-800' },
+  { name: 'Google Drive', pattern: 'drive.google.com', color: 'bg-yellow-100 text-yellow-800' },
+  { name: 'Dropbox', pattern: 'dropbox.com', color: 'bg-sky-100 text-sky-800' },
+  { name: 'OneDrive', pattern: 'onedrive.live.com', color: 'bg-blue-100 text-blue-800' },
+  { name: 'Medium', pattern: 'medium.com', color: 'bg-slate-100 text-slate-800' },
+  { name: 'Any Website', pattern: '', color: 'bg-gray-50 text-gray-700' }
+];
+
 const FORMAT_INFO = {
   [DocumentFormat.MARKDOWN]: { 
     icon: FileText, 
@@ -102,6 +121,7 @@ export default function ShareLinkProcessor({
   supportedFormats = [DocumentFormat.MARKDOWN, DocumentFormat.PDF],
   className
 }: ShareLinkProcessorProps) {
+  // Single URL processing (existing)
   const [url, setUrl] = useState('');
   const [selectedFormats, setSelectedFormats] = useState<DocumentFormat[]>([DocumentFormat.MARKDOWN]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -109,6 +129,14 @@ export default function ShareLinkProcessor({
   const [result, setResult] = useState<DocumentResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [debugInfo, setDebugInfo] = useState<string[]>([]);
+
+  // Batch processing (new)
+  const [urls, setUrls] = useState<string[]>([]);
+  const [newUrl, setNewUrl] = useState('');
+  const [activeTab, setActiveTab] = useState<'single' | 'batch'>('single');
+  const [batchResults, setBatchResults] = useState<DocumentResult[]>([]);
+  const [knowledgeTitle, setKnowledgeTitle] = useState('ShareLink Knowledge Base');
+  const [isBatchProcessing, setIsBatchProcessing] = useState(false);
 
   const { toast } = useToast();
 
@@ -293,22 +321,259 @@ export default function ShareLinkProcessor({
     setProgress(0);
   };
 
+  // Batch processing functions
+  const addUrl = () => {
+    if (newUrl.trim() && !urls.includes(newUrl.trim())) {
+      const trimmedUrl = newUrl.trim();
+      
+      // Validate URL
+      const urlError = validateUrl(trimmedUrl);
+      if (urlError) {
+        setError(urlError);
+        toast({
+          title: "Invalid URL",
+          description: urlError,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setUrls([...urls, trimmedUrl]);
+      setNewUrl('');
+      setError(null);
+      
+      toast({
+        title: "URL Added",
+        description: `Added ${getPlatformName(trimmedUrl)} link to batch`,
+      });
+    }
+  };
+
+  const removeUrl = (index: number) => {
+    setUrls(urls.filter((_, i) => i !== index));
+  };
+
+  const clearAllUrls = () => {
+    setUrls([]);
+    setBatchResults([]);
+    setError(null);
+  };
+
+  const getPlatformName = (url: string): string => {
+    if (url.includes('chatgpt.com') || url.includes('chat.openai.com')) return 'ChatGPT';
+    if (url.includes('docs.google.com')) return 'Google Docs';
+    if (url.includes('notion.so')) return 'Notion';
+    if (url.includes('github.com')) return 'GitHub';
+    if (url.includes('pastebin.com')) return 'Pastebin';
+    if (url.includes('hackmd.io')) return 'HackMD';
+    if (url.includes('claude.ai')) return 'Claude AI';
+    if (url.includes('bard.google.com')) return 'Bard';
+    if (url.includes('perplexity.ai')) return 'Perplexity';
+    if (url.includes('dropbox.com')) return 'Dropbox';
+    if (url.includes('onedrive.live.com')) return 'OneDrive';
+    if (url.includes('drive.google.com')) return 'Google Drive';
+    return 'Web Document';
+  };
+
+  const handleBatchSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (urls.length === 0) {
+      setError('Please add at least one URL to process');
+      toast({
+        title: "No URLs",
+        description: "Please add at least one share link",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (selectedFormats.length === 0) {
+      setError('Please select at least one output format');
+      toast({
+        title: "No Format Selected",
+        description: "Please select at least one output format",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsBatchProcessing(true);
+    setProgress(0);
+    setError(null);
+    setBatchResults([]);
+    addDebugInfo(`🚀 Batch processing started for ${urls.length} URLs`);
+
+    try {
+      const results: DocumentResult[] = [];
+      
+      for (let i = 0; i < urls.length; i++) {
+        const currentUrl = urls[i];
+        const progressPercent = (i / urls.length) * 100;
+        setProgress(progressPercent);
+        
+        addDebugInfo(`📡 Processing ${i + 1}/${urls.length}: ${getPlatformName(currentUrl)}`);
+        
+        try {
+          const processResult = await shareLinkParserService.processShareLink(currentUrl, {
+            formats: selectedFormats,
+            onProgress: (subProgress) => {
+              const totalProgress = progressPercent + (subProgress / urls.length);
+              setProgress(totalProgress);
+            }
+          });
+
+          if (processResult.success && processResult.data) {
+            results.push(processResult.data);
+            addDebugInfo(`✅ Success: ${processResult.data.content.title}`);
+          } else {
+            addDebugInfo(`❌ Failed: ${processResult.error}`);
+          }
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Processing failed';
+          addDebugInfo(`❌ Error: ${errorMessage}`);
+        }
+
+        // Rate limiting
+        if (i < urls.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+      }
+
+      setProgress(100);
+      setBatchResults(results);
+      
+      if (results.length > 0) {
+        addDebugInfo(`🎉 Batch completed: ${results.length}/${urls.length} successful`);
+        toast({
+          title: "Batch Processing Complete!",
+          description: `Successfully processed ${results.length} out of ${urls.length} links`,
+        });
+      } else {
+        throw new Error('No documents were successfully processed');
+      }
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Batch processing failed';
+      setError(errorMessage);
+      addDebugInfo(`❌ Batch failed: ${errorMessage}`);
+      toast({
+        title: "Batch Processing Failed",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    } finally {
+      setIsBatchProcessing(false);
+    }
+  };
+
+  const downloadBatchAsKnowledgeFile = () => {
+    if (batchResults.length === 0) return;
+
+    // Create knowledge file format for Custom GPT
+    const knowledgeFile = {
+      title: knowledgeTitle,
+      description: `Knowledge base created from ${batchResults.length} shared links`,
+      created_at: new Date().toISOString(),
+      pages: batchResults.map(result => ({
+        title: result.content.title,
+        url: result.url,
+        content: formatResultAsKnowledgeContent(result),
+        word_count: result.metadata.wordCount,
+        extracted_at: result.metadata.extractedAt,
+        platform: result.platform
+      })),
+      metadata: {
+        total_pages: batchResults.length,
+        total_words: batchResults.reduce((sum, r) => sum + r.metadata.wordCount, 0),
+        source_type: 'mixed_sharelinks',
+        export_format: 'custom_gpt_knowledge'
+      }
+    };
+
+    const blob = new Blob([JSON.stringify(knowledgeFile, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${knowledgeTitle.replace(/[^a-zA-Z0-9]/g, '-')}-knowledge.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Knowledge File Downloaded!",
+      description: "Ready to upload to ChatGPT Custom GPT",
+    });
+  };
+
+  const formatResultAsKnowledgeContent = (result: DocumentResult): string => {
+    let content = `# ${result.content.title}\n\n`;
+    content += `**Source**: ${getPlatformName(result.url)} Share Link\n`;
+    content += `**URL**: ${result.url}\n`;
+    content += `**Extracted**: ${new Date(result.metadata.extractedAt).toLocaleDateString('vi-VN')}\n\n`;
+    
+    if (result.content.summary) {
+      content += `## Summary\n\n${result.content.summary}\n\n`;
+    }
+    
+    if (result.content.sections && result.content.sections.length > 0) {
+      content += `## Content\n\n`;
+      result.content.sections.forEach(section => {
+        content += `### ${section.heading}\n\n${section.content}\n\n`;
+      });
+    }
+    
+    if (result.content.keyPoints && result.content.keyPoints.length > 0) {
+      content += `## Key Points\n\n`;
+      result.content.keyPoints.forEach(point => {
+        content += `- ${point}\n`;
+      });
+      content += `\n`;
+    }
+    
+    content += `## Metadata\n\n`;
+    content += `- **Platform**: ${getPlatformName(result.url)}\n`;
+    content += `- **Word Count**: ${result.metadata.wordCount}\n`;
+    content += `- **Processing Time**: ${(result.metadata.processingTime / 1000).toFixed(1)}s\n`;
+    
+    return content;
+  };
+
   return (
     <div className={cn("space-y-6", className)}>
-      {/* Input Form */}
+      {/* Enhanced Header */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ExternalLink className="h-5 w-5" />
             ShareLink Document Generator
+            <Badge variant="secondary" className="bg-purple-100 text-purple-800">
+              Enhanced
+            </Badge>
           </CardTitle>
           <CardDescription>
-            Import content from shared links and generate structured documents
+            Process single links or batch multiple AI/document share links into structured documents
           </CardDescription>
         </CardHeader>
-        
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
+
+        <CardContent>
+          <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'single' | 'batch')}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="single" className="flex items-center gap-2">
+                <ExternalLink className="h-4 w-4" />
+                Single Link
+              </TabsTrigger>
+              <TabsTrigger value="batch" className="flex items-center gap-2">
+                <Bot className="h-4 w-4" />
+                Batch Processing
+                <Badge variant="outline" className="ml-1 text-xs">NEW</Badge>
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Single URL Processing Tab */}
+            <TabsContent value="single" className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
             {/* URL Input */}
             <div className="space-y-2">
               <Label htmlFor="sharelink-url">Share Link URL</Label>
@@ -363,7 +628,9 @@ export default function ShareLinkProcessor({
 
             {/* Supported Platforms */}
             <div className="space-y-2">
-              <Label className="text-sm text-muted-foreground">Optimized Platforms</Label>
+              <Label className="text-sm text-muted-foreground">
+                {activeTab === 'single' ? 'Optimized Platforms' : 'Supported Platforms (Batch Mode)'}
+              </Label>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(PLATFORM_INFO).map(([platform, info]) => (
                   <Badge 
@@ -374,12 +641,21 @@ export default function ShareLinkProcessor({
                     {info.name}
                   </Badge>
                 ))}
-                <Badge variant="outline" className="text-xs bg-gray-50 text-gray-700">
-                  + Any Website
-                </Badge>
+                {activeTab === 'batch' && EXTENDED_PLATFORMS.map((platform, index) => (
+                  <Badge 
+                    key={index}
+                    variant="outline" 
+                    className={cn("text-xs", platform.color)}
+                  >
+                    {platform.name}
+                  </Badge>
+                ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                ⚡ Optimized extraction for listed platforms, universal extraction for others
+                {activeTab === 'single' ? 
+                  '⚡ Optimized extraction for listed platforms, universal extraction for others' :
+                  '🚀 Batch mode supports all AI platforms and document sharing services'
+                }
               </p>
             </div>
 
@@ -440,38 +716,214 @@ export default function ShareLinkProcessor({
                 </div>
               </div>
             )}
-          </CardContent>
 
-          <CardFooter className="flex gap-2">
-            <Button
-              type="submit"
-              disabled={isProcessing || !url.trim() || selectedFormats.length === 0}
-              className="flex-1"
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processing...
-                </>
-              ) : (
-                <>
-                  <Download className="mr-2 h-4 w-4" />
-                  Generate Documents
-                </>
-              )}
-            </Button>
-            
-            {result && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={resetForm}
-              >
-                New Link
-              </Button>
-            )}
-          </CardFooter>
-        </form>
+                {/* Single Form Action Buttons */}
+                <div className="flex gap-2 mt-4">
+                  <Button
+                    type="submit"
+                    disabled={isProcessing || !url.trim() || selectedFormats.length === 0}
+                    className="flex-1"
+                  >
+                    {isProcessing ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <Download className="mr-2 h-4 w-4" />
+                        Generate Documents
+                      </>
+                    )}
+                  </Button>
+                  
+                  {result && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={resetForm}
+                    >
+                      New Link
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </TabsContent>
+
+            {/* Batch Processing Tab */}
+            <TabsContent value="batch" className="space-y-4">
+              <Alert>
+                <Bot className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Batch Mode:</strong> Process multiple AI share links and create knowledge files for Custom GPT
+                </AlertDescription>
+              </Alert>
+
+              <form onSubmit={handleBatchSubmit} className="space-y-4">
+                {/* Batch URL Management */}
+                <div className="space-y-3">
+                  <Label>Share Links Collection</Label>
+                  
+                  {/* Add URL */}
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Paste share link here... (ChatGPT, Claude, Google Docs, etc.)"
+                      value={newUrl}
+                      onChange={(e) => setNewUrl(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())}
+                      disabled={isBatchProcessing}
+                    />
+                    <Button 
+                      type="button"
+                      onClick={addUrl} 
+                      disabled={isBatchProcessing || !newUrl.trim()} 
+                      size="sm"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  {/* URL List */}
+                  {urls.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Badge variant="secondary">{urls.length} link(s) added</Badge>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={clearAllUrls}
+                          disabled={isBatchProcessing}
+                        >
+                          Clear All
+                        </Button>
+                      </div>
+                      
+                      <div className="max-h-48 overflow-y-auto space-y-2">
+                        {urls.map((linkUrl, index) => (
+                          <div key={index} className="flex items-center gap-2 p-2 border rounded">
+                            <Badge variant="outline" className="text-xs">
+                              {getPlatformName(linkUrl)}
+                            </Badge>
+                            <span className="flex-1 text-sm font-mono truncate">{linkUrl}</span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => removeUrl(index)}
+                              disabled={isBatchProcessing}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Knowledge File Settings */}
+                <div className="space-y-2">
+                  <Label htmlFor="knowledge-title">Knowledge File Title</Label>
+                  <Input
+                    id="knowledge-title"
+                    value={knowledgeTitle}
+                    onChange={(e) => setKnowledgeTitle(e.target.value)}
+                    disabled={isBatchProcessing}
+                    placeholder="e.g., AI Conversations Knowledge Base"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    This will be the title of your Custom GPT knowledge file
+                  </p>
+                </div>
+
+                {/* Format Selection (reuse existing) */}
+                <div className="space-y-3">
+                  <Label>Output Formats</Label>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {supportedFormats.map(format => {
+                      const info = FORMAT_INFO[format];
+                      const Icon = info.icon;
+                      
+                      return (
+                        <div 
+                          key={format} 
+                          className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50"
+                        >
+                          <Checkbox
+                            id={`batch-${format}`}
+                            checked={selectedFormats.includes(format)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedFormats([...selectedFormats, format]);
+                              } else {
+                                setSelectedFormats(selectedFormats.filter(f => f !== format));
+                              }
+                            }}
+                            disabled={isBatchProcessing}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            <Icon className={cn("h-4 w-4", info.color)} />
+                            <div>
+                              <Label htmlFor={`batch-${format}`} className="text-sm font-medium cursor-pointer">
+                                {info.label}
+                              </Label>
+                              <p className="text-xs text-muted-foreground">{info.description}</p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Batch Progress */}
+                {isBatchProcessing && (
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center text-sm">
+                      <span>{currentStep}</span>
+                      <span>{Math.round(progress)}%</span>
+                    </div>
+                    <Progress value={progress} className="h-2" />
+                  </div>
+                )}
+
+                {/* Batch Action Buttons */}
+                <div className="flex gap-2">
+                  <Button
+                    type="submit"
+                    disabled={isBatchProcessing || urls.length === 0 || selectedFormats.length === 0}
+                    className="flex-1"
+                  >
+                    {isBatchProcessing ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Processing {urls.length} Links...
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="mr-2 h-4 w-4" />
+                        Process Batch ({urls.length})
+                      </>
+                    )}
+                  </Button>
+                  
+                  {batchResults.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={downloadBatchAsKnowledgeFile}
+                      className="flex items-center gap-2"
+                    >
+                      <Upload className="h-4 w-4" />
+                      Download Knowledge File
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
       </Card>
 
       {/* Results */}
@@ -554,6 +1006,106 @@ export default function ShareLinkProcessor({
                   </div>
                 );
               })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Batch Results */}
+      {batchResults.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle className="h-5 w-5 text-green-600" />
+              Batch Processing Results
+            </CardTitle>
+            <CardDescription>
+              Successfully processed {batchResults.length} documents • {batchResults.reduce((sum, r) => sum + r.metadata.wordCount, 0)} total words
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {/* Knowledge File Info */}
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="font-medium text-purple-900">📚 Knowledge File Ready</h4>
+                <Button
+                  onClick={downloadBatchAsKnowledgeFile}
+                  size="sm"
+                  className="bg-purple-600 hover:bg-purple-700"
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Download for Custom GPT
+                </Button>
+              </div>
+              <p className="text-sm text-purple-700">
+                "{knowledgeTitle}" - Ready to upload to ChatGPT Custom GPT
+              </p>
+            </div>
+
+            {/* Results Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {batchResults.map((batchResult, index) => (
+                <Card key={index} className="border-l-4 border-l-green-500">
+                  <CardContent className="pt-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Badge variant="outline" className="text-xs">
+                          {getPlatformName(batchResult.url)}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {batchResult.metadata.wordCount} words
+                        </span>
+                      </div>
+                      
+                      <h4 className="font-medium text-sm line-clamp-2">
+                        {batchResult.content.title}
+                      </h4>
+                      
+                      <p className="text-xs text-muted-foreground line-clamp-2">
+                        {batchResult.content.summary || 'No summary available'}
+                      </p>
+                      
+                      <div className="flex gap-1 flex-wrap">
+                        {batchResult.documents.map((doc, docIndex) => (
+                          <Button
+                            key={docIndex}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDownload(doc)}
+                            className="text-xs h-7"
+                          >
+                            {doc.format.toUpperCase()}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {/* Batch Summary */}
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h4 className="font-medium mb-2">📊 Batch Summary</h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Total Links:</span>
+                  <div className="font-medium">{batchResults.length}</div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Total Words:</span>
+                  <div className="font-medium">{batchResults.reduce((sum, r) => sum + r.metadata.wordCount, 0).toLocaleString()}</div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Platforms:</span>
+                  <div className="font-medium">{new Set(batchResults.map(r => getPlatformName(r.url))).size}</div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Documents:</span>
+                  <div className="font-medium">{batchResults.reduce((sum, r) => sum + r.documents.length, 0)}</div>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
