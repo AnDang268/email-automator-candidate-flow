@@ -1,0 +1,589 @@
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Candidate,
+  Application,
+  CandidateWithApplication,
+  CandidateInsert,
+  CandidateUpdate,
+  ApplicationUpdate,
+  ApplicationFormData,
+} from "@/types/database";
+
+export class CandidateService {
+  // Helper function to log HR actions
+  static async logHRAction(
+    applicationId: string,
+    actionType: string,
+    oldValue: string | null = null,
+    newValue: string | null = null,
+    performedBy: string = "SYSTEM",
+    source: string = "OTHER",
+    metadata: unknown = {},
+  ) {
+    try {
+      const { data: hrActionResult, error: hrActionError } = await supabase
+        .from("hr_actions")
+        .insert({
+          application_id: applicationId,
+          action_type: actionType,
+          old_value: oldValue,
+          new_value: newValue,
+          performed_by: performedBy,
+          performed_at: new Date().toISOString(),
+          source: source,
+          metadata: metadata,
+        });
+
+      if (hrActionError) {
+        return { success: false, error: hrActionError };
+      } else {
+        return { success: true, data: hrActionResult };
+      }
+    } catch (error) {
+      return { success: false, error };
+    }
+  }
+  // Fetch all candidates with their applications
+  static async getCandidatesWithApplications(): Promise<
+    CandidateWithApplication[]
+  > {
+    try {
+      console.log('🔍 CandidateService: Fetching candidates...');
+      
+      const { data: candidates, error: candidatesError } = await supabase
+        .from("candidates")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (candidatesError) {
+        console.error('❌ CandidateService: Error fetching candidates:', candidatesError);
+        throw candidatesError;
+      }
+
+      console.log('✅ CandidateService: Fetched candidates:', candidates?.length || 0);
+
+      if (!candidates || candidates.length === 0) {
+        console.log('⚠️ CandidateService: No candidates found');
+        return [];
+      }
+
+      // Fetch applications for all candidates
+      console.log('🔍 CandidateService: Fetching applications...');
+      const candidateIds = candidates.map((c) => c.id);
+      const { data: applications, error: applicationsError } = await supabase
+        .from("applications")
+        .select("*")
+        .in("candidate_id", candidateIds)
+        .order("created_at", { ascending: false });
+
+      if (applicationsError) {
+        console.error('❌ CandidateService: Error fetching applications:', applicationsError);
+        throw applicationsError;
+      }
+
+      console.log('✅ CandidateService: Fetched applications:', applications?.length || 0);
+
+      // Combine candidates with their most recent application
+      const candidatesWithApplications: CandidateWithApplication[] =
+        candidates.map((candidate) => {
+          const candidateApplications =
+            applications?.filter((app) => app.candidate_id === candidate.id) ||
+            [];
+          const latestApplication = candidateApplications[0]; // Already sorted by created_at desc
+
+          return {
+            ...candidate,
+            application: latestApplication,
+          };
+        });
+
+      console.log('✅ CandidateService: Combined data successfully');
+      return candidatesWithApplications;
+    } catch (error) {
+      console.error("❌ CandidateService: Error fetching candidates with applications:", error);
+      
+      // Try using the safe function as fallback
+      try {
+        console.log('🔄 CandidateService: Trying safe function fallback...');
+        const { data: safeResult, error: safeError } = await supabase
+          .rpc('get_candidates_with_applications_safe');
+        
+        if (!safeError && safeResult?.success && safeResult?.data) {
+          console.log('✅ CandidateService: Got data from safe function:', safeResult.count);
+          
+          // Transform the safe function result to match expected format
+          const transformedData: CandidateWithApplication[] = safeResult.data.map((row: Record<string, unknown>) => ({
+            id: row.id,
+            full_name: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            cv_url: row.cv_url,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+            application: row.application
+          }));
+          
+          return transformedData;
+        } else {
+          console.error('❌ CandidateService: Safe function returned error:', safeResult?.error || safeError);
+        }
+      } catch (safeFunctionError) {
+        console.error('❌ CandidateService: Safe function also failed:', safeFunctionError);
+      }
+      
+      // Emergency fallback: try simplified function
+      try {
+        console.log('🚨 CandidateService: Using emergency fallback...');
+        const { data: emergencyData, error: emergencyError } = await supabase
+          .rpc('get_candidates_simple');
+        
+        if (!emergencyError && emergencyData) {
+          console.log('✅ CandidateService: Got data from emergency function:', emergencyData.length);
+          
+          // Transform emergency data to expected format
+          const transformedData: CandidateWithApplication[] = emergencyData.map((row: Record<string, unknown>) => ({
+            id: row.id,
+            full_name: row.full_name,
+            email: row.email,
+            phone: row.phone,
+            cv_url: row.cv_url,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+            application: null // Emergency function doesn't include applications
+          }));
+          
+          return transformedData;
+        }
+      } catch (emergencyError) {
+        console.error('❌ CandidateService: Emergency function also failed:', emergencyError);
+      }
+      
+      // If all else fails, return empty array instead of throwing
+      console.warn('⚠️ CandidateService: Returning empty array due to errors');
+      return [];
+    }
+  }
+
+  // Create a new candidate
+  static async createCandidate(
+    candidateData: CandidateInsert,
+  ): Promise<Candidate> {
+    try {
+      const { data, error } = await supabase
+        .from("candidates")
+        .insert(candidateData)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error("Error creating candidate:", error);
+      throw error;
+    }
+  }
+
+  // Update candidate information
+  static async updateCandidate(
+    candidateId: string,
+    updates: CandidateUpdate,
+  ): Promise<Candidate> {
+    try {
+      const { data, error } = await supabase
+        .from("candidates")
+        .update(updates)
+        .eq("id", candidateId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (error) {
+      console.error("Error updating candidate:", error);
+      throw error;
+    }
+  }
+
+  // Status transition validation
+  private static validateStatusTransition(
+    oldStatus: string | null,
+    newStatus: string,
+  ): boolean {
+    const validTransitions: Record<string, string[]> = {
+      // New applications
+      null: ["PENDING"],
+      // From PENDING
+      PENDING: ["PENDING", "INTERVIEW", "REJECT"],
+      // From INTERVIEW
+      INTERVIEW: ["INTERVIEW", "ACCEPT", "REJECT", "PENDING"], // Allow back to PENDING
+      // Terminal states (allow self-updates for field changes)
+      ACCEPT: ["ACCEPT", "INTERVIEW"], // Allow back to INTERVIEW for corrections
+      REJECT: ["REJECT", "INTERVIEW"], // Allow back to INTERVIEW for corrections
+    };
+
+    const key = oldStatus || "null";
+    return validTransitions[key]?.includes(newStatus) || false;
+  }
+
+  // Update application status and details
+  static async updateApplicationStatus(
+    candidateId: string,
+    applicationData: ApplicationFormData,
+  ): Promise<Application> {
+    try {
+      // Check auth state first
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError) {
+        console.error("Auth error:", authError);
+        throw new Error(`Authentication error: ${authError.message}`);
+      }
+
+      if (!user) {
+        console.error("No authenticated user found");
+        throw new Error("User must be authenticated to update application");
+      }
+
+      // First, check if an application exists for this candidate
+      const { data: applications, error: fetchError } = await supabase
+        .from("applications")
+        .select("*")
+        .eq("candidate_id", candidateId)
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      if (fetchError) {
+        console.error("Error fetching existing application:", fetchError);
+        throw fetchError;
+      }
+
+      const existingApplication =
+        applications && applications.length > 0 ? applications[0] : null;
+
+      // Validate status transition
+      if (existingApplication) {
+        const isValidTransition = this.validateStatusTransition(
+          existingApplication.status,
+          applicationData.status,
+        );
+        if (!isValidTransition) {
+          throw new Error(
+            `Invalid status transition from ${existingApplication.status} to ${applicationData.status}`,
+          );
+        }
+      }
+
+      // Check if status is actually changing to trigger email
+      const statusChanged =
+        existingApplication &&
+        existingApplication.status !== applicationData.status;
+
+      // Determine email template based on status (only for INTERVIEW, ACCEPT, REJECT)
+      const templateCode =
+        applicationData.status === "INTERVIEW"
+          ? "TEMPLATE_INTERVIEW_INVITATION"
+          : applicationData.status === "ACCEPT"
+            ? "TEMPLATE_JOB_OFFER"
+            : applicationData.status === "REJECT"
+              ? "TEMPLATE_POLITE_REJECTION"
+              : null;
+
+      // Validate required fields
+      if (!applicationData.position || applicationData.position.trim() === "") {
+        throw new Error("Position is required");
+      }
+
+      // Prepare application data for upsert - only include non-null values
+      const finalUpsertData: Partial<ApplicationUpdate> = {
+        candidate_id: candidateId,
+        status: applicationData.status,
+        position: applicationData.position.trim(),
+        last_action_date: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      // Only add optional fields if they have values
+      if (applicationData.department)
+        finalUpsertData.department = applicationData.department;
+      // Robust fix: Only set priority if valid and not empty/null/undefined
+      const validPriorities = ["HIGH", "NORMAL", "LOW"];
+      let priorityValue = applicationData.priority;
+      if (typeof priorityValue === "string") {
+        priorityValue = priorityValue.trim().toUpperCase() as "HIGH" | "NORMAL" | "LOW";
+      }
+      if (priorityValue && validPriorities.includes(priorityValue)) {
+        finalUpsertData.priority = priorityValue as ApplicationUpdate["priority"];
+      } else {
+        // Remove priority from upsert object if not valid
+        if ("priority" in finalUpsertData) delete finalUpsertData.priority;
+      }
+      if (applicationData.hr_handler)
+        finalUpsertData.hr_handler = applicationData.hr_handler;
+      if (applicationData.notes) finalUpsertData.notes = applicationData.notes;
+      if (applicationData.interview_date)
+        finalUpsertData.interview_date = applicationData.interview_date;
+      if (applicationData.interview_location)
+        finalUpsertData.interview_location = applicationData.interview_location;
+      if (applicationData.interviewer)
+        finalUpsertData.interviewer = applicationData.interviewer;
+      if (applicationData.interview_type)
+        finalUpsertData.interview_type = applicationData.interview_type;
+      if (applicationData.salary_offer)
+        finalUpsertData.salary_offer = applicationData.salary_offer;
+      if (applicationData.start_date)
+        finalUpsertData.start_date = applicationData.start_date;
+      if (applicationData.decision_reason)
+        finalUpsertData.decision_reason = applicationData.decision_reason;
+
+      // Set email template based on status (only for email-triggering statuses)
+      if (templateCode) {
+        finalUpsertData.email_template = templateCode;
+      }
+
+      // Enhanced email handling - supports both N8N webhook and direct SMTP methods
+      if (
+        statusChanged &&
+        ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)
+      ) {
+        // The enhanced trigger will automatically:
+        // 1. Check active email configuration (N8N or DIRECT)
+        // 2. Send via appropriate method based on configuration
+        // 3. For N8N: Insert into webhook_queue for processing
+        // 4. For DIRECT: Send immediately via send-candidate-status-email Edge Function
+        console.log(
+          `Status changed from ${existingApplication.status} to ${applicationData.status} - enhanced email trigger will handle email routing based on active configuration`,
+        );
+
+        // Note: The fn_candidate_status_webhook function will handle:
+        // - Email configuration detection (N8N vs DIRECT)
+        // - Template selection based on status
+        // - Payload construction with all candidate and application data
+        // - Direct email sending for DIRECT method or webhook queue for N8N method
+      } else if (statusChanged) {
+        // For other status changes (like back to PENDING), no emails will be triggered
+        console.log(
+          `Status changed to ${applicationData.status} - no email will be sent (not an email-triggering status)`,
+        );
+      }
+
+      // For new applications, set initial values
+      if (!existingApplication) {
+        finalUpsertData.applied_date = new Date().toISOString();
+        finalUpsertData.created_at = new Date().toISOString();
+        finalUpsertData.email_sent = false;
+        finalUpsertData.auto_processed = false;
+      }
+
+      let data;
+
+      if (existingApplication) {
+        // Update existing application
+        const { data: updateData, error: updateError } = await supabase
+          .from("applications")
+          .update(finalUpsertData)
+          .eq("id", existingApplication.id)
+          .select()
+          .maybeSingle();
+
+        if (updateError) {
+          console.error("Database error during update:", updateError);
+          console.error("Update error details:", {
+            message: updateError.message,
+            details: updateError.details,
+            hint: updateError.hint,
+            code: updateError.code,
+          });
+          throw updateError;
+        }
+        if (!updateData) {
+          throw new Error("No application row was updated. Please check candidate_id and application id.");
+        }
+        data = updateData;
+        console.log("Application updated successfully:", data);
+
+        // Additional logging for status change debugging
+        if (
+          statusChanged &&
+          ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)
+        ) {
+          console.log("Post-update verification:", {
+            applicationId: data.id,
+            newStatus: data.status,
+            emailSent: data.email_sent,
+            autoProcessed: data.auto_processed,
+            emailTemplate: data.email_template,
+          });
+        }
+      } else {
+        // Create new application
+        const { data: insertData, error: insertError } = await supabase
+          .from("applications")
+          .insert(finalUpsertData)
+          .select()
+          .maybeSingle();
+
+        if (insertError) {
+          console.error("Database error during insert:", insertError);
+          console.error("Insert error details:", {
+            message: insertError.message,
+            details: insertError.details,
+            hint: insertError.hint,
+            code: insertError.code,
+          });
+          throw insertError;
+        }
+        if (!insertData) {
+          throw new Error("No application row was inserted. Please check candidate_id and input data.");
+        }
+        data = insertData;
+        console.log("Application created successfully:", data);
+      }
+
+      // Log hr_action for tracking (only for email-triggering statuses)
+      if (["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)) {
+        const actionType = existingApplication
+          ? "STATUS_CHANGE"
+          : "APPLICATION_CREATED";
+        const oldValue = existingApplication
+          ? existingApplication.status
+          : null;
+
+        await CandidateService.logHRAction(
+          data.id,
+          actionType,
+          oldValue,
+          applicationData.status,
+          "SYSTEM",
+          existingApplication ? "application_update" : "application_creation",
+          {
+            candidate_id: candidateId,
+            position: applicationData.position,
+            previous_status: oldValue,
+            new_status: applicationData.status,
+            changed_at: new Date().toISOString(),
+            email_will_be_sent: true,
+          },
+        );
+      }
+
+      return data;
+    } catch (error) {
+      console.error("Error updating application status:", error);
+      throw error;
+    }
+  }
+
+  // Search candidates by name or email
+  static async searchCandidates(
+    searchTerm: string,
+  ): Promise<CandidateWithApplication[]> {
+    try {
+      const { data: candidates, error } = await supabase
+        .from("candidates")
+        .select("*")
+        .or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      if (!candidates || candidates.length === 0) {
+        return [];
+      }
+
+      // Fetch applications for searched candidates
+      const candidateIds = candidates.map((c) => c.id);
+      const { data: applications, error: applicationsError } = await supabase
+        .from("applications")
+        .select("*")
+        .in("candidate_id", candidateIds)
+        .order("created_at", { ascending: false });
+
+      if (applicationsError) throw applicationsError;
+
+      // Combine with applications
+      const candidatesWithApplications: CandidateWithApplication[] =
+        candidates.map((candidate) => {
+          const candidateApplications =
+            applications?.filter((app) => app.candidate_id === candidate.id) ||
+            [];
+          const latestApplication = candidateApplications[0];
+
+          return {
+            ...candidate,
+            application: latestApplication,
+          };
+        });
+
+      return candidatesWithApplications;
+    } catch (error) {
+      console.error("Error searching candidates:", error);
+      throw error;
+    }
+  }
+
+  // Filter candidates by status
+  static async getCandidatesByStatus(
+    status: string,
+  ): Promise<CandidateWithApplication[]> {
+    try {
+      const { data: applications, error: applicationsError } = await supabase
+        .from("applications")
+        .select("*, candidates(*)")
+        .eq("status", status)
+        .order("created_at", { ascending: false });
+
+      if (applicationsError) throw applicationsError;
+
+      const candidatesWithApplications: CandidateWithApplication[] = (
+        applications || []
+      ).map((app) => ({
+        ...(app.candidates as Candidate),
+        application: {
+          ...app,
+          candidates: undefined, // Remove nested candidates data
+        } as Application,
+      }));
+
+      return candidatesWithApplications;
+    } catch (error) {
+      console.error("Error filtering candidates by status:", error);
+      throw error;
+    }
+  }
+
+  // Delete candidate and all related data
+  static async deleteCandidate(candidateId: string): Promise<void> {
+    try {
+      // Delete in correct order due to foreign key constraints
+      // 1. Delete applications first
+      const { error: applicationsError } = await supabase
+        .from("applications")
+        .delete()
+        .eq("candidate_id", candidateId);
+
+      if (applicationsError) throw applicationsError;
+
+      // 2. Delete candidate profiles
+      const { error: profileError } = await supabase
+        .from("candidate_profiles")
+        .delete()
+        .eq("candidate_id", candidateId);
+
+      if (profileError) throw profileError;
+
+      // 3. Finally delete the candidate
+      const { error: candidateError } = await supabase
+        .from("candidates")
+        .delete()
+        .eq("id", candidateId);
+
+      if (candidateError) throw candidateError;
+    } catch (error) {
+      console.error("Error deleting candidate:", error);
+      throw error;
+    }
+  }
+}

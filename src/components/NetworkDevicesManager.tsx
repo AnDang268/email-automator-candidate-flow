@@ -1,0 +1,904 @@
+/**
+ * 📡 Network Devices Manager - Complete CRUD Management
+ * 
+ * Full CRUD operations for network infrastructure management
+ */
+
+import { useState, useEffect, useCallback } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Save,
+  X,
+  Wifi,
+  Search,
+  RefreshCw,
+  Eye,
+  EyeOff,
+  Copy,
+  Router,
+  Globe,
+  Shield,
+  DollarSign,
+  MapPin,
+  AlertTriangle,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+
+interface NetworkDevice {
+  id: string;
+  location: string;
+  ip_address: string;
+  admin_username: string;
+  admin_password: string;
+  wifi_name: string;
+  wifi_password: string;
+  isp_provider: string;
+  service_package: string;
+  device_type: string;
+  status: 'ACTIVE' | 'MAINTENANCE' | 'OFFLINE';
+  monthly_cost?: number;
+  installation_date?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+  created_by?: string;
+}
+
+type FormData = Omit<NetworkDevice, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
+
+const defaultFormData: FormData = {
+  location: '',
+  ip_address: '',
+  admin_username: '',
+  admin_password: '',
+  wifi_name: '',
+  wifi_password: '',
+  isp_provider: '',
+  service_package: '',
+  device_type: 'ROUTER',
+  status: 'ACTIVE',
+  monthly_cost: 0,
+  installation_date: '',
+  notes: '',
+};
+
+const deviceTypeOptions = [
+  { value: 'ROUTER', label: 'Router', icon: '📶' },
+  { value: 'SWITCH', label: 'Switch', icon: '🔀' },
+  { value: 'ACCESS_POINT', label: 'Access Point', icon: '📡' },
+  { value: 'MODEM', label: 'Modem', icon: '📞' },
+  { value: 'FIREWALL', label: 'Firewall', icon: '🛡️' },
+  { value: 'OTHER', label: 'Other', icon: '🔧' },
+];
+
+const statusOptions = [
+  { value: 'ACTIVE', label: 'Active', color: 'bg-green-100 text-green-800', icon: '✅' },
+  { value: 'MAINTENANCE', label: 'Maintenance', color: 'bg-yellow-100 text-yellow-800', icon: '⚠️' },
+  { value: 'OFFLINE', label: 'Offline', color: 'bg-red-100 text-red-800', icon: '❌' },
+];
+
+const ispProviders = [
+  'Viettel', 'VNPT', 'FPT', 'CMC', 'VTVCab', 'SCTV', 'Other'
+];
+
+// Create a basic table for network devices if not exists
+const createNetworkDevicesTable = async () => {
+  try {
+    const { error } = await supabase.rpc('create_network_devices_table');
+    if (error && !error.message.includes('already exists')) {
+      console.error('Error creating network devices table:', error);
+    }
+  } catch (error) {
+    // Table might already exist, ignore error
+    console.log('Network devices table setup:', error);
+  }
+};
+
+export const NetworkDevicesManager = () => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  
+  // State
+  const [devices, setDevices] = useState<NetworkDevice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingDevice, setEditingDevice] = useState<NetworkDevice | null>(null);
+  const [formData, setFormData] = useState<FormData>(defaultFormData);
+  const [saving, setSaving] = useState(false);
+  const [showPasswords, setShowPasswords] = useState(false);
+
+  // Initialize table and load devices
+  useEffect(() => {
+    const initializeAndLoad = async () => {
+      await createNetworkDevicesTable();
+      await loadDevices();
+    };
+    initializeAndLoad();
+  }, []);
+
+  // Load devices - For demo, we'll use mock data with localStorage persistence
+  const loadDevices = useCallback(async () => {
+    try {
+      setLoading(true);
+      
+      // Try to load from localStorage first
+      const stored = localStorage.getItem('networkDevices');
+      if (stored) {
+        setDevices(JSON.parse(stored));
+      } else {
+        // Initialize with sample data
+        const sampleDevices: NetworkDevice[] = [
+          {
+            id: '1',
+            location: 'Tầng 1 - Reception',
+            ip_address: '192.168.1.1',
+            admin_username: 'admin',
+            admin_password: '••••••••', // Security: Demo data - replace with secure password management
+            wifi_name: 'CompanyWiFi_1F',
+            wifi_password: '••••••••••••', // Security: Demo data - replace with secure password management
+            isp_provider: 'Viettel',
+            service_package: 'Fiber 500Mbps',
+            device_type: 'ROUTER',
+            status: 'ACTIVE',
+            monthly_cost: 1200000,
+            installation_date: '2024-01-15',
+            notes: 'Router chính cho tầng 1',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          {
+            id: '2',
+            location: 'Tầng 2 - IT Office',
+            ip_address: '192.168.2.1',
+            admin_username: 'admin',
+            admin_password: '••••••••••', // Security: Demo data - replace with secure password management
+            wifi_name: 'IT_Network_2F',
+            wifi_password: '••••••••••••', // Security: Demo data - replace with secure password management
+            isp_provider: 'FPT',
+            service_package: 'Enterprise 1Gbps',
+            device_type: 'ACCESS_POINT',
+            status: 'ACTIVE',
+            monthly_cost: 2500000,
+            installation_date: '2024-02-10',
+            notes: 'Access Point cho phòng IT',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        ];
+        setDevices(sampleDevices);
+        localStorage.setItem('networkDevices', JSON.stringify(sampleDevices));
+      }
+    } catch (error) {
+      console.error('Error loading network devices:', error);
+      toast({
+        title: "Lỗi tải dữ liệu",
+        description: "Không thể tải danh sách thiết bị mạng",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  // Save to localStorage
+  const saveToStorage = (updatedDevices: NetworkDevice[]) => {
+    localStorage.setItem('networkDevices', JSON.stringify(updatedDevices));
+  };
+
+  // Handle form submission
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    try {
+      setSaving(true);
+      
+      const deviceData = {
+        ...formData,
+        monthly_cost: formData.monthly_cost ? Number(formData.monthly_cost) : null,
+        installation_date: formData.installation_date || null,
+        updated_at: new Date().toISOString(),
+      };
+
+      if (editingDevice) {
+        // Update existing device
+        const updatedDevices = devices.map(device => 
+          device.id === editingDevice.id 
+            ? { ...device, ...deviceData }
+            : device
+        );
+        setDevices(updatedDevices);
+        saveToStorage(updatedDevices);
+
+        toast({
+          title: "Cập nhật thành công",
+          description: "Thông tin thiết bị mạng đã được cập nhật",
+        });
+      } else {
+        // Create new device
+        const newDevice: NetworkDevice = {
+          ...deviceData,
+          id: Date.now().toString(),
+          created_by: user.id,
+          created_at: new Date().toISOString(),
+        };
+        const updatedDevices = [...devices, newDevice];
+        setDevices(updatedDevices);
+        saveToStorage(updatedDevices);
+
+        toast({
+          title: "Tạo thành công",
+          description: "Thiết bị mạng mới đã được tạo",
+        });
+      }
+
+      handleCloseDialog();
+    } catch (error) {
+      console.error('Error saving network device:', error);
+      toast({
+        title: "Lỗi lưu dữ liệu",
+        description: "Không thể lưu thông tin thiết bị mạng",
+        variant: "destructive"
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Handle delete
+  const handleDelete = async (deviceId: string) => {
+    try {
+      const updatedDevices = devices.filter(device => device.id !== deviceId);
+      setDevices(updatedDevices);
+      saveToStorage(updatedDevices);
+
+      toast({
+        title: "Xóa thành công",
+        description: "Thiết bị mạng đã được xóa",
+      });
+    } catch (error) {
+      console.error('Error deleting network device:', error);
+      toast({
+        title: "Lỗi xóa dữ liệu",
+        description: "Không thể xóa thiết bị mạng",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Handle dialog actions
+  const handleOpenDialog = (device?: NetworkDevice) => {
+    if (device) {
+      setEditingDevice(device);
+      setFormData({
+        location: device.location,
+        ip_address: device.ip_address,
+        admin_username: device.admin_username,
+        admin_password: device.admin_password,
+        wifi_name: device.wifi_name,
+        wifi_password: device.wifi_password,
+        isp_provider: device.isp_provider,
+        service_package: device.service_package,
+        device_type: device.device_type,
+        status: device.status,
+        monthly_cost: device.monthly_cost || 0,
+        installation_date: device.installation_date || '',
+        notes: device.notes || '',
+      });
+    } else {
+      setEditingDevice(null);
+      setFormData(defaultFormData);
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setEditingDevice(null);
+    setFormData(defaultFormData);
+  };
+
+  // Copy to clipboard
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Đã sao chép",
+      description: "Đã sao chép vào clipboard",
+    });
+  };
+
+  // Filter devices
+  const filteredDevices = devices.filter(device => {
+    const matchesSearch = 
+      device.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      device.ip_address.includes(searchTerm) ||
+      device.wifi_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      device.isp_provider.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === 'all' || device.status === statusFilter;
+    const matchesType = typeFilter === 'all' || device.device_type === typeFilter;
+    
+    return matchesSearch && matchesStatus && matchesType;
+  });
+
+  // Get option info helpers
+  const getStatusInfo = (status: string) => {
+    return statusOptions.find(opt => opt.value === status) || statusOptions[0];
+  };
+
+  const getDeviceTypeInfo = (type: string) => {
+    return deviceTypeOptions.find(opt => opt.value === type) || deviceTypeOptions[deviceTypeOptions.length - 1];
+  };
+
+  // Statistics
+  const stats = {
+    total: devices.length,
+    active: devices.filter(d => d.status === 'ACTIVE').length,
+    maintenance: devices.filter(d => d.status === 'MAINTENANCE').length,
+    offline: devices.filter(d => d.status === 'OFFLINE').length,
+    totalCost: devices.reduce((sum, d) => sum + (d.monthly_cost || 0), 0),
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold">📡 Quản Lý Hạ Tầng Mạng</h2>
+          <p className="text-muted-foreground">
+            Quản lý thiết bị mạng, WiFi và nhà cung cấp dịch vụ Internet
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            onClick={() => setShowPasswords(!showPasswords)}
+            variant="outline"
+            size="sm"
+          >
+            {showPasswords ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
+            {showPasswords ? 'Ẩn' : 'Hiện'} Passwords
+          </Button>
+          <Button
+            onClick={() => loadDevices()}
+            variant="outline"
+            size="sm"
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
+          <Button onClick={() => handleOpenDialog()}>
+            <Plus className="h-4 w-4 mr-2" />
+            Thêm Thiết Bị
+          </Button>
+        </div>
+      </div>
+
+      {/* Demo Alert */}
+      <Alert>
+        <AlertTriangle className="h-4 w-4" />
+        <AlertDescription>
+          <strong>Demo Mode:</strong> Dữ liệu được lưu trong localStorage. Trong production sẽ sử dụng database thực.
+        </AlertDescription>
+      </Alert>
+
+      {/* Statistics */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold">{stats.total}</div>
+              <div className="text-sm text-muted-foreground">Tổng thiết bị</div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-green-600">{stats.active}</div>
+              <div className="text-sm text-muted-foreground">Hoạt động</div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-yellow-600">{stats.maintenance}</div>
+              <div className="text-sm text-muted-foreground">Bảo trì</div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-red-600">{stats.offline}</div>
+              <div className="text-sm text-muted-foreground">Offline</div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-blue-600">
+                {(stats.totalCost / 1000000).toFixed(1)}M
+              </div>
+              <div className="text-sm text-muted-foreground">Chi phí/tháng</div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Search and Filter */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Tìm kiếm thiết bị mạng..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="px-3 py-2 border rounded-md bg-background"
+              >
+                <option value="all">Tất cả trạng thái</option>
+                {statusOptions.map(status => (
+                  <option key={status.value} value={status.value}>
+                    {status.icon} {status.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="px-3 py-2 border rounded-md bg-background"
+              >
+                <option value="all">Tất cả loại thiết bị</option>
+                {deviceTypeOptions.map(type => (
+                  <option key={type.value} value={type.value}>
+                    {type.icon} {type.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Devices Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Danh Sách Thiết Bị Mạng</CardTitle>
+          <CardDescription>
+            {filteredDevices.length} thiết bị được tìm thấy
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Vị trí</TableHead>
+                  <TableHead>IP Address</TableHead>
+                  <TableHead>WiFi Info</TableHead>
+                  <TableHead>ISP</TableHead>
+                  <TableHead>Loại thiết bị</TableHead>
+                  <TableHead>Trạng thái</TableHead>
+                  <TableHead>Chi phí/tháng</TableHead>
+                  <TableHead>Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredDevices.map((device) => {
+                  const statusInfo = getStatusInfo(device.status);
+                  const typeInfo = getDeviceTypeInfo(device.device_type);
+                  
+                  return (
+                    <TableRow key={device.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-medium">{device.location}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <code className="font-mono text-sm bg-muted px-2 py-1 rounded">
+                            {device.ip_address}
+                          </code>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => copyToClipboard(device.ip_address)}
+                          >
+                            <Copy className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Wifi className="h-3 w-3 text-blue-600" />
+                            <span className="text-sm font-medium">{device.wifi_name}</span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => copyToClipboard(device.wifi_name)}
+                            >
+                              <Copy className="h-3 w-3" />
+                            </Button>
+                          </div>
+                          {showPasswords && (
+                            <div className="text-xs text-muted-foreground">
+                              Pass: {device.wifi_password}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{device.isp_provider}</div>
+                          <div className="text-xs text-muted-foreground">{device.service_package}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="gap-1">
+                          <span>{typeInfo.icon}</span>
+                          {typeInfo.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={statusInfo.color}>
+                          {statusInfo.icon} {statusInfo.label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm">
+                          {device.monthly_cost ? 
+                            `${(device.monthly_cost / 1000000).toFixed(1)}M VND` : 
+                            '-'
+                          }
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenDialog(device)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Bạn có chắc chắn muốn xóa thiết bị "{device.location}"?
+                                  Hành động này không thể hoàn tác.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDelete(device.id)}
+                                >
+                                  Xóa
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            
+            {filteredDevices.length === 0 && (
+              <div className="text-center py-8">
+                <Router className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground">Không tìm thấy thiết bị mạng nào</p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingDevice ? 'Sửa Thiết Bị Mạng' : 'Thêm Thiết Bị Mạng'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingDevice 
+                ? 'Cập nhật thông tin thiết bị mạng' 
+                : 'Thêm thiết bị mạng mới vào hệ thống'
+              }
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <Tabs defaultValue="basic" className="w-full">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
+                <TabsTrigger value="network">Cấu hình mạng</TabsTrigger>
+                <TabsTrigger value="billing">Thanh toán & Ghi chú</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="basic" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="location">Vị trí *</Label>
+                    <Input
+                      id="location"
+                      value={formData.location}
+                      onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
+                      placeholder="VD: Tầng 1 - Reception"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="device_type">Loại thiết bị *</Label>
+                    <select
+                      id="device_type"
+                      value={formData.device_type}
+                      onChange={(e) => setFormData(prev => ({ ...prev, device_type: e.target.value }))}
+                      className="w-full px-3 py-2 border rounded-md"
+                      required
+                    >
+                      {deviceTypeOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.icon} {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="status">Trạng thái</Label>
+                    <select
+                      id="status"
+                      value={formData.status}
+                      onChange={(e) => setFormData(prev => ({ 
+                        ...prev, 
+                        status: e.target.value as FormData['status']
+                      }))}
+                      className="w-full px-3 py-2 border rounded-md"
+                    >
+                      {statusOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.icon} {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="installation_date">Ngày lắp đặt</Label>
+                    <Input
+                      id="installation_date"
+                      type="date"
+                      value={formData.installation_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, installation_date: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="network" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="ip_address">IP Address *</Label>
+                    <Input
+                      id="ip_address"
+                      value={formData.ip_address}
+                      onChange={(e) => setFormData(prev => ({ ...prev, ip_address: e.target.value }))}
+                      placeholder="192.168.1.1"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="admin_username">Admin Username *</Label>
+                    <Input
+                      id="admin_username"
+                      value={formData.admin_username}
+                      onChange={(e) => setFormData(prev => ({ ...prev, admin_username: e.target.value }))}
+                      placeholder="admin"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="admin_password">Admin Password *</Label>
+                    <Input
+                      id="admin_password"
+                      type="password"
+                      value={formData.admin_password}
+                      onChange={(e) => setFormData(prev => ({ ...prev, admin_password: e.target.value }))}
+                      placeholder="••••••••"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="wifi_name">WiFi Name *</Label>
+                    <Input
+                      id="wifi_name"
+                      value={formData.wifi_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, wifi_name: e.target.value }))}
+                      placeholder="CompanyWiFi"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="wifi_password">WiFi Password *</Label>
+                    <Input
+                      id="wifi_password"
+                      type="password"
+                      value={formData.wifi_password}
+                      onChange={(e) => setFormData(prev => ({ ...prev, wifi_password: e.target.value }))}
+                      placeholder="••••••••"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="isp_provider">Nhà mạng *</Label>
+                    <select
+                      id="isp_provider"
+                      value={formData.isp_provider}
+                      onChange={(e) => setFormData(prev => ({ ...prev, isp_provider: e.target.value }))}
+                      className="w-full px-3 py-2 border rounded-md"
+                      required
+                    >
+                      <option value="">Chọn nhà mạng...</option>
+                      {ispProviders.map(isp => (
+                        <option key={isp} value={isp}>
+                          {isp}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="service_package">Gói dịch vụ</Label>
+                  <Input
+                    id="service_package"
+                    value={formData.service_package}
+                    onChange={(e) => setFormData(prev => ({ ...prev, service_package: e.target.value }))}
+                    placeholder="VD: Fiber 500Mbps, Enterprise 1Gbps"
+                  />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="billing" className="space-y-4">
+                <div>
+                  <Label htmlFor="monthly_cost">Chi phí hàng tháng (VND)</Label>
+                  <Input
+                    id="monthly_cost"
+                    type="number"
+                    min="0"
+                    value={formData.monthly_cost}
+                    onChange={(e) => setFormData(prev => ({ 
+                      ...prev, 
+                      monthly_cost: parseInt(e.target.value) || 0 
+                    }))}
+                    placeholder="0"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="notes">Ghi chú</Label>
+                  <Textarea
+                    id="notes"
+                    value={formData.notes}
+                    onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                    rows={6}
+                    placeholder="Ghi chú về thiết bị, cấu hình, lịch sử sự cố..."
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                <X className="h-4 w-4 mr-2" />
+                Hủy
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? (
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                {editingDevice ? 'Cập nhật' : 'Tạo mới'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};

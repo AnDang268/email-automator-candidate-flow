@@ -1,0 +1,1086 @@
+import { supabase } from "@/integrations/supabase/client";
+import { AuthService } from "./authService";
+import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { getDefaultImportSource } from "./candidateSourceUtils";
+import { ValidationUtils } from "@/utils/validationUtils";
+import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
+import { VietnameseCVExtractor, VietnameseCVData } from "./vietnameseCVExtractor";
+import { OCRService } from "./ocrService";
+import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
+import { toast } from "sonner";
+
+/**
+ * PDF Import Fix Service
+ * Handles the specific issues seen in the screenshot:
+ * 1. Authentication token refresh issues
+ * 2. Database constraint violations
+ * 3. Unicode encoding problems
+ * 4. Network/API errors
+ */
+export class PDFImportFixService {
+  /**
+   * Pre-import validation and preparation
+   */
+  static async prepareForImport(): Promise<boolean> {
+    console.log("🔧 Preparing for PDF import...");
+    
+    try {
+      // 1. Validate and refresh authentication
+      const sessionValid = await AuthService.validateAndRefreshSession();
+      if (!sessionValid) {
+        toast.error("Phiên đăng nhập không hợp lệ. Đang chuyển hướng...");
+        setTimeout(() => {
+          window.location.href = "/auth";
+        }, 2000);
+        return false;
+      }
+      
+      // Database and storage checks removed - relying on operation-level error handling
+      
+      console.log("✅ Import preparation successful");
+      return true;
+    } catch (error) {
+      console.error("❌ Import preparation failed:", error);
+      AuthService.handleDatabaseError(error, "chuẩn bị import");
+      return false;
+    }
+  }
+  
+  
+    /**
+   * Enhanced PDF content validation and extraction with adaptive processing
+   * Uses centralized configuration and intelligent fallback chain
+   */
+  static async validateAndExtractPDFContent(
+    file: File,
+    useAIMode: boolean = false
+  ): Promise<{ isValid: boolean; extractedData: VietnameseCVData | null; sanitizedText: string; errors: string[]; warnings?: string[] }> {
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    
+    // Add immediate safety check
+    if (!file) {
+      errors.push("Không tìm thấy tệp PDF để xử lý");
+      return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+    }
+    
+    try {
+      console.log(`🔍 Enhanced PDF validation and extraction for: ${file.name} (AI Mode: ${useAIMode})`);
+      
+      // Step 1: Validate file basics
+      const fileValidation = PDFProcessingConfig.validateFile(file);
+      if (!fileValidation.isValid) {
+        errors.push(fileValidation.error!);
+        console.error(`❌ File validation failed:`, fileValidation.error);
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      // Step 2: Create processing context with recommended settings
+      const processingContext = PDFProcessingConfig.createProcessingContext(file);
+      console.log(`📋 Processing context:`, processingContext);
+
+      // Step 2.5: Check cache for previous processing results
+      const cachedResult = PDFProcessingConfig.getCachedResult(processingContext.cacheKey);
+      if (cachedResult) {
+        console.log(`🚀 Using cached result for ${file.name}`);
+        return { 
+          ...(cachedResult as { isValid: boolean; extractedData: VietnameseCVData | null; sanitizedText: string; errors: string[]; warnings?: string[] }), 
+          warnings: [...((cachedResult as { warnings?: string[] })?.warnings || []), "Sử dụng kết quả đã lưu để tăng tốc độ xử lý"] 
+        };
+      }
+
+      // Step 3: Attempt enhanced text extraction with performance monitoring
+      let extractionResult;
+      const processingMethod: 'textExtraction' | 'ocrProcessing' | 'aiProcessing' = 'textExtraction';
+      
+      try {
+        extractionResult = await PDFProcessingConfig.withPerformanceMonitoring(
+          () => EnhancedPDFTextExtractor.extractCleanText(file),
+          'Enhanced PDF Text Extraction',
+          file
+        );
+        console.log(`✅ Enhanced extraction completed:`, {
+          method: extractionResult.method,
+          confidence: extractionResult.confidence,
+          textLength: extractionResult.text.length,
+          vietnameseChars: extractionResult.metadata.vietnameseCharacters
+        });
+      } catch (extractionError) {
+        console.error("❌ Enhanced PDF extraction failed:", extractionError);
+        console.error("❌ Extraction error details:", {
+          errorType: extractionError.name,
+          errorMessage: extractionError.message,
+          useAIMode,
+          fileName: file.name
+        });
+        
+        // Check if this looks like a corrupted/metadata-only PDF
+        if (extractionError.message?.includes("Could not extract readable text")) {
+          console.log("🔄 Attempting legacy text extraction as fallback...");
+          
+          try {
+            // Try legacy extraction from clientSidePDFParser
+            const { ClientSidePDFParser } = await import('./clientSidePDFParser');
+            const legacyText = await ClientSidePDFParser.extractTextFromPDF(file);
+            
+            console.log(`📄 Legacy extraction result: ${legacyText.length} characters`);
+            console.log(`📝 Legacy preview: "${legacyText.substring(0, 200)}..."`);
+            
+            // If legacy extraction got some text, check if it's meaningful
+            if (legacyText && legacyText.length > 50) {
+              // Check if it's mostly metadata
+              if (this.isPDFMetadataText(legacyText)) {
+                // This PDF only contains metadata - try OCR as it might be image-based
+                warnings.push("PDF chỉ chứa metadata. Đang thử OCR cho PDF dạng hình ảnh...");
+                return await this.attemptOCRProcessing(file, errors, warnings);
+              } else {
+                // Use legacy text for processing
+                const mockExtractionResult = {
+                  text: legacyText,
+                  confidence: 0.5,
+                  method: 'Legacy Text Extraction',
+                  metadata: {
+                    totalCharacters: legacyText.length,
+                    vietnameseCharacters: (legacyText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+                    cleanedCharacters: legacyText.split(' ').length,
+                    extractionMethods: ['Legacy extraction']
+                  }
+                };
+                
+                // Continue with normal processing using legacy text
+                extractionResult = mockExtractionResult;
+                warnings.push("Sử dụng phương pháp trích xuất cải tiến do enhanced extraction thất bại");
+              }
+            } else {
+              // Even legacy extraction failed - try OCR
+              return await this.attemptOCRProcessing(file, errors, warnings);
+            }
+          } catch (legacyError) {
+            console.error("❌ Legacy extraction also failed:", legacyError);
+            return await this.attemptOCRProcessing(file, errors, warnings);
+          }
+        } else {
+          // Different error - try OCR fallback
+          return await this.attemptOCRProcessing(file, errors, warnings);
+        }
+      }
+
+      // Step 4: Enhanced validation for Google Docs PDFs  
+      const isGoogleDocsPDF = extractionResult.text.includes('Google Docs Renderer') || 
+                              extractionResult.text.includes('Skia/PDF') ||
+                              extractionResult.method?.includes('Unicode Mapping');
+      
+      const textValidation = PDFProcessingConfig.validateExtractedText(
+        extractionResult.text,
+        extractionResult.confidence,
+        processingMethod
+      );
+
+      if (!textValidation.isValid && !isGoogleDocsPDF) {
+        console.log("❌ Text validation failed:", textValidation.error);
+        
+        // If text extraction failed but file seems image-based, try OCR
+        if (extractionResult.confidence < 0.3 || extractionResult.text.length < 20) {
+          console.log(`🖼️ Low quality text extraction detected, attempting OCR...`);
+          errors.push("Text extraction confidence too low, trying OCR");
+          const ocrResult = await this.attemptOCRProcessing(file, errors, warnings);
+          
+          console.log("🖼️ OCR attempt after low confidence result:", {
+            isValid: ocrResult.isValid,
+            errorsCount: ocrResult.errors.length
+          });
+          
+          return ocrResult;
+        }
+        
+        errors.push(textValidation.error || "Text validation failed");
+        
+        console.log("❌ Returning text validation failure:", {
+          error: textValidation.error,
+          errorsCount: errors.length,
+          errors: errors
+        });
+        
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      // Special handling for Google Docs PDFs
+      if (isGoogleDocsPDF) {
+        console.log("📋 Google Docs PDF detected - applying special processing");
+        warnings.push("Google Docs PDF detected - using enhanced extraction");
+        
+        // Force validation to pass for Google Docs PDFs with substantial content
+        if (extractionResult.text.length > 5000) {
+          console.log("✅ Google Docs PDF validation override - substantial content detected");
+        }
+      }
+
+      // Add any warnings from validation
+      if (textValidation.warnings) {
+        warnings.push(...textValidation.warnings);
+      }
+      
+      // Step 5: Use Vietnamese CV extractor for candidate information
+      let candidateInfo;
+      try {
+        candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractionResult.text, file.name);
+        
+        // Check if extraction failed due to poor text quality
+        if (!candidateInfo) {
+          console.error("❌ Vietnamese CV extraction failed: Insufficient text quality");
+          errors.push("PDF text extraction quality is too low. This appears to be an image-based PDF or has encoding issues. Please try converting to a text-based PDF or use OCR.");
+          return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+        }
+        
+        console.log(`✅ Vietnamese CV extraction completed:`, {
+          name: candidateInfo.full_name,
+          email: candidateInfo.email,
+          phone: candidateInfo.phone,
+          textLength: candidateInfo.extractedText?.length || 0
+        });
+      } catch (cvError) {
+        console.error("❌ Vietnamese CV extraction failed:", cvError);
+        errors.push(PDFProcessingConfig.getErrorMessage('NO_CANDIDATE_INFO'));
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+      
+      // Step 6: Validate extracted candidate information
+      if (!ValidationUtils.isValidName(candidateInfo.full_name)) {
+        warnings.push("Tên ứng viên không hợp lệ hoặc không tìm thấy");
+      }
+      
+      if (!ValidationUtils.isValidEmail(candidateInfo.email)) {
+        warnings.push("Email không hợp lệ hoặc không tìm thấy");
+        // Generate fallback email
+        candidateInfo.email = ValidationUtils.generateFallbackEmail(
+          candidateInfo.full_name || "Unknown",
+          file.name || "unknown.pdf"
+        );
+      }
+
+      // Validate phone if present
+      if (candidateInfo.phone && !ValidationUtils.isValidPhone(candidateInfo.phone)) {
+        console.warn(`Invalid phone number: ${candidateInfo.phone}`);
+        candidateInfo.phone = ""; // Clear invalid phone
+      }
+      
+      // Step 7: Ensure candidateInfo has required fields
+      if (!candidateInfo || typeof candidateInfo !== 'object') {
+        errors.push("Không thể trích xuất dữ liệu ứng viên từ PDF");
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      // Step 8: Sanitize content for safe database storage
+      const extractedTextToSanitize = candidateInfo.extractedText || extractionResult.text || "";
+      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedTextToSanitize);
+      
+      // Step 9: Test JSON serialization
+      try {
+        JSON.stringify(sanitizedText);
+        JSON.stringify(candidateInfo);
+      } catch (jsonError) {
+        console.error("❌ JSON serialization failed:", jsonError);
+        errors.push(PDFProcessingConfig.getErrorMessage('GARBLED_TEXT_DETECTED'));
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+      
+      // Step 10: Filter out PDF metadata from content
+      const cleanContent = this.filterPDFMetadata(sanitizedText);
+      
+      console.log(`🧹 Content processing:`, {
+        originalLength: extractedTextToSanitize.length,
+        sanitizedLength: sanitizedText.length,
+        cleanedLength: cleanContent.length
+      });
+      
+      // CRITICAL: More flexible validation for OCR-processed PDFs
+      const hasValidName = ValidationUtils.isValidName(candidateInfo.full_name);
+      const hasValidEmail = ValidationUtils.isValidEmail(candidateInfo.email);
+      
+      // Adjust content requirements based on processing method
+      const isOCRProcessed = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
+      const minimumContentLength = isOCRProcessed ? 50 : 80; // Lower requirement for OCR
+      const hasMinimumContent = cleanContent.length >= minimumContentLength;
+      
+      // If we have name and email but low content (common with OCR), still proceed
+      const hasEssentialData = hasValidName && hasValidEmail;
+      const hasReasonableContent = cleanContent.length >= 30; // Very minimum threshold
+      
+      // Store initial error count to avoid circular logic
+      const initialErrorCount = errors.length;
+      const maxErrors = isOCRProcessed ? 4 : 2;
+      const hasAcceptableInitialErrors = initialErrorCount <= maxErrors;
+      
+      // Determine validity and add specific error messages if validation fails
+      let isValid = true;
+      
+      if (!hasValidName) {
+        errors.push(PDFProcessingConfig.getErrorMessage('NO_CANDIDATE_INFO') + ' (Tên không hợp lệ)');
+        isValid = false;
+      }
+      
+      if (!hasValidEmail) {
+        warnings.push("Email không hợp lệ hoặc không tìm thấy - đã tạo email dự phòng");
+      }
+      
+      if (!hasMinimumContent && !(hasReasonableContent && isOCRProcessed)) {
+        errors.push(`Nội dung PDF quá ngắn (${cleanContent.length} < ${minimumContentLength} ký tự cần thiết)`);
+        isValid = false;
+      }
+      
+      if (!hasAcceptableInitialErrors) {
+        errors.push(`Quá nhiều lỗi xử lý ban đầu (${initialErrorCount} > ${maxErrors} lỗi cho phép)`);
+        isValid = false;
+      }
+      
+      // If we have some essential data but low content (common with OCR), be more lenient
+      if (!isValid && hasEssentialData && hasReasonableContent) {
+        console.log(`🔄 Applying lenient validation for OCR/low-content PDF`);
+        isValid = true;
+        errors.length = 0; // Clear errors for lenient validation
+        warnings.push("Chất lượng PDF thấp nhưng đã trích xuất được thông tin cơ bản");
+      }
+      
+      // Ensure we always have error messages when isValid is false
+      if (!isValid && errors.length === 0) {
+        errors.push("PDF không đáp ứng yêu cầu xử lý tối thiểu");
+        console.warn("⚠️ Validation failed but no specific errors were set - adding generic error");
+      }
+      
+      console.log(`📋 PDF validation result:`, {
+        isValid,
+        hasValidName,
+        hasValidEmail,
+        hasMinimumContent,
+        hasAcceptableInitialErrors,
+        isOCRProcessed,
+        minimumContentLength,
+        nameFound: candidateInfo.full_name,
+        emailFound: !candidateInfo.email.includes("@candidate.local"),
+        textLength: cleanContent.length,
+        extractionConfidence: extractionResult.confidence,
+        initialErrorCount,
+        totalErrors: errors.length,
+        totalWarnings: warnings.length
+      });
+      
+      const result = {
+        isValid,
+        extractedData: candidateInfo,
+        sanitizedText: cleanContent,
+        errors,
+        warnings
+      };
+
+      // Final safety check - NEVER return empty errors when validation fails
+      if (!result.isValid && result.errors.length === 0) {
+        console.error("🚨 CRITICAL: Validation failed but no errors provided!");
+        console.error("🚨 Debug info:", {
+          hasValidName,
+          hasValidEmail,
+          hasMinimumContent,
+          hasAcceptableInitialErrors,
+          textLength: cleanContent?.length || 0,
+          candidateInfoValid: !!candidateInfo,
+          processingMethod: extractionResult?.method
+        });
+        result.errors.push("PDF validation failed - please check console for details");
+      }
+
+      // Cache successful results for performance
+      if (isValid) {
+        PDFProcessingConfig.setCachedResult(processingContext.cacheKey, result);
+      }
+
+      console.log(`🔍 Final validation result:`, {
+        isValid: result.isValid,
+        errorsCount: result.errors.length,
+        warningsCount: result.warnings?.length || 0,
+        firstError: result.errors[0] || 'none'
+      });
+
+      return result;
+      
+    } catch (error) {
+      console.error("💥 PDF validation and extraction failed:", error);
+      console.error("💥 Error details:", {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+        file: file?.name,
+        useAIMode,
+        errorsCount: errors.length,
+        warningsCount: warnings.length
+      });
+      
+      // Ensure we have a meaningful error message
+      if (errors.length === 0) {
+        errors.push(`Lỗi xử lý PDF: ${error.message || 'Lỗi không xác định'}`);
+      }
+      
+      return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+    }
+  }
+
+  /**
+   * Attempt OCR processing as fallback for image-based PDFs
+   */
+  private static async attemptOCRProcessing(
+    file: File,
+    errors: string[],
+    warnings: string[]
+  ): Promise<{ isValid: boolean; extractedData: VietnameseCVData | null; sanitizedText: string; errors: string[]; warnings: string[] }> {
+    try {
+      console.log(`🖼️ Attempting OCR processing for image-based PDF: ${file.name}`);
+      console.log(`🖼️ Initial state:`, { errorsCount: errors.length, warningsCount: warnings.length });
+      
+      warnings.push(PDFProcessingConfig.getErrorMessage('IMAGE_BASED_PDF_DETECTED'));
+
+      const ocrService = OCRService.getInstance();
+      if (!ocrService) {
+        errors.push("OCR service không khả dụng");
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      const ocrResult = await ocrService.processImageBasedPDF(file);
+      console.log(`🖼️ OCR result:`, { 
+        hasResult: !!ocrResult, 
+        textLength: ocrResult?.text?.length || 0,
+        confidence: ocrResult?.confidence || 0
+      });
+
+      // Validate OCR result using appropriate thresholds
+      const ocrValidation = PDFProcessingConfig.validateExtractedText(
+        ocrResult.text,
+        ocrResult.confidence,
+        'ocrProcessing'
+      );
+
+      if (!ocrValidation.isValid) {
+        errors.push(ocrValidation.error!);
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+
+      if (ocrValidation.warnings) {
+        warnings.push(...ocrValidation.warnings);
+      }
+
+      // Extract candidate info from OCR text
+      const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(ocrResult.text, file.name);
+      
+      // Check if extraction failed even after OCR
+      if (!candidateInfo) {
+        console.error("❌ Vietnamese CV extraction failed even after OCR: Insufficient text quality");
+        errors.push("OCR processing completed but could not extract valid candidate information. The document may be corrupted or contain non-standard text.");
+        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      }
+      
+      // Add OCR processing metadata
+      candidateInfo.extractedText = `[Processing Method: OCR]\n\n${candidateInfo.extractedText}`;
+
+      // Sanitize OCR content
+      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(candidateInfo.extractedText);
+
+      warnings.push(PDFProcessingConfig.getErrorMessage('OCR_SUCCESS'));
+
+      console.log(`✅ OCR processing completed successfully`);
+
+      return {
+        isValid: true,
+        extractedData: candidateInfo,
+        sanitizedText,
+        errors,
+        warnings
+      };
+
+    } catch (ocrError) {
+      console.error("❌ OCR processing failed:", ocrError);
+      console.error("❌ OCR error details:", {
+        errorType: ocrError.name,
+        errorMessage: ocrError.message,
+        fileName: file.name,
+        currentErrors: errors.length,
+        currentWarnings: warnings.length
+      });
+      
+      errors.push(PDFProcessingConfig.getErrorMessage('OCR_PROCESSING_FAILED'));
+      
+      const result = { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+      
+      console.log("❌ OCR final failure result:", {
+        errorsCount: result.errors.length,
+        warningsCount: result.warnings.length,
+        errors: result.errors
+      });
+      
+      return result;
+    }
+  }
+  
+  /**
+   * Filter out PDF metadata and technical content - DISABLED FOR DEBUGGING
+   */
+  static filterPDFMetadata(content: string): string {
+    if (!content) return "";
+    
+    console.log(`🧹 METADATA FILTERING DISABLED FOR DEBUGGING - returning original content`);
+    console.log(`📊 Original content: ${content.length} characters`);
+    console.log(`📝 Sample: "${content.substring(0, 300)}..."`);
+    
+    // TEMPORARILY DISABLED: Return original content to debug the root cause
+    // Only do very basic cleanup
+    const basicCleaned = content
+      // Remove only obvious PDF commands
+      .replace(/endobj\b/g, ' ')
+      .replace(/startxref\b/g, ' ')
+      .replace(/xref\b/g, ' ')
+      .replace(/trailer\b/g, ' ')
+      .replace(/%%EOF/g, ' ')
+      // Clean up excessive spaces
+      .replace(/\s+/g, ' ')
+      .trim();
+    
+    console.log(`✅ Basic cleanup completed: ${content.length} → ${basicCleaned.length} characters`);
+    console.log(`📝 Cleaned sample: "${basicCleaned.substring(0, 300)}..."`);
+    
+    return basicCleaned;
+  }
+  
+  /**
+   * Validate and sanitize PDF content before database insertion (LEGACY - keeping for compatibility)
+   */
+  static validatePDFContent(
+    extractedText: string,
+    fileName: string
+  ): { isValid: boolean; sanitizedText: string; errors: string[] } {
+    const errors: string[] = [];
+    
+    try {
+      // 1. Basic content validation
+      if (!extractedText || extractedText.trim().length === 0) {
+        errors.push("PDF không chứa text có thể đọc được");
+        return { isValid: false, sanitizedText: "", errors };
+      }
+      
+      if (extractedText.length < 10) {
+        errors.push("Nội dung PDF quá ngắn (< 10 ký tự)");
+      }
+      
+      // 2. Filter PDF metadata first
+      const filteredText = this.filterPDFMetadata(extractedText);
+      
+      // 3. Unicode sanitization
+      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(filteredText);
+      
+      // 4. JSON serialization test
+      try {
+        JSON.stringify(sanitizedText);
+      } catch (jsonError) {
+        errors.push("Nội dung chứa ký tự không hợp lệ");
+        return { isValid: false, sanitizedText: "", errors };
+      }
+      
+      // 5. Database field length validation
+      if (sanitizedText.length > 500000) { // 500KB limit
+        errors.push("Nội dung PDF quá lớn");
+      }
+      
+      // 6. Check for essential information
+      const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(sanitizedText);
+      const hasName = /[a-zA-ZÀ-ỹ\s]{3,}/.test(sanitizedText);
+      
+      if (!hasEmail) {
+        errors.push("Không tìm thấy email trong CV");
+      }
+      
+      if (!hasName) {
+        errors.push("Không tìm thấy tên ứng viên trong CV");
+      }
+      
+      const isValid = errors.length === 0 || (errors.length === 1 && errors[0].includes("quá ngắn"));
+      
+      return {
+        isValid,
+        sanitizedText,
+        errors
+      };
+      
+    } catch (error) {
+      console.error("PDF content validation error:", error);
+      errors.push("Lỗi xử lý nội dung PDF");
+      return { isValid: false, sanitizedText: "", errors };
+    }
+  }
+    /**
+   * Create application with proper validation and error handling
+   */
+  static async createApplicationSafely(applicationData: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+    try {
+      // Validate required fields
+      if (!applicationData.candidate_id) {
+        throw new Error("Thiếu candidate_id");
+      }
+      
+      // Set default values for constraint fields
+      const safeApplicationData = {
+        ...applicationData,
+        status: applicationData.status || "PENDING",
+        priority: applicationData.priority || 3, // Default priority
+        start_date: applicationData.start_date || new Date().toISOString(),
+        email_sent: false,
+        auto_processed: false
+      };
+      
+      // Validate priority constraint (1-5)
+      if (typeof safeApplicationData.priority === 'number' && (safeApplicationData.priority < 1 || safeApplicationData.priority > 5)) {
+        safeApplicationData.priority = 3;
+      }
+      
+      // Validate status constraint
+      const validStatuses = ["PENDING", "INTERVIEW", "ACCEPT", "REJECT"];
+      if (typeof safeApplicationData.status === 'string' && !validStatuses.includes(safeApplicationData.status)) {
+        safeApplicationData.status = "PENDING";
+      }
+      
+      const result = await AuthService.safeDatabaseOperation(
+        async () => {
+          const { data, error } = await supabase
+            .from("applications")
+            .insert(safeApplicationData)
+            .select()
+            .single();
+            
+          if (error) throw error;
+          return data;
+        },
+        "tạo application"
+      );
+      
+      return result;
+    } catch (error) {
+      console.error("Create application safely failed:", error);
+      throw error;
+    }
+  }
+    /**
+   * Enhanced error recovery for common import issues
+   */
+  static async recoverFromImportError(error: Error | unknown, context: string): Promise<boolean> {
+    console.log(`🔄 Attempting error recovery for: ${context}`);
+    
+    try {
+      // Handle authentication errors
+      const errorObj = error as { code?: string; message?: string };
+      if (errorObj?.code === "401" || errorObj?.message?.includes("JWT") || 
+          errorObj?.message?.includes("Invalid Refresh Token")) {
+        console.log("🔄 Recovering from auth error...");
+        
+        // Clear invalid session
+        await supabase.auth.signOut();
+        
+        // Wait a moment
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Try to get fresh session
+        const { data: session } = await supabase.auth.getSession();
+        if (!session?.session) {
+          toast.error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+          window.location.href = "/auth";
+          return false;
+        }
+        
+        return true;
+      }
+      
+      // Handle network errors
+      if (errorObj?.code === "406" || errorObj?.code === "400") {
+        console.log("🔄 Recovering from network error...");
+        
+        // Wait and retry
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        return true;
+      }
+      
+      // Handle constraint violations
+      if (errorObj?.message?.includes("violates check constraint")) {
+        console.log("🔄 Constraint violation detected, using safe defaults");
+        return true;
+      }
+      
+      return false;
+    } catch (recoveryError) {
+      console.error("Error recovery failed:", recoveryError);
+      return false;
+    }
+  }
+    /**
+   * Monitor import progress and handle errors
+   */
+  static async monitorImportProgress<T>(
+    importPromise: Promise<T>,
+    progressCallback?: (progress: number, message: string) => void
+  ): Promise<T> {
+    const startTime = Date.now();
+    let progressInterval: NodeJS.Timeout;
+    
+    // Simulate progress updates
+    if (progressCallback) {
+      let progress = 0;
+      progressInterval = setInterval(() => {
+        if (progress < 90) {
+          progress += Math.random() * 10;
+          progressCallback(Math.min(progress, 90), "Đang xử lý...");
+        }
+      }, 500);
+    }
+    
+    try {
+      const result = await importPromise;
+      
+      if (progressCallback) {
+        clearInterval(progressInterval);
+        progressCallback(100, "Hoàn thành!");
+      }
+      
+      const duration = Date.now() - startTime;
+      console.log(`✅ Import completed in ${duration}ms`);
+      
+      return result;
+    } catch (error) {
+      if (progressCallback) {
+        clearInterval(progressInterval);
+        progressCallback(0, "Lỗi import");
+      }
+      
+      // Attempt error recovery
+      const recovered = await this.recoverFromImportError(error, "import monitoring");
+      if (recovered) {
+        toast.info("Đã khôi phục lỗi, đang thử lại...");
+        // Could retry here if needed
+      }
+      
+      throw error;
+    }
+  }
+  /**
+   * Create candidate and profile with enhanced PDF extraction and validation
+   */
+  static async createCandidateProfileSafely(file: File, jobId?: string): Promise<{ success: boolean; errors?: string[]; candidateId?: string }> {
+    try {
+      console.log(`🚀 Creating candidate and profile safely for: ${file.name}`);
+      
+      // Step 1: Enhanced PDF validation and extraction
+      const validationResult = await this.validateAndExtractPDFContent(file);
+      
+      if (!validationResult.isValid) {
+        const errorMessage = `PDF validation failed: ${validationResult.errors.join(', ')}`;
+        console.error("❌", errorMessage);
+        return { success: false, errors: validationResult.errors };
+      }
+      
+      const candidateData = validationResult.extractedData;
+      console.log(`✅ Enhanced extraction successful for: ${candidateData.full_name}`);
+      
+      // Step 2: Check for duplicate candidate
+      const duplicateCheck = await AuthService.safeDatabaseOperation(
+        async () => {
+          const { data, error } = await supabase
+            .from("candidates")
+            .select("id, email, phone")
+            .eq("email", candidateData.email)
+            .maybeSingle();
+            
+          if (error) throw error;
+          return data;
+        },
+        "kiểm tra ứng viên trùng lặp"
+      );
+      
+      if (duplicateCheck) {
+        console.log(`⚠️ Duplicate candidate found: ${duplicateCheck.email}`);
+        return { success: false, errors: [`Ứng viên với email ${candidateData.email} đã tồn tại`] };
+      }
+      
+      // Step 3: Create candidate first
+      const newCandidate = await AuthService.safeDatabaseOperation(
+        async () => {
+          const candidateInsertData = {
+            full_name: candidateData.full_name,
+            email: candidateData.email,
+            phone: candidateData.phone || null,
+            address: candidateData.address || null,
+            linkedin_url: candidateData.linkedin_url || null,
+            gender: candidateData.gender || null,
+            source: await getDefaultImportSource(),
+          };
+          
+          // Apply Unicode sanitization
+          const sanitizedCandidateData = UnicodeSanitizer.sanitizeCandidateData(candidateInsertData);
+          
+          const { data, error } = await supabase
+            .from("candidates")
+            .insert(sanitizedCandidateData)
+            .select()
+            .single();
+            
+          if (error) throw error;
+          return data;
+        },
+        "tạo candidate"
+      );
+      
+      if (!newCandidate) {
+        return { success: false, errors: ["Không thể tạo ứng viên"] };
+      }
+      
+      console.log(`✅ Candidate created with ID: ${newCandidate.id}`);
+      
+      // Step 4: Create candidate profile
+      const profileData = {
+        candidate_id: newCandidate.id,
+        cv_summary: validationResult.sanitizedText.substring(0, 2000),
+        skills: candidateData.skills ? candidateData.skills.substring(0, 2000) : null,
+        experience_years: 0,
+        job_type: "full_time",
+        nationality: "Vietnamese",
+        birthday: null,
+        marital_status: null,
+        salary_expectation_low: null,
+        salary_expectation_high: null,
+        availability_date: null,
+        language_skills: null,
+        certs: null,
+        education: null,
+        achievements: null,
+        current_company: null,
+        current_position: null,
+        work_history: null,
+        technical_skills: null,
+        soft_skills: null,
+        professional_references: null,
+      };
+      
+      // Validate profile data
+      const validation = ValidationUtils.validateCandidateProfile(profileData);
+      if (!validation.isValid) {
+        console.warn("Profile validation warnings:", validation.errors);
+      }
+      
+      // Apply Unicode sanitization
+      const sanitizedProfileData = UnicodeSanitizer.sanitizeCandidateData(profileData);
+      
+      const profileResult = await AuthService.safeDatabaseOperation(
+        async () => {
+          const { error } = await supabase
+            .from("candidate_profiles")
+            .insert(sanitizedProfileData);
+            
+          if (error) throw error;
+          return true;
+        },
+        "tạo candidate profile"
+      );
+      
+      if (!profileResult) {
+        console.warn("⚠️ Failed to create profile, but candidate was created");
+        // Don't fail completely if profile creation fails
+      } else {
+        console.log(`✅ Candidate profile created for: ${newCandidate.id}`);
+      }
+      
+      // Step 5: Create document record
+      await this.createDocumentSafely(newCandidate.id, file, validationResult.sanitizedText);
+      
+      // Step 6: Create application if job specified
+      if (jobId) {
+        await this.createApplicationSafely({
+          candidate_id: newCandidate.id,
+          position: jobId,
+          status: "PENDING",
+          priority: "NORMAL",
+          start_date: new Date().toISOString(),
+          email_sent: false,
+          auto_processed: true
+        });
+      }
+      
+      return { success: true, candidateId: newCandidate.id };
+      
+    } catch (error) {
+      console.error("💥 Create candidate profile safely failed:", error);
+      return { success: false, errors: [error instanceof Error ? error.message : String(error)] };
+    }
+  }
+  
+  /**
+   * Create document record safely with clean content
+   */
+  static async createDocumentSafely(candidateId: string, file: File, cleanContent: string): Promise<Record<string, unknown> | null> {
+    try {
+      console.log(`📄 Creating document for candidate: ${candidateId}`);
+      
+      // Validate content size for document storage
+      let documentContent = cleanContent;
+      if (documentContent.length > 100000) { // 100KB limit for documents
+        documentContent = documentContent.substring(0, 100000) + "\n\n[CONTENT TRUNCATED]";
+        console.warn("⚠️ Document content truncated due to size limit");
+      }
+      
+      // Final content validation
+      try {
+        JSON.stringify(documentContent);
+      } catch (jsonError) {
+        console.error("❌ Document content JSON validation failed:", jsonError);
+        documentContent = "ERROR: Could not process document content safely";
+      }
+      
+      const documentData = {
+        candidate_id: candidateId,
+        file_name: file.name,
+        file_type: "CV",
+        content: documentContent,
+        upload_date: new Date().toISOString()
+      };
+      
+      const document = await AuthService.safeDatabaseOperation(
+        async () => {
+          const { data, error } = await supabase
+            .from("documents")
+            .insert(documentData)
+            .select()
+            .single();
+            
+          if (error) throw error;
+          return data;
+        },
+        "tạo document"
+      );
+      
+      console.log(`✅ Document created with ID: ${document.id}`);
+      return document;
+        } catch (error) {
+      console.error("💥 Create document safely failed:", error);
+      // Don't throw here - document creation failure shouldn't stop candidate creation
+      console.warn("⚠️ Continuing without document creation");
+      return null;
+    }
+  }
+
+  /**
+   * Check if extracted text is primarily PDF metadata
+   */
+  static isPDFMetadataText(text: string): boolean {
+    if (!text || text.length < 20) return true;
+    
+    const lowerText = text.toLowerCase();
+    
+    // Common PDF metadata indicators
+    const metadataIndicators = [
+      'fontname', 'fontfile', 'ascent', 'descent', 'capheight', 'flags', 'italicangle',
+      'stemv', 'fontbbox', 'type1', 'type1c', 'truetype', 'cid', 'cmap',
+      'endobj', 'startxref', 'xref', 'trailer', '%%eof', 'stream', 'endstream',
+      'catalog', 'pages', 'page', 'procset', 'font', 'xobject', 'colorspace',
+      'mt', 'bold', 'italic', 'regular', 'normal'
+    ];
+    
+    // Count metadata terms
+    let metadataCount = 0;
+    for (const indicator of metadataIndicators) {
+      if (lowerText.includes(indicator)) {
+        metadataCount++;
+      }
+    }
+    
+    // Check for garbled character patterns like "miMGy xAqD Ub KS b2gX2"
+    const hasGarbagePattern = /\b[a-z]+[A-Z]+[a-z]*\b/.test(text) && // Mixed case in weird ways
+                             /\b[a-zA-Z]{1,2}\b/.test(text) && // Lots of 1-2 char words
+                             !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(text); // No Vietnamese chars
+    
+    // Check word pattern - real content should have reasonable words
+    const words = text.split(/\s+/).filter(word => word.length > 0);
+    const shortWeirdWords = words.filter(word => word.length <= 4 && /[A-Z][a-z]*[A-Z]/.test(word)).length;
+    const totalWords = words.length;
+    
+    // If more than 30% are weird short words with mixed case, it's likely metadata
+    const weirdWordRatio = totalWords > 0 ? shortWeirdWords / totalWords : 0;
+    
+    console.log(`🔍 PDF metadata detection:`, {
+      metadataTerms: metadataCount,
+      hasGarbagePattern,
+      weirdWordRatio: weirdWordRatio.toFixed(2),
+      sampleText: text.substring(0, 100)
+    });
+    
+    return metadataCount >= 3 || hasGarbagePattern || weirdWordRatio > 0.3;
+  }
+  /**
+   * Check if a name is obviously PDF metadata (font names, technical terms)
+   */
+  static isObviousPDFMetadata(name: string): boolean {
+    if (!name) return true;
+    
+    const lowerName = name.toLowerCase().trim();
+    
+    // Font names and PDF technical terms that sometimes get extracted as "names"
+    const metadataTerms = [
+      'arial', 'times', 'calibri', 'courier', 'helvetica', 'verdana', 'tahoma',
+      'bold', 'italic', 'regular', 'normal', 'light', 'medium', 'black',
+      'fontname', 'flags', 'ascent', 'descent', 'capheight', 'stemv',
+      'type', 'catalog', 'page', 'pages', 'procset', 'font', 'xobject',
+      'mt', 'pdf', 'document', 'unknown', 'null', 'undefined',
+      // PDF filters and compression methods
+      'filter', 'flatedecode', 'filterdecode', 'asciihexdecode', 'ascii85decode',
+      'lzwdecode', 'runlengthdecode', 'ccittfaxdecode', 'jbig2decode', 'dctdecode',
+      'stream', 'endstream', 'xref', 'trailer', 'endobj', 'length', 'predictor'
+    ];
+    
+    // Check if name is exactly a metadata term
+    if (metadataTerms.includes(lowerName)) {
+      console.log(`❌ Name "${name}" is a PDF metadata term`);
+      return true;
+    }
+    
+    // Check if name contains multiple metadata terms
+    const containedTerms = metadataTerms.filter(term => lowerName.includes(term));
+    if (containedTerms.length >= 2) {
+      console.log(`❌ Name "${name}" contains multiple metadata terms: ${containedTerms.join(', ')}`);
+      return true;
+    }
+    
+    // CRITICAL: Check for specific PDF filter patterns like "Filter Flatedecode"
+    const filterPatterns = [
+      /^filter\s+[a-z]+decode$/i,  // "Filter Flatedecode", "Filter ASCIIHexDecode"
+      /^[a-z]+decode$/i,           // "Flatedecode", "LZWDecode", etc.
+      /filter\s+/i,                // Any text starting with "Filter "
+      /^[A-Z]+[a-z]*MT$/i         // Font names like "ArialMT", "TimesRomanMT"  
+    ];
+    
+    if (filterPatterns.some(pattern => pattern.test(name))) {
+      console.log(`❌ Name "${name}" matches PDF filter/technical pattern`);
+      return true;
+    }
+    
+    // Check for garbled patterns like "miMGy" or "xAqD" - mixed case without Vietnamese chars
+    const hasGarbagePattern = /^[a-z]+[A-Z]+[a-z]*$/.test(name) && 
+                             name.length <= 8 &&
+                             !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
+    
+    // ENHANCED: Also check for weird mixed alphanumeric patterns like "TINj4"
+    const hasWeirdAlphaNumeric = /^[A-Z]+[a-z]*[0-9]+$/.test(name) &&
+                                name.length <= 8 &&
+                                !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
+    
+    // Check for very short mixed case without common name patterns
+    const isShortMixedCase = name.length <= 6 &&
+                            /[a-z]/.test(name) && /[A-Z]/.test(name) &&
+                            !/^[A-Z][a-z]+$/.test(name) && // Not normal capitalization
+                            !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
+    
+    if (hasGarbagePattern || hasWeirdAlphaNumeric || isShortMixedCase) {
+      console.log(`❌ Name "${name}" matches garbage pattern (${hasGarbagePattern ? 'mixed-case' : hasWeirdAlphaNumeric ? 'alphanumeric' : 'short-mixed'})`);
+      return true;
+    }
+    
+    return false;
+  }
+}

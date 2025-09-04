@@ -1,0 +1,210 @@
+/* ========================================
+   🎨 KIEN THANH TIN HR SYSTEM - DESIGN SYSTEM
+   ======================================== */
+
+/* Typography */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  letter-spacing: -0.01em;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.hr-title {
+  font-size: 1.875rem; /* 30px */
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.hr-subtitle {
+  font-size: 1.125rem; /* 18px */
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ========================================
+   📐 LAYOUT & SPACING
+   ======================================== */
+:root {
+  /* Spacing Scale */
+  --spacing-xs: 0.25rem; /* 4px */
+  --spacing-sm: 0.5rem; /* 8px */
+  --spacing-md: 1rem; /* 16px */
+  --spacing-lg: 1.5rem; /* 24px */
+  --spacing-xl: 2rem; /* 32px */
+  --spacing-2xl: 3rem; /* 48px */
+
+  /* Border Radius */
+  --radius-sm: 0.375rem; /* 6px */
+  --radius-md: 0.5rem; /* 8px */
+  --radius-lg: 0.75rem; /* 12px */
+  --radius-xl: 1rem; /* 16px */
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg:
+    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* Colors - Brand */
+  --primary: 210 40% 50%;
+  --primary-hover: 210 40% 45%;
+  --secondary: 210 10% 96%;
+  --accent: 142 71% 45%;
+
+  /* Colors - Status */
+  --success: 142 71% 45%;
+  --warning: 38 92% 50%;
+  --error: 0 72% 51%;
+  --info: 210 40% 50%;
+}
+
+/* ========================================
+   🏷️ ENHANCED TAB SYSTEM
+   ======================================== */
+.enhanced-tabs-list {
+  @apply inline-flex h-12 items-center justify-center rounded-lg bg-slate-100 p-1 text-slate-500 transition-colors;
+  gap: var(--spacing-xs);
+}
+
+.enhanced-tab-trigger {
+  @apply inline-flex items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium ring-offset-white transition-all;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2;
+  @apply disabled:pointer-events-none disabled:opacity-50;
+  @apply data-[state=active]:bg-white data-[state=active]:text-slate-950 data-[state=active]:shadow-sm;
+  @apply hover:bg-white/60 hover:text-slate-900 hover:shadow-sm;
+  min-height: 40px;
+  font-weight: 500;
+  border: 2px solid transparent;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.enhanced-tab-trigger:hover {
+  transform: translateY(-1px);
+  border-color: hsl(var(--primary) / 0.2);
+}
+
+.enhanced-tab-trigger[data-state="active"] {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--primary)) 0%,
+    hsl(var(--primary-hover)) 100%
+  );
+  color: white;
+  border-color: hsl(var(--primary));
+  box-shadow: 0 4px 8px hsl(var(--primary) / 0.2);
+  transform: translateY(-1px);
+}
+
+/* ========================================
+   📋 CONSISTENT CARD DESIGN
+   ======================================== */
+.hr-card {
+  @apply rounded-xl border bg-white shadow-sm transition-all duration-200;
+  @apply hover:shadow-md hover:border-slate-300;
+  border-radius: var(--radius-lg);
+  border-color: hsl(210 20% 90%);
+}
+
+.hr-card-header {
+  @apply flex flex-row items-center justify-between space-y-0 p-6 pb-4;
+}
+
+.hr-card-title {
+  @apply text-lg font-semibold text-slate-900;
+  line-height: 1.4;
+}
+
+.hr-card-description {
+  @apply text-sm text-slate-600;
+  line-height: 1.5;
+}
+
+.hr-card-content {
+  @apply p-6 pt-0;
+}
+
+/* ========================================
+   🏷️ ENHANCED BADGES
+   ======================================== */
+.badge-super-admin {
+  @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium;
+  @apply bg-gradient-to-r from-purple-100 to-purple-200 text-purple-800;
+  @apply border border-purple-300;
+  gap: var(--spacing-xs);
+}
+
+.badge-hr-admin {
+  @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium;
+  @apply bg-gradient-to-r from-blue-100 to-blue-200 text-blue-800;
+  @apply border border-blue-300;
+  gap: var(--spacing-xs);
+}
+
+.badge-hr-staff {
+  @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-medium;
+  @apply bg-gradient-to-r from-green-100 to-green-200 text-green-800;
+  @apply border border-green-300;
+  gap: var(--spacing-xs);
+}
+
+/* ========================================
+   🎪 ANIMATIONS & TRANSITIONS
+   ======================================== */
+.fade-in {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.slide-up {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
+   📱 MOBILE OPTIMIZATIONS
+   ======================================== */
+@media (max-width: 640px) {
+  .enhanced-tab-trigger {
+    @apply px-3 py-2 text-xs;
+    min-height: 36px;
+  }
+
+  .hr-card {
+    @apply rounded-lg;
+  }
+
+  .hr-card-header,
+  .hr-card-content {
+    @apply p-4;
+  }
+}

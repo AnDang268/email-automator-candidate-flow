@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(winget install:*)",
+      "Bash(npx supabase db describe:*)",
+      "Bash(npx supabase db pull:*)",
+      "Bash(psql:*)",
+      "Bash(npm install:*)",
+      "Bash(node:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(npm run build:*)",
+      "Bash(git checkout:*)",
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npx supabase:*)",
+      "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src\\pages/**)",
+      "Bash(git reset:*)",
+      "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src\\pages/**)"
+    ],
+    "deny": [],
+    "ask": [],
+    "defaultMode": "acceptEdits"
+  }
+}

@@ -1,0 +1,1345 @@
+import { useState, useCallback, useEffect, useRef } from "react";
+import { getDefaultImportSource } from "@/services/candidateSourceUtils";
+import LanguageDetectionService, { CVLanguage } from "@/services/languageDetectionService";
+import { useDropzone } from "react-dropzone";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Upload,
+  FileText,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Download,
+  Users,
+  UserCheck,
+  Brain,
+  Settings,
+  Info,
+  Globe,
+  Languages,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  ImportExportService,
+  ImportResult,
+} from "@/services/importExportService";
+import SystemConfigLink from "./SystemConfigLink";
+import { AIConfigService } from "@/services/aiConfigService";
+import {
+  GeminiCandidateData,
+  GeminiProfileData,
+} from "@/services/geminiAIService";
+import { CandidateService } from "@/services/candidateService";
+import { supabase } from "@/integrations/supabase/client";
+import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
+import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // New language-specific extractor
+
+/**
+ * SECURITY WARNING FOR DEVELOPERS:
+ * This component handles sensitive API keys.
+ * NEVER log actual config data to console - always use AIConfigService.getMaskedConfig()
+ * API keys must be masked in all console output to prevent exposure via F12.
+ */
+interface ImportCandidatesDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onImportComplete: () => void;
+}
+
+export function ImportCandidatesDialog({
+  open,
+  onOpenChange,
+  onImportComplete,
+}: ImportCandidatesDialogProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  // FIXED: More conservative AI mode initialization
+  const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
+  const [isAIAvailable, setIsAIAvailable] = useState(false);
+  // OCR-specific state
+  const [ocrProgress, setOcrProgress] = useState(0);
+  const [ocrStage, setOcrStage] = useState<string>("");
+  const [isImageBasedPDF, setIsImageBasedPDF] = useState(false);
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  
+  // Language detection state
+  const [preferredLanguage, setPreferredLanguage] = useState<CVLanguage>(CVLanguage.AUTO);
+  const [detectedLanguage, setDetectedLanguage] = useState<CVLanguage | null>(null);
+  const [languageConfidence, setLanguageConfidence] = useState<number>(0);
+  
+  const { toast } = useToast();
+
+  // Use ref to track if aiMode change is programmatic (to avoid save loop)
+  const isManualChangeRef = useRef(false);
+  const isInitializedRef = useRef(false);
+  const isSavingRef = useRef(false); // Prevent concurrent saves
+
+  // Check AI availability when dialog opens or AI config changes
+  useEffect(() => {
+    if (open) {
+      const checkAI = () => {
+        const available = AIConfigService.isAIAvailable();
+        const config = AIConfigService.getConfig();
+        const maskedConfig = AIConfigService.getMaskedConfig(); // For secure logging
+        setIsAIAvailable(available);
+
+        console.log("🔍 AI Config Check:", {
+          available,
+          configEnabled: config.enabled,
+          currentAiMode: aiMode,
+          initialized: isInitializedRef.current,
+          maskedConfig, // Hide API key in logs
+        });
+
+        // Only update AI mode if this is initialization
+        if (!isInitializedRef.current) {
+          // Initial load: only enable if both config.enabled AND available
+          const shouldUseAI = config.enabled && available;
+          console.log("🔄 Initial AI Mode setup:", {
+            shouldUseAI,
+            available,
+            configEnabled: config.enabled,
+          });
+
+          // Only set if different to avoid unnecessary re-renders
+          if (shouldUseAI !== aiMode) {
+            isManualChangeRef.current = false; // Mark as programmatic
+            setAiMode(shouldUseAI);
+            console.log("⚡ Setting AI mode:", shouldUseAI);
+          }
+          isInitializedRef.current = true;
+        }
+        // Removed automatic disabling when AI becomes unavailable to prevent loops
+      };
+
+      checkAI();
+
+      // Don't listen to storage events to prevent external triggers
+      return () => {
+        isInitializedRef.current = false; // Reset on dialog close
+        console.log("🚪 Dialog closed, reset state");
+      };
+    }
+  }, [open, aiMode]); // Include aiMode dependency
+
+  // COMPLETELY DISABLED: Auto-save to prevent any loops
+  useEffect(() => {
+    // Only log changes, never save automatically
+    console.log("📊 AI Mode State Changed:", {
+      aiMode,
+      isManual: isManualChangeRef.current,
+      isInitialized: isInitializedRef.current,
+      isSaving: isSavingRef.current,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Always reset manual flag to prevent side effects
+    if (isManualChangeRef.current) {
+      setTimeout(() => {
+        isManualChangeRef.current = false;
+        console.log("🔄 Reset manual flag");
+      }, 100);
+    }
+  }, [aiMode]);
+
+  // Handle manual AI mode toggle from UI
+  const handleAIModeToggle = (checked: boolean) => {
+    console.log("👆 User clicked AI toggle:", {
+      from: aiMode,
+      to: checked,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Check if trying to enable AI when it's not available
+    if (checked && !isAIAvailable) {
+      console.log("❌ AI not available, opening config");
+      toast({
+        title: "AI chưa được cấu hình",
+        description: "Vui lòng cấu hình AI trước khi sử dụng.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Prevent concurrent operations
+    if (isSavingRef.current) {
+      console.warn("⚠️ Save operation in progress, ignoring toggle");
+      return;
+    }
+
+    // Update state immediately for UI responsiveness
+    setAiMode(checked);
+    isManualChangeRef.current = true; // Mark as manual change
+    isSavingRef.current = true;
+
+    // Save config with extensive error handling
+    setTimeout(() => {
+      try {
+        const currentConfig = AIConfigService.getConfig();
+        const maskedCurrentConfig = AIConfigService.getMaskedConfig(); // For secure logging
+        console.log("💾 Current config before save:", maskedCurrentConfig);
+
+        if (currentConfig.enabled !== checked) {
+          const updatedConfig = { ...currentConfig, enabled: checked };
+          AIConfigService.saveConfig(updatedConfig);
+
+          // Verify save with masked data
+          const maskedVerifyConfig = AIConfigService.getMaskedConfig();
+          console.log("✅ Config saved and verified:", maskedVerifyConfig);
+
+          toast({
+            title: checked ? "Đã bật AI Mode" : "Đã tắt AI Mode",
+            description: checked
+              ? "Các file PDF sẽ được xử lý bằng AI"
+              : "Các file sẽ được xử lý bằng phương pháp thông thường",
+          });
+        } else {
+          console.log("ℹ️ Config already up to date, no save needed");
+        }
+      } catch (error) {
+        console.error("❌ Failed to save AI config:", error);
+        // Revert state on error
+        setAiMode(!checked);
+        toast({
+          title: "Lỗi lưu cấu hình",
+          description: "Không thể lưu cấu hình AI",
+          variant: "destructive",
+        });
+      } finally {
+        // Reset saving flag
+        setTimeout(() => {
+          isSavingRef.current = false;
+          console.log("🔓 Save operation completed");
+        }, 200);
+      }
+    }, 50); // Small delay to ensure state is updated
+  };
+
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    const file = acceptedFiles[0];
+    if (file) {
+      setSelectedFile(file);
+      setImportResult(null);
+      setOcrProgress(0);
+      setOcrStage("");
+      setOcrConfidence(null);
+      setIsImageBasedPDF(false);
+      setDetectedLanguage(null);
+      setLanguageConfidence(0);
+
+      // Check if it's an image-based PDF when selected
+      if (file.type === "application/pdf") {
+        try {
+          const { OCRService } = await import("@/services/ocrService");
+          const isImageBased = OCRService.isImageBasedPDF(await file.text());
+          setIsImageBasedPDF(isImageBased);
+          
+          if (isImageBased) {
+            toast({
+              title: "PDF chứa hình ảnh được phát hiện",
+              description: "File này sẽ cần OCR để trích xuất văn bản. Hãy bật AI Mode để có kết quả tốt nhất.",
+              variant: "default",
+            });
+          }
+          
+          // Try basic language detection from file content preview
+          try {
+            const fileText = await file.text();
+            const sampleText = fileText.substring(0, 5000); // First 5KB for preview
+            const languageDetection = LanguageDetectionService.detectLanguage(sampleText);
+            setDetectedLanguage(languageDetection.detectedLanguage);
+            setLanguageConfidence(languageDetection.confidence);
+            
+            console.log(`🌐 Language detected: ${languageDetection.detectedLanguage} (confidence: ${languageDetection.confidence.toFixed(2)})`);
+          } catch (error) {
+            console.warn("Could not detect language:", error);
+          }
+        } catch (error) {
+          console.warn("Could not check if PDF is image-based:", error);
+        }
+      }
+    }
+  }, [toast]);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      "text/csv": [".csv"],
+      "application/vnd.ms-excel": [".xls"],
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
+        ".xlsx",
+      ],
+      "application/json": [".json"],
+      "application/pdf": [".pdf"],
+    },
+    maxSize: 10 * 1024 * 1024, // 10MB
+    multiple: false,
+  });
+
+  const handleImport = async () => {
+    if (!selectedFile) return;
+
+    setIsUploading(true);
+    setUploadProgress(0);
+    setOcrProgress(0);
+    setOcrStage("");
+    setOcrConfidence(null);
+
+    try {
+      // Pre-import validation and preparation
+      const prepared = await PDFImportFixService.prepareForImport();
+      if (!prepared) {
+        throw new Error("Import preparation failed");
+      }
+
+      // Enhanced progress simulation with OCR stages
+      const progressInterval = setInterval(() => {
+        setUploadProgress((prev) => {
+          if (prev >= 90) {
+            clearInterval(progressInterval);
+            return prev;
+          }
+          return prev + 10;
+        });
+      }, 200);
+
+      let result: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
+
+      if (aiMode && isAIAvailable && selectedFile.type === "application/pdf") {
+        // AI PDF processing with enhanced extraction
+        // --- ENFORCE STRICT VALIDATION BEFORE AI/DB ---
+        console.log("🤖 Using AI mode with enhanced PDF extraction");
+
+        // Enhanced progress messages for image-based PDFs
+        if (isImageBasedPDF) {
+          setOcrStage("Phát hiện PDF chứa hình ảnh, chuẩn bị enhanced extraction + OCR...");
+          toast({
+            title: "Đang xử lý PDF hình ảnh với Enhanced AI + OCR",
+            description: "Sử dụng enhanced extraction pipeline để có kết quả tốt nhất.",
+          });
+        } else {
+          setOcrStage("Sử dụng enhanced PDF extraction pipeline...");
+          toast({
+            title: "Đang xử lý với Enhanced AI",
+            description: "Đang trích xuất dữ liệu từ PDF bằng enhanced extraction + AI...",
+          });
+        }
+
+        // First use enhanced PDF validation and extraction
+        const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, aiMode);
+
+        // Show warnings if any
+        if (enhancedValidation.warnings && enhancedValidation.warnings.length > 0) {
+          enhancedValidation.warnings.forEach(warning => {
+            toast({
+              title: "Thông báo xử lý",
+              description: warning,
+              variant: "default",
+            });
+          });
+        }
+
+        // If enhanced validation fails for critical reasons, block fallback and show error
+        if (!enhancedValidation.isValid) {
+          console.warn("Enhanced validation failed:", enhancedValidation.errors);
+          setOcrStage("Enhanced extraction thất bại. Dữ liệu PDF không hợp lệ.");
+          toast({
+            title: "Lỗi nhập PDF",
+            description: `Không thể nhập ứng viên: ${enhancedValidation.errors.join(", ")}`,
+            variant: "destructive",
+          });
+          setIsUploading(false);
+          setUploadProgress(0);
+          return;
+        }
+
+        let candidateData;
+        let profileData;
+
+        // Prioritize enhanced extraction data if available and valid
+        if (enhancedValidation.isValid && enhancedValidation.extractedData) {
+          console.log("🎯 Using enhanced extraction data as primary source");
+          const enhancedData = enhancedValidation.extractedData;
+
+          candidateData = {
+            full_name: enhancedData.full_name,
+            email: enhancedData.email,
+            phone: enhancedData.phone,
+            linkedin_url: enhancedData.linkedin_url,
+            address: enhancedData.address,
+            gender: enhancedData.gender,
+            cv_url: undefined,
+            source: await getDefaultImportSource(),
+          };
+
+          profileData = {
+            experience_years: 0, // Will be extracted from experience text
+            education: enhancedData.education ? [{ title: enhancedData.education }] : undefined,
+            certs: undefined,
+            language_skills: undefined,
+            salary_expectation_low: undefined,
+            salary_expectation_high: undefined,
+            career_level: undefined,
+            job_type: "full_time",
+            preferred_location: undefined,
+            preferred_industries: undefined,
+            career_objectives: undefined,
+            birthday: undefined,
+            marital_status: undefined,
+            nationality: "Vietnamese",
+          };
+
+          // Import with enhanced data
+          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
+
+          toast({
+            title: "Enhanced extraction thành công",
+            description: `Đã trích xuất: ${enhancedData.full_name} - ${enhancedData.email || 'Không có email'}`,
+          });
+        }
+      } else {
+        // Standard import with OCR support for image-based PDFs
+        if (isImageBasedPDF && selectedFile.type === "application/pdf") {
+          setOcrStage("Phát hiện PDF hình ảnh, khởi tạo OCR...");
+          toast({
+            title: "Xử lý PDF hình ảnh",
+            description: "Đang sử dụng OCR để trích xuất văn bản từ hình ảnh...",
+          });
+        }
+        
+        console.log("📄 Using enhanced language-specific PDF extraction for import");
+        
+        // Use new language-specific extractor
+        if (selectedFile.type === "application/pdf") {
+          setOcrStage("Đang phân tích ngôn ngữ và trích xuất dữ liệu...");
+          
+          // First extract text from PDF
+          const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, false);
+          
+          if (textExtraction.isValid && textExtraction.sanitizedText) {
+            // Use language-specific extractor
+            const extractionResult = await LanguageSpecificCVExtractor.extractCV(
+              textExtraction.sanitizedText, 
+              selectedFile.name
+            );
+            
+            if (extractionResult.success && extractionResult.data) {
+              const cvData = extractionResult.data;
+              setOcrStage(`Đã phát hiện CV ${cvData.language} với độ tin cậy ${Math.round(cvData.confidence_score * 100)}%`);
+              
+              toast({
+                title: `Trích xuất thành công (${cvData.language})`,
+                description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
+              });
+              
+              // Convert to format expected by import system
+              const candidateData = {
+                full_name: cvData.full_name,
+                email: cvData.email,
+                phone: cvData.phone,
+                linkedin_url: cvData.linkedin_url,
+                address: cvData.address,
+                gender: cvData.gender,
+                cv_url: undefined,
+                source: await getDefaultImportSource(),
+              };
+
+              const profileData = {
+                experience_years: 0,
+                education: cvData.education ? [{ degree: cvData.education }] : undefined,
+                certs: undefined,
+                language_skills: undefined,
+                salary_expectation_low: undefined,
+                salary_expectation_high: undefined,
+                career_level: undefined,
+                job_type: "full_time",
+                preferred_location: undefined,
+                preferred_industries: undefined,
+                career_objectives: undefined,
+                birthday: undefined,
+                marital_status: undefined,
+                nationality: cvData.language === 'vietnamese' ? "Vietnamese" : "International",
+              };
+              
+              // Import with enhanced language-specific data
+              result = await importAICandidate(candidateData, profileData, cvData.extractedText);
+            } else {
+              throw new Error(`Language-specific extraction failed: ${extractionResult.errors.join(', ')}`);
+            }
+          } else {
+            throw new Error("Could not extract text from PDF");
+          }
+        } else {
+          // Non-PDF files use existing logic  
+          console.log("📄 Using standard import for non-PDF files");
+          
+          // For non-PDF files, use standard import
+          
+          result = await ImportExportService.importCandidates(selectedFile, {
+            onOCRProgress: (progress: number, stage: string, confidence?: number) => {
+              setOcrProgress(progress);
+              setOcrStage(stage);
+              if (confidence !== undefined) {
+                setOcrConfidence(confidence);
+              }
+            }
+          });
+        }
+      }
+
+      clearInterval(progressInterval);
+      setUploadProgress(100);
+      setImportResult(result);
+
+      if (result.success > 0) {
+        toast({
+          title: "Import thành công",
+          description: `Đã import ${result.success} ứng viên thành công${aiMode ? " (với AI)" : ""}.`,
+        });
+        onImportComplete();
+      }
+
+      if (result.failed > 0 || result.duplicates > 0) {
+        toast({
+          title: "Import hoàn tất với lỗi",
+          description: `${result.failed} lỗi, ${result.duplicates} trùng lặp.`,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Import error:", error);
+      
+      // Enhanced error handling with recovery attempt
+      const recovered = await PDFImportFixService.recoverFromImportError(error, "dialog import");
+      
+      if (recovered) {
+        toast({
+          title: "Đang thử khôi phục",
+          description: "Đã phát hiện và khắc phục lỗi. Vui lòng thử lại.",
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "Lỗi import",
+          description: error instanceof Error ? error.message : "Không thể import file. Vui lòng thử lại.",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // Helper method to import AI-extracted candidate data with complete workflow
+  const importAICandidate = async (
+    candidateData: GeminiCandidateData,
+    profileData?: GeminiProfileData,
+    extractedText?: string,
+  ): Promise<ImportResult> => {
+    const result: ImportResult = {
+      success: 0,
+      failed: 0,
+      errors: [],
+      duplicates: 0,
+    };
+
+    try {
+      // Enhanced duplicate checking for both email AND phone
+      let duplicateQuery = `email.eq.${candidateData.email}`;
+      if (candidateData.phone && candidateData.phone.trim()) {
+        duplicateQuery += `,phone.eq.${candidateData.phone.trim()}`;
+      }
+
+      const { data: existingCandidates, error: checkError } = await supabase
+        .from("candidates")
+        .select("id, full_name, email, phone")
+        .or(duplicateQuery);
+
+      if (checkError) {
+        throw checkError;
+      }
+
+      // Check for duplicates (prioritize email over phone)
+      if (existingCandidates && existingCandidates.length > 0) {
+        const emailMatch = existingCandidates.find(
+          (c) => c.email === candidateData.email,
+        );
+        const phoneMatch = candidateData.phone ? existingCandidates.find(
+          (c) => c.phone === candidateData.phone,
+        ) : null;
+
+        if (emailMatch) {
+          // Email duplicate - update existing candidate's profile if missing
+          const existingId = emailMatch.id;
+          
+          // Check if profile exists
+          const { data: existingProfile } = await supabase
+            .from("candidate_profiles")
+            .select("candidate_id")
+            .eq("candidate_id", existingId)
+            .maybeSingle();
+
+          // Create profile if it doesn't exist
+          if (!existingProfile && profileData) {
+            await createCandidateProfile(existingId, profileData, extractedText);
+            console.log("✅ Created missing profile for existing candidate:", existingId);
+          }
+          
+          // Create document record if extractedText is available
+          if (extractedText) {
+            const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+            await createDocumentRecord(existingId, "AI Import CV", null, sanitizedText);
+            console.log("✅ Created document record for existing candidate:", existingId);
+          }
+
+          result.duplicates++;
+          result.errors.push(
+            `Duplicate email: ${candidateData.email} already exists (updated profile/documents)`,
+          );
+          return result;
+        }
+
+        if (phoneMatch) {
+          result.duplicates++;
+          result.errors.push(
+            `Duplicate phone: ${candidateData.phone} already exists`,
+          );
+          return result;
+        }
+      }
+
+      // Create new candidate using CandidateService
+      const newCandidate = await CandidateService.createCandidate({
+        full_name: candidateData.full_name,
+        email: candidateData.email,
+        phone: candidateData.phone || undefined,
+        linkedin_url: candidateData.linkedin_url || undefined,
+        cv_url: candidateData.cv_url || undefined,
+        source: candidateData.source || await getDefaultImportSource(),
+        gender: candidateData.gender || undefined,
+        address: candidateData.address || undefined,
+      });
+
+      // Create candidate profile (always create for AI imports)
+      await createCandidateProfile(newCandidate.id, profileData, extractedText);
+
+      // Create document record if we have extracted text
+      if (extractedText) {
+        const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
+        await createDocumentRecord(newCandidate.id, "AI Import CV", null, sanitizedText);
+      }
+
+      result.success++;
+      console.log("✅ AI candidate imported successfully with complete workflow:", newCandidate.id);
+    } catch (error) {
+      console.error("AI candidate import failed:", error);
+      result.failed++;
+      result.errors.push(`Failed to import AI candidate: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+
+    return result;
+  };
+
+  // Helper to create candidate profile from AI data
+  const createCandidateProfile = async (
+    candidateId: string,
+    profileData?: GeminiProfileData,
+    extractedText?: string,
+  ) => {
+    try {
+      const profileInsertData = {
+        candidate_id: candidateId,
+        birthday: profileData?.birthday || null,
+        marital_status: profileData?.marital_status || null,
+        nationality: profileData?.nationality || "Vietnamese",
+        salary_expectation_low: profileData?.salary_expectation_low || null,
+        salary_expectation_high: profileData?.salary_expectation_high || null,
+        experience_years: profileData?.experience_years || 0,
+        career_level: profileData?.career_level || null,
+        job_type: profileData?.job_type || "full_time",
+        preferred_location: profileData?.preferred_location || null,
+        preferred_industries: profileData?.preferred_industries || null,
+        career_objectives: profileData?.career_objectives || null,
+        language_skills: profileData?.language_skills || null,
+        certs: profileData?.certs || null,
+        education: profileData?.education || null,
+        skills: null, // Will be populated from extracted text analysis
+        cv_summary: extractedText ? UnicodeSanitizer.sanitizeForJSON(extractedText).substring(0, 2000) : null,
+        current_position: null, // Not available in GeminiProfileData
+        current_company: null, // Not available in GeminiProfileData
+        availability_date: null, // Not available in GeminiProfileData
+        work_history: null,
+        technical_skills: null,
+        soft_skills: null,
+        achievements: null,
+        professional_references: null,
+        // Note: created_at and updated_at are auto-managed by database
+      };
+
+      const { error } = await supabase
+        .from("candidate_profiles")
+        .insert(profileInsertData);
+
+      if (error) {
+        console.error("Error creating candidate profile:", error);
+        throw error;
+      }
+
+      console.log(`✅ Created candidate profile for ${candidateId}`);
+    } catch (error) {
+      console.error("Error in createCandidateProfile:", error);
+      throw error;
+    }
+  };
+
+  // Helper to create document record from AI data
+  const createDocumentRecord = async (
+    candidateId: string,
+    fileName: string,
+    filePath: string | null,
+    extractedText: string,
+  ) => {
+    try {
+      const wordCount = extractedText
+        .split(/\s+/)
+        .filter((w) => w.length > 0).length;
+      const characterCount = extractedText.length;
+      const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(
+        extractedText,
+      );
+      const hasPhone =
+        /(?:\+84|0)(?:3[2-9]|5[689]|7[06-9]|8[1-689]|9[0-46-9])[0-9]{7}/.test(
+          extractedText,
+        );
+
+      const documentData = {
+        candidate_id: candidateId,
+        file_name: fileName,
+        file_id: filePath, // Can be null for AI imports
+        content: UnicodeSanitizer.sanitizeExtractedText(extractedText),
+        metadata: {
+          file_type: "ai_import",
+          file_path: filePath,
+          original_filename: fileName,
+          processing_method: "ai_extraction",
+          extraction_engine: "gemini_ai",
+          imported_via: "ai_import",
+          text_stats: {
+            word_count: wordCount,
+            character_count: characterCount,
+            has_email: hasEmail,
+            has_phone: hasPhone,
+            text_preview: UnicodeSanitizer.getSafePreview(extractedText, 200),
+          },
+          processed_at: new Date().toISOString(),
+          content_type: "extracted_text",
+          storage_optimization: "ai_extracted_only",
+        },
+        imported_at: new Date().toISOString(),
+        processed_at: new Date().toISOString(),
+        processing_status: "completed",
+        processing_type: "ai_cv_extraction",
+        batch_id: null,
+        // Note: id field is auto-increment bigint, don't include it
+        // Note: embedding field will be handled separately if needed
+      };
+
+      const { error } = await supabase.from("documents").insert(documentData);
+
+      if (error) {
+        console.error("Error creating document record:", error);
+        throw error;
+      }
+
+      console.log(`✅ Created document record for candidate ${candidateId}, file: ${fileName}`);
+    } catch (error) {
+      console.error("Error in createDocumentRecord:", error);
+      throw error;
+    }
+  };
+
+  const downloadTemplate = () => {
+    const template = `full_name,email,phone,address,linkedin_url,cv_url,source,gender
+Nguyễn Văn A,nguyen.van.a@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/nguyen-van-a,,website,Nam
+Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/tran-thi-b,,linkedin,Nữ`;
+
+    const blob = new Blob([template], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "candidate_template.csv";
+    link.style.display = 'none'; // Hide the link element
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadProfileTemplate = () => {
+    const template = `email,birthday,career_objectives,preferred_industries,preferred_location,job_type,career_level,nationality,marital_status,experience_years,salary_expectation_low,salary_expectation_high
+nguyen.van.a@email.com,1990-01-15,"Trở thành một developer giỏi","Công nghệ thông tin","TP.HCM",Fulltime,Middle,Việt Nam,Độc thân,3,15000000,25000000
+tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Marketing, Quảng cáo","Hà Nội",Fulltime,Junior,Việt Nam,Đã kết hôn,2,12000000,20000000`;
+
+    const blob = new Blob([template], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "candidate_profile_template.csv";
+    link.style.display = 'none'; // Hide the link element
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const resetDialog = () => {
+    setSelectedFile(null);
+    setImportResult(null);
+    setUploadProgress(0);
+    setIsUploading(false);
+    // Reset OCR-specific state
+    setOcrProgress(0);
+    setOcrStage("");
+    setOcrConfidence(null);
+    setIsImageBasedPDF(false);
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(open) => {
+        if (!open) resetDialog();
+        onOpenChange(open);
+      }}
+    >
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-2">
+            {aiMode ? (
+              <Brain className="h-5 w-5 text-blue-500" />
+            ) : (
+              <Upload className="h-5 w-5" />
+            )}
+            <span>{aiMode ? "AI Import Ứng viên" : "Import Ứng viên"}</span>
+          </DialogTitle>
+          <DialogDescription>
+            {aiMode
+              ? "Upload PDF để AI trích xuất dữ liệu có cấu trúc và import vào hệ thống."
+              : "Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Processing Mode Selector */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  {aiMode ? (
+                    <>
+                      <Brain className="w-4 h-4 text-blue-500" />
+                      AI Mode {isAIAvailable ? "" : "(Chưa cấu hình)"}
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="w-4 h-4 text-gray-500" />
+                      Standard Mode
+                    </>
+                  )}
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Badge variant={isAIAvailable ? "default" : "secondary"}>
+                    {isAIAvailable ? "AI Ready" : "AI Inactive"}
+                  </Badge>
+                  <SystemConfigLink
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    configType="ai"
+                    text="Cấu hình AI"
+                  />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="ai-mode"
+                  checked={aiMode}
+                  onCheckedChange={handleAIModeToggle}
+                  disabled={isUploading}
+                />
+                <Label htmlFor="ai-mode" className="text-sm">
+                  Sử dụng AI để trích xuất dữ liệu từ PDF
+                </Label>
+              </div>
+
+              {/* Language Configuration */}
+              <div className="space-y-3 p-3 bg-gray-50 border rounded-lg">
+                <div className="flex items-center gap-2">
+                  <Languages className="w-4 h-4 text-green-600" />
+                  <Label className="text-sm font-medium text-gray-700">
+                    Cấu hình ngôn ngữ CV
+                  </Label>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs text-gray-600">Ngôn ngữ ưu tiên</Label>
+                    <Select 
+                      value={preferredLanguage} 
+                      onValueChange={(value: CVLanguage) => setPreferredLanguage(value)}
+                      disabled={isUploading}
+                    >
+                      <SelectTrigger className="h-8">
+                        <SelectValue placeholder="Chọn ngôn ngữ" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={CVLanguage.AUTO}>
+                          <div className="flex items-center gap-2">
+                            <Globe className="w-3 h-3" />
+                            <span>Tự động nhận diện</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value={CVLanguage.VIETNAMESE}>
+                          <div className="flex items-center gap-2">
+                            <span>🇻🇳</span>
+                            <span>Tiếng Việt</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value={CVLanguage.ENGLISH}>
+                          <div className="flex items-center gap-2">
+                            <span>🇺🇸</span>
+                            <span>English</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Language Detection Results */}
+                  {detectedLanguage && (
+                    <div className="space-y-2">
+                      <Label className="text-xs text-gray-600">Ngôn ngữ phát hiện</Label>
+                      <div className="flex items-center gap-2 p-2 bg-white border rounded text-sm">
+                        {detectedLanguage === CVLanguage.VIETNAMESE ? (
+                          <>
+                            <span>🇻🇳</span>
+                            <span>Tiếng Việt</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>🇺🇸</span>
+                            <span>English</span>
+                          </>
+                        )}
+                        <Badge variant="outline" className="text-xs">
+                          {Math.round(languageConfidence * 100)}%
+                        </Badge>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {selectedFile && (
+                  <div className="text-xs text-gray-500 flex items-center gap-1">
+                    <Info className="w-3 h-3" />
+                    <span>
+                      Cấu hình này áp dụng cho{" "}
+                      <span className="font-medium">{aiMode ? "AI" : "Standard"}</span> mode và{" "}
+                      <span className="font-medium">Batch processing</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {aiMode && selectedFile?.type === "application/pdf" && (
+                <Alert>
+                  <Brain className="w-4 h-4" />
+                  <AlertDescription className="text-sm">
+                    🤖 AI sẽ trích xuất dữ liệu có cấu trúc từ PDF này. Độ chính
+                    xác cao hơn nhưng có thể mất phí API.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {aiMode &&
+                selectedFile &&
+                selectedFile.type !== "application/pdf" && (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="w-4 h-4" />
+                    <AlertDescription className="text-sm">
+                      AI mode chỉ hỗ trợ file PDF. File này sẽ được xử lý bằng
+                      phương pháp thông thường.
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+              {!aiMode && (
+                <Alert>
+                  <Info className="w-4 h-4" />
+                  <AlertDescription className="text-sm">
+                    📄 Sử dụng phương pháp regex để trích xuất dữ liệu. Miễn phí
+                    nhưng độ chính xác thấp hơn.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+          </Card>
+
+          <Separator />
+          {/* File Upload Area */}
+          {!selectedFile && !importResult && (
+            <div
+              {...getRootProps()}
+              className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                isDragActive
+                  ? "border-primary bg-primary/5"
+                  : "border-muted-foreground/25 hover:border-primary/50"
+              }`}
+            >
+              <input {...getInputProps()} />
+              <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-lg font-medium mb-2">
+                {isDragActive
+                  ? "Thả file ở đây..."
+                  : "Kéo thả file hoặc click để chọn"}
+              </p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Hỗ trợ: CSV, Excel (.xlsx/.xls), JSON, PDF (tối đa 10MB)
+              </p>
+              <p className="text-xs text-orange-600 mb-2">
+                💡 Muốn import nhiều file cùng lúc? Sử dụng "Import Batch" (tối
+                đa 10 files)
+              </p>
+              <Button variant="outline" type="button">
+                <FileText className="mr-2 h-4 w-4" />
+                Chọn file
+              </Button>
+            </div>
+          )}
+
+          {/* Selected File */}
+          {selectedFile && !isUploading && !importResult && (
+            <div className="space-y-3">
+              <Alert>
+                <FileText className="h-4 w-4" />
+                <AlertDescription>
+                  <div className="flex items-center justify-between">
+                    <span>File đã chọn: {selectedFile.name}</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedFile(null)}
+                    >
+                      <XCircle className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
+
+              {/* Image-based PDF Detection Notice */}
+              {isImageBasedPDF && (
+                <Alert variant="default" className="border-orange-200 bg-orange-50">
+                  <AlertTriangle className="h-4 w-4 text-orange-600" />
+                  <AlertDescription className="text-orange-800">
+                    <div className="space-y-2">
+                      <div className="font-medium">PDF chứa hình ảnh được phát hiện</div>
+                      <div className="text-sm">
+                        File này sẽ cần xử lý OCR để trích xuất văn bản. 
+                        {aiMode 
+                          ? " AI + OCR sẽ cho kết quả tốt nhất." 
+                          : " Khuyến nghị bật AI Mode để có độ chính xác cao hơn."
+                        }
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span>⏱️ Thời gian xử lý: 2-5 phút</span>
+                        <span>📊 Độ chính xác: {aiMode ? "85-95%" : "70-85%"}</span>
+                      </div>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {/* Regular PDF Notice */}
+              {selectedFile.type === "application/pdf" && !isImageBasedPDF && (
+                <Alert className="border-green-200 bg-green-50">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <AlertDescription className="text-green-800 text-sm">
+                    PDF chứa văn bản có thể trích xuất trực tiếp. Xử lý nhanh và độ chính xác cao.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+
+          {/* Upload Progress */}
+          {isUploading && (
+            <div className="space-y-3">
+              {/* Main Import Progress */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Đang import...</span>
+                  <span>{uploadProgress}%</span>
+                </div>
+                <Progress value={uploadProgress} className="w-full" />
+              </div>
+
+              {/* OCR Progress (only show for image-based PDFs) */}
+              {(isImageBasedPDF || ocrStage) && (
+                <div className="space-y-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center gap-2 text-sm font-medium text-blue-800">
+                    <Brain className="w-4 h-4 animate-pulse" />
+                    <span>OCR Processing</span>
+                  </div>
+                  
+                  {ocrStage && (
+                    <div className="text-sm text-blue-700">
+                      {ocrStage}
+                    </div>
+                  )}
+                  
+                  {ocrProgress > 0 && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs text-blue-600">
+                        <span>Tiến độ OCR</span>
+                        <span>{ocrProgress}%</span>
+                      </div>
+                      <Progress value={ocrProgress} className="w-full h-2" />
+                    </div>
+                  )}
+                  
+                  {ocrConfidence !== null && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="text-blue-600">Độ tin cậy:</span>
+                      <Badge 
+                        variant={ocrConfidence > 0.8 ? "default" : ocrConfidence > 0.6 ? "secondary" : "destructive"}
+                        className="text-xs"
+                      >
+                        {Math.round(ocrConfidence * 100)}%
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Import Results */}
+          {importResult && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-4">
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-green-600">
+                    {importResult.success}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Thành công
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <XCircle className="h-5 w-5 text-red-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-red-600">
+                    {importResult.failed}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Lỗi</div>
+                </div>
+                <div className="text-center">
+                  <div className="flex items-center justify-center mb-2">
+                    <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-yellow-600">
+                    {importResult.duplicates}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Trùng lặp</div>
+                </div>
+              </div>
+
+              {/* OCR Processing Summary */}
+              {(isImageBasedPDF || ocrConfidence !== null) && (
+                <Alert className="border-blue-200 bg-blue-50">
+                  <Brain className="h-4 w-4 text-blue-600" />
+                  <AlertDescription>
+                    <div className="space-y-2">
+                      <div className="font-medium text-blue-800">Kết quả xử lý OCR</div>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        {ocrConfidence !== null && (
+                          <div className="flex items-center gap-2">
+                            <span>Độ tin cậy OCR:</span>
+                            <Badge 
+                              variant={ocrConfidence > 0.8 ? "default" : ocrConfidence > 0.6 ? "secondary" : "destructive"}
+                            >
+                              {Math.round(ocrConfidence * 100)}%
+                            </Badge>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                          <span>Phương pháp:</span>
+                          <Badge variant="outline">
+                            {aiMode ? "AI + OCR" : "OCR + Regex"}
+                          </Badge>
+                        </div>
+                      </div>
+                      {ocrConfidence !== null && ocrConfidence < 0.7 && (
+                        <div className="text-xs text-blue-700 mt-2">
+                          💡 Độ tin cậy thấp có thể do chất lượng hình ảnh hoặc font chữ phức tạp. 
+                          Khuyến nghị kiểm tra lại thông tin đã trích xuất.
+                        </div>
+                      )}
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {importResult.errors.length > 0 && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <div className="max-h-32 overflow-y-auto space-y-1">
+                      {importResult.errors.slice(0, 5).map((error, index) => (
+                        <div key={index} className="text-sm">
+                          {error}
+                        </div>
+                      ))}
+                      {importResult.errors.length > 5 && (
+                        <div className="text-sm font-medium">
+                          ...và {importResult.errors.length - 5} lỗi khác
+                        </div>
+                      )}
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+
+          {/* Template Download */}
+          <div className="border-t pt-4">
+            <p className="text-sm font-medium mb-3">Download Template Mẫu</p>
+            <Tabs defaultValue="basic" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger
+                  value="basic"
+                  className="flex items-center space-x-2"
+                >
+                  <Users className="h-4 w-4" />
+                  <span>Thông tin cơ bản</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="profile"
+                  className="flex items-center space-x-2"
+                >
+                  <UserCheck className="h-4 w-4" />
+                  <span>Thông tin phụ</span>
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="basic" className="space-y-2">
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded">
+                  <div>
+                    <p className="text-sm font-medium">
+                      Template ứng viên cơ bản
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Bao gồm: Họ tên, email, phone, địa chỉ, LinkedIn, CV,
+                      nguồn, giới tính
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadTemplate}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Download
+                  </Button>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="profile" className="space-y-2">
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded">
+                  <div>
+                    <p className="text-sm font-medium">
+                      Template thông tin chi tiết
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Bao gồm: Sinh nhật, mục tiêu, ngành ưa thích, kinh nghiệm,
+                      mức lương
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadProfileTemplate}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Download
+                  </Button>
+                </div>
+                <Alert>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    <strong>Lưu ý:</strong> File thông tin phụ sẽ được áp dụng
+                    cho các ứng viên đã tồn tại trong hệ thống. Nếu email không
+                    tồn tại, dòng đó sẽ bị bỏ qua.
+                  </AlertDescription>
+                </Alert>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {importResult ? "Đóng" : "Hủy"}
+          </Button>
+          {selectedFile && !isUploading && !importResult && (
+            <Button onClick={handleImport}>
+              <Upload className="mr-2 h-4 w-4" />
+              Bắt đầu Import
+            </Button>
+          )}
+          {importResult && (
+            <Button onClick={resetDialog}>Import file khác</Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

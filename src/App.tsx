@@ -1,0 +1,441 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import { OperaStyleSidebar } from "@/components/OperaStyleSidebar";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { lazy, Suspense, useState, useEffect } from "react";
+import { AIMigrationHelper } from "@/utils/aiMigration";
+import { PageLoading } from "@/components/ui/loading-states";
+
+// Lazy load pages for code splitting
+const Index = lazy(() => import("./pages/Index"));
+const Auth = lazy(() => import("./pages/Auth"));
+const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
+const EmailConfig = lazy(() => import("./pages/EmailConfig"));
+const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
+const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
+const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
+const VotingResults = lazy(() => import("./pages/Voting/VotingResults"));
+const VotingAnalytics = lazy(() => import("./pages/Voting/VotingAnalytics"));
+const VotingSettings = lazy(() => import("./pages/Voting/VotingSettings"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+// Email Automation Pages
+const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
+const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
+
+const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
+const DatabaseFix = lazy(() => import("./pages/DatabaseFix").then(module => ({ default: module.DatabaseFix })));
+const GoogleSheetsConfig = lazy(() => import("./pages/GoogleSheetsConfig"));
+
+// Asset Management Pages
+const AssetManagement = lazy(() => import("./pages/AssetManagement"));
+const ContractManagement = lazy(() => import("./pages/ContractManagement"));
+const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
+
+const queryClient = new QueryClient();
+
+const AppLayout = ({ children }: { children: React.ReactNode }) => {
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        className="fixed top-4 left-4 z-[60] lg:hidden bg-white shadow-lg rounded-lg p-2 border"
+      >
+        {isMobileMenuOpen ? (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        ) : (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        )}
+      </button>
+
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              setIsMobileMenuOpen(false);
+            }
+          }}
+          tabIndex={0}
+          role="button"
+          aria-label="Close mobile menu"
+        />
+      )}
+
+      <OperaStyleSidebar 
+        onToggle={setSidebarExpanded}
+        isMobileMenuOpen={isMobileMenuOpen}
+        onMobileMenuToggle={setIsMobileMenuOpen}
+      />
+      <div 
+        className={`transition-all duration-300 ${
+          sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
+        } ml-0`}
+      >
+        <main className="min-h-screen p-4 lg:p-6 pt-16 lg:pt-4">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+};
+
+// Root route handler
+const RootRoute = () => {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If no user, redirect to auth
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  // If user exists, render the dashboard with layout
+  return (
+    <AppLayout>
+      <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
+        <Index />
+      </Suspense>
+    </AppLayout>
+  );
+};
+
+const App = () => {
+  // Run AI migration on app startup
+  useEffect(() => {
+    const initializeAI = async () => {
+      try {
+        await AIMigrationHelper.autoMigrate();
+      } catch (error) {
+        console.error('❌ Failed to initialize AI system:', error);
+      }
+    };
+    
+    initializeAI();
+  }, []);
+
+  return (
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <AuthProvider>
+            <BrowserRouter>
+            <Suspense fallback={<PageLoading message="Đang tải..." />}>
+              <Routes>
+                <Route 
+                  path="/auth" 
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải trang đăng nhập..." />}>
+                      <Auth />
+                    </Suspense>
+                  } 
+                />
+                <Route path="/" element={<RootRoute />} />
+                <Route
+                  path="/users"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý người dùng..." />}>
+                          <IntegratedUserManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Redirect /permissions to /users for backward compatibility */}
+                <Route path="/permissions" element={<Navigate to="/users" replace />} />
+                <Route
+                  path="/email-config"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải cấu hình email..." />}>
+                          <EmailConfig />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/master-data"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
+                          <ImprovedMasterDataManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Voting System Routes */}
+                <Route
+                  path="/voting"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                          <ImprovedVotingDashboard />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
+                          <ImprovedVotingDashboard />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/admin"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản trị voting..." />}>
+                          <VotingAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/results"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
+                          <VotingResults />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/analytics"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải analytics voting..." />}>
+                          <VotingAnalytics />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/judge/:token"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải trang chấm điểm..." />}>
+                      <JudgeScoring />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/voting/settings"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải cài đặt voting..." />}>
+                          <VotingSettings />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Dashboard route for compatibility */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
+                          <Index />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Missing voting sub-routes */}
+                <Route
+                  path="/voting/judges"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý giám khảo..." />}>
+                          <VotingAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/voting/acts"
+                  element={
+                    <ProtectedRoute voteShowAdmin>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý tiết mục..." />}>
+                          <VotingAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                
+                {/* Email Automation Routes */}
+                <Route
+                  path="/email/composer"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Smart Email Composer..." />}>
+                          <SmartEmailComposerPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/email/sharelink"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải ShareLink Processor..." />}>
+                          <ShareLinkProcessorPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Redirect AI Config to System Admin */}
+                <Route
+                  path="/ai-config"
+                  element={<Navigate to="/system-admin?tab=ai" replace />}
+                />
+                {/* Asset Management Routes */}
+                <Route
+                  path="/assets"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
+                          <AssetManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/contracts"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Hợp đồng..." />}>
+                          <ContractManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/network"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />}>
+                          <NetworkInfrastructureManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                
+                <Route
+                  path="/system-admin"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải System Administration..." />}>
+                          <SystemAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/database-fix"
+                  element={
+                    <Suspense fallback={<PageLoading message="Loading Database Fix Tool..." />}>
+                      <DatabaseFix />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/google-sheets-config"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Google Sheets Configuration..." />}>
+                          <GoogleSheetsConfig />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route 
+                  path="*" 
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải..." />}>
+                      <NotFound />
+                    </Suspense>
+                  } 
+                />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+    </ErrorBoundary>
+  );
+};
+
+export default App;

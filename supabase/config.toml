@@ -1,0 +1,7 @@
+project_id = "gfsokdunlgahmjdarwaf"
+
+[functions.parse-cv]
+verify_jwt = false
+
+[functions.process-email-automation]
+verify_jwt = false

@@ -1,0 +1,344 @@
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useAuth } from "./useAuth";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface Permission {
+  view: boolean;
+  add: boolean;
+  edit: boolean;
+  delete: boolean;
+  export?: boolean;
+  import?: boolean;
+  status_change?: boolean;
+  role_change?: boolean;
+  backup?: boolean;
+  settings?: boolean;
+}
+
+export interface UserPermissions {
+  candidates: Permission;
+  applications: Permission;
+  users: Permission;
+  email_templates: Permission;
+  email_logs: Permission;
+  reports: Permission;
+  talent_pool: Permission;
+  system: Permission;
+  vote_show?: Permission;
+}
+
+export interface Role {
+  id: string;
+  role_code: string;
+  role_name: string;
+  description: string;
+  permissions: UserPermissions;
+  is_active: boolean;
+}
+
+export const usePermissions = () => {
+  const { profile } = useAuth();
+  const [permissions, setPermissions] = useState<UserPermissions | null>(null);
+  const [role, setRole] = useState<Role | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Create default permissions based on role
+  const createDefaultPermissions = useCallback((roleCode: string | undefined): UserPermissions => {
+    const isAdmin = roleCode === 'super_admin' || roleCode === 'hr_admin' || roleCode === 'admin';
+    const isStaff = roleCode === 'hr_staff';
+    
+    return {
+      candidates: {
+        view: true,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        export: isAdmin || isStaff,
+        import: isAdmin,
+      },
+      applications: {
+        view: true,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        status_change: isAdmin || isStaff,
+      },
+      users: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+        role_change: isAdmin,
+      },
+      email_templates: {
+        view: isAdmin || isStaff,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      email_logs: {
+        view: isAdmin || isStaff,
+        add: false,
+        edit: false,
+        delete: false,
+      },
+      reports: {
+        view: true,
+        add: false,
+        edit: false,
+        delete: false,
+        export: isAdmin || isStaff,
+      },
+      talent_pool: {
+        view: true,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+      },
+      system: {
+        view: isAdmin,
+        add: false,
+        edit: isAdmin,
+        delete: false,
+        backup: isAdmin,
+        settings: isAdmin,
+      },
+      vote_show: {
+        view: true,
+        add: isAdmin || roleCode === 'vote_admin',
+        edit: isAdmin || roleCode === 'vote_admin',
+        delete: isAdmin || roleCode === 'vote_admin',
+        export: isAdmin || roleCode === 'vote_admin',
+      },
+    };
+  }, []);
+
+  const fetchUserPermissions = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Check if roles table exists and try to get permissions from there
+      const { data: roleData, error: roleError } = await supabase
+        .from("roles")
+        .select("*")
+        .eq("code", profile?.role_code)
+        .eq("is_active", true)
+        .single();
+
+      if (roleError && roleError.code !== 'PGRST116') {
+        console.warn("Roles table not available, using fallback permissions:", roleError);
+      }
+
+      // If we have role data with permissions, use it
+      if (roleData?.permissions) {
+        setRole(roleData);
+        setPermissions(roleData.permissions as UserPermissions);
+        return;
+      }
+
+      // Fallback: Create default permissions based on role_code or role
+      const defaultPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
+      setPermissions(defaultPermissions);
+      
+    } catch (error) {
+      console.error("Error in fetchUserPermissions:", error);
+      setError("Có lỗi xảy ra khi tải quyền người dùng");
+      
+      // Even on error, provide fallback permissions
+      const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
+      setPermissions(fallbackPermissions);
+    } finally {
+      setLoading(false);
+    }
+  }, [profile?.role_code, profile?.role, createDefaultPermissions]);
+
+  useEffect(() => {
+    if (profile?.role_code) {
+      fetchUserPermissions();
+    } else {
+      setLoading(false);
+    }
+  }, [profile?.role_code, fetchUserPermissions]);
+
+  // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
+  const can = useMemo(
+    () => ({
+      // Candidates
+      viewCandidates: () => permissions?.candidates?.view || false,
+      addCandidate: () => permissions?.candidates?.add || false,
+      editCandidate: () => permissions?.candidates?.edit || false,
+      deleteCandidate: () => permissions?.candidates?.delete || false,
+      exportCandidates: () => permissions?.candidates?.export || false,
+      importCandidates: () => permissions?.candidates?.import || false,
+
+      // Applications
+      viewApplications: () => permissions?.applications?.view || false,
+      addApplication: () => permissions?.applications?.add || false,
+      editApplication: () => permissions?.applications?.edit || false,
+      deleteApplication: () => permissions?.applications?.delete || false,
+      changeStatus: () => permissions?.applications?.status_change || false,
+
+      // Users
+      viewUsers: () => permissions?.users?.view || false,
+      addUser: () => permissions?.users?.add || false,
+      editUser: () => permissions?.users?.edit || false,
+      deleteUser: () => permissions?.users?.delete || false,
+      changeRole: () => permissions?.users?.role_change || false,
+
+      // Email Templates
+      viewEmailTemplates: () => permissions?.email_templates?.view || false,
+      addEmailTemplate: () => permissions?.email_templates?.add || false,
+      editEmailTemplate: () => permissions?.email_templates?.edit || false,
+      deleteEmailTemplate: () => permissions?.email_templates?.delete || false,
+
+      // Email Logs
+      viewEmailLogs: () => permissions?.email_logs?.view || false,
+
+      // Reports
+      viewReports: () => permissions?.reports?.view || false,
+      exportReports: () => permissions?.reports?.export || false,
+
+      // Talent Pool
+      viewTalentPool: () => permissions?.talent_pool?.view || false,
+      addToTalentPool: () => permissions?.talent_pool?.add || false,
+      editTalentPool: () => permissions?.talent_pool?.edit || false,
+      deleteFromTalentPool: () => permissions?.talent_pool?.delete || false,
+
+      // System
+      systemBackup: () => permissions?.system?.backup || false,
+      systemSettings: () => permissions?.system?.settings || false,
+      viewWorkflow: () => permissions?.system?.view || false,
+      viewEmailAutomation: () => permissions?.email_templates?.view || false,
+
+      // Special checks
+      editAcceptedApplication: () => {
+        const role_code = profile?.role_code;
+        const hasSpecialPermission =
+          role_code === "super_admin" || role_code === "hr_admin";
+        const hasApplicationEditPermission =
+          permissions?.applications?.edit || false;
+        return hasSpecialPermission && hasApplicationEditPermission;
+      },
+
+      accessAdminFeatures: () => {
+        const role_code = profile?.role_code;
+        const role = profile?.role;
+        // Support both role_code and role field for backward compatibility
+        // Also support admin role from standard role field
+        return role_code === "super_admin" || 
+               role_code === "hr_admin" || 
+               role === "admin" ||
+               role === "super_admin" ||
+               role === "hr_admin";
+      },
+
+      // Vote Show specific permissions
+      canAccessVoteShow: () => {
+        // Allow any authenticated user to access Vote Show
+        return !!profile && profile.is_active;
+      },
+
+      canManageVoteShow: () => {
+        const role_code = profile?.role_code;
+        const role = profile?.role;
+        
+        // Check vote_show specific permissions first
+        if (permissions?.vote_show?.edit || permissions?.vote_show?.add) {
+          return true;
+        }
+        
+        // Primary permission check via role codes
+        if (role_code === "super_admin" || 
+            role_code === "hr_admin" || 
+            role_code === "vote_admin" ||
+            role === "admin" ||
+            role === "super_admin" ||
+            role === "hr_admin") {
+          return true;
+        }
+        
+        // Fallback: If no specific role codes, allow any authenticated user to manage Vote Show
+        // This provides a fallback when permissions system is not fully configured
+        if (!!profile && profile.is_active && !role_code) {
+          // Using fallback permission for user without role_code
+          return true;
+        }
+        
+        return false;
+      },
+
+      // Vote Show specific permission methods
+      canViewVoteShow: () => permissions?.vote_show?.view || can.canAccessVoteShow(),
+      canAddVoteContent: () => permissions?.vote_show?.add || can.canManageVoteShow(),
+      canEditVoteContent: () => permissions?.vote_show?.edit || can.canManageVoteShow(),
+      canDeleteVoteContent: () => permissions?.vote_show?.delete || can.canManageVoteShow(),
+
+      // Consistency checks for UI elements
+      canAccessUserManagement: () => {
+        return (
+          can.viewUsers() || can.addUser() || can.editUser() || can.changeRole()
+        );
+      },
+
+      canAccessPermissionManagement: () => {
+        return can.accessAdminFeatures() && can.viewUsers();
+      },
+
+      canAccessEmailManagement: () => {
+        return can.viewEmailTemplates() || can.viewEmailLogs();
+      },
+
+      // Tab visibility checks for Dashboard
+      canAccessTalentPoolTab: () => can.viewTalentPool(),
+      canAccessWorkflowTab: () => can.viewWorkflow(),
+      canAccessEmailLogsTab: () => can.viewEmailLogs(),
+      canAccessTemplatesTab: () => can.viewEmailTemplates(),
+      canAccessAutomationTab: () => can.viewEmailAutomation(),
+
+      // Action permission shortcuts
+      canCreateApplication: () => can.addApplication(),
+      canEditAnyApplication: () => can.editApplication(),
+      canDeleteAnyCandidate: () => can.deleteCandidate(),
+      canExportData: () => can.exportCandidates() || can.exportReports(),
+      canImportData: () => can.importCandidates(),
+
+      // Multi-screen consistency helpers
+      canManageUser: (userId: string) => {
+        // Users can't manage themselves unless they're super admin
+        if (profile?.id === userId && profile?.role_code !== "super_admin") {
+          return false;
+        }
+        return can.editUser() || can.changeRole();
+      },
+
+      canToggleUserStatus: (userId: string) => {
+        if (profile?.id === userId && profile?.role_code !== "super_admin") {
+          return false;
+        }
+        return can.editUser();
+      },
+    }),
+    [permissions, profile],
+  );
+
+  return {
+    permissions,
+    role,
+    loading,
+    error,
+    can,
+    fetchUserPermissions,
+    // Helper method to check if user has any permissions
+    hasAnyPermissions: () =>
+      Boolean(permissions && Object.keys(permissions || {}).length > 0),
+    // Helper method to check role
+    isRole: (roleCode: string) => profile?.role_code === roleCode,
+    isSuperAdmin: () => profile?.role_code === "super_admin",
+    isAdmin: () =>
+      profile?.role_code === "hr_admin" || profile?.role_code === "super_admin",
+  };
+};
+
+export default usePermissions;

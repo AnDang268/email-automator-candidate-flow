@@ -1,0 +1,344 @@
+import React from 'react'
+import { cn } from '@/lib/utils'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Separator } from '@/components/ui/separator'
+import { ScrollArea } from '@/components/ui/scroll-area'
+
+// Responsive Container Component
+export const ResponsiveContainer = ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn(
+      'container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl',
+      className
+    )}
+    {...props}
+  >
+    {children}
+  </div>
+)
+
+// Mobile-First Grid System
+export const ResponsiveGrid = ({ 
+  children, 
+  cols = { base: 1, sm: 2, lg: 3, xl: 4 },
+  gap = 'gap-4',
+  className,
+  ...props 
+}: {
+  children: React.ReactNode
+  cols?: { base?: number; sm?: number; md?: number; lg?: number; xl?: number }
+  gap?: string
+  className?: string
+} & React.HTMLAttributes<HTMLDivElement>) => {
+  const gridCols = cn(
+    `grid ${gap}`,
+    cols.base && `grid-cols-${cols.base}`,
+    cols.sm && `sm:grid-cols-${cols.sm}`,
+    cols.md && `md:grid-cols-${cols.md}`,
+    cols.lg && `lg:grid-cols-${cols.lg}`,
+    cols.xl && `xl:grid-cols-${cols.xl}`,
+    className
+  )
+
+  return (
+    <div className={gridCols} {...props}>
+      {children}
+    </div>
+  )
+}
+
+// Professional Page Header
+export const PageHeader = ({
+  title,
+  description,
+  badge,
+  actions,
+  breadcrumbs,
+  className
+}: {
+  title: string
+  description?: string
+  badge?: string
+  actions?: React.ReactNode
+  breadcrumbs?: { label: string; href?: string }[]
+  className?: string
+}) => (
+  <div className={cn('bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg', className)}>
+    <ResponsiveContainer>
+      <div className="py-6 lg:py-8">
+        {breadcrumbs && (
+          <nav className="mb-4 text-sm text-blue-100">
+            {breadcrumbs.map((crumb, index) => (
+              <React.Fragment key={index}>
+                {index > 0 && <span className="mx-2">/</span>}
+                <span className={crumb.href ? 'hover:text-white cursor-pointer' : ''}>
+                  {crumb.label}
+                </span>
+              </React.Fragment>
+            ))}
+          </nav>
+        )}
+
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
+                {title}
+              </h1>
+              {badge && (
+                <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                  {badge}
+                </Badge>
+              )}
+            </div>
+            {description && (
+              <p className="text-lg text-blue-100 max-w-2xl">{description}</p>
+            )}
+          </div>
+
+          {actions && (
+            <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 lg:gap-3">
+              {actions}
+            </div>
+          )}
+        </div>
+      </div>
+    </ResponsiveContainer>
+  </div>
+)
+
+// Stats Card Component
+export const StatsCard = ({
+  title,
+  value,
+  description,
+  icon,
+  trend,
+  onClick,
+  loading = false
+}: {
+  title: string
+  value: string | number
+  description?: string
+  icon?: React.ReactNode
+  trend?: 'up' | 'down' | 'stable' | undefined
+  onClick?: () => void
+  loading?: boolean
+}) => (
+  <Card className={cn(
+    'transition-all duration-200 hover:shadow-lg',
+    onClick && 'cursor-pointer hover:scale-105'
+  )} onClick={onClick}>
+    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <CardTitle className="text-sm font-medium text-muted-foreground">
+        {title}
+      </CardTitle>
+      {icon && <div className="h-4 w-4 text-muted-foreground">{icon}</div>}
+    </CardHeader>
+    <CardContent>
+      <div className="text-2xl font-bold">
+        {loading ? (
+          <div className="h-8 w-16 bg-muted animate-pulse rounded" />
+        ) : (
+          value
+        )}
+      </div>
+      {description && (
+        <p className="text-xs text-muted-foreground mt-1">{description}</p>
+      )}
+      {trend && (
+        <div className={cn(
+          'text-xs font-medium mt-1 flex items-center gap-1',
+          trend === 'up' ? 'text-green-600' : 
+          trend === 'down' ? 'text-red-600' : 
+          'text-blue-600'
+        )}>
+          {trend === 'up' && '↗'}
+          {trend === 'down' && '↘'}
+          {trend === 'stable' && '→'}
+          {trend === 'up' ? 'Tăng' : trend === 'down' ? 'Giảm' : 'Ổn định'}
+        </div>
+      )}
+    </CardContent>
+  </Card>
+)
+
+// Action Button Group
+export const ActionButtonGroup = ({
+  actions,
+  orientation = 'horizontal',
+  size = 'default',
+  context = 'default'
+}: {
+  actions: {
+    label: string
+    icon?: React.ReactNode
+    onClick: () => void
+    variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost'
+    disabled?: boolean
+    loading?: boolean
+  }[]
+  orientation?: 'horizontal' | 'vertical'
+  size?: 'sm' | 'default' | 'lg'
+  context?: 'default' | 'header'
+}) => (
+  <div className={cn(
+    'flex gap-2',
+    orientation === 'vertical' ? 'flex-col' : 'flex-row',
+    'flex-wrap sm:flex-nowrap'
+  )}>
+    {actions.map((action, index) => (
+      <Button
+        key={index}
+        variant={action.variant || 'default'}
+        size={size}
+        onClick={action.onClick}
+        disabled={action.disabled || action.loading}
+        className={cn(
+          "whitespace-nowrap font-medium transition-all duration-200",
+          size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
+          context === 'header' && action.variant === 'secondary' && 'header-button-secondary',
+          context === 'header' && action.variant === 'outline' && 'header-button-outline'
+        )}
+      >
+        {action.loading ? (
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+        ) : (
+          action.icon && <span className="mr-2">{action.icon}</span>
+        )}
+        <span>{action.label}</span>
+      </Button>
+    ))}
+  </div>
+)
+
+// List View Component with Filters
+export const ListView = ({
+  title,
+  description,
+  items,
+  renderItem,
+  filters,
+  actions,
+  loading = false,
+  emptyState,
+  pagination
+}: {
+  title?: string
+  description?: string
+  items: unknown[]
+  renderItem: (item: unknown, index: number) => React.ReactNode
+  filters?: React.ReactNode
+  actions?: React.ReactNode
+  loading?: boolean
+  emptyState?: React.ReactNode
+  pagination?: React.ReactNode
+}) => (
+  <Card className="w-full">
+    {(title || description || filters || actions) && (
+      <CardHeader>
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            {title && <CardTitle>{title}</CardTitle>}
+            {description && <CardDescription>{description}</CardDescription>}
+          </div>
+          {actions && <div className="flex gap-2">{actions}</div>}
+        </div>
+        {filters && (
+          <>
+            <Separator className="my-4" />
+            <div className="space-y-4">
+              {filters}
+            </div>
+          </>
+        )}
+      </CardHeader>
+    )}
+    <CardContent>
+      <ScrollArea className="w-full">
+        {loading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-16 bg-muted animate-pulse rounded" />
+            ))}
+          </div>
+        ) : (items?.length || 0) === 0 ? (
+          emptyState || (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">Không có dữ liệu</p>
+            </div>
+          )
+        ) : (
+          <div className="space-y-2">
+            {items.map(renderItem)}
+          </div>
+        )}
+      </ScrollArea>
+      {pagination && (
+        <>
+          <Separator className="my-4" />
+          <div className="flex justify-center">
+            {pagination}
+          </div>
+        </>
+      )}
+    </CardContent>
+  </Card>
+)
+
+// Mobile-Optimized Card Layout
+export const MobileCard = ({
+  title,
+  subtitle,
+  content,
+  actions,
+  status,
+  avatar,
+  metadata
+}: {
+  title: string
+  subtitle?: string
+  content?: React.ReactNode
+  actions?: React.ReactNode
+  status?: { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' }
+  avatar?: React.ReactNode
+  metadata?: { label: string; value: string }[]
+}) => (
+  <Card className="p-4 hover:shadow-md transition-shadow">
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start gap-3 flex-1 min-w-0">
+        {avatar && <div className="flex-shrink-0">{avatar}</div>}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-1">
+            <h3 className="font-semibold text-sm truncate">{title}</h3>
+            {status && (
+              <Badge variant={status.variant} className="text-xs">
+                {status.label}
+              </Badge>
+            )}
+          </div>
+          {subtitle && (
+            <p className="text-xs text-muted-foreground mb-2 truncate">{subtitle}</p>
+          )}
+          {content && <div className="mb-3">{content}</div>}
+          {metadata && (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {metadata.map((item, index) => (
+                <div key={index}>
+                  <span className="font-medium">{item.label}:</span> {item.value}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {actions && (
+        <div className="flex-shrink-0">
+          {actions}
+        </div>
+      )}
+    </div>
+  </Card>
+)
