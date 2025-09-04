@@ -28,7 +28,10 @@ import {
   AlertCircle,
   RefreshCw,
   Server,
-  Shield
+  Shield,
+  ArrowLeft,
+  Activity,
+  Wrench
 } from 'lucide-react';
 
 // Import existing services
@@ -36,6 +39,7 @@ import { EmailConfigService } from '@/services/emailConfigService';
 import { AIProviderService } from '@/services/aiProviderService';
 import { systemAdminService, type SystemStatus } from '@/services/systemAdminService';
 import type { EmailConfig } from '@/types/emailConfig';
+import { AIConfigSyncService } from '@/services/aiConfigSyncService';
 
 // Import existing components
 import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
@@ -44,6 +48,8 @@ import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 import { DataMigrationManager } from '@/components/DataMigrationManager';
 import { DatabaseSetupService } from '@/services/databaseSetupService';
 import { supabase } from '@/integrations/supabase/client';
+import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog';
+import { AuthDebugPanel } from '@/components/AuthDebugPanel';
 
 // SystemStatus interface moved to service
 
