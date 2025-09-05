@@ -38,7 +38,8 @@
       "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src\\pages/**)",
       "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src\\pages/**)",
       "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src\\pages/**)",
-      "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src/**)"
+      "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src/**)",
+      "Bash(find:*)"
     ],
     "deny": [],
     "ask": [],

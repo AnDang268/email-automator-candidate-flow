@@ -1,8 +1,7 @@
 /**
  * 🔗 System Config Link Component
  * 
- * Component link nhỏ gọn để dẫn tới System Admin configuration
- * Thay thế các AIConfigTrigger buttons rải rác
+ * Component link gọn nhẹ để dẫn tới System Admin configuration
  */
 
 import React from 'react';
