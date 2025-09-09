@@ -6,6 +6,7 @@ import { PanelLeft } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { appConfigService } from "@/services/appConfigService";
+import { setUIStateCookie, getCookie } from "@/utils/secureCookie";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -131,32 +132,16 @@ const SidebarProvider = React.forwardRef<
           _setOpen(openState);
         }
 
-        // This sets the cookie to keep the sidebar state.
-        // Using database configuration instead of hardcoded values
-        // Sanitize openState to prevent injection attacks
-        const sanitizedState = openState ? 'true' : 'false';
-        const isHttps = window.location.protocol === 'https:';
-        const isProduction = import.meta.env.PROD;
-        const isDevelopment = import.meta.env.DEV;
+        // Set secure UI state cookie using secure utility
+        // This addresses Snyk security concerns with proper cookie handling
+        const success = setUIStateCookie(
+          sidebarConfig.cookieName,
+          openState,
+          sidebarConfig.cookieMaxAge
+        );
         
-        // Build secure cookie string with proper flags
-        // Security: ALWAYS include Secure flag for Snyk compliance
-        let cookieString = `${sidebarConfig.cookieName}=${encodeURIComponent(sanitizedState)}; path=/; max-age=${sidebarConfig.cookieMaxAge}; SameSite=Strict; Secure`;
-        
-        // Log warning for development environment
-        if (isDevelopment && !isHttps) {
-          console.warn('Secure cookie flag enforced - may not persist on localhost HTTP in development');
-        }
-        
-        // HttpOnly=false is required for client-side access
-        // Note: This is a non-sensitive UI state cookie containing only 'true'/'false'
-        cookieString += '; HttpOnly=false';
-        
-        try {
-          document.cookie = cookieString;
-        } catch (error) {
-          // Fallback: If secure cookie fails, log error but don't break functionality
-          console.warn('Secure cookie setting failed:', error);
+        if (!success) {
+          console.warn('Failed to persist sidebar state to secure cookie');
         }
       },
       [setOpenProp, open, sidebarConfig.cookieName, sidebarConfig.cookieMaxAge],
