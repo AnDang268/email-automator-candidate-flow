@@ -10,7 +10,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { AIMigrationHelper } from "@/utils/aiMigration";
 import { PageLoading } from "@/components/ui/loading-states";
-import "@/utils/runtimeHealthCheck"; // Auto health check
+// import "@/utils/runtimeHealthCheck"; // Disabled for emergency fix
 
 // Lazy load pages for code splitting
 const Index = lazy(() => import("./pages/Index"));
