@@ -5,7 +5,7 @@
  * Đặc biệt hữu ích khi N8N host bị lỗi
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -44,9 +44,9 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
 
   useEffect(() => {
     loadConfigs();
-  }, []);
+  }, [loadConfigs]);
 
-  const loadConfigs = async () => {
+  const loadConfigs = useCallback(async () => {
     try {
       setLoading(true);
       const allConfigs = await EmailConfigService.getAllConfigs();
@@ -63,7 +63,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   const switchToMethod = async (targetMethod: 'N8N' | 'DIRECT') => {
     try {
