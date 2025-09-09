@@ -1141,10 +1141,6 @@ const ImprovedMasterDataManagement = () => {
               <AppConfigManager />
             </TabsContent>
 
-            {/* Enhanced Candidate Sources Tab */}
-            <TabsContent value="sources" className="mt-6">
-              <CandidateSourcesManager />
-            </TabsContent>
 
             {/* System Tools Tab */}
             <TabsContent value="system" className="mt-6">
@@ -1168,7 +1164,7 @@ const ImprovedMasterDataManagement = () => {
                           Kiểm tra tình trạng kết nối và cấu trúc database
                         </p>
                         <Button 
-                          onClick={runDatabaseDiagnostic}
+                          onClick={handleDatabaseDiagnostic}
                           disabled={loading}
                           className="w-full"
                         >
