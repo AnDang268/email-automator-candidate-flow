@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import { CandidateSourcesManager } from "@/components/CandidateSourcesManager";
 import { AppConfigManager } from "@/components/AppConfigManager";
-import { CandidatesManager } from "@/components/CandidatesManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -842,7 +841,7 @@ const ImprovedMasterDataManagement = () => {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <PageHeader
         title="Quản lý Danh mục"
-        description="Quản lý các dữ liệu danh mục chính trong hệ thống HR"
+        description="Quản lý các dữ liệu danh mục chính: nguồn ứng viên, giới tính, địa điểm, email templates, app configs"
         badge="ADMIN"
         breadcrumbs={[
           { label: "Dashboard", href: "/" },
@@ -929,10 +928,9 @@ const ImprovedMasterDataManagement = () => {
             />
           </ResponsiveGrid>
 
-          {/* Main Content Tabs */}
-          <Tabs defaultValue="candidates" className="w-full">
-            <TabsList className="grid w-full grid-cols-7">
-              <TabsTrigger value="candidates">Ứng viên</TabsTrigger>
+          {/* Main Content Tabs - Data Categories Only */}
+          <Tabs defaultValue="sources" className="w-full">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="sources">Nguồn ứng viên</TabsTrigger>
               <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
@@ -940,11 +938,6 @@ const ImprovedMasterDataManagement = () => {
               <TabsTrigger value="configs">App Configs</TabsTrigger>
               <TabsTrigger value="system">Hệ thống</TabsTrigger>
             </TabsList>
-            
-            {/* Candidates Tab */}
-            <TabsContent value="candidates" className="mt-6">
-              <CandidatesManager />
-            </TabsContent>
 
             {/* Gender Options Tab */}
             <TabsContent value="genders" className="mt-6">

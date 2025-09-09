@@ -31,15 +31,80 @@ interface ConfigItem {
   is_encrypted: boolean;
 }
 
+// Configuration categories with expected config counts and descriptions
 const categories = [
-  { id: 'ui', name: 'User Interface', icon: '🎨' },
-  { id: 'excel', name: 'Excel Processing', icon: '📊' },
-  { id: 'email', name: 'Email Settings', icon: '📧' },
-  { id: 'webhook', name: 'Webhook Settings', icon: '🔗' },
-  { id: 'supabase', name: 'Supabase Config', icon: '🗄️' },
-  { id: 'database', name: 'Database Settings', icon: '💾' },
-  { id: 'security', name: 'Security', icon: '🔒' },
-  { id: 'general', name: 'General', icon: '⚙️' },
+  { 
+    id: 'ai', 
+    name: 'AI/ML Providers', 
+    icon: '🤖',
+    description: 'AI provider configurations (Gemini, OpenAI, etc.)',
+    expectedConfigs: '8-12 configs',
+    note: 'API keys, endpoints, models, parameters'
+  },
+  { 
+    id: 'database', 
+    name: 'Database Settings', 
+    icon: '💾',
+    description: 'Database connection and performance settings',
+    expectedConfigs: '4-6 configs',
+    note: 'Timeouts, pools, connections'
+  },
+  { 
+    id: 'supabase', 
+    name: 'Supabase Configuration', 
+    icon: '🗄️',
+    description: 'Supabase project settings and API keys',
+    expectedConfigs: '6-8 configs', 
+    note: 'Project URL, keys, auth, realtime'
+  },
+  { 
+    id: 'email', 
+    name: 'Email & SMTP', 
+    icon: '📧',
+    description: 'Email service configurations (SendGrid, Gmail SMTP)',
+    expectedConfigs: '6-8 configs',
+    note: 'SMTP settings, API keys, templates'
+  },
+  { 
+    id: 'ui', 
+    name: 'User Interface', 
+    icon: '🎨',
+    description: 'UI appearance and sidebar settings',
+    expectedConfigs: '4-6 configs',
+    note: 'Theme, sidebar, cookies, layout'
+  },
+  { 
+    id: 'excel', 
+    name: 'File Processing', 
+    icon: '📊',
+    description: 'Excel/CSV import and export settings',
+    expectedConfigs: '5-7 configs',
+    note: 'File limits, formats, validation'
+  },
+  { 
+    id: 'security', 
+    name: 'Security Settings', 
+    icon: '🔒',
+    description: 'Authentication and access control',
+    expectedConfigs: '4-6 configs',
+    note: 'Sessions, passwords, encryption'
+  },
+  { 
+    id: 'webhook', 
+    name: 'External APIs', 
+    icon: '🔗',
+    description: 'N8N webhooks and third-party integrations',
+    expectedConfigs: '3-5 configs',
+    note: 'Webhook URLs, timeouts, retries'
+  },
+  { 
+    id: 'general', 
+    name: 'System Settings', 
+    icon: '⚙️',
+    description: 'Application-wide system configurations',
+    expectedConfigs: '4-6 configs',
+    note: 'Debug, logging, maintenance'
+  }
 ];
 
 export default function AppConfigPage() {
@@ -337,15 +402,60 @@ export default function AppConfigPage() {
         </AlertDescription>
       </Alert>
 
-      <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-        <TabsList className="grid grid-cols-4 lg:grid-cols-8 w-full">
-          {categories.map((category) => (
-            <TabsTrigger key={category.id} value={category.id} className="text-sm">
-              <span className="mr-1">{category.icon}</span>
-              <span className="hidden sm:inline">{category.name}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <div className="space-y-4">
+        {/* Category Filter Dropdown */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Database className="h-5 w-5" />
+              Configuration Categories
+            </CardTitle>
+            <CardDescription>
+              Select a category to manage its configurations. Each category contains specific settings for different parts of the system.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-full">
+                <SelectValue>
+                  {currentCategory && (
+                    <div className="flex items-center gap-2">
+                      <span>{currentCategory.icon}</span>
+                      <span>{currentCategory.name}</span>
+                      <Badge variant="outline" className="text-xs">
+                        {currentCategory.expectedConfigs}
+                      </Badge>
+                    </div>
+                  )}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    <div className="flex items-center gap-2">
+                      <span>{category.icon}</span>
+                      <span>{category.name}</span>
+                      <Badge variant="outline" className="text-xs ml-2">
+                        {category.expectedConfigs}
+                      </Badge>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
+
+        {/* Legacy tabs for quick access */}
+        <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
+          <TabsList className="grid grid-cols-4 lg:grid-cols-9 w-full">
+            {categories.map((category) => (
+              <TabsTrigger key={category.id} value={category.id} className="text-xs">
+                <span className="mr-1">{category.icon}</span>
+                <span className="hidden sm:inline text-xs">{category.name.split(' ')[0]}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
         {categories.map((category) => (
           <TabsContent key={category.id} value={category.id} className="space-y-4">
@@ -353,10 +463,16 @@ export default function AppConfigPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <span>{category.icon}</span>
-                  {category.name} Configuration
+                  {category.name}
+                  <Badge variant="outline" className="text-xs">
+                    {category.expectedConfigs}
+                  </Badge>
                 </CardTitle>
-                <CardDescription>
-                  Configure {category.name.toLowerCase()} settings stored in the database
+                <CardDescription className="space-y-1">
+                  <div>{category.description}</div>
+                  <div className="text-xs text-muted-foreground">
+                    💡 {category.note}
+                  </div>
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -404,7 +520,8 @@ export default function AppConfigPage() {
             </Card>
           </TabsContent>
         ))}
-      </Tabs>
+        </Tabs>
+      </div>
     </div>
   );
 }
