@@ -1,35 +1,10 @@
-// Secure Supabase client with config from database instead of hardcoded values
-import { createClient } from "@supabase/supabase-js";
+// Dynamic Supabase client that can load config from database or environment
+import { DynamicSupabaseClient } from "./dynamicClient";
 
-// Use environment variables - no hardcoded fallbacks for security
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Re-export the dynamic client as the default supabase client
+// This resolves the circular dependency between env vars and app config
+export const supabase = DynamicSupabaseClient.getClient();
 
-// Validate that required environment variables are present
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing required Supabase environment variables. Please check your .env file.');
-}
-
-// Note: For enhanced security, these values are also stored in app_config table
-// and can be dynamically loaded via configService.getSupabaseConfig()
-
-// Import the supabase client like this:
-// import { supabase } from "@/integrations/supabase/client";
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    storage: localStorage,
-    persistSession: true,
-    autoRefreshToken: true,
-  },
-  global: {
-    headers: {
-      'X-Client-Info': 'email-automator-candidate-flow',
-    },
-  },
-});
-
-// Disable realtime connections completely to prevent WebSocket errors
-if (supabase.realtime) {
-  supabase.realtime.disconnect();
-}
+// Legacy exports for compatibility
+export { getDynamicSupabaseClient } from "./dynamicClient";
+export { DynamicSupabaseClient };

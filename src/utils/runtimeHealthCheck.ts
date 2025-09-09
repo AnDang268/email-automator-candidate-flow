@@ -63,20 +63,35 @@ export class RuntimeHealthCheck {
   }
 
   /**
-   * 🗄️ Check Supabase connection
+   * 🗄️ Check Supabase connection and config source
    */
   private static async checkSupabase() {
     try {
       // Dynamic import to avoid build issues
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase, DynamicSupabaseClient } = await import('@/integrations/supabase/client');
+      
+      // Check config source
+      const configInfo = DynamicSupabaseClient.getConfigInfo();
+      this.addResult('Supabase Config', 'healthy', 
+        `Config loaded from ${configInfo.source} (${configInfo.url?.split('.')[0]}...)`);
       
       // Test connection
       const { data, error } = await supabase.from('profiles').select('count').limit(1);
       
       if (error) {
-        this.addResult('Supabase', 'error', 'Database connection failed', error.message);
+        this.addResult('Supabase Connection', 'error', 'Database connection failed', error.message);
       } else {
-        this.addResult('Supabase', 'healthy', 'Database connection successful');
+        this.addResult('Supabase Connection', 'healthy', 'Database connection successful');
+      }
+
+      // Try to reload config from database if not already done
+      if (!configInfo.configLoaded) {
+        const reloaded = await DynamicSupabaseClient.reloadWithDatabaseConfig();
+        if (reloaded) {
+          this.addResult('Supabase Upgrade', 'healthy', 'Successfully upgraded to database config');
+        } else {
+          this.addResult('Supabase Upgrade', 'warning', 'Using environment config (database config not available)');
+        }
       }
     } catch (error) {
       this.addResult('Supabase', 'error', 'Supabase import or connection failed', error);
