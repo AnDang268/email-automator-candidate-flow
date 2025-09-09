@@ -4,12 +4,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+// import { useAuthDebug } from "@/hooks/useAuthDebug"; // Debug mode available
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { OperaStyleSidebar } from "@/components/OperaStyleSidebar";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { AIMigrationHelper } from "@/utils/aiMigration";
 import { PageLoading } from "@/components/ui/loading-states";
+import EmergencyAuthChecker from "@/components/EmergencyAuthChecker";
 // import "@/utils/runtimeHealthCheck"; // Disabled for emergency fix
 
 // Lazy load pages for code splitting
@@ -97,23 +99,52 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-// Root route handler
+// Root route handler with emergency fallback
 const RootRoute = () => {
   const { user, loading } = useAuth();
+  const [showEmergencyCheck, setShowEmergencyCheck] = useState(false);
 
-  if (loading) {
+  // Show emergency checker after 10 seconds of loading
+  useEffect(() => {
+    if (loading) {
+      const timer = setTimeout(() => {
+        setShowEmergencyCheck(true);
+      }, 10000); // 10 seconds
+
+      return () => clearTimeout(timer);
+    }
+  }, [loading]);
+
+  if (loading && !showEmergencyCheck) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
           <p>Đang tải...</p>
+          <p className="text-sm text-gray-500 mt-2">
+            Nếu trang không tải sau 10 giây, hệ thống sẽ hiển thị tùy chọn debug
+          </p>
         </div>
       </div>
     );
   }
 
-  // If no user, redirect to auth
+  // If loading too long, show emergency checker
+  if (loading && showEmergencyCheck) {
+    return <EmergencyAuthChecker />;
+  }
+
+  // If no user, check if we should show emergency checker or auth page
   if (!user) {
+    // Check if there's an auth error pattern
+    const hasAuthError = window.location.search.includes('error') || 
+                        window.location.hash.includes('error') ||
+                        localStorage.getItem('auth_persistent_error') === 'true';
+    
+    if (hasAuthError) {
+      return <EmergencyAuthChecker />;
+    }
+    
     return <Navigate to="/auth" replace />;
   }
 
