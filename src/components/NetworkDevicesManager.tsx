@@ -167,7 +167,7 @@ export const NetworkDevicesManager = () => {
       await loadDevices();
     };
     initializeAndLoad();
-  }, []);
+  }, [loadDevices]);
 
   // Load devices - For demo, we'll use mock data with localStorage persistence
   const loadDevices = useCallback(async () => {

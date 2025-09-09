@@ -6,6 +6,20 @@
  */
 
 import React, { useState } from 'react';
+
+interface MigrationResult {
+  success: boolean;
+  message: string;
+  migrated?: number;
+  errors?: string[];
+}
+
+interface SyncResult {
+  success: boolean;
+  message: string;
+  synced?: number;
+  errors?: string[];
+}
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -30,8 +44,8 @@ export function DataMigrationManager() {
   const { toast } = useToast();
   const [migrating, setMigrating] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [migrationResults, setMigrationResults] = useState<any>(null);
-  const [syncResults, setSyncResults] = useState<any>(null);
+  const [migrationResults, setMigrationResults] = useState<MigrationResult | null>(null);
+  const [syncResults, setSyncResults] = useState<SyncResult | null>(null);
 
   // Check what localStorage data exists
   const localStorageKeys = LocalStorageMigrationService.getAppDataKeys();

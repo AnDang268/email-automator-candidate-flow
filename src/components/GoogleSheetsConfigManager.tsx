@@ -5,7 +5,7 @@
  * and synchronization settings for different asset types
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Card,
@@ -100,11 +100,7 @@ export function GoogleSheetsConfigManager() {
     sync_options: {}
   });
 
-  useEffect(() => {
-    loadConfigs();
-  }, []);
-
-  const loadConfigs = async () => {
+  const loadConfigs = useCallback(async () => {
     try {
       setLoading(true);
       const data = await googleSheetsConfigService.getAllConfigs();
@@ -120,7 +116,11 @@ export function GoogleSheetsConfigManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    loadConfigs();
+  }, [loadConfigs]);
 
   const handleSave = async () => {
     try {

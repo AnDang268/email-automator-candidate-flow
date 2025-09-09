@@ -4,7 +4,7 @@
  * Component for managing multiple AI providers with toggle functionality
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Card,
@@ -83,11 +83,7 @@ export function EnhancedAIProviderManager() {
     features_supported: []
   });
 
-  useEffect(() => {
-    loadProviders();
-  }, []);
-
-  const loadProviders = async () => {
+  const loadProviders = useCallback(async () => {
     try {
       setLoading(true);
       const [providerList, status] = await Promise.all([
@@ -107,7 +103,11 @@ export function EnhancedAIProviderManager() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    loadProviders();
+  }, [loadProviders]);
 
   const handleSaveProvider = async () => {
     try {

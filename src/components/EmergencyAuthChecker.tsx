@@ -22,7 +22,11 @@ import { supabase } from '@/integrations/supabase/client';
 
 interface AuthStatus {
   hasUsers: boolean;
-  currentUser: any;
+  currentUser: {
+    id: string;
+    email?: string;
+    user_metadata?: Record<string, unknown>;
+  } | null;
   profileCount: number;
   authWorking: boolean;
   error?: string;

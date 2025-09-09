@@ -1,20 +1,34 @@
-// Simple Supabase client - emergency fallback to working state
+// Secure Supabase client configuration
 import { createClient } from "@supabase/supabase-js";
 
-// Use environment variables directly - no dynamic loading for now
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://gfsokdunlgahmjdarwaf.supabase.co";
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIxMzQ4NzIsImV4cCI6MjA2NzcxMDg3Mn0.5mPYAST4lkTVFhGkND6qb69VCw2Tw0hnXfssK6RtYbw";
+// SECURITY: Environment variables must be provided - no fallbacks for production
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// Validate required environment variables
+if (!supabaseUrl) {
+  throw new Error('VITE_SUPABASE_URL environment variable is required');
+}
+if (!supabaseAnonKey) {
+  throw new Error('VITE_SUPABASE_ANON_KEY environment variable is required');
+}
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: 'pkce', // Use PKCE flow for better security
   },
   global: {
     headers: {
-      'X-Client-Info': 'email-automator-candidate-flow-emergency',
+      'X-Client-Info': 'email-automator-candidate-flow',
+      'X-Requested-With': 'XMLHttpRequest', // CSRF protection
     },
+  },
+  db: {
+    schema: 'public',
   },
 });
 

@@ -82,7 +82,7 @@ export const AIProviderCard: React.FC<AIProviderCardProps> = ({
 
   const providerInfo = PROVIDER_INFO[provider];
 
-  const handleConfigUpdate = (field: keyof AIProviderConfig, value: any) => {
+  const handleConfigUpdate = (field: keyof AIProviderConfig, value: string | number | boolean | Record<string, unknown>) => {
     onConfigChange({
       ...config,
       [field]: value

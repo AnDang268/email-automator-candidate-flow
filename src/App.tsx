@@ -12,7 +12,11 @@ import { lazy, Suspense, useState, useEffect } from "react";
 import { AIMigrationHelper } from "@/utils/aiMigration";
 import { PageLoading } from "@/components/ui/loading-states";
 import EmergencyAuthChecker from "@/components/EmergencyAuthChecker";
+import { initializeSecurity } from "@/utils/securityConfig";
 // import "@/utils/runtimeHealthCheck"; // Disabled for emergency fix
+
+// Initialize security on app startup
+initializeSecurity();
 
 // Lazy load pages for code splitting
 const Index = lazy(() => import("./pages/Index"));
