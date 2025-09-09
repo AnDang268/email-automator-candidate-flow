@@ -412,7 +412,7 @@ export class GoogleSheetsSyncService {
         };
       }
 
-      let totalResult: SyncResult = {
+      const totalResult: SyncResult = {
         success: true,
         records_processed: 0,
         records_inserted: 0,
