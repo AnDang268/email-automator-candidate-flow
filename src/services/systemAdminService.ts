@@ -70,12 +70,13 @@ export class SystemAdminService extends BaseService {
 
         // Check AI configuration with error handling
         let aiConfigured = false;
-        let aiConfig = { provider: 'Not configured' };
+        let providerName = 'Not configured';
         
         try {
           aiConfigured = AIConfigService.isAIAvailable();
-          const configResult = AIConfigService.getConfig();
-          aiConfig = configResult || { provider: 'Not configured' };
+          if (aiConfigured) {
+            providerName = 'Gemini AI'; // Default provider
+          }
         } catch (error) {
           console.warn('AI config service error:', error);
           // Continue with default values if service fails
@@ -85,7 +86,7 @@ export class SystemAdminService extends BaseService {
         const dbHealthResult = await this.checkDatabaseHealth();
         const dbHealth = dbHealthResult.success 
           ? dbHealthResult.data! 
-          : { connected: false, tables: [], responseTime: 0, errors: [dbHealthResult.message || 'Database connection failed'] };
+          : { connected: false, tables: [], responseTime: 0, errors: [dbHealthResult.error || 'Database connection failed'] };
 
         // Build system status
         const status: SystemStatus = {
@@ -97,7 +98,7 @@ export class SystemAdminService extends BaseService {
           },
           ai: {
             configured: aiConfigured,
-            provider: aiConfig.provider || 'Not configured',
+            provider: providerName,
             status: aiConfigured ? 'healthy' : 'warning'
           },
           database: {

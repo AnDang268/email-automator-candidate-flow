@@ -100,8 +100,8 @@ const SystemAdministration = () => {
         console.log('✅ System status loaded successfully:', statusResult.data);
         setSystemStatus(statusResult.data);
       } else {
-        console.warn('⚠️ System service returned error:', statusResult.message);
-        throw new Error(statusResult.message || 'System service failed');
+        console.warn('⚠️ System service returned error:', statusResult.error);
+        throw new Error(statusResult.error || 'System service failed');
       }
     } catch (serviceError) {
       console.warn('❌ System service unavailable, using fallback:', serviceError);
@@ -837,7 +837,7 @@ const SystemAdministration = () => {
                 <EmailConfigForm
                   config={editingEmailConfig || null}
                   onSaved={handleEmailConfigSaved}
-                  onCancel={() => setEditingEmailConfig(undefined)}
+                  onCancel={() => setEditingEmailConfig(null)}
                 />
               </CardContent>
             </Card>
