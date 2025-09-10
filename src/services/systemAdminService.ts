@@ -131,9 +131,7 @@ export class SystemAdminService extends BaseService {
           // Test basic connection
           const { data: healthCheck, error } = await supabase
             .from('candidates')
-            .select('count(*)')
-            .limit(1)
-            .single();
+            .select('*', { count: 'exact', head: true });
 
           if (error) {
             throw error;
@@ -276,36 +274,30 @@ export class SystemAdminService extends BaseService {
 
   private async getDatabaseTables(): Promise<string[]> {
     try {
-      // Query actual database tables
+      // Test connection with a simple query on known table
       const { data, error } = await supabase
-        .rpc('get_table_list');
+        .from('candidates')
+        .select('count(*)', { count: 'exact', head: true });
       
-      if (error || !data) {
-        console.warn('Could not get table list, using fallback:', error);
-        // Fallback to known tables
-        return [
-          'candidates',
-          'app_config', 
-          'users',
-          'voting_sessions',
-          'email_templates',
-          'applications',
-          'departments',
-          'interviewers'
-        ];
+      if (error) {
+        console.warn('Database connection failed:', error);
+        return []; // Return empty if can't connect
       }
       
-      return data.map((table: any) => table.table_name || table.tablename || table);
-    } catch (error) {
-      console.warn('Database table query failed:', error);
-      // Fallback to known tables
+      // If we can connect, return known tables
       return [
         'candidates',
         'app_config', 
         'users',
         'applications',
-        'departments'
+        'departments',
+        'voting_sessions',
+        'email_templates',
+        'interviewers'
       ];
+    } catch (error) {
+      console.warn('Database table query failed:', error);
+      return []; // Return empty on error
     }
   }
 
