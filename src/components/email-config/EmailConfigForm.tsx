@@ -168,9 +168,24 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
       onSuccess();
     } catch (error) {
       console.error("Error saving config:", error);
+      
+      // More detailed error message
+      let errorMessage = "Không thể lưu cấu hình email";
+      if (error instanceof Error) {
+        if (error.message.includes('permission')) {
+          errorMessage = "Lỗi quyền truy cập database";
+        } else if (error.message.includes('validation')) {
+          errorMessage = "Dữ liệu không hợp lệ";
+        } else if (error.message.includes('duplicate')) {
+          errorMessage = "Tên cấu hình đã tồn tại";
+        } else {
+          errorMessage = `Lỗi: ${error.message}`;
+        }
+      }
+      
       toast({
-        title: "Lỗi",
-        description: "Không thể lưu cấu hình email",
+        title: "Lỗi lưu cấu hình",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

@@ -125,46 +125,28 @@ const SystemAdministration = () => {
     setEmailConfigs([]);
     setActiveEmailConfig(null);
 
+    try {
+      const aiStatus = await AIProviderService.getSystemStatus().catch(() => null);
+      setAiSystemStatus(aiStatus);
+      
+      // Check AI availability using AIConfigService
       try {
-        const aiStatus = await AIProviderService.getSystemStatus().catch(() => null);
-        setAiSystemStatus(aiStatus);
-        
-        // Check AI availability using AIConfigService
-        try {
-          const available = AIConfigService.isAIAvailable();
-          setIsAIAvailable(available);
-          setAiError(null);
-        } catch (err) {
-          console.warn('AI availability check failed:', err);
-          setAiError(err instanceof Error ? err.message : 'Unknown error');
-          setIsAIAvailable(false);
-        }
-      } catch (error) {
-        console.warn('AI status load failed:', error);
-        setAiSystemStatus(null);
+        const available = AIConfigService.isAIAvailable();
+        setIsAIAvailable(available);
+        setAiError(null);
+      } catch (err) {
+        console.warn('AI availability check failed:', err);
+        setAiError(err instanceof Error ? err.message : 'Unknown error');
         setIsAIAvailable(false);
       }
-
     } catch (error) {
-      console.error('Critical system status load error:', error);
-      
-      // Always set fallback status - never let it be null
-      setSystemStatus({
-        email: { configured: false, active: null, totalConfigs: 0, status: 'error' },
-        ai: { configured: false, provider: 'Error', status: 'error' },
-        database: { connected: false, tables: 0, status: 'error' },
-        system: { version: '2.1.0', uptime: 'Unknown', status: 'error' }
-      });
-      
-      toast({
-        title: "Lỗi tải trạng thái hệ thống",
-        description: "SystemAdmin sẽ hiển thị với thông tin mặc định",
-        variant: "destructive"
-      });
-    } finally {
-      setRefreshing(false);
-      setIsLoading(false);
+      console.warn('AI status load failed:', error);
+      setAiSystemStatus(null);
+      setIsAIAvailable(false);
     }
+
+    setRefreshing(false);
+    setIsLoading(false);
   }, [toast]);
 
   // Debug environment on mount

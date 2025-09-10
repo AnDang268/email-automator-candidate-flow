@@ -51,6 +51,7 @@ export class EmailConfigService {
    */
   static async createConfig(config: EmailConfigInsert): Promise<EmailConfig> {
     try {
+      console.log('📧 Creating email config:', config.config_name);
       const key = `email.config.${config.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
       
       // Store main config as JSON
@@ -72,28 +73,39 @@ export class EmailConfigService {
         is_active: config.is_active
       };
       
-      await configService.setConfig(key, JSON.stringify(configData), {
+      console.log('📧 Saving main config with key:', key);
+      const mainConfigResult = await configService.setConfig(key, JSON.stringify(configData), {
         category: 'email',
         data_type: 'json',
         description: `Email configuration for ${config.config_name}`,
         is_public: false
       });
       
+      if (!mainConfigResult) {
+        throw new Error('Failed to save main email configuration');
+      }
+      
       // Store password separately if provided
       if (config.smtp_password) {
-        await configService.setConfig(`${key}.password`, config.smtp_password, {
+        console.log('📧 Saving encrypted password...');
+        const passwordResult = await configService.setConfig(`${key}.password`, config.smtp_password, {
           category: 'email',
           data_type: 'string',
           description: `SMTP password for ${config.config_name}`,
           is_encrypted: true,
           is_public: false
         });
+        
+        if (!passwordResult) {
+          console.warn('⚠️ Failed to save password, but main config saved');
+        }
       }
       
-      return configData as EmailConfig;
+      console.log('✅ Email config created successfully:', key);
+      return { ...configData, id: key } as EmailConfig;
     } catch (error) {
-      console.error("Error creating email config:", error);
-      throw error;
+      console.error("❌ Error creating email config:", error);
+      throw new Error(`Failed to create email configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 

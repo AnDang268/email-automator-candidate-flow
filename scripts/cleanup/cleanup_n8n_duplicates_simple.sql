@@ -1,11 +1,9 @@
--- Clean up duplicate N8N configs in app_config
+-- Simple cleanup script for duplicate N8N configs
 -- Run this in Supabase SQL Editor
 
--- First, let's see what we have
-DO $$
-BEGIN
-    RAISE NOTICE '=== CURRENT N8N CONFIGS ===';
-END $$;
+-- 1. Check current N8N configs
+SELECT 
+    '=== CURRENT N8N CONFIGS ===' as info;
 
 SELECT 
     key,
@@ -18,7 +16,7 @@ WHERE key LIKE 'email.config.%'
 AND value::json->>'email_method' = 'N8N'
 ORDER BY created_at;
 
--- Keep only the OLDEST N8N config and delete the rest
+-- 2. Delete duplicate N8N configs (keep oldest)
 WITH ranked_n8n_configs AS (
     SELECT 
         key,
@@ -40,7 +38,7 @@ configs_to_delete AS (
 DELETE FROM public.app_config 
 WHERE key IN (SELECT key FROM configs_to_delete);
 
--- Update the remaining N8N config to have correct settings
+-- 3. Update remaining N8N config
 UPDATE public.app_config 
 SET 
     value = jsonb_set(
@@ -54,7 +52,7 @@ SET
 WHERE key LIKE 'email.config.%' 
 AND value::json->>'email_method' = 'N8N';
 
--- Ensure webhook configs exist
+-- 4. Ensure webhook configs exist
 INSERT INTO public.app_config (key, value, description, category, data_type, is_encrypted, is_public, is_active)
 VALUES 
     ('webhook.n8n.hr_automation_url', 'https://n8n.kienthanhtin.com/webhook/hr-automation', 'N8N HR Automation webhook URL', 'webhook', 'string', false, false, true),
@@ -64,11 +62,9 @@ ON CONFLICT (key) DO UPDATE SET
     is_active = EXCLUDED.is_active,
     updated_at = now();
 
--- Final verification
-DO $$
-BEGIN
-    RAISE NOTICE '=== AFTER CLEANUP ===';
-END $$;
+-- 5. Final verification
+SELECT 
+    '=== AFTER CLEANUP ===' as info;
 
 SELECT 
     'N8N email configs' as type,
@@ -78,4 +74,4 @@ FROM public.app_config
 WHERE key LIKE 'email.config.%' 
 AND value::json->>'email_method' = 'N8N';
 
-RAISE NOTICE '✅ N8N cleanup completed - should have exactly 1 N8N config now';
+SELECT 'Cleanup completed - should show exactly 1 N8N config above' as result;
