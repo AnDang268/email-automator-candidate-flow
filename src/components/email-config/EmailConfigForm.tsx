@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, AlertCircle } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -368,6 +368,41 @@ export const EmailConfigForm: React.FC<EmailConfigFormProps> = ({
               "Test kết nối SMTP"
             )}
           </Button>
+        </div>
+      )}
+
+      {/* N8N Configuration (only for N8N method) */}
+      {formData.email_method === 'N8N' && (
+        <div className="space-y-4 border-t pt-4">
+          <h3 className="text-lg font-semibold">Cấu hình N8N Webhook</h3>
+          
+          <div>
+            <Label htmlFor="n8n_webhook_url">N8N Webhook URL *</Label>
+            <Input
+              id="n8n_webhook_url"
+              type="url"
+              value={formData.n8n_webhook_url || 'https://n8n.kienthanhtin.com/webhook/hr-automation'}
+              onChange={(e) => setFormData(prev => ({ ...prev, n8n_webhook_url: e.target.value }))}
+              placeholder="https://n8n.kienthanhtin.com/webhook/hr-automation"
+              required
+            />
+            <p className="text-sm text-gray-500 mt-1">
+              URL webhook của N8N workflow để xử lý email tự động
+            </p>
+          </div>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="flex items-start">
+              <AlertCircle className="h-5 w-5 text-blue-600 mr-2 mt-0.5" />
+              <div>
+                <h4 className="font-medium text-blue-800">Lưu ý N8N Configuration</h4>
+                <p className="text-sm text-blue-700 mt-1">
+                  N8N workflow sẽ nhận payload và xử lý gửi email tự động. 
+                  Đảm bảo webhook URL đã được cấu hình đúng trong N8N.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
