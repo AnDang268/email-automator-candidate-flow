@@ -16,26 +16,37 @@ export class EmailConfigService {
       if (!hasN8NConfig) {
         console.log('🔄 No N8N config found, creating default N8N config...');
         
-        const defaultN8NConfig: EmailConfigInsert = {
-          config_name: 'N8N Default',
-          email_method: 'N8N',
-          is_active: false,
-          description: 'Default N8N webhook configuration - always available',
-          n8n_webhook_url: 'https://n8n.kienthanhtin.com/webhook/hr-automation',
-          support_html: true,
-          support_plaintext: true,
-          max_emails_per_hour: 1000,
-          max_emails_per_day: 5000
-        };
+        // Double-check to prevent race condition duplicates
+        const recheckedConfigs = await configService.getEmailConfigs();
+        const stillNoN8N = !recheckedConfigs.some(c => c.email_method === 'N8N');
         
-        try {
-          await this.createConfig(defaultN8NConfig);
-          console.log('✅ N8N config created and available');
+        if (stillNoN8N) {
+          const defaultN8NConfig: EmailConfigInsert = {
+            config_name: 'N8N Default',
+            email_method: 'N8N',
+            is_active: false,
+            description: 'Default N8N webhook configuration - always available',
+            n8n_webhook_url: 'https://n8n.kienthanhtin.com/webhook/hr-automation',
+            support_html: true,
+            support_plaintext: true,
+            max_emails_per_hour: 1000,
+            max_emails_per_day: 5000
+          };
           
-          // Return updated list including N8N
-          return await configService.getEmailConfigs();
-        } catch (createError) {
-          console.error('❌ Failed to create N8N config:', createError);
+          try {
+            await this.createConfig(defaultN8NConfig);
+            console.log('✅ N8N config created and available');
+            
+            // Return updated list including N8N
+            return await configService.getEmailConfigs();
+          } catch (createError) {
+            console.error('❌ Failed to create N8N config (may already exist):', createError);
+            // Return current configs even if creation failed
+            return recheckedConfigs;
+          }
+        } else {
+          console.log('ℹ️ N8N config found on recheck, skipping creation');
+          return recheckedConfigs;
         }
       }
       
@@ -56,32 +67,11 @@ export class EmailConfigService {
       const configs = await configService.getEmailConfigs();
       
       if (!configs || configs.length === 0) {
-        console.log('⚠️ EmailConfigService: No email configs found, ensuring N8N config exists...');
+        console.log('⚠️ EmailConfigService: No email configs found');
         
-        // Always ensure N8N config exists in database
-        try {
-          const defaultN8NConfig: EmailConfigInsert = {
-            config_name: 'N8N Default',
-            email_method: 'N8N',
-            is_active: false, // Not active by default, user can activate when needed
-            description: 'Default N8N webhook configuration - always available',
-            n8n_webhook_url: 'https://n8n.kienthanhtin.com/webhook/hr-automation',
-            support_html: true,
-            support_plaintext: true,
-            max_emails_per_hour: 1000,
-            max_emails_per_day: 5000
-          };
-          
-          await this.createConfig(defaultN8NConfig);
-          console.log('✅ Created default N8N config (inactive)');
-          
-          // Return the newly created config
-          const newConfigs = await configService.getEmailConfigs();
-          return newConfigs.find(c => c.config_name === 'N8N Default') || null;
-        } catch (createError) {
-          console.error('❌ Failed to create default N8N config:', createError);
-          return null;
-        }
+        // Don't auto-create in getActiveConfig - let getAllConfigs handle it
+        // This avoids duplicate creation from different entry points
+        return null;
       }
       
       // Return the first config as active (new system doesn't use is_active flag)
