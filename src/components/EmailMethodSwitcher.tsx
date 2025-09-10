@@ -75,13 +75,11 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       const targetConfig = configs.find(c => c.email_method === targetMethod);
       
       if (!targetConfig) {
-        // Nếu không có config, tạo mới
+        // Nếu không có config, tạo mới (chỉ cho DIRECT)
         if (targetMethod === 'DIRECT') {
           await createDefaultDirectConfig();
-        } else if (targetMethod === 'N8N') {
-          await createDefaultN8NConfig();
         } else {
-          throw new Error(`Không tìm thấy cấu hình ${targetMethod}`);
+          throw new Error(`Không tìm thấy cấu hình ${targetMethod}. N8N config should already exist.`);
         }
         return;
       }
