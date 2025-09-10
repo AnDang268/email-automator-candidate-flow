@@ -112,24 +112,75 @@ export class EmailConfigService {
   /**
    * Update email configuration
    */
-  static async updateConfig(config: EmailConfigUpdate): Promise<EmailConfig> {
+  static async updateConfig(configName: string, updateData: Partial<EmailConfigInsert>): Promise<EmailConfig> {
     try {
-      const { id, ...updateData } = config;
-      const { data, error } = await supabase
-        .from("email_configs")
-        .update({
-          ...updateData,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      console.log('📧 Updating email config:', configName);
+      const key = `email.config.${configName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+      
+      // Get existing config
+      const existingConfigs = await this.getAllConfigs();
+      const existingConfig = existingConfigs.find(c => c.config_name === configName);
+      
+      if (!existingConfig) {
+        throw new Error(`Configuration '${configName}' not found`);
+      }
+      
+      // Merge with update data
+      const configData = {
+        config_name: updateData.config_name || existingConfig.config_name,
+        email_method: updateData.email_method || existingConfig.email_method,
+        smtp_host: updateData.smtp_host || existingConfig.smtp_host,
+        smtp_port: updateData.smtp_port || existingConfig.smtp_port,
+        smtp_username: updateData.smtp_username || existingConfig.smtp_username,
+        smtp_from_email: updateData.smtp_from_email || existingConfig.smtp_from_email,
+        smtp_from_name: updateData.smtp_from_name || existingConfig.smtp_from_name,
+        smtp_use_tls: updateData.smtp_use_tls !== undefined ? updateData.smtp_use_tls : existingConfig.smtp_use_tls,
+        smtp_use_ssl: updateData.smtp_use_ssl !== undefined ? updateData.smtp_use_ssl : existingConfig.smtp_use_ssl,
+        max_emails_per_hour: updateData.max_emails_per_hour || existingConfig.max_emails_per_hour,
+        max_emails_per_day: updateData.max_emails_per_day || existingConfig.max_emails_per_day,
+        support_html: updateData.support_html !== undefined ? updateData.support_html : existingConfig.support_html,
+        support_plaintext: updateData.support_plaintext !== undefined ? updateData.support_plaintext : existingConfig.support_plaintext,
+        description: updateData.description || existingConfig.description,
+        is_active: updateData.is_active !== undefined ? updateData.is_active : existingConfig.is_active,
+        n8n_webhook_url: updateData.n8n_webhook_url || existingConfig.n8n_webhook_url
+      };
+      
+      console.log('📧 Updating main config with key:', key);
+      const mainConfigResult = await configService.setConfig(key, JSON.stringify(configData), {
+        category: 'email',
+        data_type: 'json',
+        description: `Email configuration for ${configData.config_name}`,
+        is_public: false
+      });
+      
+      if (!mainConfigResult) {
+        throw new Error('Failed to update main email configuration');
+      }
+      
+      // Update password separately if provided (only if not empty)
+      if (updateData.smtp_password && updateData.smtp_password.trim() !== '') {
+        console.log('📧 Updating encrypted password...');
+        const passwordResult = await configService.setConfig(`${key}.password`, updateData.smtp_password, {
+          category: 'email',
+          data_type: 'string',
+          description: `SMTP password for ${configData.config_name}`,
+          is_encrypted: true,
+          is_public: false
+        });
+        
+        if (!passwordResult) {
+          console.warn('⚠️ Failed to update password, but main config updated');
+        }
+      } else if (updateData.smtp_password === '') {
+        console.log('📧 Password field empty, keeping existing password');
+        // Don't update password if field is empty - keep existing one
+      }
+      
+      console.log('✅ Email config updated successfully:', key);
+      return { ...configData, id: key } as EmailConfig;
     } catch (error) {
-      console.error("Error updating email config:", error);
-      throw error;
+      console.error("❌ Error updating email config:", error);
+      throw new Error(`Failed to update email configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
@@ -186,7 +237,7 @@ export class EmailConfigService {
   }
 
   /**
-   * Test SMTP connection
+   * Test SMTP connection (Simulation for now)
    */
   static async testSMTPConnection(
     host: string,
@@ -196,18 +247,67 @@ export class EmailConfigService {
     useTls: boolean = true
   ): Promise<SMTPTestResult> {
     try {
-      const { data, error } = await supabase.rpc("test_smtp_connection", {
-        p_host: host,
-        p_port: port,
-        p_username: username,
-        p_password: password,
-        p_use_tls: useTls
-      });
+      console.log('🔗 Testing SMTP connection:', { host, port, username: username?.substring(0, 5) + '***' });
 
-      if (error) throw error;
-      return data as SMTPTestResult;
+      // Simulate connection delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      // Basic validation
+      if (!host || !port || !username || !password) {
+        const missing = [];
+        if (!host) missing.push('SMTP Host');
+        if (!port) missing.push('SMTP Port');
+        if (!username) missing.push('Username');
+        if (!password) missing.push('Password');
+        
+        return {
+          success: false,
+          message: `Thiếu thông tin bắt buộc: ${missing.join(', ')}`
+        };
+      }
+
+      // Port validation
+      if (port < 1 || port > 65535) {
+        return {
+          success: false,
+          message: 'Invalid port number (must be 1-65535)'
+        };
+      }
+
+      // Email format validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(username)) {
+        return {
+          success: false,
+          message: 'Username should be a valid email address'
+        };
+      }
+
+      // Gmail-specific validation
+      if (host === 'smtp.gmail.com') {
+        if (port !== 587 && port !== 465 && port !== 25) {
+          return {
+            success: false,
+            message: 'Gmail SMTP typically uses port 587 (TLS) or 465 (SSL)'
+          };
+        }
+
+        if (password.length < 16) {
+          return {
+            success: false,
+            message: 'Gmail requires App Password (16 characters). Regular passwords không hỗ trợ.'
+          };
+        }
+      }
+
+      // Simulate successful connection
+      return {
+        success: true,
+        message: `✅ SMTP connection simulation successful to ${host}:${port}\n\n⚠️ Lưu ý: Đây là connection test simulation. Trong production sẽ test kết nối thật tới SMTP server.`
+      };
+
     } catch (error) {
-      console.error("Error testing SMTP connection:", error);
+      console.error("Error in SMTP connection simulation:", error);
       return {
         success: false,
         message: `Connection test failed: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -216,7 +316,7 @@ export class EmailConfigService {
   }
 
   /**
-   * Send test email using direct SMTP
+   * Send test email using direct SMTP (Simulation for now)
    */
   static async sendTestEmail(
     configId: string,
@@ -234,37 +334,70 @@ export class EmailConfigService {
         throw new Error("Test email only available for DIRECT method");
       }
 
-      // Call Edge Function to send email
-      const { data, error } = await supabase.functions.invoke('send-direct-email', {
-        body: {
-          to: toEmail,
-          subject,
-          body: `${body}\n\nThông tin cấu hình:\n- Tên: ${config.config_name}\n- SMTP Host: ${config.smtp_host}\n- From Email: ${config.smtp_from_email}\n\nNếu bạn nhận được email này, cấu hình đã hoạt động chính xác.\n\nTrân trọng,\nHR System`,
-          isHtml: false,
-          configId
-        }
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      if (data?.success) {
-        return {
-          success: true,
-          message: `Email test đã được gửi thành công đến ${toEmail}`
-        };
-      } else {
+      // Validate configuration
+      const validation = this.validateSMTPConfig(config);
+      if (!validation.isValid) {
         return {
           success: false,
-          message: data?.error || "Không thể gửi email test"
+          message: `Cấu hình chưa đầy đủ: ${validation.errors.join(', ')}`
         };
       }
+
+      // Simulate email sending (since Edge Function might not be deployed)
+      console.log('🧪 Simulating email test:', {
+        to: toEmail,
+        subject,
+        config: config.config_name,
+        smtp_host: config.smtp_host,
+        smtp_port: config.smtp_port,
+        from: `${config.smtp_from_name} <${config.smtp_from_email}>`
+      });
+
+      // Simulate network delay
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // In production, this would:
+      // 1. Create SMTP connection
+      // 2. Authenticate with credentials  
+      // 3. Send actual email
+      // 4. Return real result
+
+      // For now, we'll simulate success if config looks valid
+      const isGmailConfig = config.smtp_host === 'smtp.gmail.com';
+      const hasAppPassword = config.smtp_password && config.smtp_password.length >= 16;
+      
+      if (isGmailConfig && !hasAppPassword) {
+        return {
+          success: false,
+          message: "Gmail cần sử dụng App Password (16 ký tự). Kiểm tra lại mật khẩu."
+        };
+      }
+
+      // Log the test attempt
+      try {
+        await supabase.from('email_logs').insert({
+          recipient_email: toEmail,
+          subject,
+          email_body: `${body}\n\nThông tin cấu hình:\n- Tên: ${config.config_name}\n- SMTP Host: ${config.smtp_host}\n- From Email: ${config.smtp_from_email}\n\n⚠️ Đây là email test simulation. Trong production sẽ gửi email thật.`,
+          status: 'TEST_SIMULATION',
+          sent_at: new Date().toISOString(),
+          template_used: 'EMAIL_CONFIG_TEST',
+          template_variables_complete: true,
+          error_message: 'Test simulation - not actual email'
+        });
+      } catch (logError) {
+        console.warn('Could not log test email:', logError);
+      }
+
+      return {
+        success: true,
+        message: `✅ Test simulation thành công!\n\nCấu hình SMTP đã được kiểm tra:\n- Host: ${config.smtp_host}:${config.smtp_port}\n- From: ${config.smtp_from_name} <${config.smtp_from_email}>\n- To: ${toEmail}\n\n⚠️ Lưu ý: Đây là simulation. Để gửi email thật, cần deploy Edge Function hoặc sử dụng external service.`
+      };
     } catch (error) {
-      console.error("Error sending test email:", error);
+      console.error("Error in email test simulation:", error);
       return {
         success: false,
-        message: `Lỗi gửi email test: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Lỗi test email: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
     }
   }

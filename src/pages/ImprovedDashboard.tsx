@@ -253,7 +253,7 @@ const Dashboard = () => {
 
   const votingActions = can.canManageVoteShow() ? [
     {
-      label: "Dashboard Voting",
+      label: "Tham gia Voting",
       icon: <Vote className="h-4 w-4" />,
       onClick: () => navigate('/voting'),
       variant: "outline" as const
