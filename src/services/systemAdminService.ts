@@ -80,8 +80,11 @@ export class SystemAdminService extends BaseService {
           // Continue with default values if service fails
         }
 
-        // Check database health - simplified
-        const dbHealth = { connected: true, tables: ['candidates', 'app_config', 'users'] };
+        // Check database health - actually test connection
+        const dbHealthResult = await this.checkDatabaseHealth();
+        const dbHealth = dbHealthResult.success 
+          ? dbHealthResult.data! 
+          : { connected: false, tables: [], responseTime: 0, errors: [dbHealthResult.message || 'Database connection failed'] };
 
         // Build system status
         const status: SystemStatus = {
@@ -98,7 +101,7 @@ export class SystemAdminService extends BaseService {
           },
           database: {
             connected: dbHealth.connected,
-            tables: dbHealth.tables.length,
+            tables: Array.isArray(dbHealth.tables) ? dbHealth.tables.length : 0,
             status: dbHealth.connected ? 'healthy' : 'error'
           },
           system: {
@@ -270,17 +273,38 @@ export class SystemAdminService extends BaseService {
   }
 
   private async getDatabaseTables(): Promise<string[]> {
-    // Common tables in the system
-    return [
-      'candidates',
-      'app_config', 
-      'users',
-      'voting_sessions',
-      'email_templates',
-      'sharelink_documents',
-      'permissions',
-      'user_permissions'
-    ];
+    try {
+      // Query actual database tables
+      const { data, error } = await supabase
+        .rpc('get_table_list');
+      
+      if (error || !data) {
+        console.warn('Could not get table list, using fallback:', error);
+        // Fallback to known tables
+        return [
+          'candidates',
+          'app_config', 
+          'users',
+          'voting_sessions',
+          'email_templates',
+          'applications',
+          'departments',
+          'interviewers'
+        ];
+      }
+      
+      return data.map((table: any) => table.table_name || table.tablename || table);
+    } catch (error) {
+      console.warn('Database table query failed:', error);
+      // Fallback to known tables
+      return [
+        'candidates',
+        'app_config', 
+        'users',
+        'applications',
+        'departments'
+      ];
+    }
   }
 
   private async getCandidateCount(): Promise<number> {

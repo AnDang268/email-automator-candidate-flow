@@ -51,6 +51,7 @@ import { DatabaseSetupService } from '@/services/databaseSetupService';
 import { supabase } from '@/integrations/supabase/client';
 import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog';
 import { AuthDebugPanel } from '@/components/AuthDebugPanel';
+import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 
 // SystemStatus interface moved to service
 
@@ -91,25 +92,29 @@ const SystemAdministration = () => {
   const loadSystemStatus = useCallback(async () => {
     setRefreshing(true);
     try {
-      // Simple fallback - just set minimal working status to avoid endless loading
-      console.log('Setting minimal system status to bypass service errors...');
-      setSystemStatus({
-        email: { configured: false, active: null, totalConfigs: 0, status: 'warning' },
-        ai: { configured: false, provider: 'Not configured', status: 'warning' }, 
-        database: { connected: false, tables: 0, status: 'error' },
-        system: { version: '2.1.0', uptime: 'Unknown', status: 'warning' }
-      });
-
-      // Try to load actual system status but don't fail if it errors
-      try {
-        const statusResult = await systemAdminService.getSystemStatus();
-        if (statusResult.success && statusResult.data) {
-          setSystemStatus(statusResult.data);
-        }
-      } catch (serviceError) {
-        console.warn('System service unavailable:', serviceError);
-        // Keep fallback status
+      // Try to load actual system status first
+      console.log('🔄 Loading system status from database...');
+      const statusResult = await systemAdminService.getSystemStatus();
+      
+      if (statusResult.success && statusResult.data) {
+        console.log('✅ System status loaded successfully:', statusResult.data);
+        setSystemStatus(statusResult.data);
+      } else {
+        console.warn('⚠️ System service returned error:', statusResult.message);
+        throw new Error(statusResult.message || 'System service failed');
       }
+    } catch (serviceError) {
+      console.warn('❌ System service unavailable, using fallback:', serviceError);
+      // Only use fallback if service completely fails
+      setSystemStatus({
+        email: { configured: false, active: null, totalConfigs: 0, status: 'error' },
+        ai: { configured: false, provider: 'Service unavailable', status: 'error' }, 
+        database: { connected: false, tables: 0, status: 'error' },
+        system: { version: '2.1.0', uptime: 'Unknown', status: 'error' }
+      });
+    }
+
+    try {
 
       // Load email configs and AI status with safe error handling
       try {
@@ -730,6 +735,20 @@ const SystemAdministration = () => {
                   </AlertDescription>
                 </Alert>
               )}
+
+              {/* Email Method Switcher */}
+              <div className="mb-6">
+                <EmailMethodSwitcher 
+                  onMethodChanged={(method) => {
+                    toast({
+                      title: `Chuyển sang ${method}`,
+                      description: `Email sẽ được gửi qua ${method === 'N8N' ? 'N8N Webhook' : 'SMTP trực tiếp'}`,
+                    });
+                    // Reload configs after switching
+                    loadSystemStatus();
+                  }}
+                />
+              </div>
 
               {/* Email Configurations List */}
               <div className="space-y-2">

@@ -25,8 +25,32 @@ export class EmailConfigService {
       const configs = await configService.getEmailConfigs();
       
       if (!configs || configs.length === 0) {
-        console.log('⚠️ EmailConfigService: No email configs found');
-        return null;
+        console.log('⚠️ EmailConfigService: No email configs found, creating default N8N config...');
+        
+        // Auto-create default N8N config
+        try {
+          const defaultN8NConfig: EmailConfigInsert = {
+            config_name: 'N8N Default',
+            email_method: 'N8N',
+            is_active: true,
+            description: 'Default N8N webhook configuration for HR automation',
+            n8n_webhook_url: 'https://n8n.kienthanhtin.com/webhook/hr-automation',
+            support_html: true,
+            support_plaintext: true,
+            max_emails_per_hour: 1000,
+            max_emails_per_day: 5000
+          };
+          
+          await this.createConfig(defaultN8NConfig);
+          console.log('✅ Created default N8N config');
+          
+          // Return the newly created config
+          const newConfigs = await configService.getEmailConfigs();
+          return newConfigs.find(c => c.config_name === 'N8N Default') || null;
+        } catch (createError) {
+          console.error('❌ Failed to create default N8N config:', createError);
+          return null;
+        }
       }
       
       // Return the first config as active (new system doesn't use is_active flag)
