@@ -42,9 +42,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
-    loadConfigs();
-  }, [loadConfigs]);
+  console.log('🔄 EmailMethodSwitcher rendered:', { configs: configs.length, activeConfig: activeConfig?.config_name, loading });
 
   const loadConfigs = useCallback(async () => {
     try {
@@ -64,6 +62,10 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       setLoading(false);
     }
   }, [toast]);
+
+  useEffect(() => {
+    loadConfigs();
+  }, [loadConfigs]);
 
   const switchToMethod = async (targetMethod: 'N8N' | 'DIRECT') => {
     try {

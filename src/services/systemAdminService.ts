@@ -70,11 +70,12 @@ export class SystemAdminService extends BaseService {
 
         // Check AI configuration with error handling
         let aiConfigured = false;
-        let aiConfig = { provider: null };
+        let aiConfig = { provider: 'Not configured' };
         
         try {
           aiConfigured = AIConfigService.isAIAvailable();
-          aiConfig = AIConfigService.getConfig();
+          const configResult = AIConfigService.getConfig();
+          aiConfig = configResult || { provider: 'Not configured' };
         } catch (error) {
           console.warn('AI config service error:', error);
           // Continue with default values if service fails

@@ -738,8 +738,10 @@ const SystemAdministration = () => {
 
               {/* Email Method Switcher */}
               <div className="mb-6">
+                <p className="text-sm text-gray-500 mb-2">🔄 Email Method Switcher:</p>
                 <EmailMethodSwitcher 
                   onMethodChanged={(method) => {
+                    console.log('📧 Method changed to:', method);
                     toast({
                       title: `Chuyển sang ${method}`,
                       description: `Email sẽ được gửi qua ${method === 'N8N' ? 'N8N Webhook' : 'SMTP trực tiếp'}`,
