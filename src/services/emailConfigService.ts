@@ -8,52 +8,14 @@ export class EmailConfigService {
    */
   static async getAllConfigs(): Promise<EmailConfig[]> {
     try {
+      // Simple, safe approach - no auto-creation logic
       const configs = await configService.getEmailConfigs();
-      
-      // Always ensure N8N config exists - check if missing
-      const hasN8NConfig = configs.some(c => c.email_method === 'N8N');
-      
-      if (!hasN8NConfig) {
-        console.log('🔄 No N8N config found, creating default N8N config...');
-        
-        // Double-check to prevent race condition duplicates
-        const recheckedConfigs = await configService.getEmailConfigs();
-        const stillNoN8N = !recheckedConfigs.some(c => c.email_method === 'N8N');
-        
-        if (stillNoN8N) {
-          const defaultN8NConfig: EmailConfigInsert = {
-            config_name: 'N8N Default',
-            email_method: 'N8N',
-            is_active: false,
-            description: 'Default N8N webhook configuration - always available',
-            n8n_webhook_url: 'https://n8n.kienthanhtin.com/webhook/hr-automation',
-            support_html: true,
-            support_plaintext: true,
-            max_emails_per_hour: 1000,
-            max_emails_per_day: 5000
-          };
-          
-          try {
-            await this.createConfig(defaultN8NConfig);
-            console.log('✅ N8N config created and available');
-            
-            // Return updated list including N8N
-            return await configService.getEmailConfigs();
-          } catch (createError) {
-            console.error('❌ Failed to create N8N config (may already exist):', createError);
-            // Return current configs even if creation failed
-            return recheckedConfigs;
-          }
-        } else {
-          console.log('ℹ️ N8N config found on recheck, skipping creation');
-          return recheckedConfigs;
-        }
-      }
-      
+      console.log(`📧 EmailConfigService: Found ${configs.length} configs`);
       return configs;
     } catch (error) {
       console.error("Error fetching email configs:", error);
-      throw error;
+      // Return empty array instead of throwing to prevent cascade failures
+      return [];
     }
   }
 

@@ -92,20 +92,26 @@ const SystemAdministration = () => {
   const loadSystemStatus = useCallback(async () => {
     setRefreshing(true);
     try {
-      // Try to load actual system status first
+      // Try to load actual system status with timeout
       console.log('🔄 Loading system status from database...');
-      const statusResult = await systemAdminService.getSystemStatus();
+      
+      // Add timeout to prevent hanging
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('System status load timeout')), 10000)
+      );
+      
+      const statusPromise = systemAdminService.getSystemStatus();
+      const statusResult = await Promise.race([statusPromise, timeoutPromise]);
       
       if (statusResult.success && statusResult.data) {
-        console.log('✅ System status loaded successfully:', statusResult.data);
+        console.log('✅ System status loaded successfully');
         setSystemStatus(statusResult.data);
       } else {
-        console.warn('⚠️ System service returned error:', statusResult.error);
         throw new Error(statusResult.error || 'System service failed');
       }
     } catch (serviceError) {
-      console.warn('❌ System service unavailable, using fallback:', serviceError);
-      // Only use fallback if service completely fails
+      console.warn('❌ System service error, using safe fallback:', serviceError);
+      // Safe fallback - don't try to load configs
       setSystemStatus({
         email: { configured: false, active: null, totalConfigs: 0, status: 'error' },
         ai: { configured: false, provider: 'Service unavailable', status: 'error' }, 
@@ -114,22 +120,10 @@ const SystemAdministration = () => {
       });
     }
 
-    try {
-
-      // Load email configs and AI status with safe error handling
-      try {
-        const [allEmailConfigs, activeEmail] = await Promise.all([
-          EmailConfigService.getAllConfigs().catch(() => []),
-          EmailConfigService.getActiveConfig().catch(() => null)
-        ]);
-        
-        setEmailConfigs(allEmailConfigs);
-        setActiveEmailConfig(activeEmail);
-      } catch (error) {
-        console.warn('Email config load failed:', error);
-        setEmailConfigs([]);
-        setActiveEmailConfig(null);
-      }
+    // Skip additional config loading to prevent cascade failures
+    // Email configs will be loaded on-demand when user accesses Email tab
+    setEmailConfigs([]);
+    setActiveEmailConfig(null);
 
       try {
         const aiStatus = await AIProviderService.getSystemStatus().catch(() => null);
