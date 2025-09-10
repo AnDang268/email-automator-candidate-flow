@@ -78,6 +78,8 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
         // Nếu không có config, tạo mới
         if (targetMethod === 'DIRECT') {
           await createDefaultDirectConfig();
+        } else if (targetMethod === 'N8N') {
+          await createDefaultN8NConfig();
         } else {
           throw new Error(`Không tìm thấy cấu hình ${targetMethod}`);
         }
@@ -112,6 +114,37 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
   const createDefaultDirectConfig = async () => {
     // Mở dialog để user nhập thông tin sender
     setShowSenderDialog(true);
+  };
+
+  const createDefaultN8NConfig = async () => {
+    try {
+      const defaultN8NConfig = {
+        config_name: 'N8N Default',
+        email_method: 'N8N' as const,
+        is_active: true,
+        description: 'Default N8N webhook configuration for HR automation',
+        n8n_webhook_url: 'https://n8n.kienthanhtin.com/webhook/hr-automation',
+        support_html: true,
+        support_plaintext: true,
+        max_emails_per_hour: 1000,
+        max_emails_per_day: 5000
+      };
+
+      await EmailConfigService.createConfig(defaultN8NConfig);
+      await loadConfigs();
+      
+      toast({
+        title: "N8N cấu hình đã tạo",
+        description: "N8N Workflow đã sẵn sàng để sử dụng",
+        variant: "default"
+      });
+    } catch (error) {
+      toast({
+        title: "Lỗi tạo N8N config",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
   };
 
   const [showSenderDialog, setShowSenderDialog] = useState(false);
