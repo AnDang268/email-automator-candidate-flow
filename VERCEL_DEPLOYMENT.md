@@ -15,7 +15,7 @@
 2. Thêm 2 variables:
 
 ```
-GMAIL_USER = nhanansu@kienthanhtin.com
+GMAIL_USER = nhansu@kienthanhtin.com
 GMAIL_APP_PASSWORD = zkhc fsfr hpwi osrg
 ```
 
