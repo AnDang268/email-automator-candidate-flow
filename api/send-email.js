@@ -27,9 +27,16 @@ export default async function handler(req, res) {
       aiPrompt
     } = req.body;
 
-    // Gmail SMTP config từ environment variables
-    const GMAIL_USER = process.env.GMAIL_USER || 'nhantuu@kienthanhlam.com';
-    const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'zkic fsfr hpwi osrg';
+    // Gmail SMTP config từ environment variables - PHẢI CẤU HÌNH TRONG VERCEL
+    const GMAIL_USER = process.env.GMAIL_USER;
+    const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD;
+    
+    if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
+      return res.status(500).json({
+        success: false,
+        message: 'Gmail credentials not configured in Vercel environment variables'
+      });
+    }
 
     console.log('📧 Vercel: Sending real email:', {
       to,

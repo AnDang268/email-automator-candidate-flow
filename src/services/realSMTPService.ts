@@ -29,9 +29,8 @@ export interface RealEmailResult {
 }
 
 export class RealSMTPService {
-  private static readonly EMAIL_SERVER_URL = process.env.NODE_ENV === 'production' 
-    ? 'https://email-automator-candidate-flow.vercel.app/api'
-    : 'http://localhost:3001';
+  private static readonly EMAIL_SERVER_URL = import.meta.env.VITE_EMAIL_API_URL || 
+    (typeof window !== 'undefined' ? window.location.origin + '/api' : 'http://localhost:3001');
 
   /**
    * Gửi email thật qua Backend Nodemailer API
