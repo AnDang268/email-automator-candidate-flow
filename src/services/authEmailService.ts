@@ -1,38 +1,36 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { WebhookQueue } from "@/types/database";
+import { UnifiedEmailService } from "./unifiedEmailService";
 
 /**
- * AuthEmailService - Handles authentication emails through N8N webhook system
- * Ensures all auth emails use custom templates instead of Supabase built-in emails
+ * AuthEmailService - Handles authentication emails through unified email system
+ * Automatically uses active email config (DIRECT SMTP or N8N)
  */
 export class AuthEmailService {
   /**
-   * Send activation email for new user
+   * Send activation email for new user using active config
    */
   static async sendActivationEmail(
     email: string,
     fullName: string,
+    activationToken?: string
   ): Promise<boolean> {
     try {
-      const { data, error } = await supabase.rpc(
-        "trigger_user_activation_email",
-        {
-          user_email: email,
-          user_name: fullName,
-          activation_token: null, // Let Supabase handle this
-          redirect_url: `${window.location.origin}/auth`,
-        },
+      const result = await UnifiedEmailService.sendUserActivationEmail(
+        email,
+        fullName,
+        activationToken
       );
 
-      if (error) {
-        console.error("Error sending activation email:", error);
-        toast.error(`Lỗi gửi email kích hoạt: ${error.message}`);
+      if (result.success) {
+        toast.success(`Email kích hoạt đã được gửi qua ${result.method}!`);
+        return true;
+      } else {
+        console.error("Error sending activation email:", result.message);
+        toast.error(`Lỗi gửi email kích hoạt: ${result.message}`);
         return false;
       }
-
-      toast.success("Đã gửi email kích hoạt qua N8N template!");
-      return data || true;
     } catch (error) {
       console.error("Exception in sendActivationEmail:", error);
       toast.error("Có lỗi xảy ra khi gửi email kích hoạt");
@@ -41,98 +39,45 @@ export class AuthEmailService {
   }
 
   /**
-   * Send password reset email
+   * Send password reset email using active config
    */
   static async sendPasswordResetEmail(email: string): Promise<boolean> {
     try {
-      // Try the database function first
-      const { data, error } = await supabase.rpc(
-        "send_custom_password_reset_email",
-        {
-          user_email: email,
-        },
-      );
-
-      if (error) {
-        console.warn("Database function not available, using fallback method:", error.message);
-        
-        // Fallback: Create webhook queue entry directly
-        return await this.sendPasswordResetEmailFallback(email);
-      }
-
-      toast.success("Đã gửi email đặt lại mật khẩu qua N8N template!");
-      return data || true;
-    } catch (error) {
-      console.error("Exception in sendPasswordResetEmail:", error);
-      
-      // Try fallback method as last resort
-      try {
-        console.log("Attempting fallback method...");
-        return await this.sendPasswordResetEmailFallback(email);
-      } catch (fallbackError) {
-        console.error("Fallback also failed:", fallbackError);
-        toast.error("Có lỗi xảy ra khi gửi email đặt lại mật khẩu");
-        return false;
-      }
-    }
-  }
-
-  /**
-   * Fallback method to send password reset email when database function is not available
-   */
-  private static async sendPasswordResetEmailFallback(email: string): Promise<boolean> {
-    try {
-      // Get user profile information
-      const { data: profile, error: profileError } = await supabase
+      // Get user profile to get full name
+      const { data: profile } = await supabase
         .from("profiles")
-        .select("*")
+        .select("full_name")
         .eq("email", email)
         .eq("is_active", true)
         .single();
 
-      if (profileError || !profile) {
-        console.error("User not found or inactive:", email);
-        toast.error("Không tìm thấy người dùng hoặc tài khoản đã bị vô hiệu hóa");
-        return false;
-      }
-
-      // Generate a simple reset token
+      const fullName = profile?.full_name || 'User';
       const resetToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
-      
-      // Insert webhook queue entry for password reset email
-      const { error: queueError } = await supabase
-        .from("webhook_queue")
-        .insert({
-          table_name: "auth_users",
-          operation: "SEND_PASSWORD_RESET",
-          payload: {
-            email: email,
-            full_name: profile.full_name,
-            reset_token: resetToken,
-            reset_url: `https://hrflow.kienthanhtin.com/auth?reset=${resetToken}`,
-            template_code: "TEMPLATE_PASSWORD_RESET",
-            webhook_type: "auth_email",
-            n8n_webhook_trigger: true
-          },
-          processed: false
-        });
 
-      if (queueError) {
-        console.error("Error inserting into webhook queue:", queueError);
-        toast.error("Lỗi xếp hàng email đặt lại mật khẩu");
+      const result = await UnifiedEmailService.sendPasswordResetEmail(
+        email,
+        fullName,
+        resetToken
+      );
+
+      if (result.success) {
+        toast.success(`Email đặt lại mật khẩu đã được gửi qua ${result.method}!`);
+        return true;
+      } else {
+        console.error("Error sending password reset email:", result.message);
+        toast.error(`Lỗi gửi email đặt lại mật khẩu: ${result.message}`);
         return false;
       }
-
-      toast.success("Đã gửi email đặt lại mật khẩu qua N8N template! (Fallback method)");
-      return true;
     } catch (error) {
-      console.error("Fallback method failed:", error);
-      throw error;
+      console.error("Exception in sendPasswordResetEmail:", error);
+      toast.error("Có lỗi xảy ra khi gửi email đặt lại mật khẩu");
+      return false;
     }
   }
 
+
   /**
-   * Send welcome email for new user (after signup completion)
+   * Send welcome email for new user using active config
    */
   static async sendWelcomeEmail(
     email: string,
@@ -140,22 +85,20 @@ export class AuthEmailService {
     tempPassword?: string,
   ): Promise<boolean> {
     try {
-      const { data, error } = await supabase.rpc("trigger_user_welcome_email", {
-        user_email: email,
-        user_name: fullName,
-        temp_password: tempPassword || null,
-        activation_token: null,
-        redirect_url: `${window.location.origin}/`,
-      });
+      const result = await UnifiedEmailService.sendWelcomeEmail(
+        email,
+        fullName,
+        tempPassword
+      );
 
-      if (error) {
-        console.error("Error sending welcome email:", error);
-        toast.error(`Lỗi gửi email chào mừng: ${error.message}`);
+      if (result.success) {
+        toast.success(`Email chào mừng đã được gửi qua ${result.method}!`);
+        return true;
+      } else {
+        console.error("Error sending welcome email:", result.message);
+        toast.error(`Lỗi gửi email chào mừng: ${result.message}`);
         return false;
       }
-
-      toast.success("Đã gửi email chào mừng qua N8N template!");
-      return data || true;
     } catch (error) {
       console.error("Exception in sendWelcomeEmail:", error);
       toast.error("Có lỗi xảy ra khi gửi email chào mừng");
@@ -164,7 +107,24 @@ export class AuthEmailService {
   }
 
   /**
-   * Check email queue status for auth emails
+   * Get unified email statistics using active config
+   */
+  static async getEmailStats() {
+    try {
+      return await UnifiedEmailService.getEmailStats();
+    } catch (error) {
+      console.error("Exception in getEmailStats:", error);
+      return {
+        totalSent: 0,
+        successRate: 0,
+        lastUsed: null,
+        activeConfig: null
+      };
+    }
+  }
+
+  /**
+   * Check email queue status for auth emails (for backward compatibility)
    */
   static async getAuthEmailQueueStatus(): Promise<WebhookQueue[]> {
     try {
@@ -176,6 +136,7 @@ export class AuthEmailService {
           "SEND_PASSWORD_RESET",
           "SEND_FORGOT_PASSWORD",
           "SEND_WELCOME",
+          "SEND_EMAIL" // Add unified email operation
         ])
         .order("created_at", { ascending: false })
         .limit(50);

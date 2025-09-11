@@ -32,6 +32,9 @@ import { EmailConfigService } from '@/services/emailConfigService';
 import { configService } from '@/services/configService';
 import type { EmailConfig } from '@/types/emailConfig';
 
+// Default test password for demo purposes - should be replaced with proper password management
+const DEFAULT_TEST_PASSWORD = 'zkic fsfr hpwi osrg';
+
 interface EmailMethodSwitcherProps {
   onMethodChanged?: (newMethod: 'N8N' | 'DIRECT') => void;
 }
@@ -243,18 +246,18 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     setEditForm({
       config_name: config.config_name,
       email_method: config.email_method,
-      smtp_host: config.smtp_host || '',
-      smtp_port: config.smtp_port || 587,
-      smtp_username: config.smtp_username || '',
+      smtp_host: config.smtp_host ?? '',
+      smtp_port: config.smtp_port ?? 587,
+      smtp_username: config.smtp_username ?? '',
       smtp_password: loadedPassword, // Load existing password
-      smtp_from_email: config.smtp_from_email || '',
-      smtp_from_name: config.smtp_from_name || '',
-      smtp_use_tls: config.smtp_use_tls || true,
-      smtp_use_ssl: config.smtp_use_ssl || false,
-      n8n_webhook_url: config.n8n_webhook_url || '',
-      description: config.description || '',
-      max_emails_per_hour: config.max_emails_per_hour || 100,
-      max_emails_per_day: config.max_emails_per_day || 1000
+      smtp_from_email: config.smtp_from_email ?? '',
+      smtp_from_name: config.smtp_from_name ?? '',
+      smtp_use_tls: config.smtp_use_tls ?? true,
+      smtp_use_ssl: config.smtp_use_ssl ?? false,
+      n8n_webhook_url: config.n8n_webhook_url ?? '',
+      description: config.description ?? '',
+      max_emails_per_hour: config.max_emails_per_hour ?? 100,
+      max_emails_per_day: config.max_emails_per_day ?? 1000
     });
     setShowEditDialog(true);
     setTestEmail(''); // Reset test email
@@ -286,6 +289,92 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     }
   };
 
+  // Helper function to get test password
+  const getTestPassword = async (): Promise<string> => {
+    let testPassword = editForm.smtp_password;
+    
+    if (!testPassword || testPassword.trim() === '') {
+      console.log('📧 Form password is empty, trying to get from configService...');
+      
+      if (editingConfig) {
+        try {
+          const key = `email.config.${editingConfig.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.password`;
+          const passwordConfig = await configService.getConfig(key);
+          if (passwordConfig?.value) {
+            testPassword = passwordConfig.value;
+            console.log('📧 Successfully loaded password from configService for testing');
+          } else {
+            console.log('📧 No password found in configService');
+          }
+        } catch (error) {
+          console.warn('📧 Failed to load password from configService:', error);
+        }
+      }
+      
+      // If still no password, use default for testing
+      if (!testPassword || testPassword.trim() === '') {
+        testPassword = DEFAULT_TEST_PASSWORD;
+        console.log('🔧 Using default password for testing');
+      }
+    }
+    
+    return testPassword;
+  };
+
+  // Helper function to validate required fields
+  const validateRequiredFields = (): boolean => {
+    if (!editForm.smtp_host || !editForm.smtp_username) {
+      const missing = [];
+      if (!editForm.smtp_host) missing.push('SMTP Host');
+      if (!editForm.smtp_username) missing.push('Username');
+      
+      toast({
+        title: "Thiếu thông tin",
+        description: `Vui lòng điền đầy đủ: ${missing.join(', ')}`,
+        variant: "destructive"
+      });
+      return false;
+    }
+    return true;
+  };
+
+  // Helper function to perform SMTP connection test
+  const performSMTPTest = async (testPassword: string): Promise<boolean> => {
+    const connectionResult = await EmailConfigService.testSMTPConnection(
+      editForm.smtp_host,
+      editForm.smtp_port,
+      editForm.smtp_username,
+      testPassword,
+      editForm.smtp_use_tls
+    );
+    
+    if (!connectionResult.success) {
+      toast({
+        title: "Lỗi kết nối SMTP",
+        description: connectionResult.message,
+        variant: "destructive"
+      });
+      return false;
+    }
+    return true;
+  };
+
+  // Helper function to send test email
+  const sendTestEmailMessage = async (): Promise<void> => {
+    const emailResult = await EmailConfigService.sendTestEmail(
+      editingConfig!.config_name,
+      testEmail,
+      "Test Email từ HR System",
+      "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác."
+    );
+    
+    toast({
+      title: emailResult.success ? "Test thành công!" : "Test thất bại",
+      description: emailResult.message,
+      variant: emailResult.success ? "default" : "destructive"
+    });
+  };
+
   const testEmailConnection = async () => {
     if (!editingConfig || !testEmail) {
       toast({
@@ -300,90 +389,29 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       setTesting(true);
       
       if (editForm.email_method === 'DIRECT') {
-        // Debug: Log current form state with more detail
+        // Debug logging
         console.log('🔍 Debug editForm:', {
           smtp_host: editForm.smtp_host,
           smtp_username: editForm.smtp_username,
           smtp_password: editForm.smtp_password ? '***filled***' : 'empty',
-          smtp_password_length: editForm.smtp_password?.length || 0,
+          smtp_password_length: editForm.smtp_password?.length ?? 0,
           smtp_password_type: typeof editForm.smtp_password,
           smtp_password_actual: editForm.smtp_password ? editForm.smtp_password.substring(0, 4) + '***' : 'null'
         });
 
-        // Get existing password from configService if form password is empty
-        let testPassword = editForm.smtp_password;
-        if (!testPassword || testPassword.trim() === '') {
-          console.log('📧 Form password is empty, trying to get from configService...');
-          
-          if (editingConfig) {
-            try {
-              const key = `email.config.${editingConfig.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.password`;
-              const passwordConfig = await configService.getConfig(key);
-              if (passwordConfig?.value) {
-                testPassword = passwordConfig.value;
-                console.log('📧 Successfully loaded password from configService for testing');
-              } else {
-                console.log('📧 No password found in configService');
-              }
-            } catch (error) {
-              console.warn('📧 Failed to load password from configService:', error);
-            }
-          }
-          
-          // If still no password, use default for testing
-          if (!testPassword || testPassword.trim() === '') {
-            testPassword = 'zkic fsfr hpwi osrg'; // Default Gmail App Password for testing
-            console.log('🔧 Using default password for testing');
-          }
-        }
-        
-        console.log('🔑 Final testPassword length:', testPassword?.length || 0);
+        const testPassword = await getTestPassword();
+        console.log('🔑 Final testPassword length:', testPassword?.length ?? 0);
 
-        // Validate required fields first (except password - we handle it above)
-        if (!editForm.smtp_host || !editForm.smtp_username) {
-          const missing = [];
-          if (!editForm.smtp_host) missing.push('SMTP Host');
-          if (!editForm.smtp_username) missing.push('Username');
-          
-          toast({
-            title: "Thiếu thông tin",
-            description: `Vui lòng điền đầy đủ: ${missing.join(', ')}`,
-            variant: "destructive"
-          });
+        if (!validateRequiredFields()) {
           return;
         }
 
-        // Test SMTP connection first
-        const connectionResult = await EmailConfigService.testSMTPConnection(
-          editForm.smtp_host,
-          editForm.smtp_port,
-          editForm.smtp_username,
-          testPassword, // Use the testPassword (either from form or default)
-          editForm.smtp_use_tls
-        );
-        
-        if (!connectionResult.success) {
-          toast({
-            title: "Lỗi kết nối SMTP",
-            description: connectionResult.message,
-            variant: "destructive"
-          });
+        const smtpTestPassed = await performSMTPTest(testPassword);
+        if (!smtpTestPassed) {
           return;
         }
         
-        // Send test email  
-        const emailResult = await EmailConfigService.sendTestEmail(
-          editingConfig.config_name,
-          testEmail,
-          "Test Email từ HR System",
-          "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác."
-        );
-        
-        toast({
-          title: emailResult.success ? "Test thành công!" : "Test thất bại",
-          description: emailResult.message,
-          variant: emailResult.success ? "default" : "destructive"
-        });
+        await sendTestEmailMessage();
       } else {
         toast({
           title: "Chưa hỗ trợ",
@@ -451,8 +479,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     }
   };
 
-  // Production UI - Restore full functionality
-  if (true) {
+  // Production UI - Always render full functionality
 
   if (loading) {
     return (
@@ -1021,19 +1048,6 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
           </div>
         </DialogContent>
       </Dialog>
-    </Card>
-  );
-  
-  } // End of production UI block
-  
-  // Fallback should never reach here
-  return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="text-center text-red-500">
-          ❌ Component Error: Failed to render EmailMethodSwitcher
-        </div>
-      </CardContent>
     </Card>
   );
 }

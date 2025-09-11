@@ -14,6 +14,7 @@ import {
   DocumentFormat 
 } from './shareLinkParserService';
 import { EmailConfigService } from './emailConfigService';
+import { UnifiedEmailService } from './unifiedEmailService';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
@@ -597,13 +598,14 @@ Bộ phận Hành chính – Nhân sự
 
               results.push({ email: recipient, status: 'scheduled' });
             } else {
-              // Send immediately
-              const sendResult = await EmailConfigService.sendTestEmail(
-                activeConfig.id,
-                recipient,
-                content.subject,
-                content.htmlBody
-              );
+              // Send immediately using unified service
+              const sendResult = await UnifiedEmailService.sendEmail({
+                to: recipient,
+                subject: content.subject,
+                htmlContent: content.htmlBody,
+                textContent: content.textBody,
+                templateCode: request.templateId
+              });
 
               if (sendResult.success) {
                 results.push({ email: recipient, status: 'sent' });
