@@ -30,10 +30,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { EmailConfigService } from '@/services/emailConfigService';
 import { configService } from '@/services/configService';
+import { UnifiedEmailService } from '@/services/unifiedEmailService';
 import type { EmailConfig } from '@/types/emailConfig';
-
-// Default test password for demo purposes - should be replaced with proper password management
-const DEFAULT_TEST_PASSWORD = 'zkic fsfr hpwi osrg';
 
 interface EmailMethodSwitcherProps {
   onMethodChanged?: (newMethod: 'N8N' | 'DIRECT') => void;
@@ -289,84 +287,15 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     }
   };
 
-  // Helper function to get test password
-  const getTestPassword = async (): Promise<string> => {
-    let testPassword = editForm.smtp_password;
-    
-    if (!testPassword || testPassword.trim() === '') {
-      console.log('📧 Form password is empty, trying to get from configService...');
-      
-      if (editingConfig) {
-        try {
-          const key = `email.config.${editingConfig.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.password`;
-          const passwordConfig = await configService.getConfig(key);
-          if (passwordConfig?.value) {
-            testPassword = passwordConfig.value;
-            console.log('📧 Successfully loaded password from configService for testing');
-          } else {
-            console.log('📧 No password found in configService');
-          }
-        } catch (error) {
-          console.warn('📧 Failed to load password from configService:', error);
-        }
-      }
-      
-      // If still no password, use default for testing
-      if (!testPassword || testPassword.trim() === '') {
-        testPassword = DEFAULT_TEST_PASSWORD;
-        console.log('🔧 Using default password for testing');
-      }
-    }
-    
-    return testPassword;
-  };
 
-  // Helper function to validate required fields
-  const validateRequiredFields = (): boolean => {
-    if (!editForm.smtp_host || !editForm.smtp_username) {
-      const missing = [];
-      if (!editForm.smtp_host) missing.push('SMTP Host');
-      if (!editForm.smtp_username) missing.push('Username');
-      
-      toast({
-        title: "Thiếu thông tin",
-        description: `Vui lòng điền đầy đủ: ${missing.join(', ')}`,
-        variant: "destructive"
-      });
-      return false;
-    }
-    return true;
-  };
-
-  // Helper function to perform SMTP connection test
-  const performSMTPTest = async (testPassword: string): Promise<boolean> => {
-    const connectionResult = await EmailConfigService.testSMTPConnection(
-      editForm.smtp_host,
-      editForm.smtp_port,
-      editForm.smtp_username,
-      testPassword,
-      editForm.smtp_use_tls
-    );
-    
-    if (!connectionResult.success) {
-      toast({
-        title: "Lỗi kết nối SMTP",
-        description: connectionResult.message,
-        variant: "destructive"
-      });
-      return false;
-    }
-    return true;
-  };
-
-  // Helper function to send test email
+  // Helper function to send test email using unified service
   const sendTestEmailMessage = async (): Promise<void> => {
-    const emailResult = await EmailConfigService.sendTestEmail(
-      editingConfig!.config_name,
-      testEmail,
-      "Test Email từ HR System",
-      "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác."
-    );
+    const emailResult = await UnifiedEmailService.sendEmail({
+      to: testEmail,
+      subject: "Test Email từ HR System",
+      htmlContent: "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.",
+      textContent: "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác."
+    });
     
     toast({
       title: emailResult.success ? "Test thành công!" : "Test thất bại",
@@ -376,7 +305,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
   };
 
   const testEmailConnection = async () => {
-    if (!editingConfig || !testEmail) {
+    if (!testEmail) {
       toast({
         title: "Thiếu thông tin",
         description: "Vui lòng nhập email để test",
@@ -388,37 +317,19 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     try {
       setTesting(true);
       
-      if (editForm.email_method === 'DIRECT') {
-        // Debug logging
-        console.log('🔍 Debug editForm:', {
-          smtp_host: editForm.smtp_host,
-          smtp_username: editForm.smtp_username,
-          smtp_password: editForm.smtp_password ? '***filled***' : 'empty',
-          smtp_password_length: editForm.smtp_password?.length ?? 0,
-          smtp_password_type: typeof editForm.smtp_password,
-          smtp_password_actual: editForm.smtp_password ? editForm.smtp_password.substring(0, 4) + '***' : 'null'
-        });
+      // Debug logging - show current form data
+      console.log('🔍 Testing email with current form data:', {
+        config_name: editForm.config_name,
+        email_method: editForm.email_method,
+        smtp_host: editForm.smtp_host,
+        smtp_username: editForm.smtp_username,
+        test_email: testEmail
+      });
 
-        const testPassword = await getTestPassword();
-        console.log('🔑 Final testPassword length:', testPassword?.length ?? 0);
-
-        if (!validateRequiredFields()) {
-          return;
-        }
-
-        const smtpTestPassed = await performSMTPTest(testPassword);
-        if (!smtpTestPassed) {
-          return;
-        }
-        
-        await sendTestEmailMessage();
-      } else {
-        toast({
-          title: "Chưa hỗ trợ",
-          description: "Test email hiện chỉ hỗ trợ phương thức DIRECT SMTP",
-          variant: "default"
-        });
-      }
+      // Use UnifiedEmailService which will automatically use active config
+      // No need for manual SMTP validation since UnifiedEmailService handles it
+      await sendTestEmailMessage();
+      
     } catch (error) {
       toast({
         title: "Lỗi test email",
@@ -978,51 +889,46 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
               </div>
             )}
 
-            {/* Test Email Section */}
-            {editForm.email_method === 'DIRECT' && (
-              <div className="space-y-4 p-4 border rounded-lg bg-blue-50">
-                <h4 className="font-medium text-sm flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
-                  Test kết nối email
-                </h4>
-                
-                {/* Show requirements */}
-                {(!editForm.smtp_host || !editForm.smtp_username || !editForm.smtp_password) && (
-                  <div className="p-2 bg-amber-100 border border-amber-300 rounded text-sm">
-                    <p className="font-medium text-amber-800">Cần điền đầy đủ để test:</p>
-                    <ul className="mt-1 text-amber-700 list-disc list-inside text-xs">
-                      {!editForm.smtp_host && <li>SMTP Host</li>}
-                      {!editForm.smtp_username && <li>Username</li>}
-                      {!editForm.smtp_password && <li>Password</li>}
-                    </ul>
-                  </div>
-                )}
-                <div>
-                  <Label htmlFor="testEmail">Email nhận test</Label>
-                  <Input
-                    id="testEmail"
-                    type="email"
-                    value={testEmail}
-                    onChange={(e) => setTestEmail(e.target.value)}
-                    placeholder="your-email@example.com"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={testEmailConnection}
-                  disabled={testing || !testEmail || !editForm.smtp_host || !editForm.smtp_username}
-                  className="w-full"
-                >
-                  {testing ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <Mail className="h-4 w-4 mr-2" />
-                  )}
-                  {testing ? "Đang gửi test..." : "Gửi email test"}
-                </Button>
+            {/* Test Email Section - Works with both DIRECT and N8N */}
+            <div className="space-y-4 p-4 border rounded-lg bg-green-50">
+              <h4 className="font-medium text-sm flex items-center gap-2">
+                <Mail className="h-4 w-4" />
+                Test Email qua Unified System
+              </h4>
+              
+              {/* Info about unified system */}
+              <div className="p-2 bg-blue-100 border border-blue-300 rounded text-sm">
+                <p className="font-medium text-blue-800">🚀 Unified Email System</p>
+                <p className="text-blue-700 text-xs mt-1">
+                  Tự động sử dụng config đang active. Không cần điền đầy đủ form - hệ thống sẽ dùng cấu hình hiện tại.
+                </p>
               </div>
-            )}
+              
+              <div>
+                <Label htmlFor="testEmail">Email nhận test</Label>
+                <Input
+                  id="testEmail"
+                  type="email"
+                  value={testEmail}
+                  onChange={(e) => setTestEmail(e.target.value)}
+                  placeholder="your-email@example.com"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={testEmailConnection}
+                disabled={testing || !testEmail}
+                className="w-full"
+              >
+                {testing ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <Mail className="h-4 w-4 mr-2" />
+                )}
+                {testing ? "Đang gửi test..." : "Gửi email test"}
+              </Button>
+            </div>
 
             {/* Actions */}
             <div className="flex justify-end gap-2 pt-4">
