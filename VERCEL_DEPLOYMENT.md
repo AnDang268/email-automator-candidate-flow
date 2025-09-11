@@ -15,8 +15,8 @@
 2. Thêm 2 variables:
 
 ```
-GMAIL_USER = your-email@gmail.com
-GMAIL_APP_PASSWORD = your-app-password
+GMAIL_USER = nhanansu@kienthanhtin.com
+GMAIL_APP_PASSWORD = zkhc fsfr hpwi osrg
 ```
 
 ### Để lấy Gmail App Password:
