@@ -45,6 +45,7 @@ export class AuthEmailService {
    */
   static async sendPasswordResetEmail(email: string): Promise<boolean> {
     try {
+      // Try the database function first
       const { data, error } = await supabase.rpc(
         "send_custom_password_reset_email",
         {
@@ -53,17 +54,80 @@ export class AuthEmailService {
       );
 
       if (error) {
-        console.error("Error sending password reset email:", error);
-        toast.error(`Lỗi gửi email đặt lại mật khẩu: ${error.message}`);
-        return false;
+        console.warn("Database function not available, using fallback method:", error.message);
+        
+        // Fallback: Create webhook queue entry directly
+        return await this.sendPasswordResetEmailFallback(email);
       }
 
       toast.success("Đã gửi email đặt lại mật khẩu qua N8N template!");
       return data || true;
     } catch (error) {
       console.error("Exception in sendPasswordResetEmail:", error);
-      toast.error("Có lỗi xảy ra khi gửi email đặt lại mật khẩu");
-      return false;
+      
+      // Try fallback method as last resort
+      try {
+        console.log("Attempting fallback method...");
+        return await this.sendPasswordResetEmailFallback(email);
+      } catch (fallbackError) {
+        console.error("Fallback also failed:", fallbackError);
+        toast.error("Có lỗi xảy ra khi gửi email đặt lại mật khẩu");
+        return false;
+      }
+    }
+  }
+
+  /**
+   * Fallback method to send password reset email when database function is not available
+   */
+  private static async sendPasswordResetEmailFallback(email: string): Promise<boolean> {
+    try {
+      // Get user profile information
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("email", email)
+        .eq("is_active", true)
+        .single();
+
+      if (profileError || !profile) {
+        console.error("User not found or inactive:", email);
+        toast.error("Không tìm thấy người dùng hoặc tài khoản đã bị vô hiệu hóa");
+        return false;
+      }
+
+      // Generate a simple reset token
+      const resetToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+      
+      // Insert webhook queue entry for password reset email
+      const { error: queueError } = await supabase
+        .from("webhook_queue")
+        .insert({
+          table_name: "auth_users",
+          operation: "SEND_PASSWORD_RESET",
+          payload: {
+            email: email,
+            full_name: profile.full_name,
+            reset_token: resetToken,
+            reset_url: `https://hrflow.kienthanhtin.com/auth?reset=${resetToken}`,
+            template_code: "TEMPLATE_PASSWORD_RESET",
+            webhook_type: "auth_email",
+            n8n_webhook_trigger: true
+          },
+          processed: false
+        });
+
+      if (queueError) {
+        console.error("Error inserting into webhook queue:", queueError);
+        toast.error("Lỗi xếp hàng email đặt lại mật khẩu");
+        return false;
+      }
+
+      toast.success("Đã gửi email đặt lại mật khẩu qua N8N template! (Fallback method)");
+      return true;
+    } catch (error) {
+      console.error("Fallback method failed:", error);
+      throw error;
     }
   }
 

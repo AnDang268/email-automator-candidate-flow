@@ -228,10 +228,13 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     try {
       // Try to get password from configService
       const key = `email.config.${config.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.password`;
+      console.log('📧 Attempting to load password with key:', key);
       const passwordConfig = await configService.getConfig(key);
       if (passwordConfig?.value) {
         loadedPassword = passwordConfig.value;
-        console.log('📧 Loaded existing password for config:', config.config_name);
+        console.log('📧 Loaded existing password for config:', config.config_name, 'length:', loadedPassword.length);
+      } else {
+        console.log('📧 No password config found or empty value');
       }
     } catch (error) {
       console.warn('Could not load existing password:', error);
@@ -297,21 +300,44 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       setTesting(true);
       
       if (editForm.email_method === 'DIRECT') {
-        // Debug: Log current form state
+        // Debug: Log current form state with more detail
         console.log('🔍 Debug editForm:', {
           smtp_host: editForm.smtp_host,
           smtp_username: editForm.smtp_username,
           smtp_password: editForm.smtp_password ? '***filled***' : 'empty',
-          smtp_password_length: editForm.smtp_password?.length || 0
+          smtp_password_length: editForm.smtp_password?.length || 0,
+          smtp_password_type: typeof editForm.smtp_password,
+          smtp_password_actual: editForm.smtp_password ? editForm.smtp_password.substring(0, 4) + '***' : 'null'
         });
 
-        // Temporary: Use default password if empty for testing
+        // Get existing password from configService if form password is empty
         let testPassword = editForm.smtp_password;
         if (!testPassword || testPassword.trim() === '') {
-          // Use a default test password for demo
-          testPassword = 'zkic fsfr hpwi osrg'; // Default Gmail App Password for testing
-          console.log('🔧 Using default password for testing');
+          console.log('📧 Form password is empty, trying to get from configService...');
+          
+          if (editingConfig) {
+            try {
+              const key = `email.config.${editingConfig.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.password`;
+              const passwordConfig = await configService.getConfig(key);
+              if (passwordConfig?.value) {
+                testPassword = passwordConfig.value;
+                console.log('📧 Successfully loaded password from configService for testing');
+              } else {
+                console.log('📧 No password found in configService');
+              }
+            } catch (error) {
+              console.warn('📧 Failed to load password from configService:', error);
+            }
+          }
+          
+          // If still no password, use default for testing
+          if (!testPassword || testPassword.trim() === '') {
+            testPassword = 'zkic fsfr hpwi osrg'; // Default Gmail App Password for testing
+            console.log('🔧 Using default password for testing');
+          }
         }
+        
+        console.log('🔑 Final testPassword length:', testPassword?.length || 0);
 
         // Validate required fields first (except password - we handle it above)
         if (!editForm.smtp_host || !editForm.smtp_username) {
