@@ -425,6 +425,9 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     }
   };
 
+  // Production UI - Restore full functionality
+  if (true) {
+
   if (loading) {
     return (
       <Card>
@@ -955,7 +958,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                   type="button"
                   variant="outline"
                   onClick={testEmailConnection}
-                  disabled={testing || !testEmail || !editForm.smtp_host || !editForm.smtp_username || !editForm.smtp_password}
+                  disabled={testing || !testEmail || !editForm.smtp_host || !editForm.smtp_username}
                   className="w-full"
                 >
                   {testing ? (
@@ -992,6 +995,19 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
           </div>
         </DialogContent>
       </Dialog>
+    </Card>
+  );
+  
+  } // End of production UI block
+  
+  // Fallback should never reach here
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <div className="text-center text-red-500">
+          ❌ Component Error: Failed to render EmailMethodSwitcher
+        </div>
+      </CardContent>
     </Card>
   );
 }
