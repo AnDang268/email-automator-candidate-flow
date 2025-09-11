@@ -7,6 +7,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { EmailConfigService } from "./emailConfigService";
+import { RealSMTPService } from "./realSMTPService";
 import { logger } from "@/utils/logger";
 import type { EmailConfig } from "@/types/emailConfig";
 
@@ -75,7 +76,7 @@ export class UnifiedEmailService {
   }
 
   /**
-   * Gửi email qua DIRECT SMTP
+   * Gửi email qua DIRECT SMTP - REAL EMAIL SENDING
    */
   private static async sendViaDirectSMTP(
     payload: EmailPayload, 
@@ -101,34 +102,78 @@ export class UnifiedEmailService {
         logger.error('Failed to create email log:', logError);
       }
 
-      // Trong production, đây sẽ là nơi gửi email thực sự qua SMTP
-      // Hiện tại chỉ simulation
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // GỬI EMAIL THẬT qua RealSMTPService
+      logger.info('Sending real email via SMTP...', {
+        to: payload.to,
+        subject: payload.subject,
+        config: config.config_name
+      });
 
-      // Cập nhật status thành công
+      const realResult = await RealSMTPService.sendRealEmail({
+        to: payload.to,
+        subject: payload.subject,
+        htmlContent: payload.htmlContent,
+        textContent: payload.textContent,
+        from: {
+          name: config.smtp_from_name || 'HR System',
+          email: config.smtp_from_email || config.smtp_username || ''
+        }
+      }, config);
+
+      // Cập nhật status dựa trên kết quả thật
       if (emailLog) {
         await supabase
           .from('email_logs')
           .update({ 
-            status: 'SENT_SIMULATION',
-            error_message: 'Email sent via DIRECT SMTP simulation'
+            status: realResult.success ? 'SENT_REAL' : 'FAILED',
+            error_message: realResult.success ? 
+              `Real email sent: ${realResult.messageId}` : 
+              realResult.message
           })
           .eq('id', emailLog.id);
       }
 
-      logger.info('Email sent via DIRECT SMTP (simulation)', {
-        to: payload.to,
-        configName: config.config_name
-      });
+      if (realResult.success) {
+        logger.info('Real email sent successfully', {
+          to: payload.to,
+          messageId: realResult.messageId,
+          configName: config.config_name
+        });
 
-      return {
-        success: true,
-        message: `✅ Email đã được gửi qua SMTP trực tiếp (${config.smtp_host})\n\n⚠️ Lưu ý: Đây là simulation. Trong production sẽ gửi email thật.`,
-        emailId: emailLog?.id,
-        method: 'DIRECT'
-      };
+        return {
+          success: true,
+          message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI!\n\n${realResult.message}\n\nServer: ${config.smtp_host}\nKiểm tra inbox của bạn!`,
+          emailId: emailLog?.id,
+          method: 'DIRECT'
+        };
+      } else {
+        logger.error('Real email sending failed', {
+          to: payload.to,
+          error: realResult.message,
+          configName: config.config_name
+        });
+
+        return {
+          success: false,
+          message: realResult.message,
+          emailId: emailLog?.id,
+          method: 'DIRECT'
+        };
+      }
     } catch (error) {
       logger.error('sendViaDirectSMTP error:', error);
+      
+      // Update log with error
+      if (emailLog?.id) {
+        await supabase
+          .from('email_logs')
+          .update({ 
+            status: 'FAILED',
+            error_message: error instanceof Error ? error.message : 'Unknown error'
+          })
+          .eq('id', emailLog.id);
+      }
+
       return {
         success: false,
         message: `Lỗi gửi email SMTP: ${error instanceof Error ? error.message : 'Unknown error'}`

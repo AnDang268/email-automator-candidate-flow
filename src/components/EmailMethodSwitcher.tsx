@@ -897,10 +897,13 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
               </h4>
               
               {/* Info about unified system */}
-              <div className="p-2 bg-blue-100 border border-blue-300 rounded text-sm">
-                <p className="font-medium text-blue-800">🚀 Unified Email System</p>
-                <p className="text-blue-700 text-xs mt-1">
-                  Tự động sử dụng config đang active. Không cần điền đầy đủ form - hệ thống sẽ dùng cấu hình hiện tại.
+              <div className="p-2 bg-green-100 border border-green-300 rounded text-sm">
+                <p className="font-medium text-green-800">🚀 Real Nodemailer Backend</p>
+                <p className="text-green-700 text-xs mt-1">
+                  <strong>📧 Email thật với Nodemailer!</strong> Backend server localhost:3001 với HTML/plaintext, AI generation, templates.
+                </p>
+                <p className="text-green-600 text-xs mt-1">
+                  Hỗ trợ Gmail SMTP với App Password. Kiểm tra console để debug.
                 </p>
               </div>
               
