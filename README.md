@@ -2,12 +2,19 @@
 
 A comprehensive HR candidate management system with **AI-powered email automation**, ShareLink document processing, and intelligent template management. Built with React, TypeScript, and Supabase.
 
-## 🌟 NEW: AI Email Automation Features
+## 🌟 NEW: Real Nodemailer Email System
+
+### 🚀 Real SMTP Email Sending
+- **Nodemailer Backend Server** running on localhost:3001
+- **Real Gmail SMTP integration** with App Password authentication
+- **HTML & Plaintext dual format** email support
+- **Professional email templates** (welcome, interview, job_offer)
+- **AI-generated email content** with customizable prompts
 
 ### 🤖 Smart Email Composer
 - **Template-based email composition** with dynamic variables
 - **AI content generation** from ChatGPT/AI shared links
-- **Dual sending methods**: Toggle between n8n workflow ↔ Supabase direct sending
+- **Dual sending methods**: DIRECT SMTP ↔ N8N workflow
 - **Email scheduling** and preview functionality
 - **Multi-recipient support** with bulk operations
 
@@ -48,15 +55,17 @@ A comprehensive HR candidate management system with **AI-powered email automatio
 ## 🏗️ Technology Stack
 
 - **Frontend**: React, TypeScript, Vite, Tailwind CSS, shadcn-ui
-- **Backend**: Supabase (PostgreSQL, Auth, Functions)
-- **Email Automation**: N8N Webhooks
+- **Backend**: Supabase (PostgreSQL, Auth, Functions) + Express.js Nodemailer Server
+- **Email System**: Real SMTP (Gmail) + Nodemailer + AI Content Generation
+- **Email Automation**: N8N Webhooks (Legacy support)
 - **Deployment**: GitHub Actions CI/CD
 
 ## 📋 Prerequisites
 
 - Node.js 18+
+- Gmail account with App Password enabled
 - Supabase account
-- N8N instance (for email automation)
+- N8N instance (optional - for legacy email automation)
 - GitHub account (for CI/CD)
 
 ## 🔧 Setup Instructions
@@ -66,7 +75,14 @@ A comprehensive HR candidate management system with **AI-powered email automatio
 ```bash
 git clone https://github.com/AnDang268/email-automator-candidate-flow.git
 cd email-automator-candidate-flow
+
+# Install frontend dependencies
 npm install
+
+# Install backend email server dependencies
+cd server
+npm install
+cd ..
 ```
 
 ### 2. Environment Configuration
@@ -83,9 +99,27 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 # AI Features (NEW)
 VITE_GEMINI_API_KEY=your-gemini-api-key
 
-# N8n Integration (Optional)
+# N8n Integration (Optional - Legacy)
 VITE_N8N_WEBHOOK_URL=https://your-n8n-instance.com/webhook
 VITE_N8N_API_KEY=your-n8n-api-key
+
+# Gmail SMTP Configuration for Real Email Sending
+GMAIL_APP_PASSWORD=your-gmail-app-password
+```
+
+#### Backend Email Server Environment
+
+Create `.env` in root directory:
+
+```env
+# Gmail SMTP Configuration for real email sending
+# Create App Password at: https://myaccount.google.com/apppasswords
+GMAIL_APP_PASSWORD=your-gmail-app-password
+
+# Optional: Custom email settings
+GMAIL_USERNAME=your-gmail@gmail.com
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
 ```
 
 #### Supabase Configuration
@@ -153,8 +187,47 @@ Create a workflow that:
 ### Local Development
 
 ```bash
+# Terminal 1: Start frontend
+npm run dev
+
+# Terminal 2: Start backend email server
+cd server
 npm run dev
 ```
+
+### 🚀 Real Email System Testing
+
+#### Steps to Test Real Email Sending:
+
+1. **Setup Gmail App Password**:
+   - Go to [Google Account App Passwords](https://myaccount.google.com/apppasswords)
+   - Generate a new App Password for "Mail"
+   - Update `.env` with your App Password
+
+2. **Start Both Servers**:
+   ```bash
+   # Terminal 1: Frontend (localhost:5173)
+   npm run dev
+   
+   # Terminal 2: Backend Email Server (localhost:3001)
+   cd server && npm run dev
+   ```
+
+3. **Test Email Features**:
+   - Navigate to `/email-demo` route for Nodemailer demo
+   - Configure DIRECT SMTP method in Email Settings
+   - Test sending HTML/plaintext, AI-generated, or template emails
+   - Check recipient inbox for real emails
+
+4. **Available Email Templates**:
+   - **Welcome Email**: New employee onboarding
+   - **Interview Invitation**: Candidate interview scheduling  
+   - **Job Offer**: Official job offer with details
+
+5. **AI Content Generation**:
+   - Use AI prompts to automatically generate email content
+   - Supports personalized content based on context
+   - HTML and plaintext versions generated automatically
 
 ### Production Deployment
 

@@ -7,9 +7,22 @@
       "config": {
         "distDir": "dist"
       }
+    },
+    {
+      "src": "api/send-email.js",
+      "use": "@vercel/node"
     }
   ],
+  "functions": {
+    "api/send-email.js": {
+      "maxDuration": 30
+    }
+  },
   "routes": [
+    {
+      "src": "/api/send-email",
+      "dest": "/api/send-email.js"
+    },
     {
       "src": "/robots.txt",
       "dest": "/robots.txt"
