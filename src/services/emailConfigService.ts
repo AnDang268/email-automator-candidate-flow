@@ -258,7 +258,7 @@ export class EmailConfigService {
         if (!host) missing.push('SMTP Host');
         if (!port) missing.push('SMTP Port');
         if (!username) missing.push('Username');
-        if (!password) missing.push('Password');
+        if (!password) missing.push('SMTP Password');
         
         return {
           success: false,

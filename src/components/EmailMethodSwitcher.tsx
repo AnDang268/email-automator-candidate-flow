@@ -307,7 +307,7 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
 
         // Temporary: Use default password if empty for testing
         let testPassword = editForm.smtp_password;
-        if (!testPassword) {
+        if (!testPassword || testPassword.trim() === '') {
           // Use a default test password for demo
           testPassword = 'zkic fsfr hpwi osrg'; // Default Gmail App Password for testing
           console.log('🔧 Using default password for testing');
