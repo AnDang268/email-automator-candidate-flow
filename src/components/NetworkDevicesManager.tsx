@@ -134,17 +134,72 @@ const ispProviders = [
 // Create a basic table for network devices if not exists
 const createNetworkDevicesTable = async () => {
   try {
-    // Create network_devices table in database
-    const { error } = await supabase.rpc('create_network_devices_table');
-    if (error && !error.message.includes('already exists')) {
-      console.error('Error creating network devices table:', error);
-      throw error;
+    // Try to create table using direct SQL first
+    const createTableSQL = `
+      CREATE TABLE IF NOT EXISTS network_devices (
+        id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+        location text NOT NULL,
+        ip_address text NOT NULL,
+        admin_username text NOT NULL,
+        admin_password text NOT NULL,
+        wifi_name text NOT NULL,
+        wifi_password text NOT NULL,
+        isp_provider text NOT NULL,
+        service_package text,
+        device_type text NOT NULL,
+        status text NOT NULL DEFAULT 'ACTIVE',
+        monthly_cost numeric,
+        installation_date date,
+        notes text,
+        created_at timestamptz DEFAULT now(),
+        updated_at timestamptz DEFAULT now(),
+        created_by uuid REFERENCES auth.users(id)
+      );
+      
+      -- Enable RLS
+      ALTER TABLE network_devices ENABLE ROW LEVEL SECURITY;
+      
+      -- Create policies
+      CREATE POLICY "Users can view network devices" ON network_devices
+        FOR SELECT USING (auth.role() = 'authenticated');
+        
+      CREATE POLICY "Users can create network devices" ON network_devices
+        FOR INSERT WITH CHECK (auth.role() = 'authenticated' AND auth.uid() = created_by);
+        
+      CREATE POLICY "Users can update network devices" ON network_devices
+        FOR UPDATE USING (auth.role() = 'authenticated');
+        
+      CREATE POLICY "Users can delete network devices" ON network_devices
+        FOR DELETE USING (auth.role() = 'authenticated');
+    `;
+
+    // Try RPC first, fallback to direct execution
+    try {
+      const { error } = await supabase.rpc('exec_sql', { sql_query: createTableSQL });
+      if (error) {
+        console.log('RPC exec_sql failed, trying direct table check...');
+        // Fallback: just check if table exists
+        const { error: testError } = await supabase.from('network_devices').select('id').limit(1);
+        if (testError && testError.code === 'PGRST116') {
+          throw new Error('Network devices table does not exist and cannot be created automatically');
+        }
+      }
+    } catch (rpcError) {
+      console.log('RPC not available, checking table existence...');
+      // Simple table existence check
+      const { error: testError } = await supabase.from('network_devices').select('id').limit(1);
+      if (testError && testError.code === 'PGRST116') {
+        throw new Error('Network devices table does not exist. Please create it manually or contact admin.');
+      }
     }
+    
     console.log('📡 Network devices table ready');
   } catch (error) {
     console.error('Network devices table setup failed:', error);
-    throw error;
+    // Don't throw error - continue with existing table or fail gracefully
+    return { error: error.message };
   }
+  return { error: null };
 };
 
 export const NetworkDevicesManager = () => {
@@ -166,7 +221,25 @@ export const NetworkDevicesManager = () => {
   // Initialize table and load devices
   useEffect(() => {
     const initializeAndLoad = async () => {
-      await createNetworkDevicesTable();
+      try {
+        const tableResult = await createNetworkDevicesTable();
+        if (tableResult?.error) {
+          toast({
+            title: "Database Setup Warning",
+            description: tableResult.error,
+            variant: "destructive"
+          });
+        }
+      } catch (error) {
+        console.error('Table initialization failed:', error);
+        toast({
+          title: "Database Error",
+          description: "Could not initialize network devices table",
+          variant: "destructive"
+        });
+      }
+      
+      // Always try to load devices regardless of table creation result
       await loadDevices();
     };
     initializeAndLoad();
@@ -186,11 +259,19 @@ export const NetworkDevicesManager = () => {
         
       if (error) {
         console.error('Error loading network devices:', error);
-        toast({
-          title: "Lỗi tải dữ liệu",
-          description: "Không thể tải danh sách thiết bị mạng từ database",
-          variant: "destructive"
-        });
+        if (error.code === 'PGRST116') {
+          toast({
+            title: "Table Missing",
+            description: "Network devices table doesn't exist. Please contact admin to create it.",
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "Lỗi tải dữ liệu",
+            description: `Database error: ${error.message}`,
+            variant: "destructive"
+          });
+        }
         return;
       }
       
