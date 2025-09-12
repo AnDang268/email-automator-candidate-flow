@@ -26,6 +26,8 @@
 - **Tự ý thay đổi flow without understanding**
 - **Modify existing features without user confirmation**
 - **Break backward compatibility**
+- **Fragment config keys across multiple patterns**
+- **Hardcode service URLs or config values**
 
 ### ✅ ALWAYS:
 - Read /docs folder first
@@ -38,6 +40,8 @@
 - **ASK USER when functionality is unclear**
 - **CONFIRM changes that affect existing workflows**
 - **ENSURE old system continues working**
+- **Use configService for all config access**
+- **Validate config mappings end-to-end**
 
 ## 🚦 Before ANY Change - Ask:
 
@@ -66,3 +70,10 @@ Glob pattern="src/services/*.ts"
 ```
 
 **Remember**: RESEARCH FIRST, CODE SECOND! 🤖
+
+---
+
+## 📚 **KNOWLEDGE BASE REFERENCES:**
+- [`../CLAUDE_CODE_RULES.md`](../CLAUDE_CODE_RULES.md) - Complete rules & checklists
+- [`../../CONFIGURATION_MAPPING_KNOWLEDGE.md`](../../CONFIGURATION_MAPPING_KNOWLEDGE.md) - Config mapping rules
+- [`../CODE_CONVENTIONS.md`](../CODE_CONVENTIONS.md) - Coding standards

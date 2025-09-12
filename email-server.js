@@ -16,9 +16,9 @@ const PORT = 3001;
 app.use(cors());
 app.use(express.json());
 
-// Gmail SMTP config - will be loaded from database
-let GMAIL_USER = process.env.GMAIL_EMAIL || 'nhansu@kienthanhtin.com';
-let GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'zkic fsfr hpwi osrg';
+// Gmail SMTP config - use consistent credentials from .env
+let GMAIL_USER = process.env.GMAIL_EMAIL || 'it@kienthanhtin.com';
+let GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'dywf pumi yofk tpbv';
 
 // Tạo nodemailer transporter cho Google Workspace
 const transporter = nodemailer.createTransport({

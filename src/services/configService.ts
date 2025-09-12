@@ -5,6 +5,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import { configAuditService } from './configAuditService';
 
 export interface ConfigValue {
   key: string;
@@ -118,7 +119,7 @@ class ConfigService {
   }
 
   /**
-   * Set a configuration value
+   * Set a configuration value with audit tracking
    */
   async setConfig(
     key: string, 
@@ -129,9 +130,14 @@ class ConfigService {
       data_type?: 'string' | 'number' | 'boolean' | 'json';
       is_encrypted?: boolean;
       is_public?: boolean;
+      changed_by?: string;
+      change_reason?: string;
     } = {}
   ): Promise<boolean> {
     try {
+      // Get old value for audit trail
+      const oldValue = await this.getConfig(key);
+
       const configData = {
         key,
         [options.is_encrypted ? 'encrypted_value' : 'value']: value,
@@ -141,7 +147,9 @@ class ConfigService {
         is_encrypted: options.is_encrypted || false,
         is_public: options.is_public || false,
         is_active: true,
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        updated_by: options.changed_by || 'system',
+        change_reason: options.change_reason
       };
 
       const { error } = await supabase
@@ -149,6 +157,17 @@ class ConfigService {
         .upsert(configData, { onConflict: 'key' });
 
       if (error) throw error;
+
+      // Log the change for audit trail
+      await configAuditService.logConfigChange(
+        key,
+        options.is_encrypted ? '[ENCRYPTED]' : value,
+        oldValue,
+        options.changed_by || 'system',
+        options.change_reason
+      );
+
+      logger.info('Config updated with audit:', { key, changed_by: options.changed_by });
       return true;
     } catch (error) {
       logger.error('Error setting config:', { key, error });

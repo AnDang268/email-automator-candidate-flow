@@ -224,6 +224,8 @@
 ✅ ALWAYS check supabase/migrations/ before assuming database missing
 ✅ ALWAYS check src/services/ before creating new services
 ✅ ALWAYS verify table/service existence with actual reads
+✅ ALWAYS use configService for unified config access
+✅ NEVER hardcode config values or duplicate database keys
 ```
 
 ### Features & Components:
@@ -238,6 +240,16 @@
 ✅ ALWAYS implement graceful degradation for database/service failures
 ✅ ALWAYS use error boundaries for components that might fail
 ✅ ALWAYS provide clear user feedback about what's working vs not
+```
+
+### Configuration Management:
+```
+✅ ALWAYS use single source of truth for config (app_config table)
+✅ ALWAYS validate config keys exist before using them
+✅ ALWAYS use environment variables for service URLs
+✅ NEVER fragment config keys across multiple patterns
+✅ ALWAYS implement config audit trail for changes
+✅ ALWAYS test end-to-end config flow: UI → Service → Backend → Database
 ```
 
 ## 🔄 Continuous Improvement
@@ -269,3 +281,19 @@ Read file_path="/docs/RELEVANT_DOC.md"
 ---
 
 *This document serves as the permanent reference for Claude Code rules and should be consulted before making any significant changes to the codebase.*
+
+---
+
+## 📚 **RELATED KNOWLEDGE BASES**
+
+### **Configuration Management:**
+- [`CONFIGURATION_MAPPING_KNOWLEDGE.md`](../CONFIGURATION_MAPPING_KNOWLEDGE.md) - Detailed configuration mapping rules and troubleshooting
+- Covers: Database config patterns, API endpoint consistency, service layer data flow
+
+### **Development Standards:**
+- [`CODE_CONVENTIONS.md`](CODE_CONVENTIONS.md) - Comprehensive coding standards and patterns
+- [`development/CLAUDE_RULES_QUICK_REF.md`](development/CLAUDE_RULES_QUICK_REF.md) - Quick reference version
+
+### **Architecture & Integration:**
+- [`UI_SUPABASE_MAPPING.md`](UI_SUPABASE_MAPPING.md) - UI to database mapping patterns
+- [`SERVICE_ARCHITECTURE.md`](SERVICE_ARCHITECTURE.md) - Service layer architecture patterns

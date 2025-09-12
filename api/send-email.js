@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       .from('app_config')
       .select('key, value, encrypted_value, is_encrypted')
       .in('key', [
-        'email.smtp.gmail.user',
+        'email.config.gmail',
         'email.smtp.gmail.password',
         'email.smtp.gmail.host',
         'email.smtp.gmail.port'
@@ -58,8 +58,15 @@ export default async function handler(req, res) {
     // Parse config values
     const config = {};
     gmailConfigs?.forEach(item => {
-      const key = item.key.split('.').pop(); // get last part (user, password, host, port)
-      config[key] = item.is_encrypted ? item.encrypted_value : item.value;
+      if (item.key === 'email.config.gmail') {
+        const gmailConfig = JSON.parse(item.value || '{}');
+        config.user = gmailConfig.smtp_username;
+        config.host = gmailConfig.smtp_host;
+        config.port = gmailConfig.smtp_port;
+      } else {
+        const key = item.key.split('.').pop(); // get last part (password, host, port)
+        config[key] = item.is_encrypted ? item.encrypted_value : item.value;
+      }
     });
 
     const GMAIL_USER = config.user;
