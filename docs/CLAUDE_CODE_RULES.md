@@ -287,7 +287,7 @@ Read file_path="/docs/RELEVANT_DOC.md"
 ## 📚 **RELATED KNOWLEDGE BASES**
 
 ### **Configuration Management:**
-- [`CONFIGURATION_MAPPING_KNOWLEDGE.md`](../CONFIGURATION_MAPPING_KNOWLEDGE.md) - Detailed configuration mapping rules and troubleshooting
+- [`CONFIGURATION_MAPPING_KNOWLEDGE.md`](CONFIGURATION_MAPPING_KNOWLEDGE.md) - Detailed configuration mapping rules and troubleshooting
 - Covers: Database config patterns, API endpoint consistency, service layer data flow
 
 ### **Development Standards:**

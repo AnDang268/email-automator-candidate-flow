@@ -75,5 +75,5 @@ Glob pattern="src/services/*.ts"
 
 ## 📚 **KNOWLEDGE BASE REFERENCES:**
 - [`../CLAUDE_CODE_RULES.md`](../CLAUDE_CODE_RULES.md) - Complete rules & checklists
-- [`../../CONFIGURATION_MAPPING_KNOWLEDGE.md`](../../CONFIGURATION_MAPPING_KNOWLEDGE.md) - Config mapping rules
+- [`../CONFIGURATION_MAPPING_KNOWLEDGE.md`](../CONFIGURATION_MAPPING_KNOWLEDGE.md) - Config mapping rules
 - [`../CODE_CONVENTIONS.md`](../CODE_CONVENTIONS.md) - Coding standards
