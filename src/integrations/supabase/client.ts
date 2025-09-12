@@ -34,5 +34,9 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 
 // Disable realtime to prevent WebSocket errors
 if (supabase.realtime) {
-  supabase.realtime.disconnect();
+  try {
+    supabase.realtime.disconnect();
+  } catch (error) {
+    console.warn('Realtime disconnect error (safe to ignore):', error);
+  }
 }

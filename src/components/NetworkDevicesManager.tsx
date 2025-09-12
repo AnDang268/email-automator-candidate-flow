@@ -134,13 +134,12 @@ const ispProviders = [
 // Create a basic table for network devices if not exists
 const createNetworkDevicesTable = async () => {
   try {
-    const { error } = await supabase.rpc('create_network_devices_table');
-    if (error && !error.message.includes('already exists')) {
-      console.error('Error creating network devices table:', error);
-    }
+    // Skip database operations in demo mode - use localStorage only
+    console.log('📡 Network devices: Using localStorage for demo mode');
+    return;
   } catch (error) {
-    // Table might already exist, ignore error
-    console.log('Network devices table setup:', error);
+    // Gracefully handle any database errors in demo mode
+    console.log('Network devices table setup (demo mode):', error);
   }
 };
 
@@ -167,7 +166,8 @@ export const NetworkDevicesManager = () => {
       await loadDevices();
     };
     initializeAndLoad();
-  }, [loadDevices]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Remove loadDevices dependency to avoid infinite loop
 
   // Load devices - For demo, we'll use mock data with localStorage persistence
   const loadDevices = useCallback(async () => {
