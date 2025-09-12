@@ -16,12 +16,12 @@ const PORT = 3001;
 app.use(cors());
 app.use(express.json());
 
-// Gmail SMTP config từ environment
-const GMAIL_USER = 'nhantuu@kienthanhlam.com';
-const GMAIL_APP_PASSWORD = 'zkic fsfr hpwi osrg';
+// Gmail SMTP config - will be loaded from database
+let GMAIL_USER = process.env.GMAIL_EMAIL || 'nhansu@kienthanhtin.com';
+let GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'zkic fsfr hpwi osrg';
 
 // Tạo nodemailer transporter
-const transporter = nodemailer.createTransporter({
+const transporter = nodemailer.createTransport({
   service: 'gmail',
   host: 'smtp.gmail.com',
   port: 587,

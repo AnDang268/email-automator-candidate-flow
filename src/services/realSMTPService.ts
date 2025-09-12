@@ -6,6 +6,7 @@
  */
 import type { EmailConfig } from '@/types/emailConfig';
 import { logger } from '@/utils/logger';
+import { MockEmailService, type MockEmailPayload } from './mockEmailService';
 
 export interface RealEmailPayload {
   to: string;
@@ -45,6 +46,29 @@ export class RealSMTPService {
         return {
           success: false,
           message: 'Real Email chỉ hỗ trợ DIRECT method'
+        };
+      }
+
+      // Check if we should use mock mode (development or non-Gmail)
+      const isDevMode = import.meta.env.DEV;
+      const isNonGmailEmail = !config.smtp_username?.includes('@gmail.com') && config.smtp_host === 'smtp.gmail.com';
+      
+      if (isDevMode || isNonGmailEmail) {
+        logger.info('Using Mock Email Service (Development/Demo mode)');
+        
+        const mockPayload: MockEmailPayload = {
+          to: payload.to,
+          subject: payload.subject,
+          htmlContent: payload.htmlContent,
+          textContent: payload.textContent,
+          from: payload.from
+        };
+        
+        const result = await MockEmailService.sendMockEmail(mockPayload, config);
+        return {
+          success: result.success,
+          message: result.message,
+          messageId: result.messageId
         };
       }
 
