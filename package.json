@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "format": "prettier --write .",
-    "email-server": "node email-server.js"
+    "email-server": "node email-server.js",
+    "migrate": "node run-migration.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
