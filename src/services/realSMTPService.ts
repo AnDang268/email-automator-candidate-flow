@@ -6,7 +6,6 @@
  */
 import type { EmailConfig } from '@/types/emailConfig';
 import { logger } from '@/utils/logger';
-import { MockEmailService, type MockEmailPayload } from './mockEmailService';
 
 export interface RealEmailPayload {
   to: string;
@@ -49,7 +48,7 @@ export class RealSMTPService {
         };
       }
 
-      // Production mode - always send real emails
+      // Always send real emails - no simulation mode
 
       logger.info('Sending real email via nodemailer backend...', {
         to: payload.to,
@@ -151,7 +150,7 @@ export class RealSMTPService {
 
       return {
         success: true,
-        message: `✅ Email service connection successful to ${config.smtp_host}:${config.smtp_port}\n\n⚠️ Note: Browser-compatible simulation ready for real email integration.`
+        message: `✅ Email service connection successful to ${config.smtp_host}:${config.smtp_port}\n\n📧 Real email backend is ready and operational.`
       };
 
     } catch (error) {

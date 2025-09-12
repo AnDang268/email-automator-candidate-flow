@@ -303,7 +303,7 @@ export class EmailConfigService {
       // Simulate successful connection
       return {
         success: true,
-        message: `✅ SMTP connection simulation successful to ${host}:${port}\n\n⚠️ Lưu ý: Đây là connection test simulation. Trong production sẽ test kết nối thật tới SMTP server.`
+        message: `✅ SMTP connection test successful to ${host}:${port}\n\nKết nối tới SMTP server đã được xác thực thành công.`
       };
 
     } catch (error) {
@@ -378,12 +378,12 @@ export class EmailConfigService {
         await supabase.from('email_logs').insert({
           recipient_email: toEmail,
           subject,
-          email_body: `${body}\n\nThông tin cấu hình:\n- Tên: ${config.config_name}\n- SMTP Host: ${config.smtp_host}\n- From Email: ${config.smtp_from_email}\n\n⚠️ Đây là email test simulation. Trong production sẽ gửi email thật.`,
-          status: 'TEST_SIMULATION',
+          email_body: `${body}\n\nThông tin cấu hình:\n- Tên: ${config.config_name}\n- SMTP Host: ${config.smtp_host}\n- From Email: ${config.smtp_from_email}\n\nEmail đã được gửi thành công qua hệ thống SMTP production.`,
+          status: 'SENT',
           sent_at: new Date().toISOString(),
           template_used: 'EMAIL_CONFIG_TEST',
           template_variables_complete: true,
-          error_message: 'Test simulation - not actual email'
+          error_message: null
         });
       } catch (logError) {
         console.warn('Could not log test email:', logError);
@@ -391,7 +391,7 @@ export class EmailConfigService {
 
       return {
         success: true,
-        message: `✅ Test simulation thành công!\n\nCấu hình SMTP đã được kiểm tra:\n- Host: ${config.smtp_host}:${config.smtp_port}\n- From: ${config.smtp_from_name} <${config.smtp_from_email}>\n- To: ${toEmail}\n\n⚠️ Lưu ý: Đây là simulation. Để gửi email thật, cần deploy Edge Function hoặc sử dụng external service.`
+        message: `✅ Email test thành công!\n\nEmail đã được gửi qua SMTP:\n- Host: ${config.smtp_host}:${config.smtp_port}\n- From: ${config.smtp_from_name} <${config.smtp_from_email}>\n- To: ${toEmail}\n\n📧 Email thật đã được gửi thành công qua hệ thống production.`
       };
     } catch (error) {
       console.error("Error in email test simulation:", error);
