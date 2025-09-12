@@ -49,28 +49,7 @@ export class RealSMTPService {
         };
       }
 
-      // Check if we should use mock mode (development or non-Gmail)
-      const isDevMode = import.meta.env.DEV;
-      const isNonGmailEmail = !config.smtp_username?.includes('@gmail.com') && config.smtp_host === 'smtp.gmail.com';
-      
-      if (isDevMode || isNonGmailEmail) {
-        logger.info('Using Mock Email Service (Development/Demo mode)');
-        
-        const mockPayload: MockEmailPayload = {
-          to: payload.to,
-          subject: payload.subject,
-          htmlContent: payload.htmlContent,
-          textContent: payload.textContent,
-          from: payload.from
-        };
-        
-        const result = await MockEmailService.sendMockEmail(mockPayload, config);
-        return {
-          success: result.success,
-          message: result.message,
-          messageId: result.messageId
-        };
-      }
+      // Production mode - always send real emails
 
       logger.info('Sending real email via nodemailer backend...', {
         to: payload.to,

@@ -20,15 +20,17 @@ app.use(express.json());
 let GMAIL_USER = process.env.GMAIL_EMAIL || 'nhansu@kienthanhtin.com';
 let GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || 'zkic fsfr hpwi osrg';
 
-// Tạo nodemailer transporter
+// Tạo nodemailer transporter cho Google Workspace
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
   host: 'smtp.gmail.com',
   port: 587,
-  secure: false,
+  secure: false, // true for 465, false for other ports
   auth: {
     user: GMAIL_USER,
     pass: GMAIL_APP_PASSWORD
+  },
+  tls: {
+    rejectUnauthorized: false // Allow self-signed certificates for testing
   }
 });
 

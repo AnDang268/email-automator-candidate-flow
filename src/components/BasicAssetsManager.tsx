@@ -188,14 +188,12 @@ export const BasicAssetsManager = () => {
                         });
                       }
                     } catch (error) {
-                      console.warn('Database setup failed (expected in demo mode):', error);
+                      console.error('Database setup failed:', error);
                       toast({
-                        title: "Demo Mode",
-                        description: "Database setup không khả dụng. Sử dụng demo data thay thế.",
-                        variant: "default"
+                        title: "Database Setup Error",
+                        description: error.message || "Không thể setup database. Vui lòng liên hệ admin.",
+                        variant: "destructive"
                       });
-                      // Fall back to demo mode behavior
-                      setTimeout(() => loadAssets(), 1000);
                     }
                   }}
                   className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"

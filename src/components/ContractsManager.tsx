@@ -511,13 +511,6 @@ export const ContractsManager = () => {
         </div>
       </div>
 
-      {/* Demo Alert */}
-      <Alert>
-        <AlertTriangle className="h-4 w-4" />
-        <AlertDescription>
-          <strong>Demo Mode:</strong> Dữ liệu được lưu trong localStorage. Trong production sẽ sử dụng database thực.
-        </AlertDescription>
-      </Alert>
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">

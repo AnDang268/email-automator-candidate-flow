@@ -41,7 +41,9 @@
       "Read(/C:\\Users\\LENOVO\\OneDrive\\Documents\\GitHub\\email-automator-candidate-flow\\src/**)",
       "Bash(find:*)",
       "Bash(curl:*)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)"
     ],
     "deny": [],
     "ask": [],

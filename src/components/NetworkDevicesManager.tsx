@@ -134,12 +134,16 @@ const ispProviders = [
 // Create a basic table for network devices if not exists
 const createNetworkDevicesTable = async () => {
   try {
-    // Skip database operations in demo mode - use localStorage only
-    console.log('📡 Network devices: Using localStorage for demo mode');
-    return;
+    // Create network_devices table in database
+    const { error } = await supabase.rpc('create_network_devices_table');
+    if (error && !error.message.includes('already exists')) {
+      console.error('Error creating network devices table:', error);
+      throw error;
+    }
+    console.log('📡 Network devices table ready');
   } catch (error) {
-    // Gracefully handle any database errors in demo mode
-    console.log('Network devices table setup (demo mode):', error);
+    console.error('Network devices table setup failed:', error);
+    throw error;
   }
 };
 
@@ -169,20 +173,33 @@ export const NetworkDevicesManager = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Remove loadDevices dependency to avoid infinite loop
 
-  // Load devices - For demo, we'll use mock data with localStorage persistence
+  // Load devices from database
   const loadDevices = useCallback(async () => {
     try {
       setLoading(true);
       
-      // Try to load from localStorage first
-      const stored = localStorage.getItem('networkDevices');
-      if (stored) {
-        setDevices(JSON.parse(stored));
-      } else {
-        // Initialize with sample data
-        const sampleDevices: NetworkDevice[] = [
+      // Load from database
+      const { data, error } = await supabase
+        .from('network_devices')
+        .select('*')
+        .order('created_at', { ascending: false });
+        
+      if (error) {
+        console.error('Error loading network devices:', error);
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: "Không thể tải danh sách thiết bị mạng từ database",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      setDevices(data || []);
+      
+      // If no devices exist, create sample data
+      if (!data || data.length === 0) {
+        const sampleDevices: Omit<NetworkDevice, 'id' | 'created_at' | 'updated_at' | 'created_by'>[] = [
           {
-            id: '1',
             location: 'Tầng 1 - Reception',
             ip_address: '192.168.1.1',
             admin_username: 'admin',
@@ -218,8 +235,17 @@ export const NetworkDevicesManager = () => {
             updated_at: new Date().toISOString(),
           }
         ];
-        setDevices(sampleDevices);
-        localStorage.setItem('networkDevices', JSON.stringify(sampleDevices));
+        // Insert sample data into database
+        const { error: insertError } = await supabase
+          .from('network_devices')
+          .insert(sampleDevices);
+          
+        if (insertError) {
+          console.error('Error inserting sample data:', insertError);
+        } else {
+          // Reload devices after insert
+          await loadDevices();
+        }
       }
     } catch (error) {
       console.error('Error loading network devices:', error);
@@ -233,10 +259,6 @@ export const NetworkDevicesManager = () => {
     }
   }, [toast]);
 
-  // Save to localStorage
-  const saveToStorage = (updatedDevices: NetworkDevice[]) => {
-    localStorage.setItem('networkDevices', JSON.stringify(updatedDevices));
-  };
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -254,36 +276,41 @@ export const NetworkDevicesManager = () => {
       };
 
       if (editingDevice) {
-        // Update existing device
-        const updatedDevices = devices.map(device => 
-          device.id === editingDevice.id 
-            ? { ...device, ...deviceData }
-            : device
-        );
-        setDevices(updatedDevices);
-        saveToStorage(updatedDevices);
+        // Update existing device in database
+        const { error } = await supabase
+          .from('network_devices')
+          .update(deviceData)
+          .eq('id', editingDevice.id);
+
+        if (error) {
+          throw error;
+        }
 
         toast({
           title: "Cập nhật thành công",
           description: "Thông tin thiết bị mạng đã được cập nhật",
         });
       } else {
-        // Create new device
-        const newDevice: NetworkDevice = {
-          ...deviceData,
-          id: Date.now().toString(),
-          created_by: user.id,
-          created_at: new Date().toISOString(),
-        };
-        const updatedDevices = [...devices, newDevice];
-        setDevices(updatedDevices);
-        saveToStorage(updatedDevices);
+        // Create new device in database
+        const { error } = await supabase
+          .from('network_devices')
+          .insert([{
+            ...deviceData,
+            created_by: user.id,
+          }]);
+
+        if (error) {
+          throw error;
+        }
 
         toast({
           title: "Tạo thành công",
           description: "Thiết bị mạng mới đã được tạo",
         });
       }
+
+      // Reload devices from database
+      await loadDevices();
 
       handleCloseDialog();
     } catch (error) {
@@ -301,14 +328,22 @@ export const NetworkDevicesManager = () => {
   // Handle delete
   const handleDelete = async (deviceId: string) => {
     try {
-      const updatedDevices = devices.filter(device => device.id !== deviceId);
-      setDevices(updatedDevices);
-      saveToStorage(updatedDevices);
+      const { error } = await supabase
+        .from('network_devices')
+        .delete()
+        .eq('id', deviceId);
+
+      if (error) {
+        throw error;
+      }
 
       toast({
         title: "Xóa thành công",
         description: "Thiết bị mạng đã được xóa",
       });
+
+      // Reload devices from database
+      await loadDevices();
     } catch (error) {
       console.error('Error deleting network device:', error);
       toast({
@@ -434,13 +469,6 @@ export const NetworkDevicesManager = () => {
         </div>
       </div>
 
-      {/* Demo Alert */}
-      <Alert>
-        <AlertTriangle className="h-4 w-4" />
-        <AlertDescription>
-          <strong>Demo Mode:</strong> Dữ liệu được lưu trong localStorage. Trong production sẽ sử dụng database thực.
-        </AlertDescription>
-      </Alert>
 
       {/* Statistics */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
