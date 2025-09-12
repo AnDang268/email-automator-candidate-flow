@@ -7,6 +7,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import { safeSupabaseRpc, safeDatabaseSetup } from '@/utils/supabaseRpcWrapper';
 
 export class DatabaseSetupService {
   
@@ -122,7 +123,7 @@ export class DatabaseSetupService {
       // Try using exec_sql function, fallback to direct table creation if not available
       let error;
       try {
-        const result = await supabase.rpc('exec_sql', {
+        const result = await safeSupabaseRpc('exec_sql', {
           sql_query: createTableSQL
         });
         error = result.error;
@@ -210,7 +211,7 @@ export class DatabaseSetupService {
       // Try using exec_sql function first
       let error;
       try {
-        const result = await supabase.rpc('exec_sql', {
+        const result = await safeSupabaseRpc('exec_sql', {
           sql_query: policySQL
         });
         error = result.error;
@@ -347,9 +348,10 @@ export class DatabaseSetupService {
         GRANT EXECUTE ON FUNCTION public.get_active_ai_provider_config() TO authenticated;
       `;
 
-      const { error } = await supabase.rpc('exec_sql', {
+      const result = await safeSupabaseRpc('exec_sql', {
         sql_query: createFunctionsSQL
       });
+      const { error } = result;
 
       if (error) {
         throw error;
@@ -434,9 +436,10 @@ export class DatabaseSetupService {
       `;
 
       // Execute the SQL using Supabase RPC
-      const { error } = await supabase.rpc('exec_sql', {
+      const result = await safeSupabaseRpc('exec_sql', {
         sql_query: createTableSQL
       });
+      const { error } = result;
 
       if (error) {
         throw error;
