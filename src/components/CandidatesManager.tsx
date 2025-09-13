@@ -92,6 +92,7 @@ interface Candidate {
   created_at: string;
   updated_at: string;
   created_by?: string;
+  applications?: any[]; // Applications from Supabase join
 }
 
 type FormData = Omit<Candidate, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
@@ -133,12 +134,6 @@ export const CandidatesManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   
-  // Handle status update
-  const handleStatusUpdate = (candidate: Candidate) => {
-    setSelectedCandidateForStatus(candidate);
-    setStatusUpdateDialogOpen(true);
-  };
-  
   // State
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [sources, setSources] = useState<{ id: string; name: string; }[]>([]);
@@ -152,6 +147,17 @@ export const CandidatesManager = () => {
   const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
   const [selectedCandidateForStatus, setSelectedCandidateForStatus] = useState<Candidate | null>(null);
 
+  // Handle status update
+  const handleStatusUpdate = (candidate: Candidate) => {
+    // Convert local Candidate to CandidateWithApplication format
+    const candidateWithApplication: CandidateWithApplication = {
+      ...candidate,
+      application: candidate.applications?.[0] // Get first application if exists
+    };
+    setSelectedCandidateForStatus(candidateWithApplication as Candidate);
+    setStatusUpdateDialogOpen(true);
+  };
+
   // Load candidates
   const loadCandidates = useCallback(async () => {
     try {
@@ -160,7 +166,8 @@ export const CandidatesManager = () => {
         .from('candidates')
         .select(`
           *,
-          candidate_sources!left(id, name)
+          candidate_sources!left(id, name),
+          applications!left(*)
         `)
         .order('created_at', { ascending: false });
 
