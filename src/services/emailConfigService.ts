@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { EmailConfig, EmailConfigInsert, EmailConfigUpdate, SMTPTestResult } from "@/types/emailConfig";
 import { configService } from "@/services/configService";
+import { RealSMTPService } from "@/services/realSMTPService";
 
 export class EmailConfigService {
   /**
@@ -316,7 +317,7 @@ export class EmailConfigService {
   }
 
   /**
-   * Send test email using direct SMTP (Simulation for now)
+   * Send test email using direct SMTP - REAL EMAIL SENDING
    */
   static async sendTestEmail(
     configId: string,
@@ -343,8 +344,7 @@ export class EmailConfigService {
         };
       }
 
-      // Simulate email sending (since Edge Function might not be deployed)
-      console.log('🧪 Simulating email test:', {
+      console.log('📧 Sending REAL test email:', {
         to: toEmail,
         subject,
         config: config.config_name,
@@ -353,51 +353,62 @@ export class EmailConfigService {
         from: `${config.smtp_from_name} <${config.smtp_from_email}>`
       });
 
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Send REAL email using RealSMTPService
+      const realResult = await RealSMTPService.sendRealEmail({
+        to: toEmail,
+        subject: subject,
+        textContent: body,
+        htmlContent: `<div style="font-family: Arial, sans-serif; line-height: 1.6;">
+          <h2>Test Email từ HR System</h2>
+          <p>${body.replace(/\n/g, '<br>')}</p>
+          <hr style="margin: 20px 0;">
+          <h3>Thông tin cấu hình:</h3>
+          <ul>
+            <li><strong>Tên:</strong> ${config.config_name}</li>
+            <li><strong>SMTP Host:</strong> ${config.smtp_host}:${config.smtp_port}</li>
+            <li><strong>From Email:</strong> ${config.smtp_from_email}</li>
+            <li><strong>Username:</strong> ${config.smtp_username}</li>
+          </ul>
+          <p style="color: green; font-weight: bold;">✅ Email thật đã được gửi thành công qua hệ thống SMTP production!</p>
+        </div>`,
+        from: {
+          name: config.smtp_from_name || 'HR System',
+          email: config.smtp_from_email || config.smtp_username || ''
+        }
+      }, config);
 
-      // In production, this would:
-      // 1. Create SMTP connection
-      // 2. Authenticate with credentials  
-      // 3. Send actual email
-      // 4. Return real result
-
-      // For now, we'll simulate success if config looks valid
-      const isGmailConfig = config.smtp_host === 'smtp.gmail.com';
-      const hasAppPassword = config.smtp_password && config.smtp_password.length >= 16;
-      
-      if (isGmailConfig && !hasAppPassword) {
-        return {
-          success: false,
-          message: "Gmail cần sử dụng App Password (16 ký tự). Kiểm tra lại mật khẩu."
-        };
-      }
-
-      // Log the test attempt
+      // Log the test attempt with real result
       try {
         await supabase.from('email_logs').insert({
           recipient_email: toEmail,
           subject,
-          email_body: `${body}\n\nThông tin cấu hình:\n- Tên: ${config.config_name}\n- SMTP Host: ${config.smtp_host}\n- From Email: ${config.smtp_from_email}\n\nEmail đã được gửi thành công qua hệ thống SMTP production.`,
-          status: 'SENT',
+          email_body: body,
+          status: realResult.success ? 'SENT_REAL' : 'FAILED',
           sent_at: new Date().toISOString(),
           template_used: 'EMAIL_CONFIG_TEST',
           template_variables_complete: true,
-          error_message: null
+          error_message: realResult.success ? `Real email sent: ${realResult.messageId}` : realResult.message
         });
       } catch (logError) {
         console.warn('Could not log test email:', logError);
       }
 
-      return {
-        success: true,
-        message: `✅ Email test thành công!\n\nEmail đã được gửi qua SMTP:\n- Host: ${config.smtp_host}:${config.smtp_port}\n- From: ${config.smtp_from_name} <${config.smtp_from_email}>\n- To: ${toEmail}\n\n📧 Email thật đã được gửi thành công qua hệ thống production.`
-      };
+      if (realResult.success) {
+        return {
+          success: true,
+          message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n${realResult.message}\n\nServer: ${config.smtp_host}:${config.smtp_port}\nFrom: ${config.smtp_from_name} <${config.smtp_from_email}>\nTo: ${toEmail}\n\n📧 Kiểm tra inbox của bạn!`
+        };
+      } else {
+        return {
+          success: false,
+          message: `❌ Gửi email thật thất bại: ${realResult.message}`
+        };
+      }
     } catch (error) {
-      console.error("Error in email test simulation:", error);
+      console.error("Error in real email test sending:", error);
       return {
         success: false,
-        message: `Lỗi test email: ${error instanceof Error ? error.message : 'Unknown error'}`
+        message: `Lỗi gửi email thật: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
     }
   }

@@ -29,9 +29,42 @@ export default async function handler(req, res) {
       aiPrompt
     } = req.body;
 
-    // Initialize Supabase client
-    const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://gfsokdunlgahmjdarwaf.supabase.co';
-    const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIxMzQ4NzIsImV4cCI6MjA2NzcxMDg3Mn0.5mPYAST4lkTVFhGkND6qb69VCw2Tw0hnXfssK6RtYbw';
+    // Input validation for security
+    if (!to || typeof to !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid recipient email is required'
+      });
+    }
+
+    // Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(to)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid email format'
+      });
+    }
+
+    // Subject length validation
+    if (typeof subject !== 'string' || subject.length > 200) {
+      return res.status(400).json({
+        success: false,
+        message: 'Subject must be a string with maximum 200 characters'
+      });
+    }
+
+    // Initialize Supabase client - SECURE VERSION
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
+    
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('Missing Supabase credentials in environment variables');
+      return res.status(500).json({
+        success: false,
+        message: 'Server configuration error: Missing database credentials'
+      });
+    }
     
     const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -82,7 +115,7 @@ export default async function handler(req, res) {
     }
 
     console.log('📧 Vercel: Sending real email:', {
-      to,
+      to: to?.substring(0, 3) + '***@***',
       subject,
       hasHtml: !!htmlContent,
       hasText: !!textContent,
@@ -116,8 +149,8 @@ export default async function handler(req, res) {
 
     console.log('✅ Vercel: Email sent successfully:', {
       messageId: info.messageId,
-      to: to,
-      response: info.response
+      to: to?.substring(0, 3) + '***@***',
+      response: 'Email sent successfully'
     });
 
     return res.status(200).json({
