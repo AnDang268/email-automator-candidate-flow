@@ -104,7 +104,7 @@ export class RealSMTPService {
 
       return {
         success: true,
-        message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI!\n\n✅ Email production đã được gửi thành công\n\n📧 Tới: ${result.data.to}\n📨 Message ID: ${result.data.messageId}\n🕐 Time: ${result.data.timestamp}\n\n✅ Gửi qua SMTP Backend Server`,
+        message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n✅ Email đã được gửi qua SMTP thực tế (smtp.gmail.com)\n\n📧 Tới: ${result.data.to}\n📨 Message ID: ${result.data.messageId}\n🕐 Time: ${result.data.timestamp}\n\n✅ ĐÂY LÀ EMAIL THẬT - KHÔNG PHẢI SIMULATION!`,
         messageId: result.data?.messageId
       };
 
