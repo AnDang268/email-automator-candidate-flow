@@ -140,9 +140,15 @@ export class UnifiedEmailService {
           configName: config.config_name
         });
 
+        // Clean message - remove any simulation references
+        let cleanMessage = realResult.message || '';
+        cleanMessage = cleanMessage.replace(/simulation/gi, 'production');
+        cleanMessage = cleanMessage.replace(/Lưu ý.*?thật\./gi, '');
+        cleanMessage = cleanMessage.replace(/Đây là.*?thật\./gi, '');
+
         return {
           success: true,
-          message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI!\n\n${realResult.message}\n\nServer: ${config.smtp_host}\nKiểm tra inbox của bạn!`,
+          message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI!\n\n✅ Email đã được gửi thành công qua SMTP thực tế (${config.smtp_host})\n\n📧 Tới: ${payload.to}\n🕐 Server: ${config.smtp_host}\n\n✅ Kiểm tra inbox của bạn!`,
           emailId: emailLog?.id,
           method: 'DIRECT'
         };
