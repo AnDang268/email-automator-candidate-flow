@@ -90,26 +90,67 @@ serve(async (req) => {
       );
     }
 
-    // Get active DIRECT email configuration
-    const { data: emailConfig, error: configError } = await supabase
-      .from("email_configs")
-      .select("*")
-      .eq("is_active", true)
-      .eq("email_method", "DIRECT")
+    // Get Gmail email configuration from app_config
+    const { data: configData, error: configError } = await supabase
+      .from("app_config")
+      .select("value")
+      .eq("key", "email.config.gmail")
       .single();
 
-    if (configError || !emailConfig) {
-      console.error("❌ No active DIRECT email configuration found:", configError);
+    if (configError || !configData?.value) {
+      console.error("❌ No Gmail email configuration found:", configError);
       return new Response(
         JSON.stringify({
           success: false,
-          error: "No active DIRECT email configuration found",
+          error: "No Gmail email configuration found in app_config",
         }),
         {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
+    }
+
+    // Parse Gmail config from app_config JSON
+    let emailConfig: SMTPConfig;
+    try {
+      const gmailConfig = JSON.parse(configData.value);
+      emailConfig = {
+        id: "gmail",
+        smtp_host: gmailConfig.smtp_host,
+        smtp_port: gmailConfig.smtp_port,
+        smtp_username: gmailConfig.smtp_username,
+        smtp_password: "placeholder", // Will get from separate config
+        smtp_from_email: gmailConfig.smtp_from_email,
+        smtp_from_name: gmailConfig.smtp_from_name,
+        smtp_use_tls: gmailConfig.smtp_use_tls,
+        smtp_use_ssl: gmailConfig.smtp_use_ssl,
+      };
+    } catch (parseError) {
+      console.error("❌ Failed to parse Gmail config:", parseError);
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "Invalid Gmail configuration format",
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Get SMTP password from app_config
+    const { data: passwordData } = await supabase
+      .from("app_config")
+      .select("value")
+      .eq("key", "email.config.gmail.password")
+      .single();
+
+    if (passwordData?.value) {
+      emailConfig.smtp_password = passwordData.value;
+    } else {
+      console.warn("⚠️ No SMTP password found in app_config");
     }
 
     // Get email template
