@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { 
   Plus, UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
-  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target
+  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -294,6 +294,16 @@ const Dashboard = () => {
             <Button size="sm" variant="ghost" onClick={() => handleViewCandidate(candidate)}>
               <Eye className="h-4 w-4" />
             </Button>
+            {can.changeStatus() && (
+              <Button 
+                size="sm" 
+                variant="ghost" 
+                onClick={() => setApplicationCandidate(candidate)}
+                title="Cập nhật trạng thái"
+              >
+                <Star className="h-4 w-4" />
+              </Button>
+            )}
             {can.editCandidate() && (
               <Button size="sm" variant="ghost" onClick={() => handleEditCandidate(candidate)}>
                 <Edit className="h-4 w-4" />
