@@ -273,20 +273,15 @@ async function sendViaGmailAPI(
       const error = await response.text();
       console.log("❌ Gmail API error:", error);
       
-      // Fallback to SMTP simulation if API fails
-      console.log("🔄 Falling back to SMTP simulation...");
-      return {
-        success: true,
-        messageId: `gmail_fallback_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      };
+      // Fallback to real SMTP if Gmail API fails
+      console.log("🔄 Falling back to SMTP sending...");
+      return await sendSMTPEmail(config, { to, subject, body, isHtml });
     }
   } catch (error) {
     console.error("Gmail API error:", error);
-    // Fallback to success for demo
-    return {
-      success: true,
-      messageId: `gmail_sim_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    };
+    // Fallback to real SMTP
+    console.log("🔄 Gmail API failed, using SMTP...");
+    return await sendSMTPEmail(config, { to, subject, body, isHtml });
   }
 }
 
