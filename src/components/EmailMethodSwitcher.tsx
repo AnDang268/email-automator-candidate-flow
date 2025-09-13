@@ -229,13 +229,9 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
     try {
       // Try to get password from configService
       const key = `email.config.${config.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.password`;
-      console.log('📧 Attempting to load password with key:', key);
       const passwordConfig = await configService.getConfig(key);
       if (passwordConfig?.value) {
         loadedPassword = passwordConfig.value;
-        console.log('📧 Loaded existing password for config:', config.config_name, 'length:', loadedPassword.length);
-      } else {
-        console.log('📧 No password config found or empty value');
       }
     } catch (error) {
       console.warn('Could not load existing password:', error);
@@ -785,7 +781,6 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
                       type={showEditPassword ? "text" : "password"}
                       value={editForm.smtp_password}
                       onChange={(e) => {
-                        console.log('🔑 Password changed:', e.target.value ? '***filled***' : 'empty');
                         setEditForm(prev => ({ ...prev, smtp_password: e.target.value }));
                       }}
                       placeholder={editingConfig ? "Nhập lại password để test/cập nhật" : "App Password hoặc mật khẩu"}

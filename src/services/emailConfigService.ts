@@ -88,7 +88,7 @@ export class EmailConfigService {
       
       // Store password separately if provided
       if (config.smtp_password) {
-        console.log('📧 Saving encrypted password...');
+        // Save encrypted password
         const passwordResult = await configService.setConfig(`${key}.password`, config.smtp_password, {
           category: 'email',
           data_type: 'string',
@@ -160,7 +160,7 @@ export class EmailConfigService {
       
       // Update password separately if provided (only if not empty)
       if (updateData.smtp_password && updateData.smtp_password.trim() !== '') {
-        console.log('📧 Updating encrypted password...');
+        // Update encrypted password
         const passwordResult = await configService.setConfig(`${key}.password`, updateData.smtp_password, {
           category: 'email',
           data_type: 'string',
@@ -173,7 +173,7 @@ export class EmailConfigService {
           console.warn('⚠️ Failed to update password, but main config updated');
         }
       } else if (updateData.smtp_password === '') {
-        console.log('📧 Password field empty, keeping existing password');
+        // Password field empty, keeping existing password
         // Don't update password if field is empty - keep existing one
       }
       
