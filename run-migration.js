@@ -13,12 +13,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Get environment variables
-const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://gfsokdunlgahmjdarwaf.supabase.co';
+const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!supabaseServiceKey) {
-  console.error('❌ SUPABASE_SERVICE_ROLE_KEY environment variable is required');
-  console.log('Please add SUPABASE_SERVICE_ROLE_KEY to your .env file');
+if (!supabaseUrl || !supabaseServiceKey) {
+  console.error('❌ Missing required environment variables:');
+  if (!supabaseUrl) console.error('   - VITE_SUPABASE_URL');
+  if (!supabaseServiceKey) console.error('   - SUPABASE_SERVICE_ROLE_KEY');
+  console.log('Please add these to your .env file');
   process.exit(1);
 }
 

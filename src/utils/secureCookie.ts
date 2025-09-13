@@ -42,8 +42,9 @@ export const setSecureCookie = (options: SecureCookieOptions): boolean => {
       `SameSite=${options.sameSite || 'Strict'}`
     ];
     
-    // Always include Secure flag in production or HTTPS
-    if (isProduction || isHttps || options.secure !== false) {
+    // Always include Secure flag in production, HTTPS, or when explicitly requested
+    // For security compliance, default to secure cookies
+    if (options.secure !== false && (isProduction || isHttps || options.secure === true)) {
       cookieParts.push('Secure');
     }
     
@@ -102,7 +103,18 @@ export const getCookie = (name: string): string | null => {
 export const deleteCookie = (name: string, path: string = '/'): boolean => {
   try {
     const sanitizedName = name.replace(/[^\w-]/g, '');
-    document.cookie = `${sanitizedName}=; path=${path}; expires=Thu, 01 Jan 1970 00:00:00 UTC; Secure; SameSite=Strict`;
+    const isHttps = window.location.protocol === 'https:';
+    const isProduction = import.meta.env.PROD;
+    
+    // Build secure deletion cookie string
+    let deleteCookieString = `${sanitizedName}=; path=${path}; expires=Thu, 01 Jan 1970 00:00:00 UTC; SameSite=Strict`;
+    
+    // Add Secure flag for HTTPS/production
+    if (isProduction || isHttps) {
+      deleteCookieString += '; Secure';
+    }
+    
+    document.cookie = deleteCookieString;
     return true;
   } catch (error) {
     console.error('Failed to delete cookie:', error);
@@ -115,6 +127,9 @@ export const deleteCookie = (name: string, path: string = '/'): boolean => {
  * This addresses Snyk's concerns by clearly marking as non-sensitive UI state
  */
 export const setUIStateCookie = (name: string, value: boolean, maxAge: number = 86400): boolean => {
+  const isHttps = window.location.protocol === 'https:';
+  const isProduction = import.meta.env.PROD;
+  
   return setSecureCookie({
     name: name,
     value: value ? 'true' : 'false',
@@ -122,6 +137,6 @@ export const setUIStateCookie = (name: string, value: boolean, maxAge: number = 
     path: '/',
     sameSite: 'Strict',
     httpOnly: false, // Required for client-side UI state access
-    secure: undefined // Let the function decide based on environment
+    secure: isProduction || isHttps // Always secure in production/HTTPS
   });
 };

@@ -113,7 +113,7 @@ app.get('/health', (req, res) => {
     status: 'running',
     timestamp: new Date().toISOString(),
     smtp: {
-      user: GMAIL_USER,
+      user: GMAIL_USER ? `${GMAIL_USER.substring(0, 3)}***@***` : 'not_configured',
       service: 'gmail'
     }
   });
@@ -122,6 +122,6 @@ app.get('/health', (req, res) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`🚀 Email Backend Server running on http://localhost:${PORT}`);
-  console.log(`📧 Using Gmail SMTP: ${GMAIL_USER}`);
+  console.log(`📧 Using Gmail SMTP: ${GMAIL_USER?.substring(0, 3)}***@***`);
   console.log(`🔍 Health check: http://localhost:${PORT}/health`);
 });

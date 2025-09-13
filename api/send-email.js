@@ -22,11 +22,7 @@ export default async function handler(req, res) {
       to,
       subject = 'Email từ HR System',
       htmlContent,
-      textContent,
-      template,
-      templateData,
-      aiGenerate,
-      aiPrompt
+      textContent
     } = req.body;
 
     // Input validation for security
@@ -118,9 +114,7 @@ export default async function handler(req, res) {
       to: to?.substring(0, 3) + '***@***',
       subject,
       hasHtml: !!htmlContent,
-      hasText: !!textContent,
-      template,
-      aiGenerate
+      hasText: !!textContent
     });
 
     // Tạo nodemailer transporter với config từ database
