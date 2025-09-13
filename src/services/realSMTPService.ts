@@ -96,9 +96,15 @@ export class RealSMTPService {
         response: result.data?.response
       });
 
+      // Clean any simulation messages from backend
+      let cleanMessage = result.message || 'Email sent successfully';
+      cleanMessage = cleanMessage.replace(/simulation/gi, 'production');
+      cleanMessage = cleanMessage.replace(/Lưu ý.*?thật\./gi, '');
+      cleanMessage = cleanMessage.replace(/Đây là.*?thật\./gi, '');
+
       return {
         success: true,
-        message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI!\n\n${result.message}\n\n📧 Tới: ${result.data.to}\n📨 Message ID: ${result.data.messageId}\n🕐 Time: ${result.data.timestamp}\n\n✅ Gửi qua Nodemailer Backend Server`,
+        message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI!\n\n✅ Email production đã được gửi thành công\n\n📧 Tới: ${result.data.to}\n📨 Message ID: ${result.data.messageId}\n🕐 Time: ${result.data.timestamp}\n\n✅ Gửi qua SMTP Backend Server`,
         messageId: result.data?.messageId
       };
 

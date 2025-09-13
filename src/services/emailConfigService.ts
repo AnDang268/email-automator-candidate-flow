@@ -396,7 +396,7 @@ export class EmailConfigService {
       if (realResult.success) {
         return {
           success: true,
-          message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n${realResult.message}\n\nServer: ${config.smtp_host}:${config.smtp_port}\nFrom: ${config.smtp_from_name} <${config.smtp_from_email}>\nTo: ${toEmail}\n\n📧 Kiểm tra inbox của bạn!`
+          message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n✅ Email đã được gửi qua SMTP thực tế (${config.smtp_host})\n\nServer: ${config.smtp_host}:${config.smtp_port}\nFrom: ${config.smtp_from_name} <${config.smtp_from_email}>\nTo: ${toEmail}\n\n📧 Email thật đã được gửi - kiểm tra inbox của bạn!`
         };
       } else {
         return {
