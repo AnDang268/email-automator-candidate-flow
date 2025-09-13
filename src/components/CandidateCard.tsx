@@ -109,41 +109,51 @@ export function CandidateCard({
               </div>
             </div>
           </div>
-          <div className="flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex space-x-2">
+            {/* Status Update Button - Always visible with distinct styling */}
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onEditCandidate(candidate)}
-              className="h-8 w-8 p-0"
-            >
-              <User className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
+              variant="default"
               size="sm"
               onClick={() => onEdit(candidate)}
-              className="h-8 w-8 p-0"
+              className="h-8 px-3 bg-primary hover:bg-primary/90 text-primary-foreground"
+              title="Cập nhật trạng thái ứng viên"
             >
-              <Edit className="h-4 w-4" />
+              <Edit className="h-4 w-4 mr-1" />
+              <span className="text-xs">Trạng thái</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onView(candidate)}
-              className="h-8 w-8 p-0"
-            >
-              <Eye className="h-4 w-4" />
-            </Button>
-            {onDelete && canDelete && (
+
+            {/* Other buttons - Hidden by default, show on hover */}
+            <div className="flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => onDelete(candidate)}
-                className="h-8 w-8 p-0 hover:bg-destructive hover:text-destructive-foreground"
+                onClick={() => onEditCandidate(candidate)}
+                className="h-8 w-8 p-0"
+                title="Chỉnh sửa thông tin ứng viên"
               >
-                <Trash2 className="h-4 w-4" />
+                <User className="h-4 w-4" />
               </Button>
-            )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onView(candidate)}
+                className="h-8 w-8 p-0"
+                title="Xem chi tiết ứng viên"
+              >
+                <Eye className="h-4 w-4" />
+              </Button>
+              {onDelete && canDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onDelete(candidate)}
+                  className="h-8 w-8 p-0 hover:bg-destructive hover:text-destructive-foreground"
+                  title="Xóa ứng viên"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </CardHeader>
