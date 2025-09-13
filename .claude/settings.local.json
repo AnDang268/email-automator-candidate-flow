@@ -43,7 +43,8 @@
       "Bash(curl:*)",
       "Bash(npm run:*)",
       "Bash(netstat:*)",
-      "Bash(taskkill:*)"
+      "Bash(taskkill:*)",
+      "Bash(supabase:*)"
     ],
     "deny": [],
     "ask": [],

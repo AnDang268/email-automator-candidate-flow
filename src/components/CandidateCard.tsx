@@ -115,11 +115,11 @@ export function CandidateCard({
               variant="default"
               size="sm"
               onClick={() => onEdit(candidate)}
-              className="h-8 px-3 bg-primary hover:bg-primary/90 text-primary-foreground"
+              className="h-8 px-3 bg-green-600 hover:bg-green-700 text-white font-medium shadow-md"
               title="Cập nhật trạng thái ứng viên"
             >
               <Edit className="h-4 w-4 mr-1" />
-              <span className="text-xs">Trạng thái</span>
+              <span className="text-xs font-semibold">Trạng thái</span>
             </Button>
 
             {/* Other buttons - Hidden by default, show on hover */}

@@ -38,7 +38,7 @@ export class DashboardStatsService {
       console.log('🔄 Fallback: Fetching candidates count...');
       const { count: candidatesCount, error: candidatesError } = await supabase
         .from('candidates')
-        .select('id', { count: 'exact', head: true });
+        .select('id', { count: 'exact' });
 
       if (candidatesError) {
         console.error('❌ Error fetching candidates count:', candidatesError);
@@ -49,7 +49,7 @@ export class DashboardStatsService {
       console.log('🔄 Fallback: Fetching applications count...');
       const { count: applicationsCount, error: applicationsError } = await supabase
         .from('applications')
-        .select('id', { count: 'exact', head: true });
+        .select('id', { count: 'exact' });
 
       if (applicationsError) {
         console.error('❌ Error fetching applications count:', applicationsError);
@@ -65,7 +65,7 @@ export class DashboardStatsService {
         // Try to get vote acts count first
         const { count: voteActsCount, error: voteActsError } = await supabase
           .from('vote_acts')
-          .select('*', { count: 'exact', head: true });
+          .select('*', { count: 'exact' });
 
         if (!voteActsError && voteActsCount !== null) {
           votingCount = voteActsCount;

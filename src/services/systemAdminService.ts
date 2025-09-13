@@ -305,7 +305,7 @@ export class SystemAdminService extends BaseService {
     try {
       const { count } = await supabase
         .from('candidates')
-        .select('*', { count: 'exact', head: true });
+        .select('*', { count: 'exact' });
       return count || 0;
     } catch {
       return 0;
@@ -316,7 +316,7 @@ export class SystemAdminService extends BaseService {
     try {
       const { count } = await supabase
         .from('email_logs')
-        .select('*', { count: 'exact', head: true });
+        .select('*', { count: 'exact' });
       return count || 0;
     } catch {
       return 0;
@@ -327,7 +327,7 @@ export class SystemAdminService extends BaseService {
     try {
       const { count } = await supabase
         .from('users')
-        .select('*', { count: 'exact', head: true });
+        .select('*', { count: 'exact' });
       return count || 0;
     } catch {
       return 0;
