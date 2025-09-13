@@ -720,17 +720,38 @@ function Dashboard() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {candidates.map((candidate) => (
-                      <CandidateCard
-                        key={candidate.id}
-                        candidate={candidate}
-                        onEdit={handleEditStatus}
-                        onView={handleViewCandidate}
-                        onEditCandidate={handleEditCandidate}
-                        onDelete={handleDeleteCandidate}
-                      />
-                    ))}
+                  <div className="space-y-4">
+                    {/* EMERGENCY STATUS UPDATE SECTION - Always Visible */}
+                    <div className="bg-green-50 border-2 border-green-500 rounded-lg p-4">
+                      <h3 className="text-lg font-bold text-green-800 mb-2">🎯 CẬP NHẬT TRẠNG THÁI ỨNG VIÊN</h3>
+                      <p className="text-green-700 mb-3">Chọn ứng viên để thay đổi trạng thái và gửi email tự động:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {candidates.map((candidate) => (
+                          <Button
+                            key={candidate.id}
+                            onClick={() => handleEditStatus(candidate)}
+                            className="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2"
+                            title={`Cập nhật trạng thái cho ${candidate.full_name}`}
+                          >
+                            📧 {candidate.full_name}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Original Cards Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {candidates.map((candidate) => (
+                        <CandidateCard
+                          key={candidate.id}
+                          candidate={candidate}
+                          onEdit={handleEditStatus}
+                          onView={handleViewCandidate}
+                          onEditCandidate={handleEditCandidate}
+                          onDelete={handleDeleteCandidate}
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
               </CardContent>
