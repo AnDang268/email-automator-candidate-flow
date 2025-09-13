@@ -70,6 +70,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
+import { CandidateWithApplication } from "@/types/database";
 
 interface Candidate {
   id: string;
@@ -131,6 +133,12 @@ export const CandidatesManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   
+  // Handle status update
+  const handleStatusUpdate = (candidate: Candidate) => {
+    setSelectedCandidateForStatus(candidate);
+    setStatusUpdateDialogOpen(true);
+  };
+  
   // State
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [sources, setSources] = useState<{ id: string; name: string; }[]>([]);
@@ -141,6 +149,8 @@ export const CandidatesManager = () => {
   const [editingCandidate, setEditingCandidate] = useState<Candidate | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
+  const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
+  const [selectedCandidateForStatus, setSelectedCandidateForStatus] = useState<Candidate | null>(null);
 
   // Load candidates
   const loadCandidates = useCallback(async () => {
@@ -528,6 +538,14 @@ export const CandidatesManager = () => {
                           <Button
                             size="sm"
                             variant="outline"
+                            onClick={() => handleStatusUpdate(candidate)}
+                            title="Cập nhật trạng thái"
+                          >
+                            <Star className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
                             onClick={() => handleOpenDialog(candidate)}
                           >
                             <Edit className="h-4 w-4" />
@@ -801,6 +819,14 @@ export const CandidatesManager = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Status Update Dialog */}
+      <StatusUpdateDialog
+        candidate={selectedCandidateForStatus as CandidateWithApplication | null}
+        open={statusUpdateDialogOpen}
+        onOpenChange={setStatusUpdateDialogOpen}
+        onUpdate={loadCandidates}
+      />
     </div>
   );
 };
