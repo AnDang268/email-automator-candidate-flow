@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Plus, Mail } from "lucide-react";
+import { AuthEmailService } from "@/services/authEmailService";
 
 interface AddUserDialogProps {
   onUserAdded: () => void;
@@ -130,27 +131,30 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
   };
 
   const sendActivationEmail = async () => {
-    if (!formData.email) {
-      toast.error("Vui lòng nhập email");
+    if (!formData.email || !formData.full_name) {
+      toast.error("Vui lòng nhập email và tên đầy đủ");
       return;
     }
 
     setLoading(true);
     try {
-      // Use custom password reset function that goes through N8N templates
-      const { error } = await supabase.rpc(
-        "send_custom_password_reset_email",
-        {
-          user_email: formData.email,
-        },
+      // Generate activation token
+      const activationToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+
+      // Use new AuthEmailService for production email sending
+      const success = await AuthEmailService.sendActivationEmail(
+        formData.email,
+        formData.full_name,
+        activationToken
       );
 
-      if (error) {
-        toast.error("Lỗi gửi email: " + (error as Error).message);
+      if (success) {
+        toast.success("✅ Email kích hoạt đã được gửi thành công!");
       } else {
-        toast.success("Đã gửi email kích hoạt");
+        toast.error("❌ Không thể gửi email kích hoạt. Vui lòng thử lại.");
       }
     } catch (error: unknown) {
+      console.error("Activation email error:", error);
       toast.error("Có lỗi xảy ra: " + (error as Error).message);
     } finally {
       setLoading(false);

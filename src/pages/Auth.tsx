@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthDebugService } from "@/services/authDebugService";
 import { SecurityUtils } from "@/utils/securityUtils";
+import { AuthEmailService } from "@/services/authEmailService";
 
 const Auth = () => {
   const [email, setEmail] = useState("");
@@ -214,24 +215,17 @@ const Auth = () => {
     setMessage("");
 
     try {
-      // Use custom password reset function that goes through N8N templates
-      const { data, error } = await supabase.rpc(
-        "send_custom_password_reset_email",
-        {
-          user_email: email,
-        },
-      );
+      // Use new AuthEmailService for production email sending
+      const success = await AuthEmailService.sendPasswordResetEmail(email);
 
-      if (error) {
-        setMessage(error.message);
-      } else if (data) {
+      if (success) {
         setResetSent(true);
         setMessage(
-          "Link đặt lại mật khẩu đã được gửi đến email của bạn qua hệ thống template!",
+          "✅ Link đặt lại mật khẩu đã được gửi đến email của bạn!"
         );
-        toast.success("Email đặt lại mật khẩu đã được gửi qua N8N!");
+        // Success toast is handled inside AuthEmailService
       } else {
-        setMessage("Không thể gửi email. Vui lòng kiểm tra lại địa chỉ email.");
+        setMessage("❌ Không thể gửi email. Vui lòng kiểm tra lại địa chỉ email.");
       }
     } catch (error) {
       console.error("Password reset error:", error);

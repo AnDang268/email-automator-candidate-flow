@@ -308,7 +308,7 @@ export class UnifiedEmailService {
         full_name: fullName,
         email: email,
         activation_token: activationToken,
-        activation_url: `${window.location.origin}/auth?activate=${activationToken}`,
+        activation_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?activate=${activationToken}`,
         company_name: 'Kiên Thành Tín'
       }
     });
@@ -330,7 +330,7 @@ export class UnifiedEmailService {
         full_name: fullName,
         email: email,
         reset_token: resetToken,
-        reset_url: `${window.location.origin}/auth?reset=${resetToken}`,
+        reset_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?reset=${resetToken}`,
         company_name: 'Kiên Thành Tín'
       }
     });
@@ -352,7 +352,7 @@ export class UnifiedEmailService {
         full_name: fullName,
         email: email,
         temp_password: tempPassword,
-        login_url: `${window.location.origin}/auth`,
+        login_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth`,
         company_name: 'Kiên Thành Tín'
       }
     });

@@ -25,6 +25,7 @@ import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
 import { Mail } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { AuthEmailService } from "@/services/authEmailService";
 
 interface Profile {
   id: string;
@@ -189,10 +190,30 @@ const UserManagement = () => {
 
   const sendActivationEmail = async (email: string) => {
     try {
-      toast.success(`Đã gửi email kích hoạt đến ${email}`);
+      // Find user profile to get full name
+      const profile = profiles.find(p => p.email === email);
+      if (!profile) {
+        toast.error("Không tìm thấy thông tin người dùng");
+        return;
+      }
+
+      // Generate activation token
+      const activationToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+
+      // Use new AuthEmailService for production email sending
+      const success = await AuthEmailService.sendActivationEmail(
+        email,
+        profile.full_name || profile.email,
+        activationToken
+      );
+
+      if (!success) {
+        toast.error("❌ Không thể gửi email kích hoạt. Vui lòng thử lại.");
+      }
+      // Success toast is handled inside AuthEmailService
     } catch (error) {
       console.error("Error sending activation email:", error);
-      toast.error("Lỗi khi gửi email kích hoạt");
+      toast.error("Lỗi khi gửi email kích hoạt: " + (error instanceof Error ? error.message : 'Unknown error'));
     }
   };
 

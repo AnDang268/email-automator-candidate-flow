@@ -295,13 +295,15 @@ const Dashboard = () => {
               <Eye className="h-4 w-4" />
             </Button>
             {can.changeStatus() && (
-              <Button 
-                size="sm" 
-                variant="ghost" 
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => setApplicationCandidate(candidate)}
-                title="Cập nhật trạng thái"
+                title="Cập nhật trạng thái & Gửi Email"
+                className="text-blue-600 hover:text-blue-800"
               >
-                <Star className="h-4 w-4" />
+                <Star className="h-4 w-4 mr-1" />
+                Trạng thái
               </Button>
             )}
             {can.editCandidate() && (

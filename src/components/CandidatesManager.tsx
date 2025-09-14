@@ -546,9 +546,11 @@ export const CandidatesManager = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => handleStatusUpdate(candidate)}
-                            title="Cập nhật trạng thái"
+                            title="Cập nhật trạng thái & Gửi Email"
+                            className="text-blue-600 hover:text-blue-800"
                           >
-                            <Star className="h-4 w-4" />
+                            <Star className="h-4 w-4 mr-1" />
+                            Trạng thái
                           </Button>
                           <Button
                             size="sm"
