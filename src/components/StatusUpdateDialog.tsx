@@ -405,7 +405,7 @@ export function StatusUpdateDialog({
 
       const applicationData: ApplicationFormData = {
         status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
-        position,
+        position: position.trim() || candidate?.application?.position || "Vị trí chưa xác định",
         department,
         notes,
         priority: priority as "HIGH" | "NORMAL" | "LOW",
@@ -579,7 +579,7 @@ export function StatusUpdateDialog({
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="position">Vị trí ứng tuyển *</Label>
+              <Label htmlFor="position">Vị trí ứng tuyển</Label>
               <Input
                 id="position"
                 value={position}
@@ -801,7 +801,6 @@ export function StatusUpdateDialog({
             onClick={handleSubmit}
             disabled={
               !status ||
-              !position.trim() ||
               (status === "REJECT" && !decisionReason.trim()) ||
               isLoading ||
               candidate?.application?.status === "ACCEPT"
