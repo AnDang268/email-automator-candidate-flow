@@ -142,7 +142,7 @@ export class UnifiedEmailService {
 
         return {
           success: true,
-          message: `🎉 EMAIL ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n✅ Email đã được gửi qua ${config.smtp_host}:${config.smtp_port}\n📧 Tới: ${payload.to}\n📨 Message ID: ${realResult.messageId || 'N/A'}\n🕐 Thời gian: ${new Date().toLocaleString('vi-VN')}\n\n✅ Kiểm tra email của bạn!`,
+          message: `✅ Email đã được gửi thành công qua SMTP thực tế!\n\n📧 Tới: ${payload.to}\n📨 Server: ${config.smtp_host}:${config.smtp_port}\n🕐 ${new Date().toLocaleString('vi-VN')}\n\n🎉 EMAIL PRODUCTION ĐÃ ĐƯỢC GỬI!`,
           emailId: emailLog?.id,
           method: 'DIRECT'
         };

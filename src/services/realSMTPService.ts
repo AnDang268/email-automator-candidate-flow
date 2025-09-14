@@ -70,11 +70,12 @@ export class RealSMTPService {
         aiPrompt: payload.aiPrompt
       };
 
-      // Call backend email server
-      const response = await fetch(`${this.EMAIL_SERVER_URL}/send-email`, {
+      // Call backend email server with cache busting
+      const response = await fetch(`${this.EMAIL_SERVER_URL}?v=${Date.now()}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache',
         },
         body: JSON.stringify(emailData)
       });
