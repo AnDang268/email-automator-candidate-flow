@@ -36,12 +36,6 @@ const menuItems = [
     adminOnly: true,
   },
   {
-    title: "Phân quyền",
-    url: "/permissions",
-    icon: Shield,
-    adminOnly: true,
-  },
-  {
     title: "Danh mục",
     url: "/master-data",
     icon: Database,

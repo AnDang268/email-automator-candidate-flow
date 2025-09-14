@@ -173,14 +173,6 @@ const menuConfig = [
         color: "text-green-600"
       },
       {
-        title: "Phân quyền",
-        url: "/permissions",
-        icon: Shield,
-        description: "Thiết lập quyền hạn",
-        adminOnly: true,
-        color: "text-amber-600"
-      },
-      {
         title: "Danh mục",
         url: "/master-data",
         icon: Database,
