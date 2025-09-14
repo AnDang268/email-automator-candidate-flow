@@ -60,10 +60,10 @@ export default async function handler(req, res) {
       });
     }
 
-    // Initialize Supabase client - SECURE VERSION
-    const supabaseUrl = process.env.VITE_SUPABASE_URL;
-    const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
-    
+    // Initialize Supabase client - PRODUCTION VERSION
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://gfsokkduglehjdarnagf.supabase.co';
+    const supabaseKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29ra2R1Z2xlaGpkYXJuYWdmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzQzNzE0MTAsImV4cCI6MjA0OTk0NzQxMH0.f0HCKa_lEv4q6Aw8o1RfVmGzBxNuW4l3Wii3rVHoJ1s';
+
     if (!supabaseUrl || !supabaseKey) {
       console.error('Missing Supabase credentials in environment variables');
       return res.status(500).json({
