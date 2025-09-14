@@ -44,7 +44,9 @@
       "Bash(npm run:*)",
       "Bash(netstat:*)",
       "Bash(taskkill:*)",
-      "Bash(supabase:*)"
+      "Bash(supabase:*)",
+      "Bash(npm start)",
+      "Bash(python:*)"
     ],
     "deny": [],
     "ask": [],
