@@ -7,6 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ApplicationFormData } from "@/types/database";
 import { UserPermissions } from "@/hooks/usePermissions";
+import { UnifiedEmailService } from "./unifiedEmailService";
 
 export interface UpdateResult {
   success: boolean;
@@ -267,9 +268,58 @@ export class IntelligentUpdateService {
 
         if (error) throw error;
 
+        // Send welcome email for new application
+        let emailMessage = "Email sẽ được gửi tự động.";
+        try {
+          // Get candidate info for email
+          const { data: candidateData, error: candidateError } = await supabase
+            .from("candidates")
+            .select("full_name, email")
+            .eq("id", candidateId)
+            .single();
+
+          if (!candidateError && candidateData) {
+            const subject = `Xác nhận nhận hồ sơ ứng tuyển - ${applicationData.position}`;
+            let emailContent = `Xin chào ${candidateData.full_name},\n\n`;
+            emailContent += `Cảm ơn bạn đã ứng tuyển vào vị trí ${applicationData.position} tại công ty chúng tôi.\n\n`;
+            emailContent += `Hồ sơ của bạn đã được tiếp nhận và đang trong quá trình xem xét.\n`;
+            emailContent += `Chúng tôi sẽ liên hệ với bạn sớm nhất có thể.\n\n`;
+            emailContent += `Trân trọng,\nPhòng Nhân sự`;
+
+            const emailResult = await UnifiedEmailService.sendCandidateNotificationEmail(
+              candidateData.email,
+              candidateData.full_name,
+              subject,
+              emailContent.replace(/\n/g, '<br>'),
+              'CANDIDATE_WELCOME'
+            );
+
+            if (emailResult.success) {
+              emailMessage = `Email xác nhận đã được gửi thành công tới ${candidateData.email}`;
+            } else {
+              emailMessage = `Email gửi thất bại: ${emailResult.message}`;
+            }
+
+            // Log the email attempt
+            await supabase.from('email_logs').insert({
+              recipient_email: candidateData.email,
+              subject: subject,
+              email_body: emailContent,
+              status: emailResult.success ? 'SENT_REAL' : 'FAILED',
+              sent_at: new Date().toISOString(),
+              template_used: 'CANDIDATE_WELCOME',
+              template_variables_complete: true,
+              error_message: emailResult.success ? null : emailResult.message
+            });
+          }
+        } catch (emailError) {
+          console.error("Error sending welcome email:", emailError);
+          emailMessage = "Email gửi thất bại do lỗi hệ thống.";
+        }
+
         return {
           success: true,
-          message: "Tạo mới application thành công. Email sẽ được gửi tự động.",
+          message: `Tạo mới application thành công. ${emailMessage}`,
           data,
           emailQueued: true,
           changes: ["created_new_application"],
@@ -408,9 +458,115 @@ export class IntelligentUpdateService {
         change.startsWith("status:"),
       );
 
+      // Step 5: Actually send email if status changed
+      let emailResult = null;
+      let emailMessage = "Không gửi email do status không đổi.";
+
+      if (statusChanged) {
+        try {
+          // Get candidate info for email
+          const { data: candidateData, error: candidateError } = await supabase
+            .from("candidates")
+            .select("full_name, email")
+            .eq("id", candidateId)
+            .single();
+
+          if (candidateError) {
+            console.error("Error fetching candidate for email:", candidateError);
+            emailMessage = "Email không gửi được - lỗi lấy thông tin ứng viên.";
+          } else if (candidateData) {
+            // Generate email content based on status
+            const statusLabels = {
+              PENDING: "Chờ xử lý",
+              INTERVIEW: "Phỏng vấn",
+              ACCEPT: "Chấp nhận",
+              REJECT: "Từ chối"
+            };
+
+            const statusLabel = statusLabels[applicationData.status as keyof typeof statusLabels] || applicationData.status;
+            const subject = `Cập nhật trạng thái ứng tuyển - ${statusLabel}`;
+
+            let emailContent = `Xin chào ${candidateData.full_name},\n\n`;
+            emailContent += `Trạng thái ứng tuyển của bạn đã được cập nhật thành: ${statusLabel}\n\n`;
+
+            if (applicationData.status === "INTERVIEW" && applicationData.interview_date) {
+              emailContent += `Thông tin phỏng vấn:\n`;
+              emailContent += `- Thời gian: ${new Date(applicationData.interview_date).toLocaleString('vi-VN')}\n`;
+              if (applicationData.interview_location) {
+                emailContent += `- Địa điểm: ${applicationData.interview_location}\n`;
+              }
+              if (applicationData.interviewer) {
+                emailContent += `- Người phỏng vấn: ${applicationData.interviewer}\n`;
+              }
+            } else if (applicationData.status === "ACCEPT") {
+              emailContent += `Chúc mừng! Bạn đã được chấp nhận cho vị trí này.\n`;
+              if (applicationData.start_date) {
+                emailContent += `Ngày bắt đầu dự kiến: ${new Date(applicationData.start_date).toLocaleDateString('vi-VN')}\n`;
+              }
+              if (applicationData.salary_offer) {
+                emailContent += `Mức lương đề xuất: ${applicationData.salary_offer.toLocaleString('vi-VN')} VNĐ\n`;
+              }
+            } else if (applicationData.status === "REJECT") {
+              emailContent += `Rất tiếc, chúng tôi không thể tiếp tục với hồ sơ của bạn lần này.\n`;
+              if (applicationData.decision_reason) {
+                emailContent += `Lý do: ${applicationData.decision_reason}\n`;
+              }
+            }
+
+            emailContent += `\nVị trí: ${applicationData.position}\n`;
+            if (applicationData.department) {
+              emailContent += `Phòng ban: ${applicationData.department}\n`;
+            }
+
+            emailContent += `\nCảm ơn bạn đã quan tâm đến công ty chúng tôi.\n\nTrân trọng,\nPhòng Nhân sự`;
+
+            // Send the actual email
+            emailResult = await UnifiedEmailService.sendCandidateNotificationEmail(
+              candidateData.email,
+              candidateData.full_name,
+              subject,
+              emailContent.replace(/\n/g, '<br>'),
+              `CANDIDATE_STATUS_${applicationData.status}`
+            );
+
+            if (emailResult.success) {
+              emailMessage = `Email đã được gửi thành công tới ${candidateData.email}`;
+
+              // Log successful email
+              await supabase.from('email_logs').insert({
+                recipient_email: candidateData.email,
+                subject: subject,
+                email_body: emailContent,
+                status: 'SENT_REAL',
+                sent_at: new Date().toISOString(),
+                template_used: `CANDIDATE_STATUS_${applicationData.status}`,
+                template_variables_complete: true
+              });
+            } else {
+              emailMessage = `Email gửi thất bại: ${emailResult.message}`;
+
+              // Log failed email
+              await supabase.from('email_logs').insert({
+                recipient_email: candidateData.email,
+                subject: subject,
+                email_body: emailContent,
+                status: 'FAILED',
+                sent_at: new Date().toISOString(),
+                template_used: `CANDIDATE_STATUS_${applicationData.status}`,
+                template_variables_complete: true,
+                error_message: emailResult.message
+              });
+            }
+          }
+        } catch (emailError) {
+          console.error("Error sending email:", emailError);
+          emailMessage = "Email gửi thất bại do lỗi hệ thống.";
+        }
+      }
+
       return {
         success: true,
-        message: `Cập nhật thành công. ${statusChanged ? "Email sẽ được gửi tự động." : "Không gửi email do status không đổi."}`,
+        message: `Cập nhật thành công. ${emailMessage}`,
         data,
         emailQueued: statusChanged,
         changes,
