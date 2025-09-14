@@ -29,8 +29,7 @@ export interface RealEmailResult {
 }
 
 export class RealSMTPService {
-  private static readonly EMAIL_SERVER_URL = import.meta.env.VITE_EMAIL_API_URL ||
-    (import.meta.env.PROD ? '/api/send-email' : 'http://localhost:3001');
+  private static readonly EMAIL_SERVER_URL = import.meta.env.VITE_EMAIL_API_URL || '/api/send-email';
 
   /**
    * Gửi email thật qua Backend Nodemailer API
@@ -96,15 +95,9 @@ export class RealSMTPService {
         response: result.data?.response
       });
 
-      // Clean any simulation messages from backend
-      let cleanMessage = result.message || 'Email sent successfully';
-      cleanMessage = cleanMessage.replace(/simulation/gi, 'production');
-      cleanMessage = cleanMessage.replace(/Lưu ý.*?thật\./gi, '');
-      cleanMessage = cleanMessage.replace(/Đây là.*?thật\./gi, '');
-
       return {
         success: true,
-        message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n✅ Email đã được gửi qua SMTP thực tế (smtp.gmail.com)\n\n📧 Tới: ${result.data.to}\n📨 Message ID: ${result.data.messageId}\n🕐 Time: ${result.data.timestamp}\n\n✅ ĐÂY LÀ EMAIL THẬT - KHÔNG PHẢI SIMULATION!`,
+        message: `✅ Email đã được gửi thành công tới ${result.data.to}`,
         messageId: result.data?.messageId
       };
 
