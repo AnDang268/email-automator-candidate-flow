@@ -32,6 +32,10 @@
       "dest": "/api/test.js"
     },
     {
+      "src": "/api/(.*)",
+      "dest": "/api/$1.js"
+    },
+    {
       "src": "/robots.txt",
       "dest": "/robots.txt"
     },
