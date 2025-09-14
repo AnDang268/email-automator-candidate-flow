@@ -47,7 +47,8 @@
       "Bash(supabase:*)",
       "Bash(npm start)",
       "Bash(python:*)",
-      "Bash(tasklist)"
+      "Bash(tasklist)",
+      "Bash(move debug-runtime.js public/debug-runtime.js)"
     ],
     "deny": [],
     "ask": [],
