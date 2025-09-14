@@ -225,6 +225,16 @@ export function CandidateDetailDialog({
                 )}
               </div>
             </div>
+            {can.changeStatus() && (
+              <Button
+                onClick={() => setStatusUpdateDialogOpen(true)}
+                size="sm"
+                className="ml-auto bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                <Star className="h-4 w-4 mr-1" />
+                Cập nhật trạng thái
+              </Button>
+            )}
           </DialogTitle>
           <DialogDescription>
             Thông tin chi tiết và hồ sơ ứng viên
