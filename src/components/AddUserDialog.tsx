@@ -93,7 +93,11 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
         toast.success("Tạo người dùng thành công");
         setFormData({ email: "", full_name: "", role: "user", password: "" });
         setOpen(false);
-        onUserAdded();
+
+        // Small delay to ensure database sync before refreshing
+        setTimeout(() => {
+          onUserAdded();
+        }, 500);
         
       } catch (adminError) {
         console.warn("Admin API not available, creating invite instead:", adminError);
@@ -124,7 +128,16 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
       
     } catch (error: unknown) {
       console.error("User creation error:", error);
-      toast.error("Có lỗi xảy ra: " + (error as Error).message);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+      // Handle specific errors
+      if (errorMessage.includes('404') || errorMessage.includes('NOT_FOUND')) {
+        toast.error("Lỗi kết nối. Vui lòng thử lại sau.");
+      } else if (errorMessage.includes('already exists') || errorMessage.includes('duplicate')) {
+        toast.error("Email này đã tồn tại trong hệ thống.");
+      } else {
+        toast.error("Có lỗi xảy ra: " + errorMessage);
+      }
     } finally {
       setLoading(false);
     }
