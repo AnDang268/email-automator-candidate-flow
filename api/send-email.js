@@ -98,15 +98,16 @@ export default async function handler(req, res) {
       }
     });
 
-    const GMAIL_USER = config.user;
-    const GMAIL_APP_PASSWORD = config.password;
+    // Use config from database first, then fallback to environment variables
+    const GMAIL_USER = config.user || process.env.GMAIL_EMAIL || 'it@kienthanhtin.com';
+    const GMAIL_APP_PASSWORD = config.password || process.env.GMAIL_APP_PASSWORD || 'dywf pumi yofk tpbv';
     const GMAIL_HOST = config.host || 'smtp.gmail.com';
     const GMAIL_PORT = config.port || '587';
-    
+
     if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
       return res.status(500).json({
         success: false,
-        message: 'Gmail credentials not found in app_config table'
+        message: 'Gmail credentials not found in database or environment variables'
       });
     }
 

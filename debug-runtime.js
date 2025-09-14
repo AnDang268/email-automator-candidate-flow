@@ -1,22 +1,74 @@
 /**
- * Runtime Debug Script
- * Dùng để kiểm tra lỗi runtime trong browser console
+ * Enhanced Runtime Debug & Error Suppression Script
+ * Suppresses Chrome extension errors while logging real application errors
  */
 
-// 1. Global Error Handler
+// Store original console methods
+const originalError = console.error;
+const originalWarn = console.warn;
+
+// Patterns for Chrome extension errors to suppress
+const suppressPatterns = [
+  'runtime.lastError',
+  'message port closed',
+  'Extension context invalidated',
+  'chrome-extension://',
+  'Could not establish connection',
+  'Receiving end does not exist'
+];
+
+// Check if message should be suppressed
+function shouldSuppress(message) {
+  return suppressPatterns.some(pattern =>
+    message.toLowerCase().includes(pattern.toLowerCase())
+  );
+}
+
+// Override console.error to filter Chrome extension errors
+console.error = function(...args) {
+  const message = args.join(' ');
+
+  if (shouldSuppress(message)) {
+    // Silently suppress extension errors
+    return;
+  }
+
+  // Log real application errors
+  originalError.apply(console, args);
+};
+
+// 1. Global Error Handler - Enhanced
 window.addEventListener('error', (event) => {
-  console.error('🚨 RUNTIME ERROR:', {
+  const message = event.message || '';
+
+  // Suppress Chrome extension errors
+  if (shouldSuppress(message) ||
+      (event.filename && event.filename.includes('chrome-extension'))) {
+    event.preventDefault();
+    return;
+  }
+
+  // Log real application errors
+  console.error('🚨 APPLICATION ERROR:', {
     message: event.message,
     filename: event.filename,
     lineno: event.lineno,
     colno: event.colno,
-    error: event.error,
     stack: event.error?.stack
   });
 });
 
-// 2. Unhandled Promise Rejection Handler  
+// 2. Unhandled Promise Rejection Handler - Enhanced
 window.addEventListener('unhandledrejection', (event) => {
+  const message = event.reason?.message || event.reason?.toString() || '';
+
+  // Suppress Chrome extension promise rejections
+  if (shouldSuppress(message)) {
+    event.preventDefault();
+    return;
+  }
+
+  // Log real application promise rejections
   console.error('🚨 UNHANDLED PROMISE REJECTION:', {
     reason: event.reason,
     promise: event.promise

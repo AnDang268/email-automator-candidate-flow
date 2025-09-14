@@ -29,7 +29,8 @@ export interface RealEmailResult {
 }
 
 export class RealSMTPService {
-  private static readonly EMAIL_SERVER_URL = import.meta.env.VITE_EMAIL_API_URL || 'http://localhost:3001';
+  private static readonly EMAIL_SERVER_URL = import.meta.env.VITE_EMAIL_API_URL ||
+    (import.meta.env.PROD ? '/api/send-email' : 'http://localhost:3001');
 
   /**
    * Gửi email thật qua Backend Nodemailer API
