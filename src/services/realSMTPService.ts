@@ -29,88 +29,45 @@ export interface RealEmailResult {
 }
 
 export class RealSMTPService {
-  private static readonly EMAIL_SERVER_URL = import.meta.env.VITE_EMAIL_API_URL ||
-    (typeof window !== 'undefined' && window.location.hostname === 'hrflow.kienthanhtin.com'
-      ? 'https://hrflow.kienthanhtin.com/api/send-email'
-      : '/api/send-email');
+  private static readonly EMAIL_SERVER_URL = '/api/email';
 
   /**
    * Gửi email thật qua Backend Nodemailer API
    */
   static async sendRealEmail(
     payload: RealEmailPayload,
-    config: EmailConfig
+    config?: EmailConfig
   ): Promise<RealEmailResult> {
     try {
-      // Validate config
-      if (config.email_method !== 'DIRECT') {
-        return {
-          success: false,
-          message: 'Real Email chỉ hỗ trợ DIRECT method'
-        };
-      }
+      logger.info('Sending real email via simple API...', { to: payload.to });
 
-      // Always send real emails - no simulation mode
-
-      logger.info('Sending real email via nodemailer backend...', {
-        to: payload.to,
-        template: payload.template,
-        aiGenerate: payload.aiGenerate,
-        hasSubject: !!payload.subject,
-        hasHtml: !!payload.htmlContent,
-        hasText: !!payload.textContent
-      });
-
-      // Prepare email data for backend API
-      const emailData = {
-        to: payload.to,
-        subject: payload.subject || 'Email từ HR System',
-        htmlContent: payload.htmlContent,
-        textContent: payload.textContent,
-        template: payload.template,
-        templateData: payload.templateData,
-        aiGenerate: payload.aiGenerate,
-        aiPrompt: payload.aiPrompt
-      };
-
-      // Call backend email server with cache busting
-      const response = await fetch(`${this.EMAIL_SERVER_URL}?v=${Date.now()}`, {
+      const response = await fetch(this.EMAIL_SERVER_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache',
-        },
-        body: JSON.stringify(emailData)
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: payload.to,
+          subject: payload.subject || 'Email từ HR System',
+          htmlContent: payload.htmlContent,
+          textContent: payload.textContent
+        })
       });
 
       const result = await response.json();
 
       if (!response.ok) {
-        logger.error('Backend email server error:', result);
-        return {
-          success: false,
-          message: result.message || 'Failed to send email via backend server'
-        };
+        return { success: false, message: result.message || 'Failed to send email' };
       }
-
-      logger.info('Real email sent successfully via backend', {
-        messageId: result.data?.messageId,
-        to: payload.to,
-        response: result.data?.response
-      });
 
       return {
         success: true,
-        message: `✅ Email đã được gửi thành công tới ${result.data.to}`,
-        messageId: result.data?.messageId
+        message: `✅ Email sent successfully to ${payload.to}!`,
+        messageId: result.messageId
       };
 
     } catch (error) {
-      logger.error('RealSMTPService error:', error);
-
       return {
         success: false,
-        message: `❌ Lỗi gửi email thật: ${error instanceof Error ? error.message : 'Unknown error'}\n\nAPI Server: ${this.EMAIL_SERVER_URL}\nError: ${error}`
+        message: `❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`
       };
     }
   }
