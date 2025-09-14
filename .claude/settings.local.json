@@ -46,7 +46,8 @@
       "Bash(taskkill:*)",
       "Bash(supabase:*)",
       "Bash(npm start)",
-      "Bash(python:*)"
+      "Bash(python:*)",
+      "Bash(tasklist)"
     ],
     "deny": [],
     "ask": [],

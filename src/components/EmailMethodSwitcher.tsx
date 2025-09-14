@@ -286,13 +286,30 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
 
   // Helper function to send test email using unified service
   const sendTestEmailMessage = async (): Promise<void> => {
+    // Additional validation before sending
+    if (!testEmail || typeof testEmail !== 'string') {
+      throw new Error('Email recipient is required');
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(testEmail)) {
+      throw new Error('Invalid email format');
+    }
+
+    console.log('📧 Sending test email via UnifiedEmailService:', {
+      to: testEmail,
+      subject: "Test Email từ HR System"
+    });
+
     const emailResult = await UnifiedEmailService.sendEmail({
       to: testEmail,
       subject: "Test Email từ HR System",
-      htmlContent: "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.",
-      textContent: "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác."
+      htmlContent: "<div style='font-family: Arial, sans-serif;'><h2>Test Email từ HR System</h2><p>Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.</p><hr><p><strong>Thời gian:</strong> " + new Date().toLocaleString('vi-VN') + "</p></div>",
+      textContent: "Đây là email test để kiểm tra cấu hình SMTP. Nếu bạn nhận được email này, cấu hình đã hoạt động chính xác.\n\nThời gian: " + new Date().toLocaleString('vi-VN')
     });
-    
+
+    console.log('📧 Test email result:', emailResult);
+
     toast({
       title: emailResult.success ? "Test thành công!" : "Test thất bại",
       description: emailResult.message,
@@ -310,9 +327,20 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       return;
     }
 
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(testEmail)) {
+      toast({
+        title: "Email không hợp lệ",
+        description: "Vui lòng nhập địa chỉ email đúng định dạng",
+        variant: "destructive"
+      });
+      return;
+    }
+
     try {
       setTesting(true);
-      
+
       // Debug logging - show current form data
       console.log('🔍 Testing email with current form data:', {
         config_name: editForm.config_name,
@@ -325,8 +353,9 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
       // Use UnifiedEmailService which will automatically use active config
       // No need for manual SMTP validation since UnifiedEmailService handles it
       await sendTestEmailMessage();
-      
+
     } catch (error) {
+      console.error('Email test error:', error);
       toast({
         title: "Lỗi test email",
         description: error instanceof Error ? error.message : "Unknown error",

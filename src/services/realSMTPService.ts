@@ -104,19 +104,10 @@ export class RealSMTPService {
 
     } catch (error) {
       logger.error('RealSMTPService error:', error);
-      
-      let errorMessage = 'Unknown error';
-      if (error instanceof Error) {
-        if (error.message.includes('Failed to fetch')) {
-          errorMessage = 'Không thể kết nối với Email Server. Đảm bảo server đang chạy trên port 3001.';
-        } else {
-          errorMessage = error.message;
-        }
-      }
 
       return {
         success: false,
-        message: `❌ Lỗi gửi email: ${errorMessage}`
+        message: `❌ Lỗi gửi email thật: ${error instanceof Error ? error.message : 'Unknown error'}\n\nAPI Server: ${this.EMAIL_SERVER_URL}\nError: ${error}`
       };
     }
   }

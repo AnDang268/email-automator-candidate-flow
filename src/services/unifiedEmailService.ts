@@ -38,9 +38,41 @@ export class UnifiedEmailService {
    */
   static async sendEmail(payload: EmailPayload): Promise<EmailResult> {
     try {
+      // Validate input payload first
+      if (!payload.to || typeof payload.to !== 'string') {
+        return {
+          success: false,
+          message: 'Email recipient is required and must be a valid string'
+        };
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(payload.to)) {
+        return {
+          success: false,
+          message: 'Invalid email format for recipient'
+        };
+      }
+
+      // Validate subject
+      if (!payload.subject || typeof payload.subject !== 'string') {
+        return {
+          success: false,
+          message: 'Email subject is required and must be a valid string'
+        };
+      }
+
+      if (payload.subject.length > 200) {
+        return {
+          success: false,
+          message: 'Email subject must be 200 characters or less'
+        };
+      }
+
       // Lấy config đang active
       const activeConfig = await EmailConfigService.getActiveConfig();
-      
+
       if (!activeConfig) {
         logger.warn('No active email config found');
         return {
