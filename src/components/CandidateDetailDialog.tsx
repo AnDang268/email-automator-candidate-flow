@@ -28,10 +28,13 @@ import {
   GraduationCap,
   Award,
   Languages,
+  Star,
 } from "lucide-react";
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
 import { EditCandidateProfileDialog } from "./EditCandidateProfileDialog";
+import { StatusUpdateDialog } from "./StatusUpdateDialog";
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface CandidateDetailDialogProps {
   open: boolean;
@@ -89,9 +92,11 @@ export function CandidateDetailDialog({
   candidate,
   onUpdate,
 }: CandidateDetailDialogProps) {
+  const { can } = usePermissions();
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
 
   // Create a reusable profile fetching function with proper error handling
   const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
@@ -230,15 +235,28 @@ export function CandidateDetailDialog({
           <div className="text-sm text-muted-foreground">
             Chi tiết thông tin ứng viên
           </div>
-          <Button
-            onClick={() => setEditDialogOpen(true)}
-            size="sm"
-            variant="outline"
-            className="flex items-center gap-2 bg-primary/5 hover:bg-primary/10 border-primary/20"
-          >
-            <Edit className="h-4 w-4" />
-            Chỉnh sửa hồ sơ
-          </Button>
+          <div className="flex gap-2">
+            {can.changeStatus() && (
+              <Button
+                onClick={() => setStatusUpdateDialogOpen(true)}
+                size="sm"
+                variant="outline"
+                className="flex items-center gap-2 text-blue-600 hover:text-blue-800 border-blue-200 hover:border-blue-300"
+              >
+                <Star className="h-4 w-4" />
+                Cập nhật trạng thái
+              </Button>
+            )}
+            <Button
+              onClick={() => setEditDialogOpen(true)}
+              size="sm"
+              variant="outline"
+              className="flex items-center gap-2 bg-primary/5 hover:bg-primary/10 border-primary/20"
+            >
+              <Edit className="h-4 w-4" />
+              Chỉnh sửa hồ sơ
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="basic" className="w-full">
@@ -770,6 +788,20 @@ export function CandidateDetailDialog({
             onUpdate={handleProfileUpdate}
           />
         )}
+
+        {/* Status Update Dialog */}
+        <StatusUpdateDialog
+          candidate={candidate}
+          open={statusUpdateDialogOpen}
+          onOpenChange={setStatusUpdateDialogOpen}
+          onUpdate={() => {
+            onUpdate?.();
+            // Refresh profile data if needed
+            if (candidate) {
+              fetchProfile(candidate.id);
+            }
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
