@@ -349,8 +349,17 @@ export function StatusUpdateDialog({
   };
 
   const handleSubmit = async () => {
+    console.log("🔍 StatusUpdateDialog handleSubmit called:", {
+      candidate: candidate?.id,
+      hasApplication: !!candidate?.application,
+      status,
+      position,
+      permissions: can.changeStatus()
+    });
+
     // Check permissions before allowing status change
     if (!can.changeStatus()) {
+      console.error("❌ Permission denied: changeStatus");
       toast({
         title: "Không có quyền",
         description: "Bạn không có quyền thay đổi trạng thái ứng viên",

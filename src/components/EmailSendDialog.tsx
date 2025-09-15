@@ -64,16 +64,23 @@ export function EmailSendDialog({
   const loadEmailTemplates = async () => {
     try {
       setLoadingTemplates(true);
+      console.log("🔍 Loading email templates...");
+
       const result = await emailTemplateService.getAllTemplates();
+      console.log("📧 Template service result:", result);
 
       if (result.success && result.data) {
+        console.log("📧 Raw templates:", result.data);
+
         // Filter templates to only show active recruitment templates
         const activeTemplates = result.data.filter(
           template => template.isActive && template.category === 'recruitment'
         );
+        console.log("📧 Filtered active recruitment templates:", activeTemplates);
+
         setEmailTemplates(activeTemplates);
       } else {
-        console.error('Failed to load email templates:', result.error);
+        console.error('❌ Failed to load email templates:', result.error);
         toast({
           title: "Lỗi tải templates",
           description: "Không thể tải danh sách template email",
@@ -81,7 +88,7 @@ export function EmailSendDialog({
         });
       }
     } catch (error) {
-      console.error('Error loading email templates:', error);
+      console.error('❌ Error loading email templates:', error);
       toast({
         title: "Lỗi hệ thống",
         description: "Không thể kết nối đến hệ thống email",
