@@ -268,53 +268,85 @@ export class IntelligentUpdateService {
 
         if (error) throw error;
 
-        // Send welcome email for new application
-        let emailMessage = "Email sẽ được gửi tự động.";
-        try {
-          // Get candidate info for email
-          const { data: candidateData, error: candidateError } = await supabase
-            .from("candidates")
-            .select("full_name, email")
-            .eq("id", candidateId)
-            .single();
+        // Only send email for non-PENDING status (actual status change)
+        let emailMessage = "";
+        if (applicationData.status !== "PENDING") {
+          try {
+            // Get candidate info for email
+            const { data: candidateData, error: candidateError } = await supabase
+              .from("candidates")
+              .select("full_name, email")
+              .eq("id", candidateId)
+              .single();
 
-          if (!candidateError && candidateData) {
-            const subject = `Xác nhận nhận hồ sơ ứng tuyển - ${applicationData.position}`;
-            let emailContent = `Xin chào ${candidateData.full_name},\n\n`;
-            emailContent += `Cảm ơn bạn đã ứng tuyển vào vị trí ${applicationData.position} tại công ty chúng tôi.\n\n`;
-            emailContent += `Hồ sơ của bạn đã được tiếp nhận và đang trong quá trình xem xét.\n`;
-            emailContent += `Chúng tôi sẽ liên hệ với bạn sớm nhất có thể.\n\n`;
-            emailContent += `Trân trọng,\nPhòng Nhân sự`;
+            if (!candidateError && candidateData) {
+              let subject = "";
+              let emailContent = "";
+              let emailType = "";
 
-            const emailResult = await UnifiedEmailService.sendCandidateNotificationEmail(
-              candidateData.email,
-              candidateData.full_name,
-              subject,
-              emailContent.replace(/\n/g, '<br>'),
-              'CANDIDATE_WELCOME'
-            );
+              // Create email content based on status
+              switch (applicationData.status) {
+                case "INTERVIEW":
+                  subject = `Thư mời phỏng vấn - ${applicationData.position}`;
+                  emailContent = `Xin chào ${candidateData.full_name},\n\n`;
+                  emailContent += `Chúng tôi xin thông báo bạn đã được mời tham gia phỏng vấn cho vị trí ${applicationData.position}.\n\n`;
+                  emailContent += `Thông tin phỏng vấn sẽ được gửi chi tiết trong email riêng.\n\n`;
+                  emailContent += `Trân trọng,\nPhòng Nhân sự`;
+                  emailType = "INTERVIEW_INVITATION";
+                  break;
 
-            if (emailResult.success) {
-              emailMessage = `Email xác nhận đã được gửi thành công tới ${candidateData.email}`;
-            } else {
-              emailMessage = `Email gửi thất bại: ${emailResult.message}`;
+                case "ACCEPT":
+                  subject = `Chúc mừng - Bạn đã được tuyển dụng - ${applicationData.position}`;
+                  emailContent = `Xin chào ${candidateData.full_name},\n\n`;
+                  emailContent += `Chúc mừng! Bạn đã được chấp nhận cho vị trí ${applicationData.position} tại công ty chúng tôi.\n\n`;
+                  emailContent += `Chúng tôi sẽ liên hệ với bạn để thống nhất về ngày bắt đầu làm việc và các thủ tục cần thiết.\n\n`;
+                  emailContent += `Trân trọng,\nPhòng Nhân sự`;
+                  emailType = "JOB_OFFER";
+                  break;
+
+                case "REJECT":
+                  subject = `Kết quả ứng tuyển - ${applicationData.position}`;
+                  emailContent = `Xin chào ${candidateData.full_name},\n\n`;
+                  emailContent += `Cảm ơn bạn đã quan tâm và ứng tuyển vào vị trí ${applicationData.position} tại công ty chúng tôi.\n\n`;
+                  emailContent += `Sau khi xem xét kỹ lưỡng, chúng tôi rất tiếc phải thông báo rằng lần này bạn chưa phù hợp với vị trí này.\n\n`;
+                  emailContent += `Chúng tôi sẽ lưu giữ hồ sơ của bạn và sẽ liên hệ khi có cơ hội phù hợp khác.\n\n`;
+                  emailContent += `Trân trọng,\nPhòng Nhân sự`;
+                  emailType = "REJECTION_NOTICE";
+                  break;
+              }
+
+              if (subject && emailContent) {
+                const emailResult = await UnifiedEmailService.sendCandidateNotificationEmail(
+                  candidateData.email,
+                  candidateData.full_name,
+                  subject,
+                  emailContent.replace(/\n/g, '<br>'),
+                  emailType
+                );
+
+                if (emailResult.success) {
+                  emailMessage = ` - Email ${applicationData.status} đã được gửi tới ${candidateData.email}`;
+                } else {
+                  emailMessage = `Email gửi thất bại: ${emailResult.message}`;
+                }
+
+                // Log the email attempt
+                await supabase.from('email_logs').insert({
+                  recipient_email: candidateData.email,
+                  subject: subject,
+                  email_body: emailContent,
+                  status: emailResult.success ? 'SENT_REAL' : 'FAILED',
+                  sent_at: new Date().toISOString(),
+                  template_used: emailType,
+                  template_variables_complete: true,
+                  error_message: emailResult.success ? null : emailResult.message
+                });
+              }
             }
-
-            // Log the email attempt
-            await supabase.from('email_logs').insert({
-              recipient_email: candidateData.email,
-              subject: subject,
-              email_body: emailContent,
-              status: emailResult.success ? 'SENT_REAL' : 'FAILED',
-              sent_at: new Date().toISOString(),
-              template_used: 'CANDIDATE_WELCOME',
-              template_variables_complete: true,
-              error_message: emailResult.success ? null : emailResult.message
-            });
+          } catch (emailError) {
+            console.error("Error sending status email:", emailError);
+            emailMessage = ` - Email gửi thất bại do lỗi hệ thống`;
           }
-        } catch (emailError) {
-          console.error("Error sending welcome email:", emailError);
-          emailMessage = "Email gửi thất bại do lỗi hệ thống.";
         }
 
         return {
