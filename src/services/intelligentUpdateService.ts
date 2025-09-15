@@ -7,7 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ApplicationFormData } from "@/types/database";
 import { UserPermissions } from "@/hooks/usePermissions";
-import { UnifiedEmailService } from "./unifiedEmailService";
+import { RealEmailService } from "./realEmailService";
 
 export interface UpdateResult {
   success: boolean;
@@ -325,19 +325,24 @@ export class IntelligentUpdateService {
                     emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
                   });
 
-                  // Temporarily mock email sending to focus on status updates
-                  console.log("📧 Would send email:", {
+                  // Send real email using RealEmailService
+                  console.log("📧 Sending real email:", {
                     to: candidateData.email,
                     subject,
                     content: emailContent,
                     template: templateCode
                   });
 
-                  // Mock successful email for now
-                  const emailResult = { success: true, message: "Email mocked successfully" };
+                  const emailResult = await RealEmailService.sendCandidateNotificationEmail(
+                    candidateData.email,
+                    candidateData.full_name,
+                    subject,
+                    emailContent,
+                    templateCode
+                  );
 
                   if (emailResult.success) {
-                    emailMessage = ` - Email ${applicationData.status} đã được gửi tới ${candidateData.email} (mocked)`;
+                    emailMessage = ` - Email ${applicationData.status} đã được gửi tới ${candidateData.email}`;
                   } else {
                     emailMessage = `Email gửi thất bại: ${emailResult.message}`;
                   }

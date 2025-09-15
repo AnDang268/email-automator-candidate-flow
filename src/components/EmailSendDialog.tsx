@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication } from "@/types/database";
 import { Mail, Loader2, Send } from "lucide-react";
 import { EnhancedEmailTemplateService, EmailTemplate } from "@/services/enhancedEmailTemplateService";
+import { RealEmailService } from "@/services/realEmailService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface EmailSendDialogProps {
@@ -199,16 +200,32 @@ export function EmailSendDialog({
         companyEmail: "hr@company.com"
       };
 
-      // Mock email sending for now to focus on functionality
-      console.log("📧 Would send email via EmailSendDialog:", {
-        templateId: selectedTemplateId,
-        variables,
-        recipients: [candidate.email || ""],
-        template: selectedTemplate
+      // Prepare email content using template
+      let subject = selectedTemplate.subject;
+      let emailContent = selectedTemplate.textContent;
+
+      // Replace variables in subject and content
+      Object.entries(variables).forEach(([key, value]) => {
+        const placeholder = `{{${key}}}`;
+        subject = subject.replace(new RegExp(placeholder, 'g'), value);
+        emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
       });
 
-      // Mock successful email result
-      const sendResult = { success: true, message: "Email sent successfully (mocked)" };
+      console.log("📧 Sending real email via EmailSendDialog:", {
+        to: candidate.email,
+        subject,
+        content: emailContent,
+        template: selectedTemplate.name
+      });
+
+      // Send real email using RealEmailService
+      const sendResult = await RealEmailService.sendCandidateNotificationEmail(
+        candidate.email || "",
+        candidate.full_name,
+        subject,
+        emailContent,
+        selectedTemplate.code
+      );
 
       if (sendResult.success) {
         // Update candidate notes with email sent information
