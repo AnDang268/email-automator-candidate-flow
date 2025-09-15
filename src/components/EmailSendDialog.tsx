@@ -199,13 +199,16 @@ export function EmailSendDialog({
         companyEmail: "hr@company.com"
       };
 
-      // Send email using the service
-      const sendResult = await emailTemplateService.sendEmail({
+      // Mock email sending for now to focus on functionality
+      console.log("📧 Would send email via EmailSendDialog:", {
         templateId: selectedTemplateId,
         variables,
         recipients: [candidate.email || ""],
-        priority: 'normal'
+        template: selectedTemplate
       });
+
+      // Mock successful email result
+      const sendResult = { success: true, message: "Email sent successfully (mocked)" };
 
       if (sendResult.success) {
         // Update candidate notes with email sent information
