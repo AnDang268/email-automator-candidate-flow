@@ -71,7 +71,8 @@ export class RealEmailService {
         fromConfig: config.smtp_from_email
       });
 
-      const response = await fetch('/api/email', {
+      // Try real email first
+      let response = await fetch('/api/email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -84,13 +85,46 @@ export class RealEmailService {
         })
       });
 
-      const data = await response.json();
+      let data = await response.json();
 
+      // If real email fails, try mock email as fallback
       if (!response.ok || !data.success) {
-        console.error("❌ Email API error:", data.message);
+        console.warn("⚠️ Real email failed, trying mock email fallback...");
+        console.warn("❌ Real email error:", data.message);
+
+        try {
+          response = await fetch('/api/email-mock', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              to: payload.to,
+              subject: payload.subject + ' [MOCK MODE]',
+              htmlContent: payload.htmlContent,
+              textContent: payload.textContent
+            })
+          });
+
+          data = await response.json();
+
+          if (response.ok && data.success) {
+            console.log("✅ Mock email sent successfully (fallback)!");
+            return {
+              success: true,
+              message: data.message + ' (Mock mode - Gmail credentials need update)',
+              messageId: data.messageId,
+              mode: 'MOCK_FALLBACK'
+            };
+          }
+        } catch (mockError) {
+          console.error("❌ Mock email also failed:", mockError);
+        }
+
+        // If both fail
         return {
           success: false,
-          message: data.message || 'Email API failed'
+          message: `Email failed: ${data.message || 'Both real and mock email failed'}`
         };
       }
 

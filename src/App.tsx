@@ -35,6 +35,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Email Automation Pages
 const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
+const TestEmail = lazy(() => import("./pages/TestEmail"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 const DatabaseFix = lazy(() => import("./pages/DatabaseFix").then(module => ({ default: module.DatabaseFix })));
