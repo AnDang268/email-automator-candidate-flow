@@ -45,6 +45,7 @@ const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
 
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -64,13 +65,25 @@ const Dashboard = () => {
       // Fetch both candidates and dashboard stats in parallel
       const [candidatesData, talentPoolData, statsData] = await Promise.all([
         CandidateService.getCandidatesWithApplications(),
-        CandidateService.getCandidatesWithApplications(),
+        CandidateService.getTalentPoolCandidates(),
         DashboardStatsService.getDashboardStats()
       ]);
-      
-      // Ensure arrays are properly set with fallback to empty arrays
-      setCandidates(Array.isArray(candidatesData) ? candidatesData : []);
-      setTalentPoolCandidates(Array.isArray(talentPoolData) ? talentPoolData : []);
+
+      // Handle candidates data properly
+      if (candidatesData.success && Array.isArray(candidatesData.data)) {
+        setCandidates(candidatesData.data);
+      } else {
+        console.warn("Candidates data not successful or not array:", candidatesData);
+        setCandidates([]);
+      }
+
+      // Handle talent pool data
+      if (talentPoolData.success && Array.isArray(talentPoolData.data)) {
+        setTalentPoolCandidates(talentPoolData.data);
+      } else {
+        setTalentPoolCandidates([]);
+      }
+
       setDashboardStats(statsData);
       
       console.log('✅ Loaded dashboard data:', {
