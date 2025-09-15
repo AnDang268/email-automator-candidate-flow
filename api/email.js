@@ -38,7 +38,7 @@ export default async function handler(req, res) {
 
     // Gmail SMTP Configuration with enhanced settings
     console.log('🔧 Creating transporter...');
-    const transporter = nodemailer.createTransporter({
+    const transporter = nodemailer.createTransport({
       service: 'gmail',
       host: 'smtp.gmail.com',
       port: 587,
