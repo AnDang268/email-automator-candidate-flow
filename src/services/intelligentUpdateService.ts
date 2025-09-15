@@ -280,67 +280,79 @@ export class IntelligentUpdateService {
               .single();
 
             if (!candidateError && candidateData) {
-              let subject = "";
-              let emailContent = "";
-              let emailType = "";
+              // Get email template based on status
+              const statusTemplateMap: Record<string, string> = {
+                'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
+                'ACCEPT': 'TEMPLATE_JOB_OFFER',
+                'REJECT': 'TEMPLATE_POLITE_REJECTION'
+              };
 
-              // Create email content based on status
-              switch (applicationData.status) {
-                case "INTERVIEW":
-                  subject = `Thư mời phỏng vấn - ${applicationData.position}`;
-                  emailContent = `Xin chào ${candidateData.full_name},\n\n`;
-                  emailContent += `Chúng tôi xin thông báo bạn đã được mời tham gia phỏng vấn cho vị trí ${applicationData.position}.\n\n`;
-                  emailContent += `Thông tin phỏng vấn sẽ được gửi chi tiết trong email riêng.\n\n`;
-                  emailContent += `Trân trọng,\nPhòng Nhân sự`;
-                  emailType = "INTERVIEW_INVITATION";
-                  break;
+              const templateCode = statusTemplateMap[applicationData.status];
+              if (templateCode) {
+                const { data: templateData, error: templateError } = await supabase
+                  .from("email_templates")
+                  .select("*")
+                  .eq("code", templateCode)
+                  .eq("isActive", true)
+                  .single();
 
-                case "ACCEPT":
-                  subject = `Chúc mừng - Bạn đã được tuyển dụng - ${applicationData.position}`;
-                  emailContent = `Xin chào ${candidateData.full_name},\n\n`;
-                  emailContent += `Chúc mừng! Bạn đã được chấp nhận cho vị trí ${applicationData.position} tại công ty chúng tôi.\n\n`;
-                  emailContent += `Chúng tôi sẽ liên hệ với bạn để thống nhất về ngày bắt đầu làm việc và các thủ tục cần thiết.\n\n`;
-                  emailContent += `Trân trọng,\nPhòng Nhân sự`;
-                  emailType = "JOB_OFFER";
-                  break;
+                if (!templateError && templateData) {
+                  // Prepare template variables
+                  const variables: Record<string, string> = {
+                    candidateName: candidateData.full_name,
+                    candidateTitle: "Anh/Chị",
+                    position: applicationData.position || "N/A",
+                    companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+                    interviewDate: applicationData.interview_date ?
+                      new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
+                      new Date().toLocaleDateString('vi-VN'),
+                    interviewTime: "14:00",
+                    interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
+                    interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
+                    contactPerson: "Hr Team",
+                    contactPhone: "0123456789",
+                    companyEmail: "hr@company.com",
+                    companyWebsite: "www.company.com"
+                  };
 
-                case "REJECT":
-                  subject = `Kết quả ứng tuyển - ${applicationData.position}`;
-                  emailContent = `Xin chào ${candidateData.full_name},\n\n`;
-                  emailContent += `Cảm ơn bạn đã quan tâm và ứng tuyển vào vị trí ${applicationData.position} tại công ty chúng tôi.\n\n`;
-                  emailContent += `Sau khi xem xét kỹ lưỡng, chúng tôi rất tiếc phải thông báo rằng lần này bạn chưa phù hợp với vị trí này.\n\n`;
-                  emailContent += `Chúng tôi sẽ lưu giữ hồ sơ của bạn và sẽ liên hệ khi có cơ hội phù hợp khác.\n\n`;
-                  emailContent += `Trân trọng,\nPhòng Nhân sự`;
-                  emailType = "REJECTION_NOTICE";
-                  break;
-              }
+                  // Replace variables in subject and textContent
+                  let subject = templateData.subject;
+                  let emailContent = templateData.textContent;
 
-              if (subject && emailContent) {
-                const emailResult = await UnifiedEmailService.sendCandidateNotificationEmail(
-                  candidateData.email,
-                  candidateData.full_name,
-                  subject,
-                  emailContent.replace(/\n/g, '<br>'),
-                  emailType
-                );
+                  Object.entries(variables).forEach(([key, value]) => {
+                    const placeholder = `{{${key}}}`;
+                    subject = subject.replace(new RegExp(placeholder, 'g'), value);
+                    emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
+                  });
 
-                if (emailResult.success) {
-                  emailMessage = ` - Email ${applicationData.status} đã được gửi tới ${candidateData.email}`;
+                  const emailResult = await UnifiedEmailService.sendCandidateNotificationEmail(
+                    candidateData.email,
+                    candidateData.full_name,
+                    subject,
+                    emailContent, // Send as plaintext (no HTML conversion)
+                    templateCode
+                  );
+
+                  if (emailResult.success) {
+                    emailMessage = ` - Email ${applicationData.status} đã được gửi tới ${candidateData.email}`;
+                  } else {
+                    emailMessage = `Email gửi thất bại: ${emailResult.message}`;
+                  }
+
+                  // Log the email attempt
+                  await supabase.from('email_logs').insert({
+                    recipient_email: candidateData.email,
+                    subject: subject,
+                    email_body: emailContent,
+                    status: emailResult.success ? 'SENT_REAL' : 'FAILED',
+                    sent_at: new Date().toISOString(),
+                    template_used: templateCode,
+                    template_variables_complete: true,
+                    error_message: emailResult.success ? null : emailResult.message
+                  });
                 } else {
-                  emailMessage = `Email gửi thất bại: ${emailResult.message}`;
+                  emailMessage = ` - Không tìm thấy template email cho ${applicationData.status}`;
                 }
-
-                // Log the email attempt
-                await supabase.from('email_logs').insert({
-                  recipient_email: candidateData.email,
-                  subject: subject,
-                  email_body: emailContent,
-                  status: emailResult.success ? 'SENT_REAL' : 'FAILED',
-                  sent_at: new Date().toISOString(),
-                  template_used: emailType,
-                  template_variables_complete: true,
-                  error_message: emailResult.success ? null : emailResult.message
-                });
               }
             }
           } catch (emailError) {
