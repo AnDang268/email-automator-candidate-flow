@@ -70,25 +70,52 @@ export function EmailSendDialog({
       console.log("📧 Template service result:", result);
 
       if (result.success && result.data) {
+        console.log("📧 Raw templates count:", result.data.length);
         console.log("📧 Raw templates:", result.data);
 
         // Filter templates to only show active recruitment templates
         const activeTemplates = result.data.filter(
           template => template.isActive && template.category === 'recruitment'
         );
+        console.log("📧 Filtered active recruitment templates count:", activeTemplates.length);
         console.log("📧 Filtered active recruitment templates:", activeTemplates);
 
-        setEmailTemplates(activeTemplates);
+        if (activeTemplates.length === 0) {
+          console.warn("⚠️ No active recruitment templates found!");
+          // Initialize default templates if none exist
+          console.log("🔧 Attempting to initialize default templates...");
+
+          try {
+            await emailTemplateService.initializeDefaultTemplates();
+            console.log("✅ Default templates initialized, retrying...");
+
+            // Retry loading templates
+            const retryResult = await emailTemplateService.getAllTemplates();
+            if (retryResult.success && retryResult.data) {
+              const retryActiveTemplates = retryResult.data.filter(
+                template => template.isActive && template.category === 'recruitment'
+              );
+              console.log("📧 Retry templates count:", retryActiveTemplates.length);
+              setEmailTemplates(retryActiveTemplates);
+            }
+          } catch (initError) {
+            console.error("❌ Failed to initialize default templates:", initError);
+          }
+        } else {
+          setEmailTemplates(activeTemplates);
+        }
       } else {
         console.error('❌ Failed to load email templates:', result.error);
+        console.error('❌ Full result object:', result);
         toast({
           title: "Lỗi tải templates",
-          description: "Không thể tải danh sách template email",
+          description: `Không thể tải danh sách template email: ${result.error || 'Unknown error'}`,
           variant: "destructive"
         });
       }
     } catch (error) {
       console.error('❌ Error loading email templates:', error);
+      console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
       toast({
         title: "Lỗi hệ thống",
         description: "Không thể kết nối đến hệ thống email",
