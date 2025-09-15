@@ -1,4 +1,4 @@
-import ImprovedDashboard from "./ImprovedDashboard";
+import SimpleDashboard from "./SimpleDashboard";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
 
@@ -20,7 +20,7 @@ const Index = () => {
     return <Navigate to="/auth" replace />;
   }
 
-  return <ImprovedDashboard />;
+  return <SimpleDashboard />;
 };
 
 export default Index;
