@@ -96,10 +96,10 @@ export function EmailSendDialog({
     if (!candidate?.application?.status) return null;
 
     const statusTemplateMap: Record<string, string> = {
-      'PENDING': 'PENDING_REVIEW',
-      'INTERVIEW': 'INTERVIEW_INVITATION',
-      'ACCEPT': 'JOB_OFFER',
-      'REJECT': 'REJECTION_NOTICE'
+      'PENDING': 'TEMPLATE_POLITE_REJECTION', // Will show general template for pending
+      'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
+      'ACCEPT': 'TEMPLATE_JOB_OFFER',
+      'REJECT': 'TEMPLATE_POLITE_REJECTION'
     };
 
     const templateCode = statusTemplateMap[candidate.application.status];
