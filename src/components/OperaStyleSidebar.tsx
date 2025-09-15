@@ -39,14 +39,6 @@ const menuConfig = [
         color: "text-green-600"
       },
       {
-        title: "Talent Pool",
-        url: "/?tab=talent-pool",
-        icon: Target,
-        description: "Kho tài năng",
-        adminOnly: false,
-        color: "text-purple-600"
-      },
-      {
         title: "Thêm mới",
         url: "/?action=add-candidate",
         icon: UserPlus,

@@ -47,13 +47,6 @@ const menuConfig = [
         adminOnly: false,
       },
       {
-        title: "Talent Pool",
-        url: "/?tab=talent-pool", 
-        icon: Target,
-        description: "Kho tài năng",
-        adminOnly: false,
-      },
-      {
         title: "Thêm ứng viên",
         url: "/?action=add-candidate",
         icon: UserPlus,

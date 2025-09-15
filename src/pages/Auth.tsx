@@ -239,11 +239,21 @@ const Auth = () => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <img
-            src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
-            alt="Kiên Thành Tín Logo"
-            className="h-16 mx-auto mb-4"
-          />
+          <div className="flex justify-between items-center mb-4">
+            <Button
+              variant="outline"
+              onClick={() => navigate("/")}
+              className="text-sm"
+            >
+              ← Về Dashboard
+            </Button>
+            <img
+              src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+              alt="Kiên Thành Tín Logo"
+              className="h-12"
+            />
+            <div className="w-20"></div> {/* Spacer for centering */}
+          </div>
           <h1 className="text-2xl font-bold">Hệ thống quản lý ứng viên</h1>
         </div>
 
