@@ -1,4 +1,83 @@
 import nodemailer from 'nodemailer';
+import { createClient } from '@supabase/supabase-js';
+
+// Initialize Supabase client
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dddsbxlpjpejuvwklyec.supabase.co';
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRkZHNieGxwanBlanV2d2tseWVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjQ3OTc0MzcsImV4cCI6MjA0MDM3MzQzN30.FsWJUw_p5KnfMLd4hL_fCMGZOY2eenKOqfH5n5S8mcc';
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+/**
+ * Get active email configuration from database
+ */
+async function getEmailConfig() {
+  try {
+    console.log('🔍 Fetching email config from database...');
+
+    // Get email configuration from app_config table
+    const { data, error } = await supabase
+      .from('app_config')
+      .select('*')
+      .in('key', [
+        'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_username',
+        'smtp_password', 'smtp_from_email', 'smtp_from_name'
+      ]);
+
+    if (error) {
+      console.error('❌ Database error:', error);
+      throw error;
+    }
+
+    if (!data || data.length === 0) {
+      console.warn('⚠️ No email config found in app_config table');
+      // Return default Gmail config as fallback
+      return {
+        smtp_host: 'smtp.gmail.com',
+        smtp_port: 587,
+        smtp_secure: false,
+        smtp_username: 'nhansu@kienthanhtin.com',
+        smtp_password: 'dywf pumi yofk tpbv',
+        smtp_from_email: 'nhansu@kienthanhtin.com',
+        smtp_from_name: 'Kiên Thành Tín HR',
+        config_name: 'Default Gmail (Fallback)'
+      };
+    }
+
+    // Convert app_config array to object
+    const configObj = {};
+    data.forEach(item => {
+      configObj[item.key] = item.value;
+    });
+
+    console.log('✅ Email config loaded from app_config');
+
+    return {
+      smtp_host: configObj.smtp_host || 'smtp.gmail.com',
+      smtp_port: parseInt(configObj.smtp_port) || 587,
+      smtp_secure: configObj.smtp_secure === 'true',
+      smtp_username: configObj.smtp_username || 'nhansu@kienthanhtin.com',
+      smtp_password: configObj.smtp_password || 'dywf pumi yofk tpbv',
+      smtp_from_email: configObj.smtp_from_email || 'nhansu@kienthanhtin.com',
+      smtp_from_name: configObj.smtp_from_name || 'Kiên Thành Tín HR',
+      config_name: 'Database Config (app_config)'
+    };
+
+  } catch (error) {
+    console.error('💥 Error fetching email config:', error);
+
+    // Return default config as ultimate fallback
+    console.log('🔄 Using default Gmail config as fallback');
+    return {
+      smtp_host: 'smtp.gmail.com',
+      smtp_port: 587,
+      smtp_secure: false,
+      smtp_username: 'nhansu@kienthanhtin.com',
+      smtp_password: 'dywf pumi yofk tpbv',
+      smtp_from_email: 'nhansu@kienthanhtin.com',
+      smtp_from_name: 'Kiên Thành Tín HR',
+      config_name: 'Default Gmail (Error Fallback)'
+    };
+  }
+}
 
 export default async function handler(req, res) {
   // Enhanced CORS
@@ -36,16 +115,19 @@ export default async function handler(req, res) {
 
     console.log('✅ Email validation passed');
 
-    // Gmail SMTP Configuration with enhanced settings
-    console.log('🔧 Creating transporter...');
+    // Get email configuration from database
+    const emailConfig = await getEmailConfig();
+    console.log('📋 Using email config:', emailConfig.config_name);
+
+    // Create transporter with database configuration
+    console.log('🔧 Creating transporter with database config...');
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      host: 'smtp.gmail.com',
-      port: 587,
-      secure: false, // Use TLS
+      host: emailConfig.smtp_host,
+      port: emailConfig.smtp_port,
+      secure: emailConfig.smtp_secure, // true for 465, false for other ports
       auth: {
-        user: 'nhansu@kienthanhtin.com',
-        pass: 'dywf pumi yofk tpbv'
+        user: emailConfig.smtp_username,
+        pass: emailConfig.smtp_password
       },
       tls: {
         rejectUnauthorized: false
@@ -57,9 +139,9 @@ export default async function handler(req, res) {
     await transporter.verify();
     console.log('✅ SMTP connection verified');
 
-    // Prepare email options
+    // Prepare email options with database config
     const mailOptions = {
-      from: '"Kiên Thành Tín HR" <nhansu@kienthanhtin.com>',
+      from: `"${emailConfig.smtp_from_name}" <${emailConfig.smtp_from_email}>`,
       to: to,
       subject: subject,
       text: textContent || 'Email này được gửi từ hệ thống HR của Kiên Thành Tín.',
@@ -71,7 +153,7 @@ export default async function handler(req, res) {
           <hr style="border: 1px solid #eee; margin: 20px 0;">
           <p style="font-size: 12px; color: #666;">
             Email này được gửi tự động từ hệ thống. Vui lòng không reply trực tiếp.
-            <br>Để liên hệ: nhansu@kienthanhtin.com | 0123456789
+            <br>Để liên hệ: ${emailConfig.smtp_from_email} | 0123456789
           </p>
         </div>
       `
@@ -91,7 +173,12 @@ export default async function handler(req, res) {
       success: true,
       message: `Email sent successfully to ${to}`,
       messageId: info.messageId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      config: {
+        name: emailConfig.config_name,
+        host: emailConfig.smtp_host,
+        from: emailConfig.smtp_from_email
+      }
     });
 
   } catch (error) {
