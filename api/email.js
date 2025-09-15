@@ -25,13 +25,13 @@ export default async function handler(req, res) {
     const transporter = nodemailer.createTransporter({
       service: 'gmail',
       auth: {
-        user: 'it@kienthanhtin.com',
+        user: 'nhansu@kienthanhtin.com',
         pass: 'dywf pumi yofk tpbv'
       }
     });
 
     const info = await transporter.sendMail({
-      from: '"HR System" <it@kienthanhtin.com>',
+      from: '"HR System" <nhansu@kienthanhtin.com>',
       to: to,
       subject: subject,
       text: textContent || 'This is a test email from HR System',

@@ -1,5 +1,5 @@
 /**
- * Real Email Service - Uses Supabase Edge Functions
+ * Real Email Service - Uses dynamic configuration from app_config
  */
 
 import { supabase } from "@/integrations/supabase/client";
@@ -22,16 +22,53 @@ export interface RealEmailResult {
 }
 
 export class RealEmailService {
+  private static emailConfig: any = null;
+
   /**
-   * Send email using existing nodemailer API endpoint
+   * Get email configuration from app_config
+   */
+  private static async getEmailConfig(): Promise<any> {
+    if (this.emailConfig) {
+      return this.emailConfig;
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('get_email_config');
+
+      if (error || !data || data.length === 0) {
+        console.warn("⚠️ Using fallback email config");
+        this.emailConfig = {
+          smtp_from_email: "nhansu@kienthanhtin.com",
+          smtp_from_name: "Kiên Thành Tín HR"
+        };
+      } else {
+        this.emailConfig = data[0];
+        console.log("✅ Loaded email config from database");
+      }
+
+      return this.emailConfig;
+    } catch (error) {
+      console.error("❌ Error loading email config:", error);
+      return {
+        smtp_from_email: "nhansu@kienthanhtin.com",
+        smtp_from_name: "Kiên Thành Tín HR"
+      };
+    }
+  }
+
+  /**
+   * Send email using existing nodemailer API endpoint with dynamic config
    */
   static async sendEmail(payload: RealEmailPayload): Promise<RealEmailResult> {
     try {
+      const config = await this.getEmailConfig();
+
       console.log("📧 Sending real email via API endpoint:", {
         to: payload.to,
         subject: payload.subject,
         hasHtml: !!payload.htmlContent,
-        hasText: !!payload.textContent
+        hasText: !!payload.textContent,
+        fromConfig: config.smtp_from_email
       });
 
       const response = await fetch('/api/email', {
@@ -76,7 +113,7 @@ export class RealEmailService {
   }
 
   /**
-   * Send candidate notification email with template
+   * Send candidate notification email with template using dynamic config
    */
   static async sendCandidateNotificationEmail(
     email: string,
@@ -85,6 +122,8 @@ export class RealEmailService {
     content: string,
     templateCode?: string
   ): Promise<RealEmailResult> {
+    const config = await this.getEmailConfig();
+
     // Convert plain text to simple HTML
     const htmlContent = content
       .replace(/\n/g, '<br>')
@@ -96,8 +135,8 @@ export class RealEmailService {
       htmlContent: htmlContent,
       textContent: content,
       from: {
-        name: "Kiên Thành Tín HR",
-        email: "hr@kienthanhtin.com"
+        name: config.smtp_from_name || "Kiên Thành Tín HR",
+        email: config.smtp_from_email || "nhansu@kienthanhtin.com"
       }
     });
   }
