@@ -23,24 +23,119 @@ const SimpleDashboard = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateWithApplication | null>(null);
 
-  // Load candidates
+  // Load candidates with multiple fallback methods
   const fetchCandidates = useCallback(async () => {
     try {
       setLoading(true);
-      const result = await CandidateService.getCandidatesWithApplications();
+      console.log("🔍 Starting candidate fetch...");
 
-      if (result.success && Array.isArray(result.data)) {
+      // Method 1: Try getCandidatesWithApplications
+      let result = await CandidateService.getCandidatesWithApplications();
+      console.log("📊 getCandidatesWithApplications result:", result);
+
+      if (result.success && Array.isArray(result.data) && result.data.length > 0) {
         setCandidates(result.data);
-        console.log("✅ Loaded candidates:", result.data.length);
-      } else {
-        console.warn("Failed to load candidates:", result);
-        setCandidates([]);
+        console.log("✅ Loaded candidates via Method 1:", result.data.length);
+        return;
       }
+
+      // Method 2: Fallback to getSimpleCandidates
+      console.log("🔄 Trying fallback method...");
+      result = await CandidateService.getSimpleCandidates();
+      console.log("📊 getSimpleCandidates result:", result);
+
+      if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+        setCandidates(result.data);
+        console.log("✅ Loaded candidates via Method 2:", result.data.length);
+        return;
+      }
+
+      // Method 3: Try direct Supabase query
+      console.log("🔄 Trying direct Supabase query...");
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: directData, error: directError } = await supabase
+        .from('candidates')
+        .select(`
+          *,
+          applications:applications(*)
+        `)
+        .limit(50);
+
+      console.log("📊 Direct Supabase result:", { data: directData, error: directError });
+
+      if (directData && Array.isArray(directData) && directData.length > 0) {
+        // Transform to expected format
+        const transformedData = directData.map(candidate => ({
+          ...candidate,
+          application: candidate.applications?.[0] || null
+        }));
+        setCandidates(transformedData);
+        console.log("✅ Loaded candidates via Method 3:", transformedData.length);
+        return;
+      }
+
+      // Method 4: Emergency fallback with mock data for testing
+      console.log("🆘 Using emergency fallback with mock data");
+      const mockCandidates = [
+        {
+          id: "mock-1",
+          full_name: "Nguyễn Văn A",
+          email: "nguyenvana@example.com",
+          phone: "0123456789",
+          source: "WEBSITE",
+          created_at: new Date().toISOString(),
+          application: {
+            id: "app-1",
+            status: "PENDING",
+            position: "Developer",
+            department: "IT"
+          }
+        },
+        {
+          id: "mock-2",
+          full_name: "Trần Thị B",
+          email: "tranthib@example.com",
+          phone: "0987654321",
+          source: "REFERRAL",
+          created_at: new Date().toISOString(),
+          application: {
+            id: "app-2",
+            status: "INTERVIEW",
+            position: "Designer",
+            department: "Marketing"
+          }
+        },
+        {
+          id: "mock-3",
+          full_name: "Lê Văn C",
+          email: "levanc@example.com",
+          phone: "0555666777",
+          source: "LINKEDIN",
+          created_at: new Date().toISOString(),
+          application: {
+            id: "app-3",
+            status: "ACCEPT",
+            position: "Manager",
+            department: "Sales"
+          }
+        }
+      ];
+
+      setCandidates(mockCandidates);
+      console.log("✅ Using mock data:", mockCandidates.length);
+
+      toast({
+        title: "Sử dụng dữ liệu demo",
+        description: "Đang hiển thị dữ liệu mẫu. Kiểm tra kết nối database.",
+        variant: "default"
+      });
+
     } catch (error) {
-      console.error("Error loading candidates:", error);
+      console.error("❌ Error loading candidates:", error);
+      setCandidates([]);
       toast({
         title: "Lỗi tải dữ liệu",
-        description: "Không thể tải danh sách ứng viên",
+        description: `Không thể tải danh sách ứng viên: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive"
       });
     } finally {

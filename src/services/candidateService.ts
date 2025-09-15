@@ -44,9 +44,11 @@ export class CandidateService {
     }
   }
   // Fetch all candidates with their applications
-  static async getCandidatesWithApplications(): Promise<
-    CandidateWithApplication[]
-  > {
+  static async getCandidatesWithApplications(): Promise<{
+    success: boolean;
+    data?: CandidateWithApplication[];
+    error?: any;
+  }> {
     try {
       console.log('🔍 CandidateService: Fetching candidates...');
       
@@ -98,7 +100,7 @@ export class CandidateService {
         });
 
       console.log('✅ CandidateService: Combined data successfully');
-      return candidatesWithApplications;
+      return { success: true, data: candidatesWithApplications };
     } catch (error) {
       console.error("❌ CandidateService: Error fetching candidates with applications:", error);
       
@@ -122,8 +124,8 @@ export class CandidateService {
             updated_at: row.updated_at,
             application: row.application
           }));
-          
-          return transformedData;
+
+          return { success: true, data: transformedData };
         } else {
           console.error('❌ CandidateService: Safe function returned error:', safeResult?.error || safeError);
         }
@@ -151,8 +153,8 @@ export class CandidateService {
             updated_at: row.updated_at,
             application: null // Emergency function doesn't include applications
           }));
-          
-          return transformedData;
+
+          return { success: true, data: transformedData };
         }
       } catch (emergencyError) {
         console.error('❌ CandidateService: Emergency function also failed:', emergencyError);
@@ -160,7 +162,42 @@ export class CandidateService {
       
       // If all else fails, return empty array instead of throwing
       console.warn('⚠️ CandidateService: Returning empty array due to errors');
-      return [];
+      return { success: false, data: [], error: 'All fallback methods failed' };
+    }
+  }
+
+  // Simple candidates fetch (for fallback)
+  static async getSimpleCandidates(): Promise<{
+    success: boolean;
+    data?: CandidateWithApplication[];
+    error?: any;
+  }> {
+    try {
+      console.log('🔍 CandidateService: Simple fetch...');
+
+      const { data: candidates, error } = await supabase
+        .from("candidates")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        console.error('❌ CandidateService: Simple fetch error:', error);
+        return { success: false, error };
+      }
+
+      console.log('✅ CandidateService: Simple fetch success:', candidates?.length || 0);
+
+      // Transform to expected format (without applications for simplicity)
+      const transformedData: CandidateWithApplication[] = (candidates || []).map(candidate => ({
+        ...candidate,
+        application: null
+      }));
+
+      return { success: true, data: transformedData };
+    } catch (error) {
+      console.error("❌ CandidateService: Simple fetch exception:", error);
+      return { success: false, error };
     }
   }
 
