@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { 
+import {
   Plus, UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
-  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star
+  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
+import { EmailSendDialog } from "@/components/EmailSendDialog";
 
 const Dashboard = () => {
   const { can } = usePermissions();
@@ -56,6 +57,7 @@ const Dashboard = () => {
   const [editCandidate, setEditCandidate] = useState<CandidateWithApplication | null>(null);
   const [candidateToDelete, setCandidateToDelete] = useState<CandidateWithApplication | null>(null);
   const [applicationCandidate, setApplicationCandidate] = useState<CandidateWithApplication | null>(null);
+  const [emailCandidate, setEmailCandidate] = useState<CandidateWithApplication | null>(null);
 
   // Fetch candidates data and dashboard stats with improved error handling
   const fetchCandidates = useCallback(async () => {
@@ -346,6 +348,16 @@ const Dashboard = () => {
                 Trạng thái
               </Button>
             )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setEmailCandidate(candidate)}
+              title="Gửi Email"
+              className="text-green-600 hover:text-green-800"
+            >
+              <Mail className="h-4 w-4 mr-1" />
+              Email
+            </Button>
             {can.editCandidate() && (
               <Button size="sm" variant="ghost" onClick={() => handleEditCandidate(candidate)}>
                 <Edit className="h-4 w-4" />
@@ -611,6 +623,14 @@ const Dashboard = () => {
           candidate={applicationCandidate}
           open={!!applicationCandidate}
           onOpenChange={(open) => !open && setApplicationCandidate(null)}
+          onUpdate={fetchCandidates}
+        />
+      )}
+      {emailCandidate && (
+        <EmailSendDialog
+          candidate={emailCandidate}
+          open={!!emailCandidate}
+          onOpenChange={(open) => !open && setEmailCandidate(null)}
           onUpdate={fetchCandidates}
         />
       )}

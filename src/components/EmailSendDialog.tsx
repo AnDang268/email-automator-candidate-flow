@@ -1,0 +1,309 @@
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { CandidateWithApplication } from "@/types/database";
+import { Mail, Loader2, Send } from "lucide-react";
+import { EnhancedEmailTemplateService, EmailTemplate } from "@/services/enhancedEmailTemplateService";
+import { supabase } from "@/integrations/supabase/client";
+
+interface EmailSendDialogProps {
+  candidate: CandidateWithApplication | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onUpdate: () => void;
+}
+
+export function EmailSendDialog({
+  candidate,
+  open,
+  onOpenChange,
+  onUpdate,
+}: EmailSendDialogProps) {
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
+  const [customMessage, setCustomMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+
+  const { toast } = useToast();
+  const emailTemplateService = new EnhancedEmailTemplateService();
+
+  // Load email templates when dialog opens
+  useEffect(() => {
+    if (open) {
+      loadEmailTemplates();
+    }
+  }, [open]);
+
+  // Reset form when candidate changes
+  useEffect(() => {
+    if (candidate) {
+      setSelectedTemplateId("");
+      setCustomMessage("");
+    }
+  }, [candidate]);
+
+  const loadEmailTemplates = async () => {
+    try {
+      setLoadingTemplates(true);
+      const result = await emailTemplateService.getAllTemplates();
+
+      if (result.success && result.data) {
+        // Filter templates to only show active recruitment templates
+        const activeTemplates = result.data.filter(
+          template => template.isActive && template.category === 'recruitment'
+        );
+        setEmailTemplates(activeTemplates);
+      } else {
+        console.error('Failed to load email templates:', result.error);
+        toast({
+          title: "Lỗi tải templates",
+          description: "Không thể tải danh sách template email",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error loading email templates:', error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: "Không thể kết nối đến hệ thống email",
+        variant: "destructive"
+      });
+    } finally {
+      setLoadingTemplates(false);
+    }
+  };
+
+  const getStatusBasedTemplate = () => {
+    if (!candidate?.application?.status) return null;
+
+    const statusTemplateMap: Record<string, string> = {
+      'PENDING': 'PENDING_REVIEW',
+      'INTERVIEW': 'INTERVIEW_INVITATION',
+      'ACCEPT': 'JOB_OFFER',
+      'REJECT': 'REJECTION_NOTICE'
+    };
+
+    const templateCode = statusTemplateMap[candidate.application.status];
+    return emailTemplates.find(template => template.code === templateCode);
+  };
+
+  const suggestedTemplate = getStatusBasedTemplate();
+
+  const handleSendEmail = async () => {
+    if (!candidate || !selectedTemplateId) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng chọn template email",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+
+      const selectedTemplate = emailTemplates.find(t => t.id === selectedTemplateId);
+      if (!selectedTemplate) {
+        throw new Error("Template không tồn tại");
+      }
+
+      // Prepare email variables
+      const variables: Record<string, string> = {
+        candidateName: candidate.full_name,
+        candidateTitle: "Anh/Chị",
+        position: candidate.application?.position || "N/A",
+        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+        interviewDate: candidate.application?.interview_date ?
+          new Date(candidate.application.interview_date).toLocaleDateString('vi-VN') :
+          new Date().toLocaleDateString('vi-VN'),
+        interviewTime: "14:00",
+        interviewLocation: candidate.application?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
+        interviewer: candidate.application?.interviewer || "Bộ phận Nhân sự",
+        contactPerson: "Hr Team",
+        contactPhone: "0123456789",
+        companyEmail: "hr@company.com"
+      };
+
+      // Send email using the service
+      const sendResult = await emailTemplateService.sendEmail({
+        templateId: selectedTemplateId,
+        variables,
+        recipients: [candidate.email || ""],
+        priority: 'normal'
+      });
+
+      if (sendResult.success) {
+        // Update candidate notes with email sent information
+        const currentNotes = candidate.application?.notes || "";
+        const emailSentNote = `[${new Date().toLocaleString('vi-VN')}] Đã gửi email template: ${selectedTemplate.name}`;
+        const updatedNotes = currentNotes ?
+          `${currentNotes}\n${emailSentNote}` :
+          emailSentNote;
+
+        if (candidate.application?.id) {
+          await supabase
+            .from('applications')
+            .update({
+              notes: updatedNotes,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', candidate.application.id);
+        }
+
+        toast({
+          title: "Email đã được gửi",
+          description: `Đã gửi email cho ${candidate.full_name} thành công`,
+        });
+
+        onUpdate();
+        onOpenChange(false);
+      } else {
+        throw new Error(sendResult.error || "Gửi email thất bại");
+      }
+    } catch (error) {
+      console.error('Error sending email:', error);
+      toast({
+        title: "Lỗi gửi email",
+        description: error instanceof Error ? error.message : "Không thể gửi email. Vui lòng thử lại.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!candidate) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-2">
+            <Mail className="h-5 w-5" />
+            <span>Gửi email cho ứng viên</span>
+            <Badge variant="outline">{candidate.full_name}</Badge>
+          </DialogTitle>
+          <DialogDescription>
+            Chọn template email phù hợp với trạng thái hiện tại của ứng viên.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-4 py-4">
+          <div className="grid gap-2">
+            <Label>Thông tin ứng viên</Label>
+            <div className="p-3 bg-muted rounded-md">
+              <div className="text-sm">
+                <div><strong>Họ tên:</strong> {candidate.full_name}</div>
+                <div><strong>Email:</strong> {candidate.email}</div>
+                <div><strong>Vị trí:</strong> {candidate.application?.position || "N/A"}</div>
+                <div><strong>Trạng thái:</strong>
+                  <Badge className="ml-2">
+                    {candidate.application?.status === 'PENDING' ? 'Chờ xử lý' :
+                     candidate.application?.status === 'INTERVIEW' ? 'Phỏng vấn' :
+                     candidate.application?.status === 'ACCEPT' ? 'Chấp nhận' :
+                     candidate.application?.status === 'REJECT' ? 'Từ chối' : 'N/A'}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {suggestedTemplate && (
+            <div className="grid gap-2">
+              <Label>Template được đề xuất</Label>
+              <div className="p-3 border border-blue-200 bg-blue-50 rounded-md">
+                <div className="text-sm">
+                  <Badge variant="secondary" className="mb-2">Đề xuất</Badge>
+                  <div><strong>{suggestedTemplate.name}</strong></div>
+                  <div className="text-muted-foreground">{suggestedTemplate.subject}</div>
+                </div>
+                <Button
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => setSelectedTemplateId(suggestedTemplate.id)}
+                >
+                  Chọn template này
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-2">
+            <Label htmlFor="template">Chọn template email *</Label>
+            <Select
+              value={selectedTemplateId}
+              onValueChange={setSelectedTemplateId}
+              disabled={loadingTemplates}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={loadingTemplates ? "Đang tải..." : "Chọn template email"} />
+              </SelectTrigger>
+              <SelectContent className="bg-background border shadow-md z-50">
+                {emailTemplates.map((template) => (
+                  <SelectItem key={template.id} value={template.id}>
+                    <div>
+                      <div className="font-medium">{template.name}</div>
+                      <div className="text-xs text-muted-foreground">{template.subject}</div>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="custom-message">Ghi chú thêm (tùy chọn)</Label>
+            <Textarea
+              id="custom-message"
+              value={customMessage}
+              onChange={(e) => setCustomMessage(e.target.value)}
+              placeholder="Thêm ghi chú hoặc tùy chỉnh nội dung email..."
+              className="min-h-[80px]"
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Hủy
+          </Button>
+          <Button
+            onClick={handleSendEmail}
+            disabled={!selectedTemplateId || isLoading}
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Đang gửi...
+              </>
+            ) : (
+              <>
+                <Send className="mr-2 h-4 w-4" />
+                Gửi Email
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

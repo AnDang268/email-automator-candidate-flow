@@ -79,7 +79,6 @@ interface Candidate {
   email?: string;
   phone?: string;
   position_applied?: string;
-  status: 'PENDING' | 'INTERVIEW' | 'ACCEPTED' | 'REJECTED';
   experience_years?: number;
   education_level?: string;
   location?: string;
@@ -92,17 +91,31 @@ interface Candidate {
   created_at: string;
   updated_at: string;
   created_by?: string;
-  applications?: any[]; // Applications from Supabase join
+  applications?: {
+    id: string;
+    status: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
+    position?: string;
+    department?: string;
+    hr_handler?: string;
+    interviewer?: string;
+    interview_date?: string;
+    interview_location?: string;
+    interview_type?: string;
+    salary_offer?: number;
+    start_date?: string;
+    decision_reason?: string;
+    notes?: string;
+    priority?: string;
+  }[]; // Applications from Supabase join
 }
 
-type FormData = Omit<Candidate, 'id' | 'created_at' | 'updated_at' | 'created_by'>;
+type FormData = Omit<Candidate, 'id' | 'created_at' | 'updated_at' | 'created_by' | 'applications'>;
 
 const defaultFormData: FormData = {
   full_name: '',
   email: '',
   phone: '',
   position_applied: '',
-  status: 'PENDING',
   experience_years: 0,
   education_level: '',
   location: '',
@@ -117,8 +130,8 @@ const defaultFormData: FormData = {
 const statusOptions = [
   { value: 'PENDING', label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-800', icon: '⏳' },
   { value: 'INTERVIEW', label: 'Phỏng vấn', color: 'bg-blue-100 text-blue-800', icon: '🎯' },
-  { value: 'ACCEPTED', label: 'Chấp nhận', color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'REJECTED', label: 'Từ chối', color: 'bg-red-100 text-red-800', icon: '❌' },
+  { value: 'ACCEPT', label: 'Chấp nhận', color: 'bg-green-100 text-green-800', icon: '✅' },
+  { value: 'REJECT', label: 'Từ chối', color: 'bg-red-100 text-red-800', icon: '❌' },
 ];
 
 const educationLevels = [
@@ -304,7 +317,6 @@ export const CandidatesManager = () => {
         email: candidate.email || '',
         phone: candidate.phone || '',
         position_applied: candidate.position_applied || '',
-        status: candidate.status,
         experience_years: candidate.experience_years || 0,
         education_level: candidate.education_level || '',
         location: candidate.location || '',
@@ -328,15 +340,25 @@ export const CandidatesManager = () => {
     setFormData(defaultFormData);
   };
 
+  // Get candidate status from latest application
+  const getCandidateStatus = (candidate: Candidate): string => {
+    if (!candidate.applications || candidate.applications.length === 0) {
+      return 'PENDING';
+    }
+    // Get the latest application status
+    return candidate.applications[0]?.status || 'PENDING';
+  };
+
   // Filter candidates
   const filteredCandidates = candidates.filter(candidate => {
-    const matchesSearch = 
+    const matchesSearch =
       candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       candidate.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       candidate.position_applied?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === 'all' || candidate.status === statusFilter;
-    
+
+    const candidateStatus = getCandidateStatus(candidate);
+    const matchesStatus = statusFilter === 'all' || candidateStatus === statusFilter;
+
     return matchesSearch && matchesStatus;
   });
 
@@ -348,10 +370,10 @@ export const CandidatesManager = () => {
   // Get statistics
   const stats = {
     total: candidates.length,
-    pending: candidates.filter(c => c.status === 'PENDING').length,
-    interview: candidates.filter(c => c.status === 'INTERVIEW').length,
-    accepted: candidates.filter(c => c.status === 'ACCEPTED').length,
-    rejected: candidates.filter(c => c.status === 'REJECTED').length,
+    pending: candidates.filter(c => getCandidateStatus(c) === 'PENDING').length,
+    interview: candidates.filter(c => getCandidateStatus(c) === 'INTERVIEW').length,
+    accepted: candidates.filter(c => getCandidateStatus(c) === 'ACCEPT').length,
+    rejected: candidates.filter(c => getCandidateStatus(c) === 'REJECT').length,
   };
 
   if (loading) {
@@ -487,7 +509,8 @@ export const CandidatesManager = () => {
               </TableHeader>
               <TableBody>
                 {filteredCandidates.map((candidate) => {
-                  const statusInfo = getStatusInfo(candidate.status);
+                  const candidateStatus = getCandidateStatus(candidate);
+                  const statusInfo = getStatusInfo(candidateStatus);
                   return (
                     <TableRow key={candidate.id}>
                       <TableCell>
@@ -666,24 +689,6 @@ export const CandidatesManager = () => {
                     />
                   </div>
 
-                  <div>
-                    <Label htmlFor="status">Trạng thái</Label>
-                    <select
-                      id="status"
-                      value={formData.status}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
-                        status: e.target.value as FormData['status']
-                      }))}
-                      className="w-full px-3 py-2 border rounded-md"
-                    >
-                      {statusOptions.map(option => (
-                        <option key={option.value} value={option.value}>
-                          {option.icon} {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
 
                   <div>
                     <Label htmlFor="source_id">Nguồn ứng viên</Label>
