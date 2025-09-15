@@ -176,24 +176,48 @@ const Dashboard = () => {
   // Filtered candidates
   const filteredCandidates = useMemo(() => {
     if (!candidates || !Array.isArray(candidates)) {
+      console.log("📊 No candidates array:", { candidates: candidates?.length, type: typeof candidates });
       return [];
     }
-    
-    return candidates.filter(candidate => {
+
+    const filtered = candidates.filter(candidate => {
       if (!candidate) return false;
-      
-      const matchesSearch = searchTerm === "" || 
+
+      const matchesSearch = searchTerm === "" ||
         (candidate.full_name && candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (candidate.email && candidate.email.toLowerCase().includes(searchTerm.toLowerCase()));
-      
-      const matchesStatus = statusFilter === "all" || 
+
+      const matchesStatus = statusFilter === "all" ||
         candidate.application?.status === statusFilter;
-      
-      const matchesSource = sourceFilter === "all" || 
+
+      const matchesSource = sourceFilter === "all" ||
         candidate.source === sourceFilter;
+
+      // Debug filter matches
+      if (process.env.NODE_ENV === "development") {
+        console.log("🔍 Filter check:", {
+          candidate: candidate.full_name,
+          status: candidate.application?.status,
+          statusFilter,
+          matchesStatus,
+          matchesSearch,
+          matchesSource,
+          passes: matchesSearch && matchesStatus && matchesSource
+        });
+      }
 
       return matchesSearch && matchesStatus && matchesSource;
     });
+
+    console.log("📊 Filter result:", {
+      total: candidates.length,
+      filtered: filtered.length,
+      statusFilter,
+      searchTerm,
+      sourceFilter
+    });
+
+    return filtered;
   }, [candidates, searchTerm, statusFilter, sourceFilter]);
 
   // Event handlers
