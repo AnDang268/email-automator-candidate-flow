@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ApplicationFormData } from "@/types/database";
 import { UserPermissions } from "@/hooks/usePermissions";
 import { RealEmailService } from "./realEmailService";
+import { UnifiedEmailService } from "./unifiedEmailService";
 
 export interface UpdateResult {
   success: boolean;
@@ -527,59 +528,79 @@ export class IntelligentUpdateService {
             console.error("Error fetching candidate for email:", candidateError);
             emailMessage = "Email không gửi được - lỗi lấy thông tin ứng viên.";
           } else if (candidateData) {
-            // Generate email content based on status
-            const statusLabels = {
-              PENDING: "Chờ xử lý",
-              INTERVIEW: "Phỏng vấn",
-              ACCEPT: "Chấp nhận",
-              REJECT: "Từ chối"
+            // Use template-based approach like new applications
+            const statusTemplateMap: Record<string, string> = {
+              'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
+              'ACCEPT': 'TEMPLATE_JOB_OFFER',
+              'REJECT': 'TEMPLATE_POLITE_REJECTION'
             };
 
-            const statusLabel = statusLabels[applicationData.status as keyof typeof statusLabels] || applicationData.status;
-            const subject = `Cập nhật trạng thái ứng tuyển - ${statusLabel}`;
+            const templateCode = statusTemplateMap[applicationData.status];
+            if (templateCode) {
+              // Get email template from database
+              const { data: templateData, error: templateError } = await supabase
+                .from("email_templates")
+                .select("*")
+                .eq("code", templateCode)
+                .eq("isActive", true)
+                .single();
 
-            let emailContent = `Xin chào ${candidateData.full_name},\n\n`;
-            emailContent += `Trạng thái ứng tuyển của bạn đã được cập nhật thành: ${statusLabel}\n\n`;
+              if (!templateError && templateData) {
+                // Prepare template variables
+                const variables: Record<string, string> = {
+                  candidateName: candidateData.full_name,
+                  candidateTitle: "Anh/Chị",
+                  position: applicationData.position || "N/A",
+                  companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+                  interviewDate: applicationData.interview_date ?
+                    new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
+                    new Date().toLocaleDateString('vi-VN'),
+                  interviewTime: "14:00",
+                  interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
+                  interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
+                  contactPerson: "Hr Team",
+                  contactPhone: "0123456789",
+                  companyEmail: "nhansu@kienthanhtin.com",
+                  companyWebsite: "www.kienthanhtin.com",
+                  startDate: applicationData.start_date ?
+                    new Date(applicationData.start_date).toLocaleDateString('vi-VN') :
+                    new Date().toLocaleDateString('vi-VN'),
+                  workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM",
+                  salary: applicationData.salary_offer ?
+                    `${applicationData.salary_offer.toLocaleString('vi-VN')} VNĐ` :
+                    "Thỏa thuận"
+                };
 
-            if (applicationData.status === "INTERVIEW" && applicationData.interview_date) {
-              emailContent += `Thông tin phỏng vấn:\n`;
-              emailContent += `- Thời gian: ${new Date(applicationData.interview_date).toLocaleString('vi-VN')}\n`;
-              if (applicationData.interview_location) {
-                emailContent += `- Địa điểm: ${applicationData.interview_location}\n`;
+                // Replace variables in subject and textContent
+                let subject = templateData.subject;
+                let emailContent = templateData.textContent;
+
+                Object.entries(variables).forEach(([key, value]) => {
+                  const placeholder = `{{${key}}}`;
+                  const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                  const regex = new RegExp(escapedPlaceholder, 'g');
+                  subject = subject.replace(regex, value || '');
+                  emailContent = emailContent.replace(regex, value || '');
+                });
+
+                // Send the actual email using RealEmailService for consistency
+                emailResult = await RealEmailService.sendCandidateNotificationEmail(
+                  candidateData.email,
+                  candidateData.full_name,
+                  subject,
+                  emailContent,
+                  templateCode
+                );
+              } else {
+                console.warn(`Template not found for ${templateCode}`);
+                emailMessage = `Template không tìm thấy cho status ${applicationData.status}`;
+                emailResult = { success: false, message: emailMessage };
               }
-              if (applicationData.interviewer) {
-                emailContent += `- Người phỏng vấn: ${applicationData.interviewer}\n`;
-              }
-            } else if (applicationData.status === "ACCEPT") {
-              emailContent += `Chúc mừng! Bạn đã được chấp nhận cho vị trí này.\n`;
-              if (applicationData.start_date) {
-                emailContent += `Ngày bắt đầu dự kiến: ${new Date(applicationData.start_date).toLocaleDateString('vi-VN')}\n`;
-              }
-              if (applicationData.salary_offer) {
-                emailContent += `Mức lương đề xuất: ${applicationData.salary_offer.toLocaleString('vi-VN')} VNĐ\n`;
-              }
-            } else if (applicationData.status === "REJECT") {
-              emailContent += `Rất tiếc, chúng tôi không thể tiếp tục với hồ sơ của bạn lần này.\n`;
-              if (applicationData.decision_reason) {
-                emailContent += `Lý do: ${applicationData.decision_reason}\n`;
-              }
+            } else {
+              console.warn(`No template mapping for status: ${applicationData.status}`);
+              emailMessage = `Không có template cho status ${applicationData.status}`;
+              emailResult = { success: false, message: emailMessage };
             }
-
-            emailContent += `\nVị trí: ${applicationData.position}\n`;
-            if (applicationData.department) {
-              emailContent += `Phòng ban: ${applicationData.department}\n`;
-            }
-
-            emailContent += `\nCảm ơn bạn đã quan tâm đến công ty chúng tôi.\n\nTrân trọng,\nPhòng Nhân sự`;
-
-            // Send the actual email
-            emailResult = await UnifiedEmailService.sendCandidateNotificationEmail(
-              candidateData.email,
-              candidateData.full_name,
-              subject,
-              emailContent.replace(/\n/g, '<br>'),
-              `CANDIDATE_STATUS_${applicationData.status}`
-            );
 
             if (emailResult.success) {
               emailMessage = `Email đã được gửi thành công tới ${candidateData.email}`;
