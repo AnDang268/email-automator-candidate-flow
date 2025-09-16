@@ -74,9 +74,9 @@ export function EmailSendDialog({
         console.log("📧 Raw templates count:", result.data.length);
         console.log("📧 Raw templates:", result.data);
 
-        // Filter templates to only show active recruitment templates
+        // Filter templates to only show active templates (remove category filter since it doesn't exist in database)
         const activeTemplates = result.data.filter(
-          template => template.isActive && template.category === 'recruitment'
+          template => template.isActive === true
         );
         console.log("📧 Filtered active recruitment templates count:", activeTemplates.length);
         console.log("📧 Filtered active recruitment templates:", activeTemplates);
@@ -102,8 +102,8 @@ export function EmailSendDialog({
               id: 'fallback-accept',
               name: 'Thư mời nhận việc (Fallback)',
               code: 'TEMPLATE_JOB_OFFER',
-              subject: 'Chúc mừng - {{candidateName}} | {{position}}',
-              textContent: 'Chúc mừng {{candidateName}},\n\nBạn đã được chấp nhận cho vị trí {{position}}.\n\nTrân trọng,\nPhòng Nhân sự',
+              subject: 'CHÚC MỪNG {{candidateTitle}} {{candidateName}} - Kiên Thành Tín',
+              textContent: 'THƯ MỜI NHẬN VIỆC\n════════════════════════════════════════════════════════════════════════════════\nCÔNG TY TNHH KIÊN THÀNH TÍN\n\nCHÚC MỪNG {{candidateTitle}} {{candidateName}}\n\nKính gửi: {{candidateTitle}} {{candidateName}},\n\nBộ phận Hành chính – Nhân sự thay mặt CÔNG TY TNHH KIÊN THÀNH TÍN trân trọng gửi lời "Chúc mừng" đến {{candidateTitle}} vì đã được Ban Phỏng vấn đánh giá cao về kỹ năng, thái độ và sự phù hợp với tiêu chí tuyển dụng cho vị trí:\n\n>>> {{position}} <<<',
               htmlContent: '<p>Chúc mừng {{candidateName}},</p><p>Bạn đã được chấp nhận cho vị trí {{position}}.</p><p>Trân trọng,<br>Phòng Nhân sự</p>',
               variables: [],
               category: 'recruitment',
