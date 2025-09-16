@@ -283,6 +283,7 @@ export class IntelligentUpdateService {
             if (!candidateError && candidateData) {
               // Get email template based on status
               const statusTemplateMap: Record<string, string> = {
+                'PENDING': 'TEMPLATE_APPLICATION_RECEIVED',
                 'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
                 'ACCEPT': 'TEMPLATE_JOB_OFFER',
                 'REJECT': 'TEMPLATE_POLITE_REJECTION'
@@ -530,6 +531,7 @@ export class IntelligentUpdateService {
           } else if (candidateData) {
             // Use template-based approach like new applications
             const statusTemplateMap: Record<string, string> = {
+              'PENDING': 'TEMPLATE_APPLICATION_RECEIVED',
               'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
               'ACCEPT': 'TEMPLATE_JOB_OFFER',
               'REJECT': 'TEMPLATE_POLITE_REJECTION'
