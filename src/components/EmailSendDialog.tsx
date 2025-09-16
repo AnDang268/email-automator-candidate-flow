@@ -197,12 +197,21 @@ export function EmailSendDialog({
         interviewer: candidate.application?.interviewer || "Bộ phận Nhân sự",
         contactPerson: "Hr Team",
         contactPhone: "0123456789",
-        companyEmail: "hr@company.com"
+        hrManagerName: "HR Manager",
+        hrManagerTitle: "Trưởng phòng Nhân sự",
+        companyEmail: "nhansu@kienthanhtin.com",
+        companyPhone: "0123456789",
+        companyWebsite: "www.kienthanhtin.com",
+        startDate: candidate.application?.start_date ?
+          new Date(candidate.application.start_date).toLocaleDateString('vi-VN') :
+          new Date().toLocaleDateString('vi-VN'),
+        startTime: "08:00",
+        workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM"
       };
 
       // Prepare email content using template
-      let subject = selectedTemplate.subject;
-      let emailContent = selectedTemplate.textContent;
+      let subject = selectedTemplate.subject_template || selectedTemplate.subject;
+      let emailContent = selectedTemplate.body_template || selectedTemplate.textContent;
 
       // Replace variables in subject and content
       Object.entries(variables).forEach(([key, value]) => {
