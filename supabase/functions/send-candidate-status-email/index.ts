@@ -45,8 +45,8 @@ interface EmailTemplate {
   name: string;
   code: string;
   subject: string;
-  htmlContent: string;
-  textContent: string;
+  html_content: string;
+  text_content: string;
   variables: Array<{
     key: string;
     label: string;
@@ -138,7 +138,7 @@ serve(async (req) => {
     }
 
     // Build email configuration from standard keys
-    let emailConfig: SMTPConfig = {
+    const emailConfig: SMTPConfig = {
       id: "standard-smtp",
       smtp_host: configObj.smtp_host,
       smtp_port: parseInt(configObj.smtp_port) || 587,
@@ -289,17 +289,43 @@ serve(async (req) => {
  * Process template content with variables
  */
 function processTemplateContent(template: EmailTemplate, variables: Record<string, string>) {
-  let subject = template.subject;
-  let htmlContent = template.htmlContent;
-  let textContent = template.textContent;
+  let subject = template.subject || '';
+  let htmlContent = template.html_content || template.text_content || '';
+  let textContent = template.text_content || '';
 
-  // Replace variables in all content
+  console.log("📧 Processing template:", {
+    templateId: template.id,
+    templateName: template.name,
+    hasHtmlContent: !!template.html_content,
+    hasTextContent: !!template.text_content,
+    htmlContentLength: htmlContent.length,
+    textContentLength: textContent.length
+  });
+
+  // Ensure we have content
+  if (!htmlContent && !textContent) {
+    console.error("❌ Template has no content:", template);
+    throw new Error("Template has no content");
+  }
+
+  // Replace variables in all content with proper escaping
   for (const [key, value] of Object.entries(variables)) {
-    const regex = new RegExp(`{{${key}}}`, 'g');
+    const placeholder = `{{${key}}}`;
+    // Escape special regex characters
+    const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escapedPlaceholder, 'g');
+
     subject = subject.replace(regex, value || '');
     htmlContent = htmlContent.replace(regex, value || '');
     textContent = textContent.replace(regex, value || '');
   }
+
+  console.log("📧 Processed template content:", {
+    subjectLength: subject.length,
+    htmlContentLength: htmlContent.length,
+    textContentLength: textContent.length,
+    contentPreview: htmlContent.substring(0, 200) + (htmlContent.length > 200 ? '...' : '')
+  });
 
   return {
     subject,

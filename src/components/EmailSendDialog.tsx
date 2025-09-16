@@ -209,15 +209,47 @@ export function EmailSendDialog({
         workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM"
       };
 
-      // Prepare email content using template
-      let subject = selectedTemplate.subject_template || selectedTemplate.subject;
-      let emailContent = selectedTemplate.body_template || selectedTemplate.textContent;
+      // Use the enhanced email template service to process the template properly
+      let subject = '';
+      let emailContent = '';
 
-      // Replace variables in subject and content
-      Object.entries(variables).forEach(([key, value]) => {
-        const placeholder = `{{${key}}}`;
-        subject = subject.replace(new RegExp(placeholder, 'g'), value);
-        emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
+      if (selectedTemplate.id.startsWith('fallback-')) {
+        // For fallback templates, use manual processing
+        subject = selectedTemplate.subject || '';
+        emailContent = selectedTemplate.textContent || selectedTemplate.htmlContent || '';
+
+        // Replace variables in subject and content with proper regex escaping
+        Object.entries(variables).forEach(([key, value]) => {
+          const placeholder = `{{${key}}}`;
+          const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(escapedPlaceholder, 'g');
+          subject = subject.replace(regex, value || '');
+          emailContent = emailContent.replace(regex, value || '');
+        });
+      } else {
+        // For database templates, use the proper service method
+        const processResult = await emailTemplateService.processTemplate(
+          selectedTemplate.id,
+          variables
+        );
+
+        if (!processResult.success || !processResult.data) {
+          throw new Error(`Template processing failed: ${processResult.error}`);
+        }
+
+        subject = processResult.data.subject;
+        emailContent = processResult.data.textBody; // Use textBody for plain text email
+      }
+
+      // Ensure we have complete email content
+      if (!emailContent || emailContent.trim().length === 0) {
+        throw new Error("Template content is empty or invalid");
+      }
+
+      console.log("📧 Final email content preview:", {
+        subjectLength: subject.length,
+        contentLength: emailContent.length,
+        contentPreview: emailContent.substring(0, 200) + (emailContent.length > 200 ? '...' : '')
       });
 
       console.log("📧 Sending real email via EmailSendDialog:", {

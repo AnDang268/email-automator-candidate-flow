@@ -32,8 +32,8 @@ export interface EmailTemplate {
   name: string;
   code: string;
   subject: string;
-  htmlContent: string;
-  textContent: string;
+  htmlContent: string;  // Database field name
+  textContent: string;  // Database field name
   variables: EmailTemplateVariable[];
   category: 'recruitment' | 'hr' | 'system' | 'custom';
   isActive: boolean;
@@ -327,7 +327,13 @@ Bộ phận Hành chính – Nhân sự
             await supabase
               .from('email_templates')
               .insert({
-                ...template,
+                name: template.name,
+                code: template.code,
+                subject: template.subject,
+                htmlContent: template.htmlContent,
+                textContent: template.textContent,
+                variables: template.variables,
+                category: template.category,
                 isActive: true,
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
@@ -407,7 +413,13 @@ Bộ phận Hành chính – Nhân sự
         const { data, error } = await supabase
           .from('email_templates')
           .insert({
-            ...template,
+            name: template.name,
+            code: template.code,
+            subject: template.subject,
+            htmlContent: template.htmlContent,
+            textContent: template.textContent,
+            variables: template.variables,
+            category: template.category,
             isActive: template.isActive ?? true,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
@@ -429,12 +441,22 @@ Bộ phận Hành chính – Nhân sự
   async updateTemplate(id: string, updates: Partial<EmailTemplateInsert>): Promise<ServiceResult<EmailTemplate>> {
     return this.execute(
       async () => {
+        const updateData: any = {
+          updated_at: new Date().toISOString()
+        };
+
+        if (updates.name) updateData.name = updates.name;
+        if (updates.code) updateData.code = updates.code;
+        if (updates.subject) updateData.subject = updates.subject;
+        if (updates.htmlContent) updateData.htmlContent = updates.htmlContent;
+        if (updates.textContent) updateData.textContent = updates.textContent;
+        if (updates.variables) updateData.variables = updates.variables;
+        if (updates.category) updateData.category = updates.category;
+        if (updates.isActive !== undefined) updateData.isActive = updates.isActive;
+
         const { data, error } = await supabase
           .from('email_templates')
-          .update({
-            ...updates,
-            updated_at: new Date().toISOString()
-          })
+          .update(updateData)
           .eq('id', id)
           .select()
           .single();
