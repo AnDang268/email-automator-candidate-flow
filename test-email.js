@@ -3,7 +3,7 @@
  */
 
 const testEmail = async () => {
-  const apiUrl = 'http://localhost:8081/api/email-mock'; // Use mock API for now
+  const apiUrl = 'http://localhost:8081/api/email'; // Use real API endpoint
 
   const emailData = {
     to: 'senvangsoft@gmail.com', // Test email cho ứng viên

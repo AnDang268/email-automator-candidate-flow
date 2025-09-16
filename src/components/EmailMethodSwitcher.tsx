@@ -224,12 +224,11 @@ export default function EmailMethodSwitcher({ onMethodChanged }: EmailMethodSwit
   const openEditConfig = async (config: EmailConfig) => {
     setEditingConfig(config);
     
-    // Load password from database for convenience
+    // Load password from standard SMTP config
     let loadedPassword = '';
     try {
-      // Try to get password from configService
-      const key = `email.config.${config.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}.password`;
-      const passwordConfig = await configService.getConfig(key);
+      // Get password from standard smtp_password key
+      const passwordConfig = await configService.getConfig('smtp_password');
       if (passwordConfig?.value) {
         loadedPassword = passwordConfig.value;
       }

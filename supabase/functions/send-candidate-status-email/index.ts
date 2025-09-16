@@ -90,19 +90,21 @@ serve(async (req) => {
       );
     }
 
-    // Get Gmail email configuration from app_config
-    const { data: configData, error: configError } = await supabase
+    // Get SMTP configuration from standard app_config keys
+    const { data: smtpConfigs, error: configError } = await supabase
       .from("app_config")
-      .select("value")
-      .eq("key", "email.config.gmail")
-      .single();
+      .select("key, value")
+      .in("key", [
+        "smtp_host", "smtp_port", "smtp_secure", "smtp_username",
+        "smtp_password", "smtp_from_email", "smtp_from_name"
+      ]);
 
-    if (configError || !configData?.value) {
-      console.error("❌ No Gmail email configuration found:", configError);
+    if (configError || !smtpConfigs || smtpConfigs.length === 0) {
+      console.error("❌ No SMTP configuration found:", configError);
       return new Response(
         JSON.stringify({
           success: false,
-          error: "No Gmail email configuration found in app_config",
+          error: "No SMTP configuration found in app_config",
         }),
         {
           status: 404,
@@ -111,47 +113,44 @@ serve(async (req) => {
       );
     }
 
-    // Parse Gmail config from app_config JSON
-    let emailConfig: SMTPConfig;
-    try {
-      const gmailConfig = JSON.parse(configData.value);
-      emailConfig = {
-        id: "gmail",
-        smtp_host: gmailConfig.smtp_host,
-        smtp_port: gmailConfig.smtp_port,
-        smtp_username: gmailConfig.smtp_username,
-        smtp_password: "placeholder", // Will get from separate config
-        smtp_from_email: gmailConfig.smtp_from_email,
-        smtp_from_name: gmailConfig.smtp_from_name,
-        smtp_use_tls: gmailConfig.smtp_use_tls,
-        smtp_use_ssl: gmailConfig.smtp_use_ssl,
-      };
-    } catch (parseError) {
-      console.error("❌ Failed to parse Gmail config:", parseError);
+    // Convert configs array to object
+    const configObj: Record<string, string> = {};
+    smtpConfigs.forEach(config => {
+      configObj[config.key] = config.value;
+    });
+
+    // Validate required configs
+    const requiredKeys = ["smtp_host", "smtp_port", "smtp_username", "smtp_password", "smtp_from_email"];
+    const missingKeys = requiredKeys.filter(key => !configObj[key]);
+
+    if (missingKeys.length > 0) {
+      console.error("❌ Missing SMTP configs:", missingKeys);
       return new Response(
         JSON.stringify({
           success: false,
-          error: "Invalid Gmail configuration format",
+          error: `Missing SMTP configuration: ${missingKeys.join(", ")}`,
         }),
         {
-          status: 500,
+          status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
     }
 
-    // Get SMTP password from app_config
-    const { data: passwordData } = await supabase
-      .from("app_config")
-      .select("value")
-      .eq("key", "email.config.gmail.password")
-      .single();
+    // Build email configuration from standard keys
+    let emailConfig: SMTPConfig = {
+      id: "standard-smtp",
+      smtp_host: configObj.smtp_host,
+      smtp_port: parseInt(configObj.smtp_port) || 587,
+      smtp_username: configObj.smtp_username,
+      smtp_password: configObj.smtp_password,
+      smtp_from_email: configObj.smtp_from_email,
+      smtp_from_name: configObj.smtp_from_name || 'HR System',
+      smtp_use_tls: configObj.smtp_secure !== 'true', // TLS when not SSL
+      smtp_use_ssl: configObj.smtp_secure === 'true',
+    };
 
-    if (passwordData?.value) {
-      emailConfig.smtp_password = passwordData.value;
-    } else {
-      console.warn("⚠️ No SMTP password found in app_config");
-    }
+    console.log("✅ SMTP config loaded from standard keys");
 
     // Get email template
     const { data: template, error: templateError } = await supabase

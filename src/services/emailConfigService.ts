@@ -1,21 +1,66 @@
 import { supabase } from "@/integrations/supabase/client";
 import { EmailConfig, EmailConfigInsert, EmailConfigUpdate, SMTPTestResult } from "@/types/emailConfig";
-import { configService } from "@/services/configService";
-import { RealSMTPService } from "@/services/realSMTPService";
 
 export class EmailConfigService {
   /**
-   * Get all email configurations
+   * Get email configuration from app_config table (same format as api/email.js)
    */
   static async getAllConfigs(): Promise<EmailConfig[]> {
     try {
-      // Simple, safe approach - no auto-creation logic
-      const configs = await configService.getEmailConfigs();
-      console.log(`📧 EmailConfigService: Found ${configs.length} configs`);
-      return configs;
+      console.log('📧 EmailConfigService: Fetching email config from app_config...');
+
+      // Get email configuration from app_config table (same as api/email.js)
+      const { data, error } = await supabase
+        .from('app_config')
+        .select('*')
+        .in('key', [
+          'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_username',
+          'smtp_password', 'smtp_from_email', 'smtp_from_name'
+        ]);
+
+      if (error) {
+        console.error('❌ Database error:', error);
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        console.log('⚠️ No email config found in app_config table');
+        return [];
+      }
+
+      // Convert app_config array to object
+      const configObj: any = {};
+      data.forEach(item => {
+        configObj[item.key] = item.value;
+      });
+
+      // Create single email config from app_config data
+      const emailConfig: EmailConfig = {
+        id: 'main-smtp-config',
+        config_name: 'Main SMTP Configuration',
+        email_method: 'DIRECT',
+        smtp_host: configObj.smtp_host || 'smtp.gmail.com',
+        smtp_port: parseInt(configObj.smtp_port) || 587,
+        smtp_username: configObj.smtp_username || '',
+        smtp_password: configObj.smtp_password || '',
+        smtp_from_email: configObj.smtp_from_email || '',
+        smtp_from_name: configObj.smtp_from_name || 'HR System',
+        smtp_use_tls: configObj.smtp_secure !== 'true', // TLS when not SSL
+        smtp_use_ssl: configObj.smtp_secure === 'true',
+        max_emails_per_hour: 100,
+        max_emails_per_day: 1000,
+        support_html: true,
+        support_plaintext: true,
+        description: 'Email configuration stored in app_config table',
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      console.log('✅ EmailConfigService: Email config loaded from app_config');
+      return [emailConfig];
     } catch (error) {
       console.error("Error fetching email configs:", error);
-      // Return empty array instead of throwing to prevent cascade failures
       return [];
     }
   }
@@ -26,20 +71,17 @@ export class EmailConfigService {
   static async getActiveConfig(): Promise<EmailConfig | null> {
     try {
       console.log('📧 EmailConfigService: Fetching active config...');
-      
-      const configs = await configService.getEmailConfigs();
-      
+
+      const configs = await this.getAllConfigs();
+
       if (!configs || configs.length === 0) {
         console.log('⚠️ EmailConfigService: No email configs found');
-        
-        // Don't auto-create in getActiveConfig - let getAllConfigs handle it
-        // This avoids duplicate creation from different entry points
         return null;
       }
-      
-      // Return the first config as active (new system doesn't use is_active flag)
+
+      // Return the main config as active
       const activeConfig = configs[0];
-      console.log('✅ EmailConfigService: Active config found:', activeConfig.config_name || 'default');
+      console.log('✅ EmailConfigService: Active config found:', activeConfig.config_name);
       return activeConfig;
     } catch (error) {
       console.error("❌ EmailConfigService: Error fetching active email config:", error);
@@ -48,62 +90,58 @@ export class EmailConfigService {
   }
 
   /**
-   * Create new email configuration
+   * Update email configuration in app_config table
    */
   static async createConfig(config: EmailConfigInsert): Promise<EmailConfig> {
     try {
-      console.log('📧 Creating email config:', config.config_name);
-      const key = `email.config.${config.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-      
-      // Store main config as JSON
-      const configData = {
-        config_name: config.config_name,
-        email_method: config.email_method,
-        smtp_host: config.smtp_host,
-        smtp_port: config.smtp_port,
-        smtp_username: config.smtp_username,
-        smtp_from_email: config.smtp_from_email,
-        smtp_from_name: config.smtp_from_name,
-        smtp_use_tls: config.smtp_use_tls,
-        smtp_use_ssl: config.smtp_use_ssl,
-        max_emails_per_hour: config.max_emails_per_hour,
-        max_emails_per_day: config.max_emails_per_day,
-        support_html: config.support_html,
-        support_plaintext: config.support_plaintext,
-        description: config.description,
-        is_active: config.is_active
-      };
-      
-      console.log('📧 Saving main config with key:', key);
-      const mainConfigResult = await configService.setConfig(key, JSON.stringify(configData), {
-        category: 'email',
-        data_type: 'json',
-        description: `Email configuration for ${config.config_name}`,
-        is_public: false
-      });
-      
-      if (!mainConfigResult) {
-        throw new Error('Failed to save main email configuration');
-      }
-      
-      // Store password separately if provided
-      if (config.smtp_password) {
-        // Save encrypted password
-        const passwordResult = await configService.setConfig(`${key}.password`, config.smtp_password, {
-          category: 'email',
-          data_type: 'string',
-          description: `SMTP password for ${config.config_name}`,
-          is_encrypted: true,
-          is_public: false
-        });
-        
-        if (!passwordResult) {
-          console.warn('⚠️ Failed to save password, but main config saved');
+      console.log('📧 Creating/updating email config in app_config table');
+
+      // Update the SMTP configuration in app_config table directly
+      const updates = [
+        { key: 'smtp_host', value: config.smtp_host || 'smtp.gmail.com' },
+        { key: 'smtp_port', value: String(config.smtp_port || 587) },
+        { key: 'smtp_secure', value: config.smtp_use_ssl ? 'true' : 'false' },
+        { key: 'smtp_username', value: config.smtp_username || '' },
+        { key: 'smtp_password', value: config.smtp_password || '' },
+        { key: 'smtp_from_email', value: config.smtp_from_email || '' },
+        { key: 'smtp_from_name', value: config.smtp_from_name || 'HR System' }
+      ];
+
+      // Update each key in app_config
+      for (const update of updates) {
+        const { error } = await supabase
+          .from('app_config')
+          .upsert({
+            key: update.key,
+            value: update.value,
+            category: 'email',
+            data_type: 'string',
+            description: `SMTP ${update.key} configuration`,
+            is_public: false,
+            updated_at: new Date().toISOString()
+          }, {
+            onConflict: 'key'
+          });
+
+        if (error) {
+          console.error(`❌ Error updating ${update.key}:`, error);
+          throw error;
         }
       }
-      
-      console.log('✅ Email config created successfully:', key);
-      return { ...configData, id: key } as EmailConfig;
+
+      console.log('✅ Email config updated in app_config table');
+
+      // Return the updated configuration
+      const configs = await this.getAllConfigs();
+      return configs[0] || {
+        id: 'main-smtp-config',
+        config_name: 'Main SMTP Configuration',
+        email_method: 'DIRECT',
+        ...config,
+        is_active: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      } as EmailConfig;
     } catch (error) {
       console.error("❌ Error creating email config:", error);
       throw new Error(`Failed to create email configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -111,74 +149,73 @@ export class EmailConfigService {
   }
 
   /**
-   * Update email configuration
+   * Update email configuration in app_config table
    */
   static async updateConfig(configName: string, updateData: Partial<EmailConfigInsert>): Promise<EmailConfig> {
     try {
-      console.log('📧 Updating email config:', configName);
-      const key = `email.config.${configName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-      
-      // Get existing config
+      console.log('📧 Updating email config in app_config table');
+
+      // Get existing config to merge with updates
       const existingConfigs = await this.getAllConfigs();
-      const existingConfig = existingConfigs.find(c => c.config_name === configName);
-      
+      const existingConfig = existingConfigs[0];
+
       if (!existingConfig) {
-        throw new Error(`Configuration '${configName}' not found`);
+        console.log('No existing config found, creating new one');
+        return this.createConfig(updateData as EmailConfigInsert);
       }
-      
-      // Merge with update data
-      const configData = {
-        config_name: updateData.config_name || existingConfig.config_name,
-        email_method: updateData.email_method || existingConfig.email_method,
-        smtp_host: updateData.smtp_host || existingConfig.smtp_host,
-        smtp_port: updateData.smtp_port || existingConfig.smtp_port,
-        smtp_username: updateData.smtp_username || existingConfig.smtp_username,
-        smtp_from_email: updateData.smtp_from_email || existingConfig.smtp_from_email,
-        smtp_from_name: updateData.smtp_from_name || existingConfig.smtp_from_name,
-        smtp_use_tls: updateData.smtp_use_tls !== undefined ? updateData.smtp_use_tls : existingConfig.smtp_use_tls,
-        smtp_use_ssl: updateData.smtp_use_ssl !== undefined ? updateData.smtp_use_ssl : existingConfig.smtp_use_ssl,
-        max_emails_per_hour: updateData.max_emails_per_hour || existingConfig.max_emails_per_hour,
-        max_emails_per_day: updateData.max_emails_per_day || existingConfig.max_emails_per_day,
-        support_html: updateData.support_html !== undefined ? updateData.support_html : existingConfig.support_html,
-        support_plaintext: updateData.support_plaintext !== undefined ? updateData.support_plaintext : existingConfig.support_plaintext,
-        description: updateData.description || existingConfig.description,
-        is_active: updateData.is_active !== undefined ? updateData.is_active : existingConfig.is_active,
-        n8n_webhook_url: updateData.n8n_webhook_url || existingConfig.n8n_webhook_url
-      };
-      
-      console.log('📧 Updating main config with key:', key);
-      const mainConfigResult = await configService.setConfig(key, JSON.stringify(configData), {
-        category: 'email',
-        data_type: 'json',
-        description: `Email configuration for ${configData.config_name}`,
-        is_public: false
-      });
-      
-      if (!mainConfigResult) {
-        throw new Error('Failed to update main email configuration');
+
+      // Prepare updates (only include fields that were provided)
+      const updates = [];
+
+      if (updateData.smtp_host !== undefined) {
+        updates.push({ key: 'smtp_host', value: updateData.smtp_host });
       }
-      
-      // Update password separately if provided (only if not empty)
-      if (updateData.smtp_password && updateData.smtp_password.trim() !== '') {
-        // Update encrypted password
-        const passwordResult = await configService.setConfig(`${key}.password`, updateData.smtp_password, {
-          category: 'email',
-          data_type: 'string',
-          description: `SMTP password for ${configData.config_name}`,
-          is_encrypted: true,
-          is_public: false
-        });
-        
-        if (!passwordResult) {
-          console.warn('⚠️ Failed to update password, but main config updated');
+      if (updateData.smtp_port !== undefined) {
+        updates.push({ key: 'smtp_port', value: String(updateData.smtp_port) });
+      }
+      if (updateData.smtp_use_ssl !== undefined) {
+        updates.push({ key: 'smtp_secure', value: updateData.smtp_use_ssl ? 'true' : 'false' });
+      }
+      if (updateData.smtp_username !== undefined) {
+        updates.push({ key: 'smtp_username', value: updateData.smtp_username });
+      }
+      if (updateData.smtp_password !== undefined && updateData.smtp_password.trim() !== '') {
+        updates.push({ key: 'smtp_password', value: updateData.smtp_password });
+      }
+      if (updateData.smtp_from_email !== undefined) {
+        updates.push({ key: 'smtp_from_email', value: updateData.smtp_from_email });
+      }
+      if (updateData.smtp_from_name !== undefined) {
+        updates.push({ key: 'smtp_from_name', value: updateData.smtp_from_name });
+      }
+
+      // Update each key in app_config
+      for (const update of updates) {
+        const { error } = await supabase
+          .from('app_config')
+          .upsert({
+            key: update.key,
+            value: update.value,
+            category: 'email',
+            data_type: 'string',
+            description: `SMTP ${update.key} configuration`,
+            is_public: false,
+            updated_at: new Date().toISOString()
+          }, {
+            onConflict: 'key'
+          });
+
+        if (error) {
+          console.error(`❌ Error updating ${update.key}:`, error);
+          throw error;
         }
-      } else if (updateData.smtp_password === '') {
-        // Password field empty, keeping existing password
-        // Don't update password if field is empty - keep existing one
       }
-      
-      console.log('✅ Email config updated successfully:', key);
-      return { ...configData, id: key } as EmailConfig;
+
+      console.log('✅ Email config updated in app_config table');
+
+      // Return the updated configuration
+      const updatedConfigs = await this.getAllConfigs();
+      return updatedConfigs[0] || existingConfig;
     } catch (error) {
       console.error("❌ Error updating email config:", error);
       throw new Error(`Failed to update email configuration: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -186,13 +223,30 @@ export class EmailConfigService {
   }
 
   /**
-   * Delete email configuration
+   * Delete email configuration (clear app_config SMTP keys)
    */
   static async deleteConfig(configName: string): Promise<void> {
     try {
-      const key = `email.config.${configName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-      await configService.deleteConfig(key);
-      await configService.deleteConfig(`${key}.password`);
+      console.log('📧 Clearing email config from app_config table');
+
+      const smtpKeys = [
+        'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_username',
+        'smtp_password', 'smtp_from_email', 'smtp_from_name'
+      ];
+
+      // Delete all SMTP config keys
+      for (const key of smtpKeys) {
+        const { error } = await supabase
+          .from('app_config')
+          .delete()
+          .eq('key', key);
+
+        if (error) {
+          console.error(`❌ Error deleting ${key}:`, error);
+        }
+      }
+
+      console.log('✅ Email config cleared from app_config table');
     } catch (error) {
       console.error("Error deleting email config:", error);
       throw error;
@@ -200,41 +254,13 @@ export class EmailConfigService {
   }
 
   /**
-   * Switch active configuration
+   * Switch active configuration (not applicable in simplified system)
    */
   static async switchActiveConfig(configName: string): Promise<boolean> {
-    try {
-      // Deactivate all email configs first
-      const configs = await this.getAllConfigs();
-      for (const config of configs) {
-        const key = `email.config.${config.config_name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-        const configData = { ...config, is_active: false };
-        await configService.setConfig(key, JSON.stringify(configData), {
-          category: 'email',
-          data_type: 'json',
-          description: `Email configuration for ${config.config_name}`,
-          is_public: false
-        });
-      }
-      
-      // Activate the selected config
-      const targetConfig = configs.find(c => c.config_name === configName);
-      if (targetConfig) {
-        const key = `email.config.${configName.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-        const configData = { ...targetConfig, is_active: true };
-        await configService.setConfig(key, JSON.stringify(configData), {
-          category: 'email',
-          data_type: 'json',
-          description: `Email configuration for ${configName}`,
-          is_public: false
-        });
-      }
-      
-      return true;
-    } catch (error) {
-      console.error("Error switching email config:", error);
-      throw error;
-    }
+    // In the simplified system, there's only one main config in app_config
+    // This method is kept for compatibility but doesn't need to do anything
+    console.log('📧 switchActiveConfig: Using single app_config based configuration');
+    return true;
   }
 
   /**
@@ -353,29 +379,35 @@ export class EmailConfigService {
         from: `${config.smtp_from_name} <${config.smtp_from_email}>`
       });
 
-      // Send REAL email using RealSMTPService
-      const realResult = await RealSMTPService.sendRealEmail({
-        to: toEmail,
-        subject: subject,
-        textContent: body,
-        htmlContent: `<div style="font-family: Arial, sans-serif; line-height: 1.6;">
-          <h2>Test Email từ HR System</h2>
-          <p>${body.replace(/\n/g, '<br>')}</p>
-          <hr style="margin: 20px 0;">
-          <h3>Thông tin cấu hình:</h3>
-          <ul>
-            <li><strong>Tên:</strong> ${config.config_name}</li>
-            <li><strong>SMTP Host:</strong> ${config.smtp_host}:${config.smtp_port}</li>
-            <li><strong>From Email:</strong> ${config.smtp_from_email}</li>
-            <li><strong>Username:</strong> ${config.smtp_username}</li>
-          </ul>
-          <p style="color: green; font-weight: bold;">✅ Email thật đã được gửi thành công qua hệ thống SMTP production!</p>
-        </div>`,
-        from: {
-          name: config.smtp_from_name || 'HR System',
-          email: config.smtp_from_email || config.smtp_username || ''
-        }
-      }, config);
+      // Send email using API endpoint (which reads from database)
+      const htmlContent = `<div style="font-family: Arial, sans-serif; line-height: 1.6;">
+        <h2>Test Email từ HR System</h2>
+        <p>${body.replace(/\n/g, '<br>')}</p>
+        <hr style="margin: 20px 0;">
+        <h3>Thông tin cấu hình:</h3>
+        <ul>
+          <li><strong>Tên:</strong> ${config.config_name}</li>
+          <li><strong>SMTP Host:</strong> ${config.smtp_host}:${config.smtp_port}</li>
+          <li><strong>From Email:</strong> ${config.smtp_from_email}</li>
+          <li><strong>Username:</strong> ${config.smtp_username}</li>
+        </ul>
+        <p style="color: green; font-weight: bold;">✅ Email test sử dụng cấu hình từ database!</p>
+      </div>`;
+
+      const response = await fetch('/api/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          to: toEmail,
+          subject: subject,
+          htmlContent: htmlContent,
+          textContent: body
+        })
+      });
+
+      const realResult = await response.json();
 
       // Log the test attempt with real result
       try {
@@ -393,15 +425,16 @@ export class EmailConfigService {
         console.warn('Could not log test email:', logError);
       }
 
-      if (realResult.success) {
+      if (response.ok && realResult.success) {
+        const configInfo = realResult.config || {};
         return {
           success: true,
-          message: `🎉 EMAIL THẬT ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n✅ Email đã được gửi qua SMTP thực tế (${config.smtp_host})\n\nServer: ${config.smtp_host}:${config.smtp_port}\nFrom: ${config.smtp_from_name} <${config.smtp_from_email}>\nTo: ${toEmail}\n\n📧 Email thật đã được gửi - kiểm tra inbox của bạn!`
+          message: `🎉 EMAIL ĐÃ ĐƯỢC GỬI THÀNH CÔNG!\n\n✅ Email đã được gửi qua API endpoint với cấu hình từ database\n\nConfig: ${configInfo.name || 'Database Config'}\nHost: ${configInfo.host || config.smtp_host}\nFrom: ${configInfo.from || config.smtp_from_email}\nTo: ${toEmail}\n\nMessage ID: ${realResult.messageId}\n\n📧 Email đã được gửi - kiểm tra inbox của bạn!`
         };
       } else {
         return {
           success: false,
-          message: `❌ Gửi email thật thất bại: ${realResult.message}`
+          message: `❌ Gửi email thất bại: ${realResult.message || 'API call failed'}`
         };
       }
     } catch (error) {
@@ -414,13 +447,13 @@ export class EmailConfigService {
   }
 
   /**
-   * Get configuration by ID (now by config_name)
+   * Get configuration by ID (returns main app_config based configuration)
    */
   static async getConfigById(id: string): Promise<EmailConfig | null> {
     try {
-      // In the new system, we use config_name as identifier
+      // In the simplified system, return the main config regardless of ID
       const configs = await this.getAllConfigs();
-      return configs.find(config => config.config_name === id || config.id === id) || null;
+      return configs[0] || null;
     } catch (error) {
       console.error("Error fetching email config by ID:", error);
       throw error;

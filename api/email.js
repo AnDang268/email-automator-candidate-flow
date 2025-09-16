@@ -35,7 +35,7 @@ async function getEmailConfig() {
         smtp_port: 587,
         smtp_secure: false,
         smtp_username: 'nhansu@kienthanhtin.com',
-        smtp_password: 'dywf pumi yofk tpbv',
+        smtp_password: 'zkhc fsfr hpwi osrg',
         smtp_from_email: 'nhansu@kienthanhtin.com',
         smtp_from_name: 'Kiên Thành Tín HR',
         config_name: 'Default Gmail (Fallback)'
@@ -55,7 +55,7 @@ async function getEmailConfig() {
       smtp_port: parseInt(configObj.smtp_port) || 587,
       smtp_secure: configObj.smtp_secure === 'true',
       smtp_username: configObj.smtp_username || 'nhansu@kienthanhtin.com',
-      smtp_password: configObj.smtp_password || 'dywf pumi yofk tpbv',
+      smtp_password: configObj.smtp_password || 'zkhc fsfr hpwi osrg',
       smtp_from_email: configObj.smtp_from_email || 'nhansu@kienthanhtin.com',
       smtp_from_name: configObj.smtp_from_name || 'Kiên Thành Tín HR',
       config_name: 'Database Config (app_config)'
@@ -71,7 +71,7 @@ async function getEmailConfig() {
       smtp_port: 587,
       smtp_secure: false,
       smtp_username: 'nhansu@kienthanhtin.com',
-      smtp_password: 'dywf pumi yofk tpbv',
+      smtp_password: 'zkhc fsfr hpwi osrg',
       smtp_from_email: 'nhansu@kienthanhtin.com',
       smtp_from_name: 'Kiên Thành Tín HR',
       config_name: 'Default Gmail (Error Fallback)'
