@@ -252,21 +252,30 @@ export function EmailSendDialog({
         contentPreview: emailContent.substring(0, 200) + (emailContent.length > 200 ? '...' : '')
       });
 
-      console.log("📧 Sending real email via EmailSendDialog:", {
+      console.log("📧 Sending email via production API with database template:", {
         to: candidate.email,
-        subject,
-        content: emailContent,
-        template: selectedTemplate.name
+        template: selectedTemplate.code,
+        variables: Object.keys(variables).length
       });
 
-      // Send real email using RealEmailService
-      const sendResult = await RealEmailService.sendCandidateNotificationEmail(
-        candidate.email || "",
-        candidate.full_name,
-        subject,
-        emailContent,
-        selectedTemplate.code
-      );
+      // Send email via production API with database template
+      const response = await fetch('/api/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          to: candidate.email,
+          template: selectedTemplate.code,
+          templateData: variables
+        })
+      });
+
+      const sendResult = await response.json();
+
+      if (!response.ok) {
+        throw new Error(sendResult.message || 'API request failed');
+      }
 
       if (sendResult.success) {
         // Update candidate notes with email sent information
