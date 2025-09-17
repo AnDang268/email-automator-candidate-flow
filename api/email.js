@@ -163,8 +163,9 @@ export default async function handler(req, res) {
     if (template) {
       console.log(`📧 Using database template: ${template}`);
 
-      // Get template from database
-      const templateObj = await getEmailTemplate(template);
+      // TEMPORARY: Skip database template and use hardcode for debugging
+      console.log('⚠️ TEMPORARY: Skipping database template, using hardcode for debugging');
+      const templateObj = null;
 
       if (templateObj) {
         const data = templateData || {};
@@ -199,7 +200,68 @@ export default async function handler(req, res) {
           contentPreview: finalHtml.substring(0, 300) + '...'
         });
       } else {
-        console.warn(`⚠️ Template ${template} not found, using original content`);
+        console.log(`⚠️ Template ${template} not found in database, using hardcode template`);
+
+        // Use hardcode template for testing
+        if (template === 'TEMPLATE_INTERVIEW_INVITATION') {
+          const data = templateData || {};
+          const defaultData = {
+            candidateTitle: data.candidateTitle || 'Anh/Chị',
+            candidateName: data.candidateName || data.candidate_name || 'Thý Ngọc',
+            position: data.position || 'IT Staff',
+            interviewDate: data.interviewDate || data.interview_date || '2025-09-20',
+            interviewTime: data.interviewTime || data.interview_time || '10:00 AM',
+            interviewLocation: data.interviewLocation || data.interview_location || 'Văn phòng HCM',
+            interviewer: data.interviewer || 'Mr. Nam',
+            contactPerson: data.contactPerson || data.contact_person || 'Ms. Lan',
+            contactPhone: data.contactPhone || data.contact_phone || '0919534349',
+            ...data
+          };
+
+          finalSubject = `Mời phỏng vấn - ${defaultData.position}`;
+
+          const fullTemplate = `THƯ MỜI PHỎNG VẤN
+════════════════════════════════════════════════════════════════════════════════
+CÔNG TY TNHH KIÊN THÀNH TÍN
+
+Thân gửi ${defaultData.candidateTitle} ${defaultData.candidateName},
+
+Công ty TNHH KIÊN THÀNH TÍN trân trọng gửi lời chào đến ${defaultData.candidateTitle}.
+Chúng tôi gửi lời cảm ơn đến ${defaultData.candidateTitle} vì sự quan tâm và thời gian ${defaultData.candidateTitle} đã dành cho việc ứng tuyển vào vị trí ${defaultData.position} tại công ty chúng tôi.
+
+THÔNG TIN BUỔI PHỎNG VẤN
+════════════════════════════════════════════════════════════════════════════════
+• Vị trí tuyển dụng: ${defaultData.position}
+• Thời gian: ${defaultData.interviewTime}, ngày ${defaultData.interviewDate}
+• Địa điểm: ${defaultData.interviewLocation}
+• Người phỏng vấn: ${defaultData.interviewer}
+
+HƯỚNG DẪN ĐẾN ĐỊA ĐIỂM:
+════════════════════════════════════════════════════════════════════════════════
+${defaultData.interviewLocation}
+(Đối diện cổng sau công viên Phú Lâm – phía trước cổng có bảng giữ xe ô tô 24/7, cổng màu xanh, vào cổng quẹo trái ngay)
+
+VUI LÒNG XÁC NHẬN THAM DỰ
+${defaultData.candidateTitle} vui lòng xác nhận lại thời gian tham dự qua email này để chúng tôi có thể chuẩn bị tốt nhất cho buổi phỏng vấn.
+
+LIÊN HỆ HỖ TRỢ:
+════════════════════════════════════════════════════════════════════════════════
+Nếu ${defaultData.candidateTitle} có bất kỳ thay đổi nào hoặc cần hỗ trợ thêm, vui lòng liên hệ với ${defaultData.contactPerson} theo số điện thoại ${defaultData.contactPhone}
+
+Trân trọng,
+Phòng Nhân sự
+Bộ phận Hành chính – Nhân sự
+CÔNG TY TNHH KIÊN THÀNH TÍN
+Chào mừng bạn đến với Kiên Thành Tín!
+
+Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.kienthanhtin.com`;
+
+          finalHtml = fullTemplate;
+          finalText = fullTemplate;
+
+          console.log('✅ Using hardcode template with full content');
+          console.log(`📝 Hardcode template length: ${fullTemplate.length} chars`);
+        }
       }
     }
 
