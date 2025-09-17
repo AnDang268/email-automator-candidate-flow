@@ -192,21 +192,25 @@ export function EmailSendDialog({
         interviewDate: candidate.application?.interview_date ?
           new Date(candidate.application.interview_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
-        interviewTime: "14:00",
+        interviewTime: candidate.application?.interview_time || "14:00",
         interviewLocation: candidate.application?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
         interviewer: candidate.application?.interviewer || "Bộ phận Nhân sự",
         contactPerson: "Hr Team",
-        contactPhone: "0123456789",
+        contactPhone: "0919 534 349",
         hrManagerName: "HR Manager",
         hrManagerTitle: "Trưởng phòng Nhân sự",
         companyEmail: "nhansu@kienthanhtin.com",
-        companyPhone: "0123456789",
+        companyPhone: "0919 534 349",
         companyWebsite: "www.kienthanhtin.com",
         startDate: candidate.application?.start_date ?
           new Date(candidate.application.start_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
         startTime: "08:00",
-        workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM"
+        workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM",
+        salary: candidate.application?.salary || "Thỏa thuận",
+        fullName: candidate.full_name,
+        department: candidate.application?.department || "N/A",
+        manager: candidate.application?.manager || "N/A"
       };
 
       // Use the enhanced email template service to process the template properly

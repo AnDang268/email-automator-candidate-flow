@@ -107,8 +107,8 @@ async function getEmailTemplate(templateCode) {
     console.log(`📝 Available fields:`, Object.keys(data));
 
     // Handle different field names
-    const subject = data.subject || data.subject_template || 'Default Subject';
-    const content = data.content || data.body_template || data.htmlContent || data.textContent || '';
+    const subject = data.subject_template || data.subject || 'Default Subject';
+    const content = data.body_template || data.content || data.htmlContent || data.textContent || '';
 
     console.log(`📝 Template subject: ${subject}`);
     console.log(`📝 Template content length: ${content.length} chars`);
@@ -136,55 +136,51 @@ const renderTemplate = (template, data) => {
   return result;
 };
 
-// Convert plaintext email to natural HTML format
+// Convert plaintext email to natural HTML with smart formatting (like manual email composition)
 const convertPlaintextToHTML = (plaintext) => {
   if (!plaintext) return '';
 
   let html = plaintext;
 
+  // Remove any existing HTML tags completely
+  html = html.replace(/<[^>]*>/g, '');
+
+  // Remove ALL separator lines and decorations completely
+  html = html.replace(/^[═\-_*]+$/gm, '');
+  html = html.replace(/^[│┌┐└┘├┤┬┴┼]+$/gm, '');
+
   // Normalize line breaks
   html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  html = html.replace(/\n\s*\n\s*\n/g, '\n\n');
 
-  // Remove separator lines completely (make them invisible)
-  html = html.replace(/^═+$/gm, '');
+  // Bold company name
+  html = html.replace(/(CÔNG TY TNHH KIÊN THÀNH TÍN)/g, '<strong>$1</strong>');
+  html = html.replace(/(Kiên Thành Tín)/g, '<strong>$1</strong>');
 
-  // Convert email headers to bold (THƯ MỜI PHỎNG VẤN)
-  html = html.replace(/^(THƯ MỜI[^:\n]+)$/gm, '<p><strong>$1</strong></p>');
+  // Bold candidate name and title when used together
+  html = html.replace(/({{candidateTitle}}\s+{{candidateName}})/g, '<strong>$1</strong>');
+  html = html.replace(/({{candidateName}})/g, '<strong>$1</strong>');
 
-  // Convert company name to bold
-  html = html.replace(/^(CÔNG TY[^:\n]+)$/gm, '<p><strong>$1</strong></p>');
+  // Bold position
+  html = html.replace(/({{position}})/g, '<strong>$1</strong>');
 
-  // Convert section headers to bold (THÔNG TIN BUỔI PHỎNG VẤN, etc.)
-  html = html.replace(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s:]{10,})$/gm,
-    '<p><strong>$1</strong></p>');
+  // Bold main section headers (but keep them natural, not uppercase)
+  html = html.replace(/^(Thông Tin Buổi Phỏng Vấn|CHI TIẾT PHỎNG VẤN|Thông Tin Nhận Việc|Hồ Sơ Cần Bổ Sung)$/gm, '<strong>$1</strong>');
+  html = html.replace(/^(Hướng Dẫn Đến Địa Điểm|Vui Lòng Xác Nhận Tham Dự|Liên Hệ Hỗ Trợ)$/gm, '<strong>$1</strong>');
 
-  // Convert bullet points to natural list
-  html = html.replace(/^•\s*(.+)$/gm, '<p>• $1</p>');
+  // Bold email subject/title at the beginning
+  html = html.replace(/^(Thư Mời Phỏng Vấn|Thư Mời Nhận Việc|Chúc Mừng|Chào Mừng)$/gm, '<strong>$1</strong>');
 
-  // Keep highlight sections simple (>>> content <<<)
-  html = html.replace(/>>>\s*(.+?)\s*<<</g, '<p><strong>$1</strong></p>');
+  // Bold bullet point labels (keep • visible)
+  html = html.replace(/^(• )(Vị trí tuyển dụng|Thời gian|Địa điểm|Người phỏng vấn|Người liên hệ|Ngày bắt đầu|Phòng ban|Quản lý)(:.*)/gm, '$1<strong>$2</strong>$3');
 
-  // Convert multiple line breaks to paragraphs, but keep it natural
+  // Convert to simple HTML with natural line breaks
   html = html
-    .split('\n\n')
-    .filter(paragraph => paragraph.trim() !== '')
-    .map(paragraph => {
-      const trimmed = paragraph.trim();
-      if (!trimmed) return '';
+    .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
+    .replace(/\n/g, '<br>');       // Single line breaks
 
-      if (trimmed.includes('<p>')) {
-        return trimmed; // Already has paragraph tags
-      }
-      return `<p>${trimmed}</p>`; // Simple paragraph wrap
-    })
-    .join('\n\n');
-
-  // Final cleanup - merge consecutive paragraphs and fix spacing
-  html = html
-    .replace(/<\/p>\s*<p>/g, '<br><br>') // Natural paragraph breaks
-    .replace(/\n+/g, '\n'); // Remove extra line breaks
-
-  return html; // Return clean HTML without DOCTYPE/HEAD - Gmail handles this
+  // Wrap in simple div with natural email styling
+  return `<div style="font-family: arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000;">${html}</div>`;
 };
 
 export default async function handler(req, res) {
@@ -239,15 +235,21 @@ export default async function handler(req, res) {
           interviewLocation: data.interviewLocation || data.interview_location || '',
           interviewer: data.interviewer || '',
           contactPerson: data.contactPerson || data.contact_person || 'Phòng Nhân sự',
-          contactPhone: data.contactPhone || data.contact_phone || '0919534349',
+          contactPhone: data.contactPhone || data.contact_phone || '0919 534 349',
           hrManagerName: data.hrManagerName || data.hr_manager_name || 'HR Manager',
           hrManagerTitle: data.hrManagerTitle || data.hr_manager_title || 'Trưởng phòng Nhân sự',
           companyName: data.companyName || data.company_name || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
           companyEmail: data.companyEmail || data.company_email || 'nhansu@kienthanhtin.com',
           companyWebsite: data.companyWebsite || data.company_website || 'www.kienthanhtin.com',
+          interviewTime: data.interviewTime || data.interview_time || '14:00',
+          salary: data.salary || 'Thỏa thuận',
+          fullName: data.fullName || data.full_name || data.candidateName || 'Nhân viên',
+          department: data.department || 'N/A',
+          manager: data.manager || 'N/A',
           // Legacy fields for backward compatibility
           candidate_name: data.candidateName || data.candidate_name || data.name || 'Ứng viên',
           interview_date: data.interviewDate || data.interview_date || '',
+          interview_time: data.interviewTime || data.interview_time || '14:00',
           interview_location: data.interviewLocation || data.interview_location || '',
           ...data
         };
@@ -284,7 +286,7 @@ export default async function handler(req, res) {
             interviewLocation: data.interviewLocation || data.interview_location || 'Văn phòng HCM',
             interviewer: data.interviewer || 'Mr. Nam',
             contactPerson: data.contactPerson || data.contact_person || 'Ms. Lan',
-            contactPhone: data.contactPhone || data.contact_phone || '0919534349',
+            contactPhone: data.contactPhone || data.contact_phone || '0919 534 349',
             ...data
           };
 

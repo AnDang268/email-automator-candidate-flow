@@ -8,10 +8,7 @@ DROP TRIGGER IF EXISTS email_template_validation ON public.email_templates;
 UPDATE public.email_templates
 SET
   subject_template = 'THƯ MỜI PHỎNG VẤN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín',
-  body_template = 'THƯ MỜI PHỎNG VẤN
-CÔNG TY TNHH KIÊN THÀNH TÍN
-
-Kính gửi: {{candidateTitle}} {{candidateName}},
+  body_template = 'Kính gửi: {{candidateTitle}} {{candidateName}},
 
 Bộ phận Hành chính – Nhân sự Công ty TNHH Kiên Thành Tín trân trọng cảm ơn {{candidateName}} đã quan tâm và gửi hồ sơ ứng tuyển vị trí {{position}} tại công ty chúng tôi.
 
@@ -48,10 +45,7 @@ WHERE template_code = 'TEMPLATE_INTERVIEW_INVITATION';
 INSERT INTO public.email_templates (template_code, template_name, subject_template, body_template, variables, is_active, created_at, updated_at)
 VALUES ('TEMPLATE_JOB_OFFER', 'Thư mời nhận việc',
 'THƯ MỜI NHẬN VIỆC - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín',
-'THƯ MỜI NHẬN VIỆC
-CÔNG TY TNHH KIÊN THÀNH TÍN
-
-Kính gửi: {{candidateTitle}} {{candidateName}},
+'Kính gửi: {{candidateTitle}} {{candidateName}},
 
 Bộ phận Hành chính – Nhân sự Công ty TNHH Kiên Thành Tín trân trọng gửi lời "Chúc mừng" đến {{candidateName}} đã được Ban Phỏng vấn đánh giá cao về kỹ năng, chuyên môn và sự phù hợp với vị trí Nhân viên Công nghệ (IT).
 
@@ -98,10 +92,7 @@ ON CONFLICT (template_code) DO UPDATE SET
 INSERT INTO public.email_templates (template_code, template_name, subject_template, body_template, variables, is_active, created_at, updated_at)
 VALUES ('TEMPLATE_POLITE_REJECTION', 'Thông báo không trúng tuyển',
 'THÔNG BÁO KẾT QUẢ ỨNG TUYỂN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín',
-'THƯ THÔNG BÁO KẾT QUẢ ỨNG TUYỂN
-CÔNG TY TNHH KIÊN THÀNH TÍN
-
-Kính gửi: {{candidateTitle}} {{candidateName}},
+'Kính gửi: {{candidateTitle}} {{candidateName}},
 
 Bộ phận Hành chính – Nhân sự trân trọng cảm ơn {{candidateName}} đã quan tâm và ứng tuyển vị trí {{position}} tại Công ty TNHH Kiên Thành Tín.
 
@@ -129,10 +120,7 @@ ON CONFLICT (template_code) DO UPDATE SET
 INSERT INTO public.email_templates (template_code, template_name, subject_template, body_template, variables, is_active, created_at, updated_at)
 VALUES ('TEMPLATE_WELCOME', 'Chào mừng nhân viên mới',
 'CHÀO MỪNG {{fullName}} ĐẾN VỚI KIÊN THÀNH TÍN',
-'THƯ CHÀO MỪNG NHÂN VIÊN MỚI
-CÔNG TY TNHH KIÊN THÀNH TÍN
-
-Kính gửi: {{fullName}},
+'Kính gửi: {{fullName}},
 
 Thay mặt toàn thể cán bộ nhân viên Công ty TNHH Kiên Thành Tín, chúng tôi xin chào mừng {{fullName}} chính thức trở thành thành viên của đại gia đình Kiên Thành Tín!
 

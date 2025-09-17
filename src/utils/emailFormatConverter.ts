@@ -30,11 +30,7 @@ export class EmailFormatConverter {
     html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     html = html.replace(/\n\s*\n\s*\n/g, '\n\n');
 
-    // Bold email title/subject (first line)
-    html = html.replace(/^(\*\*THƯ [^*]+\*\*)/gm, '<div style="text-align: center; font-weight: bold; margin-bottom: 5px;">$1</div>');
-
-    // Bold company name (second line, centered)
-    html = html.replace(/^(\*\*CÔNG TY TNHH KIÊN THÀNH TÍN\*\*)$/gm, '<div style="text-align: center; font-weight: bold; margin-bottom: 20px;">$1</div>');
+    // No title/company formatting - emails start directly with "Kính gửi"
 
     // Bold variables in content
     html = html.replace(/\*\*(\{\{[^}]+\}\})\*\*/g, '<strong>$1</strong>');

@@ -2,9 +2,6 @@
 
 ## 1. TEMPLATE_POLITE_REJECTION
 
-**THƯ THÔNG BÁO KẾT QUẢ ỨNG TUYỂN**
-**CÔNG TY TNHH KIÊN THÀNH TÍN**
-
 Kính gửi: **{{candidateTitle}} {{candidateName}}**,
 
 Bộ phận Hành chính – Nhân sự trân trọng cảm ơn **{{candidateName}}** đã quan tâm và ứng tuyển vị trí **{{position}}** tại **Công ty TNHH Kiên Thành Tín**.
@@ -27,9 +24,6 @@ Trân trọng,
 ------------------------------------------------------------------------
 
 ## 2. TEMPLATE_INTERVIEW_INVITATION
-
-**THƯ MỜI PHỎNG VẤN**
-**CÔNG TY TNHH KIÊN THÀNH TÍN**
 
 Kính gửi: **{{candidateTitle}} {{candidateName}}**,
 
@@ -65,9 +59,6 @@ Trân trọng,
 ------------------------------------------------------------------------
 
 ## 3. TEMPLATE_JOB_OFFER
-
-**THƯ MỜI NHẬN VIỆC**
-**CÔNG TY TNHH KIÊN THÀNH TÍN**
 
 Kính gửi: **{{candidateTitle}} {{candidateName}}**,
 
@@ -110,9 +101,6 @@ Trân trọng,
 ------------------------------------------------------------------------
 
 ## 4. TEMPLATE_WELCOME
-
-**THƯ CHÀO MỪNG NHÂN VIÊN MỚI**
-**CÔNG TY TNHH KIÊN THÀNH TÍN**
 
 Kính gửi: **{{fullName}}**,
 

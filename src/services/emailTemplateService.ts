@@ -79,7 +79,7 @@ export class EmailTemplateService {
 
       const { data, error } = await supabase
         .from('email_templates')
-        .select('template_code, subject, content')
+        .select('template_code, subject_template, body_template')
         .eq('template_code', templateCode)
         .eq('is_active', true)
         .single();
@@ -97,8 +97,8 @@ export class EmailTemplateService {
       logger.debug(`✅ Database template found: ${templateCode}`);
       return {
         templateCode: data.template_code,
-        subject: data.subject,
-        content: data.content,
+        subject: data.subject_template,
+        content: data.body_template,
         source: 'DATABASE'
       };
 
@@ -274,7 +274,7 @@ export class EmailTemplateService {
     try {
       const { data, error } = await supabase
         .from('email_templates')
-        .select('template_code, subject, content')
+        .select('template_code, subject_template, body_template')
         .eq('is_active', true)
         .order('template_code');
 
@@ -285,8 +285,8 @@ export class EmailTemplateService {
 
       return data.map(item => ({
         templateCode: item.template_code,
-        subject: item.subject,
-        content: item.content,
+        subject: item.subject_template,
+        content: item.body_template,
         source: 'DATABASE' as const
       }));
 
