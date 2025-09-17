@@ -104,6 +104,8 @@ async function getEmailTemplate(templateCode) {
     }
 
     console.log(`✅ Template found: ${data.template_code}`);
+    console.log(`📝 Template content length: ${data.content ? data.content.length : 0} chars`);
+    console.log(`📝 Template content preview: ${data.content ? data.content.substring(0, 200) : 'EMPTY'}...`);
     return {
       subject: data.subject,
       content: data.content
@@ -189,9 +191,12 @@ export default async function handler(req, res) {
         console.log('📧 Template processing result:', {
           templateCode: template,
           dataKeys: Object.keys(defaultData),
+          originalContentLength: templateObj.content ? templateObj.content.length : 0,
           finalSubjectLength: finalSubject.length,
           finalHtmlLength: finalHtml.length,
-          subjectPreview: finalSubject.substring(0, 100)
+          finalTextLength: finalText.length,
+          subjectPreview: finalSubject.substring(0, 100),
+          contentPreview: finalHtml.substring(0, 300) + '...'
         });
       } else {
         console.warn(`⚠️ Template ${template} not found, using original content`);
@@ -230,6 +235,16 @@ export default async function handler(req, res) {
     console.log('🔍 Verifying SMTP connection...');
     await transporter.verify();
     console.log('✅ SMTP connection verified');
+
+    // Log final email content before sending
+    console.log('📤 Final email content before sending:', {
+      to: to,
+      subject: finalSubject,
+      textLength: finalText ? finalText.length : 0,
+      htmlLength: finalHtml ? finalHtml.length : 0,
+      textPreview: finalText ? finalText.substring(0, 200) + '...' : 'EMPTY',
+      htmlPreview: finalHtml ? finalHtml.substring(0, 200) + '...' : 'EMPTY'
+    });
 
     // Prepare email options with database config
     const mailOptions = {
