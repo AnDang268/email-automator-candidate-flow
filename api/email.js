@@ -104,11 +104,19 @@ async function getEmailTemplate(templateCode) {
     }
 
     console.log(`✅ Template found: ${data.template_code}`);
-    console.log(`📝 Template content length: ${data.content ? data.content.length : 0} chars`);
-    console.log(`📝 Template content preview: ${data.content ? data.content.substring(0, 200) : 'EMPTY'}...`);
+    console.log(`📝 Available fields:`, Object.keys(data));
+
+    // Handle different field names
+    const subject = data.subject || data.subject_template || 'Default Subject';
+    const content = data.content || data.body_template || data.htmlContent || data.textContent || '';
+
+    console.log(`📝 Template subject: ${subject}`);
+    console.log(`📝 Template content length: ${content.length} chars`);
+    console.log(`📝 Template content preview: ${content.substring(0, 200)}...`);
+
     return {
-      subject: data.subject,
-      content: data.content
+      subject: subject,
+      content: content
     };
   } catch (error) {
     console.error('❌ Error fetching template:', error);
@@ -169,18 +177,27 @@ export default async function handler(req, res) {
       if (templateObj) {
         const data = templateData || {};
 
-        // Add default data
+        // Add default data (matching template variables)
         const defaultData = {
-          candidate_name: data.candidate_name || data.name || 'Thỳ Ngọc',
-          position: data.position || 'Ứng viên',
-          company: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
-          hr_handler: data.hr_handler || 'Phòng Nhân sự',
-          interview_date: data.interview_date || '',
-          interview_location: data.interview_location || '',
+          // Interview template variables
+          candidateName: data.candidateName || data.candidate_name || data.name || 'Ứng viên',
+          candidateTitle: data.candidateTitle || data.candidate_title || 'Anh/Chị',
+          position: data.position || 'Vị trí ứng tuyển',
+          interviewDate: data.interviewDate || data.interview_date || '',
+          interviewTime: data.interviewTime || data.interview_time || '',
+          interviewLocation: data.interviewLocation || data.interview_location || '',
           interviewer: data.interviewer || '',
-          department: data.department || '',
-          salary_offer: data.salary_offer || '',
-          start_date: data.start_date || '',
+          contactPerson: data.contactPerson || data.contact_person || 'Phòng Nhân sự',
+          contactPhone: data.contactPhone || data.contact_phone || '0919534349',
+          hrManagerName: data.hrManagerName || data.hr_manager_name || 'HR Manager',
+          hrManagerTitle: data.hrManagerTitle || data.hr_manager_title || 'Trưởng phòng Nhân sự',
+          companyName: data.companyName || data.company_name || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          companyEmail: data.companyEmail || data.company_email || 'nhansu@kienthanhtin.com',
+          companyWebsite: data.companyWebsite || data.company_website || 'www.kienthanhtin.com',
+          // Legacy fields for backward compatibility
+          candidate_name: data.candidateName || data.candidate_name || data.name || 'Ứng viên',
+          interview_date: data.interviewDate || data.interview_date || '',
+          interview_location: data.interviewLocation || data.interview_location || '',
           ...data
         };
 
