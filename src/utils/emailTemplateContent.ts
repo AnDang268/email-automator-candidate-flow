@@ -1,4 +1,11 @@
-// Plaintext versions of email templates (DEFAULT)
+/**
+ * 📧 Email Template Content (FALLBACK ONLY)
+ *
+ * ⚠️ DEPRECATED: Use EmailTemplateService.getTemplate() instead
+ * This file is kept only as fallback when database is unavailable
+ */
+
+// Plaintext versions of email templates (FALLBACK ONLY)
 export const getEmailTemplateContent = (templateCode: string): string => {
   switch (templateCode) {
     case "TEMPLATE_INTERVIEW_INVITATION":

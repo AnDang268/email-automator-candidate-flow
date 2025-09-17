@@ -40,7 +40,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { aiEmailContentGenerator, EmailGenerationContext, GeneratedEmailContent } from '@/services/aiEmailContentGenerator';
-import { getEmailTemplateContent, getEmailTemplateHTML, getEmailSubjectTemplate } from '@/utils/emailTemplateContent';
+import { EmailTemplateService } from '@/services/emailTemplateService';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig } from '@/types/emailConfig';
 
@@ -154,17 +154,27 @@ export default function SmartEmailComposer({
   /**
    * Load template content and variables
    */
-  const loadTemplate = useCallback((templateCode: string) => {
+  const loadTemplate = useCallback(async (templateCode: string) => {
     try {
-      console.log('🧪 SmartEmailComposer: Loading template:', templateCode);
-      
-      // Get template content from existing utils
-      const textContent = getEmailTemplateContent(templateCode);
-      const htmlContent = getEmailTemplateHTML(templateCode);
-      const subject = getEmailSubjectTemplate(templateCode);
-      
-      console.log('🧪 SmartEmailComposer: Template content loaded:', {
-        hasTextContent: !!textContent,
+      console.log('🧪 SmartEmailComposer: Loading template from database:', templateCode);
+
+      // Get template from database first, fallback to hardcode
+      const template = await EmailTemplateService.getTemplate(templateCode);
+
+      if (!template) {
+        console.warn(`Template not found: ${templateCode}`);
+        toast({
+          title: "Template không tìm thấy",
+          description: `Không tìm thấy template ${templateCode}`,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      console.log(`✅ Template loaded from ${template.source}:`, {
+        templateCode: template.templateCode,
+        hasSubject: !!template.subject,
+        hasContent: !!template.content,
         hasHtmlContent: !!htmlContent,
         subject
       });
