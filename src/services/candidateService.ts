@@ -8,6 +8,7 @@ import {
   ApplicationUpdate,
   ApplicationFormData,
 } from "@/types/database";
+import { EmailTemplateService } from "./emailTemplateService";
 
 export class CandidateService {
   // Helper function to log HR actions
@@ -380,25 +381,74 @@ export class CandidateService {
         finalUpsertData.email_template = templateCode;
       }
 
-      // Enhanced email handling - supports both N8N webhook and direct SMTP methods
+      // Enhanced email handling - using EmailTemplateService with database templates
       if (
         statusChanged &&
-        ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status)
+        ["INTERVIEW", "ACCEPT", "REJECT"].includes(applicationData.status) &&
+        templateCode
       ) {
-        // The enhanced trigger will automatically:
-        // 1. Check active email configuration (N8N or DIRECT)
-        // 2. Send via appropriate method based on configuration
-        // 3. For N8N: Insert into webhook_queue for processing
-        // 4. For DIRECT: Send immediately via send-candidate-status-email Edge Function
         console.log(
-          `Status changed from ${existingApplication.status} to ${applicationData.status} - enhanced email trigger will handle email routing based on active configuration`,
+          `Status changed from ${existingApplication.status} to ${applicationData.status} - sending email with template ${templateCode}`,
         );
 
-        // Note: The fn_candidate_status_webhook function will handle:
-        // - Email configuration detection (N8N vs DIRECT)
-        // - Template selection based on status
-        // - Payload construction with all candidate and application data
-        // - Direct email sending for DIRECT method or webhook queue for N8N method
+        try {
+          // Get candidate data for email
+          const { data: candidateData } = await supabase
+            .from('candidates')
+            .select('*')
+            .eq('id', candidateId)
+            .single();
+
+          if (candidateData) {
+            // Use EmailTemplateService to send email with database template
+            const emailVariables = {
+              candidateName: candidateData.name || candidateData.full_name,
+              candidateTitle: 'Anh/Chị',
+              position: applicationData.position,
+              interviewDate: applicationData.interview_date || '',
+              interviewTime: applicationData.interview_time || '10:00 AM',
+              interviewLocation: applicationData.interview_location || 'Văn phòng công ty',
+              interviewer: applicationData.interviewer || 'Ban phỏng vấn',
+              contactPerson: 'Phòng Nhân sự',
+              contactPhone: '0919534349',
+              hrManagerName: 'HR Manager',
+              hrManagerTitle: 'Trưởng phòng Nhân sự',
+              companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+              companyEmail: 'nhansu@kienthanhtin.com',
+              companyWebsite: 'www.kienthanhtin.com'
+            };
+
+            // Send email via production API
+            const emailPayload = {
+              to: candidateData.email,
+              template: templateCode,
+              templateData: emailVariables
+            };
+
+            const response = await fetch('/api/email', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(emailPayload)
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+              console.log(`✅ Email sent successfully to ${candidateData.email}`);
+              finalUpsertData.email_sent = true;
+            } else {
+              console.error(`❌ Email failed: ${result.message}`);
+            }
+          }
+        } catch (emailError) {
+          console.error('❌ Email sending error:', emailError);
+          // Continue with database update even if email fails
+        }
+
+        // Also keep the database trigger as backup
+        // The fn_candidate_status_webhook function will handle fallback cases
       } else if (statusChanged) {
         // For other status changes (like back to PENDING), no emails will be triggered
         console.log(
