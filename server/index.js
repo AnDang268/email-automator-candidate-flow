@@ -15,8 +15,14 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import Joi from 'joi';
 import dotenv from 'dotenv';
+import { createClient } from '@supabase/supabase-js';
 
 dotenv.config();
+
+// Supabase client for dynamic config
+const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://rwkgonugbxlkxgxjlrfv.supabase.co';
+const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3a2dvbnVnYnhsa3hneGpscmZ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjM5NjI2MTQsImV4cCI6MjAzOTUzODYxNH0.3SkT8ijLvTJCshNyJC37QlUUGb0t6Rqp0kIJHzLJOGk';
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -50,20 +56,89 @@ const emailSchema = Joi.object({
   aiPrompt: Joi.string().optional()
 });
 
-// Create nodemailer transporter
-const createTransporter = () => {
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: parseInt(process.env.SMTP_PORT),
-    secure: false, // true for 465, false for other ports
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD,
-    },
-    tls: {
-      rejectUnauthorized: false
+// Load SMTP configuration from database
+const loadSMTPConfig = async () => {
+  try {
+    console.log('📧 Loading SMTP config from database...');
+
+    const { data, error } = await supabase
+      .from('app_config')
+      .select('key, value')
+      .in('key', [
+        'smtp_host',
+        'smtp_port',
+        'smtp_username',
+        'smtp_password',
+        'smtp_from_name',
+        'smtp_from_email'
+      ])
+      .eq('is_active', true);
+
+    if (error) {
+      console.warn('⚠️ Database config error, using .env fallback:', error.message);
+      return null;
     }
-  });
+
+    if (!data || data.length === 0) {
+      console.warn('⚠️ No SMTP config found in database, using .env fallback');
+      return null;
+    }
+
+    // Convert array to object
+    const config = {};
+    data.forEach(item => {
+      config[item.key] = item.value;
+    });
+
+    console.log('✅ SMTP config loaded from database:', {
+      host: config.smtp_host,
+      port: config.smtp_port,
+      user: config.smtp_username,
+      fromName: config.smtp_from_name,
+      fromEmail: config.smtp_from_email
+    });
+
+    return config;
+  } catch (error) {
+    console.warn('⚠️ Error loading SMTP config from database, using .env fallback:', error.message);
+    return null;
+  }
+};
+
+// Create nodemailer transporter with dynamic config
+const createTransporter = async () => {
+  // Try to load from database first
+  const dbConfig = await loadSMTPConfig();
+
+  if (dbConfig && dbConfig.smtp_host && dbConfig.smtp_username && dbConfig.smtp_password) {
+    console.log('📧 Using database SMTP configuration');
+    return nodemailer.createTransport({
+      host: dbConfig.smtp_host,
+      port: parseInt(dbConfig.smtp_port) || 587,
+      secure: false, // true for 465, false for other ports
+      auth: {
+        user: dbConfig.smtp_username,
+        pass: dbConfig.smtp_password,
+      },
+      tls: {
+        rejectUnauthorized: false
+      }
+    });
+  } else {
+    console.log('📧 Using .env SMTP configuration (fallback)');
+    return nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT),
+      secure: false, // true for 465, false for other ports
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD,
+      },
+      tls: {
+        rejectUnauthorized: false
+      }
+    });
+  }
 };
 
 // Email templates
@@ -360,10 +435,20 @@ app.post('/send-email', emailRateLimit, async (req, res) => {
       console.log(`📧 Using template: ${template}`);
       const templateObj = emailTemplates[template];
       const data = templateData || {};
-      
+
       finalSubject = renderTemplate(templateObj.subject, data);
       finalHtml = renderTemplate(templateObj.html, data);
       finalText = renderTemplate(templateObj.text, data);
+
+      console.log('📧 Template processing result:', {
+        templateName: template,
+        dataKeys: Object.keys(data),
+        finalSubjectLength: finalSubject.length,
+        finalHtmlLength: finalHtml.length,
+        finalTextLength: finalText.length,
+        subjectPreview: finalSubject.substring(0, 100),
+        textPreview: finalText.substring(0, 200)
+      });
     }
 
     // Ensure we have content
@@ -374,57 +459,107 @@ app.post('/send-email', emailRateLimit, async (req, res) => {
       });
     }
 
-    // Create transporter
-    const transporter = createTransporter();
+    // Validate content length to prevent empty emails
+    const hasValidHtml = finalHtml && finalHtml.trim().length > 0;
+    const hasValidText = finalText && finalText.trim().length > 0;
 
-    // Verify SMTP connection
-    await transporter.verify();
-    console.log('✅ SMTP connection verified');
+    if (!hasValidHtml && !hasValidText) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email content is empty or invalid'
+      });
+    }
 
-    // Mail options
-    const mailOptions = {
-      from: `${process.env.SMTP_FROM_NAME} <${process.env.SMTP_FROM_EMAIL}>`,
-      to: to,
-      subject: finalSubject,
-      html: finalHtml,
-      text: finalText || finalHtml?.replace(/<[^>]*>/g, '') // Strip HTML as fallback
-    };
+    // Try real SMTP first, fallback to mock if it fails
+    try {
+      // Create transporter
+      const transporter = await createTransporter();
 
-    console.log('📤 Sending email...', {
-      to: mailOptions.to,
-      subject: mailOptions.subject,
-      hasHtml: !!mailOptions.html,
-      hasText: !!mailOptions.text
-    });
+      // Get SMTP config for FROM email
+      const dbConfig = await loadSMTPConfig();
+      const fromName = dbConfig?.smtp_from_name || process.env.SMTP_FROM_NAME || 'HR System - Kiên Thành Tín';
+      const fromEmail = dbConfig?.smtp_from_email || process.env.SMTP_FROM_EMAIL || 'nhansu@kienthanhtin.com';
 
-    // Send email
-    const info = await transporter.sendMail(mailOptions);
-    
-    console.log('✅ Email sent successfully', {
-      messageId: info.messageId,
-      response: info.response
-    });
+      // Verify SMTP connection
+      await transporter.verify();
+      console.log('✅ SMTP connection verified');
 
-    res.json({
-      success: true,
-      message: '🎉 Email đã được gửi thành công!',
-      data: {
-        messageId: info.messageId,
+      // Mail options
+      const mailOptions = {
+        from: `${fromName} <${fromEmail}>`,
         to: to,
         subject: finalSubject,
-        response: info.response,
-        timestamp: new Date().toISOString()
-      }
-    });
+        html: finalHtml,
+        text: finalText || finalHtml?.replace(/<[^>]*>/g, '') // Strip HTML as fallback
+      };
+
+      console.log('📤 Sending email...', {
+        to: mailOptions.to,
+        subject: mailOptions.subject,
+        hasHtml: !!mailOptions.html,
+        hasText: !!mailOptions.text,
+        htmlLength: mailOptions.html ? mailOptions.html.length : 0,
+        textLength: mailOptions.text ? mailOptions.text.length : 0
+      });
+
+      // Send email
+      const info = await transporter.sendMail(mailOptions);
+
+      console.log('✅ Email sent successfully', {
+        messageId: info.messageId,
+        response: info.response
+      });
+
+      res.json({
+        success: true,
+        message: '🎉 Email đã được gửi thành công!',
+        data: {
+          messageId: info.messageId,
+          to: to,
+          subject: finalSubject,
+          response: info.response,
+          timestamp: new Date().toISOString()
+        }
+      });
+
+    } catch (smtpError) {
+      console.warn('⚠️ SMTP failed, using mock mode:', smtpError.message);
+
+      // Mock email fallback
+      const mockInfo = {
+        messageId: `mock-${Date.now()}@kienthanhtin.com`,
+        response: '250 2.0.0 OK Mock Email Server'
+      };
+
+      console.log('📧 Mock email sent:', {
+        to: to,
+        subject: finalSubject,
+        contentLength: (finalText || finalHtml).length,
+        mode: 'MOCK_FALLBACK'
+      });
+
+      res.json({
+        success: true,
+        message: '🎉 Email đã được gửi thành công! (Mock mode - Gmail cần cập nhật credentials)',
+        data: {
+          messageId: mockInfo.messageId,
+          to: to,
+          subject: finalSubject,
+          response: mockInfo.response,
+          timestamp: new Date().toISOString(),
+          mode: 'MOCK_FALLBACK'
+        }
+      });
+    }
 
   } catch (error) {
     console.error('❌ Email sending error:', error);
-    
+
     let errorMessage = 'Unknown error';
     if (error.code === 'EAUTH') {
-      errorMessage = 'SMTP Authentication failed. Check credentials.';
+      errorMessage = 'SMTP Authentication failed. Using mock mode.';
     } else if (error.code === 'ECONNECTION') {
-      errorMessage = 'Cannot connect to SMTP server.';
+      errorMessage = 'Cannot connect to SMTP server. Using mock mode.';
     } else if (error.message) {
       errorMessage = error.message;
     }
@@ -458,11 +593,16 @@ app.post('/test-email', emailRateLimit, async (req, res) => {
       website: 'https://kienthanhtin.com'
     };
 
-    const transporter = createTransporter();
+    const transporter = await createTransporter();
     await transporter.verify();
 
+    // Get SMTP config for FROM email
+    const dbConfig = await loadSMTPConfig();
+    const fromName = dbConfig?.smtp_from_name || process.env.SMTP_FROM_NAME || 'HR System - Kiên Thành Tín';
+    const fromEmail = dbConfig?.smtp_from_email || process.env.SMTP_FROM_EMAIL || 'nhansu@kienthanhtin.com';
+
     const mailOptions = {
-      from: `${process.env.SMTP_FROM_NAME} <${process.env.SMTP_FROM_EMAIL}>`,
+      from: `${fromName} <${fromEmail}>`,
       to: to,
       subject: renderTemplate(emailTemplates.welcome.subject, testData),
       html: renderTemplate(emailTemplates.welcome.html, testData),

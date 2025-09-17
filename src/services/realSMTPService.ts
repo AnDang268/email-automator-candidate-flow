@@ -29,21 +29,24 @@ export interface RealEmailResult {
 }
 
 export class RealSMTPService {
-  private static readonly EMAIL_SERVER_URL = '/api/email';
-
   /**
-   * Gửi email thật qua Backend Nodemailer API
+   * Gửi email thật qua Supabase Edge Function
    */
   static async sendRealEmail(
     payload: RealEmailPayload,
     config?: EmailConfig
   ): Promise<RealEmailResult> {
     try {
-      logger.info('Sending real email via simple API...', { to: payload.to });
+      logger.info('Sending real email via Nodemailer API...', { to: payload.to });
 
-      const response = await fetch(this.EMAIL_SERVER_URL, {
+      // Use configured email backend API (Vercel /api in production, localhost:3001 in dev)
+      const backendUrl = import.meta.env.VITE_EMAIL_API_URL || 'http://localhost:3001';
+
+      const response = await fetch(`${backendUrl}/email`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           to: payload.to,
           subject: payload.subject || 'Email từ HR System',
@@ -52,16 +55,19 @@ export class RealSMTPService {
         })
       });
 
-      const result = await response.json();
+      const data = await response.json();
 
-      if (!response.ok) {
-        return { success: false, message: result.message || 'Failed to send email' };
+      if (!response.ok || !data.success) {
+        return {
+          success: false,
+          message: data?.message || 'Failed to send email via Nodemailer API'
+        };
       }
 
       return {
         success: true,
         message: `✅ Email sent successfully to ${payload.to}!`,
-        messageId: result.messageId
+        messageId: data.messageId
       };
 
     } catch (error) {

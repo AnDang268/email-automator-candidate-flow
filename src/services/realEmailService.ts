@@ -71,8 +71,10 @@ export class RealEmailService {
         fromConfig: config.smtp_from_email
       });
 
-      // Try real email first
-      let response = await fetch('/api/email', {
+      // Use configured email backend API (Vercel /api in production, localhost:3001 in dev)
+      const backendUrl = import.meta.env.VITE_EMAIL_API_URL || 'http://localhost:3001';
+
+      const response = await fetch(`${backendUrl}/email`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -85,50 +87,18 @@ export class RealEmailService {
         })
       });
 
-      let data = await response.json();
+      const data = await response.json();
 
-      // If real email fails, try mock email as fallback
+      // Check if email failed
       if (!response.ok || !data.success) {
-        console.warn("⚠️ Real email failed, trying mock email fallback...");
-        console.warn("❌ Real email error:", data.message);
-
-        try {
-          response = await fetch('/api/email-mock', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              to: payload.to,
-              subject: payload.subject + ' [MOCK MODE]',
-              htmlContent: payload.htmlContent,
-              textContent: payload.textContent
-            })
-          });
-
-          data = await response.json();
-
-          if (response.ok && data.success) {
-            console.log("✅ Mock email sent successfully (fallback)!");
-            return {
-              success: true,
-              message: data.message + ' (Mock mode - Gmail credentials need update)',
-              messageId: data.messageId,
-              mode: 'MOCK_FALLBACK'
-            };
-          }
-        } catch (mockError) {
-          console.error("❌ Mock email also failed:", mockError);
-        }
-
-        // If both fail
+        console.warn("❌ Nodemailer API error:", data?.message);
         return {
           success: false,
-          message: `Email failed: ${data.message || 'Both real and mock email failed'}`
+          message: `Email failed: ${data?.message || 'Nodemailer API failed'}`
         };
       }
 
-      console.log("✅ Email sent successfully via API:", data);
+      console.log("✅ Email sent successfully via Nodemailer API:", data);
 
       return {
         success: true,

@@ -48,7 +48,9 @@
       "Bash(npm start)",
       "Bash(python:*)",
       "Bash(tasklist)",
-      "Bash(move debug-runtime.js public/debug-runtime.js)"
+      "Bash(move debug-runtime.js public/debug-runtime.js)",
+      "Read(//c/C/Users/LENOVO/OneDrive/Documents/GitHub/email-automator-candidate-flow/**)",
+      "Bash(cmd /c:*)"
     ],
     "deny": [],
     "ask": [],

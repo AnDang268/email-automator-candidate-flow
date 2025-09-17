@@ -39,3 +39,6 @@ dist-ssr
 
 # Supabase
 .supabase
+
+# Claude Code configuration (personal notes)
+CLAUDE.md
