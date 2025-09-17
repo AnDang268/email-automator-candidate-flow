@@ -79,6 +79,53 @@ async function getEmailConfig() {
   }
 }
 
+/**
+ * Get email template from database
+ */
+async function getEmailTemplate(templateCode) {
+  try {
+    console.log(`🔍 Fetching template: ${templateCode}`);
+
+    const { data, error } = await supabase
+      .from('email_templates')
+      .select('*')
+      .eq('template_code', templateCode)
+      .eq('is_active', true)
+      .single();
+
+    if (error) {
+      console.error('❌ Template fetch error:', error);
+      return null;
+    }
+
+    if (!data) {
+      console.warn(`⚠️ Template not found: ${templateCode}`);
+      return null;
+    }
+
+    console.log(`✅ Template found: ${data.template_code}`);
+    return {
+      subject: data.subject,
+      content: data.content
+    };
+  } catch (error) {
+    console.error('❌ Error fetching template:', error);
+    return null;
+  }
+}
+
+// Simple template renderer (same as server/index.js)
+const renderTemplate = (template, data) => {
+  if (!template) return '';
+
+  let result = template;
+  for (const [key, value] of Object.entries(data)) {
+    const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
+    result = result.replace(regex, value || '');
+  }
+  return result;
+};
+
 export default async function handler(req, res) {
   // Enhanced CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -98,12 +145,57 @@ export default async function handler(req, res) {
     console.log('📧 Processing email request...');
     console.log('Request body:', JSON.stringify(req.body, null, 2));
 
-    const { to, subject = 'Email từ HR System', htmlContent, textContent } = req.body;
+    const { to, subject = 'Email từ HR System', htmlContent, textContent, template, templateData } = req.body;
 
     // Validation
     if (!to) {
       console.error('❌ No recipient email provided');
       return res.status(400).json({ success: false, message: 'Email recipient required' });
+    }
+
+    // Process template if provided
+    let finalSubject = subject;
+    let finalHtml = htmlContent;
+    let finalText = textContent;
+
+    if (template) {
+      console.log(`📧 Using database template: ${template}`);
+
+      // Get template from database
+      const templateObj = await getEmailTemplate(template);
+
+      if (templateObj) {
+        const data = templateData || {};
+
+        // Add default data
+        const defaultData = {
+          candidate_name: data.candidate_name || data.name || 'Thỳ Ngọc',
+          position: data.position || 'Ứng viên',
+          company: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          hr_handler: data.hr_handler || 'Phòng Nhân sự',
+          interview_date: data.interview_date || '',
+          interview_location: data.interview_location || '',
+          interviewer: data.interviewer || '',
+          department: data.department || '',
+          salary_offer: data.salary_offer || '',
+          start_date: data.start_date || '',
+          ...data
+        };
+
+        finalSubject = renderTemplate(templateObj.subject, defaultData);
+        finalHtml = renderTemplate(templateObj.content, defaultData);
+        finalText = renderTemplate(templateObj.content, defaultData); // Use same content for text
+
+        console.log('📧 Template processing result:', {
+          templateCode: template,
+          dataKeys: Object.keys(defaultData),
+          finalSubjectLength: finalSubject.length,
+          finalHtmlLength: finalHtml.length,
+          subjectPreview: finalSubject.substring(0, 100)
+        });
+      } else {
+        console.warn(`⚠️ Template ${template} not found, using original content`);
+      }
     }
 
     // Validate email format
@@ -143,9 +235,9 @@ export default async function handler(req, res) {
     const mailOptions = {
       from: `"${emailConfig.smtp_from_name}" <${emailConfig.smtp_from_email}>`,
       to: to,
-      subject: subject,
-      text: textContent || 'Email này được gửi từ hệ thống HR của Kiên Thành Tín.',
-      html: htmlContent || `
+      subject: finalSubject,
+      text: finalText || 'Email này được gửi từ hệ thống HR của Kiên Thành Tín.',
+      html: finalHtml || `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #333;">Email từ Hệ thống HR</h2>
           <p>Xin chào,</p>
