@@ -163,9 +163,8 @@ export default async function handler(req, res) {
     if (template) {
       console.log(`📧 Using database template: ${template}`);
 
-      // TEMPORARY: Skip database template and use hardcode for debugging
-      console.log('⚠️ TEMPORARY: Skipping database template, using hardcode for debugging');
-      const templateObj = null;
+      // Get template from database
+      const templateObj = await getEmailTemplate(template);
 
       if (templateObj) {
         const data = templateData || {};
