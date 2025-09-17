@@ -136,6 +136,74 @@ const renderTemplate = (template, data) => {
   return result;
 };
 
+// Convert plaintext email to HTML format
+const convertPlaintextToHTML = (plaintext) => {
+  if (!plaintext) return '';
+
+  let html = plaintext;
+
+  // Convert line breaks
+  html = html
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n');
+
+  // Convert email header (THƯ MỜI PHỎNG VẤN)
+  html = html.replace(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+)$/gm,
+    '<div style="font-weight: bold; font-size: 18px; text-align: center; margin: 20px 0; color: #000;">$1</div>');
+
+  // Convert separator lines (════════)
+  html = html.replace(/^═+$/gm, '<hr style="border: 2px solid #000; margin: 20px 0;">');
+
+  // Convert company name (CÔNG TY TNHH...)
+  html = html.replace(/^(CÔNG TY[^:\n]+)$/gm, '<div style="font-weight: bold; font-size: 16px; text-align: center; margin: 15px 0; color: #000;">$1</div>');
+
+  // Convert section headers
+  html = html.replace(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+):?\s*$/gm,
+    '<div style="font-weight: bold; font-size: 14px; margin: 20px 0 10px 0; color: #000;">$1</div>');
+
+  // Convert bullet points
+  html = html.replace(/^•\s*(.+)$/gm, '<div style="margin: 8px 0; padding-left: 20px;"><strong>•</strong> $1</div>');
+
+  // Convert highlight sections (>>> content <<<)
+  html = html.replace(/>>>\s*(.+?)\s*<<</g,
+    '<div style="background-color: #e3f2fd; padding: 10px; border: 2px solid #2196f3; text-align: center; font-weight: bold; font-size: 16px; margin: 15px 0;">$1</div>');
+
+  // Convert paragraphs
+  html = html.split('\n\n').map(paragraph => {
+    if (paragraph.trim() &&
+        !paragraph.includes('<div') &&
+        !paragraph.includes('<hr') &&
+        !paragraph.includes('═')) {
+      return `<p style="margin: 10px 0; line-height: 1.6;">${paragraph.trim()}</p>`;
+    }
+    return paragraph;
+  }).join('\n\n');
+
+  // Add HTML structure
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Template</title>
+    <style>
+        body {
+            font-family: "Times New Roman", serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    ${html}
+</body>
+</html>`;
+};
+
 export default async function handler(req, res) {
   // Enhanced CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -202,8 +270,11 @@ export default async function handler(req, res) {
         };
 
         finalSubject = renderTemplate(templateObj.subject, defaultData);
-        finalHtml = renderTemplate(templateObj.content, defaultData);
-        finalText = renderTemplate(templateObj.content, defaultData); // Use same content for text
+        const renderedContent = renderTemplate(templateObj.content, defaultData);
+
+        // Convert plaintext to HTML for better formatting
+        finalHtml = convertPlaintextToHTML(renderedContent);
+        finalText = renderedContent; // Keep original plaintext for text version
 
         console.log('📧 Template processing result:', {
           templateCode: template,
