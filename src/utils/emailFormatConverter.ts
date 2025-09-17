@@ -12,72 +12,67 @@ export interface EmailContent {
 export class EmailFormatConverter {
 
   /**
-   * Convert plaintext to HTML with proper formatting
+   * Convert plaintext to natural HTML with smart formatting (like manual email composition)
    */
   static plaintextToHtml(plaintext: string): string {
     if (!plaintext) return '';
 
-    let html = plaintext
-      // Escape HTML characters
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;')
+    let html = plaintext;
 
-      // Convert line breaks
-      .replace(/\r\n/g, '\n')
-      .replace(/\r/g, '\n')
-      .replace(/\n\n/g, '</p><p>')
-      .replace(/\n/g, '<br>')
+    // Remove any existing HTML tags completely
+    html = html.replace(/<[^>]*>/g, '');
 
-      // Handle special formatting
-      .replace(/═+/g, '<hr style="border: 1px solid #333; margin: 15px 0;">')
-      .replace(/>>>\s*(.+?)\s*<<</g, '<div style="background: #e3f2fd; padding: 10px; border: 2px solid #2196f3; text-align: center; font-weight: bold; margin: 15px 0;">$1</div>')
-      .replace(/•\s*(.+)/g, '<li style="margin: 5px 0;">$1</li>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>');
+    // Remove ALL separator lines and decorations completely
+    html = html.replace(/^[═\-_*]+$/gm, '');
+    html = html.replace(/^[│┌┐└┘├┤┬┴┼]+$/gm, '');
 
-    // Wrap paragraphs
-    html = '<p>' + html + '</p>';
+    // Normalize line breaks
+    html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    html = html.replace(/\n\s*\n\s*\n/g, '\n\n');
 
-    // Fix multiple paragraphs
-    html = html.replace(/<p><\/p>/g, '');
+    // Bold company name
+    html = html.replace(/(CÔNG TY TNHH KIÊN THÀNH TÍN)/g, '<strong>$1</strong>');
+    html = html.replace(/(Kiên Thành Tín)/g, '<strong>$1</strong>');
 
-    // Handle lists
-    html = html.replace(/(<li[^>]*>.*?<\/li>)/gs, (match) => {
-      return `<ul style="margin: 10px 0; padding-left: 20px;">${match}</ul>`;
-    });
+    // Bold candidate name and title when used together
+    html = html.replace(/({{candidateTitle}}\s+{{candidateName}})/g, '<strong>$1</strong>');
+    html = html.replace(/({{candidateName}})/g, '<strong>$1</strong>');
 
-    // Add basic HTML structure
-    return `<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email</title>
-    <style>
-        body {
-            font-family: "Times New Roman", serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #ffffff;
-        }
-        .header { text-align: center; margin-bottom: 30px; }
-        .title { font-size: 24px; font-weight: bold; margin-bottom: 10px; color: #000; }
-        .signature { margin-top: 30px; }
-        .footer { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 14px; color: #666; }
-        hr { border: 1px solid #333; margin: 15px 0; }
-        strong { color: #000; }
-    </style>
-</head>
-<body>
-    ${html}
-</body>
-</html>`;
+    // Bold position
+    html = html.replace(/({{position}})/g, '<strong>$1</strong>');
+
+    // Bold main section headers (but keep them natural, not uppercase)
+    html = html.replace(/^(Thông Tin Buổi Phỏng Vấn|CHI TIẾT PHỎNG VẤN|Thông Tin Nhận Việc|Hồ Sơ Cần Bổ Sung)$/gm, '<strong>$1</strong>');
+    html = html.replace(/^(Hướng Dẫn Đến Địa Điểm|Vui Lòng Xác Nhận Tham Dự|Liên Hệ Hỗ Trợ)$/gm, '<strong>$1</strong>');
+
+    // Bold email subject/title at the beginning
+    html = html.replace(/^(Thư Mời Phỏng Vấn|Thư Mời Nhận Việc|Chúc Mừng|Chào Mừng)$/gm, '<strong>$1</strong>');
+
+    // Bold bullet point labels (keep • visible)
+    html = html.replace(/^(• )(Vị trí tuyển dụng|Thời gian|Địa điểm|Người phỏng vấn|Người liên hệ|Ngày bắt đầu|Phòng ban|Quản lý)(:.*)/gm, '$1<strong>$2</strong>$3');
+
+    // Convert to simple HTML with natural line breaks
+    html = html
+      .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
+      .replace(/\n/g, '<br>');       // Single line breaks
+
+    // Add signature formatting with logo - handles both bold and non-bold "Trân trọng"
+    html = html.replace(
+      /((?:\*\*)?Trân trọng,?(?:\*\*)?)\s*<br><br>\s*(\*\*[^*]+\*\*\s*<br>\s*\*\*[^*]+\*\*\s*<br>\s*\*\*CÔNG TY TNHH KIÊN THÀNH TÍN\*\*)/g,
+      '$1<br><br><table style="margin-top: 20px;"><tr><td style="vertical-align: top; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px; height: auto;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #0066cc;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+    );
+
+    // Handle contact info section
+    html = html.replace(
+      /\*\*Liên hệ:\*\*<br>\*\*Email:\*\* ([^|]+) \| \*\*Điện thoại:\*\* ([^|]+) \| \*\*Website:\*\* (.+)/g,
+      '<br><div style="margin-top: 15px; padding: 10px; background-color: #f8f9fa; border-left: 4px solid #dc3545;"><strong>Liên hệ:</strong><br><strong>Email:</strong> <a href="mailto:$1" style="color: #0066cc;">$1</a> | <strong>Điện thoại:</strong> $2 | <strong>Website:</strong> <a href="http://$3" style="color: #0066cc;">$3</a></div>'
+    );
+
+    // Ensure proper bullet point indentation
+    html = html.replace(/^(\s{3})([•-]) (.+)/gm, '<div style="margin-left: 20px;">$2 $3</div>');
+
+    // Wrap in simple div with natural email styling
+    return `<div style="font-family: arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000;">${html}</div>`;
   }
 
   /**
@@ -168,125 +163,10 @@ export class EmailFormatConverter {
   }
 
   /**
-   * Enhanced plaintext to HTML for email templates
+   * Enhanced plaintext to HTML for completely natural email appearance
    */
   static enhancedPlaintextToHtml(plaintext: string): string {
-    if (!plaintext) return '';
-
-    let html = plaintext;
-
-    // Preserve line breaks and structure
-    html = html
-      .replace(/\r\n/g, '\n')
-      .replace(/\r/g, '\n');
-
-    // Convert email header (THƯ MỜI PHỎNG VẤN)
-    html = html.replace(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+)$/gm,
-      '<div class="title">$1</div>');
-
-    // Convert separator lines
-    html = html.replace(/^═+$/gm, '<div class="divider"></div>');
-
-    // Convert company name (CÔNG TY TNHH...)
-    html = html.replace(/^(CÔNG TY[^:\n]+)$/gm, '<div class="company-name">$1</div>');
-
-    // Convert section headers
-    html = html.replace(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]+):?\s*$/gm,
-      '<div class="section-title">$1</div>');
-
-    // Convert bullet points
-    html = html.replace(/^•\s*(.+)$/gm, '<div class="info-item"><strong>•</strong> $1</div>');
-
-    // Convert highlight sections (>>> content <<<)
-    html = html.replace(/>>>\s*(.+?)\s*<<</g,
-      '<div class="position-highlight">$1</div>');
-
-    // Convert paragraphs
-    html = html.split('\n\n').map(paragraph => {
-      if (paragraph.trim() &&
-          !paragraph.includes('<div') &&
-          !paragraph.includes('═')) {
-        return `<p>${paragraph.trim()}</p>`;
-      }
-      return paragraph;
-    }).join('\n\n');
-
-    // Add HTML structure
-    return `<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email Template</title>
-    <style>
-        body {
-            font-family: "Times New Roman", serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #ffffff;
-        }
-        .title {
-            font-size: 24px;
-            font-weight: bold;
-            text-transform: uppercase;
-            text-align: center;
-            margin-bottom: 10px;
-            color: #000;
-        }
-        .divider {
-            border-top: 2px solid #000;
-            margin: 20px 0;
-        }
-        .company-name {
-            font-size: 18px;
-            font-weight: bold;
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .section-title {
-            font-weight: bold;
-            font-size: 16px;
-            margin: 25px 0 15px 0;
-            color: #000;
-        }
-        .info-item {
-            margin: 8px 0;
-            padding-left: 20px;
-        }
-        .info-item strong {
-            color: #000;
-        }
-        .position-highlight {
-            background-color: #e3f2fd;
-            padding: 10px;
-            border: 2px solid #2196f3;
-            text-align: center;
-            font-weight: bold;
-            font-size: 18px;
-            margin: 20px 0;
-        }
-        .signature {
-            margin-top: 30px;
-        }
-        .footer {
-            text-align: center;
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid #ddd;
-            font-size: 14px;
-            color: #666;
-        }
-        p {
-            margin: 10px 0;
-        }
-    </style>
-</head>
-<body>
-    ${html}
-</body>
-</html>`;
+    // Use the same natural conversion as the main function
+    return this.plaintextToHtml(plaintext);
   }
 }
