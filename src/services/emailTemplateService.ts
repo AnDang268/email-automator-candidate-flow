@@ -8,12 +8,20 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getEmailTemplateContent } from "@/utils/emailTemplateContent";
 import { logger } from "@/utils/logger";
+import { EmailFormatConverter } from "@/utils/emailFormatConverter";
 
 export interface EmailTemplate {
   templateCode: string;
   subject: string;
   content: string;
   source: 'DATABASE' | 'HARDCODE';
+}
+
+export interface EmailTemplateRendered {
+  subject: string;
+  htmlContent: string;
+  textContent: string;
+  source: string;
 }
 
 export class EmailTemplateService {
@@ -177,6 +185,54 @@ export class EmailTemplateService {
       subject: renderedSubject,
       content: renderedContent,
       source: template.source
+    };
+  }
+
+  /**
+   * Render template với dual format (HTML + Text)
+   */
+  static async renderEmailTemplateWithFormat(
+    templateCode: string,
+    variables: Record<string, any>,
+    preferredFormat: 'html' | 'text' = 'html'
+  ): Promise<EmailTemplateRendered | null> {
+    const template = await this.getTemplate(templateCode);
+    if (!template) {
+      return null;
+    }
+
+    // Render subject
+    const renderedSubject = this.renderTemplate(template.subject, variables);
+
+    // Render content and convert to both formats
+    const renderedContent = this.renderTemplate(template.content, variables);
+    const processed = EmailFormatConverter.processTemplate(renderedContent);
+
+    return {
+      subject: renderedSubject,
+      htmlContent: processed.html,
+      textContent: processed.text,
+      source: template.source
+    };
+  }
+
+  /**
+   * Get template in specific format
+   */
+  static async getTemplateInFormat(
+    templateCode: string,
+    variables: Record<string, any>,
+    format: 'html' | 'text'
+  ): Promise<{subject: string, content: string, source: string} | null> {
+    const rendered = await this.renderEmailTemplateWithFormat(templateCode, variables, format);
+    if (!rendered) {
+      return null;
+    }
+
+    return {
+      subject: rendered.subject,
+      content: format === 'html' ? rendered.htmlContent : rendered.textContent,
+      source: rendered.source
     };
   }
 
