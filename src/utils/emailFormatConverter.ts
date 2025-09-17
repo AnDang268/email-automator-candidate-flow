@@ -30,49 +30,37 @@ export class EmailFormatConverter {
     html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     html = html.replace(/\n\s*\n\s*\n/g, '\n\n');
 
-    // Bold company name
-    html = html.replace(/(CÔNG TY TNHH KIÊN THÀNH TÍN)/g, '<strong>$1</strong>');
-    html = html.replace(/(Kiên Thành Tín)/g, '<strong>$1</strong>');
+    // Bold email title/subject (first line)
+    html = html.replace(/^(\*\*THƯ [^*]+\*\*)/gm, '<div style="text-align: center; font-weight: bold; margin-bottom: 5px;">$1</div>');
 
-    // Bold candidate name and title when used together
-    html = html.replace(/({{candidateTitle}}\s+{{candidateName}})/g, '<strong>$1</strong>');
-    html = html.replace(/({{candidateName}})/g, '<strong>$1</strong>');
+    // Bold company name (second line, centered)
+    html = html.replace(/^(\*\*CÔNG TY TNHH KIÊN THÀNH TÍN\*\*)$/gm, '<div style="text-align: center; font-weight: bold; margin-bottom: 20px;">$1</div>');
 
-    // Bold position
-    html = html.replace(/({{position}})/g, '<strong>$1</strong>');
+    // Bold variables in content
+    html = html.replace(/\*\*(\{\{[^}]+\}\})\*\*/g, '<strong>$1</strong>');
 
-    // Bold main section headers (but keep them natural, not uppercase)
-    html = html.replace(/^(Thông Tin Buổi Phỏng Vấn|CHI TIẾT PHỎNG VẤN|Thông Tin Nhận Việc|Hồ Sơ Cần Bổ Sung)$/gm, '<strong>$1</strong>');
-    html = html.replace(/^(Hướng Dẫn Đến Địa Điểm|Vui Lòng Xác Nhận Tham Dự|Liên Hệ Hỗ Trợ)$/gm, '<strong>$1</strong>');
-
-    // Bold email subject/title at the beginning
-    html = html.replace(/^(Thư Mời Phỏng Vấn|Thư Mời Nhận Việc|Chúc Mừng|Chào Mừng)$/gm, '<strong>$1</strong>');
-
-    // Bold bullet point labels (keep • visible)
-    html = html.replace(/^(• )(Vị trí tuyển dụng|Thời gian|Địa điểm|Người phỏng vấn|Người liên hệ|Ngày bắt đầu|Phòng ban|Quản lý)(:.*)/gm, '$1<strong>$2</strong>$3');
+    // Bold other important text but remove ** markers
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
     // Convert to simple HTML with natural line breaks
     html = html
       .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
       .replace(/\n/g, '<br>');       // Single line breaks
 
-    // Add signature formatting with logo - handles both bold and non-bold "Trân trọng"
+    // Simple signature replacement - just 3 lines with logo
     html = html.replace(
-      /((?:\*\*)?Trân trọng,?(?:\*\*)?)\s*<br><br>\s*(\*\*[^*]+\*\*\s*<br>\s*\*\*[^*]+\*\*\s*<br>\s*\*\*CÔNG TY TNHH KIÊN THÀNH TÍN\*\*)/g,
-      '$1<br><br><table style="margin-top: 20px;"><tr><td style="vertical-align: top; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px; height: auto;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #0066cc;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+      /(Trân trọng,<br><br><strong>Phòng Nhân sự<\/strong><br><strong>Bộ phận Hành chính[^<]*<\/strong><br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px; height: auto;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #0066cc; text-decoration: none;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
     );
 
-    // Handle contact info section
-    html = html.replace(
-      /\*\*Liên hệ:\*\*<br>\*\*Email:\*\* ([^|]+) \| \*\*Điện thoại:\*\* ([^|]+) \| \*\*Website:\*\* (.+)/g,
-      '<br><div style="margin-top: 15px; padding: 10px; background-color: #f8f9fa; border-left: 4px solid #dc3545;"><strong>Liên hệ:</strong><br><strong>Email:</strong> <a href="mailto:$1" style="color: #0066cc;">$1</a> | <strong>Điện thoại:</strong> $2 | <strong>Website:</strong> <a href="http://$3" style="color: #0066cc;">$3</a></div>'
-    );
+    // Remove any contact info sections that might have been added
+    html = html.replace(/<br><div[^>]*background-color[^>]*>.*?<\/div>/g, '');
 
     // Ensure proper bullet point indentation
-    html = html.replace(/^(\s{3})([•-]) (.+)/gm, '<div style="margin-left: 20px;">$2 $3</div>');
+    html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000;">$2 $3</div>');
 
-    // Wrap in simple div with natural email styling
-    return `<div style="font-family: arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000;">${html}</div>`;
+    // Wrap in simple div with natural email styling - ensure all text is black
+    return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000; max-width: 600px;">${html}</div>`;
   }
 
   /**
