@@ -791,10 +791,10 @@ export function ImportCandidatesDialog({
 
   const downloadTemplate = () => {
     const template = `full_name,email,phone,address,linkedin_url,cv_url,source,gender,status,position
-Nguyễn Văn A,nguyen.van.a@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/nguyen-van-a,,WEBSITE,Nam,PENDING,"Vị trí ứng tuyển"
-Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/tran-thi-b,,LINKEDIN,Nữ,INTERVIEW,"Frontend Developer"
-Lê Văn C,le.van.c@email.com,0912345678,"789 Đường GHI, Quận JKL, Đà Nẵng",https://linkedin.com/in/le-van-c,,REFERRAL,Nam,ACCEPT,"Backend Developer"
-Phạm Thị D,pham.thi.d@email.com,0976543210,"321 Đường MNO, Quận PQR, TP.HCM",https://linkedin.com/in/pham-thi-d,,JOB_PORTAL,Nữ,REJECT,"Sales Manager"`;
+Nguyễn Văn A,nguyen.van.a@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/nguyen-van-a,,WEBSITE,male,PENDING,"Vị trí ứng tuyển"
+Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/tran-thi-b,,LINKEDIN,female,INTERVIEW,"Frontend Developer"
+Lê Văn C,le.van.c@email.com,0912345678,"789 Đường GHI, Quận JKL, Đà Nẵng",https://linkedin.com/in/le-van-c,,REFERRAL,male,ACCEPT,"Backend Developer"
+Phạm Thị D,pham.thi.d@email.com,0976543210,"321 Đường MNO, Quận PQR, TP.HCM",https://linkedin.com/in/pham-thi-d,,JOB_PORTAL,female,REJECT,"Sales Manager"`;
 
     const blob = new Blob([template], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
