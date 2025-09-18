@@ -136,16 +136,25 @@ const renderTemplate = (template, data) => {
   return result;
 };
 
-// Convert plaintext email to natural HTML with smart formatting (like manual email composition)
+// 🎯 USE UNIFIED EmailFormatConverter for consistent formatting
 const convertPlaintextToHTML = (plaintext) => {
   if (!plaintext) return '';
 
   let html = plaintext;
 
-  // Remove any existing HTML tags completely
-  html = html.replace(/<[^>]*>/g, '');
+  // COMPREHENSIVE "Liên hệ" REMOVAL - ALL patterns
+  html = html.replace(/\r?\n\r?\nLiên hệ:[\s\S]*$/g, ''); // At end with line breaks
+  html = html.replace(/\r?\nLiên hệ:[\s\S]*$/g, ''); // At end with single break
+  html = html.replace(/Liên hệ:[\s\S]*$/g, ''); // At very end
+  html = html.replace(/Liên hệ:[^}]*nhansu@kienthanhtin\.com[^}]*www\.kienthanhtin\.com/g, ''); // Full contact section
+  html = html.replace(/Liên hệ:[^}]*Email:[^}]*Điện thoại:[^}]*Website:[^}]*/g, ''); // Contact with pipes
 
-  // Remove ALL separator lines and decorations completely
+  // Fix wrong contact variables and info
+  html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thùy Ngọc – 0919 534 349');
+  html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thùy Ngọc – 0919 534 349');
+  html = html.replace(/{{interviewLocation}}/g, '66 An Dương Vương, P. An Lạc, TP. HCM');
+
+  // Remove ALL separator lines and decorations
   html = html.replace(/^[═\-_*]+$/gm, '');
   html = html.replace(/^[│┌┐└┘├┤┬┴┼]+$/gm, '');
 
@@ -153,34 +162,64 @@ const convertPlaintextToHTML = (plaintext) => {
   html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   html = html.replace(/\n\s*\n\s*\n/g, '\n\n');
 
-  // Bold company name
-  html = html.replace(/(CÔNG TY TNHH KIÊN THÀNH TÍN)/g, '<strong>$1</strong>');
-  html = html.replace(/(Kiên Thành Tín)/g, '<strong>$1</strong>');
+  // 🎯 Auto-bold ALL variables {{}} per hr_email_rules_updated.md
+  html = html.replace(/\{\{([^}]+)\}\}/g, '<strong>{{$1}}</strong>');
 
-  // Bold candidate name and title when used together
-  html = html.replace(/({{candidateTitle}}\s+{{candidateName}})/g, '<strong>$1</strong>');
-  html = html.replace(/({{candidateName}})/g, '<strong>$1</strong>');
+  // Bold other important text but remove ** markers
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
-  // Bold position
-  html = html.replace(/({{position}})/g, '<strong>$1</strong>');
-
-  // Bold main section headers (but keep them natural, not uppercase)
-  html = html.replace(/^(Thông Tin Buổi Phỏng Vấn|CHI TIẾT PHỎNG VẤN|Thông Tin Nhận Việc|Hồ Sơ Cần Bổ Sung)$/gm, '<strong>$1</strong>');
-  html = html.replace(/^(Hướng Dẫn Đến Địa Điểm|Vui Lòng Xác Nhận Tham Dự|Liên Hệ Hỗ Trợ)$/gm, '<strong>$1</strong>');
-
-  // Bold email subject/title at the beginning
-  html = html.replace(/^(Thư Mời Phỏng Vấn|Thư Mời Nhận Việc|Chúc Mừng|Chào Mừng)$/gm, '<strong>$1</strong>');
-
-  // Bold bullet point labels (keep • visible)
-  html = html.replace(/^(• )(Vị trí tuyển dụng|Thời gian|Địa điểm|Người phỏng vấn|Người liên hệ|Ngày bắt đầu|Phòng ban|Quản lý)(:.*)/gm, '$1<strong>$2</strong>$3');
+  // Bold company name when it appears
+  html = html.replace(/(Công ty TNHH Kiên Thành Tín|CÔNG TY TNHH KIÊN THÀNH TÍN|Kiên Thành Tín)/g, '<strong>$1</strong>');
 
   // Convert to simple HTML with natural line breaks
   html = html
     .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
     .replace(/\n/g, '<br>');       // Single line breaks
 
-  // Wrap in simple div with natural email styling
-  return `<div style="font-family: arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000;">${html}</div>`;
+  // 🎯 Enhanced signature replacement with NEW KTT RED LOGO
+  html = html.replace(
+    /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
+    'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+  );
+
+  // Also match the plain text version
+  html = html.replace(
+    /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
+    'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+  );
+
+  // FINAL "Liên hệ" cleanup after HTML conversion
+  html = html.replace(/<br><br>Liên hệ:[\s\S]*$/g, '');
+  html = html.replace(/<br>Liên hệ:[\s\S]*$/g, '');
+  html = html.replace(/Liên hệ:[\s\S]*$/g, '');
+  html = html.replace(/Liên hệ:<br>[\s\S]*$/g, '');
+
+  // Clean up multiple consecutive breaks
+  html = html.replace(/(<br>){3,}/g, '<br><br>');
+
+  // Ensure proper bullet point indentation with forced black color
+  html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
+
+  // AGGRESSIVE color fixing - Force ALL text to be black
+  html = html.replace(/color:\s*[^;!]+;/g, 'color: #000000 !important;');
+  html = html.replace(/color:\s*[^;!]+!important;/g, 'color: #000000 !important;');
+
+  // Force black color on all remaining elements
+  html = html.replace(/<(strong|span|div|p|td|th|a)([^>]*?)>/g, (match, tag, attrs) => {
+    // Remove existing color styles and add black
+    const cleanAttrs = attrs.replace(/color:\s*[^;"]+;?/g, '');
+    const styleMatch = cleanAttrs.match(/style="([^"]*)"/);
+    if (styleMatch) {
+      const existingStyle = styleMatch[1];
+      const newStyle = `${existingStyle}${existingStyle.endsWith(';') ? '' : ';'} color: #000000 !important;`;
+      return `<${tag}${cleanAttrs.replace(/style="[^"]*"/, `style="${newStyle}"`)}>`;
+    } else {
+      return `<${tag}${cleanAttrs} style="color: #000000 !important;">`;
+    }
+  });
+
+  // 🎯 Natural email layout - NO max-width constraint for mobile-friendly emails
+  return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000 !important;">${html}</div>`;
 };
 
 export default async function handler(req, res) {
