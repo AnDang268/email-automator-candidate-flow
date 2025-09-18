@@ -35,6 +35,7 @@ import {
 } from "@/types/database";
 
 import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
+import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -714,8 +715,10 @@ export function StatusUpdateDialog({
 
     setIsEmailLoading(true);
     try {
-      // Use existing sendStatusEmail from IntelligentUpdateService
-      const result = await IntelligentUpdateService.sendStatusEmail(
+      console.log('🎯 StatusUpdateDialog: Using UnifiedEmailService for consistent formatting');
+
+      // 🎯 Use UnifiedEmailService.sendStatusEmail for consistent formatting
+      const result = await UnifiedEmailService.sendStatusEmail(
         candidate.id,
         candidate.application.status,
         {
@@ -787,9 +790,10 @@ export function StatusUpdateDialog({
         hr_handler: candidate.application.hr_handler || hrHandler,
       } : undefined;
 
-      const result = await IntelligentUpdateService.sendEmailWithTemplate(
+      // 🎯 Use UnifiedEmailService.sendStatusEmail for consistent formatting
+      const result = await UnifiedEmailService.sendStatusEmail(
         candidate.id,
-        templateCode,
+        status, // Use the new status being set
         applicationData
       );
 

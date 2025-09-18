@@ -41,8 +41,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication } from "@/types/database";
-import { EmailTemplateService } from "@/services/emailTemplateService";
-import { RealEmailService } from "@/services/realEmailService";
+import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface BulkEmailDialogProps {
@@ -157,7 +156,7 @@ export function BulkEmailDialog({
     return processedContent;
   };
 
-  // Send bulk emails
+  // 🎯 Send bulk emails using UnifiedEmailService for consistent formatting
   const handleSendBulkEmails = async () => {
     if (!selectedTemplate || !subject.trim() || !emailContent.trim()) {
       toast({
@@ -173,75 +172,56 @@ export function BulkEmailDialog({
     setSendResults([]);
     setShowResults(false);
 
-    const results: SendResult[] = [];
-    const total = candidates.length;
+    console.log('🎯 BulkEmailDialog: Using UnifiedEmailService for consistent formatting');
 
-    for (let i = 0; i < candidates.length; i++) {
-      const candidate = candidates[i];
+    try {
+      // 🎯 Use UnifiedEmailService.sendBulkEmails for consistent formatting
+      const bulkResult = await UnifiedEmailService.sendBulkEmails(
+        candidates,
+        selectedTemplate,
+        subject,
+        emailContent
+      );
 
-      try {
-        // Process email content with candidate variables
-        const processedSubject = processEmailContent(subject, candidate);
-        const processedContent = processEmailContent(emailContent, candidate);
+      if (bulkResult.success) {
+        // Convert results to SendResult format
+        const results: SendResult[] = bulkResult.results.map(result => ({
+          candidate: {
+            email: result.candidate.email,
+            full_name: result.candidate.full_name,
+            application: candidates.find(c => c.email === result.candidate.email)?.application
+          } as CandidateWithApplication,
+          success: result.success,
+          message: result.message
+        }));
 
-        // Send email
-        const emailResult = await RealEmailService.sendCandidateNotificationEmail(
-          candidate.email,
-          candidate.full_name,
-          processedSubject,
-          processedContent,
-          selectedTemplate
-        );
+        setSendResults(results);
+        setShowResults(true);
 
-        results.push({
-          candidate,
-          success: emailResult.success,
-          message: emailResult.message || (emailResult.success ? "Gửi thành công" : "Gửi thất bại")
+        const { successful, failed } = bulkResult.summary;
+
+        toast({
+          title: "Hoàn thành gửi email hàng loạt",
+          description: `✅ Thành công: ${successful} | ❌ Thất bại: ${failed}`,
         });
 
-        // Log email attempt
-        await supabase.from('email_logs').insert({
-          recipient_email: candidate.email,
-          subject: processedSubject,
-          email_body: processedContent,
-          status: emailResult.success ? 'SENT_REAL' : 'FAILED',
-          sent_at: new Date().toISOString(),
-          template_used: selectedTemplate,
-          template_variables_complete: true,
-          error_message: emailResult.success ? null : emailResult.message
-        });
-
-      } catch (error) {
-        console.error(`Error sending email to ${candidate.email}:`, error);
-        results.push({
-          candidate,
-          success: false,
-          message: error instanceof Error ? error.message : "Lỗi không xác định"
-        });
+        // Update progress to 100%
+        setSendProgress(100);
+        onComplete();
+      } else {
+        throw new Error('Bulk email sending failed');
       }
 
-      // Update progress
-      setSendProgress(((i + 1) / total) * 100);
-      setSendResults([...results]);
-
-      // Delay between emails to avoid rate limiting
-      if (i < candidates.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
-      }
+    } catch (error) {
+      console.error('❌ BulkEmailDialog error:', error);
+      toast({
+        title: "Lỗi gửi email hàng loạt",
+        description: error instanceof Error ? error.message : "Không thể gửi email hàng loạt",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
     }
-
-    setIsSending(false);
-    setShowResults(true);
-
-    const successCount = results.filter(r => r.success).length;
-    const failCount = results.filter(r => !r.success).length;
-
-    toast({
-      title: "Hoàn thành gửi email hàng loạt",
-      description: `✅ Thành công: ${successCount} | ❌ Thất bại: ${failCount}`,
-    });
-
-    onComplete();
   };
 
   const successCount = sendResults.filter(r => r.success).length;

@@ -22,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication } from "@/types/database";
 import { Mail, Loader2, Send } from "lucide-react";
 import { EnhancedEmailTemplateService, EmailTemplate } from "@/services/enhancedEmailTemplateService";
-import { RealEmailService } from "@/services/realEmailService";
+import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface EmailSendDialogProps {
@@ -168,6 +168,7 @@ export function EmailSendDialog({
 
   const suggestedTemplate = getStatusBasedTemplate();
 
+  // 🎯 Send email using UnifiedEmailService for consistent formatting
   const handleSendEmail = async () => {
     if (!candidate || !selectedTemplateId) {
       toast({
@@ -186,105 +187,45 @@ export function EmailSendDialog({
         throw new Error("Template không tồn tại");
       }
 
-      // Prepare email variables
+      console.log('🎯 EmailSendDialog: Using UnifiedEmailService for consistent formatting');
+
+      // Prepare variables with proper gender handling
+      const candidateTitle = candidate.gender === 'nam' ? 'Anh' :
+                           candidate.gender === 'nữ' ? 'Chị' :
+                           'Anh/Chị';
+
       const variables: Record<string, string> = {
         candidateName: candidate.full_name,
-        candidateTitle: "Anh/Chị",
+        candidateTitle,
         position: candidate.application?.position || "N/A",
         companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
         interviewDate: candidate.application?.interview_date ?
           new Date(candidate.application.interview_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
-        interviewTime: candidate.application?.interview_time || "14:00",
         interviewLocation: candidate.application?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
         interviewer: candidate.application?.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Hr Team",
+        contactPerson: "Trần Thùy Ngọc",
         contactPhone: "0919 534 349",
-        hrManagerName: "HR Manager",
-        hrManagerTitle: "Trưởng phòng Nhân sự",
         companyEmail: "nhansu@kienthanhtin.com",
-        companyPhone: "0919 534 349",
         companyWebsite: "www.kienthanhtin.com",
         startDate: candidate.application?.start_date ?
           new Date(candidate.application.start_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
-        startTime: "08:00",
-        workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM",
-        salary: candidate.application?.salary || "Thỏa thuận",
-        fullName: candidate.full_name,
+        salary: candidate.application?.salary_offer || "Thỏa thuận",
         department: candidate.application?.department || "N/A",
         manager: candidate.application?.manager || "N/A"
       };
 
-      // Use the enhanced email template service to process the template properly
-      let subject = '';
-      let emailContent = '';
-
-      if (selectedTemplate.id.startsWith('fallback-')) {
-        // For fallback templates, use manual processing
-        subject = selectedTemplate.subject || '';
-        emailContent = selectedTemplate.textContent || selectedTemplate.htmlContent || '';
-
-        // Replace variables in subject and content with proper regex escaping
-        Object.entries(variables).forEach(([key, value]) => {
-          const placeholder = `{{${key}}}`;
-          const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const regex = new RegExp(escapedPlaceholder, 'g');
-          subject = subject.replace(regex, value || '');
-          emailContent = emailContent.replace(regex, value || '');
-        });
-      } else {
-        // For database templates, use the proper service method
-        const processResult = await emailTemplateService.processTemplate(
-          selectedTemplate.id,
-          variables
-        );
-
-        if (!processResult.success || !processResult.data) {
-          throw new Error(`Template processing failed: ${processResult.error}`);
-        }
-
-        subject = processResult.data.subject;
-        emailContent = processResult.data.textBody; // Use textBody for plain text email
-      }
-
-      // Ensure we have complete email content
-      if (!emailContent || emailContent.trim().length === 0) {
-        throw new Error("Template content is empty or invalid");
-      }
-
-      console.log("📧 Final email content preview:", {
-        subjectLength: subject.length,
-        contentLength: emailContent.length,
-        contentPreview: emailContent.substring(0, 200) + (emailContent.length > 200 ? '...' : '')
-      });
-
-      console.log("📧 Sending email via production API with database template:", {
+      // 🎯 Use UnifiedEmailService for consistent formatting
+      const result = await UnifiedEmailService.sendUnifiedEmail({
         to: candidate.email,
-        template: selectedTemplate.code,
-        variables: Object.keys(variables).length
+        candidateName: candidate.full_name,
+        templateCode: selectedTemplate.code,
+        variables,
+        customContent: customMessage.trim() ? customMessage : undefined
       });
 
-      // Send email via production API with database template
-      const response = await fetch('/api/email', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          to: candidate.email,
-          template: selectedTemplate.code,
-          templateData: variables
-        })
-      });
-
-      const sendResult = await response.json();
-
-      if (!response.ok) {
-        throw new Error(sendResult.message || 'API request failed');
-      }
-
-      if (sendResult.success) {
+      if (result.success) {
         // Update candidate notes with email sent information
         const currentNotes = candidate.application?.notes || "";
         const emailSentNote = `[${new Date().toLocaleString('vi-VN')}] Đã gửi email template: ${selectedTemplate.name}`;
@@ -310,10 +251,10 @@ export function EmailSendDialog({
         onUpdate();
         onOpenChange(false);
       } else {
-        throw new Error(sendResult.error || "Gửi email thất bại");
+        throw new Error(result.message || "Gửi email thất bại");
       }
     } catch (error) {
-      console.error('Error sending email:', error);
+      console.error('❌ EmailSendDialog error:', error);
       toast({
         title: "Lỗi gửi email",
         description: error instanceof Error ? error.message : "Không thể gửi email. Vui lòng thử lại.",

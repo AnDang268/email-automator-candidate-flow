@@ -1,13 +1,18 @@
 /**
- * 🔄 Unified Email Service
- * 
- * Service trung tâm để gửi email theo config đang active
- * Tự động chuyển đổi giữa DIRECT SMTP và N8N dựa trên cấu hình
+ * 🎯 Unified Email Service - Single source of truth for email formatting
+ *
+ * CRITICAL: ALL 3 email sending methods MUST use this service
+ * 1. BulkEmailDialog -> Use UnifiedEmailService.sendBulkEmails()
+ * 2. EmailSendDialog -> Use UnifiedEmailService.sendEmail()
+ * 3. StatusUpdateDialog -> Use UnifiedEmailService.sendStatusEmail()
+ *
+ * This ensures consistent formatting via EmailFormatConverter
  */
 
 import { supabase } from "@/integrations/supabase/client";
 import { EmailConfigService } from "./emailConfigService";
 import { RealSMTPService } from "./realSMTPService";
+import { EmailFormatConverter } from "@/utils/emailFormatConverter";
 import { logger } from "@/utils/logger";
 import type { EmailConfig } from "@/types/emailConfig";
 
@@ -25,6 +30,15 @@ export interface EmailPayload {
   }>;
 }
 
+// 🎯 NEW: Unified payload for consistent email processing
+export interface UnifiedEmailPayload {
+  to: string;
+  candidateName: string;
+  templateCode: string;
+  variables: Record<string, string>;
+  customContent?: string;
+}
+
 export interface EmailResult {
   success: boolean;
   message: string;
@@ -33,8 +47,180 @@ export interface EmailResult {
 }
 
 export class UnifiedEmailService {
+
   /**
-   * Gửi email sử dụng config đang active
+   * 🎯 CORE METHOD - Process template with consistent formatting
+   * All email sending methods MUST use this for consistent format
+   */
+  static async processEmailContent(
+    templateCode: string,
+    variables: Record<string, string>,
+    customContent?: string
+  ): Promise<{
+    success: boolean;
+    data?: {
+      subject: string;
+      htmlContent: string;
+      textContent: string;
+    };
+    error?: string;
+  }> {
+    try {
+      console.log('🎯 UnifiedEmailService processing:', {
+        templateCode,
+        variableCount: Object.keys(variables).length,
+        hasCustomContent: !!customContent
+      });
+
+      // 1. Get template from database
+      const { data: template, error } = await supabase
+        .from('email_templates')
+        .select('template_code, template_name, subject_template, body_template, is_active')
+        .eq('template_code', templateCode)
+        .eq('is_active', true)
+        .single();
+
+      if (error || !template) {
+        throw new Error(`Template not found: ${templateCode}`);
+      }
+
+      // 2. Use custom content or template content
+      const rawSubject = template.subject_template;
+      const rawContent = customContent || template.body_template;
+
+      if (!rawContent || !rawSubject) {
+        throw new Error(`Template content is empty: ${templateCode}`);
+      }
+
+      // 3. Substitute variables first (before format conversion)
+      let processedSubject = rawSubject;
+      let processedContent = rawContent;
+
+      Object.entries(variables).forEach(([key, value]) => {
+        const placeholder = `{{${key}}}`;
+        const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(escapedPlaceholder, 'g');
+
+        processedSubject = processedSubject.replace(regex, value || '');
+        processedContent = processedContent.replace(regex, value || '');
+      });
+
+      // 4. 🎯 CRITICAL: Use EmailFormatConverter for consistent formatting
+      // This ensures all emails have the same format with bolded variables, proper line breaks, etc.
+      const htmlContent = EmailFormatConverter.plaintextToHtml(processedContent);
+      const textContent = EmailFormatConverter.htmlToPlaintext(htmlContent);
+
+      console.log('✅ UnifiedEmailService processed successfully:', {
+        templateCode,
+        subjectLength: processedSubject.length,
+        htmlLength: htmlContent.length,
+        textLength: textContent.length
+      });
+
+      return {
+        success: true,
+        data: {
+          subject: processedSubject,
+          htmlContent,
+          textContent
+        }
+      };
+
+    } catch (error) {
+      console.error('❌ UnifiedEmailService processing error:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * 🎯 ENHANCED: Send email with unified formatting
+   */
+  static async sendUnifiedEmail(payload: UnifiedEmailPayload): Promise<EmailResult> {
+    try {
+      console.log('📧 UnifiedEmailService sending email:', {
+        to: payload.to,
+        templateCode: payload.templateCode,
+        candidateName: payload.candidateName
+      });
+
+      // 1. Process email content with unified formatting
+      const processResult = await this.processEmailContent(
+        payload.templateCode,
+        payload.variables,
+        payload.customContent
+      );
+
+      if (!processResult.success || !processResult.data) {
+        throw new Error(`Content processing failed: ${processResult.error}`);
+      }
+
+      const { subject, htmlContent, textContent } = processResult.data;
+
+      // 2. Send via existing sendEmail method
+      const result = await this.sendEmail({
+        to: payload.to,
+        subject,
+        htmlContent,
+        textContent,
+        templateCode: payload.templateCode,
+        templateVariables: payload.variables
+      });
+
+      if (result.success) {
+        // 3. Log email with unified status
+        await supabase.from('email_logs').insert({
+          recipient_email: payload.to,
+          subject,
+          email_body: htmlContent,
+          status: 'SENT_UNIFIED',
+          sent_at: new Date().toISOString(),
+          template_used: payload.templateCode,
+          template_variables_complete: true,
+          candidate_name: payload.candidateName
+        });
+
+        return {
+          success: true,
+          message: `Email sent successfully to ${payload.candidateName}`,
+          emailId: result.emailId,
+          method: result.method
+        };
+      } else {
+        throw new Error(result.message);
+      }
+
+    } catch (error) {
+      console.error('❌ UnifiedEmailService send error:', error);
+
+      // Log failed email attempt
+      try {
+        await supabase.from('email_logs').insert({
+          recipient_email: payload.to,
+          subject: `Failed: ${payload.templateCode}`,
+          email_body: '',
+          status: 'FAILED_UNIFIED',
+          sent_at: new Date().toISOString(),
+          template_used: payload.templateCode,
+          template_variables_complete: false,
+          error_message: error instanceof Error ? error.message : 'Unknown error',
+          candidate_name: payload.candidateName
+        });
+      } catch (logError) {
+        console.error('Failed to log email error:', logError);
+      }
+
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to send email'
+      };
+    }
+  }
+
+  /**
+   * Original sendEmail method (now used internally)
    */
   static async sendEmail(payload: EmailPayload): Promise<EmailResult> {
     try {
@@ -382,6 +568,165 @@ export class UnifiedEmailService {
   }
 
   /**
+   * 🎯 BULK EMAIL METHOD - Consistent with single email using unified formatting
+   */
+  static async sendBulkEmails(
+    candidates: Array<{ email: string; full_name: string; application?: any }>,
+    templateCode: string,
+    customSubject?: string,
+    customContent?: string
+  ): Promise<{
+    success: boolean;
+    results: Array<{
+      candidate: { email: string; full_name: string };
+      success: boolean;
+      message: string;
+    }>;
+    summary: {
+      total: number;
+      successful: number;
+      failed: number;
+    };
+  }> {
+    const results: Array<{
+      candidate: { email: string; full_name: string };
+      success: boolean;
+      message: string;
+    }> = [];
+
+    for (const candidate of candidates) {
+      try {
+        // Prepare variables for each candidate
+        const variables: Record<string, string> = {
+          candidateName: candidate.full_name,
+          candidateTitle: "Anh/Chị",
+          position: candidate.application?.position || "Ứng viên",
+          companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+          contactPerson: "Trần Thùy Ngọc",
+          contactPhone: "0919 534 349",
+          companyEmail: "nhansu@kienthanhtin.com",
+          companyWebsite: "www.kienthanhtin.com"
+        };
+
+        // 🎯 Send using unified service for consistent formatting
+        const result = await this.sendUnifiedEmail({
+          to: candidate.email,
+          candidateName: candidate.full_name,
+          templateCode,
+          variables,
+          customContent
+        });
+
+        results.push({
+          candidate: { email: candidate.email, full_name: candidate.full_name },
+          success: result.success,
+          message: result.message
+        });
+
+        // Delay between emails to avoid rate limiting
+        if (candidates.indexOf(candidate) < candidates.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+      } catch (error) {
+        results.push({
+          candidate: { email: candidate.email, full_name: candidate.full_name },
+          success: false,
+          message: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
+    }
+
+    const successful = results.filter(r => r.success).length;
+    const failed = results.filter(r => !r.success).length;
+
+    return {
+      success: true,
+      results,
+      summary: {
+        total: candidates.length,
+        successful,
+        failed
+      }
+    };
+  }
+
+  /**
+   * 🎯 STATUS EMAIL METHOD - For status change notifications with unified formatting
+   */
+  static async sendStatusEmail(
+    candidateId: string,
+    newStatus: string,
+    applicationData?: any
+  ): Promise<EmailResult> {
+    try {
+      // Map status to template code
+      const statusTemplateMap: Record<string, string> = {
+        'PENDING': 'TEMPLATE_APPLICATION_RECEIVED',
+        'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
+        'ACCEPT': 'TEMPLATE_JOB_OFFER',
+        'REJECT': 'TEMPLATE_POLITE_REJECTION'
+      };
+
+      const templateCode = statusTemplateMap[newStatus];
+      if (!templateCode) {
+        throw new Error(`No template mapped for status: ${newStatus}`);
+      }
+
+      // Get candidate info
+      const { data: candidate, error } = await supabase
+        .from('candidates')
+        .select('email, full_name, gender')
+        .eq('id', candidateId)
+        .single();
+
+      if (error || !candidate) {
+        throw new Error(`Candidate not found: ${candidateId}`);
+      }
+
+      // Prepare variables with proper gender handling
+      const candidateTitle = candidate.gender === 'nam' ? 'Anh' :
+                           candidate.gender === 'nữ' ? 'Chị' :
+                           'Anh/Chị';
+
+      const variables: Record<string, string> = {
+        candidateName: candidate.full_name,
+        candidateTitle,
+        position: applicationData?.position || "Ứng viên",
+        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+        interviewDate: applicationData?.interview_date ?
+          new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
+          new Date().toLocaleDateString('vi-VN'),
+        interviewLocation: applicationData?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
+        interviewer: applicationData?.interviewer || "Bộ phận Nhân sự",
+        contactPerson: "Trần Thùy Ngọc",
+        contactPhone: "0919 534 349",
+        companyEmail: "nhansu@kienthanhtin.com",
+        companyWebsite: "www.kienthanhtin.com",
+        startDate: applicationData?.start_date ?
+          new Date(applicationData.start_date).toLocaleDateString('vi-VN') :
+          new Date().toLocaleDateString('vi-VN'),
+        salary: applicationData?.salary_offer || "Thỏa thuận"
+      };
+
+      // 🎯 Send using unified service for consistent formatting
+      return await this.sendUnifiedEmail({
+        to: candidate.email,
+        candidateName: candidate.full_name,
+        templateCode,
+        variables
+      });
+
+    } catch (error) {
+      console.error('❌ UnifiedEmailService status email error:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to send status email'
+      };
+    }
+  }
+
+  /**
    * Lấy thống kê email theo config đang active
    */
   static async getEmailStats(): Promise<{
@@ -392,7 +737,7 @@ export class UnifiedEmailService {
   }> {
     try {
       const activeConfig = await EmailConfigService.getActiveConfig();
-      
+
       const { data: logs, error } = await supabase
         .from('email_logs')
         .select('status, sent_at')
@@ -410,12 +755,13 @@ export class UnifiedEmailService {
       }
 
       const totalSent = logs?.length || 0;
-      const successful = logs?.filter(log => 
-        log.status === 'SENT' || 
-        log.status === 'SENT_SIMULATION' || 
+      const successful = logs?.filter(log =>
+        log.status === 'SENT' ||
+        log.status === 'SENT_SIMULATION' ||
+        log.status === 'SENT_UNIFIED' ||
         log.status === 'QUEUED_N8N'
       ).length || 0;
-      
+
       const successRate = totalSent > 0 ? (successful / totalSent) * 100 : 0;
       const lastUsed = logs?.[0]?.sent_at || null;
 
