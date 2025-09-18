@@ -11,9 +11,9 @@
 6. **Sửa đổi format** mà không có sự đồng ý
 
 ### ✅ **LUÔN LUÔN PHẢI:**
-1. **Bắt đầu email** với "Kính gửi: **{{candidateTitle}} {{candidateName}}**,"
+1. **Bắt đầu email** với "Kính gửi: Anh/Chị {{candidateName}},"
 2. **Màu chữ đen** (#000000) cho toàn bộ nội dung
-3. **Bold các biến** trong dấu {{}} (ví dụ: **{{candidateName}}**)
+3. **Bold các biến** {{}} khi render thành HTML (KHÔNG hiển thị dấu ** trong template)
 4. **Bold tên công ty** khi xuất hiện trong nội dung
 5. **Giữ format đơn giản** như email thông thường
 6. **Sử dụng font Arial** hoặc sans-serif chuẩn
@@ -21,24 +21,31 @@
 8. **Thụt lề bullet points** với khoảng cách phù hợp (margin-left)
 9. **Line spacing tự nhiên** giữa các đoạn văn và bullet points
 10. **Không sử dụng table** cho nội dung chính, chỉ cho signature
+11. **KHÔNG thêm "Liên hệ" section** - kết thúc với signature table only
 
 ## 📋 **TEMPLATE STRUCTURE RULES**
 
-### 🔄 **4 Template Types:**
+### 🔄 **7 Template Types:**
 1. **TEMPLATE_POLITE_REJECTION** - Thông báo không trúng tuyển
 2. **TEMPLATE_INTERVIEW_INVITATION** - Mời phỏng vấn
 3. **TEMPLATE_JOB_OFFER** - Mời nhận việc
 4. **TEMPLATE_WELCOME** - Chào mừng nhân viên mới
+5. **TEMPLATE_THANKS_AFTER_INTERVIEW** - Cảm ơn sau phỏng vấn
+6. **TEMPLATE_THANKS_INTERN_APPLICANT** - Cảm ơn ứng viên thực tập
+7. **TEMPLATE_THANKS_APPLICATION** - Cảm ơn đơn ứng tuyển
 
 ### 📝 **Email Structure (CHUẨN):**
 ```
-Kính gửi: **{{candidateTitle}} {{candidateName}}**,
+Kính gửi: Anh/Chị {{candidateName}},
 
-[Nội dung chính với các biến được bold]
+[Nội dung chính với các biến tự động bold khi render]
 
 Chi tiết [tùy theo loại email]:
-Thời gian: **{{interviewDate}}**
-Địa điểm: **{{interviewLocation}}**
+Thời gian phỏng vấn: {{interviewDate}}
+Địa điểm: {{interviewLocation}}
+Người phỏng vấn: {{interviewer}}
+Thời gian nhận việc: {{startDate}} (chỉ TEMPLATE_JOB_OFFER và TEMPLATE_WELCOME)
+Phòng ban: {{department}} (chỉ TEMPLATE_WELCOME)
 ...
 
 [Danh sách yêu cầu nếu có - indented với bullet points]
@@ -47,13 +54,22 @@ Thời gian: **{{interviewDate}}**
 
 Trân trọng,
 
-**Phòng Nhân sự**
-**Bộ phận Hành chính – Nhân sự**
-**CÔNG TY TNHH KIÊN THÀNH TÍN**
+Phòng Nhân sự
+Bộ phận Hành chính – Nhân sự
+CÔNG TY TNHH KIÊN THÀNH TÍN
 
-**Liên hệ:**
-**Email:** [email] | **Điện thoại:** [phone] | **Website:** [website]
+[NO "Liên hệ" section - signature table sẽ được tự động thêm bởi EmailFormatConverter]
 ```
+
+### 📱 **VARIABLE MAPPING RULES:**
+1. **{{interviewDate}}** - Thời gian phỏng vấn (KHÔNG dùng {{startDate}} cho phỏng vấn)
+2. **{{startDate}}** - Thời gian bắt đầu làm việc (chỉ dùng cho TEMPLATE_JOB_OFFER, TEMPLATE_WELCOME)
+3. **{{candidateName}}** - Tên ứng viên (luôn bắt buộc)
+4. **{{position}}** - Vị trí công việc
+5. **{{interviewLocation}}** - Địa điểm phỏng vấn
+6. **{{interviewer}}** - Người phỏng vấn
+7. **{{department}}** - Phòng ban (chỉ TEMPLATE_WELCOME)
+8. **{{manager}}** - Quản lý trực tiếp (chỉ TEMPLATE_WELCOME)
 
 ## 🔧 **TECHNICAL IMPLEMENTATION**
 

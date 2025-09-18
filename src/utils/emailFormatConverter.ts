@@ -46,17 +46,41 @@ export class EmailFormatConverter {
       .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
       .replace(/\n/g, '<br>');       // Single line breaks
 
-    // Simple signature replacement - just 3 lines with logo
+    // Enhanced signature replacement with proper logo table format (matches HR rules exactly)
     html = html.replace(
-      /(Trân trọng,<br><br><strong>Phòng Nhân sự<\/strong><br><strong>Bộ phận Hành chính[^<]*<\/strong><br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
-      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px; height: auto;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #0066cc; text-decoration: none;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+      /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
     );
+
+    // Also match the plain text version
+    html = html.replace(
+      /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+    );
+
+    // Remove ALL standalone contact info sections completely
+    html = html.replace(/<br><br>Liên hệ:.*?(?=<br><br>|$)/g, '');
+    html = html.replace(/Liên hệ:.*?(?=<br><br>|$)/g, '');
+    html = html.replace(/Liên hệ:<br>.*?(?=Trân trọng|$)/g, '');
+
+    // Remove specific contact patterns
+    html = html.replace(/Liên hệ:<br>Email:[^<]*\|[^<]*\|[^<]*<br>/g, '');
+    html = html.replace(/Liên hệ:<br>Email:[^<]*\|[^<]*\|[^<]*/g, '');
 
     // Remove any contact info sections that might have been added
     html = html.replace(/<br><div[^>]*background-color[^>]*>.*?<\/div>/g, '');
 
+    // Remove any remaining contact sections before signature
+    html = html.replace(/Liên hệ:.*?<br><br>(?=<table)/g, '');
+
     // Ensure proper bullet point indentation
     html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000;">$2 $3</div>');
+
+    // Force ALL text to be black - override any existing colors
+    html = html.replace(/color:\s*[^;]+;/g, 'color: #000000;');
+    html = html.replace(/style="([^"]*)"/, (match, styles) => {
+      return `style="${styles.replace(/color:\s*[^;]+;?/g, '')} color: #000000;"`;
+    });
 
     // Wrap in simple div with natural email styling - ensure all text is black
     return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000; max-width: 600px;">${html}</div>`;

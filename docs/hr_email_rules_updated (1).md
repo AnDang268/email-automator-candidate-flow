@@ -50,9 +50,6 @@ Trân trọng,
 Phòng Nhân sự
 Bộ phận Hành chính – Nhân sự
 CÔNG TY TNHH KIÊN THÀNH TÍN
-
-Liên hệ:
-Email: [email] | Điện thoại: [phone] | Website: [website]
 ```
 
 ## 🔧 **TECHNICAL IMPLEMENTATION**
