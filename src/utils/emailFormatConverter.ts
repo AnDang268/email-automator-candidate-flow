@@ -58,16 +58,16 @@ export class EmailFormatConverter {
       .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
       .replace(/\n/g, '<br>');       // Single line breaks
 
-    // 10. Enhanced signature replacement with proper logo table format
+    // 10. Enhanced signature replacement with NEW KTT RED LOGO and full-width natural layout
     html = html.replace(
       /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
-      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
     );
 
     // Also match the plain text version
     html = html.replace(
       /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
-      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
     );
 
     // 11. FINAL "Liên hệ" cleanup after HTML conversion
@@ -79,14 +79,29 @@ export class EmailFormatConverter {
     // 12. Clean up multiple consecutive breaks
     html = html.replace(/(<br>){3,}/g, '<br><br>');
 
-    // 13. Ensure proper bullet point indentation
-    html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000;">$2 $3</div>');
+    // 13. Ensure proper bullet point indentation with forced black color
+    html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
 
-    // 14. Force ALL text to be black - override any existing colors
-    html = html.replace(/color:\s*[^;]+;/g, 'color: #000000;');
+    // 14. AGGRESSIVE color fixing - Force ALL text to be black
+    html = html.replace(/color:\s*[^;!]+;/g, 'color: #000000 !important;');
+    html = html.replace(/color:\s*[^;!]+!important;/g, 'color: #000000 !important;');
 
-    // 15. Wrap in simple div with natural email styling - ensure all text is black
-    return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000; max-width: 600px;">${html}</div>`;
+    // 15. Force black color on all remaining elements
+    html = html.replace(/<(strong|span|div|p|td|th|a)([^>]*?)>/g, (match, tag, attrs) => {
+      // Remove existing color styles and add black
+      const cleanAttrs = attrs.replace(/color:\s*[^;"]+;?/g, '');
+      const styleMatch = cleanAttrs.match(/style="([^"]*)"/);
+      if (styleMatch) {
+        const existingStyle = styleMatch[1];
+        const newStyle = `${existingStyle}${existingStyle.endsWith(';') ? '' : ';'} color: #000000 !important;`;
+        return `<${tag}${cleanAttrs.replace(/style="[^"]*"/, `style="${newStyle}"`)}>`;
+      } else {
+        return `<${tag}${cleanAttrs} style="color: #000000 !important;">`;
+      }
+    });
+
+    // 16. Wrap in natural email layout - NO max-width constraint for mobile-friendly emails
+    return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000 !important;">${html}</div>`;
   }
 
   /**
