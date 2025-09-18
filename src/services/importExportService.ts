@@ -296,6 +296,11 @@ export class ImportExportService {
             await this.createDocumentRecord(newCandidate.id, file.name, filePath, extractedText);
           }
 
+          // Create application if status is provided and not PENDING
+          if (candidateData.status && candidateData.status !== 'PENDING') {
+            await this.createApplication(newCandidate.id, candidateData);
+          }
+
           result.success++;
         } catch (error) {
           console.error("Error importing candidate:", error);
@@ -694,5 +699,50 @@ export class ImportExportService {
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
+  }
+
+  // Create application for imported candidate with status
+  static async createApplication(candidateId: string, candidateData: ParsedCandidate) {
+    try {
+      const validStatuses = ['PENDING', 'INTERVIEW', 'ACCEPT', 'REJECT'];
+      const status = candidateData.status?.toUpperCase();
+
+      if (!status || !validStatuses.includes(status)) {
+        console.warn(`Invalid status: ${candidateData.status}, skipping application creation`);
+        return;
+      }
+
+      console.log(`📝 Creating application for candidate ${candidateId} with status ${status}`);
+
+      const applicationData = {
+        candidate_id: candidateId,
+        status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
+        position: candidateData.position || "Vị trí chưa xác định",
+        department: "HR Department", // Default department
+        priority: "NORMAL" as const,
+        hr_handler: "HR Team", // Default handler
+        notes: "Tạo từ import file",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data, error } = await supabase
+        .from("applications")
+        .insert(applicationData)
+        .select()
+        .single();
+
+      if (error) {
+        console.error("Error creating application:", error);
+        throw error;
+      }
+
+      console.log(`✅ Application created successfully for candidate ${candidateId}`);
+      return data;
+    } catch (error) {
+      console.error("Error in createApplication:", error);
+      // Don't throw error to avoid failing the entire import
+      // Just log the error and continue
+    }
   }
 }

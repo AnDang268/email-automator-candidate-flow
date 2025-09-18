@@ -12,6 +12,8 @@ export interface ParsedCandidate {
   cv_url?: string;
   source?: string;
   gender?: string;
+  status?: string;
+  position?: string;
 }
 
 // Raw data types for parsing
@@ -36,6 +38,8 @@ export class FileProcessingService {
                 cv_url: row.cv_url || row["CV URL"] || "",
                 source: row.source || row.Source || "CV_UPLOAD", // Valid source from candidate_sources
                 gender: row.gender || row.Gender || "",
+                status: row.status || row.Status || "",
+                position: row.position || row.Position || "",
               }))
               .filter(
                 (candidate: ParsedCandidate) =>
@@ -106,6 +110,8 @@ export class FileProcessingService {
               cv_url: rowData.cv_url || rowData["cv url"] || "",
               source: rowData.source || "CV_UPLOAD",
               gender: rowData.gender || "",
+              status: rowData.status || "",
+              position: rowData.position || "",
             };
 
             // Only add if has required fields

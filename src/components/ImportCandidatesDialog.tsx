@@ -790,9 +790,11 @@ export function ImportCandidatesDialog({
   };
 
   const downloadTemplate = () => {
-    const template = `full_name,email,phone,address,linkedin_url,cv_url,source,gender
-Nguyễn Văn A,nguyen.van.a@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/nguyen-van-a,,website,Nam
-Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/tran-thi-b,,linkedin,Nữ`;
+    const template = `full_name,email,phone,address,linkedin_url,cv_url,source,gender,status,position
+Nguyễn Văn A,nguyen.van.a@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/nguyen-van-a,,website,Nam,PENDING,
+Trần Thị B,tran.thi.b@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/tran-thi-b,,linkedin,Nữ,INTERVIEW,Frontend Developer
+Lê Văn C,le.van.c@email.com,0912345678,"789 Đường GHI, Quận JKL, Đà Nẵng",https://linkedin.com/in/le-van-c,,referral,Nam,ACCEPT,Backend Developer
+Phạm Thị D,pham.thi.d@email.com,0987654321,"321 Đường MNO, Quận PQR, TP.HCM",https://linkedin.com/in/pham-thi-d,,job_board,Nữ,REJECT,Sales Manager`;
 
     const blob = new Blob([template], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -1278,7 +1280,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Bao gồm: Họ tên, email, phone, địa chỉ, LinkedIn, CV,
-                      nguồn, giới tính
+                      nguồn, giới tính, trạng thái, vị trí
                     </p>
                   </div>
                   <Button
