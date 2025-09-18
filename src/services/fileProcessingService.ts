@@ -28,23 +28,53 @@ export class FileProcessingService {
         skipEmptyLines: true,
         complete: (results) => {
           try {
-            const candidates = results.data
-              .map((row: RawRowData) => ({
-                full_name: row.full_name || row["Full Name"] || row.name || "",
-                email: row.email || row.Email || "",
-                phone: row.phone || row.Phone || row["Phone Number"] || "",
-                linkedin_url:
-                  row.linkedin_url || row["LinkedIn URL"] || row.linkedin || "",
-                cv_url: row.cv_url || row["CV URL"] || "",
-                source: row.source || row.Source || "CV_UPLOAD", // Valid source from candidate_sources
-                gender: row.gender || row.Gender || "",
-                status: row.status || row.Status || "",
-                position: row.position || row.Position || "",
-              }))
-              .filter(
-                (candidate: ParsedCandidate) =>
-                  candidate.full_name && candidate.email,
-              );
+            // Enhanced CSV validation and parsing
+            const rawCandidates = results.data as RawRowData[];
+            const candidates: ParsedCandidate[] = [];
+            const errors: string[] = [];
+
+            rawCandidates.forEach((row: RawRowData, index: number) => {
+              const rowNumber = index + 2; // +2 because index starts at 0 and we have header
+
+              // Extract data with multiple column name variations
+              const parsedCandidate = {
+                full_name: (row.full_name || row["Full Name"] || row.name || "").trim(),
+                email: (row.email || row.Email || "").trim(),
+                phone: (row.phone || row.Phone || row["Phone Number"] || "").trim(),
+                linkedin_url: (row.linkedin_url || row["LinkedIn URL"] || row.linkedin || "").trim(),
+                cv_url: (row.cv_url || row["CV URL"] || "").trim(),
+                source: (row.source || row.Source || "CV_UPLOAD").trim(),
+                gender: (row.gender || row.Gender || "").trim(),
+                status: (row.status || row.Status || "").trim(),
+                position: (row.position || row.Position || "").trim(),
+              };
+
+              // Validate required fields
+              if (!parsedCandidate.full_name) {
+                errors.push(`Dòng ${rowNumber}: Thiếu tên ứng viên`);
+                return;
+              }
+
+              if (!parsedCandidate.email) {
+                errors.push(`Dòng ${rowNumber}: Thiếu email cho ứng viên ${parsedCandidate.full_name}`);
+                return;
+              }
+
+              // Basic email format validation
+              const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+              if (!emailRegex.test(parsedCandidate.email)) {
+                errors.push(`Dòng ${rowNumber}: Email không hợp lệ cho ${parsedCandidate.full_name}: ${parsedCandidate.email}`);
+                return;
+              }
+
+              candidates.push(parsedCandidate);
+            });
+
+            // If there are validation errors, include them in the result
+            if (errors.length > 0) {
+              console.warn("CSV validation errors:", errors);
+              // Still return valid candidates, but log the errors
+            }
             resolve(candidates);
           } catch (error) {
             reject(new Error("Error parsing CSV: " + error));
