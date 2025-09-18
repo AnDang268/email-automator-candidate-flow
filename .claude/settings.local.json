@@ -51,7 +51,9 @@
       "Bash(move debug-runtime.js public/debug-runtime.js)",
       "Read(//c/C/Users/LENOVO/OneDrive/Documents/GitHub/email-automator-candidate-flow/**)",
       "Bash(cmd /c:*)",
-      "Bash(move public/debug-runtime.js dist/debug-runtime.js)"
+      "Bash(move public/debug-runtime.js dist/debug-runtime.js)",
+      "Bash(grep:*)",
+      "Bash(tree:*)"
     ],
     "deny": [],
     "ask": [],
