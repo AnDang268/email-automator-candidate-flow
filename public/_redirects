@@ -1,0 +1,16 @@
+# Vercel rewrites for SPA routing
+/*    /index.html   200
+
+# Specific routes
+/auth    /index.html   200
+/dashboard    /index.html   200
+/admin    /index.html   200
+/voting/*    /index.html   200
+/email/*    /index.html   200
+/system-admin    /index.html   200
+/assets/*    /index.html   200
+/contracts/*    /index.html   200
+/network/*    /index.html   200
+
+# API routes should not be rewritten
+/api/*    /api/*   200

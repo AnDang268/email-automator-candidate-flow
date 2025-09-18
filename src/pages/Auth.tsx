@@ -241,10 +241,18 @@ const Auth = () => {
         <div className="text-center mb-8">
           <div className="flex justify-center items-center mb-4">
             <img
-              src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+              src="/logo-ktt-do.png"
               alt="Kiên Thành Tín Logo"
               className="h-12"
+              onError={(e) => {
+                console.error('Logo load failed, using fallback');
+                e.currentTarget.style.display = 'none';
+              }}
             />
+            {/* Fallback text if logo fails */}
+            <div className="text-xl font-bold text-red-600" style={{display: 'none'}} id="logo-fallback">
+              KIÊN THÀNH TÍN
+            </div>
           </div>
           <h1 className="text-2xl font-bold">Hệ thống quản lý ứng viên</h1>
         </div>
