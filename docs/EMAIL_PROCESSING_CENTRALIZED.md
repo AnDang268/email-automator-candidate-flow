@@ -110,12 +110,18 @@ Trân trọng,
 
 ## 📝 **CHANGELOG:**
 
+### **2024-09-19 - CRITICAL API BUG FIX:**
+- 🚨 **MAJOR BUG FOUND:** API `/email.js` không dùng UnifiedEmailService!
+- ✅ **ROOT CAUSE:** Variables không bold, logo không load vì API có logic riêng biệt
+- ✅ **FIXED:** Updated `api/email.js convertPlaintextToHTML()` để match với `EmailFormatConverter.ts`
+- ✅ **RESULT:** Tất cả 3 cách gửi mail giờ có format thống nhất 100%
+- ⚠️ **LESSON:** API endpoints cũng cần follow unified formatting rules
+
 ### **2024-09-19 - MAJOR UNIFICATION:**
 - ✅ Unified tất cả 3 cách gửi mail qua UnifiedEmailService
 - ✅ Fixed màu đen tuyệt đối với `!important`
 - ✅ Updated logo từ cũ sang KTT đỏ
 - ✅ Removed max-width constraint cho layout tự nhiên
-- ✅ All emails giờ có format giống hệt nhau
 
 ### **Template Variables Mapping:**
 ```typescript
