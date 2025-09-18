@@ -7,7 +7,7 @@ DROP TRIGGER IF EXISTS email_template_validation ON public.email_templates;
 -- Step 2: Update Interview Template (from HR_Email_Templates_KTT.md)
 UPDATE public.email_templates
 SET
-  subject_template = 'THƯ MỜI PHỎNG VẤN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín',
+  subject_template = 'Mời phỏng vấn - {{position}} - Kiên Thành Tín',
   body_template = 'Kính gửi: {{candidateTitle}} {{candidateName}},
 
 Bộ phận Hành chính – Nhân sự Công ty TNHH Kiên Thành Tín trân trọng cảm ơn {{candidateName}} đã quan tâm và gửi hồ sơ ứng tuyển vị trí {{position}} tại công ty chúng tôi.
@@ -44,7 +44,7 @@ WHERE template_code = 'TEMPLATE_INTERVIEW_INVITATION';
 -- Step 3: Insert Job Offer Template (nếu chưa có)
 INSERT INTO public.email_templates (template_code, template_name, subject_template, body_template, variables, is_active, created_at, updated_at)
 VALUES ('TEMPLATE_JOB_OFFER', 'Thư mời nhận việc',
-'THƯ MỜI NHẬN VIỆC - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín',
+'Mời nhận việc - {{position}} - Kiên Thành Tín',
 'Kính gửi: {{candidateTitle}} {{candidateName}},
 
 Bộ phận Hành chính – Nhân sự Công ty TNHH Kiên Thành Tín trân trọng gửi lời "Chúc mừng" đến {{candidateName}} đã được Ban Phỏng vấn đánh giá cao về kỹ năng, chuyên môn và sự phù hợp với vị trí Nhân viên Công nghệ (IT).
@@ -91,7 +91,7 @@ ON CONFLICT (template_code) DO UPDATE SET
 -- Step 4: Insert Polite Rejection Template
 INSERT INTO public.email_templates (template_code, template_name, subject_template, body_template, variables, is_active, created_at, updated_at)
 VALUES ('TEMPLATE_POLITE_REJECTION', 'Thông báo không trúng tuyển',
-'THÔNG BÁO KẾT QUẢ ỨNG TUYỂN - {{candidateTitle}} {{candidateName}} | {{position}} - Kiên Thành Tín',
+'Kết quả ứng tuyển - {{position}} - Kiên Thành Tín',
 'Kính gửi: {{candidateTitle}} {{candidateName}},
 
 Bộ phận Hành chính – Nhân sự trân trọng cảm ơn {{candidateName}} đã quan tâm và ứng tuyển vị trí {{position}} tại Công ty TNHH Kiên Thành Tín.
@@ -119,7 +119,7 @@ ON CONFLICT (template_code) DO UPDATE SET
 -- Step 5: Insert Welcome Template
 INSERT INTO public.email_templates (template_code, template_name, subject_template, body_template, variables, is_active, created_at, updated_at)
 VALUES ('TEMPLATE_WELCOME', 'Chào mừng nhân viên mới',
-'CHÀO MỪNG {{fullName}} ĐẾN VỚI KIÊN THÀNH TÍN',
+'Chào mừng {{fullName}} - Kiên Thành Tín',
 'Kính gửi: {{fullName}},
 
 Thay mặt toàn thể cán bộ nhân viên Công ty TNHH Kiên Thành Tín, chúng tôi xin chào mừng {{fullName}} chính thức trở thành thành viên của đại gia đình Kiên Thành Tín!
