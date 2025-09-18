@@ -300,7 +300,7 @@ export function BulkEmailDialog({
               className="min-h-[120px]"
             />
             <div className="text-xs text-muted-foreground">
-              Variables có sẵn: {{`{candidateName}`}}, {{`{position}`}}, {{`{companyName}`}}, {{`{contactPerson}`}}
+              Variables có sẵn: {"{candidateName}"}, {"{position}"}, {"{companyName}"}, {"{contactPerson}"}
             </div>
           </div>
 
