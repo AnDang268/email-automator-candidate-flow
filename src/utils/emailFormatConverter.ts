@@ -59,26 +59,32 @@ export class EmailFormatConverter {
       'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
     );
 
-    // Remove ALL "Liên hệ" sections completely - COMPREHENSIVE REMOVAL
-    html = html.replace(/<br><br>Liên hệ:[\s\S]*?(?=<br><br><table|$)/g, '');
-    html = html.replace(/<br>Liên hệ:[\s\S]*?(?=<br><br><table|$)/g, '');
-    html = html.replace(/Liên hệ:[\s\S]*?(?=<br><br><table|$)/g, '');
+    // AGGRESSIVE "Liên hệ" REMOVAL - Multiple patterns and approaches
 
-    // Remove specific contact patterns with various formats
-    html = html.replace(/Liên hệ:<br>Email:[^<]*\|[^<]*\|[^<]*<br>/g, '');
+    // Remove "Liên hệ" sections in all possible formats
+    html = html.replace(/<br><br>Liên hệ:[\s\S]*$/g, ''); // At end of email
+    html = html.replace(/<br>Liên hệ:[\s\S]*$/g, ''); // At end with single break
+    html = html.replace(/Liên hệ:[\s\S]*$/g, ''); // At very end
+
+    // Remove contact sections before table/signature
+    html = html.replace(/Liên hệ:[\s\S]*?(?=<br><br><table)/g, '');
+    html = html.replace(/Liên hệ:[\s\S]*?(?=<table)/g, '');
+
+    // Remove specific contact info patterns
     html = html.replace(/Liên hệ:<br>Email:[^<]*\|[^<]*\|[^<]*/g, '');
-    html = html.replace(/Liên hệ:<br>.*?nhansu@kienthanhtin\.com.*?<br>/g, '');
-    html = html.replace(/Liên hệ:<br>.*?0919 534 349.*?<br>/g, '');
-    html = html.replace(/Liên hệ:<br>.*?www\.kienthanhtin\.com.*?<br>/g, '');
+    html = html.replace(/Liên hệ:<br>.*?nhansu@kienthanhtin\.com.*$/g, '');
+    html = html.replace(/Liên hệ:<br>.*?0919 534 349.*$/g, '');
 
-    // Remove contact sections before signature/table
-    html = html.replace(/Liên hệ:.*?(?=<br><br><table|Trân trọng|$)/g, '');
+    // Remove any leftover contact patterns
+    html = html.replace(/<br><br>Liên hệ:.*$/g, '');
+    html = html.replace(/<br>Liên hệ:.*$/g, '');
 
-    // Remove any remaining contact sections
-    html = html.replace(/<br><div[^>]*background-color[^>]*>.*?<\/div>/g, '');
+    // Also replace wrong contact info with correct info
+    html = html.replace(/Hr Team – 0123456789/g, 'Trần Thùy Ngọc – 0919 534 349');
+    html = html.replace(/{{contactPerson}} – {{contactPhone}}/g, 'Trần Thùy Ngọc – 0919 534 349');
 
-    // Clean up multiple consecutive breaks before signature table
-    html = html.replace(/(<br>){3,}(?=<table)/g, '<br><br>');
+    // Clean up multiple consecutive breaks
+    html = html.replace(/(<br>){3,}/g, '<br><br>');
 
     // Ensure proper bullet point indentation
     html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000;">$2 $3</div>');
