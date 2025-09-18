@@ -734,13 +734,16 @@ export class ImportExportService {
 
       if (error) {
         console.error("Error creating application:", error);
-        throw error;
+        console.warn(`⚠️ Failed to create application for candidate ${candidateId}: ${error.message}`);
+        return; // Don't throw, just return to continue import
       }
 
       console.log(`✅ Application created successfully for candidate ${candidateId}`);
       return data;
     } catch (error) {
       console.error("Error in createApplication:", error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.warn(`⚠️ Application creation failed for candidate ${candidateId}: ${errorMessage}`);
       // Don't throw error to avoid failing the entire import
       // Just log the error and continue
     }
