@@ -294,11 +294,14 @@ export default async function handler(req, res) {
         };
 
         finalSubject = renderTemplate(templateObj.subject, defaultData);
-        const renderedContent = renderTemplate(templateObj.content, defaultData);
 
-        // Convert plaintext to HTML for better formatting
-        finalHtml = convertPlaintextToHTML(renderedContent);
-        finalText = renderedContent; // Keep original plaintext for text version
+        // 🎯 FORMAT FIRST with variables intact, THEN substitute
+        // This ensures {{variables}} get bolded before being replaced with actual values
+        const htmlWithVariables = convertPlaintextToHTML(templateObj.content);
+
+        // NOW substitute variables in the formatted HTML
+        finalHtml = renderTemplate(htmlWithVariables, defaultData);
+        finalText = renderTemplate(templateObj.content, defaultData); // Keep original plaintext for text version
 
         console.log('📧 Template processing result:', {
           templateCode: template,

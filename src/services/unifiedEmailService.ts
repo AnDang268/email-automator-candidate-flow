@@ -92,9 +92,13 @@ export class UnifiedEmailService {
         throw new Error(`Template content is empty: ${templateCode}`);
       }
 
-      // 3. Substitute variables first (before format conversion)
+      // 3. 🎯 FORMAT FIRST with variables intact, THEN substitute
+      // This ensures {{variables}} get bolded before being replaced with actual values
+      const htmlContentWithVariables = EmailFormatConverter.plaintextToHtml(rawContent);
+
+      // 4. NOW substitute variables in the formatted HTML
       let processedSubject = rawSubject;
-      let processedContent = rawContent;
+      let processedContent = htmlContentWithVariables;
 
       Object.entries(variables).forEach(([key, value]) => {
         const placeholder = `{{${key}}}`;
@@ -102,12 +106,11 @@ export class UnifiedEmailService {
         const regex = new RegExp(escapedPlaceholder, 'g');
 
         processedSubject = processedSubject.replace(regex, value || '');
+        // Replace in HTML content (variables are already wrapped in <strong> tags)
         processedContent = processedContent.replace(regex, value || '');
       });
 
-      // 4. 🎯 CRITICAL: Use EmailFormatConverter for consistent formatting
-      // This ensures all emails have the same format with bolded variables, proper line breaks, etc.
-      const htmlContent = EmailFormatConverter.plaintextToHtml(processedContent);
+      const htmlContent = processedContent;
       const textContent = EmailFormatConverter.htmlToPlaintext(htmlContent);
 
       console.log('✅ UnifiedEmailService processed successfully:', {
