@@ -221,6 +221,11 @@ export class CandidateService {
         }
       }
 
+      console.log("🔍 Inserting candidate with data:", {
+        ...candidateData,
+        phone: candidateData.phone?.substring(0, 5) + "***" // Hide phone for security
+      });
+
       const { data, error } = await supabase
         .from("candidates")
         .insert(candidateData)
@@ -228,10 +233,31 @@ export class CandidateService {
         .single();
 
       if (error) {
+        console.error("🚨 Database insert error:", {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          candidateEmail: candidateData.email,
+          candidateSource: candidateData.source
+        });
+
         // Handle specific constraint violations
-        if (error.code === '23505' && error.message.includes('email')) {
-          throw new Error(`Email ${candidateData.email} đã tồn tại trong hệ thống`);
+        if (error.code === '23505') {
+          if (error.message.includes('email')) {
+            throw new Error(`Email ${candidateData.email} đã tồn tại trong hệ thống`);
+          }
+          if (error.message.includes('candidates_pkey')) {
+            throw new Error(`Lỗi khóa chính khi tạo ứng viên ${candidateData.email}`);
+          }
+          // Generic unique constraint violation
+          throw new Error(`Dữ liệu trùng lặp: ${error.message}`);
         }
+
+        if (error.code === '23503') {
+          throw new Error(`Lỗi ràng buộc dữ liệu (foreign key): ${error.message}`);
+        }
+
         throw error;
       }
       return data;
