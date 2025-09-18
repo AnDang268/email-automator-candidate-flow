@@ -33,6 +33,7 @@ export class EmailFormatConverter {
     // No title/company formatting - emails start directly with "Kính gửi"
 
     // Auto-bold ALL variables {{}} per hr_email_rules_updated (1).md
+    // This ensures variables are bold when rendered, but preserves the template format
     html = html.replace(/\{\{([^}]+)\}\}/g, '<strong>{{$1}}</strong>');
 
     // Bold other important text but remove ** markers
@@ -167,11 +168,19 @@ export class EmailFormatConverter {
     variables: Record<string, any>,
     outputFormat: 'html' | 'text' = 'html'
   ): string {
-    // First substitute variables
+    // First substitute variables with bold formatting for HTML
     let rendered = content;
     for (const [key, value] of Object.entries(variables)) {
       const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
-      rendered = rendered.replace(regex, String(value || ''));
+      const replacement = String(value || '');
+
+      if (outputFormat === 'html') {
+        // Make substituted variables bold in HTML
+        rendered = rendered.replace(regex, `<strong>${replacement}</strong>`);
+      } else {
+        // Plain text substitution
+        rendered = rendered.replace(regex, replacement);
+      }
     }
 
     // Then convert format if needed
