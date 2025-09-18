@@ -346,15 +346,28 @@ Bộ phận Hành chính – Nhân sự
   }
 
   /**
-   * Get all email templates
+   * Get all email templates (only CANDIDATE templates for dropdown)
    */
   async getAllTemplates(): Promise<ServiceResult<EmailTemplate[]>> {
     return this.execute(
       async () => {
+        // Only get CANDIDATE templates (not USER system templates)
+        const candidateTemplateCodes = [
+          'TEMPLATE_POLITE_REJECTION',
+          'TEMPLATE_INTERVIEW_INVITATION',
+          'TEMPLATE_JOB_OFFER',
+          'TEMPLATE_WELCOME',
+          'TEMPLATE_THANKS_AFTER_INTERVIEW',
+          'TEMPLATE_THANKS_INTERN_APPLICANT',
+          'TEMPLATE_THANKS_APPLICATION'
+        ];
+
         const { data, error } = await supabase
           .from('email_templates')
           .select('*')
-          .order('created_at', { ascending: false });
+          .in('template_code', candidateTemplateCodes)
+          .eq('is_active', true)
+          .order('template_name', { ascending: true });
 
         if (error) throw error;
 
@@ -366,12 +379,14 @@ Bộ phận Hành chính – Nhân sự
           subject: template.subject_template,
           htmlContent: template.body_template, // Map body_template to htmlContent
           textContent: template.body_template, // Use same content for text (will be converted)
-          variables: Array.isArray(template.variables) ? template.variables : [],
+          variables: this.parseVariables(template.variables), // Parse variables correctly
           category: 'recruitment' as const, // Default category for HR templates
           isActive: template.is_active === true, // Map is_active to isActive
           created_at: template.created_at,
           updated_at: template.updated_at
         }));
+
+        console.log(`📧 EnhancedEmailTemplateService: Loaded ${mappedData.length} candidate templates`, mappedData.map(t => t.code));
 
         return mappedData;
       },
@@ -392,7 +407,23 @@ Bộ phận Hành chính – Nhân sự
           .single();
 
         if (error && error.code !== 'PGRST116') throw error;
-        return data;
+
+        if (!data) return null;
+
+        // Map database fields to frontend interface
+        return {
+          id: data.id,
+          name: data.template_name,
+          code: data.template_code,
+          subject: data.subject_template,
+          htmlContent: data.body_template,
+          textContent: data.body_template,
+          variables: this.parseVariables(data.variables),
+          category: 'recruitment' as const,
+          isActive: data.is_active === true,
+          created_at: data.created_at,
+          updated_at: data.updated_at
+        };
       },
       'getTemplateById',
       { id }
@@ -408,12 +439,28 @@ Bộ phận Hành chính – Nhân sự
         const { data, error } = await supabase
           .from('email_templates')
           .select('*')
-          .eq('code', code)
-          .eq('isActive', true)
+          .eq('template_code', code) // Fix: use template_code not code
+          .eq('is_active', true) // Fix: use is_active not isActive
           .single();
 
         if (error && error.code !== 'PGRST116') throw error;
-        return data;
+
+        if (!data) return null;
+
+        // Map database fields to frontend interface
+        return {
+          id: data.id,
+          name: data.template_name,
+          code: data.template_code,
+          subject: data.subject_template,
+          htmlContent: data.body_template,
+          textContent: data.body_template,
+          variables: this.parseVariables(data.variables),
+          category: 'recruitment' as const,
+          isActive: data.is_active === true,
+          created_at: data.created_at,
+          updated_at: data.updated_at
+        };
       },
       'getTemplateByCode',
       { code }
@@ -675,6 +722,62 @@ Bộ phận Hành chính – Nhân sự
       'sendTemplateEmail',
       { templateId: request.templateId, recipientCount: request.recipients.length }
     );
+  }
+
+  /**
+   * Parse variables from database format to frontend format
+   */
+  private parseVariables(variables: any): EmailTemplateVariable[] {
+    try {
+      let parsedVariables: string[] = [];
+
+      if (Array.isArray(variables)) {
+        parsedVariables = variables;
+      } else if (typeof variables === 'string') {
+        parsedVariables = JSON.parse(variables);
+      } else if (variables === null || variables === undefined) {
+        return [];
+      }
+
+      // Convert string array to EmailTemplateVariable format
+      return parsedVariables.map(varName => ({
+        key: varName,
+        label: this.getVariableLabel(varName),
+        required: true,
+        type: this.getVariableType(varName)
+      }));
+    } catch (error) {
+      console.warn('Failed to parse template variables:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get human-readable label for variable
+   */
+  private getVariableLabel(varName: string): string {
+    const labelMap: Record<string, string> = {
+      candidateName: 'Tên ứng viên',
+      position: 'Vị trí',
+      interviewDate: 'Ngày phỏng vấn',
+      interviewLocation: 'Địa điểm phỏng vấn',
+      interviewer: 'Người phỏng vấn',
+      startDate: 'Ngày bắt đầu làm việc',
+      department: 'Phòng ban',
+      manager: 'Quản lý trực tiếp'
+    };
+    return labelMap[varName] || varName;
+  }
+
+  /**
+   * Get variable type for UI
+   */
+  private getVariableType(varName: string): 'text' | 'date' | 'email' | 'url' | 'number' {
+    const typeMap: Record<string, 'text' | 'date' | 'email' | 'url' | 'number'> = {
+      interviewDate: 'date',
+      startDate: 'date'
+    };
+    return typeMap[varName] || 'text';
   }
 
   /**
