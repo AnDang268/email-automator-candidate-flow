@@ -20,6 +20,29 @@ export interface ParsedCandidate {
 type RawRowData = Record<string, string | undefined>;
 
 export class FileProcessingService {
+  // Convert gender labels to database codes
+  private static convertGenderToCode(gender: string): string {
+    if (!gender) return "";
+
+    const lowerGender = gender.toLowerCase().trim();
+    const genderMap: Record<string, string> = {
+      // Vietnamese labels to codes
+      "nam": "male",
+      "nữ": "female",
+      "khác": "other",
+      // English labels to codes
+      "male": "male",
+      "female": "female",
+      "other": "other",
+      // Alternative spellings
+      "nu": "female",
+      "nam giới": "male",
+      "nữ giới": "female"
+    };
+
+    return genderMap[lowerGender] || gender; // Return original if not found
+  }
+
   // Parse CSV file
   static parseCSV(file: File): Promise<ParsedCandidate[]> {
     return new Promise((resolve, reject) => {
@@ -44,7 +67,7 @@ export class FileProcessingService {
                 linkedin_url: (row.linkedin_url || row["LinkedIn URL"] || row.linkedin || "").trim(),
                 cv_url: (row.cv_url || row["CV URL"] || "").trim(),
                 source: (row.source || row.Source || "CV_UPLOAD").trim(),
-                gender: (row.gender || row.Gender || "").trim(),
+                gender: this.convertGenderToCode(row.gender || row.Gender || ""),
                 status: (row.status || row.Status || "").trim(),
                 position: (row.position || row.Position || "").trim(),
               };
@@ -139,7 +162,7 @@ export class FileProcessingService {
                 "",
               cv_url: rowData.cv_url || rowData["cv url"] || "",
               source: rowData.source || "CV_UPLOAD",
-              gender: rowData.gender || "",
+              gender: this.convertGenderToCode(rowData.gender || ""),
               status: rowData.status || "",
               position: rowData.position || "",
             };
@@ -178,7 +201,7 @@ export class FileProcessingService {
                 row.linkedin_url || row.linkedinUrl || row.linkedin || "",
               cv_url: row.cv_url || row.cvUrl || "",
               source: row.source || "CV_UPLOAD", // Valid source from candidate_sources
-              gender: row.gender || "",
+              gender: this.convertGenderToCode(row.gender || ""),
             }))
             .filter(
               (candidate: ParsedCandidate) =>
