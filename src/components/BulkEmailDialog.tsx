@@ -54,7 +54,8 @@ interface BulkEmailDialogProps {
 
 interface EmailTemplate {
   template_code: string;
-  template_name: string;
+  name?: string;
+  template_name?: string;
   subject_template: string;
   body_template: string;
   is_active: boolean;
@@ -95,9 +96,9 @@ export function BulkEmailDialog({
     try {
       const { data, error } = await supabase
         .from("email_templates")
-        .select("template_code, template_name, subject_template, body_template, is_active")
+        .select("template_code, name, template_name, subject_template, body_template, is_active")
         .eq("is_active", true)
-        .order("template_name");
+        .order("name");
 
       if (error) throw error;
       console.log("📧 Loaded templates:", data);
@@ -283,7 +284,7 @@ export function BulkEmailDialog({
               <SelectContent>
                 {templates.map((template) => (
                   <SelectItem key={template.template_code} value={template.template_code}>
-                    {template.template_name}
+                    {template.name || template.template_name}
                   </SelectItem>
                 ))}
               </SelectContent>
