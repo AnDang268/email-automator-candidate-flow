@@ -81,12 +81,49 @@ class CandidateSourceService {
 
   static async getValidSourceCode(inputCode?: string, fallbackCode: string = "OTHER"): Promise<string> {
     if (!inputCode) return fallbackCode;
-    
+
     const sources = await this.getAllSources();
-    const validSource = sources.find(source => 
+
+    // First try exact match
+    let validSource = sources.find(source =>
       source.code.toLowerCase() === inputCode.toLowerCase()
     );
-    
+
+    // If no exact match, try to map common variations
+    if (!validSource) {
+      const inputLower = inputCode.toLowerCase();
+      validSource = sources.find(source => {
+        const sourceLower = source.code.toLowerCase();
+
+        // Map common CSV variations to database codes
+        switch (inputLower) {
+          case 'website':
+          case 'web':
+          case 'company_website':
+            return sourceLower === 'website';
+          case 'linkedin':
+          case 'linked_in':
+            return sourceLower === 'linkedin';
+          case 'job_board':
+          case 'job_portal':
+          case 'jobboard':
+          case 'portal':
+            return sourceLower === 'job_portal';
+          case 'referral':
+          case 'refer':
+          case 'reference':
+            return sourceLower === 'referral';
+          case 'cv_upload':
+          case 'upload':
+          case 'file':
+            return sourceLower === 'cv_upload' || sourceLower === 'other';
+          default:
+            return false;
+        }
+      });
+    }
+
+    console.log(`🔍 Source mapping: "${inputCode}" → "${validSource?.code || fallbackCode}"`);
     return validSource ? validSource.code : fallbackCode;
   }
 
