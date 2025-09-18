@@ -73,6 +73,8 @@ export function EmailSendDialog({
       if (result.success && result.data) {
         console.log("📧 Raw templates count:", result.data.length);
         console.log("📧 Raw templates:", result.data);
+        console.log("📧 First template structure:", result.data[0]);
+        console.log("📧 isActive values:", result.data.map(t => ({ code: t.code, isActive: t.isActive, type: typeof t.isActive })));
 
         // Filter templates to only show active templates (remove category filter since it doesn't exist in database)
         const activeTemplates = result.data.filter(
@@ -130,6 +132,7 @@ export function EmailSendDialog({
       } else {
         console.error('❌ Failed to load email templates:', result.error);
         console.error('❌ Full result object:', result);
+        console.error('❌ Service call details - success:', result.success, 'data:', result.data);
         toast({
           title: "Lỗi tải templates",
           description: `Không thể tải danh sách template email: ${result.error || 'Unknown error'}`,

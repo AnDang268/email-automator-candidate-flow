@@ -32,11 +32,14 @@ export class EmailFormatConverter {
 
     // No title/company formatting - emails start directly with "Kính gửi"
 
-    // Bold variables in content
-    html = html.replace(/\*\*(\{\{[^}]+\}\})\*\*/g, '<strong>$1</strong>');
+    // Auto-bold ALL variables {{}} per hr_email_rules_updated (1).md
+    html = html.replace(/\{\{([^}]+)\}\}/g, '<strong>{{$1}}</strong>');
 
     // Bold other important text but remove ** markers
     html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+    // Bold company name when it appears
+    html = html.replace(/(Công ty TNHH Kiên Thành Tín|CÔNG TY TNHH KIÊN THÀNH TÍN|Kiên Thành Tín)/g, '<strong>$1</strong>');
 
     // Convert to simple HTML with natural line breaks
     html = html
