@@ -232,9 +232,19 @@ export function EmailTemplateManager() {
 
   const handleCreate = async () => {
     try {
+      // Map form data to database schema
+      const templateData = {
+        template_code: createFormData.template_code,
+        template_name: createFormData.template_code.replace(/_/g, ' '), // Generate name from code
+        subject_template: createFormData.subject,
+        body_template: createFormData.content,
+        category: 'candidate_communication',
+        is_active: createFormData.is_active,
+      };
+
       const { error } = await supabase
         .from("email_templates")
-        .insert([createFormData]);
+        .insert([templateData]);
 
       if (error) throw error;
 
@@ -262,8 +272,8 @@ export function EmailTemplateManager() {
       id: template.id,
       data: {
         template_code: template.template_code,
-        subject: template.subject,
-        content: template.content,
+        subject_template: template.subject_template,
+        body_template: template.body_template,
         is_active: template.is_active ?? false,
       },
     });
