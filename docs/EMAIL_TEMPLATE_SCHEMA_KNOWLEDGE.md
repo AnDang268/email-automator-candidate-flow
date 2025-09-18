@@ -152,6 +152,71 @@ psql "connection_string" -c "SELECT count(*) FROM email_templates;"
 SELECT template_code, template_name FROM email_templates WHERE template_code = 'TEMPLATE_NAME';
 ```
 
+## 🚀 Working Migration Example
+
+### Final Working Migration (20250918000000_add_new_candidate_email_templates.sql)
+```sql
+-- Template cảm ơn sau phỏng vấn (từ chối lịch sự)
+INSERT INTO email_templates (
+  template_code,
+  template_name,               -- CORRECT field name
+  subject_template,
+  body_template,
+  variables,                   -- JSON string format
+  is_active,
+  created_at,
+  updated_at
+) VALUES (
+  'TEMPLATE_THANKS_AFTER_INTERVIEW',
+  'Cảm ơn sau phỏng vấn - Từ chối lịch sự',
+  'Cảm ơn {{candidateTitle}} {{candidateName}} - Kết quả trao đổi tại {{companyName}}',
+  'THÔNG BÁO KẾT QUẢ PHỎNG VẤN\r\n════════════════════════════════════════════════════════════════════════════════\r\n...',
+  '["candidateName", "candidateTitle", "position", "hrManagerName", "hrManagerTitle", "companyName", "companyEmail", "companyPhone", "companyWebsite"]',
+  true,
+  NOW(),
+  NOW()
+) ON CONFLICT (template_code) DO UPDATE SET
+  template_name = EXCLUDED.template_name,
+  subject_template = EXCLUDED.subject_template,
+  body_template = EXCLUDED.body_template,
+  variables = EXCLUDED.variables,
+  updated_at = NOW();
+```
+
+## 🔥 Critical Frontend Fix
+
+### BulkEmailDialog Query (FINAL WORKING VERSION)
+```typescript
+// WORKING QUERY - Only select existing fields
+const { data, error } = await supabase
+  .from("email_templates")
+  .select("template_code, template_name, subject_template, body_template, is_active")
+  .eq("is_active", true)
+  .order("template_name");
+
+// WORKING INTERFACE
+interface EmailTemplate {
+  template_code: string;
+  template_name: string;    // No optional fields
+  subject_template: string;
+  body_template: string;
+  is_active: boolean;
+}
+
+// WORKING DISPLAY
+{templates.map((template) => (
+  <SelectItem key={template.template_code} value={template.template_code}>
+    {template.template_name}    // Direct access, no fallback needed
+  </SelectItem>
+))}
+```
+
+## 📚 Key Commits Reference
+- **a197207**: CRITICAL FIX - Remove non-existent 'name' field from query
+- **a8e455b**: HOTFIX - Quick SQL script for manual template insertion
+- **2f807d7**: DOCS - Email template schema knowledge
+- **55fbd11**: FIX - Remove non-existent columns category and created_by
+
 ---
-**Last Updated:** $(date)
-**Status:** ✅ Verified and Working
+**Last Updated:** 2025-09-18
+**Status:** ✅ Verified and Working - Templates loading successfully
