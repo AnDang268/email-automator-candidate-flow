@@ -76,10 +76,28 @@ export class IntelligentUpdateService {
         };
       }
 
+      // Get candidate gender for proper title
+      const { data: candidateDetails, error: detailsError } = await supabase
+        .from("candidates")
+        .select("full_name, email, gender")
+        .eq("id", candidateId)
+        .single();
+
+      const candidateGender = candidateDetails?.gender;
+      let candidateTitle = "Anh/Chị";
+
+      if (candidateGender) {
+        if (candidateGender.toLowerCase() === 'nam' || candidateGender.toLowerCase() === 'male') {
+          candidateTitle = "Anh";
+        } else if (candidateGender.toLowerCase() === 'nữ' || candidateGender.toLowerCase() === 'nu' || candidateGender.toLowerCase() === 'female') {
+          candidateTitle = "Chị";
+        }
+      }
+
       // Prepare template variables
       const variables: Record<string, string> = {
         candidateName: candidateData.full_name,
-        candidateTitle: "Anh/Chị",
+        candidateTitle: candidateTitle,
         position: applicationData?.position || "Ứng viên",
         companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
         interviewDate: applicationData?.interview_date ?
@@ -212,10 +230,28 @@ export class IntelligentUpdateService {
         };
       }
 
+      // Get candidate gender for proper title
+      const { data: candidateDetails, error: detailsError } = await supabase
+        .from("candidates")
+        .select("full_name, email, gender")
+        .eq("id", candidateId)
+        .single();
+
+      const candidateGender = candidateDetails?.gender;
+      let candidateTitle = "Anh/Chị";
+
+      if (candidateGender) {
+        if (candidateGender.toLowerCase() === 'nam' || candidateGender.toLowerCase() === 'male') {
+          candidateTitle = "Anh";
+        } else if (candidateGender.toLowerCase() === 'nữ' || candidateGender.toLowerCase() === 'nu' || candidateGender.toLowerCase() === 'female') {
+          candidateTitle = "Chị";
+        }
+      }
+
       // Prepare template variables
       const variables: Record<string, string> = {
         candidateName: candidateData.full_name,
-        candidateTitle: "Anh/Chị",
+        candidateTitle: candidateTitle,
         position: applicationData.position || "N/A",
         companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
         interviewDate: applicationData.interview_date ?

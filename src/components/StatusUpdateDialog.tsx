@@ -25,7 +25,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { format, isAfter, isBefore } from "date-fns";
-import { CalendarIcon, Loader2, Send, Save } from "lucide-react";
+import { CalendarIcon, Loader2, Send, Save, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +37,12 @@ import {
 import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface StatusUpdateDialogProps {
   candidate: CandidateWithApplication | null;
@@ -70,6 +76,7 @@ export function StatusUpdateDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [showEmailButton, setShowEmailButton] = useState(false);
+  const [emailTemplates, setEmailTemplates] = useState<any[]>([]);
   const [departments, setDepartments] = useState<
     { id: string; name: string; is_active: boolean; sort_order: number }[]
   >([]);
@@ -172,6 +179,13 @@ export function StatusUpdateDialog({
       });
     }
   }, [candidate, open]);
+
+  // Load email templates
+  useEffect(() => {
+    if (open) {
+      loadEmailTemplates();
+    }
+  }, [open]);
 
   // Reset fields when status changes
   useEffect(() => {
@@ -740,6 +754,65 @@ export function StatusUpdateDialog({
     }
   };
 
+  // Load email templates
+  const loadEmailTemplates = async () => {
+    try {
+      const result = await IntelligentUpdateService.getAllEmailTemplates();
+      if (result.success && result.data) {
+        setEmailTemplates(result.data);
+      }
+    } catch (error) {
+      console.error("Error loading email templates:", error);
+    }
+  };
+
+  // Send email with selected template
+  const handleSendEmailWithTemplate = async (templateCode: string) => {
+    if (!candidate) return;
+
+    setIsEmailLoading(true);
+    try {
+      const applicationData = candidate.application ? {
+        status: candidate.application.status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
+        position: candidate.application.position || position,
+        department: candidate.application.department || department,
+        interview_date: candidate.application.interview_date,
+        interview_location: candidate.application.interview_location,
+        interviewer: candidate.application.interviewer,
+        salary_offer: candidate.application.salary_offer,
+        start_date: candidate.application.start_date,
+        decision_reason: candidate.application.decision_reason,
+        notes: candidate.application.notes || notes,
+        priority: (candidate.application.priority as "HIGH" | "NORMAL" | "LOW") || "NORMAL",
+        hr_handler: candidate.application.hr_handler || hrHandler,
+      } : undefined;
+
+      const result = await IntelligentUpdateService.sendEmailWithTemplate(
+        candidate.id,
+        templateCode,
+        applicationData
+      );
+
+      if (result.success) {
+        toast({
+          title: "Email đã gửi",
+          description: result.message,
+        });
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (error) {
+      console.error("Error sending email:", error);
+      toast({
+        title: "Lỗi gửi email",
+        description: error instanceof Error ? error.message : "Không thể gửi email",
+        variant: "destructive",
+      });
+    } finally {
+      setIsEmailLoading(false);
+    }
+  };
+
   if (!candidate) return null;
 
   return (
@@ -1004,8 +1077,49 @@ export function StatusUpdateDialog({
               </Button>
             )}
 
-            {/* Button Gửi Email - Chỉ hiện khi đã có application */}
-            {candidate?.application && (
+            {/* Dropdown Gửi Email với Template - Chỉ hiện khi đã có application */}
+            {candidate?.application && emailTemplates.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    disabled={isEmailLoading}
+                    variant="default"
+                  >
+                    {isEmailLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Đang gửi...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="mr-2 h-4 w-4" />
+                        📧 Gửi Email
+                        <ChevronDown className="ml-2 h-4 w-4" />
+                      </>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64">
+                  {emailTemplates.map((template) => (
+                    <DropdownMenuItem
+                      key={template.template_code}
+                      onClick={() => handleSendEmailWithTemplate(template.template_code)}
+                      className="cursor-pointer"
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-medium">{template.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {template.category}
+                        </span>
+                      </div>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            {/* Fallback simple button nếu không có templates */}
+            {candidate?.application && emailTemplates.length === 0 && (
               <Button
                 onClick={handleSendEmailOnly}
                 disabled={isEmailLoading}

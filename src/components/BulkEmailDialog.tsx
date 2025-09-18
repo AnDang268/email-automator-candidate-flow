@@ -125,9 +125,19 @@ export function BulkEmailDialog({
 
   // Process template variables for each candidate
   const processEmailContent = (content: string, candidate: CandidateWithApplication): string => {
+    // Determine candidate title based on gender
+    let candidateTitle = "Anh/Chị";
+    if (candidate.gender) {
+      if (candidate.gender.toLowerCase() === 'nam' || candidate.gender.toLowerCase() === 'male') {
+        candidateTitle = "Anh";
+      } else if (candidate.gender.toLowerCase() === 'nữ' || candidate.gender.toLowerCase() === 'nu' || candidate.gender.toLowerCase() === 'female') {
+        candidateTitle = "Chị";
+      }
+    }
+
     const variables: Record<string, string> = {
       candidateName: candidate.full_name,
-      candidateTitle: "Anh/Chị",
+      candidateTitle: candidateTitle,
       position: candidate.application?.position || "Ứng viên",
       companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
       contactPerson: "Hr Team",
