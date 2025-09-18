@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ApplicationFormData } from "@/types/database";
 import { UserPermissions } from "@/hooks/usePermissions";
 import { RealEmailService } from "./realEmailService";
-import { UnifiedEmailService } from "./unifiedEmailService";
+// import { UnifiedEmailService } from "./unifiedEmailService"; // Unused import
 
 export interface UpdateResult {
   success: boolean;
@@ -39,6 +39,122 @@ export interface ApplicationExisting {
 }
 
 export class IntelligentUpdateService {
+  /**
+   * Send email manually for status update
+   */
+  static async sendStatusEmail(
+    candidateId: string,
+    status: string,
+    applicationData: ApplicationFormData
+  ): Promise<UpdateResult> {
+    try {
+      // Get candidate info for email
+      const { data: candidateData, error: candidateError } = await supabase
+        .from("candidates")
+        .select("full_name, email")
+        .eq("id", candidateId)
+        .single();
+
+      if (candidateError || !candidateData) {
+        return {
+          success: false,
+          message: "Không tìm thấy thông tin ứng viên"
+        };
+      }
+
+      // Get email template based on status
+      const statusTemplateMap: Record<string, string> = {
+        'INTERVIEW': 'TEMPLATE_INTERVIEW_INVITATION',
+        'ACCEPT': 'TEMPLATE_JOB_OFFER',
+        'REJECT': 'TEMPLATE_POLITE_REJECTION'
+      };
+
+      const templateCode = statusTemplateMap[status];
+      if (!templateCode) {
+        return {
+          success: false,
+          message: `Không có template email cho trạng thái ${status}`
+        };
+      }
+
+      const { data: templateData, error: templateError } = await supabase
+        .from("email_templates")
+        .select("*")
+        .eq("template_code", templateCode)
+        .eq("is_active", true)
+        .single();
+
+      if (templateError || !templateData) {
+        return {
+          success: false,
+          message: `Không tìm thấy template ${templateCode}`
+        };
+      }
+
+      // Prepare template variables
+      const variables: Record<string, string> = {
+        candidateName: candidateData.full_name,
+        candidateTitle: "Anh/Chị",
+        position: applicationData.position || "N/A",
+        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+        interviewDate: applicationData.interview_date ?
+          new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
+          new Date().toLocaleDateString('vi-VN'),
+        interviewTime: "14:00",
+        interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
+        interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
+        contactPerson: "Hr Team",
+        contactPhone: "0123456789",
+        companyEmail: "nhansu@kienthanhtin.com",
+        companyWebsite: "www.kienthanhtin.com"
+      };
+
+      // Replace variables in template
+      let subject = templateData.subject_template || `Email ${status}`;
+      let emailContent = templateData.body_template || "Nội dung email";
+
+      Object.entries(variables).forEach(([key, value]) => {
+        const placeholder = `{{${key}}}`;
+        subject = subject.replace(new RegExp(placeholder, 'g'), value);
+        emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
+      });
+
+      // Send email using RealEmailService
+      const emailResult = await RealEmailService.sendCandidateNotificationEmail(
+        candidateData.email,
+        candidateData.full_name,
+        subject,
+        emailContent,
+        templateCode
+      );
+
+      // Log the email attempt
+      await supabase.from('email_logs').insert({
+        recipient_email: candidateData.email,
+        subject: subject,
+        email_body: emailContent,
+        status: emailResult.success ? 'SENT_REAL' : 'FAILED',
+        sent_at: new Date().toISOString(),
+        template_used: templateCode,
+        template_variables_complete: true,
+        error_message: emailResult.success ? null : emailResult.message
+      });
+
+      return {
+        success: emailResult.success,
+        message: emailResult.success
+          ? `Email ${status} đã được gửi tới ${candidateData.email}`
+          : `Email gửi thất bại: ${emailResult.message}`
+      };
+
+    } catch (error) {
+      console.error("Error sending status email:", error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Lỗi không xác định"
+      };
+    }
+  }
   /**
    * Check if application exists and get current data
    */
@@ -269,9 +385,9 @@ export class IntelligentUpdateService {
 
         if (error) throw error;
 
-        // Only send email for non-PENDING status (actual status change)
-        let emailMessage = "";
-        if (applicationData.status !== "PENDING") {
+        // Email sending is now manual - disabled auto email
+        let emailMessage = " - Email sẽ được gửi thủ công";
+        if (false && applicationData.status !== "PENDING") { // Disabled auto email
           try {
             // Get candidate info for email
             const { data: candidateData, error: candidateError } = await supabase
@@ -294,8 +410,8 @@ export class IntelligentUpdateService {
                 const { data: templateData, error: templateError } = await supabase
                   .from("email_templates")
                   .select("*")
-                  .eq("code", templateCode)
-                  .eq("isActive", true)
+                  .eq("template_code", templateCode)
+                  .eq("is_active", true)
                   .single();
 
                 if (!templateError && templateData) {
@@ -543,8 +659,8 @@ export class IntelligentUpdateService {
               const { data: templateData, error: templateError } = await supabase
                 .from("email_templates")
                 .select("*")
-                .eq("code", templateCode)
-                .eq("isActive", true)
+                .eq("template_code", templateCode)
+                .eq("is_active", true)
                 .single();
 
               if (!templateError && templateData) {
@@ -573,9 +689,9 @@ export class IntelligentUpdateService {
                     "Thỏa thuận"
                 };
 
-                // Replace variables in subject and textContent
-                let subject = templateData.subject;
-                let emailContent = templateData.textContent;
+                // Replace variables in subject and body_template
+                let subject = templateData.subject_template || 'Email thông báo';
+                let emailContent = templateData.body_template || 'Nội dung email';
 
                 Object.entries(variables).forEach(([key, value]) => {
                   const placeholder = `{{${key}}}`;
@@ -614,7 +730,7 @@ export class IntelligentUpdateService {
                 email_body: emailContent,
                 status: 'SENT_REAL',
                 sent_at: new Date().toISOString(),
-                template_used: `CANDIDATE_STATUS_${applicationData.status}`,
+                template_used: templateCode,
                 template_variables_complete: true
               });
             } else {
@@ -623,11 +739,11 @@ export class IntelligentUpdateService {
               // Log failed email
               await supabase.from('email_logs').insert({
                 recipient_email: candidateData.email,
-                subject: subject,
-                email_body: emailContent,
+                subject: subject || 'Email thông báo',
+                email_body: emailContent || 'Nội dung email',
                 status: 'FAILED',
                 sent_at: new Date().toISOString(),
-                template_used: `CANDIDATE_STATUS_${applicationData.status}`,
+                template_used: templateCode,
                 template_variables_complete: true,
                 error_message: emailResult.message
               });

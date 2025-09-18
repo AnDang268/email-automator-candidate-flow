@@ -31,6 +31,8 @@ import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 import { EmailSendDialog } from "@/components/EmailSendDialog";
+import { BulkEmailDialog } from "@/components/BulkEmailDialog";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const Dashboard = () => {
   const { can } = usePermissions();
@@ -47,6 +49,10 @@ const Dashboard = () => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+
+  // Bulk selection state
+  const [selectedCandidates, setSelectedCandidates] = useState<CandidateWithApplication[]>([]);
+  const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false);
 
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -259,6 +265,29 @@ const Dashboard = () => {
     }
   };
 
+  // Bulk selection handlers
+  const handleSelectCandidate = (candidate: CandidateWithApplication, checked: boolean) => {
+    if (checked) {
+      setSelectedCandidates(prev => [...prev, candidate]);
+    } else {
+      setSelectedCandidates(prev => prev.filter(c => c.id !== candidate.id));
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedCandidates(filteredCandidates);
+    } else {
+      setSelectedCandidates([]);
+    }
+  };
+
+  const handleBulkEmailComplete = () => {
+    setSelectedCandidates([]);
+    setShowBulkEmailDialog(false);
+    fetchCandidates(); // Refresh data
+  };
+
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
@@ -320,18 +349,29 @@ const Dashboard = () => {
 
     const status = application?.status && statusConfig[application.status as keyof typeof statusConfig] ? statusConfig[application.status as keyof typeof statusConfig] : null;
 
+    const isSelected = selectedCandidates.some(c => c.id === candidate.id);
+
     return (
-      <MobileCard
-        key={candidate.id}
-        title={candidate.full_name}
-        subtitle={candidate.email}
-        status={status ? { label: status.label, variant: status.variant } : undefined}
-        metadata={[
-          { label: "Nguồn", value: candidate.source || "N/A" },
-          { label: "Vị trí", value: application?.position || "N/A" },
-          { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
-        ]}
-        actions={
+      <div className="flex items-start space-x-3">
+        {/* Checkbox for bulk selection */}
+        <Checkbox
+          checked={isSelected}
+          onCheckedChange={(checked) => handleSelectCandidate(candidate, checked as boolean)}
+          className="mt-4"
+        />
+
+        <div className="flex-1">
+          <MobileCard
+            key={candidate.id}
+            title={candidate.full_name}
+            subtitle={candidate.email}
+            status={status ? { label: status.label, variant: status.variant } : undefined}
+            metadata={[
+              { label: "Nguồn", value: candidate.source || "N/A" },
+              { label: "Vị trí", value: application?.position || "N/A" },
+              { label: "Ngày tạo", value: new Date(candidate.created_at).toLocaleDateString('vi-VN') }
+            ]}
+            actions={
           <div className="flex gap-1">
             <Button size="sm" variant="ghost" onClick={() => handleViewCandidate(candidate)}>
               <Eye className="h-4 w-4" />
@@ -368,7 +408,9 @@ const Dashboard = () => {
             )}
           </div>
         }
-      />
+          />
+        </div>
+      </div>
     );
   };
 
@@ -483,6 +525,43 @@ const Dashboard = () => {
             </TabsList>
             
             <TabsContent value="candidates" className="mt-6">
+              {/* Bulk Actions Controls */}
+              {filteredCandidates.length > 0 && (
+                <div className="flex items-center justify-between mb-4 p-4 bg-gray-50 rounded-lg">
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={selectedCandidates.length === filteredCandidates.length && filteredCandidates.length > 0}
+                        onCheckedChange={handleSelectAll}
+                      />
+                      <span className="text-sm font-medium">
+                        Chọn tất cả ({selectedCandidates.length}/{filteredCandidates.length})
+                      </span>
+                    </div>
+
+                    {selectedCandidates.length > 0 && (
+                      <Button
+                        onClick={() => setShowBulkEmailDialog(true)}
+                        className="bg-blue-600 hover:bg-blue-700"
+                      >
+                        <Mail className="mr-2 h-4 w-4" />
+                        📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                      </Button>
+                    )}
+                  </div>
+
+                  {selectedCandidates.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedCandidates([])}
+                    >
+                      Bỏ chọn tất cả
+                    </Button>
+                  )}
+                </div>
+              )}
+
               <ListView
                 title="Danh sách ứng viên"
                 description="Quản lý tất cả ứng viên trong hệ thống"
@@ -632,6 +711,14 @@ const Dashboard = () => {
           onUpdate={fetchCandidates}
         />
       )}
+
+      {/* Bulk Email Dialog */}
+      <BulkEmailDialog
+        candidates={selectedCandidates}
+        open={showBulkEmailDialog}
+        onOpenChange={setShowBulkEmailDialog}
+        onComplete={handleBulkEmailComplete}
+      />
     </div>
   );
 };

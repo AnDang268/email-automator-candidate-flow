@@ -25,7 +25,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { format, isAfter, isBefore } from "date-fns";
-import { CalendarIcon, Loader2, Send } from "lucide-react";
+import { CalendarIcon, Loader2, Send, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -68,6 +68,8 @@ export function StatusUpdateDialog({
   const [startDate, setStartDate] = useState<Date>();
   const [notes, setNotes] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isEmailLoading, setIsEmailLoading] = useState(false);
+  const [showEmailButton, setShowEmailButton] = useState(false);
   const [departments, setDepartments] = useState<
     { id: string; name: string; is_active: boolean; sort_order: number }[]
   >([]);
@@ -370,8 +372,8 @@ export function StatusUpdateDialog({
       bypassForDebug: true // Always allow for debugging
     });
 
-    // Temporarily bypass permission check for debugging
-    if (!hasPermission && false) { // Set to false to always allow for debugging
+    // Check permissions properly
+    if (!hasPermission) {
       console.error("❌ Permission denied: changeStatus");
       toast({
         title: "Không có quyền",
@@ -495,6 +497,11 @@ export function StatusUpdateDialog({
 
         onUpdate();
         handleOpenChange(false);
+
+        // Show email button if status allows email
+        if (['INTERVIEW', 'ACCEPT', 'REJECT'].includes(status)) {
+          setShowEmailButton(true);
+        }
       } else {
         throw new Error(result.message);
       }
@@ -579,6 +586,157 @@ export function StatusUpdateDialog({
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Function để chỉ lưu status, không gửi email
+  const handleSaveStatusOnly = async () => {
+    console.log("🔍 handleSaveStatusOnly called");
+
+    // Validate form trước
+    if (!candidate || !status || !position.trim()) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng điền đầy đủ thông tin bắt buộc (trạng thái và vị trí)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (status === "REJECT" && !decisionReason.trim()) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng nhập lý do từ chối",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // Prepare application data giống như handleSubmit
+      let finalStartDate = startDate;
+      if (status === "ACCEPT" && !finalStartDate) {
+        finalStartDate = getDefaultStartDate();
+      }
+
+      const applicationData: ApplicationFormData = {
+        status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
+        position: position.trim() || candidate?.application?.position || "Vị trí chưa xác định",
+        department,
+        notes,
+        priority: priority as "HIGH" | "NORMAL" | "LOW",
+        hr_handler: hrHandler,
+        ...(status === "INTERVIEW" && {
+          interview_date: interviewDate?.toISOString(),
+          interview_location: interviewLocation,
+          interviewer: interviewer,
+          interview_type: interviewType,
+        }),
+        ...(status === "ACCEPT" && {
+          salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
+          start_date:
+            finalStartDate?.toISOString() ||
+            getDefaultStartDate().toISOString(),
+        }),
+        ...(status === "REJECT" && {
+          decision_reason: decisionReason,
+        }),
+      };
+
+      // Validate data
+      const validation = IntelligentUpdateService.validateApplicationData(applicationData);
+      if (!validation.valid) {
+        toast({
+          title: "Lỗi validation",
+          description: validation.errors.join(". "),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Use updateApplicationOnly (without email)
+      const { data, error } = await supabase
+        .from("applications")
+        .upsert({
+          candidate_id: candidate.id,
+          ...applicationData,
+          updated_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "Thành công",
+        description: "Status đã được cập nhật. Email sẽ gửi riêng.",
+      });
+
+      onUpdate();
+      // Không đóng dialog để user có thể gửi email
+    } catch (error) {
+      console.error("Error saving status:", error);
+      toast({
+        title: "Lỗi lưu status",
+        description: error instanceof Error ? error.message : "Không thể lưu status",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Function để chỉ gửi email cho status hiện tại
+  const handleSendEmailOnly = async () => {
+    if (!candidate?.application?.status) {
+      toast({
+        title: "Lỗi",
+        description: "Chưa có status để gửi email",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsEmailLoading(true);
+    try {
+      // Use existing sendStatusEmail from IntelligentUpdateService
+      const result = await IntelligentUpdateService.sendStatusEmail(
+        candidate.id,
+        candidate.application.status,
+        {
+          status: candidate.application.status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
+          position: candidate.application.position || position,
+          department: candidate.application.department || department,
+          interview_date: candidate.application.interview_date,
+          interview_location: candidate.application.interview_location,
+          interviewer: candidate.application.interviewer,
+          salary_offer: candidate.application.salary_offer,
+          start_date: candidate.application.start_date,
+          decision_reason: candidate.application.decision_reason,
+          notes: candidate.application.notes || notes,
+          priority: (candidate.application.priority as "HIGH" | "NORMAL" | "LOW") || "NORMAL",
+          hr_handler: candidate.application.hr_handler || hrHandler,
+        }
+      );
+
+      if (result.success) {
+        toast({
+          title: "Email đã gửi",
+          description: result.message,
+        });
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (error) {
+      console.error("Error sending email:", error);
+      toast({
+        title: "Lỗi gửi email",
+        description: error instanceof Error ? error.message : "Không thể gửi email",
+        variant: "destructive",
+      });
+    } finally {
+      setIsEmailLoading(false);
     }
   };
 
@@ -815,31 +973,57 @@ export function StatusUpdateDialog({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex justify-between">
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Hủy
           </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={
-              !status ||
-              (status === "REJECT" && !decisionReason.trim()) ||
-              isLoading ||
-              candidate?.application?.status === "ACCEPT"
-            }
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Đang xử lý...
-              </>
-            ) : (
-              <>
-                <Send className="mr-2 h-4 w-4" />
-                Cập nhật & Gửi Email
-              </>
+
+          <div className="flex space-x-2">
+            {/* Button Lưu Status - Không gửi email */}
+            <Button
+              variant="outline"
+              onClick={handleSaveStatusOnly}
+              disabled={
+                !status ||
+                (status === "REJECT" && !decisionReason.trim()) ||
+                isLoading ||
+                candidate?.application?.status === "ACCEPT"
+              }
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Đang lưu...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  💾 Lưu Status
+                </>
+              )}
+            </Button>
+
+            {/* Button Gửi Email - Chỉ hiện khi đã có application */}
+            {candidate?.application && (
+              <Button
+                onClick={handleSendEmailOnly}
+                disabled={isEmailLoading}
+                variant="default"
+              >
+                {isEmailLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Đang gửi...
+                  </>
+                ) : (
+                  <>
+                    <Send className="mr-2 h-4 w-4" />
+                    📧 Gửi Email
+                  </>
+                )}
+              </Button>
             )}
-          </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
