@@ -357,7 +357,23 @@ Bộ phận Hành chính – Nhân sự
           .order('created_at', { ascending: false });
 
         if (error) throw error;
-        return data || [];
+
+        // Map database fields to frontend interface
+        const mappedData = (data || []).map(template => ({
+          id: template.id,
+          name: template.template_name,
+          code: template.template_code,
+          subject: template.subject_template,
+          htmlContent: template.body_template, // Map body_template to htmlContent
+          textContent: template.body_template, // Use same content for text (will be converted)
+          variables: Array.isArray(template.variables) ? template.variables : [],
+          category: 'recruitment' as const, // Default category for HR templates
+          isActive: template.is_active === true, // Map is_active to isActive
+          created_at: template.created_at,
+          updated_at: template.updated_at
+        }));
+
+        return mappedData;
       },
       'getAllTemplates'
     );
