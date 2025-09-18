@@ -242,7 +242,7 @@ export class BatchImportService {
         console.error(`❌ Error processing file "${file.name}":`, error);
 
         batchResult.failedFiles++;
-        batchResult.errors.push(`File "${file.name}": ${error}`);
+        batchResult.errors.push(`File "${file.name}": ${error instanceof Error ? error.message : String(error)}`);
         batchResult.details.push({
           fileName: file.name,
           result: {

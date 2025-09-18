@@ -1240,7 +1240,9 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                             ? error
                             : error instanceof Error
                               ? error.message
-                              : String(error)
+                              : error && typeof error === 'object' && error.message
+                                ? error.message
+                                : JSON.stringify(error, null, 2)
                           }
                         </div>
                       ))}

@@ -207,13 +207,33 @@ export class CandidateService {
     candidateData: CandidateInsert,
   ): Promise<Candidate> {
     try {
+      // First check if candidate with this email already exists
+      if (candidateData.email) {
+        const { data: existingCandidate } = await supabase
+          .from("candidates")
+          .select("id, email, full_name")
+          .eq("email", candidateData.email)
+          .maybeSingle();
+
+        if (existingCandidate) {
+          console.warn(`⚠️ Candidate with email ${candidateData.email} already exists:`, existingCandidate);
+          throw new Error(`Ứng viên với email ${candidateData.email} đã tồn tại: ${existingCandidate.full_name}`);
+        }
+      }
+
       const { data, error } = await supabase
         .from("candidates")
         .insert(candidateData)
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        // Handle specific constraint violations
+        if (error.code === '23505' && error.message.includes('email')) {
+          throw new Error(`Email ${candidateData.email} đã tồn tại trong hệ thống`);
+        }
+        throw error;
+      }
       return data;
     } catch (error) {
       console.error("Error creating candidate:", error);

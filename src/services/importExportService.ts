@@ -182,36 +182,46 @@ export class ImportExportService {
 
           validCandidateCount++;
 
-          // Check for existing candidate by email (and phone if available)
+          // Check for existing candidate by email (improved duplicate detection)
           let existingCandidates: Array<{
             id: string;
             email: string;
             phone: string | null;
+            full_name: string;
           }> = [];
+
           if (candidateData.email) {
-            const emailQuery = candidateData.phone
-              ? `email.eq.${candidateData.email},phone.eq.${candidateData.phone}`
-              : `email.eq.${candidateData.email}`;
+            try {
+              // Use exact email match first to avoid false positives
+              const { data: emailMatches, error: emailError } = await supabase
+                .from("candidates")
+                .select("id, email, phone, full_name")
+                .eq("email", candidateData.email);
 
-            const candidateResult = await AuthService.safeDatabaseOperation(
-              async () => {
-                const { data, error } = await supabase
+              if (emailError) {
+                console.error("Email duplicate check failed:", emailError);
+                result.failed++;
+                result.errors.push(`Không thể kiểm tra email trùng lặp cho ${candidateData.email}: ${emailError.message}`);
+                continue;
+              }
+
+              existingCandidates = emailMatches || [];
+
+              // Also check phone if provided (as secondary check)
+              if (candidateData.phone && existingCandidates.length === 0) {
+                const { data: phoneMatches, error: phoneError } = await supabase
                   .from("candidates")
-                  .select("id, email, phone")
-                  .or(emailQuery);
+                  .select("id, email, phone, full_name")
+                  .eq("phone", candidateData.phone);
 
-                if (error) throw error;
-                return data || [];
-              },
-              "tìm kiếm ứng viên hiện có"
-            );
-
-            if (candidateResult) {
-              existingCandidates = candidateResult;
-            } else {
-              // If query failed, skip this candidate
+                if (!phoneError && phoneMatches && phoneMatches.length > 0) {
+                  existingCandidates.push(...phoneMatches);
+                }
+              }
+            } catch (error) {
+              console.error("Duplicate check failed:", error);
               result.failed++;
-              result.errors.push(`Không thể kiểm tra ứng viên trùng lặp cho ${candidateData.email}`);
+              result.errors.push(`Lỗi kiểm tra trùng lặp cho ${candidateData.email}: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
               continue;
             }
           }
@@ -271,22 +281,37 @@ export class ImportExportService {
               }
 
               result.duplicates++;
-              result.errors.push(`Duplicate: ${candidateData.email}`);
+              result.errors.push(`Trùng lặp email: ${candidateData.email} (đã tồn tại: ${exactMatch.full_name})`);
               continue;
             }
           }
 
-          // Insert new candidate
-          const newCandidate = await CandidateService.createCandidate({
-            full_name: candidateData.full_name,
-            email: candidateData.email,
-            phone: candidateData.phone || null,
-            linkedin_url: candidateData.linkedin_url || null,
-            cv_url: candidateData.cv_url || null,
-            source: candidateData.source || await getDefaultImportSource(),
-            gender: candidateData.gender || null,
-            // Note: address field added to database but not in current type definition
-          });
+          // Insert new candidate with enhanced error handling
+          let newCandidate;
+          try {
+            newCandidate = await CandidateService.createCandidate({
+              full_name: candidateData.full_name,
+              email: candidateData.email,
+              phone: candidateData.phone || null,
+              linkedin_url: candidateData.linkedin_url || null,
+              cv_url: candidateData.cv_url || null,
+              source: candidateData.source || await getDefaultImportSource(),
+              gender: candidateData.gender || null,
+              // Note: address field added to database but not in current type definition
+            });
+          } catch (createError) {
+            console.error("Failed to create candidate:", createError);
+
+            // Check if it's a duplicate email error that wasn't caught earlier
+            if (createError instanceof Error && createError.message.includes('đã tồn tại')) {
+              result.duplicates++;
+              result.errors.push(createError.message);
+            } else {
+              result.failed++;
+              result.errors.push(`Không thể tạo ứng viên ${candidateData.full_name} (${candidateData.email}): ${createError instanceof Error ? createError.message : 'Lỗi không xác định'}`);
+            }
+            continue;
+          }
 
           // Create candidate profile
           await this.createCandidateProfile(newCandidate.id, candidateData, extractedText);
