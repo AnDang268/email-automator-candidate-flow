@@ -289,13 +289,20 @@ export class ImportExportService {
           // Insert new candidate with enhanced error handling
           let newCandidate;
           try {
+            // Validate and map source before creating
+            const validSource = candidateData.source
+              ? await mapToValidCandidateSource(candidateData.source, "OTHER")
+              : await getDefaultImportSource();
+
+            console.log(`📝 Creating candidate: ${candidateData.full_name} with source: ${candidateData.source} → ${validSource}`);
+
             newCandidate = await CandidateService.createCandidate({
               full_name: candidateData.full_name,
               email: candidateData.email,
               phone: candidateData.phone || null,
               linkedin_url: candidateData.linkedin_url || null,
               cv_url: candidateData.cv_url || null,
-              source: candidateData.source || await getDefaultImportSource(),
+              source: validSource,
               gender: candidateData.gender || null,
               // Note: address field added to database but not in current type definition
             });
@@ -307,8 +314,20 @@ export class ImportExportService {
               result.duplicates++;
               result.errors.push(createError.message);
             } else {
+              console.error("Detailed create error:", {
+                error: createError,
+                errorMessage: createError instanceof Error ? createError.message : 'Unknown',
+                errorCode: createError?.code,
+                candidateData: {
+                  full_name: candidateData.full_name,
+                  email: candidateData.email,
+                  source: candidateData.source
+                }
+              });
+
               result.failed++;
-              result.errors.push(`Không thể tạo ứng viên ${candidateData.full_name} (${candidateData.email}): ${createError instanceof Error ? createError.message : 'Lỗi không xác định'}`);
+              const errorMsg = createError instanceof Error ? createError.message : String(createError);
+              result.errors.push(`Không thể tạo ứng viên ${candidateData.full_name} (${candidateData.email}): ${errorMsg}`);
             }
             continue;
           }
