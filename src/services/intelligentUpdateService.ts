@@ -40,6 +40,127 @@ export interface ApplicationExisting {
 
 export class IntelligentUpdateService {
   /**
+   * Send email with custom template selection
+   */
+  static async sendEmailWithTemplate(
+    candidateId: string,
+    templateCode: string,
+    applicationData?: ApplicationFormData
+  ): Promise<UpdateResult> {
+    try {
+      // Get candidate info for email
+      const { data: candidateData, error: candidateError } = await supabase
+        .from("candidates")
+        .select("full_name, email")
+        .eq("id", candidateId)
+        .single();
+
+      if (candidateError || !candidateData) {
+        return {
+          success: false,
+          message: "Không tìm thấy thông tin ứng viên"
+        };
+      }
+
+      const { data: templateData, error: templateError } = await supabase
+        .from("email_templates")
+        .select("*")
+        .eq("template_code", templateCode)
+        .eq("is_active", true)
+        .single();
+
+      if (templateError || !templateData) {
+        return {
+          success: false,
+          message: `Không tìm thấy template ${templateCode}`
+        };
+      }
+
+      // Prepare template variables
+      const variables: Record<string, string> = {
+        candidateName: candidateData.full_name,
+        candidateTitle: "Anh/Chị",
+        position: applicationData?.position || "Ứng viên",
+        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+        interviewDate: applicationData?.interview_date ?
+          new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
+          new Date().toLocaleDateString('vi-VN'),
+        interviewTime: "14:00",
+        interviewLocation: applicationData?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
+        interviewer: applicationData?.interviewer || "Bộ phận Nhân sự",
+        contactPerson: "Hr Team",
+        contactPhone: "0919 534 349",
+        companyEmail: "nhansu@kienthanhtin.com",
+        companyWebsite: "www.kienthanhtin.com"
+      };
+
+      // Replace variables in template
+      let subject = templateData.subject_template || `Email ${templateCode}`;
+      let emailContent = templateData.body_template || "Nội dung email";
+
+      Object.entries(variables).forEach(([key, value]) => {
+        const placeholder = `{{${key}}}`;
+        subject = subject.replace(new RegExp(placeholder, 'g'), value);
+        emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
+      });
+
+      // Send email using RealEmailService
+      const emailResult = await RealEmailService.sendCandidateNotificationEmail(
+        candidateData.email,
+        candidateData.full_name,
+        subject,
+        emailContent,
+        templateCode
+      );
+
+      // Log the email attempt
+      await supabase.from('email_logs').insert({
+        recipient_email: candidateData.email,
+        subject: subject,
+        email_body: emailContent,
+        status: emailResult.success ? 'SENT_REAL' : 'FAILED',
+        sent_at: new Date().toISOString(),
+        template_used: templateCode,
+        template_variables_complete: true,
+        error_message: emailResult.success ? null : emailResult.message
+      });
+
+      return {
+        success: emailResult.success,
+        message: emailResult.success
+          ? `Email đã được gửi tới ${candidateData.email}`
+          : `Email gửi thất bại: ${emailResult.message}`
+      };
+
+    } catch (error) {
+      console.error("Error sending email with template:", error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Lỗi không xác định"
+      };
+    }
+  }
+
+  /**
+   * Get all available email templates
+   */
+  static async getAllEmailTemplates() {
+    try {
+      const { data, error } = await supabase
+        .from("email_templates")
+        .select("template_code, name, subject_template, body_template, category")
+        .eq("is_active", true)
+        .order("name");
+
+      if (error) throw error;
+      return { success: true, data: data || [] };
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      return { success: false, data: [], error: error instanceof Error ? error.message : "Unknown error" };
+    }
+  }
+
+  /**
    * Send email manually for status update
    */
   static async sendStatusEmail(
