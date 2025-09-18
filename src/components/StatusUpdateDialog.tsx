@@ -979,29 +979,30 @@ export function StatusUpdateDialog({
           </Button>
 
           <div className="flex space-x-2">
-            {/* Button Lưu Status - Không gửi email */}
-            <Button
-              variant="outline"
-              onClick={handleSaveStatusOnly}
-              disabled={
-                !status ||
-                (status === "REJECT" && !decisionReason.trim()) ||
-                isLoading ||
-                candidate?.application?.status === "ACCEPT"
-              }
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Đang lưu...
-                </>
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" />
-                  💾 Lưu Status
-                </>
-              )}
-            </Button>
+            {/* Button Lưu Status - Chỉ hiện khi có thể edit */}
+            {candidate?.application?.status !== "ACCEPT" && (
+              <Button
+                variant="outline"
+                onClick={handleSaveStatusOnly}
+                disabled={
+                  !status ||
+                  (status === "REJECT" && !decisionReason.trim()) ||
+                  isLoading
+                }
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Đang lưu...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    💾 Lưu Status
+                  </>
+                )}
+              </Button>
+            )}
 
             {/* Button Gửi Email - Chỉ hiện khi đã có application */}
             {candidate?.application && (

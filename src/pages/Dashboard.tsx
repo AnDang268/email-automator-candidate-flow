@@ -525,9 +525,9 @@ const Dashboard = () => {
             </TabsList>
             
             <TabsContent value="candidates" className="mt-6">
-              {/* Bulk Actions Controls */}
+              {/* Bulk Actions Controls - Always show when there are candidates */}
               {filteredCandidates.length > 0 && (
-                <div className="flex items-center justify-between mb-4 p-4 bg-gray-50 rounded-lg">
+                <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                   <div className="flex items-center space-x-4">
                     <div className="flex items-center space-x-2">
                       <Checkbox
@@ -535,14 +535,14 @@ const Dashboard = () => {
                         onCheckedChange={handleSelectAll}
                       />
                       <span className="text-sm font-medium">
-                        Chọn tất cả ({selectedCandidates.length}/{filteredCandidates.length})
+                        📧 Chọn tất cả để gửi email hàng loạt ({selectedCandidates.length}/{filteredCandidates.length})
                       </span>
                     </div>
 
                     {selectedCandidates.length > 0 && (
                       <Button
                         onClick={() => setShowBulkEmailDialog(true)}
-                        className="bg-blue-600 hover:bg-blue-700"
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
                       >
                         <Mail className="mr-2 h-4 w-4" />
                         📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
