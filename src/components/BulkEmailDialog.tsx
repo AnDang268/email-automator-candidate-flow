@@ -142,7 +142,7 @@ export function BulkEmailDialog({
       position: candidate.application?.position || "Ứng viên",
       companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
       contactPerson: "Hr Team",
-      contactPhone: "0123456789",
+      contactPhone: "0919 534 349",
       companyEmail: "nhansu@kienthanhtin.com",
       companyWebsite: "www.kienthanhtin.com"
     };
@@ -150,7 +150,8 @@ export function BulkEmailDialog({
     let processedContent = content;
     Object.entries(variables).forEach(([key, value]) => {
       const placeholder = `{{${key}}}`;
-      processedContent = processedContent.replace(new RegExp(placeholder, 'g'), value);
+      // Use replace with global flag and escape special regex characters
+      processedContent = processedContent.replace(new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), value);
     });
 
     return processedContent;

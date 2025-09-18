@@ -118,8 +118,10 @@ export class IntelligentUpdateService {
 
       Object.entries(variables).forEach(([key, value]) => {
         const placeholder = `{{${key}}}`;
-        subject = subject.replace(new RegExp(placeholder, 'g'), value);
-        emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
+        // Escape special regex characters in placeholder
+        const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        subject = subject.replace(new RegExp(escapedPlaceholder, 'g'), value);
+        emailContent = emailContent.replace(new RegExp(escapedPlaceholder, 'g'), value);
       });
 
       // Send email using RealEmailService
@@ -272,8 +274,10 @@ export class IntelligentUpdateService {
 
       Object.entries(variables).forEach(([key, value]) => {
         const placeholder = `{{${key}}}`;
-        subject = subject.replace(new RegExp(placeholder, 'g'), value);
-        emailContent = emailContent.replace(new RegExp(placeholder, 'g'), value);
+        // Escape special regex characters in placeholder
+        const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        subject = subject.replace(new RegExp(escapedPlaceholder, 'g'), value);
+        emailContent = emailContent.replace(new RegExp(escapedPlaceholder, 'g'), value);
       });
 
       // Send email using RealEmailService

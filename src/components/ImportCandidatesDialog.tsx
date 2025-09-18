@@ -1236,7 +1236,12 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                     <div className="max-h-32 overflow-y-auto space-y-1">
                       {importResult.errors.slice(0, 5).map((error, index) => (
                         <div key={index} className="text-sm">
-                          {typeof error === 'string' ? error : JSON.stringify(error)}
+                          {typeof error === 'string'
+                            ? error
+                            : error instanceof Error
+                              ? error.message
+                              : String(error)
+                          }
                         </div>
                       ))}
                       {importResult.errors.length > 5 && (
