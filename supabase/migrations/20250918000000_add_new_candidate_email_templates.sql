@@ -4,7 +4,7 @@
 -- 1. Template cảm ơn sau phỏng vấn (từ chối lịch sự)
 INSERT INTO email_templates (
   template_code,
-  name,
+  template_name,
   subject_template,
   body_template,
   variables,
@@ -25,7 +25,7 @@ INSERT INTO email_templates (
   NOW(),
   NOW()
 ) ON CONFLICT (template_code) DO UPDATE SET
-  name = EXCLUDED.name,
+  template_name = EXCLUDED.template_name,
   subject_template = EXCLUDED.subject_template,
   body_template = EXCLUDED.body_template,
   variables = EXCLUDED.variables,
@@ -34,7 +34,7 @@ INSERT INTO email_templates (
 -- 2. Template cảm ơn thực tập sinh
 INSERT INTO email_templates (
   template_code,
-  name,
+  template_name,
   subject_template,
   body_template,
   variables,
@@ -55,7 +55,7 @@ INSERT INTO email_templates (
   NOW(),
   NOW()
 ) ON CONFLICT (template_code) DO UPDATE SET
-  name = EXCLUDED.name,
+  template_name = EXCLUDED.template_name,
   subject_template = EXCLUDED.subject_template,
   body_template = EXCLUDED.body_template,
   variables = EXCLUDED.variables,
@@ -64,7 +64,7 @@ INSERT INTO email_templates (
 -- 3. Template cảm ơn ứng tuyển (template tổng quát)
 INSERT INTO email_templates (
   template_code,
-  name,
+  template_name,
   subject_template,
   body_template,
   variables,
@@ -85,7 +85,7 @@ INSERT INTO email_templates (
   NOW(),
   NOW()
 ) ON CONFLICT (template_code) DO UPDATE SET
-  name = EXCLUDED.name,
+  template_name = EXCLUDED.template_name,
   subject_template = EXCLUDED.subject_template,
   body_template = EXCLUDED.body_template,
   variables = EXCLUDED.variables,
