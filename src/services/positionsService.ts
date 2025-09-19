@@ -52,32 +52,43 @@ export class PositionsService extends BaseService {
   async getActivePositions(): Promise<ServiceResult<PositionOption[]>> {
     return this.execute(
       async () => {
-        // Try direct query from positions table
-        const { data, error } = await supabase
-          .from('positions')
-          .select(`
-            id,
-            position_code,
-            position_name,
-            departments!inner(name),
-            status,
-            priority
-          `)
-          .in('status', ['active', 'paused'])
-          .order('priority', { ascending: false })
-          .order('position_name');
+        // Try to use the function first, fallback to direct query
+        try {
+          const { data, error } = await supabase
+            .rpc('get_active_positions');
 
-        if (error) throw error;
+          if (error) throw error;
+          return data || [];
+        } catch (rpcError) {
+          console.log('RPC function not available, trying direct query...');
 
-        // Transform to expected format
-        return (data || []).map(pos => ({
-          id: pos.id,
-          position_code: pos.position_code,
-          position_name: pos.position_name,
-          department_name: pos.departments?.name || 'Unknown',
-          status: pos.status,
-          priority: pos.priority
-        }));
+          // Fallback: Try direct query from positions table
+          const { data, error } = await supabase
+            .from('positions')
+            .select(`
+              id,
+              position_code,
+              position_name,
+              departments!inner(name),
+              status,
+              priority
+            `)
+            .in('status', ['active', 'paused'])
+            .order('priority', { ascending: false })
+            .order('position_name');
+
+          if (error) throw error;
+
+          // Transform to expected format
+          return (data || []).map(pos => ({
+            id: pos.id,
+            position_code: pos.position_code,
+            position_name: pos.position_name,
+            department_name: pos.departments?.name || 'Unknown',
+            status: pos.status,
+            priority: pos.priority
+          }));
+        }
       },
       'getActivePositions'
     );

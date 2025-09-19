@@ -33,31 +33,44 @@ export class CompanyContactsService extends BaseService {
   async getHRContacts(): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
-        // Direct query from company_contacts table
-        const { data, error } = await supabase
-          .from('company_contacts')
-          .select(`
-            *,
-            departments (
-              id,
-              code,
-              name
-            )
-          `)
-          .eq('can_be_hr_contact', true)
-          .eq('is_active', true)
-          .order('full_name');
+        // Try to use the view first, fallback to direct query
+        try {
+          const { data, error } = await supabase
+            .from('v_hr_contacts')
+            .select('*')
+            .order('full_name');
 
-        if (error) throw error;
+          if (error) throw error;
+          return data || [];
+        } catch (viewError) {
+          console.log('HR contacts view not available, trying direct query...');
 
-        // Transform data to include department info
-        const transformedData = data?.map(contact => ({
-          ...contact,
-          department_name: contact.departments?.name,
-          department_code: contact.departments?.code
-        })) || [];
+          // Fallback: Direct query from company_contacts table
+          const { data, error } = await supabase
+            .from('company_contacts')
+            .select(`
+              *,
+              departments (
+                id,
+                code,
+                name
+              )
+            `)
+            .eq('can_be_hr_contact', true)
+            .eq('is_active', true)
+            .order('full_name');
 
-        return transformedData;
+          if (error) throw error;
+
+          // Transform data to include department info
+          const transformedData = data?.map(contact => ({
+            ...contact,
+            department_name: contact.departments?.name,
+            department_code: contact.departments?.code
+          })) || [];
+
+          return transformedData;
+        }
       },
       'getHRContacts'
     );
@@ -69,38 +82,58 @@ export class CompanyContactsService extends BaseService {
   async getInterviewers(departmentId?: number): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
-        // Direct query from company_contacts table
-        let query = supabase
-          .from('company_contacts')
-          .select(`
-            *,
-            departments (
-              id,
-              code,
-              name
-            )
-          `)
-          .eq('can_be_interviewer', true)
-          .eq('is_active', true);
+        // Try to use the view first, fallback to direct query
+        try {
+          let query = supabase
+            .from('v_interviewers')
+            .select('*');
 
-        if (departmentId) {
-          query = query.eq('department_id', departmentId);
+          if (departmentId) {
+            query = query.eq('department_id', departmentId);
+          }
+
+          query = query.order('full_name');
+
+          const { data, error } = await query;
+
+          if (error) throw error;
+          return data || [];
+        } catch (viewError) {
+          console.log('Interviewers view not available, trying direct query...');
+
+          // Fallback: Direct query from company_contacts table
+          let query = supabase
+            .from('company_contacts')
+            .select(`
+              *,
+              departments (
+                id,
+                code,
+                name
+              )
+            `)
+            .eq('can_be_interviewer', true)
+            .eq('is_active', true);
+
+          if (departmentId) {
+            query = query.eq('department_id', departmentId);
+          }
+
+          query = query.order('full_name');
+
+          const { data, error } = await query;
+
+          if (error) throw error;
+
+          // Transform data to include department info
+          const transformedData = data?.map(contact => ({
+            ...contact,
+            department_name: contact.departments?.name,
+            department_code: contact.departments?.code
+          })) || [];
+
+          return transformedData;
         }
-
-        query = query.order('full_name');
-
-        const { data, error } = await query;
-
-        if (error) throw error;
-
-        // Transform data to include department info
-        const transformedData = data?.map(contact => ({
-          ...contact,
-          department_name: contact.departments?.name,
-          department_code: contact.departments?.code
-        })) || [];
-
-        return transformedData;
       },
       'getInterviewers',
       { departmentId }
