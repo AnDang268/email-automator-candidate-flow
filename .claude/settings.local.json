@@ -53,7 +53,8 @@
       "Bash(cmd /c:*)",
       "Bash(move public/debug-runtime.js dist/debug-runtime.js)",
       "Bash(grep:*)",
-      "Bash(tree:*)"
+      "Bash(tree:*)",
+      "Bash(npx tsx:*)"
     ],
     "deny": [],
     "ask": [],
