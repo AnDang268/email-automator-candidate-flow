@@ -5,7 +5,7 @@
  */
 
 import { BaseService } from './core/BaseService';
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import type { ServiceResult } from './core/interfaces';
 import type { Database } from '@/types/database';
 
