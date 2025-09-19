@@ -124,15 +124,33 @@ async function getEmailTemplate(templateCode) {
   }
 }
 
-// Simple template renderer (same as server/index.js)
+// Enhanced template renderer with debug logging
 const renderTemplate = (template, data) => {
   if (!template) return '';
 
   let result = template;
+
+  // Find all variables in template first
+  const variablesInTemplate = template.match(/\{\{([^}]+)\}\}/g) || [];
+  console.log('🔍 Variables found in template:', variablesInTemplate);
+  console.log('📝 Available data keys:', Object.keys(data));
+
   for (const [key, value] of Object.entries(data)) {
     const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
-    result = result.replace(regex, value || '');
+    const beforeReplace = result;
+    result = result.replace(regex, value !== undefined && value !== null ? value : '');
+
+    if (beforeReplace !== result) {
+      console.log(`✅ Replaced {{${key}}} with: "${value}"`);
+    }
   }
+
+  // Check for unreplaced variables
+  const remainingVariables = result.match(/\{\{([^}]+)\}\}/g) || [];
+  if (remainingVariables.length > 0) {
+    console.log('❌ Unreplaced variables:', remainingVariables);
+  }
+
   return result;
 };
 
@@ -178,8 +196,8 @@ const convertPlaintextToHTML = (plaintext) => {
 
   // 🎯 Enhanced signature replacement with NEW KTT RED LOGO
 
-  // Logo signature template
-  const logoSignature = 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>';
+  // Logo signature template with GitHub hosted logo
+  const logoSignature = 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="https://raw.githubusercontent.com/AnDang268/email-automator-candidate-flow/main/public/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>';
 
   // Multiple signature patterns to catch different formats
   html = html.replace(
@@ -297,6 +315,7 @@ export default async function handler(req, res) {
           companyEmail: data.companyEmail || data.company_email || 'nhansu@kienthanhtin.com',
           companyWebsite: data.companyWebsite || data.company_website || 'www.kienthanhtin.com',
           interviewTime: data.interviewTime || data.interview_time || '14:00',
+          startDate: data.startDate || data.start_date || '',
           salary: data.salary || 'Thỏa thuận',
           fullName: data.fullName || data.full_name || data.candidateName || 'Nhân viên',
           department: data.department || 'N/A',
@@ -306,6 +325,7 @@ export default async function handler(req, res) {
           interview_date: data.interviewDate || data.interview_date || '',
           interview_time: data.interviewTime || data.interview_time || '14:00',
           interview_location: data.interviewLocation || data.interview_location || '',
+          start_date: data.startDate || data.start_date || '',
           ...data
         };
 
@@ -321,7 +341,9 @@ export default async function handler(req, res) {
 
         console.log('📧 Template processing result:', {
           templateCode: template,
-          dataKeys: Object.keys(defaultData),
+          inputData: data,
+          defaultDataKeys: Object.keys(defaultData),
+          startDateValue: defaultData.startDate,
           originalContentLength: templateObj.content ? templateObj.content.length : 0,
           finalSubjectLength: finalSubject.length,
           finalHtmlLength: finalHtml.length,

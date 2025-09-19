@@ -210,7 +210,7 @@ export function EmailSendDialog({
         companyWebsite: "www.kienthanhtin.com",
         startDate: candidate.application?.start_date ?
           new Date(candidate.application.start_date).toLocaleDateString('vi-VN') :
-          new Date().toLocaleDateString('vi-VN'),
+          '',
         salary: candidate.application?.salary_offer || "Thỏa thuận",
         department: candidate.application?.department || "N/A",
         manager: candidate.application?.manager || "N/A"
