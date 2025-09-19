@@ -37,7 +37,9 @@ import {
   CheckCircle,
   Users,
   MapPin,
+  Building,
 } from "lucide-react";
+import PositionsManagement from "@/components/PositionsManagement";
 
 interface GenderOption {
   id: number;
@@ -219,10 +221,14 @@ const MasterDataManagement = () => {
       </div>
 
       <Tabs defaultValue="sources" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="sources" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
             Nguồn ứng viên
+          </TabsTrigger>
+          <TabsTrigger value="positions" className="flex items-center gap-2">
+            <Building className="h-4 w-4" />
+            Vị trí tuyển dụng
           </TabsTrigger>
           <TabsTrigger value="genders" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
@@ -372,6 +378,10 @@ const MasterDataManagement = () => {
               </Table>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="positions" className="space-y-4">
+          <PositionsManagement />
         </TabsContent>
 
         <TabsContent value="genders" className="space-y-4">
