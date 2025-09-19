@@ -54,7 +54,8 @@
       "Bash(move public/debug-runtime.js dist/debug-runtime.js)",
       "Bash(grep:*)",
       "Bash(tree:*)",
-      "Bash(npx tsx:*)"
+      "Bash(npx tsx:*)",
+      "Bash(chcp 65001)"
     ],
     "deny": [],
     "ask": [],

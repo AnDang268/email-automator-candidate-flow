@@ -1,0 +1,117 @@
+/**
+ * 🏢 COMPANY INFORMATION CONSTANTS
+ *
+ * Centralized company information for consistent usage across the application
+ */
+
+export const COMPANY_INFO = {
+  name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+  fullName: 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
+  address: '30 Đường số 5, Phường Bình Phú, TP.HCM',
+  branchAddress: '66 An Dương Vương, Phường An Lạc, TP.HCM',
+  taxCode: '0311814107',
+  phone: '(028) 3751 9135',
+  email: 'nhansu@kienthanhtin.com',
+  website: 'kienthanhtin.com',
+  logoUrl: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
+} as const;
+
+/**
+ * Default HR Manager information
+ */
+export const DEFAULT_HR_MANAGER = {
+  name: 'Trần Thúy Ngọc',
+  title: 'Trưởng bộ phận Hành chính – Nhân sự',
+  email: 'nhansu@kienthanhtin.com',
+  phone: '0919 534 349'
+} as const;
+
+/**
+ * Generate HTML signature with company info
+ */
+export const generateCompanySignatureHtml = (options: {
+  senderName: string;
+  senderTitle: string;
+  senderEmail: string;
+  extension?: string;
+}) => {
+  const { senderName, senderTitle, senderEmail, extension } = options;
+
+  return `
+    <table style="font-family: Arial, sans-serif; font-size: 14px; color: #000;">
+      <tr>
+        <td style="padding-right: 20px; vertical-align: top;">
+          <img src="${COMPANY_INFO.logoUrl}"
+               alt="${COMPANY_INFO.name}"
+               style="max-width: 100px; height: auto;">
+        </td>
+        <td style="vertical-align: top;">
+          <div style="margin-bottom: 5px;"><strong>${senderName}</strong></div>
+          <div style="margin-bottom: 3px;">${senderTitle}</div>
+          <div style="margin-bottom: 3px;"><strong>${COMPANY_INFO.name}</strong></div>
+          <div style="margin-bottom: 3px;">Địa chỉ: ${COMPANY_INFO.address}</div>
+          <div style="margin-bottom: 3px;">Chi nhánh: ${COMPANY_INFO.branchAddress}</div>
+          <div style="margin-bottom: 3px;">MST: ${COMPANY_INFO.taxCode}</div>
+          <div style="margin-bottom: 3px;">ĐT: ${COMPANY_INFO.phone}${extension ? ` - ${extension}` : ''}</div>
+          <div style="margin-bottom: 3px;">Email: ${senderEmail}</div>
+          <div>Website: ${COMPANY_INFO.website}</div>
+        </td>
+      </tr>
+    </table>
+  `.trim();
+};
+
+/**
+ * Generate text signature with company info
+ */
+export const generateCompanySignatureText = (options: {
+  senderName: string;
+  senderTitle: string;
+  senderEmail: string;
+  extension?: string;
+}) => {
+  const { senderName, senderTitle, senderEmail, extension } = options;
+
+  return `${senderName}
+${senderTitle}
+${COMPANY_INFO.name}
+Địa chỉ: ${COMPANY_INFO.address}
+Chi nhánh: ${COMPANY_INFO.branchAddress}
+MST: ${COMPANY_INFO.taxCode}
+ĐT: ${COMPANY_INFO.phone}${extension ? ` - ${extension}` : ''}
+Email: ${senderEmail}
+Website: ${COMPANY_INFO.website}`;
+};
+
+/**
+ * Get default company signature (when no sender specified)
+ */
+export const getDefaultCompanySignature = () => ({
+  html: `
+    <table style="font-family: Arial, sans-serif; font-size: 14px; color: #000;">
+      <tr>
+        <td style="padding-right: 20px; vertical-align: top;">
+          <img src="${COMPANY_INFO.logoUrl}"
+               alt="${COMPANY_INFO.name}"
+               style="max-width: 100px; height: auto;">
+        </td>
+        <td style="vertical-align: top;">
+          <div style="margin-bottom: 3px;"><strong>${COMPANY_INFO.name}</strong></div>
+          <div style="margin-bottom: 3px;">Địa chỉ: ${COMPANY_INFO.address}</div>
+          <div style="margin-bottom: 3px;">Chi nhánh: ${COMPANY_INFO.branchAddress}</div>
+          <div style="margin-bottom: 3px;">MST: ${COMPANY_INFO.taxCode}</div>
+          <div style="margin-bottom: 3px;">ĐT: ${COMPANY_INFO.phone}</div>
+          <div style="margin-bottom: 3px;">Email: ${COMPANY_INFO.email}</div>
+          <div>Website: ${COMPANY_INFO.website}</div>
+        </td>
+      </tr>
+    </table>
+  `.trim(),
+  text: `${COMPANY_INFO.name}
+Địa chỉ: ${COMPANY_INFO.address}
+Chi nhánh: ${COMPANY_INFO.branchAddress}
+MST: ${COMPANY_INFO.taxCode}
+ĐT: ${COMPANY_INFO.phone}
+Email: ${COMPANY_INFO.email}
+Website: ${COMPANY_INFO.website}`
+});
