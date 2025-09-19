@@ -228,7 +228,7 @@ const MasterDataManagement = () => {
           </TabsTrigger>
           <TabsTrigger value="positions" className="flex items-center gap-2">
             <Building className="h-4 w-4" />
-            Vị trí tuyển dụng (NEW)
+            Vị trí tuyển dụng
           </TabsTrigger>
           <TabsTrigger value="genders" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
