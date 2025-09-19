@@ -8,6 +8,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { EmailFormatConverter } from '@/utils/emailFormatConverter';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -100,15 +101,27 @@ export default function TemplateEmailSender() {
 
   const generatePreview = (template: EmailTemplate, vars: Record<string, string>) => {
     let subject = template.subject;
-    let htmlContent = template.htmlContent;
-    let textContent = template.textContent;
 
-    // Replace variables
+    // Use EmailFormatConverter to process template content consistently
+    const processedTemplate = EmailFormatConverter.processTemplate(template.content || template.textContent || '');
+
+    // Replace variables using EmailFormatConverter
+    const htmlContent = EmailFormatConverter.renderTemplate(
+      template.content || template.textContent || '',
+      vars,
+      'html'
+    );
+
+    const textContent = EmailFormatConverter.renderTemplate(
+      template.content || template.textContent || '',
+      vars,
+      'text'
+    );
+
+    // Replace variables in subject
     Object.entries(vars).forEach(([key, value]) => {
       const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
       subject = subject.replace(regex, value);
-      htmlContent = htmlContent.replace(regex, value);
-      textContent = textContent.replace(regex, value);
     });
 
     setPreviewContent({

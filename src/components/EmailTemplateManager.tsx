@@ -64,69 +64,92 @@ type EditingState = {
 const convertPlaintextToHTML = (plaintext: string): string => {
   try {
     if (!plaintext || typeof plaintext !== 'string') return "";
-    
-    // Create basic HTML structure
-    const lines = plaintext.split('\n');
-    let html = `<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email Template</title>
-    <style>
-        body {
-            font-family: 'Times New Roman', serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-            background-color: #ffffff;
-        }
-        .header {
-            text-align: center;
-            margin-bottom: 20px;
-            font-weight: bold;
-            font-size: 18px;
-        }
-        .divider {
-            border-top: 2px solid #333;
-            margin: 15px 0;
-        }
-        .content {
-            margin-bottom: 15px;
-        }
-        .signature {
-            margin-top: 30px;
-        }
-    </style>
-</head>
-<body>`;
 
-    let inHeader = true;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      
-      if (line.includes('═══') || line.includes('====')) {
-        html += '    <div class="divider"></div>\n';
-        inHeader = false;
-      } else if (line === '') {
-        html += '    <br>\n';
-      } else if (inHeader && (line.includes('THƯ') || line.includes('THÔNG BÁO') || line.includes('CÔNG TY'))) {
-        html += `    <div class="header">${escapeHtml(line)}</div>\n`;
-      } else if (line.startsWith('•') || line.startsWith('-')) {
-        html += `    <div class="content">${escapeHtml(line)}</div>\n`;
-      } else if (line.includes('Trân trọng') || line.includes('Bộ phận') || line.includes('Email:')) {
-        html += `    <div class="signature">${escapeHtml(line)}</div>\n`;
+    let html = plaintext;
+
+    // BULLETPROOF CLEANUP - Fix all template issues at runtime
+
+    // 1. Remove any existing HTML tags completely
+    html = html.replace(/<[^>]*>/g, '');
+
+    // 2. COMPREHENSIVE "Liên hệ" REMOVAL - ALL patterns
+    html = html.replace(/\r?\n\r?\nLiên hệ:[\s\S]*$/g, ''); // At end with line breaks
+    html = html.replace(/\r?\nLiên hệ:[\s\S]*$/g, ''); // At end with single break
+    html = html.replace(/Liên hệ:[\s\S]*$/g, ''); // At very end
+    html = html.replace(/Liên hệ:[^}]*nhansu@kienthanhtin\.com[^}]*www\.kienthanhtin\.com/g, ''); // Full contact section
+    html = html.replace(/Liên hệ:[^}]*Email:[^}]*Điện thoại:[^}]*Website:[^}]*/g, ''); // Contact with pipes
+
+    // 3. Fix wrong contact variables and info
+    html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thùy Ngọc – 0919 534 349');
+    html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thùy Ngọc – 0919 534 349');
+    html = html.replace(/{{interviewLocation}}/g, '66 An Dương Vương, P. An Lạc, TP. HCM');
+
+    // 4. Remove ALL separator lines and decorations
+    html = html.replace(/^[═\-_*]+$/gm, '');
+    html = html.replace(/^[│┌┐└┘├┤┬┴┼]+$/gm, '');
+
+    // 5. Normalize line breaks
+    html = html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    html = html.replace(/\n\s*\n\s*\n/g, '\n\n');
+
+    // 6. Auto-bold ALL variables {{}} per hr_email_rules_updated.md
+    html = html.replace(/\{\{([^}]+)\}\}/g, '<strong>{{$1}}</strong>');
+
+    // 7. Bold other important text but remove ** markers
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+    // 8. Bold company name when it appears
+    html = html.replace(/(Công ty TNHH Kiên Thành Tín|CÔNG TY TNHH KIÊN THÀNH TÍN|Kiên Thành Tín)/g, '<strong>$1</strong>');
+
+    // 9. Convert to simple HTML with natural line breaks
+    html = html
+      .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
+      .replace(/\n/g, '<br>');       // Single line breaks
+
+    // 10. Enhanced signature replacement with NEW KTT RED LOGO and full-width natural layout
+    html = html.replace(
+      /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+    );
+
+    // Also match the plain text version
+    html = html.replace(
+      /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
+      'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>'
+    );
+
+    // 11. FINAL "Liên hệ" cleanup after HTML conversion
+    html = html.replace(/<br><br>Liên hệ:[\s\S]*$/g, '');
+    html = html.replace(/<br>Liên hệ:[\s\S]*$/g, '');
+    html = html.replace(/Liên hệ:[\s\S]*$/g, '');
+    html = html.replace(/Liên hệ:<br>[\s\S]*$/g, '');
+
+    // 12. Clean up multiple consecutive breaks
+    html = html.replace(/(<br>){3,}/g, '<br><br>');
+
+    // 13. Ensure proper bullet point indentation with forced black color
+    html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
+
+    // 14. AGGRESSIVE color fixing - Force ALL text to be black
+    html = html.replace(/color:\s*[^;!]+;/g, 'color: #000000 !important;');
+    html = html.replace(/color:\s*[^;!]+!important;/g, 'color: #000000 !important;');
+
+    // 15. Force black color on all remaining elements
+    html = html.replace(/<(strong|span|div|p|td|th|a)([^>]*?)>/g, (match, tag, attrs) => {
+      // Remove existing color styles and add black
+      const cleanAttrs = attrs.replace(/color:\s*[^;"]+;?/g, '');
+      const styleMatch = cleanAttrs.match(/style="([^"]*)"/);
+      if (styleMatch) {
+        const existingStyle = styleMatch[1];
+        const newStyle = `${existingStyle}${existingStyle.endsWith(';') ? '' : ';'} color: #000000 !important;`;
+        return `<${tag}${cleanAttrs.replace(/style="[^"]*"/, `style="${newStyle}"`)}>`;
       } else {
-        html += `    <div class="content">${escapeHtml(line)}</div>\n`;
+        return `<${tag}${cleanAttrs} style="color: #000000 !important;">`;
       }
-    }
-    
-    html += `</body>
-</html>`;
+    });
 
-    return html;
+    // 16. Wrap in natural email layout - NO max-width constraint for mobile-friendly emails
+    return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000 !important;">${html}</div>`;
   } catch (error) {
     console.error('Error in convertPlaintextToHTML:', error);
     return `<p>${plaintext}</p>`; // Return simple HTML if conversion fails

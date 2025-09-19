@@ -38,10 +38,17 @@
     ↓
 3. UnifiedEmailService.processEmailContent()
     ↓
-4. EmailFormatConverter.plaintextToHtml()
+4. 🎯 CRITICAL: EmailFormatConverter.plaintextToHtml() FIRST (bold {{variables}})
     ↓
-5. Output: Consistent HTML email
+5. 🎯 THEN: Variable substitution {{candidateName}} → actual values
+    ↓
+6. Output: Consistent HTML email with bolded variables
 ```
+
+### **⚠️ CRITICAL WORKFLOW RULE:**
+**ALWAYS format templates BEFORE substituting variables!**
+- ❌ **WRONG:** Substitute first → Format → No `{{}}` to bold
+- ✅ **RIGHT:** Format first → Bold `{{}}` → Substitute → Bold values
 
 ---
 
@@ -109,6 +116,13 @@ Trân trọng,
 ---
 
 ## 📝 **CHANGELOG:**
+
+### **2024-09-19 - CRITICAL WORKFLOW ORDER FIX:**
+- 🚨 **THE REAL BUG:** Variable bolding workflow order was WRONG!
+- 🔍 **ROOT CAUSE:** EmailFormatConverter bolded `{{variables}}` but UnifiedEmailService substituted them FIRST
+- 💡 **SOLUTION:** Format FIRST (bold variables), THEN substitute values
+- ✅ **RESULT:** `{{candidateName}}` → `<strong>{{candidateName}}</strong>` → `<strong>Linh Nhi</strong>`
+- ⚠️ **CRITICAL LESSON:** Template formatting must happen BEFORE variable substitution!
 
 ### **2024-09-19 - CRITICAL API BUG FIX:**
 - 🚨 **MAJOR BUG FOUND:** API `/email.js` không dùng UnifiedEmailService!

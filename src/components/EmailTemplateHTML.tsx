@@ -29,9 +29,9 @@ export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
     <title>Thư mời nhận việc</title>
     <style>
         body {
-            font-family: 'Times New Roman', serif;
+            font-family: Arial, sans-serif;
             line-height: 1.6;
-            color: #333;
+            color: #000000;
             max-width: 800px;
             margin: 0 auto;
             padding: 20px;
