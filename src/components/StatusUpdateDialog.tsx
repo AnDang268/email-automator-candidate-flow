@@ -38,6 +38,7 @@ import { IntelligentUpdateService } from "@/services/intelligentUpdateService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
+import { interviewersService, type InterviewerOption } from "@/services/interviewersService";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,15 +82,8 @@ export function StatusUpdateDialog({
   const [departments, setDepartments] = useState<
     { id: string; name: string; is_active: boolean; sort_order: number }[]
   >([]);
-  const [interviewers, setInterviewers] = useState<
-    {
-      id: string;
-      name: string;
-      title: string;
-      is_active: boolean;
-      sort_order: number;
-    }[]
-  >([]);
+  const [availableInterviewers, setAvailableInterviewers] = useState<InterviewerOption[]>([]);
+  const [selectedInterviewers, setSelectedInterviewers] = useState<string[]>([]);
   const [hrHandler, setHrHandler] = useState("");
   const [interviewType, setInterviewType] = useState("");
   const [decisionReason, setDecisionReason] = useState("");
@@ -141,7 +135,10 @@ export function StatusUpdateDialog({
         : undefined,
     );
     setInterviewLocation(candidate.application?.interview_location || "");
-    setInterviewer(candidate.application?.interviewer || "");
+    // Handle multiple interviewers (stored as comma-separated string)
+    const interviewerString = candidate.application?.interviewer || "";
+    setInterviewer(interviewerString);
+    setSelectedInterviewers(interviewerString ? interviewerString.split(',').map(s => s.trim()) : []);
     setInterviewType(candidate.application?.interview_type || "");
     // Fix: Properly handle salary_offer as string
     setSalaryOffer(
@@ -194,6 +191,7 @@ export function StatusUpdateDialog({
       setInterviewDate(undefined);
       setInterviewLocation("");
       setInterviewer("");
+      setSelectedInterviewers([]);
       setInterviewType("");
     }
     if (status !== "ACCEPT") {
@@ -229,31 +227,22 @@ export function StatusUpdateDialog({
   useEffect(() => {
     const loadOptions = async () => {
       try {
-        const [deptResult, interviewersResult] = await Promise.all([
-          supabase
-            .from("departments")
-            .select("id, name, is_active, sort_order")
-            .eq("is_active", true)
-            .order("sort_order"),
-          supabase
-            .from("interviewers")
-            .select("id, code, name, title, is_active, sort_order")
-            .eq("is_active", true)
-            .order("sort_order"),
-        ]);
+        // Load departments
+        const deptResult = await supabase
+          .from("departments")
+          .select("id, name, is_active, sort_order")
+          .eq("is_active", true)
+          .order("sort_order");
 
         if (deptResult.data) setDepartments(deptResult.data);
-        if (interviewersResult.data) {
-          const mappedInterviewers = interviewersResult.data.map(
-            (interviewer) => ({
-              id: interviewer.name, // Use name as id since it's stored as name in applications
-              name: interviewer.name,
-              title: interviewer.title || "Staff",
-              is_active: interviewer.is_active,
-              sort_order: interviewer.sort_order || 0,
-            }),
-          );
-          setInterviewers(mappedInterviewers);
+
+        // Load interviewers using new combined service
+        const interviewersResult = await interviewersService.getAllInterviewers();
+
+        if (interviewersResult.success && interviewersResult.data) {
+          setAvailableInterviewers(interviewersResult.data);
+        } else {
+          console.error("Error loading interviewers:", interviewersResult.message);
         }
       } catch (error) {
         console.error("Error loading options:", error);

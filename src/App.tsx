@@ -460,7 +460,21 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
-                
+
+                {/* Test Email Route for debugging templates */}
+                <Route
+                  path="/test-email"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Test Email..." />}>
+                          <TestEmail />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route 
                   path="*" 

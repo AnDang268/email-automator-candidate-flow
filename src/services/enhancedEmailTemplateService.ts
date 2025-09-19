@@ -351,6 +351,24 @@ Bộ phận Hành chính – Nhân sự
   async getAllTemplates(): Promise<ServiceResult<EmailTemplate[]>> {
     return this.execute(
       async () => {
+        // First try to get all templates without filtering by code to debug
+        console.log('🔍 Fetching all email templates from database...');
+
+        const { data: allData, error: allError } = await supabase
+          .from('email_templates')
+          .select('*')
+          .order('template_name', { ascending: true });
+
+        if (allError) {
+          console.error('❌ Error fetching all templates:', allError);
+          throw allError;
+        }
+
+        console.log('📊 All templates in database:');
+        console.log('Count:', allData?.length || 0);
+        console.log('Template codes:', allData?.map(t => t.template_code) || []);
+        console.log('Active status:', allData?.map(t => ({ code: t.template_code, active: t.is_active })) || []);
+
         // Only get CANDIDATE templates (not USER system templates)
         const candidateTemplateCodes = [
           'TEMPLATE_POLITE_REJECTION',
@@ -369,7 +387,14 @@ Bộ phận Hành chính – Nhân sự
           .eq('is_active', true)
           .order('template_name', { ascending: true });
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error fetching filtered templates:', error);
+          throw error;
+        }
+
+        console.log('📋 Filtered candidate templates:');
+        console.log('Count:', data?.length || 0);
+        console.log('Templates found:', data?.map(t => t.template_code) || []);
 
         // Map database fields to frontend interface
         const mappedData = (data || []).map(template => ({
@@ -386,7 +411,8 @@ Bộ phận Hành chính – Nhân sự
           updated_at: template.updated_at
         }));
 
-        console.log(`📧 EnhancedEmailTemplateService: Loaded ${mappedData.length} candidate templates`, mappedData.map(t => t.code));
+        console.log(`✅ EnhancedEmailTemplateService: Successfully loaded ${mappedData.length} candidate templates`);
+        console.log('Mapped template codes:', mappedData.map(t => t.code));
 
         return mappedData;
       },
@@ -400,15 +426,25 @@ Bộ phận Hành chính – Nhân sự
   async getTemplateById(id: string): Promise<ServiceResult<EmailTemplate | null>> {
     return this.execute(
       async () => {
+        console.log(`🔍 Getting template by ID: ${id}`);
+
         const { data, error } = await supabase
           .from('email_templates')
           .select('*')
           .eq('id', id)
           .single();
 
-        if (error && error.code !== 'PGRST116') throw error;
+        if (error && error.code !== 'PGRST116') {
+          console.error(`❌ Error fetching template ${id}:`, error);
+          throw error;
+        }
 
-        if (!data) return null;
+        if (!data) {
+          console.log(`⚠️ Template ${id} not found`);
+          return null;
+        }
+
+        console.log(`✅ Found template ${id}:`, data.template_name);
 
         // Map database fields to frontend interface
         return {
@@ -436,16 +472,26 @@ Bộ phận Hành chính – Nhân sự
   async getTemplateByCode(code: string): Promise<ServiceResult<EmailTemplate | null>> {
     return this.execute(
       async () => {
+        console.log(`🔍 Getting template by code: ${code}`);
+
         const { data, error } = await supabase
           .from('email_templates')
           .select('*')
-          .eq('template_code', code) // Fix: use template_code not code
-          .eq('is_active', true) // Fix: use is_active not isActive
+          .eq('template_code', code) // Using snake_case field name
+          .eq('is_active', true) // Using snake_case field name
           .single();
 
-        if (error && error.code !== 'PGRST116') throw error;
+        if (error && error.code !== 'PGRST116') {
+          console.error(`❌ Error fetching template ${code}:`, error);
+          throw error;
+        }
 
-        if (!data) return null;
+        if (!data) {
+          console.log(`⚠️ Template ${code} not found`);
+          return null;
+        }
+
+        console.log(`✅ Found template ${code}:`, data.template_name);
 
         // Map database fields to frontend interface
         return {
