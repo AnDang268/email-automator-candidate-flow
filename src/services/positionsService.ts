@@ -52,12 +52,32 @@ export class PositionsService extends BaseService {
   async getActivePositions(): Promise<ServiceResult<PositionOption[]>> {
     return this.execute(
       async () => {
+        // Try direct query from positions table
         const { data, error } = await supabase
-          .rpc('get_active_positions');
+          .from('positions')
+          .select(`
+            id,
+            position_code,
+            position_name,
+            departments!inner(name),
+            status,
+            priority
+          `)
+          .in('status', ['active', 'paused'])
+          .order('priority', { ascending: false })
+          .order('position_name');
 
         if (error) throw error;
 
-        return data || [];
+        // Transform to expected format
+        return (data || []).map(pos => ({
+          id: pos.id,
+          position_code: pos.position_code,
+          position_name: pos.position_name,
+          department_name: pos.departments?.name || 'Unknown',
+          status: pos.status,
+          priority: pos.priority
+        }));
       },
       'getActivePositions'
     );

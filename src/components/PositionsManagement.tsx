@@ -40,6 +40,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { positionsService, PositionOption } from "@/services/positionsService";
 import { companyContactsService, ContactWithDepartment } from "@/services/companyContactsService";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Plus,
   Edit,
@@ -120,15 +121,44 @@ const PositionsManagement = () => {
       }
 
       // Load departments, HR contacts, interviewers
-      const [departmentsRes, hrContactsRes, interviewersRes] = await Promise.all([
-        fetch('/api/departments'),
+      const [hrContactsRes, interviewersRes] = await Promise.all([
         companyContactsService.getHRContacts(),
         companyContactsService.getInterviewers(),
       ]);
 
-      if (departmentsRes.ok) {
-        const deptData = await departmentsRes.json();
-        setDepartments(deptData);
+      // Load departments directly from Supabase
+      try {
+        const { data: deptData, error: deptError } = await supabase
+          .from('departments')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order');
+
+        if (!deptError && deptData) {
+          setDepartments(deptData);
+        } else {
+          // Fallback departments if table doesn't exist
+          setDepartments([
+            { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+            { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+            { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+            { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+            { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
+            { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
+            { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
+          ]);
+        }
+      } catch (error) {
+        console.log('Departments table not available, using fallback data');
+        setDepartments([
+          { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+          { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+          { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+          { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+          { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
+          { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
+          { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
+        ]);
       }
 
       if (hrContactsRes.success) {

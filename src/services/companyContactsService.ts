@@ -33,14 +33,31 @@ export class CompanyContactsService extends BaseService {
   async getHRContacts(): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
+        // Direct query from company_contacts table
         const { data, error } = await supabase
-          .from('v_hr_contacts')
-          .select('*')
+          .from('company_contacts')
+          .select(`
+            *,
+            departments (
+              id,
+              code,
+              name
+            )
+          `)
+          .eq('can_be_hr_contact', true)
+          .eq('is_active', true)
           .order('full_name');
 
         if (error) throw error;
 
-        return data || [];
+        // Transform data to include department info
+        const transformedData = data?.map(contact => ({
+          ...contact,
+          department_name: contact.departments?.name,
+          department_code: contact.departments?.code
+        })) || [];
+
+        return transformedData;
       },
       'getHRContacts'
     );
@@ -52,9 +69,19 @@ export class CompanyContactsService extends BaseService {
   async getInterviewers(departmentId?: number): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
+        // Direct query from company_contacts table
         let query = supabase
-          .from('v_interviewers')
-          .select('*');
+          .from('company_contacts')
+          .select(`
+            *,
+            departments (
+              id,
+              code,
+              name
+            )
+          `)
+          .eq('can_be_interviewer', true)
+          .eq('is_active', true);
 
         if (departmentId) {
           query = query.eq('department_id', departmentId);
@@ -66,7 +93,14 @@ export class CompanyContactsService extends BaseService {
 
         if (error) throw error;
 
-        return data || [];
+        // Transform data to include department info
+        const transformedData = data?.map(contact => ({
+          ...contact,
+          department_name: contact.departments?.name,
+          department_code: contact.departments?.code
+        })) || [];
+
+        return transformedData;
       },
       'getInterviewers',
       { departmentId }
