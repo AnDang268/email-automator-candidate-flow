@@ -50,7 +50,9 @@ import {
   Zap,
   Activity,
   Mail,
+  Building,
 } from "lucide-react";
+import PositionsManagement from "@/components/PositionsManagement";
 import { 
   PageHeader, 
   ResponsiveContainer, 
@@ -930,8 +932,12 @@ const ImprovedMasterDataManagement = () => {
 
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-7">
               <TabsTrigger value="sources">Nguồn ứng viên</TabsTrigger>
+              <TabsTrigger value="positions" className="flex items-center gap-2">
+                <Building className="h-4 w-4" />
+                Vị trí tuyển dụng
+              </TabsTrigger>
               <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="emails">Email Templates</TabsTrigger>
@@ -977,6 +983,11 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 }
               />
+            </TabsContent>
+
+            {/* Positions Management Tab */}
+            <TabsContent value="positions" className="mt-6">
+              <PositionsManagement />
             </TabsContent>
 
             {/* Location Options Tab */}
