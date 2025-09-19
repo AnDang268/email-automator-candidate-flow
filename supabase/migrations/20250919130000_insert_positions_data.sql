@@ -210,17 +210,14 @@ SELECT
     p.*,
     d.name as department_name,
     d.code as department_code,
-    hr.full_name as hr_manager_name,
-    hr.position_title as hr_manager_title,
-    hr.email as hr_manager_email,
-    hr.phone as hr_manager_phone,
+    hr.full_name as hr_contact_name,
+    hr.position_title as hr_contact_title,
+    hr.email as hr_contact_email,
+    hr.phone as hr_contact_phone,
     int.full_name as interviewer_name,
     int.position_title as interviewer_title,
     int.email as interviewer_email,
-    int.phone as interviewer_phone,
-    'CÔNG TY TNHH KIÊN THÀNH TÍN' as company_name,
-    'nhansu@kienthanhtin.com' as company_email,
-    '(028) 3751 9135' as company_phone
+    int.phone as interviewer_phone
 FROM public.positions p
 JOIN public.departments d ON p.department_id = d.id
 LEFT JOIN public.company_contacts hr ON p.hr_contact_id = hr.id
