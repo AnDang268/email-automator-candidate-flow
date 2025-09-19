@@ -932,12 +932,9 @@ const ImprovedMasterDataManagement = () => {
 
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
-            <TabsList className="grid w-full grid-cols-7">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
               <TabsTrigger value="sources">Nguồn ứng viên</TabsTrigger>
-              <TabsTrigger value="positions" className="flex items-center gap-2">
-                <Building className="h-4 w-4" />
-                Vị trí tuyển dụng
-              </TabsTrigger>
+              <TabsTrigger value="positions">Vị trí tuyển dụng</TabsTrigger>
               <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="emails">Email Templates</TabsTrigger>
@@ -987,7 +984,16 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Positions Management Tab */}
             <TabsContent value="positions" className="mt-6">
-              <PositionsManagement />
+              <div className="space-y-4">
+                <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <Building className="h-8 w-8 mx-auto mb-2 text-blue-600" />
+                  <h3 className="font-medium text-blue-900">Quản lý Vị trí Tuyển dụng</h3>
+                  <p className="text-sm text-blue-700 mt-1">
+                    21 vị trí từ Marketing đến IT với email integration
+                  </p>
+                </div>
+                <PositionsManagement />
+              </div>
             </TabsContent>
 
             {/* Location Options Tab */}
