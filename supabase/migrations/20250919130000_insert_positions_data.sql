@@ -79,7 +79,7 @@ INSERT INTO public.positions (
     position_code, position_name, description, requirements, benefits,
     department_id, hr_contact_id, interviewer_id,
     salary_range_min, salary_range_max, salary_currency,
-    job_type, employment_type, experience_required, urgent_level, status, priority
+    job_type, status, priority
 )
 SELECT
     'DEV001',
@@ -94,9 +94,6 @@ SELECT
     25000000,
     'VND',
     'full_time',
-    'permanent',
-    '2+ years',
-    'normal',
     'active',
     4
 FROM
@@ -118,9 +115,6 @@ SELECT
     18000000,
     'VND',
     'full_time',
-    'permanent',
-    '1+ years',
-    'high',
     'active',
     3
 FROM
@@ -142,9 +136,6 @@ SELECT
     12000000,
     'VND',
     'full_time',
-    'permanent',
-    'Fresher',
-    'normal',
     'active',
     2
 FROM
@@ -165,9 +156,6 @@ SELECT
     20000000,
     'VND',
     'full_time',
-    'permanent',
-    '1+ years',
-    'high',
     'active',
     4
 FROM
@@ -189,9 +177,6 @@ SELECT
     15000000,
     'VND',
     'full_time',
-    'permanent',
-    '1+ years',
-    'normal',
     'active',
     3
 FROM
@@ -213,7 +198,6 @@ SELECT
     d.name as department_name,
     p.status,
     p.priority,
-    p.urgent_level,
     p.salary_range_min,
     p.salary_range_max
 FROM public.positions p
