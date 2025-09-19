@@ -204,7 +204,7 @@ export function EmailSendDialog({
           new Date().toLocaleDateString('vi-VN'),
         interviewLocation: candidate.application?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
         interviewer: candidate.application?.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Trần Thùy Ngọc",
+        contactPerson: "Trần Thúy Ngọc",
         contactPhone: "0919 534 349",
         companyEmail: "nhansu@kienthanhtin.com",
         companyWebsite: "www.kienthanhtin.com",

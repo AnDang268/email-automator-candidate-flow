@@ -140,7 +140,7 @@ export function BulkEmailDialog({
       candidateTitle: candidateTitle,
       position: candidate.application?.position || "Ứng viên",
       companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
-      contactPerson: "Hr Team",
+      contactPerson: "Trần Thúy Ngọc",
       contactPhone: "0919 534 349",
       companyEmail: "nhansu@kienthanhtin.com",
       companyWebsite: "www.kienthanhtin.com"

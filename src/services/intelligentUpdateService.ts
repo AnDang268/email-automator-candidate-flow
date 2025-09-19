@@ -106,7 +106,7 @@ export class IntelligentUpdateService {
         interviewTime: "14:00",
         interviewLocation: applicationData?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
         interviewer: applicationData?.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Hr Team",
+        contactPerson: "Trần Thúy Ngọc",
         contactPhone: "0919 534 349",
         companyEmail: "nhansu@kienthanhtin.com",
         companyWebsite: "www.kienthanhtin.com"
@@ -262,7 +262,7 @@ export class IntelligentUpdateService {
         interviewTime: "14:00",
         interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
         interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Hr Team",
+        contactPerson: "Trần Thúy Ngọc",
         contactPhone: "0123456789",
         companyEmail: "nhansu@kienthanhtin.com",
         companyWebsite: "www.kienthanhtin.com"
@@ -588,7 +588,7 @@ export class IntelligentUpdateService {
                     interviewTime: "14:00",
                     interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
                     interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
-                    contactPerson: "Hr Team",
+                    contactPerson: "Trần Thúy Ngọc",
                     contactPhone: "0123456789",
                     companyEmail: "hr@company.com",
                     companyWebsite: "www.company.com"
@@ -837,7 +837,7 @@ export class IntelligentUpdateService {
                   interviewTime: "14:00",
                   interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
                   interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
-                  contactPerson: "Hr Team",
+                  contactPerson: "Trần Thúy Ngọc",
                   contactPhone: "0123456789",
                   companyEmail: "nhansu@kienthanhtin.com",
                   companyWebsite: "www.kienthanhtin.com",

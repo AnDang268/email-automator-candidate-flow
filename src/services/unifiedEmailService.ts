@@ -605,7 +605,7 @@ export class UnifiedEmailService {
           candidateTitle: "Anh/Chị",
           position: candidate.application?.position || "Ứng viên",
           companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
-          contactPerson: "Trần Thùy Ngọc",
+          contactPerson: "Trần Thúy Ngọc",
           contactPhone: "0919 534 349",
           companyEmail: "nhansu@kienthanhtin.com",
           companyWebsite: "www.kienthanhtin.com"
@@ -702,7 +702,7 @@ export class UnifiedEmailService {
           new Date().toLocaleDateString('vi-VN'),
         interviewLocation: applicationData?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
         interviewer: applicationData?.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Trần Thùy Ngọc",
+        contactPerson: "Trần Thúy Ngọc",
         contactPhone: "0919 534 349",
         companyEmail: "nhansu@kienthanhtin.com",
         companyWebsite: "www.kienthanhtin.com",

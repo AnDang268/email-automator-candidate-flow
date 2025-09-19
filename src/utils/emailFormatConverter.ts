@@ -32,8 +32,8 @@ export class EmailFormatConverter {
     html = html.replace(/Liên hệ:[^}]*Email:[^}]*Điện thoại:[^}]*Website:[^}]*/g, ''); // Contact with pipes
 
     // 3. Fix wrong contact variables and info
-    html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thùy Ngọc – 0919 534 349');
-    html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thùy Ngọc – 0919 534 349');
+    html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thúy Ngọc – 0919 534 349');
+    html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thúy Ngọc – 0919 534 349');
     html = html.replace(/{{interviewLocation}}/g, '66 An Dương Vương, P. An Lạc, TP. HCM');
 
     // 4. Remove ALL separator lines and decorations
@@ -60,8 +60,8 @@ export class EmailFormatConverter {
 
     // 10. Enhanced signature replacement with NEW KTT RED LOGO and full-width natural layout
 
-    // Logo signature template
-    const logoSignature = 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/logo-ktt-do.png" alt="Kiên Thành Tín Logo" style="width: 80px; color: #000000;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000000 !important;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #000000 !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #000000 !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>';
+    // Logo signature template - FIXED: Using correct logo path from hr_email_rules_updated.md
+    const logoSignature = 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thúy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>';
 
     // Multiple signature patterns to catch different formats
     html = html.replace(
@@ -76,7 +76,7 @@ export class EmailFormatConverter {
 
     // Match the actual template format from database (without bold tags)
     html = html.replace(
-      /(Trân trọng,<br><br>Trần Thùy Ngọc - Nhân viên Nhân sự hành chính<br>Di động: 0919 534 349<br>Email: nhansu@kienthanhtin\.com)/g,
+      /(Trân trọng,<br><br>Trần Thúy Ngọc - Nhân viên Nhân sự hành chính<br>Di động: 0919 534 349<br>Email: nhansu@kienthanhtin\.com)/g,
       logoSignature
     );
 
@@ -98,26 +98,19 @@ export class EmailFormatConverter {
     // 13. Ensure proper bullet point indentation with forced black color
     html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
 
-    // 14. AGGRESSIVE color fixing - Force ALL text to be black
-    html = html.replace(/color:\s*[^;!]+;/g, 'color: #000000 !important;');
-    html = html.replace(/color:\s*[^;!]+!important;/g, 'color: #000000 !important;');
+    // 14. Clean color fixing - Ensure proper black color without breaking email clients
+    // Remove any conflicting color styles first
+    html = html.replace(/color:\s*[^#;!][^;!]*;/g, '');
+    html = html.replace(/color:\s*rgb\([^)]*\);?/g, '');
 
-    // 15. Force black color on all remaining elements
-    html = html.replace(/<(strong|span|div|p|td|th|a)([^>]*?)>/g, (match, tag, attrs) => {
-      // Remove existing color styles and add black
-      const cleanAttrs = attrs.replace(/color:\s*[^;"]+;?/g, '');
-      const styleMatch = cleanAttrs.match(/style="([^"]*)"/);
-      if (styleMatch) {
-        const existingStyle = styleMatch[1];
-        const newStyle = `${existingStyle}${existingStyle.endsWith(';') ? '' : ';'} color: #000000 !important;`;
-        return `<${tag}${cleanAttrs.replace(/style="[^"]*"/, `style="${newStyle}"`)}>`;
-      } else {
-        return `<${tag}${cleanAttrs} style="color: #000000 !important;">`;
-      }
-    });
+    // 15. Apply consistent black color properly for email clients
+    html = html.replace(/<(strong|b)([^>]*?)>/g, '<$1$2 style="color: #000000; font-weight: bold;">');
+    html = html.replace(/<(span|div|p)([^>]*?)>/g, '<$1$2 style="color: #000000;">');
+    html = html.replace(/<a([^>]*?)>/g, '<a$1 style="color: #000000; text-decoration: underline;">');
 
     // 16. Wrap in natural email layout - NO max-width constraint for mobile-friendly emails
-    return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000 !important;">${html}</div>`;
+    // FIXED: Use standard color property without !important for better email client compatibility
+    return `<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #000000;">${html}</div>`;
   }
 
   /**
