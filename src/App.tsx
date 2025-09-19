@@ -24,6 +24,7 @@ const Auth = lazy(() => import("./pages/Auth"));
 const IntegratedUserManagement = lazy(() => import("./pages/IntegratedUserManagement"));
 const EmailConfig = lazy(() => import("./pages/EmailConfig"));
 const ImprovedMasterDataManagement = lazy(() => import("./pages/ImprovedMasterDataManagement"));
+const MasterDataManagement = lazy(() => import("./pages/MasterDataManagement"));
 const ImprovedVotingDashboard = lazy(() => import("./pages/Voting/ImprovedVotingDashboard"));
 const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
@@ -223,16 +224,20 @@ const App = () => {
                   }
                 />
                 <Route
-                  path="/master-data"
+                  path="/master-data-management"
                   element={
                     <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
-                          <ImprovedMasterDataManagement />
+                          <MasterDataManagement />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
                   }
+                />
+                <Route
+                  path="/master-data"
+                  element={<Navigate to="/master-data-management" replace />}
                 />
                 {/* Voting System Routes */}
                 <Route
