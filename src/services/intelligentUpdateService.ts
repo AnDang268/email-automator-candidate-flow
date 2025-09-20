@@ -41,6 +41,27 @@ export interface ApplicationExisting {
 
 export class IntelligentUpdateService {
   /**
+   * Get dynamic company variables for email templates
+   */
+  private static async getCompanyVariables(): Promise<Record<string, string>> {
+    const companyResult = await companyInfoService.getEmailVariables();
+
+    if (companyResult.success && companyResult.data) {
+      return companyResult.data;
+    }
+
+    // Fallback values if service fails (matches HR rules)
+    return {
+      companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+      contactPerson: "Trần Thúy Ngọc",
+      contactPhone: "0919 534 349",
+      companyEmail: "nhansu@kienthanhtin.com",
+      companyWebsite: "www.kienthanhtin.com",
+      interviewLocation: "66 An Dương Vương, P. An Lạc, TP. HCM",
+      workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM"
+    };
+  }
+  /**
    * Send email with custom template selection
    */
   static async sendEmailWithTemplate(
@@ -95,23 +116,22 @@ export class IntelligentUpdateService {
         }
       }
 
+      // Get dynamic company variables from database
+      const companyVars = await this.getCompanyVariables();
+
       // Prepare template variables
       const variables: Record<string, string> = {
         candidateName: candidateData.full_name,
         candidateTitle: candidateTitle,
         position: applicationData?.position || "Ứng viên",
-        // FIXME: Use dynamic company info from companyInfoService
-        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+        // Use dynamic company info from companyInfoService
+        ...companyVars,
         interviewDate: applicationData?.interview_date ?
           new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
         interviewTime: "14:00",
-        interviewLocation: applicationData?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
-        interviewer: applicationData?.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Trần Thúy Ngọc",
-        contactPhone: "0919 534 349",
-        companyEmail: "nhansu@kienthanhtin.com",
-        companyWebsite: "www.kienthanhtin.com"
+        interviewLocation: applicationData?.interview_location || companyVars.interviewLocation,
+        interviewer: applicationData?.interviewer || "Bộ phận Nhân sự"
       };
 
       // Replace variables in template
@@ -252,23 +272,22 @@ export class IntelligentUpdateService {
         }
       }
 
+      // Get dynamic company variables from database
+      const companyVars = await this.getCompanyVariables();
+
       // Prepare template variables
       const variables: Record<string, string> = {
         candidateName: candidateData.full_name,
         candidateTitle: candidateTitle,
         position: applicationData.position || "N/A",
-        // FIXME: Use dynamic company info from companyInfoService
-        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+        // Use dynamic company info from companyInfoService
+        ...companyVars,
         interviewDate: applicationData.interview_date ?
           new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
         interviewTime: "14:00",
-        interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
-        interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Trần Thúy Ngọc",
-        contactPhone: "0123456789",
-        companyEmail: "nhansu@kienthanhtin.com",
-        companyWebsite: "www.kienthanhtin.com"
+        interviewLocation: applicationData.interview_location || companyVars.interviewLocation,
+        interviewer: applicationData.interviewer || "Bộ phận Nhân sự"
       };
 
       // Replace variables in template
@@ -579,23 +598,22 @@ export class IntelligentUpdateService {
                   .single();
 
                 if (!templateError && templateData) {
+                  // Get dynamic company variables from database
+                  const companyVars = await this.getCompanyVariables();
+
                   // Prepare template variables
                   const variables: Record<string, string> = {
                     candidateName: candidateData.full_name,
                     candidateTitle: "Anh/Chị",
                     position: applicationData.position || "N/A",
-                    // FIXME: Use dynamic company info from companyInfoService
-        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+                    // Use dynamic company info from companyInfoService
+                    ...companyVars,
                     interviewDate: applicationData.interview_date ?
                       new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
                       new Date().toLocaleDateString('vi-VN'),
                     interviewTime: "14:00",
-                    interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
-                    interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
-                    contactPerson: "Trần Thúy Ngọc",
-                    contactPhone: "0123456789",
-                    companyEmail: "hr@company.com",
-                    companyWebsite: "www.company.com"
+                    interviewLocation: applicationData.interview_location || companyVars.interviewLocation,
+                    interviewer: applicationData.interviewer || "Bộ phận Nhân sự"
                   };
 
                   // Replace variables in subject and textContent
@@ -829,27 +847,26 @@ export class IntelligentUpdateService {
                 .single();
 
               if (!templateError && templateData) {
+                // Get dynamic company variables from database
+                const companyVars = await this.getCompanyVariables();
+
                 // Prepare template variables
                 const variables: Record<string, string> = {
                   candidateName: candidateData.full_name,
                   candidateTitle: "Anh/Chị",
                   position: applicationData.position || "N/A",
-                  // FIXME: Use dynamic company info from companyInfoService
-        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+                  // Use dynamic company info from companyInfoService
+                  ...companyVars,
                   interviewDate: applicationData.interview_date ?
                     new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
                     new Date().toLocaleDateString('vi-VN'),
                   interviewTime: "14:00",
-                  interviewLocation: applicationData.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
+                  interviewLocation: applicationData.interview_location || companyVars.interviewLocation,
                   interviewer: applicationData.interviewer || "Bộ phận Nhân sự",
-                  contactPerson: "Trần Thúy Ngọc",
-                  contactPhone: "0123456789",
-                  companyEmail: "nhansu@kienthanhtin.com",
-                  companyWebsite: "www.kienthanhtin.com",
                   startDate: applicationData.start_date ?
                     new Date(applicationData.start_date).toLocaleDateString('vi-VN') :
                     new Date().toLocaleDateString('vi-VN'),
-                  workLocation: "Văn phòng Kiên Thành Tín, 66 An Dương Vương, P. An Lạc, TP. HCM",
+                  workLocation: companyVars.workLocation,
                   salary: applicationData.salary_offer ?
                     `${applicationData.salary_offer.toLocaleString('vi-VN')} VNĐ` :
                     "Thỏa thuận"
