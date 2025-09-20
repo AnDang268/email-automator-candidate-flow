@@ -55,7 +55,8 @@
       "Bash(grep:*)",
       "Bash(tree:*)",
       "Bash(npx tsx:*)",
-      "Bash(chcp 65001)"
+      "Bash(chcp 65001)",
+      "Bash(npx tsc:*)"
     ],
     "deny": [],
     "ask": [],
