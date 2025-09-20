@@ -78,14 +78,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         .single();
 
       if (error) {
-        // Error fetching profile, skipping
+        console.error('❌ Failed to fetch profile:', error);
+        toast.error(`Lỗi tải profile: ${error.message}`);
         return;
       }
 
       // Got profile from direct query
       setProfile(data);
-    } catch (error) {
-      // Error in fetchProfile, handled gracefully
+    } catch (error: any) {
+      console.error('💥 Critical error in fetchProfile:', error);
+      toast.error(`Lỗi hệ thống authentication: ${error?.message || 'Unknown error'}`);
     }
   };
 
@@ -157,19 +159,27 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     });
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!isMounted) return;
-      
-      // Initial session check complete
-      setSession(session);
-      setUser(session?.user ?? null);
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (!isMounted) return;
 
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      }
+        console.log('✅ Session check successful:', session ? 'User logged in' : 'No active session');
+        setSession(session);
+        setUser(session?.user ?? null);
 
-      setLoading(false);
-    });
+        if (session?.user) {
+          fetchProfile(session.user.id);
+        }
+
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (!isMounted) return;
+
+        console.error('❌ Failed to get session:', error);
+        toast.error(`Lỗi kiểm tra phiên đăng nhập: ${error.message}`);
+        setLoading(false);
+      });
 
     return () => {
       isMounted = false;

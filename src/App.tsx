@@ -38,6 +38,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
 const TestEmail = lazy(() => import("./pages/TestEmail"));
+const TestEmailNoAuth = lazy(() => import("./pages/TestEmailNoAuth"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 const DatabaseFix = lazy(() => import("./pages/DatabaseFix").then(module => ({ default: module.DatabaseFix })));
@@ -473,6 +474,16 @@ const App = () => {
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
+                  }
+                />
+
+                {/* Emergency Test Email Route - NO AUTH REQUIRED */}
+                <Route
+                  path="/test-email-emergency"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Emergency Email Test..." />}>
+                      <TestEmailNoAuth />
+                    </Suspense>
                   }
                 />
 
