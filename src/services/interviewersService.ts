@@ -74,6 +74,14 @@ export class InterviewersService extends BaseService {
   async getAllInterviewers(departmentId?: number): Promise<ServiceResult<InterviewerOption[]>> {
     return this.execute(
       async () => {
+        // Get dynamic company variables
+        const companyResult = await companyInfoService.getEmailVariables();
+        const companyVars = companyResult.success && companyResult.data ? companyResult.data : {
+          companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          companyEmail: 'nhansu@kienthanhtin.com',
+          contactPhone: '0919 534 349'
+        };
+
         // EMERGENCY FIX: Use profiles table directly when other sources fail
         try {
           console.log('🚨 EMERGENCY FIX: Using profiles table for interviewers');

@@ -82,8 +82,11 @@ export function StatusUpdateDialog({
   const [departments, setDepartments] = useState<
     { id: string; name: string; is_active: boolean; sort_order: number }[]
   >([]);
+  const [allPositions, setAllPositions] = useState<
+    { id: string; position_code: string; position_name: string; is_active: boolean; department_id?: number }[]
+  >([]);
   const [positions, setPositions] = useState<
-    { id: string; position_code: string; position_name: string; is_active: boolean }[]
+    { id: string; position_code: string; position_name: string; is_active: boolean; department_id?: number }[]
   >([]);
   const [availableInterviewers, setAvailableInterviewers] = useState<InterviewerOption[]>([]);
   const [selectedInterviewers, setSelectedInterviewers] = useState<string[]>([]);
@@ -242,7 +245,7 @@ export function StatusUpdateDialog({
         // Load positions - use correct field names and status values from database
         const positionsResult = await supabase
           .from("positions")
-          .select("id, position_code, position_name, status")
+          .select("id, position_code, position_name, status, department_id")
           .eq("status", "active")
           .limit(50);
 
@@ -253,13 +256,16 @@ export function StatusUpdateDialog({
         });
 
         if (positionsResult.data && positionsResult.data.length > 0) {
-          // Use positions as-is since we already filtered for active status
-          setPositions(positionsResult.data.map(pos => ({
+          // Store all positions for filtering
+          const mappedPositions = positionsResult.data.map(pos => ({
             id: pos.id,
             position_code: pos.position_code,
             position_name: pos.position_name,
-            is_active: true
-          })));
+            is_active: true,
+            department_id: pos.department_id
+          }));
+          setAllPositions(mappedPositions);
+          setPositions(mappedPositions); // Initially show all positions
           console.log("✅ Loaded positions:", positionsResult.data.length);
         } else {
           console.warn("⚠️ No positions loaded - using fallback positions");
@@ -637,6 +643,24 @@ export function StatusUpdateDialog({
     }
   };
 
+  // Filter positions based on selected department
+  const handleDepartmentChange = (selectedDepartmentId: string) => {
+    setDepartment(selectedDepartmentId);
+    setPosition(""); // Reset position when department changes
+
+    if (!selectedDepartmentId) {
+      // Show all positions if no department selected
+      setPositions(allPositions);
+    } else {
+      // Filter positions by department
+      const filteredPositions = allPositions.filter(pos =>
+        pos.department_id && pos.department_id.toString() === selectedDepartmentId
+      );
+      setPositions(filteredPositions);
+      console.log(`🔍 Filtered ${filteredPositions.length} positions for department ${selectedDepartmentId}`);
+    }
+  };
+
   // Function để chỉ lưu status, không gửi email
   const handleSaveStatusOnly = async () => {
     console.log("🔍 handleSaveStatusOnly called");
@@ -885,13 +909,13 @@ export function StatusUpdateDialog({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="department">Phòng ban</Label>
-              <Select value={department} onValueChange={setDepartment}>
+              <Select value={department} onValueChange={handleDepartmentChange}>
                 <SelectTrigger>
                   <SelectValue placeholder="Chọn phòng ban" />
                 </SelectTrigger>
                 <SelectContent className="bg-background border shadow-md z-50">
                   {departments.map((dept) => (
-                    <SelectItem key={dept.id} value={dept.name}>
+                    <SelectItem key={dept.id} value={dept.id}>
                       {dept.name}
                     </SelectItem>
                   ))}
