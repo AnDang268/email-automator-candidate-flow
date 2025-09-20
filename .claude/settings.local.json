@@ -56,7 +56,8 @@
       "Bash(tree:*)",
       "Bash(npx tsx:*)",
       "Bash(chcp 65001)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(git rm:*)"
     ],
     "deny": [],
     "ask": [],

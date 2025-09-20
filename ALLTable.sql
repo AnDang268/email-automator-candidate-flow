@@ -197,6 +197,17 @@ CREATE TABLE public.company_contacts (
   sort_order integer DEFAULT 0,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
+  company_name text DEFAULT 'CÔNG TY TNHH KIÊN THÀNH TÍN'::text,
+  company_full_name text DEFAULT 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN'::text,
+  company_address text DEFAULT '30 Đường số 5, Phường Bình Phú, TP.HCM'::text,
+  company_branch_address text DEFAULT '66 An Dương Vương, Phường An Lạc, TP.HCM'::text,
+  company_tax_code text DEFAULT '0311814107'::text,
+  company_phone text DEFAULT '(028) 3751 9135'::text,
+  company_email text DEFAULT 'nhansu@kienthanhtin.com'::text,
+  company_website text DEFAULT 'kienthanhtin.com'::text,
+  company_logo_url text DEFAULT '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'::text,
+  signature_html_template text,
+  signature_text_template text,
   CONSTRAINT company_contacts_pkey PRIMARY KEY (id),
   CONSTRAINT company_contacts_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id)
 );
@@ -514,6 +525,16 @@ CREATE TABLE public.roles (
   color text DEFAULT '#6B7280'::text,
   CONSTRAINT roles_pkey PRIMARY KEY (id),
   CONSTRAINT roles_role_group_id_fkey FOREIGN KEY (role_group_id) REFERENCES public.role_groups(id)
+);
+CREATE TABLE public.security_audit (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  event_type text NOT NULL,
+  description text NOT NULL,
+  user_id uuid,
+  metadata jsonb DEFAULT '{}'::jsonb,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT security_audit_pkey PRIMARY KEY (id),
+  CONSTRAINT security_audit_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id)
 );
 CREATE TABLE public.security_audit_logs (
   id uuid NOT NULL DEFAULT gen_random_uuid(),

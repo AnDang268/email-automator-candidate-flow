@@ -136,7 +136,9 @@ const PositionsManagement = () => {
 
         if (!deptError && deptData) {
           setDepartments(deptData);
+          console.log("✅ Loaded departments from database:", deptData.length, deptData);
         } else {
+          console.warn("⚠️ Departments table error, using fallback:", deptError);
           // Fallback departments if table doesn't exist
           setDepartments([
             { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },

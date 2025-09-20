@@ -111,6 +111,17 @@ const ImprovedMasterDataManagement = () => {
   const [isLocationDialogOpen, setIsLocationDialogOpen] = useState(false);
   const [locationFormData, setLocationFormData] = useState<Partial<LocationOption>>({});
 
+  // Department State
+  const [selectedDepartment, setSelectedDepartment] = useState<any>(null);
+  const [isDepartmentDialogOpen, setIsDepartmentDialogOpen] = useState(false);
+  const [departmentFormData, setDepartmentFormData] = useState<any>({});
+
+  // Company Contacts (Interviewers) State
+  const [companyContacts, setCompanyContacts] = useState<any[]>([]);
+  const [selectedContact, setSelectedContact] = useState<any>(null);
+  const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
+  const [contactFormData, setContactFormData] = useState<any>({});
+
   // Email Templates State - just for count
   const [emailTemplatesCount, setEmailTemplatesCount] = useState(0);
 
@@ -409,6 +420,98 @@ const ImprovedMasterDataManagement = () => {
       toast({
         title: "Lỗi",
         description: "Không thể xóa tùy chọn giới tính",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Department CRUD Functions
+  const handleDepartmentSave = async () => {
+    try {
+      setSaving(true);
+
+      if (!departmentFormData.name) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng điền tên phòng ban",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const departmentData = {
+        name: departmentFormData.name,
+        is_active: departmentFormData.is_active ?? true,
+        sort_order: departmentFormData.sort_order || departments.length + 1
+      };
+
+      const { error } = await supabase
+        .from("departments")
+        .upsert(selectedDepartment ? { ...departmentData, id: selectedDepartment.id } : departmentData);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: selectedDepartment ? "Đã cập nhật phòng ban" : "Đã tạo phòng ban mới",
+      });
+
+      setIsDepartmentDialogOpen(false);
+      setSelectedDepartment(null);
+      setDepartmentFormData({});
+      fetchAllMasterData();
+
+    } catch (error) {
+      console.error("Error saving department:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể lưu phòng ban",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDepartmentEdit = (dept: any) => {
+    setSelectedDepartment(dept);
+    setDepartmentFormData(dept);
+    setIsDepartmentDialogOpen(true);
+  };
+
+  const handleDepartmentAdd = () => {
+    setSelectedDepartment(null);
+    setDepartmentFormData({
+      name: '',
+      is_active: true,
+      sort_order: departments.length + 1
+    });
+    setIsDepartmentDialogOpen(true);
+  };
+
+  const handleDepartmentDelete = async (dept: any) => {
+    try {
+      const { error } = await supabase
+        .from("departments")
+        .delete()
+        .eq("id", dept.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa phòng ban",
+      });
+      fetchAllMasterData();
+    } catch (error) {
+      console.error("Error deleting department:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa phòng ban",
         variant: "destructive",
       });
     }
@@ -1145,56 +1248,153 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Departments Tab */}
             <TabsContent value="departments" className="mt-6">
-              <Card>
-                <CardContent className="p-6">
+              <ListView
+                title="Quản lý phòng ban"
+                description="Quản lý các phòng ban trong công ty"
+                items={departments}
+                renderItem={(dept) => (
+                  <MobileCard
+                    key={dept.id}
+                    title={dept.name}
+                    subtitle={`Mã: ${dept.id}`}
+                    content={
+                      <div className="space-y-1">
+                        <p className="text-sm text-muted-foreground">
+                          Trạng thái: {dept.is_active ? "Hoạt động" : "Không hoạt động"}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Thứ tự: {dept.sort_order || 0}
+                        </p>
+                      </div>
+                    }
+                    actions={
+                      <div className="flex gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDepartmentEdit(dept)}
+                        >
+                          <Edit className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDepartmentDelete(dept)}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    }
+                  />
+                )}
+                loading={loading}
+                actions={
+                  <div className="flex gap-2">
+                    <Button onClick={handleDepartmentAdd}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Thêm phòng ban
+                    </Button>
+                    <Button
+                      onClick={fetchAllMasterData}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Làm mới
+                    </Button>
+                  </div>
+                }
+                emptyState={
                   <div className="text-center py-12">
                     <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Quản lý phòng ban</h3>
+                    <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
                     <p className="text-muted-foreground mb-4">
-                      Quản lý phòng ban đã được tích hợp vào trang Quản lý vị trí tuyển dụng
+                      Thêm phòng ban đầu tiên để bắt đầu quản lý
                     </p>
-                    <div className="flex gap-2 justify-center">
-                      <Button onClick={() => window.location.href = '/positions'}>
-                        <Building className="mr-2 h-4 w-4" />
-                        Đi đến Quản lý vị trí
-                      </Button>
-                    </div>
+                    <Button onClick={handleDepartmentAdd}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Thêm phòng ban
+                    </Button>
                   </div>
-                </CardContent>
-              </Card>
+                }
+              />
             </TabsContent>
 
             {/* Interviewers Tab */}
             <TabsContent value="interviewers" className="mt-6">
-              <Card>
-                <CardContent className="p-6">
+              <ListView
+                title="Quản lý người phỏng vấn"
+                description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"
+                items={companyContacts.filter(contact => contact.can_be_interviewer)}
+                renderItem={(interviewer) => (
+                  <MobileCard
+                    key={interviewer.id}
+                    title={interviewer.full_name}
+                    subtitle={`${interviewer.email || 'Chưa có email'}`}
+                    content={
+                      <div className="space-y-1">
+                        <p className="text-sm text-muted-foreground">
+                          Phòng ban: {interviewer.department_name || 'Chưa phân bổ'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Chức vụ: {interviewer.position_title || 'Chưa cập nhật'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Trạng thái: {interviewer.is_active ? "Hoạt động" : "Không hoạt động"}
+                        </p>
+                      </div>
+                    }
+                    actions={
+                      <div className="flex gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleContactEdit(interviewer)}
+                        >
+                          <Edit className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleContactDelete(interviewer)}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    }
+                  />
+                )}
+                loading={loading}
+                actions={
+                  <div className="flex gap-2">
+                    <Button onClick={handleContactAdd}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Thêm người phỏng vấn
+                    </Button>
+                    <Button
+                      onClick={fetchAllMasterData}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Làm mới
+                    </Button>
+                  </div>
+                }
+                emptyState={
                   <div className="text-center py-12">
                     <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Quản lý người phỏng vấn</h3>
+                    <h3 className="text-lg font-semibold">Chưa có người phỏng vấn nào</h3>
                     <p className="text-muted-foreground mb-4">
-                      Quản lý người phỏng vấn đã được tích hợp vào hệ thống Company Contacts
+                      Thêm người phỏng vấn đầu tiên để bắt đầu quản lý
                     </p>
-                    <div className="flex gap-2 justify-center">
-                      <Button onClick={() => window.location.href = '/users'}>
-                        <Users className="mr-2 h-4 w-4" />
-                        Đi đến Quản lý người dùng
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          toast({
-                            title: "Thông tin",
-                            description: "Người phỏng vấn được quản lý thông qua bảng company_contacts và interviewers trong database"
-                          });
-                        }}
-                      >
-                        <AlertTriangle className="mr-2 h-4 w-4" />
-                        Thông tin chi tiết
-                      </Button>
-                    </div>
+                    <Button onClick={handleContactAdd}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Thêm người phỏng vấn
+                    </Button>
                   </div>
-                </CardContent>
-              </Card>
+                }
+              />
             </TabsContent>
 
             {/* Email Templates Tab */}
@@ -1486,6 +1686,67 @@ const ImprovedMasterDataManagement = () => {
               Hủy
             </Button>
             <Button onClick={handleSourceSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Department Dialog */}
+      <Dialog open={isDepartmentDialogOpen} onOpenChange={setIsDepartmentDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin phòng ban
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="dept-name">Tên phòng ban *</Label>
+              <Input
+                id="dept-name"
+                value={departmentFormData.name || ""}
+                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Ví dụ: Sales Department, HR Department..."
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="dept-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="dept-sort"
+                type="number"
+                value={departmentFormData.sort_order || ""}
+                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="dept-active"
+                checked={departmentFormData.is_active !== false}
+                onCheckedChange={(checked) => setDepartmentFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="dept-active">Kích hoạt</Label>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDepartmentDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleDepartmentSave} disabled={saving}>
               {saving ? (
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
               ) : (
