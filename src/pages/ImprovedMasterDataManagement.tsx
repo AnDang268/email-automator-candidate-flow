@@ -35,6 +35,7 @@ import { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
 import { MasterDataInitializer } from "@/utils/initializeMasterData";
 import { DatabaseHealth } from "@/utils/databaseHealth";
+import { fixDepartmentsData, verifyDepartmentsData } from "@/utils/fixDepartmentsData";
 import {
   Database,
   Plus,
@@ -753,6 +754,81 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Departments fix functions
+  const handleFixDepartments = async () => {
+    try {
+      setLoading(true);
+      console.log('🔧 Starting departments fix...');
+
+      const result = await fixDepartmentsData();
+
+      if (result.success) {
+        toast({
+          title: "✅ Departments fix thành công",
+          description: `Đã tạo/cập nhật ${result.inserted} departments. Errors: ${result.errors}`,
+        });
+        // Refresh master data to reload departments
+        fetchAllMasterData();
+      } else {
+        toast({
+          title: "❌ Lỗi fix departments",
+          description: result.error || "Không thể fix departments data",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Error fixing departments:", error);
+      toast({
+        title: "❌ Lỗi hệ thống",
+        description: "Không thể chạy departments fix",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyDepartments = async () => {
+    try {
+      setLoading(true);
+      console.log('🔍 Verifying departments...');
+
+      const result = await verifyDepartmentsData();
+
+      if (result.success) {
+        const { departments, usedDepartmentIds, missingDepartments } = result;
+
+        if (missingDepartments.length === 0) {
+          toast({
+            title: "✅ Departments data OK",
+            description: `${departments.length} departments available. Tất cả department IDs đều có data.`,
+          });
+        } else {
+          toast({
+            title: "⚠️ Missing departments",
+            description: `Thiếu departments cho IDs: ${missingDepartments.join(', ')}. Chạy Fix Departments.`,
+            variant: "destructive",
+          });
+        }
+      } else {
+        toast({
+          title: "❌ Lỗi verify departments",
+          description: result.error || "Không thể verify departments",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Error verifying departments:", error);
+      toast({
+        title: "❌ Lỗi hệ thống",
+        description: "Không thể chạy departments verify",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Database diagnostic function
   const handleDatabaseDiagnostic = async () => {
     try {
@@ -1447,23 +1523,32 @@ const ImprovedMasterDataManagement = () => {
                     <Card>
                       <CardContent className="p-4">
                         <h4 className="font-medium flex items-center gap-2 mb-2">
-                          <Zap className="h-4 w-4" />
-                          Initialize Master Data
+                          <Building className="h-4 w-4" />
+                          Fix Departments Data
                         </h4>
                         <p className="text-sm text-muted-foreground mb-3">
-                          Khởi tạo dữ liệu mẫu cho hệ thống mới
+                          Sửa lỗi dropdown Department trống trong Position form
                         </p>
-                        <Button 
-                          onClick={() => toast({ 
-                            title: "Tính năng đang phát triển", 
-                            description: "Sẽ có trong bản cập nhật tiếp theo" 
-                          })}
-                          variant="outline"
-                          className="w-full"
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Initialize Data
-                        </Button>
+                        <div className="space-y-2">
+                          <Button
+                            onClick={handleFixDepartments}
+                            variant="outline"
+                            className="w-full"
+                            disabled={loading}
+                          >
+                            <Building className="h-4 w-4 mr-2" />
+                            Fix Departments
+                          </Button>
+                          <Button
+                            onClick={handleVerifyDepartments}
+                            variant="ghost"
+                            size="sm"
+                            className="w-full"
+                          >
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Verify Data
+                          </Button>
+                        </div>
                       </CardContent>
                     </Card>
                   </div>
