@@ -136,18 +136,31 @@ export function BulkEmailDialog({
       }
     }
 
-    // 🎯 TODO: Replace with dynamic company variables
-    // const companyVariables = await companyInfoService.getEmailVariables();
-    const variables: Record<string, string> = {
-      candidateName: candidate.full_name,
-      candidateTitle: candidateTitle,
-      position: candidate.application?.position || "Ứng viên",
-      // FIXME: Replace hardcode with dynamic data from company_contacts
+    // 🎯 Get dynamic company variables from database
+    const companyResult = await companyInfoService.getEmailVariables();
+
+    // Default fallback values if service fails
+    const defaultVariables = {
       companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
       contactPerson: "Trần Thúy Ngọc",
       contactPhone: "0919 534 349",
       companyEmail: "nhansu@kienthanhtin.com",
-      companyWebsite: "www.kienthanhtin.com"
+      companyWebsite: "www.kienthanhtin.com",
+      companyAddress: "66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh",
+      hrManagerName: "Trần Thúy Ngọc",
+      hrManagerTitle: "Trưởng bộ phận Hành chính - Nhân sự"
+    };
+
+    const companyVariables = companyResult.success && companyResult.data
+      ? companyResult.data
+      : defaultVariables;
+
+    const variables: Record<string, string> = {
+      candidateName: candidate.full_name,
+      candidateTitle: candidateTitle,
+      position: candidate.application?.position || "Ứng viên",
+      // Use dynamic company data from company_contacts table
+      ...companyVariables
     };
 
     let processedContent = content;
