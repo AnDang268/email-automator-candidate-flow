@@ -14,6 +14,7 @@ import { PageLoading } from "@/components/ui/loading-states";
 import EmergencyAuthChecker from "@/components/EmergencyAuthChecker";
 import { initializeSecurity } from "@/utils/securityConfig";
 // import "@/utils/runtimeHealthCheck"; // Disabled for emergency fix
+import "@/utils/supabaseDebug"; // Debug Supabase configuration
 
 // Initialize security on app startup
 initializeSecurity();
