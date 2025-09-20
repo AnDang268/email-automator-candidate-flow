@@ -54,40 +54,84 @@ export class InterviewersService extends BaseService {
   }
 
   /**
-   * Lấy tất cả interviewers từ cả 2 nguồn
+   * Helper method để map role_code to position title
+   */
+  private getRoleTitle(roleCode: string): string {
+    const roleTitleMap: Record<string, string> = {
+      'hr_admin': 'Quản lý Nhân sự',
+      'hr_staff': 'Nhân viên Nhân sự',
+      'super_admin': 'Quản trị viên hệ thống',
+      'admin': 'Quản trị viên',
+      'user': 'Nhân viên'
+    };
+    return roleTitleMap[roleCode] || 'Nhân viên';
+  }
+
+  /**
+   * Lấy tất cả interviewers từ cả 2 nguồn (EMERGENCY FIX: sử dụng profiles table)
    */
   async getAllInterviewers(departmentId?: number): Promise<ServiceResult<InterviewerOption[]>> {
     return this.execute(
       async () => {
-        // Try to use the combined view first
+        // EMERGENCY FIX: Use profiles table directly when other sources fail
         try {
-          let query = supabase
-            .from('v_all_interviewers')
-            .select('*');
+          console.log('🚨 EMERGENCY FIX: Using profiles table for interviewers');
 
-          if (departmentId) {
-            query = query.eq('department_id', departmentId);
-          }
+          const { data: profilesData, error: profilesError } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('is_active', true)
+            .in('role_code', ['hr_admin', 'hr_staff', 'super_admin'])
+            .order('full_name');
 
-          query = query.order('sort_order').order('full_name');
+          if (profilesError) throw profilesError;
 
-          const { data, error } = await query;
+          const profileInterviewers = (profilesData || []).map(profile => ({
+            id: `PROFILE_${profile.id}`,
+            interviewer_code: profile.role_code || 'USER',
+            full_name: profile.full_name,
+            position_title: this.getRoleTitle(profile.role_code),
+            email: profile.email,
+            phone: undefined,
+            extension: undefined,
+            department_id: 2, // Default to HR department
+            department_name: 'Nhân sự',
+            department_code: 'HR',
+            source_table: 'profiles' as const,
+            can_send_emails: ['hr_admin', 'hr_staff'].includes(profile.role_code),
+            can_be_hr_contact: ['hr_admin', 'hr_staff'].includes(profile.role_code),
+            company_name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+            company_logo_url: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png',
+            signature_html_template: undefined,
+            signature_text_template: undefined
+          }));
 
-          if (error) throw error;
-          return data || [];
-        } catch (viewError) {
-          console.log('Combined view not available, trying separate queries...');
+          console.log(`✅ EMERGENCY FIX: Loaded ${profileInterviewers.length} interviewers from profiles`);
+          return profileInterviewers;
 
-          // Fallback: Query both tables separately
-          const [interviewersRes, contactsRes] = await Promise.all([
-            this.getFromInterviewersTable(departmentId),
-            this.getFromCompanyContacts(departmentId)
-          ]);
+        } catch (emergencyError) {
+          console.error('❌ Emergency fallback failed:', emergencyError);
 
-          const interviewers = interviewersRes.success ? interviewersRes.data : [];
-          const contacts = contactsRes.success ? contactsRes.data : [];
-
-          return [...interviewers, ...contacts].sort((a, b) => a.full_name.localeCompare(b.full_name));
+          // Last resort fallback
+          return [{
+            id: 'FALLBACK_HR',
+            interviewer_code: 'HR_DEFAULT',
+            full_name: 'Trần Thùy Ngọc',
+            position_title: 'Nhân viên Nhân sự hành chính',
+            email: 'nhansu@kienthanhtin.com',
+            phone: '0919 534 349',
+            extension: undefined,
+            department_id: 2,
+            department_name: 'Nhân sự',
+            department_code: 'HR',
+            source_table: 'fallback' as const,
+            can_send_emails: true,
+            can_be_hr_contact: true,
+            company_name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+            company_logo_url: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png',
+            signature_html_template: undefined,
+            signature_text_template: undefined
+          }];
         }
       },
       'getAllInterviewers',

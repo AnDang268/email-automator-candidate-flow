@@ -7,6 +7,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { ApplicationFormData } from "@/types/database";
 import { UserPermissions } from "@/hooks/usePermissions";
+import { companyInfoService } from "./companyInfoService";
 import { RealEmailService } from "./realEmailService";
 // import { UnifiedEmailService } from "./unifiedEmailService"; // Unused import
 
@@ -99,6 +100,7 @@ export class IntelligentUpdateService {
         candidateName: candidateData.full_name,
         candidateTitle: candidateTitle,
         position: applicationData?.position || "Ứng viên",
+        // FIXME: Use dynamic company info from companyInfoService
         companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
         interviewDate: applicationData?.interview_date ?
           new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
@@ -255,6 +257,7 @@ export class IntelligentUpdateService {
         candidateName: candidateData.full_name,
         candidateTitle: candidateTitle,
         position: applicationData.position || "N/A",
+        // FIXME: Use dynamic company info from companyInfoService
         companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
         interviewDate: applicationData.interview_date ?
           new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
@@ -581,7 +584,8 @@ export class IntelligentUpdateService {
                     candidateName: candidateData.full_name,
                     candidateTitle: "Anh/Chị",
                     position: applicationData.position || "N/A",
-                    companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+                    // FIXME: Use dynamic company info from companyInfoService
+        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
                     interviewDate: applicationData.interview_date ?
                       new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
                       new Date().toLocaleDateString('vi-VN'),
@@ -830,7 +834,8 @@ export class IntelligentUpdateService {
                   candidateName: candidateData.full_name,
                   candidateTitle: "Anh/Chị",
                   position: applicationData.position || "N/A",
-                  companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+                  // FIXME: Use dynamic company info from companyInfoService
+        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
                   interviewDate: applicationData.interview_date ?
                     new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
                     new Date().toLocaleDateString('vi-VN'),

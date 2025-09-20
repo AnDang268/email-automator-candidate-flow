@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { EmailConfigService } from "./emailConfigService";
 import { RealSMTPService } from "./realSMTPService";
 import { EmailFormatConverter } from "@/utils/emailFormatConverter";
+import { companyInfoService } from "./companyInfoService";
 import { logger } from "@/utils/logger";
 import type { EmailConfig } from "@/types/emailConfig";
 
@@ -94,7 +95,14 @@ export class UnifiedEmailService {
 
       // 3. 🎯 FORMAT FIRST with variables intact, THEN substitute
       // This ensures {{variables}} get bolded before being replaced with actual values
-      const htmlContentWithVariables = EmailFormatConverter.plaintextToHtml(rawContent);
+
+      // Generate dynamic signature from company variables (nếu có)
+      let dynamicSignature = undefined;
+      if (variables.hrManagerName && variables.companyName) {
+        dynamicSignature = EmailFormatConverter.generateDynamicSignature(variables, variables);
+      }
+
+      const htmlContentWithVariables = EmailFormatConverter.plaintextToHtml(rawContent, dynamicSignature);
 
       // 4. NOW substitute variables in the formatted HTML
       let processedSubject = rawSubject;
@@ -599,16 +607,19 @@ export class UnifiedEmailService {
 
     for (const candidate of candidates) {
       try {
-        // Prepare variables for each candidate
+        // 🎯 Lấy dynamic company variables - REQUIRED từ database
+        const companyVariablesResult = await companyInfoService.getEmailVariables();
+        if (!companyVariablesResult.success) {
+          throw new Error('Company information not available - email cannot be sent');
+        }
+        const baseCompanyVariables = companyVariablesResult.data!;
+
+        // Prepare variables for each candidate with dynamic data
         const variables: Record<string, string> = {
           candidateName: candidate.full_name,
           candidateTitle: "Anh/Chị",
-          position: candidate.application?.position || "Ứng viên",
-          companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
-          contactPerson: "Trần Thúy Ngọc",
-          contactPhone: "0919 534 349",
-          companyEmail: "nhansu@kienthanhtin.com",
-          companyWebsite: "www.kienthanhtin.com"
+          position: candidate.application?.position || "Tuyển dụng",
+          ...baseCompanyVariables
         };
 
         // 🎯 Send using unified service for consistent formatting
@@ -692,24 +703,27 @@ export class UnifiedEmailService {
                            candidate.gender === 'nữ' ? 'Chị' :
                            'Anh/Chị';
 
+      // 🎯 Lấy dynamic company variables - REQUIRED từ database
+      const companyVariablesResult = await companyInfoService.getEmailVariables();
+      if (!companyVariablesResult.success) {
+        throw new Error('Company information not available - email cannot be sent');
+      }
+      const baseCompanyVariables = companyVariablesResult.data!;
+
       const variables: Record<string, string> = {
         candidateName: candidate.full_name,
         candidateTitle,
-        position: applicationData?.position || "Ứng viên",
-        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+        position: applicationData?.position || "Tuyển dụng",
         interviewDate: applicationData?.interview_date ?
           new Date(applicationData.interview_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
-        interviewLocation: applicationData?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
-        interviewer: applicationData?.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Trần Thúy Ngọc",
-        contactPhone: "0919 534 349",
-        companyEmail: "nhansu@kienthanhtin.com",
-        companyWebsite: "www.kienthanhtin.com",
+        interviewLocation: applicationData?.interview_location || baseCompanyVariables.interviewLocation,
+        interviewer: applicationData?.interviewer || baseCompanyVariables.hrManagerTitle,
+        ...baseCompanyVariables,
         startDate: applicationData?.start_date ?
           new Date(applicationData.start_date).toLocaleDateString('vi-VN') :
           new Date().toLocaleDateString('vi-VN'),
-        salary: applicationData?.salary_offer || "Thỏa thuận"
+        salaryOffer: applicationData?.salary_offer?.toString() || "Thoả thuận theo năng lực"
       };
 
       // 🎯 Send using unified service for consistent formatting

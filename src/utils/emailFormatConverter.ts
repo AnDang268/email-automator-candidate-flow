@@ -12,9 +12,21 @@ export interface EmailContent {
 export class EmailFormatConverter {
 
   /**
+   * Generate dynamic signature from company_contacts data
+   */
+  static generateDynamicSignature(hrContact: any, companyInfo: any): string {
+    if (!hrContact || !companyInfo) {
+      // Fallback signature nếu không có data
+      return 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Company Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>HR Department</strong><br>Email: info@company.com</div></td></tr></table>';
+    }
+
+    return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${companyInfo.companyLogoUrl || '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'}" alt="${companyInfo.companyName} Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>${hrContact.hrManagerName}</strong> - ${hrContact.hrManagerTitle}<br>Di động: <strong>${hrContact.contactPhone}</strong><br>Email: <a href="mailto:${hrContact.companyEmail}">${hrContact.companyEmail}</a><br>Chi nhánh: ${companyInfo.companyBranchAddress}<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>${companyInfo.companyName}</strong><br>Địa chỉ: ${companyInfo.companyAddress}<br>Mã số thuế: ${companyInfo.companyTaxCode}, Điện thoại: ${companyInfo.companyPhone}</div></td></tr></table>`;
+  }
+
+  /**
    * Convert plaintext to natural HTML with smart formatting (like manual email composition)
    */
-  static plaintextToHtml(plaintext: string): string {
+  static plaintextToHtml(plaintext: string, dynamicSignature?: string): string {
     if (!plaintext) return '';
 
     let html = plaintext;
@@ -58,10 +70,10 @@ export class EmailFormatConverter {
       .replace(/\n\n/g, '<br><br>')  // Double line breaks for paragraphs
       .replace(/\n/g, '<br>');       // Single line breaks
 
-    // 10. Enhanced signature replacement with NEW KTT RED LOGO and full-width natural layout
+    // 10. Enhanced signature replacement with DYNAMIC data from company_contacts
 
-    // Logo signature template - FIXED: Using correct logo path from hr_email_rules_updated.md
-    const logoSignature = 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thúy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div></td></tr></table>';
+    // Use dynamic signature nếu được cung cấp, nếu không thì fallback
+    const logoSignature = dynamicSignature || 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Company Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>HR Department</strong><br>Email: info@company.com</div></td></tr></table>';
 
     // Multiple signature patterns to catch different formats
     html = html.replace(

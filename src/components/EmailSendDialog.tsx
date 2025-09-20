@@ -23,6 +23,7 @@ import { CandidateWithApplication } from "@/types/database";
 import { Mail, Loader2, Send } from "lucide-react";
 import { EnhancedEmailTemplateService, EmailTemplate } from "@/services/enhancedEmailTemplateService";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
+import { companyInfoService } from "@/services/companyInfoService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface EmailSendDialogProps {
@@ -76,14 +77,14 @@ export function EmailSendDialog({
         console.log("📧 First template structure:", result.data[0]);
         console.log("📧 isActive values:", result.data.map(t => ({ code: t.code, isActive: t.isActive, type: typeof t.isActive })));
 
-        // Filter templates to only show active templates (remove category filter since it doesn't exist in database)
-        const activeTemplates = result.data.filter(
-          template => template.isActive === true
-        );
-        console.log("📧 Filtered active recruitment templates count:", activeTemplates.length);
-        console.log("📧 Filtered active recruitment templates:", activeTemplates);
+        // Service already returns only active candidate templates, no need for additional filtering
+        console.log("📧 Service returned candidate templates:", result.data.length);
+        console.log("📧 Template codes:", result.data.map(t => t.code));
 
-        if (activeTemplates.length === 0) {
+        const candidateTemplates = result.data; // Service already filters for us
+        console.log("✅ Ready to use candidate templates:", candidateTemplates.length);
+
+        if (candidateTemplates.length === 0) {
           console.warn("⚠️ No active recruitment templates found!");
           console.log("🔧 Using fallback hardcoded templates for testing...");
 
@@ -127,7 +128,7 @@ export function EmailSendDialog({
           console.log("📧 Using fallback templates:", fallbackTemplates);
           setEmailTemplates(fallbackTemplates as any[]);
         } else {
-          setEmailTemplates(activeTemplates);
+          setEmailTemplates(candidateTemplates);
         }
       } else {
         console.error('❌ Failed to load email templates:', result.error);
@@ -194,27 +195,46 @@ export function EmailSendDialog({
                            candidate.gender === 'nữ' ? 'Chị' :
                            'Anh/Chị';
 
+      // 🎯 Lấy thông tin công ty và HR từ database động - REQUIRED
+      const companyVariablesResult = await companyInfoService.getEmailVariables();
+      if (!companyVariablesResult.success) {
+        toast({
+          title: "Lỗi cấu hình",
+          description: "Không thể lấy thông tin công ty từ database. Vui lòng kiểm tra cấu hình.",
+          variant: "destructive",
+        });
+        return;
+      }
+      const baseCompanyVariables = companyVariablesResult.data!;
+
+      // 📋 Variables theo HR_Email_Templates_KTT.md (OFFICIAL) + Dynamic company info
       const variables: Record<string, string> = {
         candidateName: candidate.full_name,
         candidateTitle,
         position: candidate.application?.position || "N/A",
-        companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+
+        // Interview details (cho TEMPLATE_INTERVIEW_INVITATION)
         interviewDate: candidate.application?.interview_date ?
           new Date(candidate.application.interview_date).toLocaleDateString('vi-VN') :
-          new Date().toLocaleDateString('vi-VN'),
-        interviewLocation: candidate.application?.interview_location || "66 An Dương Vương, P. An Lạc, TP. HCM",
-        interviewer: candidate.application?.interviewer || "Bộ phận Nhân sự",
-        contactPerson: "Trần Thúy Ngọc",
-        contactPhone: "0919 534 349",
-        companyEmail: "nhansu@kienthanhtin.com",
-        companyWebsite: "www.kienthanhtin.com",
+          '',
+        interviewLocation: candidate.application?.interview_location || baseCompanyVariables.interviewLocation,
+        interviewer: candidate.application?.interviewer || baseCompanyVariables.hrManagerTitle,
+
+        // Work details (cho TEMPLATE_JOB_OFFER & TEMPLATE_WELCOME)
         startDate: candidate.application?.start_date ?
           new Date(candidate.application.start_date).toLocaleDateString('vi-VN') :
           '',
-        salary: candidate.application?.salary_offer || "Thỏa thuận",
         department: candidate.application?.department || "N/A",
-        manager: candidate.application?.manager || "N/A"
+        manager: candidate.application?.manager || baseCompanyVariables.hrManagerTitle,
+
+        // Dynamic company & contact info từ database
+        ...baseCompanyVariables,
+
+        // Additional fields
+        salaryOffer: candidate.application?.salary_offer?.toString() || "Thỏa thuận"
       };
+
+      console.log('📧 Using dynamic company variables:', Object.keys(baseCompanyVariables));
 
       // 🎯 Use UnifiedEmailService for consistent formatting
       const result = await UnifiedEmailService.sendUnifiedEmail({
