@@ -77,15 +77,15 @@ export class CompanyContactsService extends BaseService {
   }
 
   /**
-   * Lấy danh sách interviewers
+   * Lấy danh sách interviewers - kết hợp cả interviewer table và company_contacts table
    */
   async getInterviewers(departmentId?: number): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
-        // Try to use the view first, fallback to direct query
         try {
+          // Try to use the v_all_interviewers view which combines both tables
           let query = supabase
-            .from('v_interviewers')
+            .from('v_all_interviewers')
             .select('*');
 
           if (departmentId) {
@@ -97,11 +97,32 @@ export class CompanyContactsService extends BaseService {
           const { data, error } = await query;
 
           if (error) throw error;
-          return data || [];
-        } catch (viewError) {
-          console.log('Interviewers view not available, trying direct query...');
 
-          // Fallback: Direct query from company_contacts table
+          // Transform to match ContactWithDepartment interface
+          const transformedData = data?.map(interviewer => ({
+            id: interviewer.id,
+            full_name: interviewer.full_name,
+            email: interviewer.email,
+            position_title: interviewer.position_title || interviewer.title,
+            department_id: interviewer.department_id,
+            department_name: interviewer.department_name,
+            department_code: interviewer.department_code,
+            phone: interviewer.phone,
+            is_active: interviewer.is_active,
+            can_be_interviewer: true,
+            can_be_hr_contact: false,
+            can_send_emails: false,
+            employee_code: interviewer.interviewer_code || null,
+            created_at: interviewer.created_at || new Date().toISOString(),
+            updated_at: interviewer.updated_at || new Date().toISOString(),
+            sort_order: interviewer.sort_order || 1000
+          })) || [];
+
+          return transformedData;
+        } catch (viewError) {
+          console.log('v_all_interviewers view not available, falling back to company_contacts only...');
+
+          // Fallback: Direct query from company_contacts table only
           let query = supabase
             .from('company_contacts')
             .select(`

@@ -123,7 +123,7 @@ const PositionsManagement = () => {
       // Load departments, HR contacts, interviewers
       const [hrContactsRes, interviewersRes] = await Promise.all([
         companyContactsService.getHRContacts(),
-        companyContactsService.getInterviewers(),
+        companyContactsService.getInterviewers(), // Load all interviewers initially
       ]);
 
       // Load departments directly from Supabase
@@ -186,6 +186,28 @@ const PositionsManagement = () => {
       fetchData();
     }
   }, [can, fetchData]);
+
+  // Update interviewers when department changes in form
+  useEffect(() => {
+    const loadInterviewersForDepartment = async () => {
+      if (formData.department_id) {
+        const result = await companyContactsService.getInterviewers(formData.department_id);
+        if (result.success) {
+          setInterviewers(result.data);
+        }
+      } else {
+        // Load all interviewers if no department selected
+        const result = await companyContactsService.getInterviewers();
+        if (result.success) {
+          setInterviewers(result.data);
+        }
+      }
+    };
+
+    if (isDialogOpen && formData.department_id !== null) {
+      loadInterviewersForDepartment();
+    }
+  }, [formData.department_id, isDialogOpen]);
 
   // Handle form submission
   const handleSave = async () => {
