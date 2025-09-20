@@ -82,6 +82,9 @@ export function StatusUpdateDialog({
   const [departments, setDepartments] = useState<
     { id: string; name: string; is_active: boolean; sort_order: number }[]
   >([]);
+  const [positions, setPositions] = useState<
+    { id: string; position_code: string; position_name: string; is_active: boolean }[]
+  >([]);
   const [availableInterviewers, setAvailableInterviewers] = useState<InterviewerOption[]>([]);
   const [selectedInterviewers, setSelectedInterviewers] = useState<string[]>([]);
   const [hrHandler, setHrHandler] = useState("");
@@ -223,7 +226,7 @@ export function StatusUpdateDialog({
     return dateToCheck >= today;
   };
 
-  // Load departments and interviewers
+  // Load departments, positions and interviewers
   useEffect(() => {
     const loadOptions = async () => {
       try {
@@ -235,6 +238,15 @@ export function StatusUpdateDialog({
           .order("sort_order");
 
         if (deptResult.data) setDepartments(deptResult.data);
+
+        // Load positions
+        const positionsResult = await supabase
+          .from("positions")
+          .select("id, position_code, position_name, is_active")
+          .eq("is_active", true)
+          .order("position_name");
+
+        if (positionsResult.data) setPositions(positionsResult.data);
 
         // Load interviewers using new combined service
         const interviewersResult = await interviewersService.getAllInterviewers();
@@ -826,12 +838,18 @@ export function StatusUpdateDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
               <Label htmlFor="position">Vị trí ứng tuyển</Label>
-              <Input
-                id="position"
-                value={position}
-                onChange={(e) => setPosition(e.target.value)}
-                placeholder="Full-stack Developer"
-              />
+              <Select value={position} onValueChange={setPosition}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn vị trí ứng tuyển" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border shadow-md z-50">
+                  {positions.map((pos) => (
+                    <SelectItem key={pos.id} value={pos.position_name}>
+                      {pos.position_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="department">Phòng ban</Label>
@@ -931,7 +949,7 @@ export function StatusUpdateDialog({
                       <SelectValue placeholder="Chọn người phỏng vấn" />
                     </SelectTrigger>
                     <SelectContent className="bg-background border shadow-md z-50">
-                      {interviewers.map((person) => (
+                      {availableInterviewers.map((person) => (
                         <SelectItem key={person.id} value={person.name}>
                           {person.name} - {person.title}
                         </SelectItem>
