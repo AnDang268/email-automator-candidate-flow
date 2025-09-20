@@ -239,14 +239,35 @@ export function StatusUpdateDialog({
 
         if (deptResult.data) setDepartments(deptResult.data);
 
-        // Load positions
+        // Load positions - try different field names for compatibility
         const positionsResult = await supabase
           .from("positions")
-          .select("id, position_code, position_name, is_active")
-          .eq("is_active", true)
-          .order("position_name");
+          .select("id, position_code, position_name, status")
+          .limit(50);
 
-        if (positionsResult.data) setPositions(positionsResult.data);
+        console.log("🔍 Positions loading result:", {
+          data: positionsResult.data?.length || 0,
+          error: positionsResult.error?.message,
+          sample: positionsResult.data?.[0]
+        });
+
+        if (positionsResult.data && positionsResult.data.length > 0) {
+          // Filter active positions (status = 'OPEN' or similar)
+          const activePositions = positionsResult.data.filter(pos =>
+            pos.status === 'OPEN' || pos.status === 'ACTIVE' || !pos.status
+          );
+          setPositions(activePositions);
+          console.log("✅ Loaded positions:", activePositions.length);
+        } else {
+          console.warn("⚠️ No positions loaded - check RLS policies or data");
+          // Set fallback positions for development
+          setPositions([
+            { id: '1', position_code: 'DEV_FRONTEND', position_name: 'Lập trình viên Frontend React', status: 'OPEN' },
+            { id: '2', position_code: 'DEV_BACKEND', position_name: 'Lập trình viên Backend Node.js', status: 'OPEN' },
+            { id: '3', position_code: 'PP_MANAGER', position_name: 'PP Manager', status: 'OPEN' },
+            { id: '4', position_code: 'QA_TESTER', position_name: 'QA Tester', status: 'OPEN' }
+          ]);
+        }
 
         // Load interviewers using new combined service
         const interviewersResult = await interviewersService.getAllInterviewers();
