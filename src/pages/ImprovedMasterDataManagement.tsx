@@ -37,6 +37,7 @@ import { MasterDataInitializer } from "@/utils/initializeMasterData";
 import { DatabaseHealth } from "@/utils/databaseHealth";
 import { fixDepartmentsData, verifyDepartmentsData } from "@/utils/fixDepartmentsData";
 import { migrateCompanyInfo, verifyCompanyInfoSeparation } from "@/utils/migrateCompanyInfo";
+import { createCompanyInfoTable, verifyCompanyInfoTable } from "@/utils/createCompanyInfoTable";
 import {
   Database,
   Plus,
@@ -779,38 +780,39 @@ const ImprovedMasterDataManagement = () => {
   };
 
 
-  // Company Info Migration functions
-  const handleMigrateCompanyInfo = async () => {
+  // Company Info Table functions
+  const handleCreateCompanyInfoTable = async () => {
     try {
       setLoading(true);
-      console.log('🏢 Starting company info migration...');
+      console.log('🏢 Creating company_info table...');
 
-      const result = await migrateCompanyInfo();
+      const result = await createCompanyInfoTable();
 
       if (result.success) {
         toast({
-          title: "✅ Company info migration thành công",
-          description: result.message || "Đã tách company info ra table riêng",
+          title: "✅ Company info table created",
+          description: result.message || "Table created and data migrated successfully",
         });
-      } else if (result.needsTableCreation) {
+      } else if (result.needsManualCreation) {
         toast({
-          title: "⚠️ Cần tạo company_info table",
-          description: "Table chưa tồn tại. Cần admin tạo table trong database.",
+          title: "⚠️ Manual table creation needed",
+          description: "Table creation requires admin access. Check console for SQL.",
           variant: "destructive",
         });
-        console.log('📋 Company data ready for table creation:', result.data);
+        console.log('📋 Execute this SQL manually:', result.sqlToExecute);
+        console.log('📋 Then insert this data:', result.dataToInsert);
       } else {
         toast({
-          title: "❌ Lỗi migration",
-          description: result.error || "Không thể migrate company info",
+          title: "❌ Lỗi tạo table",
+          description: result.error || "Không thể tạo company_info table",
           variant: "destructive",
         });
       }
     } catch (error) {
-      console.error("Error migrating company info:", error);
+      console.error("Error creating company info table:", error);
       toast({
         title: "❌ Lỗi hệ thống",
-        description: "Không thể chạy company info migration",
+        description: "Không thể tạo company info table",
         variant: "destructive",
       });
     } finally {
@@ -818,38 +820,44 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
-  const handleVerifyCompanyInfo = async () => {
+  const handleVerifyCompanyTable = async () => {
     try {
       setLoading(true);
-      console.log('🔍 Verifying company info separation...');
+      console.log('🔍 Verifying company_info table...');
 
-      const result = await verifyCompanyInfoSeparation();
+      const result = await verifyCompanyInfoTable();
 
       if (result.success) {
-        if (result.companyInfoExists) {
+        if (result.exists && result.hasData) {
           toast({
-            title: "✅ Company info separation OK",
-            description: `Company table có data. ${result.employeesCount} employees trong company_contacts.`,
+            title: "✅ Company info table OK",
+            description: `Table exists with ${result.recordCount} records`,
+          });
+        } else if (result.exists) {
+          toast({
+            title: "⚠️ Table exists but empty",
+            description: "Run Create Company Info Table to populate data",
+            variant: "destructive",
           });
         } else {
           toast({
-            title: "⚠️ Company info chưa tách",
-            description: "Company info vẫn nằm trong company_contacts. Chạy migration.",
+            title: "❌ Table không tồn tại",
+            description: "Chạy Create Company Info Table để tạo",
             variant: "destructive",
           });
         }
       } else {
         toast({
           title: "❌ Lỗi verify",
-          description: result.error || "Không thể verify company info",
+          description: result.error || "Không thể verify table",
           variant: "destructive",
         });
       }
     } catch (error) {
-      console.error("Error verifying company info:", error);
+      console.error("Error verifying company table:", error);
       toast({
         title: "❌ Lỗi hệ thống",
-        description: "Không thể chạy company info verify",
+        description: "Không thể verify company table",
         variant: "destructive",
       });
     } finally {
@@ -1146,6 +1154,7 @@ const ImprovedMasterDataManagement = () => {
               <TabsTrigger value="interviewers">Người phỏng vấn</TabsTrigger>
               <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+              <TabsTrigger value="company">Company Info</TabsTrigger>
               <TabsTrigger value="emails">Email Templates</TabsTrigger>
               <TabsTrigger value="configs">App Configs</TabsTrigger>
               <TabsTrigger value="system">Hệ thống</TabsTrigger>
@@ -1501,6 +1510,77 @@ const ImprovedMasterDataManagement = () => {
               />
             </TabsContent>
 
+            {/* Company Info Tab */}
+            <TabsContent value="company" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <div className="text-center">
+                      <h3 className="text-lg font-semibold mb-2">🏢 Company Information</h3>
+                      <p className="text-muted-foreground mb-4">
+                        Quản lý thông tin công ty cho email templates
+                      </p>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <Card>
+                        <CardContent className="p-4">
+                          <h4 className="font-medium flex items-center gap-2 mb-2">
+                            <Plus className="h-4 w-4" />
+                            Create Company Table
+                          </h4>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Tạo company_info table và migrate data
+                          </p>
+                          <Button
+                            onClick={handleCreateCompanyInfoTable}
+                            variant="outline"
+                            className="w-full"
+                            disabled={loading}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create Table
+                          </Button>
+                        </CardContent>
+                      </Card>
+
+                      <Card>
+                        <CardContent className="p-4">
+                          <h4 className="font-medium flex items-center gap-2 mb-2">
+                            <CheckCircle className="h-4 w-4" />
+                            Verify Table Status
+                          </h4>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Kiểm tra company_info table có tồn tại
+                          </p>
+                          <Button
+                            onClick={handleVerifyCompanyTable}
+                            variant="ghost"
+                            className="w-full"
+                          >
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Verify
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    <div className="mt-6">
+                      <h4 className="font-medium mb-3">💡 Hướng dẫn:</h4>
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <ol className="text-sm space-y-2">
+                          <li><strong>1.</strong> Click "Create Table" để tạo company_info table</li>
+                          <li><strong>2.</strong> Data sẽ được migrate từ company_contacts tự động</li>
+                          <li><strong>3.</strong> Email templates sẽ lấy company info từ table mới</li>
+                          <li><strong>4.</strong> company_contacts chỉ còn employee data</li>
+                        </ol>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
             {/* Email Templates Tab */}
             <TabsContent value="emails" className="mt-6">
               <EmailTemplateManager />
@@ -1560,22 +1640,22 @@ const ImprovedMasterDataManagement = () => {
                         </p>
                         <div className="space-y-2">
                           <Button
-                            onClick={handleMigrateCompanyInfo}
+                            onClick={handleCreateCompanyInfoTable}
                             variant="outline"
                             className="w-full"
                             disabled={loading}
                           >
-                            <Database className="h-4 w-4 mr-2" />
-                            Migrate Company Info
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create Company Info Table
                           </Button>
                           <Button
-                            onClick={handleVerifyCompanyInfo}
+                            onClick={handleVerifyCompanyTable}
                             variant="ghost"
                             size="sm"
                             className="w-full"
                           >
                             <CheckCircle className="h-4 w-4 mr-2" />
-                            Verify Separation
+                            Verify Table
                           </Button>
                         </div>
                       </CardContent>

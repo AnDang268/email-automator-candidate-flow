@@ -35,13 +35,39 @@ export class CompanyInfoService extends BaseService {
   }
 
   /**
-   * Lấy thông tin công ty từ company_contacts table (LIVE DATA)
+   * Lấy thông tin công ty từ company_info table (DEDICATED TABLE)
    */
   async getCompanyInfo(): Promise<ServiceResult<CompanyInfo>> {
     return this.execute(
       async () => {
         try {
-          // 🎯 Lấy company info từ company_contacts table (any active record)
+          // 🎯 TRY: Lấy company info từ company_info table (dedicated table)
+          const { data: companyData, error: companyError } = await supabase
+            .from('company_info')
+            .select('company_name, company_full_name, address, branch_address, tax_code, phone, email, website, logo_url')
+            .eq('is_active', true)
+            .limit(1);
+
+          if (!companyError && companyData && companyData.length > 0) {
+            const company = companyData[0];
+            console.log('📍 Loading company info from dedicated company_info table');
+
+            return {
+              name: company.company_name,
+              fullName: company.company_full_name,
+              address: company.address,
+              branchAddress: company.branch_address,
+              taxCode: company.tax_code,
+              phone: company.phone,
+              email: company.email,
+              website: company.website,
+              logoUrl: company.logo_url
+            };
+          }
+
+          console.log('⚠️ No data in company_info table, falling back to company_contacts...');
+
+          // 🔄 FALLBACK: Lấy company info từ company_contacts table (old method)
           const { data: contacts, error } = await supabase
             .from('company_contacts')
             .select('company_name, company_full_name, company_address, company_branch_address, company_tax_code, company_phone, company_email, company_website, company_logo_url')

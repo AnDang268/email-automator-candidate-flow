@@ -1,0 +1,157 @@
+/**
+ * 🏢 CREATE COMPANY_INFO TABLE UTILITY
+ * Tự động tạo company_info table và migrate data từ company_contacts
+ */
+
+import { supabase } from '@/integrations/supabase/client';
+
+export async function createCompanyInfoTable() {
+  console.log('🔧 Creating company_info table...');
+
+  try {
+    // 1. Lấy company data từ company_contacts trước
+    const { data: companyData, error: fetchError } = await supabase
+      .from('company_contacts')
+      .select('company_name, company_full_name, company_address, company_branch_address, company_tax_code, company_phone, company_email, company_website, company_logo_url')
+      .eq('is_active', true)
+      .limit(1);
+
+    if (fetchError || !companyData || companyData.length === 0) {
+      console.warn('⚠️ No company data found in company_contacts');
+      return {
+        success: false,
+        error: 'No company data found to migrate'
+      };
+    }
+
+    const company = companyData[0];
+    console.log('📊 Found company data to migrate:', company);
+
+    // 2. Tạo SQL để tạo table
+    const createTableSQL = `
+      CREATE TABLE IF NOT EXISTS public.company_info (
+        id SERIAL PRIMARY KEY,
+        company_name TEXT NOT NULL,
+        company_full_name TEXT,
+        address TEXT,
+        branch_address TEXT,
+        tax_code TEXT,
+        phone TEXT,
+        email TEXT,
+        website TEXT,
+        logo_url TEXT,
+        is_active BOOLEAN DEFAULT true,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+    `;
+
+    // 3. Try to execute SQL via RPC function if available
+    try {
+      const { error: sqlError } = await supabase.rpc('exec_sql', { sql: createTableSQL });
+
+      if (sqlError) {
+        console.warn('⚠️ RPC exec_sql not available, trying direct approach...');
+      } else {
+        console.log('✅ Table created via RPC');
+      }
+    } catch (rpcError) {
+      console.log('⚠️ RPC approach failed, trying direct insert...');
+    }
+
+    // 4. Try to insert data directly (table might exist)
+    const companyInfoData = {
+      company_name: company.company_name,
+      company_full_name: company.company_full_name,
+      address: company.company_address,
+      branch_address: company.company_branch_address,
+      tax_code: company.company_tax_code,
+      phone: company.company_phone,
+      email: company.company_email,
+      website: company.company_website,
+      logo_url: company.company_logo_url,
+      is_active: true
+    };
+
+    const { error: insertError } = await supabase
+      .from('company_info')
+      .upsert(companyInfoData, { onConflict: 'company_name' });
+
+    if (insertError) {
+      console.warn('⚠️ Direct insert failed:', insertError.message);
+
+      return {
+        success: false,
+        needsManualCreation: true,
+        sqlToExecute: createTableSQL,
+        dataToInsert: companyInfoData,
+        error: 'Table chưa tồn tại, cần tạo manual trong database'
+      };
+    }
+
+    console.log('✅ Company info data inserted successfully');
+
+    // 5. Verify table exists and has data
+    const { data: verifyData, error: verifyError } = await supabase
+      .from('company_info')
+      .select('*')
+      .eq('is_active', true);
+
+    if (verifyError) {
+      throw new Error(`Verification failed: ${verifyError.message}`);
+    }
+
+    return {
+      success: true,
+      tableCreated: true,
+      dataInserted: true,
+      companyInfo: verifyData?.[0] || null,
+      message: 'Company info table created and data migrated successfully'
+    };
+
+  } catch (error) {
+    console.error('❌ Error creating company_info table:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+}
+
+export async function verifyCompanyInfoTable() {
+  console.log('🔍 Verifying company_info table...');
+
+  try {
+    // Check if table exists by trying to query it
+    const { data, error } = await supabase
+      .from('company_info')
+      .select('*')
+      .limit(1);
+
+    if (error) {
+      if (error.code === '42P01') {
+        return {
+          success: true,
+          exists: false,
+          error: 'Table does not exist'
+        };
+      }
+      throw error;
+    }
+
+    return {
+      success: true,
+      exists: true,
+      hasData: data && data.length > 0,
+      recordCount: data?.length || 0,
+      sampleData: data?.[0] || null
+    };
+
+  } catch (error) {
+    console.error('❌ Error verifying company_info table:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+}
