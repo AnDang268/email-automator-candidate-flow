@@ -935,6 +935,8 @@ const ImprovedMasterDataManagement = () => {
             <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
               <TabsTrigger value="sources">Nguồn ứng viên</TabsTrigger>
               <TabsTrigger value="positions">Vị trí tuyển dụng</TabsTrigger>
+              <TabsTrigger value="departments">Phòng ban</TabsTrigger>
+              <TabsTrigger value="interviewers">Người phỏng vấn</TabsTrigger>
               <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
               <TabsTrigger value="emails">Email Templates</TabsTrigger>
@@ -1139,6 +1141,60 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 }
               />
+            </TabsContent>
+
+            {/* Departments Tab */}
+            <TabsContent value="departments" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="text-center py-12">
+                    <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Quản lý phòng ban</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Quản lý phòng ban đã được tích hợp vào trang Quản lý vị trí tuyển dụng
+                    </p>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={() => window.location.href = '/positions'}>
+                        <Building className="mr-2 h-4 w-4" />
+                        Đi đến Quản lý vị trí
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Interviewers Tab */}
+            <TabsContent value="interviewers" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="text-center py-12">
+                    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Quản lý người phỏng vấn</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Quản lý người phỏng vấn đã được tích hợp vào hệ thống Company Contacts
+                    </p>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={() => window.location.href = '/users'}>
+                        <Users className="mr-2 h-4 w-4" />
+                        Đi đến Quản lý người dùng
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          toast({
+                            title: "Thông tin",
+                            description: "Người phỏng vấn được quản lý thông qua bảng company_contacts và interviewers trong database"
+                          });
+                        }}
+                      >
+                        <AlertTriangle className="mr-2 h-4 w-4" />
+                        Thông tin chi tiết
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             {/* Email Templates Tab */}
