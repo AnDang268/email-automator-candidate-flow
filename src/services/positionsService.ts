@@ -8,6 +8,7 @@ import { BaseService } from './core/BaseService';
 import { supabase } from '@/integrations/supabase/client';
 import type { ServiceResult } from './core/interfaces';
 import type { Database } from '@/types/database';
+import { companyInfoService } from './companyInfoService';
 
 // Types từ database schema
 type Position = Database['public']['Tables']['positions']['Row'];
@@ -181,17 +182,28 @@ export class PositionsService extends BaseService {
 
         if (error) throw error;
 
-        // Transform to email data format
+        // Get dynamic company variables from database
+        const companyResult = await companyInfoService.getEmailVariables();
+        const companyVars = companyResult.success && companyResult.data ? companyResult.data : {
+          companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          contactPerson: 'Trần Thúy Ngọc',
+          contactPhone: '(028) 3751 9135',
+          companyEmail: 'nhansu@kienthanhtin.com',
+          hrManagerName: 'Trần Thúy Ngọc',
+          hrManagerTitle: 'Trưởng bộ phận Hành chính – Nhân sự'
+        };
+
+        // Transform to email data format with dynamic data
         const emailData: PositionEmailData = {
           position: data,
-          hr_manager_name: data.hr_manager_name || 'Trần Thúy Ngọc',
-          hr_manager_title: data.hr_manager_title || 'Trưởng bộ phận Hành chính – Nhân sự',
-          hr_manager_email: data.hr_manager_email || 'nhansu@kienthanhtin.com',
+          hr_manager_name: data.hr_manager_name || companyVars.hrManagerName,
+          hr_manager_title: data.hr_manager_title || companyVars.hrManagerTitle,
+          hr_manager_email: data.hr_manager_email || companyVars.companyEmail,
           interviewer_name: data.interviewer_name,
           interviewer_email: data.interviewer_email,
-          company_name: data.company_name || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
-          company_email: data.company_email || 'nhansu@kienthanhtin.com',
-          company_phone: data.company_phone || '(028) 3xxx-xxxx',
+          company_name: data.company_name || companyVars.companyName,
+          company_email: data.company_email || companyVars.companyEmail,
+          company_phone: data.company_phone || companyVars.contactPhone,
           company_logo_url: data.company_logo_url
         };
 

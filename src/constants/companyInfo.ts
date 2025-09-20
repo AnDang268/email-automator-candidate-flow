@@ -2,7 +2,9 @@
  * 🏢 COMPANY INFORMATION CONSTANTS
  *
  * Centralized company information for consistent usage across the application
+ * NOTE: These are fallback constants. Use companyInfoService for dynamic data.
  */
+import { companyInfoService } from '@/services/companyInfoService';
 
 export const COMPANY_INFO = {
   name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
@@ -15,6 +17,29 @@ export const COMPANY_INFO = {
   website: 'kienthanhtin.com',
   logoUrl: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
 } as const;
+
+/**
+ * Get dynamic company info from database with fallback to constants
+ */
+export async function getDynamicCompanyInfo() {
+  const result = await companyInfoService.getEmailVariables();
+
+  if (result.success && result.data) {
+    return {
+      name: result.data.companyName || COMPANY_INFO.name,
+      fullName: result.data.companyName || COMPANY_INFO.fullName,
+      address: result.data.workLocation || COMPANY_INFO.address,
+      branchAddress: result.data.interviewLocation || COMPANY_INFO.branchAddress,
+      taxCode: COMPANY_INFO.taxCode, // Usually static
+      phone: result.data.contactPhone || COMPANY_INFO.phone,
+      email: result.data.companyEmail || COMPANY_INFO.email,
+      website: result.data.companyWebsite || COMPANY_INFO.website,
+      logoUrl: COMPANY_INFO.logoUrl // Logo path usually static
+    };
+  }
+
+  return COMPANY_INFO;
+}
 
 /**
  * Default HR Manager information

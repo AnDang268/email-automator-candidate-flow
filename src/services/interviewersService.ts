@@ -1,3 +1,4 @@
+import { companyInfoService } from "./companyInfoService";
 /**
  * 👥 INTERVIEWERS SERVICE - Kết hợp cả 2 nguồn interviewers và company_contacts
  *
@@ -100,7 +101,7 @@ export class InterviewersService extends BaseService {
             source_table: 'profiles' as const,
             can_send_emails: ['hr_admin', 'hr_staff'].includes(profile.role_code),
             can_be_hr_contact: ['hr_admin', 'hr_staff'].includes(profile.role_code),
-            company_name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+            company_name: companyVars.companyName,
             company_logo_url: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png',
             signature_html_template: undefined,
             signature_text_template: undefined
@@ -118,8 +119,8 @@ export class InterviewersService extends BaseService {
             interviewer_code: 'HR_DEFAULT',
             full_name: 'Trần Thùy Ngọc',
             position_title: 'Nhân viên Nhân sự hành chính',
-            email: 'nhansu@kienthanhtin.com',
-            phone: '0919 534 349',
+            email: companyVars.companyEmail,
+            phone: companyVars.contactPhone,
             extension: undefined,
             department_id: 2,
             department_name: 'Nhân sự',
@@ -127,7 +128,7 @@ export class InterviewersService extends BaseService {
             source_table: 'fallback' as const,
             can_send_emails: true,
             can_be_hr_contact: true,
-            company_name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+            company_name: companyVars.companyName,
             company_logo_url: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png',
             signature_html_template: undefined,
             signature_text_template: undefined
