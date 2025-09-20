@@ -239,10 +239,11 @@ export function StatusUpdateDialog({
 
         if (deptResult.data) setDepartments(deptResult.data);
 
-        // Load positions - try different field names for compatibility
+        // Load positions - use correct field names and status values from database
         const positionsResult = await supabase
           .from("positions")
           .select("id, position_code, position_name, status")
+          .eq("status", "active")
           .limit(50);
 
         console.log("🔍 Positions loading result:", {
@@ -252,21 +253,31 @@ export function StatusUpdateDialog({
         });
 
         if (positionsResult.data && positionsResult.data.length > 0) {
-          // Filter active positions (status = 'OPEN' or similar)
-          const activePositions = positionsResult.data.filter(pos =>
-            pos.status === 'OPEN' || pos.status === 'ACTIVE' || !pos.status
-          );
-          setPositions(activePositions);
-          console.log("✅ Loaded positions:", activePositions.length);
+          // Use positions as-is since we already filtered for active status
+          setPositions(positionsResult.data.map(pos => ({
+            id: pos.id,
+            position_code: pos.position_code,
+            position_name: pos.position_name,
+            is_active: true
+          })));
+          console.log("✅ Loaded positions:", positionsResult.data.length);
         } else {
-          console.warn("⚠️ No positions loaded - check RLS policies or data");
-          // Set fallback positions for development
-          setPositions([
-            { id: '1', position_code: 'DEV_FRONTEND', position_name: 'Lập trình viên Frontend React', status: 'OPEN' },
-            { id: '2', position_code: 'DEV_BACKEND', position_name: 'Lập trình viên Backend Node.js', status: 'OPEN' },
-            { id: '3', position_code: 'PP_MANAGER', position_name: 'PP Manager', status: 'OPEN' },
-            { id: '4', position_code: 'QA_TESTER', position_name: 'QA Tester', status: 'OPEN' }
-          ]);
+          console.warn("⚠️ No positions loaded - using fallback positions");
+          // Set comprehensive fallback positions
+          const fallbackPositions = [
+            { id: '1', position_code: 'DEV_FRONTEND', position_name: 'Lập trình viên Frontend React', is_active: true },
+            { id: '2', position_code: 'DEV_BACKEND', position_name: 'Lập trình viên Backend Node.js', is_active: true },
+            { id: '3', position_code: 'DEV_FULLSTACK', position_name: 'Lập trình viên Full-stack', is_active: true },
+            { id: '4', position_code: 'QA_TESTER', position_name: 'QA Tester', is_active: true },
+            { id: '5', position_code: 'UI_UX_DESIGNER', position_name: 'UI/UX Designer', is_active: true },
+            { id: '6', position_code: 'PP_MANAGER', position_name: 'PP Manager', is_active: true },
+            { id: '7', position_code: 'HR_SPECIALIST', position_name: 'HR Specialist', is_active: true },
+            { id: '8', position_code: 'SALES_REP', position_name: 'Sales Representative', is_active: true },
+            { id: '9', position_code: 'MARKETING_EXEC', position_name: 'Marketing Executive', is_active: true },
+            { id: '10', position_code: 'FINANCE_ANALYST', position_name: 'Finance Analyst', is_active: true }
+          ];
+          setPositions(fallbackPositions);
+          console.log("✅ Using fallback positions:", fallbackPositions.length);
         }
 
         // Load interviewers using new combined service
