@@ -240,7 +240,13 @@ export function StatusUpdateDialog({
           .eq("is_active", true)
           .order("sort_order");
 
-        if (deptResult.data) setDepartments(deptResult.data);
+        if (deptResult.data) {
+          setDepartments(deptResult.data);
+          console.log("✅ Loaded departments:", {
+            count: deptResult.data.length,
+            departments: deptResult.data.map(d => ({ id: d.id, name: d.name }))
+          });
+        }
 
         // Load positions - use correct field names and status values from database
         const positionsResult = await supabase
@@ -266,7 +272,10 @@ export function StatusUpdateDialog({
           }));
           setAllPositions(mappedPositions);
           setPositions(mappedPositions); // Initially show all positions
-          console.log("✅ Loaded positions:", positionsResult.data.length);
+          console.log("✅ Loaded positions:", positionsResult.data.length, {
+            sample: mappedPositions.slice(0, 3),
+            departmentIds: [...new Set(mappedPositions.map(p => p.department_id))]
+          });
         } else {
           console.warn("⚠️ No positions loaded - using fallback positions");
           // Set comprehensive fallback positions
@@ -645,19 +654,39 @@ export function StatusUpdateDialog({
 
   // Filter positions based on selected department
   const handleDepartmentChange = (selectedDepartmentId: string) => {
+    console.log("🔍 Department changed:", {
+      selectedDepartmentId,
+      allPositionsCount: allPositions.length,
+      samplePosition: allPositions[0],
+      allDepartmentIds: allPositions.map(p => p.department_id)
+    });
+
     setDepartment(selectedDepartmentId);
     setPosition(""); // Reset position when department changes
 
     if (!selectedDepartmentId) {
       // Show all positions if no department selected
       setPositions(allPositions);
+      console.log("🔍 Showing all positions:", allPositions.length);
     } else {
-      // Filter positions by department
-      const filteredPositions = allPositions.filter(pos =>
-        pos.department_id && pos.department_id.toString() === selectedDepartmentId
-      );
+      // Filter positions by department - try both string and number comparison
+      const filteredPositions = allPositions.filter(pos => {
+        const positionDeptId = pos.department_id;
+        const matches = positionDeptId &&
+          (positionDeptId.toString() === selectedDepartmentId ||
+           positionDeptId === parseInt(selectedDepartmentId));
+
+        if (matches) {
+          console.log(`✅ Position ${pos.position_name} matches department ${selectedDepartmentId}`);
+        }
+        return matches;
+      });
+
       setPositions(filteredPositions);
-      console.log(`🔍 Filtered ${filteredPositions.length} positions for department ${selectedDepartmentId}`);
+      console.log(`🔍 Filtered ${filteredPositions.length} positions for department ${selectedDepartmentId}`, {
+        selectedDepartmentId,
+        filteredPositions: filteredPositions.map(p => ({ name: p.position_name, dept_id: p.department_id }))
+      });
     }
   };
 
