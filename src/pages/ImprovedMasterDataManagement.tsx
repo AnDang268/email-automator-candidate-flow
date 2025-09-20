@@ -36,6 +36,7 @@ import { CandidateSourceInitializer } from "@/services/candidateSourceInitialize
 import { MasterDataInitializer } from "@/utils/initializeMasterData";
 import { DatabaseHealth } from "@/utils/databaseHealth";
 import { fixDepartmentsData, verifyDepartmentsData } from "@/utils/fixDepartmentsData";
+import { migrateCompanyInfo, verifyCompanyInfoSeparation } from "@/utils/migrateCompanyInfo";
 import {
   Database,
   Plus,
@@ -137,11 +138,34 @@ const ImprovedMasterDataManagement = () => {
   const [isInitializing, setIsInitializing] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Auto-fix departments if needed
+  const autoFixDepartments = async () => {
+    try {
+      const { data: deptCheck } = await supabase
+        .from('departments')
+        .select('id')
+        .eq('is_active', true);
+
+      if (!deptCheck || deptCheck.length === 0) {
+        console.log('🔧 Auto-fixing missing departments...');
+        const result = await fixDepartmentsData();
+        if (result.success) {
+          console.log('✅ Departments auto-fixed successfully');
+        }
+      }
+    } catch (error) {
+      console.log('⚠️ Auto-fix departments failed, using fallback');
+    }
+  };
+
   // Define fetchAllMasterData function
   const fetchAllMasterData = useCallback(async () => {
     try {
       console.log('📊 Starting fetchAllMasterData...');
       setLoading(true);
+
+      // Auto-fix departments first
+      await autoFixDepartments();
       
       // Fetch each table separately to handle errors individually
       const fetchTable = async (tableName: string, setter: (data: unknown[]) => void) => {
@@ -754,33 +778,39 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
-  // Departments fix functions
-  const handleFixDepartments = async () => {
+
+  // Company Info Migration functions
+  const handleMigrateCompanyInfo = async () => {
     try {
       setLoading(true);
-      console.log('🔧 Starting departments fix...');
+      console.log('🏢 Starting company info migration...');
 
-      const result = await fixDepartmentsData();
+      const result = await migrateCompanyInfo();
 
       if (result.success) {
         toast({
-          title: "✅ Departments fix thành công",
-          description: `Đã tạo/cập nhật ${result.inserted} departments. Errors: ${result.errors}`,
+          title: "✅ Company info migration thành công",
+          description: result.message || "Đã tách company info ra table riêng",
         });
-        // Refresh master data to reload departments
-        fetchAllMasterData();
+      } else if (result.needsTableCreation) {
+        toast({
+          title: "⚠️ Cần tạo company_info table",
+          description: "Table chưa tồn tại. Cần admin tạo table trong database.",
+          variant: "destructive",
+        });
+        console.log('📋 Company data ready for table creation:', result.data);
       } else {
         toast({
-          title: "❌ Lỗi fix departments",
-          description: result.error || "Không thể fix departments data",
+          title: "❌ Lỗi migration",
+          description: result.error || "Không thể migrate company info",
           variant: "destructive",
         });
       }
     } catch (error) {
-      console.error("Error fixing departments:", error);
+      console.error("Error migrating company info:", error);
       toast({
         title: "❌ Lỗi hệ thống",
-        description: "Không thể chạy departments fix",
+        description: "Không thể chạy company info migration",
         variant: "destructive",
       });
     } finally {
@@ -788,40 +818,38 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
-  const handleVerifyDepartments = async () => {
+  const handleVerifyCompanyInfo = async () => {
     try {
       setLoading(true);
-      console.log('🔍 Verifying departments...');
+      console.log('🔍 Verifying company info separation...');
 
-      const result = await verifyDepartmentsData();
+      const result = await verifyCompanyInfoSeparation();
 
       if (result.success) {
-        const { departments, usedDepartmentIds, missingDepartments } = result;
-
-        if (missingDepartments.length === 0) {
+        if (result.companyInfoExists) {
           toast({
-            title: "✅ Departments data OK",
-            description: `${departments.length} departments available. Tất cả department IDs đều có data.`,
+            title: "✅ Company info separation OK",
+            description: `Company table có data. ${result.employeesCount} employees trong company_contacts.`,
           });
         } else {
           toast({
-            title: "⚠️ Missing departments",
-            description: `Thiếu departments cho IDs: ${missingDepartments.join(', ')}. Chạy Fix Departments.`,
+            title: "⚠️ Company info chưa tách",
+            description: "Company info vẫn nằm trong company_contacts. Chạy migration.",
             variant: "destructive",
           });
         }
       } else {
         toast({
-          title: "❌ Lỗi verify departments",
-          description: result.error || "Không thể verify departments",
+          title: "❌ Lỗi verify",
+          description: result.error || "Không thể verify company info",
           variant: "destructive",
         });
       }
     } catch (error) {
-      console.error("Error verifying departments:", error);
+      console.error("Error verifying company info:", error);
       toast({
         title: "❌ Lỗi hệ thống",
-        description: "Không thể chạy departments verify",
+        description: "Không thể chạy company info verify",
         variant: "destructive",
       });
     } finally {
@@ -1520,33 +1548,34 @@ const ImprovedMasterDataManagement = () => {
                       </CardContent>
                     </Card>
 
+
                     <Card>
                       <CardContent className="p-4">
                         <h4 className="font-medium flex items-center gap-2 mb-2">
                           <Building className="h-4 w-4" />
-                          Fix Departments Data
+                          Company Info Migration
                         </h4>
                         <p className="text-sm text-muted-foreground mb-3">
-                          Sửa lỗi dropdown Department trống trong Position form
+                          Tách company info ra table riêng, fix template email logic
                         </p>
                         <div className="space-y-2">
                           <Button
-                            onClick={handleFixDepartments}
+                            onClick={handleMigrateCompanyInfo}
                             variant="outline"
                             className="w-full"
                             disabled={loading}
                           >
-                            <Building className="h-4 w-4 mr-2" />
-                            Fix Departments
+                            <Database className="h-4 w-4 mr-2" />
+                            Migrate Company Info
                           </Button>
                           <Button
-                            onClick={handleVerifyDepartments}
+                            onClick={handleVerifyCompanyInfo}
                             variant="ghost"
                             size="sm"
                             className="w-full"
                           >
                             <CheckCircle className="h-4 w-4 mr-2" />
-                            Verify Data
+                            Verify Separation
                           </Button>
                         </div>
                       </CardContent>
