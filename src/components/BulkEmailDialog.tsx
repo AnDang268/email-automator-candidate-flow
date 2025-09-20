@@ -125,7 +125,7 @@ export function BulkEmailDialog({
   };
 
   // Process template variables for each candidate
-  const processEmailContent = (content: string, candidate: CandidateWithApplication): string => {
+  const processEmailContent = async (content: string, candidate: CandidateWithApplication): Promise<string> => {
     // Determine candidate title based on gender
     let candidateTitle = "Anh/Chị";
     if (candidate.gender) {
