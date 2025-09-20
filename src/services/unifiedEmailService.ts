@@ -48,6 +48,19 @@ export interface EmailResult {
 }
 
 export class UnifiedEmailService {
+  /**
+   * Get dynamic company name from database
+   */
+  private static async getCompanyName(): Promise<string> {
+    const result = await companyInfoService.getEmailVariables();
+
+    if (result.success && result.data?.companyName) {
+      return result.data.companyName;
+    }
+
+    // Fallback if service fails
+    return 'Kiên Thành Tín';
+  }
 
   /**
    * 🎯 CORE METHOD - Process template with consistent formatting
@@ -497,6 +510,8 @@ export class UnifiedEmailService {
     fullName: string,
     activationToken?: string
   ): Promise<EmailResult> {
+    const companyName = await this.getCompanyName();
+
     return await this.sendEmail({
       to: email,
       subject: `Chào mừng ${fullName} - Kích hoạt tài khoản của bạn`,
@@ -506,7 +521,7 @@ export class UnifiedEmailService {
         email: email,
         activation_token: activationToken,
         activation_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?activate=${activationToken}`,
-        company_name: 'Kiên Thành Tín'
+        company_name: companyName
       }
     });
   }
@@ -519,6 +534,8 @@ export class UnifiedEmailService {
     fullName: string,
     resetToken: string
   ): Promise<EmailResult> {
+    const companyName = await this.getCompanyName();
+
     return await this.sendEmail({
       to: email,
       subject: `Yêu cầu đặt lại mật khẩu - ${fullName}`,
@@ -528,7 +545,7 @@ export class UnifiedEmailService {
         email: email,
         reset_token: resetToken,
         reset_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?reset=${resetToken}`,
-        company_name: 'Kiên Thành Tín'
+        company_name: companyName
       }
     });
   }
@@ -541,6 +558,8 @@ export class UnifiedEmailService {
     fullName: string,
     tempPassword?: string
   ): Promise<EmailResult> {
+    const companyName = await this.getCompanyName();
+
     return await this.sendEmail({
       to: email,
       subject: `Chào mừng ${fullName} đến với hệ thống HR`,
@@ -550,7 +569,7 @@ export class UnifiedEmailService {
         email: email,
         temp_password: tempPassword,
         login_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth`,
-        company_name: 'Kiên Thành Tín'
+        company_name: companyName
       }
     });
   }
@@ -565,6 +584,8 @@ export class UnifiedEmailService {
     content: string,
     templateCode?: string
   ): Promise<EmailResult> {
+    const companyName = await this.getCompanyName();
+
     return await this.sendEmail({
       to: email,
       subject: subject,
@@ -573,7 +594,7 @@ export class UnifiedEmailService {
       templateVariables: {
         candidate_name: candidateName,
         email: email,
-        company_name: 'Kiên Thành Tín'
+        company_name: companyName
       }
     });
   }
