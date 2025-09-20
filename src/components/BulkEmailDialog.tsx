@@ -42,6 +42,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { CandidateWithApplication } from "@/types/database";
 import { UnifiedEmailService } from "@/services/unifiedEmailService";
+import { companyInfoService } from "@/services/companyInfoService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface BulkEmailDialogProps {
@@ -135,10 +136,13 @@ export function BulkEmailDialog({
       }
     }
 
+    // 🎯 TODO: Replace with dynamic company variables
+    // const companyVariables = await companyInfoService.getEmailVariables();
     const variables: Record<string, string> = {
       candidateName: candidate.full_name,
       candidateTitle: candidateTitle,
       position: candidate.application?.position || "Ứng viên",
+      // FIXME: Replace hardcode with dynamic data from company_contacts
       companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
       contactPerson: "Trần Thúy Ngọc",
       contactPhone: "0919 534 349",

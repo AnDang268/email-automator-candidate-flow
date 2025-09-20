@@ -39,6 +39,7 @@ const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailCompos
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
 const TestEmail = lazy(() => import("./pages/TestEmail"));
 const TestEmailNoAuth = lazy(() => import("./pages/TestEmailNoAuth"));
+const TemplateDebugTest = lazy(() => import("./pages/TemplateDebugTest"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 const DatabaseFix = lazy(() => import("./pages/DatabaseFix").then(module => ({ default: module.DatabaseFix })));
@@ -483,6 +484,16 @@ const App = () => {
                   element={
                     <Suspense fallback={<PageLoading message="Đang tải Emergency Email Test..." />}>
                       <TestEmailNoAuth />
+                    </Suspense>
+                  }
+                />
+
+                {/* Template Debug Test Route - NO AUTH REQUIRED */}
+                <Route
+                  path="/template-debug-test"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Template Debug Test..." />}>
+                      <TemplateDebugTest />
                     </Suspense>
                   }
                 />
