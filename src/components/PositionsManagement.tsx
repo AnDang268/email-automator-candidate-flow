@@ -168,7 +168,10 @@ const PositionsManagement = () => {
       }
 
       if (interviewersRes.success) {
+        console.log('✅ Interviewers loaded:', interviewersRes.data);
         setInterviewers(interviewersRes.data);
+      } else {
+        console.error('❌ Failed to load interviewers:', interviewersRes.error);
       }
 
     } catch (error) {
@@ -214,6 +217,10 @@ const PositionsManagement = () => {
   // Handle form submission
   const handleSave = async () => {
     try {
+      // Debug form data
+      console.log('🔍 Form data before validation:', formData);
+      console.log('🔍 Available departments:', departments);
+
       // More detailed validation with specific error messages
       const missingFields = [];
       if (!formData.position_code?.trim()) missingFields.push("Mã vị trí");
@@ -221,6 +228,7 @@ const PositionsManagement = () => {
       if (!formData.department_id) missingFields.push("Phòng ban");
 
       if (missingFields.length > 0) {
+        console.log('❌ Validation failed:', { missingFields, formData });
         toast({
           title: "Lỗi validation",
           description: `Vui lòng điền: ${missingFields.join(", ")}`,
