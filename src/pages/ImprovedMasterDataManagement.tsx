@@ -169,6 +169,13 @@ const ImprovedMasterDataManagement = () => {
       console.log('📊 Starting fetchAllMasterData...');
       setLoading(true);
 
+      // Check if we have auth context first
+      if (!profile) {
+        console.log('⚠️ No profile available, skipping data fetch');
+        setLoading(false);
+        return;
+      }
+
       // Auto-fix departments first
       await autoFixDepartments();
       
@@ -368,11 +375,38 @@ const ImprovedMasterDataManagement = () => {
     }
   }, [toast, can, profile]);
 
-  // Fetch data on component mount
+  // Fetch data on component mount with error handling
   useEffect(() => {
     console.log('🚀 ImprovedMasterDataManagement component mounted, starting data fetch...');
-    fetchAllMasterData();
-  }, [fetchAllMasterData]);
+
+    const initializeComponent = async () => {
+      try {
+        await fetchAllMasterData();
+      } catch (error) {
+        console.error('💥 Critical error in component initialization:', error);
+        toast({
+          title: "Lỗi khởi tạo trang",
+          description: "Không thể tải dữ liệu. Vui lòng tải lại trang.",
+          variant: "destructive",
+        });
+        setLoading(false);
+      }
+    };
+
+    initializeComponent();
+  }, [fetchAllMasterData, toast]);
+
+  // Check if auth is still loading
+  if (!profile && loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent mx-auto mb-4" />
+          <p className="text-muted-foreground">Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Check permissions
   if (!can.accessAdminFeatures()) {
