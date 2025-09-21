@@ -29,17 +29,27 @@ async function getEmailConfig() {
 
     if (!data || data.length === 0) {
       console.warn('⚠️ No email config found in app_config table');
-      // Return default Gmail config as fallback
-      return {
-        smtp_host: 'smtp.gmail.com',
-        smtp_port: 587,
-        smtp_secure: false,
-        smtp_username: 'nhansu@kienthanhtin.com',
-        smtp_password: 'zkhc fsfr hpwi osrg',
-        smtp_from_email: 'nhansu@kienthanhtin.com',
-        smtp_from_name: 'Kiên Thành Tín HR',
-        config_name: 'Default Gmail (Fallback)'
+
+      // Try to get from environment variables first
+      const envConfig = {
+        smtp_host: process.env.SMTP_HOST || 'smtp.gmail.com',
+        smtp_port: parseInt(process.env.SMTP_PORT || '587'),
+        smtp_secure: process.env.SMTP_SECURE === 'true',
+        smtp_username: process.env.SMTP_USERNAME || process.env.GMAIL_USERNAME,
+        smtp_password: process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD,
+        smtp_from_email: process.env.SMTP_FROM_EMAIL || process.env.GMAIL_USERNAME,
+        smtp_from_name: process.env.SMTP_FROM_NAME || 'HR System',
+        config_name: 'Environment Variables'
       };
+
+      // Only use hardcoded fallback if no environment variables
+      if (!envConfig.smtp_username || !envConfig.smtp_password) {
+        console.error('❌ No SMTP config found in database OR environment variables');
+        throw new Error('SMTP configuration not found. Please configure email settings in the app_config table or set environment variables.');
+      }
+
+      console.log('✅ Using SMTP config from environment variables');
+      return envConfig;
     }
 
     // Convert app_config array to object
@@ -50,32 +60,63 @@ async function getEmailConfig() {
 
     console.log('✅ Email config loaded from app_config');
 
+    // Validate required fields from database
+    if (!configObj.smtp_username || !configObj.smtp_password) {
+      console.warn('⚠️ Incomplete SMTP config in database, falling back to environment variables');
+
+      const envConfig = {
+        smtp_host: process.env.SMTP_HOST || configObj.smtp_host || 'smtp.gmail.com',
+        smtp_port: parseInt(process.env.SMTP_PORT || configObj.smtp_port || '587'),
+        smtp_secure: (process.env.SMTP_SECURE || configObj.smtp_secure) === 'true',
+        smtp_username: process.env.SMTP_USERNAME || process.env.GMAIL_USERNAME || configObj.smtp_username,
+        smtp_password: process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD || configObj.smtp_password,
+        smtp_from_email: process.env.SMTP_FROM_EMAIL || process.env.GMAIL_USERNAME || configObj.smtp_from_email,
+        smtp_from_name: process.env.SMTP_FROM_NAME || configObj.smtp_from_name || 'HR System',
+        config_name: 'Mixed (Database + Environment)'
+      };
+
+      if (!envConfig.smtp_username || !envConfig.smtp_password) {
+        throw new Error('SMTP configuration incomplete. Please set up email configuration in app_config table or environment variables.');
+      }
+
+      return envConfig;
+    }
+
+    console.log('✅ Using complete SMTP config from database');
     return {
       smtp_host: configObj.smtp_host || 'smtp.gmail.com',
       smtp_port: parseInt(configObj.smtp_port) || 587,
       smtp_secure: configObj.smtp_secure === 'true',
-      smtp_username: configObj.smtp_username || 'nhansu@kienthanhtin.com',
-      smtp_password: configObj.smtp_password || 'zkhc fsfr hpwi osrg',
-      smtp_from_email: configObj.smtp_from_email || 'nhansu@kienthanhtin.com',
-      smtp_from_name: configObj.smtp_from_name || 'Kiên Thành Tín HR',
+      smtp_username: configObj.smtp_username,
+      smtp_password: configObj.smtp_password,
+      smtp_from_email: configObj.smtp_from_email,
+      smtp_from_name: configObj.smtp_from_name || 'HR System',
       config_name: 'Database Config (app_config)'
     };
 
   } catch (error) {
     console.error('💥 Error fetching email config:', error);
 
-    // Return default config as ultimate fallback
-    console.log('🔄 Using default Gmail config as fallback');
-    return {
-      smtp_host: 'smtp.gmail.com',
-      smtp_port: 587,
-      smtp_secure: false,
-      smtp_username: 'nhansu@kienthanhtin.com',
-      smtp_password: 'zkhc fsfr hpwi osrg',
-      smtp_from_email: 'nhansu@kienthanhtin.com',
-      smtp_from_name: 'Kiên Thành Tín HR',
-      config_name: 'Default Gmail (Error Fallback)'
+    // Try environment variables as ultimate fallback
+    console.log('🔄 Trying environment variables as ultimate fallback');
+    const envConfig = {
+      smtp_host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      smtp_port: parseInt(process.env.SMTP_PORT || '587'),
+      smtp_secure: process.env.SMTP_SECURE === 'true',
+      smtp_username: process.env.SMTP_USERNAME || process.env.GMAIL_USERNAME,
+      smtp_password: process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD,
+      smtp_from_email: process.env.SMTP_FROM_EMAIL || process.env.GMAIL_USERNAME,
+      smtp_from_name: process.env.SMTP_FROM_NAME || 'HR System',
+      config_name: 'Environment Variables (Error Fallback)'
     };
+
+    if (!envConfig.smtp_username || !envConfig.smtp_password) {
+      console.error('❌ No SMTP configuration available anywhere');
+      throw new Error('SMTP configuration not found. Please configure email settings in app_config table or set environment variables (GMAIL_USERNAME, GMAIL_APP_PASSWORD).');
+    }
+
+    console.log('✅ Using environment variables as fallback');
+    return envConfig;
   }
 }
 
