@@ -44,7 +44,7 @@ export class CompanyInfoService extends BaseService {
           // 🎯 TRY: Lấy company info từ company_info table (dedicated table)
           const { data: companyData, error: companyError } = await supabase
             .from('company_info')
-            .select('company_name, company_full_name, address, branch_address, tax_code, phone, email, website, logo_url')
+            .select('company_name, company_full_name, company_address, company_branch_address, company_tax_code, company_phone, company_email, company_website, company_logo_url')
             .eq('is_active', true)
             .limit(1);
 
@@ -55,13 +55,13 @@ export class CompanyInfoService extends BaseService {
             return {
               name: company.company_name,
               fullName: company.company_full_name,
-              address: company.address,
-              branchAddress: company.branch_address,
-              taxCode: company.tax_code,
-              phone: company.phone,
-              email: company.email,
-              website: company.website,
-              logoUrl: company.logo_url
+              address: company.company_address,
+              branchAddress: company.company_branch_address,
+              taxCode: company.company_tax_code,
+              phone: company.company_phone,
+              email: company.company_email,
+              website: company.company_website,
+              logoUrl: company.company_logo_url
             };
           }
 
