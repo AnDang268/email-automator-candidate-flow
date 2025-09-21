@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -118,6 +119,9 @@ const ImprovedMasterDataManagement = () => {
   const [selectedDepartment, setSelectedDepartment] = useState<any>(null);
   const [isDepartmentDialogOpen, setIsDepartmentDialogOpen] = useState(false);
   const [departmentFormData, setDepartmentFormData] = useState<any>({});
+
+  // Department State
+  const [departments, setDepartments] = useState<any[]>([]);
 
   // Company Contacts (Interviewers) State
   const [companyContacts, setCompanyContacts] = useState<any[]>([]);
@@ -285,17 +289,42 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult] = await Promise.all([
+      // Fetch departments separately
+      const fetchDepartments = async () => {
+        try {
+          const { data, error } = await supabase
+            .from("departments")
+            .select("*")
+            .order("sort_order");
+
+          if (error && error.code === '42P01') {
+            setDepartments([]);
+            return { success: true, missing: true };
+          } else if (error) {
+            setDepartments([]);
+            return { success: false, error };
+          } else {
+            setDepartments(data || []);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          setDepartments([]);
+          return { success: false, error };
+        }
+      };
+
+      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult] = await Promise.all([
         fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
         fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
         fetchCandidateSources(),
         fetchEmailTemplatesCount(),
-        fetchCompanyContacts()
+        fetchCompanyContacts(),
+        fetchDepartments()
       ]);
 
       // Check if all failed
-      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success && !contactsResult.success;
-      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success || contactsResult.success;
+      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success && !contactsResult.success && !departmentsResult.success;
+      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success || contactsResult.success || departmentsResult.success;
 
       if (allFailed) {
         toast({
@@ -317,6 +346,7 @@ const ImprovedMasterDataManagement = () => {
         if (sourcesResult.missing) missingTables.push("candidate_sources");
         if (templatesResult.missing) missingTables.push("email_templates");
         if (contactsResult.missing) missingTables.push("company_contacts");
+        if (departmentsResult.missing) missingTables.push("departments");
         
         if (missingTables.length > 0) {
           toast({
