@@ -74,7 +74,6 @@ interface PositionFormData {
   salary_range_max?: number;
   job_type: string;
   employment_type: string;
-  experience_required: string;
   urgent_level: string;
   status: string;
   priority: number;
@@ -103,7 +102,6 @@ const PositionsManagement = () => {
     salary_range_max: undefined,
     job_type: 'full_time',
     employment_type: 'permanent',
-    experience_required: '',
     urgent_level: 'normal',
     status: 'active',
     priority: 3,
@@ -121,10 +119,34 @@ const PositionsManagement = () => {
       }
 
       // Load departments, HR contacts, interviewers
+      console.log('🔍 Loading HR contacts and interviewers...');
       const [hrContactsRes, interviewersRes] = await Promise.all([
         companyContactsService.getHRContacts(),
         companyContactsService.getInterviewers(), // Load all interviewers initially
       ]);
+
+      // If getInterviewers fails, try direct query from company_contacts
+      if (!interviewersRes.success) {
+        console.log('⚠️ getInterviewers failed, trying direct company_contacts query...');
+        try {
+          const { data: directContacts, error: directError } = await supabase
+            .from('company_contacts')
+            .select('id, full_name, position_title, department_id, can_be_interviewer')
+            .eq('is_active', true)
+            .eq('can_be_interviewer', true);
+
+          if (!directError && directContacts && directContacts.length > 0) {
+            console.log('✅ Loaded interviewers directly from company_contacts:', directContacts.length);
+            setInterviewers(directContacts);
+          } else {
+            console.log('⚠️ No interviewers found in company_contacts');
+            setInterviewers([]);
+          }
+        } catch (directErr) {
+          console.error('❌ Exception loading company_contacts:', directErr);
+          setInterviewers([]);
+        }
+      }
 
       // Load departments directly from Supabase
       try {
@@ -298,7 +320,6 @@ const PositionsManagement = () => {
       salary_range_max: undefined,
       job_type: 'full_time',
       employment_type: 'permanent',
-      experience_required: '',
       urgent_level: 'normal',
       status: 'active',
       priority: 3,
@@ -325,7 +346,6 @@ const PositionsManagement = () => {
           salary_range_max: pos.salary_range_max,
           job_type: pos.job_type,
           employment_type: pos.employment_type,
-          experience_required: pos.experience_required || '',
           urgent_level: pos.urgent_level,
           status: pos.status,
           priority: pos.priority,
@@ -500,22 +520,33 @@ const PositionsManagement = () => {
                     </div>
 
                     <div>
-                      <Label htmlFor="interviewer">Người phỏng vấn</Label>
+                      <Label htmlFor="interviewer">Người phỏng vấn (không bắt buộc)</Label>
                       <Select
                         value={formData.interviewer_id || ''}
                         onValueChange={(value) => setFormData({...formData, interviewer_id: value})}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Chọn người phỏng vấn" />
+                          <SelectValue placeholder="Chọn người phỏng vấn (tùy chọn)" />
                         </SelectTrigger>
                         <SelectContent>
-                          {interviewers.map((contact) => (
-                            <SelectItem key={contact.id} value={contact.id}>
-                              {contact.full_name} - {contact.position_title}
+                          {interviewers.length > 0 ? (
+                            interviewers.map((contact) => (
+                              <SelectItem key={contact.id} value={contact.id}>
+                                {contact.full_name} - {contact.position_title}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem value="no-interviewers" disabled>
+                              Không có người phỏng vấn
                             </SelectItem>
-                          ))}
+                          )}
                         </SelectContent>
                       </Select>
+                      {interviewers.length === 0 && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Chưa có người phỏng vấn trong hệ thống
+                        </p>
+                      )}
                     </div>
                   </div>
 
