@@ -233,7 +233,13 @@ export class PositionsService extends BaseService {
           .select()
           .single();
 
-        if (error) throw error;
+        if (error) {
+          // If table doesn't exist, provide a helpful error message
+          if (error.code === '42P01') {
+            throw new Error('Positions table does not exist. Please contact administrator to create the positions table.');
+          }
+          throw error;
+        }
 
         return data;
       },
@@ -262,7 +268,13 @@ export class PositionsService extends BaseService {
           .select()
           .single();
 
-        if (error) throw error;
+        if (error) {
+          // If table doesn't exist, provide a helpful error message
+          if (error.code === '42P01') {
+            throw new Error('Positions table does not exist. Please contact administrator to create the positions table.');
+          }
+          throw error;
+        }
 
         return data;
       },

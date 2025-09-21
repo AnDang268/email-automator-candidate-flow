@@ -237,12 +237,14 @@ const PositionsManagement = () => {
         description: formData.description?.trim() || null,
         requirements: formData.requirements?.trim() || null,
         benefits: formData.benefits?.trim() || null,
-        department_id: Number(formData.department_id),
+        department_id: formData.department_id ? Number(formData.department_id) : null,
         priority: Number(formData.priority || 3),
-        salary_range_min: formData.salary_range_min || null,
-        salary_range_max: formData.salary_range_max || null,
+        salary_range_min: formData.salary_range_min ? Number(formData.salary_range_min) : null,
+        salary_range_max: formData.salary_range_max ? Number(formData.salary_range_max) : null,
         status: formData.status || 'active'
       };
+
+      console.log('🔍 Cleaned data for position save:', cleanedData);
 
       const result = selectedPosition
         ? await positionsService.updatePosition(selectedPosition.id!, cleanedData)
