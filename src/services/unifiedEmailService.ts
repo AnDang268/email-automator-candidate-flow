@@ -111,8 +111,17 @@ export class UnifiedEmailService {
 
       // Generate dynamic signature from company variables (nếu có)
       let dynamicSignature = undefined;
+      console.log('🔍 Checking signature variables:', {
+        hrManagerName: variables.hrManagerName,
+        companyName: variables.companyName,
+        allVariables: Object.keys(variables)
+      });
+
       if (variables.hrManagerName && variables.companyName) {
         dynamicSignature = EmailFormatConverter.generateDynamicSignature(variables, variables);
+        console.log('✅ Generated dynamic signature:', dynamicSignature ? 'YES' : 'NO');
+      } else {
+        console.log('⚠️ Missing signature variables, will use fallback signature');
       }
 
       const htmlContentWithVariables = EmailFormatConverter.plaintextToHtml(rawContent, dynamicSignature);
