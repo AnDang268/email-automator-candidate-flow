@@ -214,18 +214,39 @@ const PositionsManagement = () => {
   // Handle form submission
   const handleSave = async () => {
     try {
-      if (!formData.position_code || !formData.position_name || !formData.department_id) {
+      // More detailed validation with specific error messages
+      const missingFields = [];
+      if (!formData.position_code?.trim()) missingFields.push("Mã vị trí");
+      if (!formData.position_name?.trim()) missingFields.push("Tên vị trí");
+      if (!formData.department_id) missingFields.push("Phòng ban");
+
+      if (missingFields.length > 0) {
         toast({
-          title: "Lỗi",
-          description: "Vui lòng điền đầy đủ thông tin bắt buộc",
+          title: "Lỗi validation",
+          description: `Vui lòng điền: ${missingFields.join(", ")}`,
           variant: "destructive",
         });
         return;
       }
 
+      // Clean and prepare the data before sending
+      const cleanedData = {
+        ...formData,
+        position_code: formData.position_code?.trim(),
+        position_name: formData.position_name?.trim(),
+        description: formData.description?.trim() || null,
+        requirements: formData.requirements?.trim() || null,
+        benefits: formData.benefits?.trim() || null,
+        department_id: Number(formData.department_id),
+        priority: Number(formData.priority || 3),
+        salary_range_min: formData.salary_range_min || null,
+        salary_range_max: formData.salary_range_max || null,
+        status: formData.status || 'active'
+      };
+
       const result = selectedPosition
-        ? await positionsService.updatePosition(selectedPosition.id!, formData)
-        : await positionsService.createPosition(formData);
+        ? await positionsService.updatePosition(selectedPosition.id!, cleanedData)
+        : await positionsService.createPosition(cleanedData);
 
       if (result.success) {
         toast({
@@ -240,9 +261,16 @@ const PositionsManagement = () => {
       }
     } catch (error) {
       console.error('Error saving position:', error);
+
+      // Show detailed error message for debugging
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const isValidationError = errorMessage.includes('Missing required fields');
+
       toast({
-        title: "Lỗi",
-        description: "Không thể lưu vị trí",
+        title: isValidationError ? "Lỗi validation" : "Lỗi",
+        description: isValidationError
+          ? `Thiếu thông tin bắt buộc: ${errorMessage}`
+          : `Không thể lưu vị trí: ${errorMessage}`,
         variant: "destructive",
       });
     }

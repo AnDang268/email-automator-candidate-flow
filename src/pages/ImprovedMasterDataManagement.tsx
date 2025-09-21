@@ -550,9 +550,9 @@ const ImprovedMasterDataManagement = () => {
     try {
       setSaving(true);
 
-      if (!departmentFormData.name) {
+      if (!departmentFormData.name?.trim()) {
         toast({
-          title: "Lỗi",
+          title: "Lỗi validation",
           description: "Vui lòng điền tên phòng ban",
           variant: "destructive",
         });
@@ -560,7 +560,7 @@ const ImprovedMasterDataManagement = () => {
       }
 
       const departmentData = {
-        name: departmentFormData.name,
+        name: departmentFormData.name.trim(),
         is_active: departmentFormData.is_active ?? true,
         sort_order: departmentFormData.sort_order || departments.length + 1
       };
@@ -666,21 +666,26 @@ const ImprovedMasterDataManagement = () => {
     try {
       setSaving(true);
 
-      if (!contactFormData.full_name || !contactFormData.email) {
+      // Detailed validation for contact form
+      const missingFields = [];
+      if (!contactFormData.full_name?.trim()) missingFields.push("Họ tên");
+      if (!contactFormData.email?.trim()) missingFields.push("Email");
+
+      if (missingFields.length > 0) {
         toast({
-          title: "Lỗi",
-          description: "Vui lòng điền đầy đủ tên và email",
+          title: "Lỗi validation",
+          description: `Vui lòng điền: ${missingFields.join(", ")}`,
           variant: "destructive",
         });
         return;
       }
 
       const contactData = {
-        full_name: contactFormData.full_name,
-        email: contactFormData.email,
-        position_title: contactFormData.position_title,
-        phone: contactFormData.phone,
-        department_id: contactFormData.department_id,
+        full_name: contactFormData.full_name.trim(),
+        email: contactFormData.email.trim(),
+        position_title: contactFormData.position_title?.trim() || null,
+        phone: contactFormData.phone?.trim() || null,
+        department_id: contactFormData.department_id || null,
         can_be_interviewer: true, // Always true for interviewer management
         can_be_hr_contact: contactFormData.can_be_hr_contact ?? false,
         can_send_emails: contactFormData.can_send_emails ?? false,
