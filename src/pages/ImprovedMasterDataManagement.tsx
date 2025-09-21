@@ -257,16 +257,45 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      const [genderResult, locationResult, sourcesResult, templatesResult] = await Promise.all([
+      // Fetch company contacts (interviewers) - FIXED to use v_interviewers view
+      const fetchCompanyContacts = async () => {
+        try {
+          console.log('🔍 Fetching company contacts (interviewers)...');
+
+          const { data, error } = await supabase
+            .from("v_interviewers")
+            .select("*")
+            .eq('can_be_interviewer', true)
+            .eq('is_active', true)
+            .order("sort_order");
+
+          if (error) {
+            console.error('❌ Error fetching v_interviewers:', error);
+            setCompanyContacts([]);
+            return { success: false, error };
+          } else {
+            console.log('✅ Loaded', data?.length || 0, 'company contacts');
+            setCompanyContacts(data || []);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          console.error('Exception fetching company_contacts:', error);
+          setCompanyContacts([]);
+          return { success: false, error };
+        }
+      };
+
+      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult] = await Promise.all([
         fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
-        fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])), 
+        fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
         fetchCandidateSources(),
-        fetchEmailTemplatesCount()
+        fetchEmailTemplatesCount(),
+        fetchCompanyContacts()
       ]);
 
       // Check if all failed
-      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success;
-      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success;
+      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success && !contactsResult.success;
+      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success || contactsResult.success;
 
       if (allFailed) {
         toast({
@@ -287,6 +316,7 @@ const ImprovedMasterDataManagement = () => {
         if (locationResult.missing) missingTables.push("location_options");
         if (sourcesResult.missing) missingTables.push("candidate_sources");
         if (templatesResult.missing) missingTables.push("email_templates");
+        if (contactsResult.missing) missingTables.push("company_contacts");
         
         if (missingTables.length > 0) {
           toast({
