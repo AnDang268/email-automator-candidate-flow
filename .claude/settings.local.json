@@ -57,7 +57,8 @@
       "Bash(npx tsx:*)",
       "Bash(chcp 65001)",
       "Bash(npx tsc:*)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(start http://localhost:8080/test-templates)"
     ],
     "deny": [],
     "ask": [],
