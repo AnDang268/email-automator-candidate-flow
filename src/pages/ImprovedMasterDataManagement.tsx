@@ -570,7 +570,25 @@ const ImprovedMasterDataManagement = () => {
         .upsert(selectedDepartment ? { ...departmentData, id: selectedDepartment.id } : departmentData);
 
       if (error) {
-        throw error;
+        // If table doesn't exist, try to create default departments first
+        if (error.code === '42P01') {
+          console.log('🔧 Departments table not found, trying to create...');
+          const fixResult = await fixDepartmentsData();
+          if (fixResult.success) {
+            // Retry the save after creating the table
+            const { error: retryError } = await supabase
+              .from("departments")
+              .upsert(selectedDepartment ? { ...departmentData, id: selectedDepartment.id } : departmentData);
+
+            if (retryError) {
+              throw retryError;
+            }
+          } else {
+            throw new Error(`Table creation failed: ${fixResult.error}`);
+          }
+        } else {
+          throw error;
+        }
       }
 
       toast({
@@ -585,9 +603,15 @@ const ImprovedMasterDataManagement = () => {
 
     } catch (error) {
       console.error("Error saving department:", error);
+
+      // Show detailed error message for debugging
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorDetails = JSON.stringify(error, null, 2);
+      console.error("Department save error details:", errorDetails);
+
       toast({
-        title: "Lỗi",
-        description: "Không thể lưu phòng ban",
+        title: "Lỗi lưu phòng ban",
+        description: `Không thể lưu phòng ban: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -1347,18 +1371,20 @@ const ImprovedMasterDataManagement = () => {
 
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
-              <TabsTrigger value="sources">Nguồn ứng viên</TabsTrigger>
-              <TabsTrigger value="positions">Vị trí tuyển dụng</TabsTrigger>
-              <TabsTrigger value="departments">Phòng ban</TabsTrigger>
-              <TabsTrigger value="interviewers">Người phỏng vấn</TabsTrigger>
-              <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-              <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
-              <TabsTrigger value="company">Company Info</TabsTrigger>
-              <TabsTrigger value="emails">Email Templates</TabsTrigger>
-              <TabsTrigger value="configs">App Configs</TabsTrigger>
-              <TabsTrigger value="system">Hệ thống</TabsTrigger>
-            </TabsList>
+            <div className="relative">
+              <TabsList className="flex w-full overflow-x-auto scrollbar-hide">
+                <TabsTrigger value="sources" className="shrink-0">Nguồn ứng viên</TabsTrigger>
+                <TabsTrigger value="positions" className="shrink-0">Vị trí tuyển dụng</TabsTrigger>
+                <TabsTrigger value="departments" className="shrink-0">Phòng ban</TabsTrigger>
+                <TabsTrigger value="interviewers" className="shrink-0">Người phỏng vấn</TabsTrigger>
+                <TabsTrigger value="genders" className="shrink-0">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="locations" className="shrink-0">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="company" className="shrink-0">🏢 Company Info</TabsTrigger>
+                <TabsTrigger value="emails" className="shrink-0">📧 Email Templates</TabsTrigger>
+                <TabsTrigger value="configs" className="shrink-0">⚙️ App Configs</TabsTrigger>
+                <TabsTrigger value="system" className="shrink-0">🔧 Hệ thống</TabsTrigger>
+              </TabsList>
+            </div>
 
             {/* Gender Options Tab */}
             <TabsContent value="genders" className="mt-6">
