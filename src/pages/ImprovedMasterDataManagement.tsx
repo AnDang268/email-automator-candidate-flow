@@ -435,50 +435,57 @@ const ImprovedMasterDataManagement = () => {
   const handleGenderSave = async () => {
     try {
       setSaving(true);
-      
-      if (!genderFormData.code || !genderFormData.label) {
+
+      // Better validation with trimming
+      if (!genderFormData.code?.trim() || !genderFormData.label?.trim()) {
         toast({
-          title: "Lỗi",
-          description: "Vui lòng điền đầy đủ mã và tên",
+          title: "Lỗi validation",
+          description: "Vui lòng điền đầy đủ mã và tên giới tính",
           variant: "destructive",
         });
         return;
       }
 
       const genderData = {
-        ...genderFormData,
+        code: genderFormData.code.trim(),
+        label: genderFormData.label.trim(),
         is_active: genderFormData.is_active ?? true,
         sort_order: genderFormData.sort_order || genderOptions.length + 1
       };
 
       const { error } = await supabase
         .from("gender_options")
-        .upsert(genderData);
+        .upsert(selectedGender ? { ...genderData, id: selectedGender.id } : genderData);
 
       if (error) {
         // If table doesn't exist, create the data in memory for now
         if (error.code === '42P01') {
           const newId = Math.max(...genderOptions.map(g => g.id || 0), 0) + 1;
           const newGender = { ...genderData, id: newId } as GenderOption;
-          
+
           if (selectedGender) {
-            setGenderOptions(prev => prev.map(g => 
+            setGenderOptions(prev => prev.map(g =>
               g.id === selectedGender.id ? newGender : g
             ));
           } else {
             setGenderOptions(prev => [...prev, newGender]);
           }
+
+          toast({
+            title: "Lưu tạm thời",
+            description: "Dữ liệu được lưu tạm thời (table chưa tồn tại)",
+            variant: "default",
+          });
         } else {
           throw error;
         }
       } else {
         fetchAllMasterData();
+        toast({
+          title: "Thành công",
+          description: selectedGender ? "Cập nhật giới tính thành công" : "Tạo giới tính mới thành công",
+        });
       }
-
-      toast({
-        title: "Thành công",
-        description: selectedGender ? "Đã cập nhật giới tính thành công" : "Đã tạo giới tính mới thành công",
-      });
 
       setIsGenderDialogOpen(false);
       setSelectedGender(null);
@@ -486,9 +493,10 @@ const ImprovedMasterDataManagement = () => {
       
     } catch (error) {
       console.error("Error saving gender:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       toast({
-        title: "Lỗi",
-        description: "Không thể lưu tùy chọn giới tính",
+        title: "Lỗi lưu giới tính",
+        description: `Không thể lưu tùy chọn giới tính: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -776,10 +784,11 @@ const ImprovedMasterDataManagement = () => {
   const handleLocationSave = async () => {
     try {
       setSaving(true);
-      
-      if (!locationFormData.code || !locationFormData.label) {
+
+      // Better validation with trimming
+      if (!locationFormData.code?.trim() || !locationFormData.label?.trim()) {
         toast({
-          title: "Lỗi",
+          title: "Lỗi validation",
           description: "Vui lòng điền đầy đủ mã và tên địa điểm",
           variant: "destructive",
         });
@@ -787,38 +796,46 @@ const ImprovedMasterDataManagement = () => {
       }
 
       const locationData = {
-        ...locationFormData,
+        code: locationFormData.code.trim(),
+        label: locationFormData.label.trim(),
+        description: locationFormData.description?.trim() || null,
         is_active: locationFormData.is_active ?? true,
         sort_order: locationFormData.sort_order || locationOptions.length + 1
       };
 
       const { error } = await supabase
         .from("location_options")
-        .upsert(locationData);
+        .upsert(selectedLocation ? { ...locationData, id: selectedLocation.id } : locationData);
 
       if (error) {
         if (error.code === '42P01') {
+          // Table doesn't exist - handle in memory
           const newId = Math.max(...locationOptions.map(l => l.id || 0), 0) + 1;
           const newLocation = { ...locationData, id: newId } as LocationOption;
-          
+
           if (selectedLocation) {
-            setLocationOptions(prev => prev.map(l => 
+            setLocationOptions(prev => prev.map(l =>
               l.id === selectedLocation.id ? newLocation : l
             ));
           } else {
             setLocationOptions(prev => [...prev, newLocation]);
           }
+
+          toast({
+            title: "Lưu tạm thời",
+            description: "Dữ liệu được lưu tạm thời (table chưa tồn tại)",
+            variant: "default",
+          });
         } else {
           throw error;
         }
       } else {
         fetchAllMasterData();
+        toast({
+          title: "Thành công",
+          description: selectedLocation ? "Cập nhật địa điểm thành công" : "Tạo địa điểm mới thành công",
+        });
       }
-
-      toast({
-        title: "Thành công",
-        description: selectedLocation ? "Đã cập nhật địa điểm thành công" : "Đã tạo địa điểm mới thành công",
-      });
 
       setIsLocationDialogOpen(false);
       setSelectedLocation(null);
@@ -826,9 +843,10 @@ const ImprovedMasterDataManagement = () => {
       
     } catch (error) {
       console.error("Error saving location:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       toast({
-        title: "Lỗi",
-        description: "Không thể lưu tùy chọn địa điểm",
+        title: "Lỗi lưu địa điểm",
+        description: `Không thể lưu tùy chọn địa điểm: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -840,10 +858,11 @@ const ImprovedMasterDataManagement = () => {
   const handleSourceSave = async () => {
     try {
       setSaving(true);
-      
-      if (!sourceFormData.code || !sourceFormData.label) {
+
+      // Better validation with trimming
+      if (!sourceFormData.code?.trim() || !sourceFormData.label?.trim()) {
         toast({
-          title: "Lỗi",
+          title: "Lỗi validation",
           description: "Vui lòng điền đầy đủ mã và tên nguồn ứng viên",
           variant: "destructive",
         });
@@ -851,48 +870,57 @@ const ImprovedMasterDataManagement = () => {
       }
 
       const sourceData = {
-        ...sourceFormData,
+        code: sourceFormData.code.trim(),
+        label: sourceFormData.label.trim(),
+        description: sourceFormData.description?.trim() || null,
         is_active: sourceFormData.is_active ?? true,
         sort_order: sourceFormData.sort_order || candidateSources.length + 1
       };
 
       const { error } = await supabase
         .from("candidate_sources")
-        .upsert(sourceData);
+        .upsert(selectedSource ? { ...sourceData, id: selectedSource.id } : sourceData);
 
       if (error) {
         if (error.code === '42P01') {
+          // Table doesn't exist - handle in memory for now
           const newId = Math.max(...candidateSources.map(s => s.id || 0), 0) + 1;
           const newSource = { ...sourceData, id: newId } as CandidateSource;
-          
+
           if (selectedSource) {
-            setCandidateSources(prev => prev.map(s => 
+            setCandidateSources(prev => prev.map(s =>
               s.id === selectedSource.id ? newSource : s
             ));
           } else {
             setCandidateSources(prev => [...prev, newSource]);
           }
+
+          toast({
+            title: "Lưu tạm thời",
+            description: "Dữ liệu được lưu tạm thời (table chưa tồn tại)",
+            variant: "default",
+          });
         } else {
           throw error;
         }
       } else {
         fetchAllMasterData();
+        toast({
+          title: "Thành công",
+          description: selectedSource ? "Cập nhật nguồn ứng viên thành công" : "Tạo nguồn ứng viên mới thành công",
+        });
       }
-
-      toast({
-        title: "Thành công",
-        description: selectedSource ? "Đã cập nhật nguồn ứng viên thành công" : "Đã tạo nguồn ứng viên mới thành công",
-      });
 
       setIsSourceDialogOpen(false);
       setSelectedSource(null);
       setSourceFormData({});
-      
+
     } catch (error) {
       console.error("Error saving source:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       toast({
-        title: "Lỗi",
-        description: "Không thể lưu nguồn ứng viên",
+        title: "Lỗi lưu nguồn ứng viên",
+        description: `Không thể lưu nguồn ứng viên: ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
