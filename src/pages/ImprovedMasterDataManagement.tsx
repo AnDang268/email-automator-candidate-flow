@@ -543,6 +543,112 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Company Contacts (Interviewer) CRUD Functions
+  const handleContactSave = async () => {
+    try {
+      setSaving(true);
+
+      if (!contactFormData.full_name || !contactFormData.email) {
+        toast({
+          title: "Lỗi",
+          description: "Vui lòng điền đầy đủ tên và email",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const contactData = {
+        full_name: contactFormData.full_name,
+        email: contactFormData.email,
+        position_title: contactFormData.position_title,
+        phone: contactFormData.phone,
+        department_id: contactFormData.department_id,
+        can_be_interviewer: true, // Always true for interviewer management
+        can_be_hr_contact: contactFormData.can_be_hr_contact ?? false,
+        can_send_emails: contactFormData.can_send_emails ?? false,
+        is_active: contactFormData.is_active ?? true,
+        sort_order: contactFormData.sort_order || companyContacts.length + 1
+      };
+
+      const { error } = await supabase
+        .from("company_contacts")
+        .upsert(selectedContact ? { ...contactData, id: selectedContact.id } : contactData);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: selectedContact ? "Đã cập nhật người phỏng vấn" : "Đã tạo người phỏng vấn mới",
+      });
+
+      setIsContactDialogOpen(false);
+      setSelectedContact(null);
+      setContactFormData({});
+      fetchAllMasterData();
+
+    } catch (error) {
+      console.error("Error saving contact:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể lưu thông tin người phỏng vấn",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleContactEdit = (contact: any) => {
+    setSelectedContact(contact);
+    setContactFormData(contact);
+    setIsContactDialogOpen(true);
+  };
+
+  const handleContactAdd = () => {
+    setSelectedContact(null);
+    setContactFormData({
+      full_name: '',
+      email: '',
+      position_title: '',
+      phone: '',
+      department_id: null,
+      can_be_interviewer: true,
+      can_be_hr_contact: false,
+      can_send_emails: false,
+      is_active: true,
+      sort_order: companyContacts.length + 1
+    });
+    setIsContactDialogOpen(true);
+  };
+
+  const handleContactDelete = async (contact: any) => {
+    try {
+      const { error } = await supabase
+        .from("company_contacts")
+        .delete()
+        .eq("id", contact.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa người phỏng vấn",
+      });
+      fetchAllMasterData();
+    } catch (error) {
+      console.error("Error deleting contact:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa người phỏng vấn",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Location Options CRUD Functions
   const handleLocationSave = async () => {
     try {
@@ -1941,6 +2047,138 @@ const ImprovedMasterDataManagement = () => {
               Hủy
             </Button>
             <Button onClick={handleDepartmentSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Company Contact Dialog */}
+      <Dialog open={isContactDialogOpen} onOpenChange={setIsContactDialogOpen}>
+        <DialogContent className="sm:max-w-[525px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedContact ? "Chỉnh sửa người phỏng vấn" : "Thêm người phỏng vấn mới"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin người phỏng vấn (lưu vào company_contacts)
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="contact-name">Họ tên *</Label>
+                <Input
+                  id="contact-name"
+                  value={contactFormData.full_name || ""}
+                  onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
+                  placeholder="Nguyễn Văn A"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="contact-email">Email *</Label>
+                <Input
+                  id="contact-email"
+                  value={contactFormData.email || ""}
+                  onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+                  placeholder="nguyen.vana@company.com"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="contact-position">Chức vụ</Label>
+                <Input
+                  id="contact-position"
+                  value={contactFormData.position_title || ""}
+                  onChange={(e) => setContactFormData(prev => ({ ...prev, position_title: e.target.value }))}
+                  placeholder="Senior Developer"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="contact-phone">Điện thoại</Label>
+                <Input
+                  id="contact-phone"
+                  value={contactFormData.phone || ""}
+                  onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  placeholder="0901 234 567"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="contact-department">Phòng ban</Label>
+              <Select
+                value={contactFormData.department_id?.toString() || ''}
+                onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn phòng ban" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((dept) => (
+                    <SelectItem key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="contact-interviewer"
+                  checked={contactFormData.can_be_interviewer !== false}
+                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
+                />
+                <Label htmlFor="contact-interviewer">Có thể phỏng vấn</Label>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="contact-hr"
+                  checked={contactFormData.can_be_hr_contact === true}
+                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
+                />
+                <Label htmlFor="contact-hr">HR Contact</Label>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="contact-email-send"
+                  checked={contactFormData.can_send_emails === true}
+                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
+                />
+                <Label htmlFor="contact-email-send">Có thể gửi email</Label>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="contact-active"
+                  checked={contactFormData.is_active !== false}
+                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
+                />
+                <Label htmlFor="contact-active">Kích hoạt</Label>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsContactDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleContactSave} disabled={saving}>
               {saving ? (
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
               ) : (

@@ -351,23 +351,36 @@ Bộ phận Hành chính – Nhân sự
   async getAllTemplates(): Promise<ServiceResult<EmailTemplate[]>> {
     return this.execute(
       async () => {
+        // VERBOSE DEBUG LOGGING
+        console.group('🔍 VERBOSE DEBUG: getAllTemplates()');
+        console.log('💡 Step 1: Starting getAllTemplates execution...');
+
         // First try to get all templates without filtering by code to debug
-        console.log('🔍 Fetching all email templates from database...');
+        console.log('💡 Step 2: Fetching all email templates from database...');
 
         const { data: allData, error: allError } = await supabase
           .from('email_templates')
           .select('*')
           .order('template_name', { ascending: true });
 
+        console.log('💡 Step 3: Raw Supabase response received');
+        console.log('allError:', allError);
+        console.log('allData type:', typeof allData);
+        console.log('allData:', allData);
+
         if (allError) {
-          console.error('❌ Error fetching all templates:', allError);
+          console.error('❌ ERROR in Step 3: Supabase query failed:', allError);
+          console.groupEnd();
           throw allError;
         }
 
+        console.log('✅ Step 3 SUCCESS: Raw database query completed');
         console.log('📊 All templates in database:');
         console.log('Count:', allData?.length || 0);
         console.log('Template codes:', allData?.map(t => t.template_code) || []);
         console.log('Active status:', allData?.map(t => ({ code: t.template_code, active: t.is_active })) || []);
+
+        console.log('💡 Step 4: Starting candidate template filtering...');
 
         // Only get CANDIDATE templates (not USER system templates)
         const candidateTemplateCodes = [
@@ -380,6 +393,8 @@ Bộ phận Hành chính – Nhân sự
           'TEMPLATE_THANKS_APPLICATION'
         ];
 
+        console.log('💡 Step 4a: Target candidate codes:', candidateTemplateCodes);
+
         const { data, error } = await supabase
           .from('email_templates')
           .select('*')
@@ -387,32 +402,51 @@ Bộ phận Hành chính – Nhân sự
           .eq('is_active', true)
           .order('template_name', { ascending: true });
 
+        console.log('💡 Step 5: Candidate template filtering completed');
+        console.log('Filtering error:', error);
+        console.log('Filtered data:', data);
+        console.log('Filtered data length:', data?.length || 0);
+
         if (error) {
-          console.error('❌ Error fetching filtered templates:', error);
+          console.error('❌ ERROR in Step 5: Candidate template filtering failed:', error);
+          console.groupEnd();
           throw error;
         }
 
+        console.log('✅ Step 5 SUCCESS: Candidate template filtering completed');
         console.log('📋 Filtered candidate templates:');
         console.log('Count:', data?.length || 0);
         console.log('Templates found:', data?.map(t => t.template_code) || []);
 
-        // Map database fields to frontend interface
-        const mappedData = (data || []).map(template => ({
-          id: template.id,
-          name: template.template_name,
-          code: template.template_code,
-          subject: template.subject_template,
-          htmlContent: template.body_template, // Map body_template to htmlContent
-          textContent: template.body_template, // Use same content for text (will be converted)
-          variables: this.parseVariables(template.variables), // Parse variables correctly
-          category: 'recruitment' as const, // Default category for HR templates
-          isActive: template.is_active === true, // Map is_active to isActive
-          created_at: template.created_at,
-          updated_at: template.updated_at
-        }));
+        console.log('💡 Step 6: Starting data mapping...');
 
+        // Map database fields to frontend interface
+        const mappedData = (data || []).map(template => {
+          console.log('💡 Step 6a: Mapping template:', template.template_code);
+          const mapped = {
+            id: template.id,
+            name: template.template_name,
+            code: template.template_code,
+            subject: template.subject_template,
+            htmlContent: template.body_template, // Map body_template to htmlContent
+            textContent: template.body_template, // Use same content for text (will be converted)
+            variables: this.parseVariables(template.variables), // Parse variables correctly
+            category: 'recruitment' as const, // Default category for HR templates
+            isActive: template.is_active === true, // Map is_active to isActive
+            created_at: template.created_at,
+            updated_at: template.updated_at
+          };
+          console.log('💡 Step 6b: Mapped template result:', mapped);
+          return mapped;
+        });
+
+        console.log('✅ Step 6 SUCCESS: Data mapping completed');
         console.log(`✅ EnhancedEmailTemplateService: Successfully loaded ${mappedData.length} candidate templates`);
-        console.log('Mapped template codes:', mappedData.map(t => t.code));
+        console.log('Final mapped template codes:', mappedData.map(t => t.code));
+
+        console.log('💡 Step 7: Returning final result...');
+        console.log('Final result:', mappedData);
+        console.groupEnd();
 
         return mappedData;
       },

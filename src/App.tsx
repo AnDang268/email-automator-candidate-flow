@@ -39,6 +39,10 @@ const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailCompos
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
 const TestEmail = lazy(() => import("./pages/TestEmail"));
 const TestEmailNoAuth = lazy(() => import("./pages/TestEmailNoAuth"));
+const TestTemplates = lazy(() => import("./pages/TestTemplates"));
+const DirectSupabaseTest = lazy(() => import("./pages/DirectSupabaseTest"));
+const FixInterviewersTest = lazy(() => import("./pages/FixInterviewersTest"));
+const CompanyInfoMigration = lazy(() => import("./pages/CompanyInfoMigration"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 const DatabaseFix = lazy(() => import("./pages/DatabaseFix").then(module => ({ default: module.DatabaseFix })));
@@ -483,6 +487,46 @@ const App = () => {
                   element={
                     <Suspense fallback={<PageLoading message="Đang tải Emergency Email Test..." />}>
                       <TestEmailNoAuth />
+                    </Suspense>
+                  }
+                />
+
+                {/* Test Templates Service Route - NO AUTH REQUIRED */}
+                <Route
+                  path="/test-templates"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Test Templates..." />}>
+                      <TestTemplates />
+                    </Suspense>
+                  }
+                />
+
+                {/* Direct Supabase Test Route - NO AUTH REQUIRED */}
+                <Route
+                  path="/test-supabase"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Direct Supabase Test..." />}>
+                      <DirectSupabaseTest />
+                    </Suspense>
+                  }
+                />
+
+                {/* Fix Interviewers Test Route - NO AUTH REQUIRED */}
+                <Route
+                  path="/fix-interviewers"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Fix Interviewers Test..." />}>
+                      <FixInterviewersTest />
+                    </Suspense>
+                  }
+                />
+
+                {/* Company Info Migration Route - NO AUTH REQUIRED */}
+                <Route
+                  path="/company-migration"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Company Info Migration..." />}>
+                      <CompanyInfoMigration />
                     </Suspense>
                   }
                 />
