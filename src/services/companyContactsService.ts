@@ -56,7 +56,7 @@ export class CompanyContactsService extends BaseService {
   async getInterviewers(departmentId?: number): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
-        console.log('🔍 getInterviewers: Querying company_contacts directly...');
+        console.log('🔍 getInterviewers: Querying company_contacts directly...', { departmentId });
 
         // Use company_contacts table directly instead of v_interviewers view
         let query = supabase
@@ -66,9 +66,10 @@ export class CompanyContactsService extends BaseService {
           .eq('is_active', true);
 
         if (departmentId) {
-          // BOD/Giám đốc có thể phỏng vấn tất cả vị trí
-          // Chỉ filter theo department nếu không phải BOD level
-          query = query.or(`department_id.eq.${departmentId},position_title.ilike.%giám đốc%,position_title.ilike.%BOD%,position_title.ilike.%ban giám đốc%,position_title.ilike.%ceo%,position_title.ilike.%director%`);
+          // Include both:
+          // 1. People from the specific department
+          // 2. BOD/Management who can interview across all departments
+          query = query.or(`department_id.eq.${departmentId},position_title.ilike.%giám đốc%,position_title.ilike.%BOD%,position_title.ilike.%ban giám đốc%,position_title.ilike.%ceo%,position_title.ilike.%director%,position_title.ilike.%trưởng%`);
         }
 
         query = query.order('full_name');

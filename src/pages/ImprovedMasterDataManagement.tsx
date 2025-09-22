@@ -19,6 +19,14 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -36,7 +44,6 @@ import { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
 import { MasterDataInitializer } from "@/utils/initializeMasterData";
 import { DatabaseHealth } from "@/utils/databaseHealth";
-import { fixDepartmentsData, verifyDepartmentsData } from "@/utils/fixDepartmentsData";
 import { migrateCompanyInfo, verifyCompanyInfoSeparation } from "@/utils/migrateCompanyInfo";
 import { createCompanyInfoTable, verifyCompanyInfoTable } from "@/utils/createCompanyInfoTable";
 import {
@@ -146,25 +153,6 @@ const ImprovedMasterDataManagement = () => {
   const [isInitializing, setIsInitializing] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Auto-fix departments if needed
-  const autoFixDepartments = async () => {
-    try {
-      const { data: deptCheck } = await supabase
-        .from('departments')
-        .select('id')
-        .eq('is_active', true);
-
-      if (!deptCheck || deptCheck.length === 0) {
-        console.log('🔧 Auto-fixing missing departments...');
-        const result = await fixDepartmentsData();
-        if (result.success) {
-          console.log('✅ Departments auto-fixed successfully');
-        }
-      }
-    } catch (error) {
-      console.log('⚠️ Auto-fix departments failed, using fallback');
-    }
-  };
 
   // Define fetchAllMasterData function
   const fetchAllMasterData = useCallback(async () => {
@@ -179,8 +167,6 @@ const ImprovedMasterDataManagement = () => {
         return;
       }
 
-      // Auto-fix departments first
-      await autoFixDepartments();
       
       // Fetch each table separately to handle errors individually
       const fetchTable = async (tableName: string, setter: (data: unknown[]) => void) => {
@@ -609,25 +595,8 @@ const ImprovedMasterDataManagement = () => {
         .upsert(selectedDepartment ? { ...departmentData, id: selectedDepartment.id } : departmentData);
 
       if (error) {
-        // If table doesn't exist, try to create default departments first
-        if (error.code === '42P01') {
-          console.log('🔧 Departments table not found, trying to create...');
-          const fixResult = await fixDepartmentsData();
-          if (fixResult.success) {
-            // Retry the save after creating the table
-            const { error: retryError } = await supabase
-              .from("departments")
-              .upsert(selectedDepartment ? { ...departmentData, id: selectedDepartment.id } : departmentData);
-
-            if (retryError) {
-              throw retryError;
-            }
-          } else {
-            throw new Error(`Table creation failed: ${fixResult.error}`);
-          }
-        } else {
-          throw error;
-        }
+        console.error('Department save error:', error);
+        throw error;
       }
 
       toast({
@@ -1651,76 +1620,101 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Departments Tab */}
             <TabsContent value="departments" className="mt-6">
-              <ListView
-                title="Quản lý phòng ban"
-                description="Quản lý các phòng ban trong công ty"
-                items={departments}
-                renderItem={(dept) => (
-                  <MobileCard
-                    key={dept.id}
-                    title={dept.name}
-                    subtitle={`Mã: ${dept.id}`}
-                    content={
-                      <div className="space-y-1">
-                        <p className="text-sm text-muted-foreground">
-                          Trạng thái: {dept.is_active ? "Hoạt động" : "Không hoạt động"}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Thứ tự: {dept.sort_order || 0}
-                        </p>
-                      </div>
-                    }
-                    actions={
-                      <div className="flex gap-1">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDepartmentEdit(dept)}
-                        >
-                          <Edit className="w-3 h-3" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDepartmentDelete(dept)}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    }
-                  />
-                )}
-                loading={loading}
-                actions={
-                  <div className="flex gap-2">
-                    <Button onClick={handleDepartmentAdd}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Thêm phòng ban
-                    </Button>
-                    <Button
-                      onClick={fetchAllMasterData}
-                      variant="outline"
-                      size="sm"
-                    >
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Làm mới
-                    </Button>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold">Quản lý phòng ban</h3>
+                      <p className="text-sm text-muted-foreground">Quản lý các phòng ban trong công ty</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button onClick={handleDepartmentAdd}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Thêm phòng ban
+                      </Button>
+                      <Button
+                        onClick={fetchAllMasterData}
+                        variant="outline"
+                        size="sm"
+                      >
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Làm mới
+                      </Button>
+                    </div>
                   </div>
-                }
-                emptyState={
-                  <div className="text-center py-12">
-                    <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Thêm phòng ban đầu tiên để bắt đầu quản lý
-                    </p>
-                    <Button onClick={handleDepartmentAdd}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Thêm phòng ban
-                    </Button>
-                  </div>
-                }
-              />
+
+                  {loading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <RefreshCw className="h-6 w-6 animate-spin" />
+                      <span className="ml-2">Đang tải...</span>
+                    </div>
+                  ) : departments.length === 0 ? (
+                    <div className="text-center py-12">
+                      <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
+                      <p className="text-muted-foreground mb-4">
+                        Thêm phòng ban đầu tiên để bắt đầu quản lý
+                      </p>
+                      <Button onClick={handleDepartmentAdd}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm phòng ban
+                      </Button>
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[60px]">ID</TableHead>
+                          <TableHead>Tên phòng ban</TableHead>
+                          <TableHead className="w-[100px]">Mã</TableHead>
+                          <TableHead className="w-[100px]">Trạng thái</TableHead>
+                          <TableHead className="w-[80px]">Thứ tự</TableHead>
+                          <TableHead className="w-[120px] text-right">Thao tác</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {departments.map((dept) => (
+                          <TableRow key={dept.id}>
+                            <TableCell className="font-medium">{dept.id}</TableCell>
+                            <TableCell>{dept.name}</TableCell>
+                            <TableCell>{dept.code || 'N/A'}</TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                dept.is_active
+                                  ? 'bg-green-100 text-green-800'
+                                  : 'bg-gray-100 text-gray-800'
+                              }`}>
+                                {dept.is_active ? 'Hoạt động' : 'Tạm dừng'}
+                              </span>
+                            </TableCell>
+                            <TableCell>{dept.sort_order || 0}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDepartmentEdit(dept)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDepartmentDelete(dept)}
+                                  className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
             </TabsContent>
 
             {/* Interviewers Tab */}
