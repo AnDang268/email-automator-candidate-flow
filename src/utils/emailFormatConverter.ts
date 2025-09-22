@@ -15,12 +15,53 @@ export class EmailFormatConverter {
    * Generate dynamic signature from company_contacts data
    */
   static generateDynamicSignature(hrContact: any, companyInfo: any): string {
+    // Import environment config for dynamic URL loading
+    // Use dynamic import to avoid circular dependencies
+    const getLogoUrl = () => {
+      if (typeof window !== 'undefined') {
+        // Browser environment - auto-detect from current URL
+        const currentOrigin = window.location.origin;
+        return `${currentOrigin}/logo-ktt-do.png`;
+      } else {
+        // Server-side environment - use environment detection
+        const environment = process.env.NODE_ENV || 'development';
+        const environmentUrls = {
+          development: 'http://localhost:8080',
+          production: 'https://hrflow.kienthanhtin.com',
+          staging: 'https://staging-hrflow.kienthanhtin.com'
+        };
+        const baseUrl = environmentUrls[environment as keyof typeof environmentUrls] || environmentUrls.development;
+        return `${baseUrl}/logo-ktt-do.png`;
+      }
+    };
+
+    const fallbackLogoUrl = getLogoUrl();
+
     if (!hrContact || !companyInfo) {
-      // Fallback signature nếu không có data
-      return 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Company Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>HR Department</strong><br>Email: info@company.com</div></td></tr></table>';
+      // Fallback signature nếu không có data - use absolute URL
+      return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${fallbackLogoUrl}" alt="Company Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>HR Department</strong><br>Email: info@company.com</div></td></tr></table>`;
     }
 
-    return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${companyInfo.companyLogoUrl || '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'}" alt="${companyInfo.companyName} Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>${hrContact.hrManagerName}</strong> - ${hrContact.hrManagerTitle}<br>Di động: <strong>${hrContact.contactPhone}</strong><br>Email: <a href="mailto:${hrContact.companyEmail}">${hrContact.companyEmail}</a><br>Chi nhánh: ${companyInfo.companyBranchAddress}<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>${companyInfo.companyName}</strong><br>Địa chỉ: ${companyInfo.companyAddress}<br>Mã số thuế: ${companyInfo.companyTaxCode}, Điện thoại: ${companyInfo.companyPhone}</div></td></tr></table>`;
+    // Use absolute URL for logo to ensure it displays in email clients
+    const getBaseUrl = () => {
+      if (typeof window !== 'undefined') {
+        return window.location.origin;
+      } else {
+        const environment = process.env.NODE_ENV || 'development';
+        const environmentUrls = {
+          development: 'http://localhost:8080',
+          production: 'https://hrflow.kienthanhtin.com',
+          staging: 'https://staging-hrflow.kienthanhtin.com'
+        };
+        return environmentUrls[environment as keyof typeof environmentUrls] || environmentUrls.development;
+      }
+    };
+
+    const logoUrl = companyInfo.companyLogoUrl
+      ? (companyInfo.companyLogoUrl.startsWith('http') ? companyInfo.companyLogoUrl : `${getBaseUrl()}${companyInfo.companyLogoUrl}`)
+      : fallbackLogoUrl;
+
+    return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${logoUrl}" alt="${companyInfo.companyName} Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>${hrContact.hrManagerName}</strong> - ${hrContact.hrManagerTitle}<br>Di động: <strong>${hrContact.contactPhone}</strong><br>Email: <a href="mailto:${hrContact.companyEmail}">${hrContact.companyEmail}</a><br>Chi nhánh: ${companyInfo.companyBranchAddress}<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>${companyInfo.companyName}</strong><br>Địa chỉ: ${companyInfo.companyAddress}<br>Mã số thuế: ${companyInfo.companyTaxCode}, Điện thoại: ${companyInfo.companyPhone}</div></td></tr></table>`;
   }
 
   /**

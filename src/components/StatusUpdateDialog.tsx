@@ -1148,7 +1148,33 @@ export function StatusUpdateDialog({
           </Button>
 
           <div className="flex space-x-2">
-            {/* Button Lưu Status - Chỉ hiện khi có thể edit */}
+            {/* Main Save/Update Button */}
+            <Button
+              onClick={handleSubmit}
+              disabled={
+                !status ||
+                !position.trim() ||
+                (status === "REJECT" && !decisionReason.trim()) ||
+                (status === "ACCEPT" && startDate && !isStartDateValid(startDate)) ||
+                isLoading ||
+                isEmailLoading
+              }
+              variant="default"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Đang cập nhật...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  {candidate?.application ? "Cập nhật" : "Lưu"}
+                </>
+              )}
+            </Button>
+
+            {/* Button Lưu Status Only - Chỉ hiện khi có thể edit */}
             {candidate?.application?.status !== "ACCEPT" && (
               <Button
                 variant="outline"
@@ -1167,7 +1193,7 @@ export function StatusUpdateDialog({
                 ) : (
                   <>
                     <Save className="mr-2 h-4 w-4" />
-                    💾 Lưu Status
+                    💾 Lưu Status Only
                   </>
                 )}
               </Button>
@@ -1179,7 +1205,7 @@ export function StatusUpdateDialog({
                 <DropdownMenuTrigger asChild>
                   <Button
                     disabled={isEmailLoading}
-                    variant="default"
+                    variant="secondary"
                   >
                     {isEmailLoading ? (
                       <>
@@ -1219,7 +1245,7 @@ export function StatusUpdateDialog({
               <Button
                 onClick={handleSendEmailOnly}
                 disabled={isEmailLoading}
-                variant="default"
+                variant="secondary"
               >
                 {isEmailLoading ? (
                   <>
