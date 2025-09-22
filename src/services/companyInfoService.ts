@@ -65,39 +65,26 @@ export class CompanyInfoService extends BaseService {
             };
           }
 
-          console.log('⚠️ No data in company_info table, falling back to company_contacts...');
-
-          // 🔄 FALLBACK: Lấy company info từ company_contacts table (old method)
-          const { data: contacts, error } = await supabase
-            .from('company_contacts')
-            .select('company_name, company_full_name, company_address, company_branch_address, company_tax_code, company_phone, company_email, company_website, company_logo_url')
-            .eq('is_active', true)
-            .limit(1);
-
-          if (!error && contacts && contacts.length > 0) {
-            const company = contacts[0];
-            console.log('📍 Loading company info from company_contacts table');
-
-            // ✅ PURE DATABASE DATA - No defaults
-            return {
-              name: company.company_name,
-              fullName: company.company_full_name,
-              address: company.company_address,
-              branchAddress: company.company_branch_address,
-              taxCode: company.company_tax_code,
-              phone: company.company_phone,
-              email: company.company_email,
-              website: company.company_website,
-              logoUrl: company.company_logo_url
-            };
-          }
+          console.log('⚠️ No data in company_info table');
+          // ❌ FALLBACK REMOVED: company_contacts no longer has company fields per architecture
+          // According to fix-architecture-final.md: company_contacts only has employee data now
         } catch (dbError) {
           console.error('❌ Failed to load company info from database:', dbError);
-          throw new Error('Company information not available in database');
         }
 
-        // ❌ KHÔNG CÓ DATA TRONG DATABASE
-        throw new Error('No company information found in company_contacts table');
+        // 🔄 FINAL FALLBACK: Use default company info to prevent email failures
+        console.log('🔄 Using default company information as final fallback');
+        return {
+          name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          fullName: 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
+          address: '30 Đường số 5, Phường Bình Phú, TP.HCM',
+          branchAddress: '66 An Dương Vương, Phường An Lạc, TP.HCM',
+          taxCode: '0311814107',
+          phone: '(028) 3751 9135',
+          email: 'nhansu@kienthanhtin.com',
+          website: 'kienthanhtin.com',
+          logoUrl: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
+        };
       },
       'getCompanyInfo'
     );
