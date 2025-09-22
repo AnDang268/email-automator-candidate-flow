@@ -335,7 +335,22 @@ const PositionsManagement = () => {
     setSelectedPosition(null);
   };
 
-  const handleEdit = (position: PositionOption) => {
+  const handleEdit = async (position: PositionOption) => {
+    // FORCE reload interviewers when dialog opens (DEBUG)
+    console.log('🔄 FORCE reloading interviewers on edit dialog open...');
+    try {
+      const interviewerResult = await companyContactsService.getInterviewers();
+      console.log('🔍 Force reload result:', interviewerResult);
+      if (interviewerResult.success) {
+        setInterviewers(interviewerResult.data);
+        console.log('✅ Force reload successful, interviewers set:', interviewerResult.data.length);
+      } else {
+        console.error('❌ Force reload failed:', interviewerResult.error);
+      }
+    } catch (error) {
+      console.error('❌ Force reload exception:', error);
+    }
+
     // Load full position data for editing
     positionsService.getPositionById(position.id).then(result => {
       if (result.success && result.data) {

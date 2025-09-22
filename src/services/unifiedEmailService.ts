@@ -118,10 +118,26 @@ export class UnifiedEmailService {
       });
 
       if (variables.hrManagerName && variables.companyName) {
-        dynamicSignature = EmailFormatConverter.generateDynamicSignature(variables, variables);
+        // Separate HR contact info from company info as expected by generateDynamicSignature
+        const hrContact = {
+          hrManagerName: variables.hrManagerName,
+          hrManagerTitle: variables.hrManagerTitle,
+          contactPhone: variables.contactPhone,
+          companyEmail: variables.companyEmail
+        };
+        const companyInfo = {
+          companyName: variables.companyName,
+          companyAddress: variables.companyAddress,
+          companyWebsite: variables.companyWebsite
+        };
+
+        dynamicSignature = EmailFormatConverter.generateDynamicSignature(hrContact, companyInfo);
         console.log('✅ Generated dynamic signature:', dynamicSignature ? 'YES' : 'NO');
+        console.log('🔧 HR Contact:', hrContact);
+        console.log('🏢 Company Info:', companyInfo);
       } else {
         console.log('⚠️ Missing signature variables, will use fallback signature');
+        console.log('📝 Available variables:', Object.keys(variables));
       }
 
       const htmlContentWithVariables = EmailFormatConverter.plaintextToHtml(rawContent, dynamicSignature);
