@@ -203,17 +203,22 @@ export class UnifiedEmailService {
       });
 
       if (result.success) {
-        // 3. Log email with unified status
-        await supabase.from('email_logs').insert({
-          recipient_email: payload.to,
-          subject,
-          email_body: htmlContent,
-          status: 'SENT_UNIFIED',
-          sent_at: new Date().toISOString(),
-          template_used: payload.templateCode,
-          template_variables_complete: true,
-          candidate_name: payload.candidateName
-        });
+        // 3. Log email with unified status (skip if schema issues)
+        try {
+          await supabase.from('email_logs').insert({
+            application_id: null, // Bulk emails don't have application_id
+            candidate_email: payload.to,
+            subject,
+            email_body: htmlContent,
+            status: 'SENT_UNIFIED',
+            sent_at: new Date().toISOString(),
+            template_used: payload.templateCode,
+            template_variables_complete: true
+          });
+        } catch (logError) {
+          console.warn('⚠️ Email sent successfully but logging failed:', logError);
+          // Don't fail the email send if logging fails
+        }
 
         return {
           success: true,
@@ -231,18 +236,18 @@ export class UnifiedEmailService {
       // Log failed email attempt
       try {
         await supabase.from('email_logs').insert({
-          recipient_email: payload.to,
+          application_id: null, // Bulk emails don't have application_id
+          candidate_email: payload.to,
           subject: `Failed: ${payload.templateCode}`,
           email_body: '',
           status: 'FAILED_UNIFIED',
           sent_at: new Date().toISOString(),
           template_used: payload.templateCode,
           template_variables_complete: false,
-          error_message: error instanceof Error ? error.message : 'Unknown error',
-          candidate_name: payload.candidateName
+          error_message: error instanceof Error ? error.message : 'Unknown error'
         });
       } catch (logError) {
-        console.error('Failed to log email error:', logError);
+        console.warn('⚠️ Failed to log email error (non-critical):', logError);
       }
 
       return {
