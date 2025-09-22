@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { EmailConfig, EmailConfigInsert, EmailConfigUpdate, SMTPTestResult } from "@/types/emailConfig";
+import { UnifiedEmailService } from "./unifiedEmailService";
 
 export class EmailConfigService {
   /**
@@ -442,6 +443,42 @@ export class EmailConfigService {
       return {
         success: false,
         message: `Lỗi gửi email thật: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
+  }
+
+  /**
+   * Send email with logo using UnifiedEmailService (NEW - with logo fix)
+   */
+  static async sendEmailWithLogo(
+    toEmail: string,
+    subject: string,
+    content: string,
+    templateCode: string = 'GENERIC_EMAIL'
+  ): Promise<{ success: boolean; message: string }> {
+    try {
+      console.log('🎯 EmailConfigService: Using UnifiedEmailService for logo support');
+
+      // Use UnifiedEmailService for consistent formatting with logo
+      const result = await UnifiedEmailService.sendUnifiedEmail({
+        to: toEmail,
+        subject: subject,
+        templateCode: templateCode,
+        variables: {
+          candidateName: toEmail.split('@')[0], // Extract name from email
+          candidateTitle: 'Anh/Chị',
+          emailContent: content,
+          customSubject: subject
+        },
+        customContent: content
+      });
+
+      return result;
+    } catch (error) {
+      console.error('❌ EmailConfigService sendEmailWithLogo failed:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Unknown error'
       };
     }
   }

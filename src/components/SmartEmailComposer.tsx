@@ -42,6 +42,7 @@ import { useToast } from '@/hooks/use-toast';
 import { aiEmailContentGenerator, EmailGenerationContext, GeneratedEmailContent } from '@/services/aiEmailContentGenerator';
 import { EmailTemplateService } from '@/services/emailTemplateService';
 import { EmailConfigService } from '@/services/emailConfigService';
+import { UnifiedEmailService } from '@/services/unifiedEmailService';
 import type { EmailConfig } from '@/types/emailConfig';
 
 export interface EmailComposerConfig {
@@ -530,7 +531,7 @@ export default function SmartEmailComposer({
   };
 
   /**
-   * Send via direct SMTP
+   * Send via direct SMTP using UnifiedEmailService (with logo fix)
    */
   const sendViaDirect = async (subject: string, content: string) => {
     if (!activeEmailConfig?.id) {
@@ -538,18 +539,29 @@ export default function SmartEmailComposer({
     }
 
     const results = [];
-    
-    // Send to each recipient individually
+
+    // Send to each recipient individually using UnifiedEmailService for logo support
     for (const recipient of recipients) {
       try {
-        const result = await EmailConfigService.sendTestEmail(
-          activeEmailConfig.id,
-          recipient,
-          subject,
-          content
-        );
+        console.log('🎯 SmartEmailComposer: Using UnifiedEmailService for logo support');
+
+        // Use UnifiedEmailService for consistent formatting with logo
+        const result = await UnifiedEmailService.sendUnifiedEmail({
+          to: recipient,
+          subject: subject,
+          templateCode: 'GENERIC_EMAIL', // Use generic template for smart composer
+          variables: {
+            candidateName: recipient.split('@')[0], // Extract name from email
+            candidateTitle: 'Anh/Chị',
+            emailContent: content,
+            customSubject: subject
+          },
+          customContent: content
+        });
+
         results.push({ recipient, ...result });
       } catch (error) {
+        console.error('❌ SmartEmailComposer email failed:', error);
         results.push({
           recipient,
           success: false,

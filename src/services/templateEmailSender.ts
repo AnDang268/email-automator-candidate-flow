@@ -7,6 +7,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { authEmailService } from "./authEmailService";
+import { UnifiedEmailService } from "./unifiedEmailService";
 import { toast } from "sonner";
 
 export interface EmailTemplate {
@@ -110,14 +111,15 @@ export class TemplateEmailSender {
       console.log('✅ Template processed successfully');
       console.log('📝 Subject:', finalSubject);
 
-      // Gửi email bằng RealEmailService với fallback
-      const { RealEmailService } = await import('./realEmailService');
+      // Gửi email bằng UnifiedEmailService với logo support
+      console.log('🎯 TemplateEmailSender: Using UnifiedEmailService for logo support');
 
-      const emailResult = await RealEmailService.sendEmail({
+      const emailResult = await UnifiedEmailService.sendUnifiedEmail({
         to: request.recipientEmail,
         subject: finalSubject,
-        htmlContent: finalHtmlContent,
-        textContent: finalTextContent
+        templateCode: request.templateCode,
+        variables: request.variables,
+        customContent: finalHtmlContent
       });
 
       if (emailResult.success) {

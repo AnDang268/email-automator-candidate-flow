@@ -51,15 +51,17 @@ export class CompanyContactsService extends BaseService {
   }
 
   /**
-   * Lấy danh sách interviewers - sử dụng v_interviewers view (FIXED for RLS issue)
+   * Lấy danh sách interviewers - use company_contacts table directly (FIX: bypass v_interviewers view)
    */
   async getInterviewers(departmentId?: number): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
-        // Use v_interviewers view which works correctly (not blocked by RLS)
+        console.log('🔍 getInterviewers: Querying company_contacts directly...');
+
+        // Use company_contacts table directly instead of v_interviewers view
         let query = supabase
-          .from('v_interviewers')
-          .select('*')
+          .from('company_contacts')
+          .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer, is_active')
           .eq('can_be_interviewer', true)
           .eq('is_active', true);
 
@@ -71,9 +73,18 @@ export class CompanyContactsService extends BaseService {
 
         const { data, error } = await query;
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ getInterviewers query error:', error);
+          throw error;
+        }
 
-        // Data from v_interviewers already has the correct structure
+        console.log('✅ getInterviewers success:', {
+          count: data?.length || 0,
+          departmentId,
+          sample: data?.[0]
+        });
+
+        // Data from company_contacts already has the correct structure
         return data || [];
       },
       'getInterviewers',

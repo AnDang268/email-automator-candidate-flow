@@ -194,6 +194,8 @@ const PositionsManagement = () => {
         setInterviewers(interviewersRes.data);
       } else {
         console.error('❌ Failed to load interviewers:', interviewersRes.error);
+        // Try the fallback query that should work now
+        setInterviewers([]);
       }
 
     } catch (error) {
@@ -221,12 +223,18 @@ const PositionsManagement = () => {
         const result = await companyContactsService.getInterviewers(formData.department_id);
         if (result.success) {
           setInterviewers(result.data);
+        } else {
+          console.log('🔄 Department interviewer load failed');
+          setInterviewers([]);
         }
       } else {
         // Load all interviewers if no department selected
         const result = await companyContactsService.getInterviewers();
         if (result.success) {
           setInterviewers(result.data);
+        } else {
+          console.log('🔄 All interviewer load failed');
+          setInterviewers([]);
         }
       }
     };
