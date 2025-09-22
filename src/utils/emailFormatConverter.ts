@@ -73,7 +73,14 @@ export class EmailFormatConverter {
     // 10. Enhanced signature replacement with DYNAMIC data from company_contacts
 
     // Use dynamic signature nếu được cung cấp, nếu không thì fallback
+    console.log('🔍 EmailFormatConverter signature info:', {
+      hasDynamicSignature: !!dynamicSignature,
+      dynamicSignatureLength: dynamicSignature?.length || 0
+    });
+
     const logoSignature = dynamicSignature || 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Company Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>HR Department</strong><br>Email: info@company.com</div></td></tr></table>';
+
+    console.log('📧 Using signature:', logoSignature.substring(0, 100) + '...');
 
     // Multiple signature patterns to catch different formats
     html = html.replace(

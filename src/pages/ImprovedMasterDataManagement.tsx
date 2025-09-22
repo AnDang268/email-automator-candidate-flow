@@ -129,6 +129,9 @@ const ImprovedMasterDataManagement = () => {
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [contactFormData, setContactFormData] = useState<any>({});
 
+  // Company Info State
+  const [companyInfo, setCompanyInfo] = useState<any>(null);
+
   // Email Templates State - just for count
   const [emailTemplatesCount, setEmailTemplatesCount] = useState(0);
 
@@ -320,13 +323,41 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult] = await Promise.all([
+      // Fetch company info
+      const fetchCompanyInfo = async () => {
+        try {
+          const { data, error } = await supabase
+            .from("company_info")
+            .select("*")
+            .eq("is_active", true)
+            .single();
+
+          if (error && error.code === '42P01') {
+            setCompanyInfo(null);
+            return { success: true, missing: true };
+          } else if (error) {
+            console.error('Error loading company info:', error);
+            setCompanyInfo(null);
+            return { success: false, error };
+          } else {
+            console.log('✅ Company info loaded:', data);
+            setCompanyInfo(data);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          setCompanyInfo(null);
+          return { success: false, error };
+        }
+      };
+
+      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult, companyInfoResult] = await Promise.all([
         fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
         fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
         fetchCandidateSources(),
         fetchEmailTemplatesCount(),
         fetchCompanyContacts(),
-        fetchDepartments()
+        fetchDepartments(),
+        fetchCompanyInfo()
       ]);
 
       // Check if all failed
