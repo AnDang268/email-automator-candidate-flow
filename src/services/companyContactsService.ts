@@ -66,7 +66,9 @@ export class CompanyContactsService extends BaseService {
           .eq('is_active', true);
 
         if (departmentId) {
-          query = query.eq('department_id', departmentId);
+          // BOD/Giám đốc có thể phỏng vấn tất cả vị trí
+          // Chỉ filter theo department nếu không phải BOD level
+          query = query.or(`department_id.eq.${departmentId},position_title.ilike.%giám đốc%,position_title.ilike.%BOD%,position_title.ilike.%ban giám đốc%,position_title.ilike.%ceo%,position_title.ilike.%director%`);
         }
 
         query = query.order('full_name');

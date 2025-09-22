@@ -17,7 +17,8 @@ export async function fixDepartmentsData() {
       { id: 4, name: 'Phòng Marketing', code: 'MARKETING', is_active: true, sort_order: 4 },
       { id: 5, name: 'Phòng Tài chính', code: 'FINANCE', is_active: true, sort_order: 5 },
       { id: 6, name: 'Phòng Vận hành', code: 'OPERATIONS', is_active: true, sort_order: 6 },
-      { id: 7, name: 'Kho', code: 'WAREHOUSE', is_active: true, sort_order: 7 }
+      { id: 7, name: 'Kho', code: 'WAREHOUSE', is_active: true, sort_order: 7 },
+      { id: 8, name: 'BOD', code: 'BOD', is_active: true, sort_order: 0 }
     ];
 
     console.log('📝 Inserting department data...');
