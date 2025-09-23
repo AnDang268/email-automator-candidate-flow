@@ -130,17 +130,27 @@ export class UnifiedEmailService {
       });
 
       if (variables.hrManagerName && variables.companyName) {
-        // Map variables to match generateDynamicSignature interface
+        // Map variables to match generateDynamicSignature interface with all required fields
         const hrContact = {
           full_name: variables.hrManagerName,
           title: variables.hrManagerTitle,
           phone: variables.contactPhone,
-          email: variables.companyEmail
+          email: variables.companyEmail,
+          hrManagerName: variables.hrManagerName,
+          hrManagerTitle: variables.hrManagerTitle,
+          contactPhone: variables.contactPhone,
+          companyEmail: variables.companyEmail
         };
         const companyInfo = {
           company_name: variables.companyName,
           address: variables.companyAddress,
-          website: variables.companyWebsite
+          website: variables.companyWebsite,
+          companyName: variables.companyName,
+          companyAddress: variables.companyAddress,
+          companyWebsite: variables.companyWebsite,
+          companyBranchAddress: variables.companyAddress || '66 An Dương Vương, P. An Lạc, TP. HCM',
+          companyTaxCode: variables.companyTaxCode || '',
+          companyPhone: variables.supportPhone || variables.contactPhone || '0919 534 349'
         };
 
         dynamicSignature = EmailFormatConverter.generateDynamicSignature(hrContact, companyInfo);

@@ -73,7 +73,12 @@ export class EmailFormatConverter {
       ? (companyInfo.companyLogoUrl.startsWith('http') ? companyInfo.companyLogoUrl : `${getBaseUrl()}${companyInfo.companyLogoUrl}`)
       : fallbackLogoUrl;
 
-    return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${logoUrl}" alt="${companyInfo.companyName} Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>${hrContact.hrManagerName}</strong> - ${hrContact.hrManagerTitle}<br>Di động: <strong>${hrContact.contactPhone}</strong><br>Email: <a href="mailto:${hrContact.companyEmail}">${hrContact.companyEmail}</a><br>Chi nhánh: ${companyInfo.companyBranchAddress}<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>${companyInfo.companyName}</strong><br>Địa chỉ: ${companyInfo.companyAddress}<br>Mã số thuế: ${companyInfo.companyTaxCode}, Điện thoại: ${companyInfo.companyPhone}</div></td></tr></table>`;
+    // Clean values to avoid "undefined" display
+    const cleanValue = (value: any) => value && value !== 'undefined' ? value : '';
+    const taxCodeDisplay = cleanValue(companyInfo.companyTaxCode) ? `Mã số thuế: ${companyInfo.companyTaxCode}, ` : '';
+    const phoneDisplay = cleanValue(companyInfo.companyPhone) ? `Điện thoại: ${companyInfo.companyPhone}` : '';
+
+    return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${logoUrl}" alt="${companyInfo.companyName} Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>${hrContact.hrManagerName || hrContact.full_name}</strong> - ${hrContact.hrManagerTitle || hrContact.title}<br>Di động: <strong>${hrContact.contactPhone || hrContact.phone}</strong><br>Email: <a href="mailto:${hrContact.companyEmail || hrContact.email}">${hrContact.companyEmail || hrContact.email}</a><br>Chi nhánh: ${companyInfo.companyBranchAddress || companyInfo.address}<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>${companyInfo.companyName || companyInfo.company_name}</strong><br>Địa chỉ: ${companyInfo.companyAddress || companyInfo.address}<br>${taxCodeDisplay}${phoneDisplay}</div></td></tr></table>`;
   }
 
   /**

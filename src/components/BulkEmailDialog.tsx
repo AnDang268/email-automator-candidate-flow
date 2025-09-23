@@ -139,16 +139,26 @@ export function BulkEmailDialog({
     // 🎯 Get dynamic company variables from database
     const companyResult = await companyInfoService.getEmailVariables();
 
-    // Default fallback values if service fails
+    // Default fallback values if service fails - complete variables to avoid undefined
     const defaultVariables = {
       companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
       contactPerson: "Trần Thúy Ngọc",
       contactPhone: "0919 534 349",
       companyEmail: "nhansu@kienthanhtin.com",
       companyWebsite: "www.kienthanhtin.com",
-      companyAddress: "66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh",
+      companyAddress: "66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM",
       hrManagerName: "Trần Thúy Ngọc",
-      hrManagerTitle: "Trưởng bộ phận Hành chính - Nhân sự"
+      hrManagerTitle: "Nhân viên Nhân sự hành chính",
+      companyTaxCode: "0316371367",
+      companyPhone: "0919 534 349",
+      supportPhone: "0919 534 349",
+      supportEmail: "nhansu@kienthanhtin.com",
+      startDate: "",
+      salaryOffer: "",
+      jobBenefits: "Lương cạnh tranh, bảo hiểm xã hội đầy đủ",
+      interviewTime: "10:00 AM",
+      interviewLocation: "Văn phòng công ty",
+      interviewer: "Ban phỏng vấn"
     };
 
     const companyVariables = companyResult.success && companyResult.data

@@ -456,7 +456,7 @@ export class CandidateService {
               interviewLocation: applicationData.interview_location || 'Văn phòng công ty',
               interviewer: applicationData.interviewer || 'Ban phỏng vấn',
               contactPerson: 'Phòng Nhân sự',
-              contactPhone: '0919534349',
+              contactPhone: '0919 534 349',
               hrManagerName: 'Trần Thúy Ngọc',
               hrManagerTitle: 'Nhân viên Nhân sự hành chính',
               companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
@@ -464,7 +464,12 @@ export class CandidateService {
               companyWebsite: 'www.kienthanhtin.com',
               companyAddress: '66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM',
               supportPhone: '0919 534 349',
-              supportEmail: 'nhansu@kienthanhtin.com'
+              supportEmail: 'nhansu@kienthanhtin.com',
+              companyTaxCode: '0316371367',
+              companyPhone: '0919 534 349',
+              startDate: applicationData.start_date || '',
+              salaryOffer: applicationData.salary_offer || '',
+              jobBenefits: 'Lương cạnh tranh, bảo hiểm xã hội đầy đủ'
             };
 
             // Import and use UnifiedEmailService instead of direct API call
