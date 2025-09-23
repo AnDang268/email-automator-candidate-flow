@@ -143,15 +143,22 @@ export class DashboardStatsService {
   static async testUserPermissions() {
     try {
       console.log('🔍 Testing user permissions...');
-      
+
+      // Check if we have an authenticated session first
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
+        console.log('⏭️ Skipping permission test - no authenticated session');
+        return null;
+      }
+
       const { data: result, error } = await supabase
         .rpc('test_user_permissions');
-      
+
       if (error) {
         console.error('❌ Error testing permissions:', error);
         return null;
       }
-      
+
       console.log('✅ Permission test result:', result);
       return result;
     } catch (error) {

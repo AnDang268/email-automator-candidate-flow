@@ -80,18 +80,24 @@ export class AuthDebugService {
       }
     }
 
-    // Test 4: RPC Functions
-    try {
-      const { data, error } = await supabase.rpc('test_user_permissions');
-      if (!error) {
-        result.rpcFunctionsWorking = true;
-        console.log('✅ RPC functions: OK');
-      } else {
-        result.errors.push(`RPC function failed: ${error.message}`);
-        console.log('❌ RPC functions failed:', error);
+    // Test 4: RPC Functions (skip if no session to avoid 401 errors)
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) {
+      try {
+        const { data, error } = await supabase.rpc('test_user_permissions');
+        if (!error) {
+          result.rpcFunctionsWorking = true;
+          console.log('✅ RPC functions: OK');
+        } else {
+          result.errors.push(`RPC function failed: ${error.message}`);
+          console.log('❌ RPC functions failed:', error);
+        }
+      } catch (error) {
+        result.errors.push(`RPC function error: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
-    } catch (error) {
-      result.errors.push(`RPC function error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } else {
+      console.log('⏭️ Skipping RPC test - no authenticated session');
+      result.rpcFunctionsWorking = false;
     }
 
     // Test 5: Check for common CORS patterns

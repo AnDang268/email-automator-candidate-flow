@@ -84,15 +84,8 @@ export const useAuthDebug = (): AuthDebugContextType => {
           try {
             console.log('🔍 Auth Debug: Fetching profile...');
             
-            // Test auth health first
-            const { data: healthData, error: healthError } = await supabase
-              .rpc('auth_health_check');
-            
-            if (healthError) {
-              console.warn('⚠️ Auth Debug: Health check failed:', healthError);
-            } else {
-              console.log('📊 Auth Debug: Health check:', healthData);
-            }
+            // Skip RPC health check to avoid 401 errors on login page
+            console.log('⏭️ Auth Debug: Skipping health check RPC to avoid 401 errors');
 
             // Try to get profile
             const { data: profileData, error: profileError } = await supabase
@@ -229,6 +222,13 @@ if (typeof window !== 'undefined') {
   };
   
   (window as any).checkAuthStatus = async () => {
+    // Check if user is authenticated before calling RPC
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) {
+      console.log('⏭️ Skipping auth health check - no authenticated session');
+      return { data: null, error: null };
+    }
+
     const { data, error } = await supabase.rpc('auth_health_check');
     console.log('Auth Health Check:', { data, error });
     return { data, error };
