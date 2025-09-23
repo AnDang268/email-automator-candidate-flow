@@ -595,8 +595,21 @@ const ImprovedMasterDataManagement = () => {
         .upsert(selectedDepartment ? { ...departmentData, id: selectedDepartment.id } : departmentData);
 
       if (error) {
-        console.error('Department save error:', error);
-        throw error;
+        console.error('Department save error details:', {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        });
+
+        // Handle specific error cases
+        if (error.message?.includes('violates unique constraint')) {
+          throw new Error('Phòng ban đã tồn tại. Vui lòng chọn tên khác.');
+        } else if (error.code === 'PGRST116') {
+          throw new Error('Không có quyền tạo phòng ban. Vui lòng liên hệ admin.');
+        } else {
+          throw new Error(`Lỗi database: ${error.message}`);
+        }
       }
 
       toast({
