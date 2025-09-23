@@ -284,7 +284,7 @@ export class EmailFormatConverter {
    */
   static renderTemplate(
     content: string,
-    variables: Record<string, any>,
+    variables: Record<string, string | number | boolean>,
     outputFormat: 'html' | 'text' = 'html'
   ): string {
     // First substitute variables with bold formatting for HTML

@@ -23,12 +23,24 @@ export interface EmailPayload {
   htmlContent?: string;
   textContent?: string;
   templateCode?: string;
-  templateVariables?: Record<string, any>;
+  templateVariables?: Record<string, string | number | boolean>;
   attachments?: Array<{
     filename: string;
     content: string;
     contentType: string;
   }>;
+}
+
+// Application data interface for type safety
+export interface ApplicationEmailData {
+  status: 'PENDING' | 'INTERVIEW' | 'ACCEPT' | 'REJECT';
+  position?: string;
+  interview_date?: string;
+  interview_location?: string;
+  interviewer?: string;
+  salary_offer?: string;
+  start_date?: string;
+  decision_reason?: string;
 }
 
 // 🎯 NEW: Unified payload for consistent email processing
@@ -118,17 +130,17 @@ export class UnifiedEmailService {
       });
 
       if (variables.hrManagerName && variables.companyName) {
-        // Separate HR contact info from company info as expected by generateDynamicSignature
+        // Map variables to match generateDynamicSignature interface
         const hrContact = {
-          hrManagerName: variables.hrManagerName,
-          hrManagerTitle: variables.hrManagerTitle,
-          contactPhone: variables.contactPhone,
-          companyEmail: variables.companyEmail
+          full_name: variables.hrManagerName,
+          title: variables.hrManagerTitle,
+          phone: variables.contactPhone,
+          email: variables.companyEmail
         };
         const companyInfo = {
-          companyName: variables.companyName,
-          companyAddress: variables.companyAddress,
-          companyWebsite: variables.companyWebsite
+          company_name: variables.companyName,
+          address: variables.companyAddress,
+          website: variables.companyWebsite
         };
 
         dynamicSignature = EmailFormatConverter.generateDynamicSignature(hrContact, companyInfo);
@@ -718,12 +730,32 @@ export class UnifiedEmailService {
 
   /**
    * 🎯 STATUS EMAIL METHOD - For status change notifications with unified formatting
+   * Overloaded to support both old API and new UnifiedEmailPayload
    */
+  static async sendStatusEmail(payload: UnifiedEmailPayload): Promise<EmailResult>;
   static async sendStatusEmail(
     candidateId: string,
     newStatus: string,
-    applicationData?: any
+    applicationData?: ApplicationEmailData
+  ): Promise<EmailResult>;
+  static async sendStatusEmail(
+    candidateIdOrPayload: string | UnifiedEmailPayload,
+    newStatus?: string,
+    applicationData?: ApplicationEmailData
   ): Promise<EmailResult> {
+    // Handle new unified payload format
+    if (typeof candidateIdOrPayload === 'object') {
+      return this.sendEmail({
+        to: candidateIdOrPayload.to,
+        subject: `[${candidateIdOrPayload.templateCode}] Thông báo từ ${candidateIdOrPayload.variables.companyName || 'KIÊN THÀNH TÍN'}`,
+        templateCode: candidateIdOrPayload.templateCode,
+        templateVariables: candidateIdOrPayload.variables,
+        customContent: candidateIdOrPayload.customContent
+      });
+    }
+
+    // Handle legacy format
+    const candidateId = candidateIdOrPayload;
     try {
       // Map status to template code
       const statusTemplateMap: Record<string, string> = {

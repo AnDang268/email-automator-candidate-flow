@@ -446,40 +446,35 @@ export class CandidateService {
             .single();
 
           if (candidateData) {
-            // Use EmailTemplateService to send email with database template
+            // Use UnifiedEmailService with complete variables for signature generation
             const emailVariables = {
-              candidateName: candidateData.name || candidateData.full_name,
+              candidateName: candidateData.name || candidateData.full_name || 'Ứng viên',
               candidateTitle: 'Anh/Chị',
-              position: applicationData.position,
+              position: applicationData.position || 'Vị trí ứng tuyển',
               interviewDate: applicationData.interview_date || '',
               interviewTime: applicationData.interview_time || '10:00 AM',
               interviewLocation: applicationData.interview_location || 'Văn phòng công ty',
               interviewer: applicationData.interviewer || 'Ban phỏng vấn',
               contactPerson: 'Phòng Nhân sự',
               contactPhone: '0919534349',
-              hrManagerName: 'HR Manager',
-              hrManagerTitle: 'Trưởng phòng Nhân sự',
+              hrManagerName: 'Trần Thúy Ngọc',
+              hrManagerTitle: 'Nhân viên Nhân sự hành chính',
               companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
               companyEmail: 'nhansu@kienthanhtin.com',
-              companyWebsite: 'www.kienthanhtin.com'
+              companyWebsite: 'www.kienthanhtin.com',
+              companyAddress: '66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM',
+              supportPhone: '0919 534 349',
+              supportEmail: 'nhansu@kienthanhtin.com'
             };
 
-            // Send email via production API
-            const emailPayload = {
+            // Import and use UnifiedEmailService instead of direct API call
+            const { UnifiedEmailService } = await import('./unifiedEmailService');
+            const result = await UnifiedEmailService.sendStatusEmail({
               to: candidateData.email,
-              template: templateCode,
-              templateData: emailVariables
-            };
-
-            const response = await fetch('/api/email', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(emailPayload)
+              candidateName: emailVariables.candidateName,
+              templateCode: templateCode,
+              variables: emailVariables
             });
-
-            const result = await response.json();
 
             if (result.success) {
               console.log(`✅ Email sent successfully to ${candidateData.email}`);
