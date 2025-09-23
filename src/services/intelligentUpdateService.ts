@@ -683,13 +683,28 @@ export class IntelligentUpdateService {
       const changes = this.detectChanges(existing, applicationData);
 
       if (changes.length === 0) {
-        return {
-          success: true,
-          message: "Không có thay đổi nào cần cập nhật.",
-          data: existing,
-          emailQueued: false,
-          changes: [],
-        };
+        // ALLOW updating info fields even if status unchanged
+        const departmentChanged = existing.department !== applicationData.department;
+        const positionChanged = existing.position !== applicationData.position;
+        const notesChanged = existing.notes !== applicationData.notes;
+        const hrHandlerChanged = existing.hr_handler !== applicationData.hr_handler;
+
+        if (departmentChanged || positionChanged || notesChanged || hrHandlerChanged) {
+          console.log('🔄 Allowing info update without status change');
+          // Force update for info changes by adding to changes array
+          if (departmentChanged) changes.push(`department: ${existing.department || 'null'} → ${applicationData.department || 'null'}`);
+          if (positionChanged) changes.push(`position: ${existing.position || 'null'} → ${applicationData.position || 'null'}`);
+          if (notesChanged) changes.push('notes: updated');
+          if (hrHandlerChanged) changes.push(`hr_handler: ${existing.hr_handler || 'null'} → ${applicationData.hr_handler || 'null'}`);
+        } else {
+          return {
+            success: true,
+            message: "Không có thay đổi nào cần cập nhật.",
+            data: existing,
+            emailQueued: false,
+            changes: [],
+          };
+        }
       }
 
       // Step 3: Update only if there are changes
