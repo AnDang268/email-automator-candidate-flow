@@ -575,13 +575,24 @@ export function StatusUpdateDialog({
 
         // Force reload form data with updated values
         if (result.data) {
+          console.log('🔄 Reloading form with updated data:', {
+            startDateFromServer: result.data.start_date,
+            startDateAsDate: result.data.start_date ? new Date(result.data.start_date) : null
+          });
+
           setStatus(result.data.status || status);
           setPosition(result.data.position || position);
           setDepartment(result.data.department || department);
           setNotes(result.data.notes || notes);
           setHrHandler(result.data.hr_handler || hrHandler);
           if (result.data.start_date) {
-            setStartDate(new Date(result.data.start_date));
+            const parsedDate = new Date(result.data.start_date);
+            console.log('📅 Setting start date:', {
+              original: result.data.start_date,
+              parsed: parsedDate,
+              localString: parsedDate.toLocaleDateString()
+            });
+            setStartDate(parsedDate);
           }
         }
 
