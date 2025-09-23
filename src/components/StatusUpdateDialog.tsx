@@ -80,7 +80,7 @@ export function StatusUpdateDialog({
   const [showEmailButton, setShowEmailButton] = useState(false);
   const [emailTemplates, setEmailTemplates] = useState<any[]>([]);
   const [departments, setDepartments] = useState<
-    { id: string; name: string; is_active: boolean; sort_order: number }[]
+    { id: number; name: string; is_active: boolean; sort_order: number }[]
   >([]);
   const [allPositions, setAllPositions] = useState<
     { id: string; position_code: string; position_name: string; is_active: boolean; department_id?: number }[]
@@ -244,8 +244,11 @@ export function StatusUpdateDialog({
           setDepartments(deptResult.data);
           console.log("✅ Loaded departments:", {
             count: deptResult.data.length,
-            departments: deptResult.data.map(d => ({ id: d.id, name: d.name }))
+            departments: deptResult.data.map(d => ({ id: d.id, name: d.name })),
+            fullData: deptResult.data
           });
+        } else {
+          console.error("❌ No departments loaded:", deptResult.error);
         }
 
         // Load positions - use correct field names and status values from database
