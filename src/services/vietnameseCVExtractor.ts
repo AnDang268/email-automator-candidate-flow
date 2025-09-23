@@ -28,7 +28,11 @@ export class VietnameseCVExtractor {
     console.log(`📝 Text preview: "${text.substring(0, 300)}..."`);
 
     // CRITICAL: Ensure we have clean, isolated state for each extraction
-    const extractionId = `extract_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    // Generate cryptographically secure extraction ID
+    const array = new Uint8Array(9);
+    crypto.getRandomValues(array);
+    const secureRandom = Array.from(array, byte => byte.toString(36)).join('').slice(0, 9);
+    const extractionId = `extract_${Date.now()}_${secureRandom}`;
     console.log(`🔑 Extraction ID: ${extractionId}`);
 
     // ENHANCED: Early edge case detection

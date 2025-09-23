@@ -364,7 +364,7 @@ export class AuthEmailService extends BaseService {
         .single();
 
       const fullName = profile?.full_name || 'User';
-      const resetToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+      const resetToken = this.generateSecureToken();
 
       const result = await UnifiedEmailService.sendPasswordResetEmail(
         email,
@@ -692,10 +692,13 @@ export class AuthEmailService extends BaseService {
   }
 
   /**
-   * Generate random 6-digit code for 2FA
+   * Generate random 6-digit code for 2FA using cryptographically secure random
    */
   static generateTwoFactorCode(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    const array = new Uint8Array(4);
+    crypto.getRandomValues(array);
+    const randomNum = Array.from(array).reduce((acc, byte) => acc + byte, 0);
+    return (100000 + (randomNum % 900000)).toString();
   }
 
   /**

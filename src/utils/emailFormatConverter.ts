@@ -14,7 +14,19 @@ export class EmailFormatConverter {
   /**
    * Generate dynamic signature from company_contacts data
    */
-  static generateDynamicSignature(hrContact: any, companyInfo: any): string {
+  static generateDynamicSignature(
+    hrContact: {
+      full_name?: string;
+      title?: string;
+      phone?: string;
+      email?: string;
+    },
+    companyInfo: {
+      company_name?: string;
+      website?: string;
+      address?: string;
+    }
+  ): string {
     // Import environment config for dynamic URL loading
     // Use dynamic import to avoid circular dependencies
     const getLogoUrl = () => {

@@ -56,7 +56,11 @@ export class EnhancedImportService {
     onProgress?: (progress: ProcessingProgress) => void,
   ): Promise<EnhancedImportResult> {
     const startTime = Date.now();
-    const fileId = `import_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    // Generate cryptographically secure file ID
+    const array = new Uint8Array(9);
+    crypto.getRandomValues(array);
+    const secureRandom = Array.from(array, byte => byte.toString(36)).join('').slice(0, 9);
+    const fileId = `import_${Date.now()}_${secureRandom}`;
 
     // Initialize real-time processing
     await RealTimeProcessingService.initialize();

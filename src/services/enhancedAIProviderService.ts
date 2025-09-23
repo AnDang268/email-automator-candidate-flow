@@ -526,10 +526,13 @@ class EnhancedAIProviderService {
   }
 
   /**
-   * Generate unique ID
+   * Generate unique ID using cryptographically secure random
    */
   private generateId(): string {
-    return `ai_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const array = new Uint8Array(9);
+    crypto.getRandomValues(array);
+    const secureRandom = Array.from(array, byte => byte.toString(36)).join('').slice(0, 9);
+    return `ai_${Date.now()}_${secureRandom}`;
   }
 }
 
