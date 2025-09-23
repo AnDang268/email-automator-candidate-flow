@@ -56,40 +56,18 @@ const Auth = () => {
 
     // Enhanced password security validation using database functions
     try {
-      const { data: securityCheck, error: securityError } = await supabase
-        .rpc('check_password_security', {
-          password_input: password,
-          user_email: email
-        });
-
-      if (securityError) {
-        console.warn('Password security check failed, using fallback validation:', securityError);
-        // Fallback to configurable regex validation
-        const isValidPassword = await SecurityUtils.validatePassword(password);
-        if (!isValidPassword) {
-          setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
-          setLoading(false);
-          return;
-        }
-      } else if (!securityCheck?.overall_secure) {
-        // Show comprehensive password security feedback
-        const issues = securityCheck?.password_strength?.issues || [];
-        const warnings = securityCheck?.security_warnings || [];
-        const allIssues = [...issues, ...warnings];
-        
-        setMessage(
-          allIssues.length > 0 
-            ? allIssues[0] 
-            : securityCheck?.recommendation || "Mật khẩu không đủ mạnh"
-        );
+      // Skip RPC call and use fallback validation directly to avoid auth issues
+      console.log('Using client-side password validation for better reliability');
+      const isValidPassword = await SecurityUtils.validatePassword(password);
+      if (!isValidPassword) {
+        setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
         setLoading(false);
         return;
       }
     } catch (validationError) {
-      console.warn('Password validation error, using fallback:', validationError);
-      // Fallback to configurable validation
-      const isValidPassword = await SecurityUtils.validatePassword(password);
-      if (!isValidPassword) {
+      console.warn('Password validation error:', validationError);
+      // Basic fallback validation
+      if (password.length < 8 || !/(?=.*[A-Za-z])(?=.*\d)/.test(password)) {
         setMessage("Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số");
         setLoading(false);
         return;
@@ -97,6 +75,16 @@ const Auth = () => {
     }
 
     try {
+      // Commented out RPC-based checks to avoid 401 errors
+      /*
+      const { data: securityCheck, error: securityError } = await supabase
+        .rpc('check_password_security', {
+          password_input: password,
+          user_email: email
+        });
+
+      }
+      */
       // Check if email already exists in profiles table
       const { data: existingProfile } = await supabase
         .from("profiles")

@@ -53,20 +53,22 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     try {
       // Fetching profile for user
       
-      // First try using the test permissions function to get user info
-      try {
-        const { data: permissionData, error: permissionError } = await supabase
-          .rpc('test_user_permissions');
-        
-        if (!permissionError && permissionData?.user_profile) {
-          // Got profile from test_user_permissions
-          setProfile(permissionData.user_profile);
-          return;
-        } else {
-          // test_user_permissions failed, continuing with fallback
+      // Only try test_user_permissions if we have an authenticated session
+      if (session?.user) {
+        try {
+          const { data: permissionData, error: permissionError } = await supabase
+            .rpc('test_user_permissions');
+
+          if (!permissionError && permissionData?.user_profile) {
+            // Got profile from test_user_permissions
+            setProfile(permissionData.user_profile);
+            return;
+          } else {
+            // test_user_permissions failed, continuing with fallback
+          }
+        } catch (functionError) {
+          // test_user_permissions function failed, continuing with fallback
         }
-      } catch (functionError) {
-        // test_user_permissions function failed, continuing with fallback
       }
       
       // Fallback to direct query

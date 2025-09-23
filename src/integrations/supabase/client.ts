@@ -38,12 +38,22 @@ try {
             ...options,
             signal: controller.signal,
             headers: {
+              // Preserve existing headers (including auth headers)
               ...options.headers,
-              'Cache-Control': 'no-cache',
-              'Pragma': 'no-cache',
+              // Only add cache headers for non-auth requests
+              ...(url.includes('/auth/') ? {} : {
+                'Cache-Control': 'no-cache',
+                'Pragma': 'no-cache',
+              }),
             },
           }).then(response => {
             clearTimeout(timeoutId);
+
+            // Don't interfere with auth responses
+            if (url.includes('/auth/') || url.includes('/rpc/')) {
+              return response;
+            }
+
             if (!response.ok && response.status === 409) {
               console.warn('Conflict detected, retrying with exponential backoff...');
               // Add small delay for conflict resolution
@@ -52,7 +62,11 @@ try {
             return response;
           }).catch(error => {
             clearTimeout(timeoutId);
-            console.error('Fetch error:', error);
+
+            // Don't log auth errors as they're handled by Supabase
+            if (!url.includes('/auth/')) {
+              console.error('Fetch error:', error);
+            }
             throw error;
           });
         },
