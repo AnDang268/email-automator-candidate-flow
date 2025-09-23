@@ -291,10 +291,14 @@ export function EmailTemplateManager() {
   };
 
   const startInlineEdit = (template: EmailTemplate) => {
+    console.log('🔧 Starting edit for template:', template);
     setEditingInline({
       id: template.id,
       data: {
         template_code: template.template_code,
+        name: template.name,
+        subject: template.subject_template, // Map subject_template to subject
+        content: template.body_template,    // Map body_template to content
         subject_template: template.subject_template,
         body_template: template.body_template,
         is_active: template.is_active ?? false,
@@ -311,10 +315,19 @@ export function EmailTemplateManager() {
 
     try {
       console.log('💾 Saving template update:', editingInline.data);
-      
+
+      // Only send database fields, not UI helper fields
+      const dbData = {
+        template_code: editingInline.data.template_code,
+        name: editingInline.data.name,
+        subject_template: editingInline.data.subject_template,
+        body_template: editingInline.data.body_template,
+        is_active: editingInline.data.is_active,
+      };
+
       const { error } = await supabase
         .from("email_templates")
-        .update(editingInline.data)
+        .update(dbData)
         .eq("id", editingInline.id);
 
       if (error) {
@@ -322,13 +335,13 @@ export function EmailTemplateManager() {
         throw error;
       }
 
-      // Update local state
+      // Update local state with database fields only
       setTemplates((prevTemplates) =>
         prevTemplates.map((template) =>
           template.id === editingInline.id
             ? {
                 ...template,
-                ...editingInline.data,
+                ...dbData,
                 updated_at: new Date().toISOString(),
               }
             : template,
@@ -358,12 +371,25 @@ export function EmailTemplateManager() {
   ) => {
     if (!editingInline) return;
 
+    const updatedData = {
+      ...editingInline.data,
+      [field]: value,
+    };
+
+    // Sync related fields to maintain consistency
+    if (field === 'subject') {
+      updatedData.subject_template = value as string;
+    } else if (field === 'content') {
+      updatedData.body_template = value as string;
+    } else if (field === 'subject_template') {
+      updatedData.subject = value as string;
+    } else if (field === 'body_template') {
+      updatedData.content = value as string;
+    }
+
     setEditingInline({
       ...editingInline,
-      data: {
-        ...editingInline.data,
-        [field]: value,
-      },
+      data: updatedData,
     });
   };
 

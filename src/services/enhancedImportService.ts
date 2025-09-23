@@ -1,7 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { CandidateService } from "./candidateService";
 import {
-  FileProcessingService,
   ParsedCandidate,
 } from "./fileProcessingService";
 import {

@@ -8,7 +8,6 @@ import {
   ApplicationUpdate,
   ApplicationFormData,
 } from "@/types/database";
-import { EmailTemplateService } from "./emailTemplateService";
 
 export class CandidateService {
   // Helper function to log HR actions
