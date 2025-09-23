@@ -419,6 +419,8 @@ export function StatusUpdateDialog({
       hasApplication: !!candidate?.application,
       status,
       position,
+      department,
+      departmentType: typeof department,
       permissions: can.changeStatus()
     });
 
