@@ -221,22 +221,22 @@ const MasterDataManagement = () => {
       </div>
 
       <Tabs defaultValue="sources" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 h-16 p-1 bg-muted/50 rounded-lg">
-          <TabsTrigger value="sources" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            <Users className="h-5 w-5" />
-            Nguồn ứng viên
+        <TabsList className="grid w-full grid-cols-4 h-20 p-2 bg-muted/50 rounded-xl border shadow-sm">
+          <TabsTrigger value="sources" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
+            <Users className="h-6 w-6" />
+            <span>Nguồn ứng viên</span>
           </TabsTrigger>
-          <TabsTrigger value="positions" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            <Building className="h-5 w-5" />
-            Vị trí tuyển dụng
+          <TabsTrigger value="positions" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
+            <Building className="h-6 w-6" />
+            <span>Vị trí tuyển dụng</span>
           </TabsTrigger>
-          <TabsTrigger value="genders" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            <Users className="h-5 w-5" />
-            Giới tính
+          <TabsTrigger value="genders" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
+            <Users className="h-6 w-6" />
+            <span>Giới tính</span>
           </TabsTrigger>
-          <TabsTrigger value="locations" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            <MapPin className="h-5 w-5" />
-            Địa điểm (Sắp có)
+          <TabsTrigger value="locations" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
+            <MapPin className="h-6 w-6" />
+            <span>Địa điểm (Sắp có)</span>
           </TabsTrigger>
         </TabsList>
 
