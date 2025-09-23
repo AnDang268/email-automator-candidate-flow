@@ -51,28 +51,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   const fetchProfile = async (userId: string) => {
     try {
-      // Fetching profile for user
-      
-      // Only try test_user_permissions if we have an authenticated session
-      if (session?.user) {
-        try {
-          const { data: permissionData, error: permissionError } = await supabase
-            .rpc('test_user_permissions');
+      console.log('🔍 Fetching profile for user:', userId);
 
-          if (!permissionError && permissionData?.user_profile) {
-            // Got profile from test_user_permissions
-            setProfile(permissionData.user_profile);
-            return;
-          } else {
-            // test_user_permissions failed, continuing with fallback
-          }
-        } catch (functionError) {
-          // test_user_permissions function failed, continuing with fallback
-        }
-      }
-      
-      // Fallback to direct query
-      // Fallback: Direct profile query
+      // Simple direct query to avoid RPC call errors during authentication
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -80,16 +61,27 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         .single();
 
       if (error) {
+        // Only log error, don't show toast to avoid spam during auth flow
         console.error('❌ Failed to fetch profile:', error);
-        toast.error(`Lỗi tải profile: ${error.message}`);
+
+        // Only show toast for non-auth related errors
+        if (error.code !== 'PGRST301' && !error.message.includes('JWT')) {
+          toast.error(`Lỗi tải profile: ${error.message}`);
+        }
         return;
       }
 
-      // Got profile from direct query
-      setProfile(data);
+      if (data) {
+        console.log('✅ Profile loaded successfully');
+        setProfile(data);
+      }
     } catch (error: any) {
       console.error('💥 Critical error in fetchProfile:', error);
-      toast.error(`Lỗi hệ thống authentication: ${error?.message || 'Unknown error'}`);
+
+      // Only show toast for non-auth related errors
+      if (!error?.message?.includes('JWT') && !error?.message?.includes('401')) {
+        toast.error(`Lỗi hệ thống authentication: ${error?.message || 'Unknown error'}`);
+      }
     }
   };
 
