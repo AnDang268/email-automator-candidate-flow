@@ -46,6 +46,7 @@ import { MasterDataInitializer } from "@/utils/initializeMasterData";
 import { DatabaseHealth } from "@/utils/databaseHealth";
 import { migrateCompanyInfo, verifyCompanyInfoSeparation } from "@/utils/migrateCompanyInfo";
 import { createCompanyInfoTable, verifyCompanyInfoTable } from "@/utils/createCompanyInfoTable";
+import { safeUpsert, safeDelete } from "@/utils/safeSupabaseOperations";
 import {
   Database,
   Plus,
@@ -470,9 +471,15 @@ const ImprovedMasterDataManagement = () => {
         sort_order: genderFormData.sort_order || genderOptions.length + 1
       };
 
-      const { error } = await supabase
-        .from("gender_options")
-        .upsert(selectedGender ? { ...genderData, id: selectedGender.id } : genderData);
+      // Use safe upsert to avoid conflicts
+      const result = await safeUpsert({
+        tableName: "gender_options",
+        data: genderData,
+        conflictFields: ["code"],
+        existingId: selectedGender?.id
+      });
+
+      const { error } = result;
 
       if (error) {
         // If table doesn't exist, create the data in memory for now
@@ -590,9 +597,15 @@ const ImprovedMasterDataManagement = () => {
         sort_order: departmentFormData.sort_order || departments.length + 1
       };
 
-      const { error } = await supabase
-        .from("departments")
-        .upsert(selectedDepartment ? { ...departmentData, id: selectedDepartment.id } : departmentData);
+      // Use safe upsert to avoid conflicts
+      const result = await safeUpsert({
+        tableName: "departments",
+        data: departmentData,
+        conflictFields: ["name"],
+        existingId: selectedDepartment?.id
+      });
+
+      const { error } = result;
 
       if (error) {
         console.error('Department save error details:', {

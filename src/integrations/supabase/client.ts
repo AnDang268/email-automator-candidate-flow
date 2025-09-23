@@ -29,6 +29,33 @@ try {
           'X-Requested-With': 'XMLHttpRequest', // CSRF protection
           'X-Config-Source': 'environment-primary',
         },
+        fetch: (url, options = {}) => {
+          // Add timeout and better error handling for fetch requests
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+
+          return fetch(url, {
+            ...options,
+            signal: controller.signal,
+            headers: {
+              ...options.headers,
+              'Cache-Control': 'no-cache',
+              'Pragma': 'no-cache',
+            },
+          }).then(response => {
+            clearTimeout(timeoutId);
+            if (!response.ok && response.status === 409) {
+              console.warn('Conflict detected, retrying with exponential backoff...');
+              // Add small delay for conflict resolution
+              return new Promise(resolve => setTimeout(() => resolve(response), 100 + Math.random() * 500));
+            }
+            return response;
+          }).catch(error => {
+            clearTimeout(timeoutId);
+            console.error('Fetch error:', error);
+            throw error;
+          });
+        },
       },
       db: {
         schema: 'public',

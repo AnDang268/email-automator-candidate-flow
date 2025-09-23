@@ -38,8 +38,8 @@ export class EmailFormatConverter {
     const fallbackLogoUrl = getLogoUrl();
 
     if (!hrContact || !companyInfo) {
-      // Fallback signature nếu không có data - use absolute URL
-      return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${fallbackLogoUrl}" alt="Company Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>HR Department</strong><br>Email: info@company.com</div></td></tr></table>`;
+      // Fallback signature nếu không có data - use absolute URL with company defaults
+      return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${fallbackLogoUrl}" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thúy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh: 66 An Dương Vương, P. An Lạc, TP. HCM<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM<br>Điện thoại: 0919 534 349</div></td></tr></table>`;
     }
 
     // Use absolute URL for logo to ensure it displays in email clients
@@ -84,10 +84,13 @@ export class EmailFormatConverter {
     html = html.replace(/Liên hệ:[^}]*nhansu@kienthanhtin\.com[^}]*www\.kienthanhtin\.com/g, ''); // Full contact section
     html = html.replace(/Liên hệ:[^}]*Email:[^}]*Điện thoại:[^}]*Website:[^}]*/g, ''); // Contact with pipes
 
-    // 3. Fix wrong contact variables and info
-    html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thúy Ngọc – 0919 534 349');
-    html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thúy Ngọc – 0919 534 349');
-    html = html.replace(/{{interviewLocation}}/g, '66 An Dương Vương, P. An Lạc, TP. HCM');
+    // 3. Fix wrong contact variables and info - PRESERVE VARIABLES for later substitution
+    // html = html.replace(/{{contactPerson}}\s*–\s*{{contactPhone}}/g, 'Trần Thúy Ngọc – 0919 534 349');
+    // html = html.replace(/Hr Team\s*–\s*0123456789/g, 'Trần Thúy Ngọc – 0919 534 349');
+    // html = html.replace(/{{interviewLocation}}/g, '66 An Dương Vương, P. An Lạc, TP. HCM');
+
+    // Only fix hardcoded values, not variables
+    html = html.replace(/Hr Team\s*–\s*0123456789/g, '{{contactPerson}} – {{contactPhone}}');
 
     // 4. Remove ALL separator lines and decorations
     html = html.replace(/^[═\-_*]+$/gm, '');
@@ -119,30 +122,54 @@ export class EmailFormatConverter {
       dynamicSignatureLength: dynamicSignature?.length || 0
     });
 
-    const logoSignature = dynamicSignature || 'Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png" alt="Company Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>HR Department</strong><br>Email: info@company.com</div></td></tr></table>';
+    // Generate fallback signature with correct logo URL
+    const fallbackSignature = (() => {
+      const logoUrl = typeof window !== 'undefined'
+        ? `${window.location.origin}/logo-ktt-do.png`
+        : 'http://localhost:8080/logo-ktt-do.png';
+
+      return `Trân trọng,<br><br><table style="margin-top: 20px; width: 100%;"><tr><td style="vertical-align: top; width: 80px; padding-right: 15px;"><img src="${logoUrl}" alt="Kiên Thành Tín Logo" style="width: 80px;"></td><td style="vertical-align: top;"><div style="font-size: 12px; line-height: 1.4; color: #000;"><strong>Trần Thúy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong>0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com">nhansu@kienthanhtin.com</a><br>Chi nhánh: 66 An Dương Vương, P. An Lạc, TP. HCM<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM<br>Điện thoại: 0919 534 349</div></td></tr></table>`;
+    })();
+
+    const logoSignature = dynamicSignature || fallbackSignature;
 
     console.log('📧 Using signature:', logoSignature.substring(0, 100) + '...');
 
-    // Multiple signature patterns to catch different formats
+    // COMPREHENSIVE signature patterns to catch all template variations
+
+    // Pattern 1: Standard template signature from database
+    html = html.replace(
+      /(Trân trọng,<br><br>{{hrManagerName}}, {{hrManagerTitle}}<br>Bộ phận Hành chính – Nhân sự<br>{{companyName}})/g,
+      logoSignature
+    );
+
+    // Pattern 2: With strong tags
     html = html.replace(
       /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br><strong>CÔNG TY TNHH KIÊN THÀNH TÍN<\/strong>)/g,
       logoSignature
     );
 
+    // Pattern 3: Without strong tags
     html = html.replace(
       /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
       logoSignature
     );
 
-    // Match the actual template format from database (without bold tags)
+    // Pattern 4: Direct HR name format
     html = html.replace(
       /(Trân trọng,<br><br>Trần Thúy Ngọc - Nhân viên Nhân sự hành chính<br>Di động: 0919 534 349<br>Email: nhansu@kienthanhtin\.com)/g,
       logoSignature
     );
 
-    // More flexible pattern - any signature starting with "Trân trọng," and ending with company info
+    // Pattern 5: Template format with variables - replaced AFTER variable substitution
     html = html.replace(
-      /(Trân trọng,<br><br>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?email:\s*nhansu@kienthanhtin\.com[\s\S]*?Website:\s*www\.kienthanhtin\.com)/gi,
+      /(Trân trọng,<br><br>[^<]*<br>Bộ phận Hành chính – Nhân sự<br>[^<]*)/g,
+      logoSignature
+    );
+
+    // Pattern 6: Any signature ending with contact footer
+    html = html.replace(
+      /(Trân trọng,<br><br>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?email:\s*[^<]*@kienthanhtin\.com[\s\S]*?Website:\s*[^<]*kienthanhtin\.com)/gi,
       logoSignature
     );
 

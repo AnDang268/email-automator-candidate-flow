@@ -14,6 +14,7 @@ import { COMPANY_INFO, generateCompanySignatureHtml, generateCompanySignatureTex
 export interface EmailVariables {
   // Candidate info
   candidateName?: string;
+  candidateTitle?: string;
   candidateEmail?: string;
   candidatePhone?: string;
 
@@ -23,6 +24,10 @@ export interface EmailVariables {
   department?: string;
   salaryRangeMin?: string;
   salaryRangeMax?: string;
+
+  // Contact info (for templates)
+  contactPerson?: string;
+  contactPhone?: string;
 
   // Company info
   companyName?: string;
@@ -55,6 +60,7 @@ export interface EmailVariables {
   interviewDuration?: string;
   interviewType?: string;
   interviewDate?: string;
+  interviewTime?: string;
 
   // Email signature
   signatureHtml?: string;
@@ -99,12 +105,20 @@ export class EmailVariablesService extends BaseService {
         const variables: EmailVariables = {
           // Candidate info
           candidateName: application.candidates?.full_name,
+          candidateTitle: 'Anh/Chị', // Default Vietnamese title
           candidateEmail: application.candidates?.email,
           candidatePhone: application.candidates?.phone,
 
           // Position info
           position: application.position,
           department: application.department,
+
+          // Default contact info (will be overridden by HR contact if available)
+          contactPerson: 'Trần Thúy Ngọc',
+          contactPhone: '0919 534 349',
+
+          // Interview info defaults
+          interviewLocation: '66 An Dương Vương, P. An Lạc, TP. HCM',
         };
 
         // Lấy HR contact data nếu có
@@ -131,6 +145,10 @@ export class EmailVariablesService extends BaseService {
             variables.senderName = hr.full_name;
             variables.senderTitle = hr.position_title;
             variables.senderEmail = hr.email;
+
+            // Override contact info with HR data
+            variables.contactPerson = hr.full_name;
+            variables.contactPhone = hr.phone;
           }
         }
 
@@ -165,9 +183,15 @@ export class EmailVariablesService extends BaseService {
 
         // Interview info
         if (application.interview_date) {
-          variables.interviewDate = new Date(application.interview_date).toLocaleString('vi-VN');
+          const interviewDate = new Date(application.interview_date);
+          variables.interviewDate = interviewDate.toLocaleDateString('vi-VN');
+          variables.interviewTime = interviewDate.toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          });
         }
-        variables.interviewLocation = application.interview_location;
+        variables.interviewLocation = application.interview_location || variables.interviewLocation;
         variables.interviewType = application.interview_type;
 
         return variables;
