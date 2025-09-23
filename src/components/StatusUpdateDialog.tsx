@@ -512,10 +512,7 @@ export function StatusUpdateDialog({
         }),
         ...(status === "ACCEPT" && {
           salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
-          // Add start_date with default value if not provided
-          start_date:
-            finalStartDate?.toISOString() ||
-            getDefaultStartDate().toISOString(),
+          start_date: finalStartDate?.toISOString().split('T')[0], // Save as YYYY-MM-DD format
         }),
         ...(status === "REJECT" && {
           decision_reason: decisionReason,
@@ -565,7 +562,21 @@ export function StatusUpdateDialog({
           console.log("Application changes:", result.changes);
         }
 
+        // Refresh candidate data to show updated info
         onUpdate();
+
+        // Force reload form data with updated values
+        if (result.data) {
+          setStatus(result.data.status || status);
+          setPosition(result.data.position || position);
+          setDepartment(result.data.department || department);
+          setNotes(result.data.notes || notes);
+          setHrHandler(result.data.hr_handler || hrHandler);
+          if (result.data.start_date) {
+            setStartDate(new Date(result.data.start_date));
+          }
+        }
+
         handleOpenChange(false);
 
         // Show email button if status allows email
@@ -751,9 +762,7 @@ export function StatusUpdateDialog({
         }),
         ...(status === "ACCEPT" && {
           salary_offer: salaryOffer ? parseFloat(salaryOffer) : undefined,
-          start_date:
-            finalStartDate?.toISOString() ||
-            getDefaultStartDate().toISOString(),
+          start_date: finalStartDate?.toISOString().split('T')[0], // Save as YYYY-MM-DD format
         }),
         ...(status === "REJECT" && {
           decision_reason: decisionReason,
