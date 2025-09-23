@@ -500,10 +500,10 @@ export function StatusUpdateDialog({
       const applicationData: ApplicationFormData = {
         status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
         position: position.trim() || candidate?.application?.position || "Vị trí chưa xác định",
-        department,
-        notes,
+        department: String(department || "").trim(),
+        notes: String(notes || "").trim(),
         priority: priority as "HIGH" | "NORMAL" | "LOW",
-        hr_handler: hrHandler,
+        hr_handler: String(hrHandler || "").trim(),
         ...(status === "INTERVIEW" && {
           interview_date: interviewDate?.toISOString(),
           interview_location: interviewLocation,
@@ -739,10 +739,10 @@ export function StatusUpdateDialog({
       const applicationData: ApplicationFormData = {
         status: status as "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT",
         position: position.trim() || candidate?.application?.position || "Vị trí chưa xác định",
-        department,
-        notes,
+        department: String(department || "").trim(),
+        notes: String(notes || "").trim(),
         priority: priority as "HIGH" | "NORMAL" | "LOW",
-        hr_handler: hrHandler,
+        hr_handler: String(hrHandler || "").trim(),
         ...(status === "INTERVIEW" && {
           interview_date: interviewDate?.toISOString(),
           interview_location: interviewLocation,
