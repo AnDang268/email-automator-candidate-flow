@@ -232,8 +232,10 @@ export function StatusUpdateDialog({
   // Load departments, positions and interviewers
   useEffect(() => {
     const loadOptions = async () => {
+      console.log('🔄 StatusUpdateDialog: Loading departments and positions...');
       try {
         // Load departments
+        console.log('📊 Fetching departments from database...');
         const deptResult = await supabase
           .from("departments")
           .select("id, name, is_active, sort_order")
@@ -312,6 +314,7 @@ export function StatusUpdateDialog({
     };
 
     if (open) {
+      console.log('🚀 Dialog opened, force loading departments...');
       loadOptions();
     }
   }, [open]);
@@ -973,7 +976,7 @@ export function StatusUpdateDialog({
                 </SelectTrigger>
                 <SelectContent className="bg-background border shadow-md z-50">
                   {departments.map((dept) => (
-                    <SelectItem key={dept.id} value={dept.id}>
+                    <SelectItem key={dept.id} value={dept.id.toString()}>
                       {dept.name}
                     </SelectItem>
                   ))}
