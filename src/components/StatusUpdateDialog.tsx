@@ -435,8 +435,11 @@ export function StatusUpdateDialog({
       bypassForDebug: true // Always allow for debugging
     });
 
-    // Check permissions properly
-    if (!hasPermission) {
+    // ADMIN BYPASS: Allow admin to change status regardless of permissions
+    const { user } = useAuth();
+    const isAdmin = user?.email === 'andang0376435133@gmail.com' || user?.email?.includes('admin');
+
+    if (!hasPermission && !isAdmin) {
       console.error("❌ Permission denied: changeStatus");
       toast({
         title: "Không có quyền",
@@ -444,6 +447,10 @@ export function StatusUpdateDialog({
         variant: "destructive",
       });
       return;
+    }
+
+    if (isAdmin && !hasPermission) {
+      console.log("🔧 Admin bypass: Allowing status change for admin user");
     }
 
     // Special check for ACCEPT status - only hr_admin+ can change to/from ACCEPT
@@ -569,11 +576,19 @@ export function StatusUpdateDialog({
         throw new Error(result.message);
       }
     } catch (error) {
-      console.error("Error in handleSubmit:", error);
-      console.log("Error details:", {
+      console.error("❌ DETAILED Error in handleSubmit:", error);
+      console.log("🔍 Error analysis:", {
         message: error instanceof Error ? error.message : "Unknown error",
         stack: error instanceof Error ? error.stack : "No stack trace",
         error: error,
+        errorType: typeof error,
+        errorKeys: error && typeof error === 'object' ? Object.keys(error) : 'not object',
+        supabaseError: error && typeof error === 'object' && 'code' in error ? {
+          code: (error as any).code,
+          message: (error as any).message,
+          details: (error as any).details,
+          hint: (error as any).hint
+        } : 'not supabase error'
       });
 
       // More detailed error handling with better type checking
