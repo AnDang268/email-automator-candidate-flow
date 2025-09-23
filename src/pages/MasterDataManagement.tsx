@@ -221,26 +221,26 @@ const MasterDataManagement = () => {
       </div>
 
       <Tabs defaultValue="sources" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="sources" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
+        <TabsList className="grid w-full grid-cols-4 h-16 p-1 bg-muted/50 rounded-lg">
+          <TabsTrigger value="sources" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <Users className="h-5 w-5" />
             Nguồn ứng viên
           </TabsTrigger>
-          <TabsTrigger value="positions" className="flex items-center gap-2">
-            <Building className="h-4 w-4" />
+          <TabsTrigger value="positions" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <Building className="h-5 w-5" />
             Vị trí tuyển dụng
           </TabsTrigger>
-          <TabsTrigger value="genders" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
+          <TabsTrigger value="genders" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <Users className="h-5 w-5" />
             Giới tính
           </TabsTrigger>
-          <TabsTrigger value="locations" className="flex items-center gap-2">
-            <MapPin className="h-4 w-4" />
+          <TabsTrigger value="locations" className="flex items-center gap-3 py-3 px-4 text-base font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <MapPin className="h-5 w-5" />
             Địa điểm (Sắp có)
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="sources" className="space-y-4">
+        <TabsContent value="sources" className="space-y-4 mt-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -380,11 +380,11 @@ const MasterDataManagement = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="positions" className="space-y-4">
+        <TabsContent value="positions" className="space-y-4 mt-6">
           <PositionsManagement />
         </TabsContent>
 
-        <TabsContent value="genders" className="space-y-4">
+        <TabsContent value="genders" className="space-y-4 mt-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -420,7 +420,7 @@ const MasterDataManagement = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="locations" className="space-y-4">
+        <TabsContent value="locations" className="space-y-4 mt-6">
           <Card>
             <CardContent className="pt-6 text-center">
               <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
