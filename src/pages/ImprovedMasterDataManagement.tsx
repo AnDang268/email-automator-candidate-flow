@@ -1441,7 +1441,6 @@ const ImprovedMasterDataManagement = () => {
                 <TabsTrigger value="company" className="shrink-0">🏢 Company Info</TabsTrigger>
                 <TabsTrigger value="emails" className="shrink-0">📧 Email Templates</TabsTrigger>
                 <TabsTrigger value="configs" className="shrink-0">⚙️ App Configs</TabsTrigger>
-                <TabsTrigger value="system" className="shrink-0">🔧 Hệ thống</TabsTrigger>
               </TabsList>
             </div>
 
@@ -1832,48 +1831,112 @@ const ImprovedMasterDataManagement = () => {
                       </p>
                     </div>
 
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <Card>
-                        <CardContent className="p-4">
-                          <h4 className="font-medium flex items-center gap-2 mb-2">
-                            <Plus className="h-4 w-4" />
-                            Create Company Table
-                          </h4>
-                          <p className="text-sm text-muted-foreground mb-3">
-                            Tạo company_info table và migrate data
-                          </p>
+                    {/* Company Information Display */}
+                    {companyInfo.length > 0 ? (
+                      <div className="space-y-4">
+                        {companyInfo.map((company) => (
+                          <Card key={company.id} className="border-l-4 border-l-blue-500">
+                            <CardContent className="p-6">
+                              <div className="flex justify-between items-start mb-4">
+                                <div>
+                                  <h4 className="text-xl font-bold text-gray-900">{company.company_name}</h4>
+                                  <p className="text-gray-600">{company.company_name_en}</p>
+                                </div>
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      // Add edit functionality here
+                                      toast({
+                                        title: "Chỉnh sửa thông tin công ty",
+                                        description: "Tính năng đang được phát triển",
+                                      });
+                                    }}
+                                  >
+                                    <Edit className="w-4 h-4 mr-2" />
+                                    Chỉnh sửa
+                                  </Button>
+                                </div>
+                              </div>
+
+                              <div className="grid md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Mã số thuế</label>
+                                    <p className="text-sm text-gray-900">{company.tax_code || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Điện thoại</label>
+                                    <p className="text-sm text-gray-900">{company.phone || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Email liên hệ</label>
+                                    <p className="text-sm text-gray-900">{company.contact_email || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Website</label>
+                                    <p className="text-sm text-gray-900">{company.website || 'Chưa cập nhật'}</p>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Địa chỉ chính</label>
+                                    <p className="text-sm text-gray-900">{company.address || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Chi nhánh 1</label>
+                                    <p className="text-sm text-gray-900">{company.address_branch_1 || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">HR Contact</label>
+                                    <p className="text-sm text-gray-900">
+                                      {company.hr_contact_name || 'Chưa cập nhật'} - {company.hr_contact_phone || 'Chưa có SĐT'}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Trạng thái</label>
+                                    <span className={`inline-flex px-2 py-1 text-xs rounded-full ${
+                                      company.is_active
+                                        ? 'bg-green-100 text-green-800'
+                                        : 'bg-red-100 text-red-800'
+                                    }`}>
+                                      {company.is_active ? 'Hoạt động' : 'Không hoạt động'}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <Building className="mx-auto h-16 w-16 text-gray-400 mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">Chưa có thông tin công ty</h3>
+                        <p className="text-gray-600 mb-6">
+                          Thêm thông tin công ty để sử dụng trong email templates và hệ thống
+                        </p>
+                        <div className="flex justify-center gap-4">
                           <Button
                             onClick={handleCreateCompanyInfoTable}
-                            variant="outline"
-                            className="w-full"
                             disabled={loading}
                           >
                             <Plus className="h-4 w-4 mr-2" />
-                            Create Table
+                            Tạo bảng Company Info
                           </Button>
-                        </CardContent>
-                      </Card>
-
-                      <Card>
-                        <CardContent className="p-4">
-                          <h4 className="font-medium flex items-center gap-2 mb-2">
-                            <CheckCircle className="h-4 w-4" />
-                            Verify Table Status
-                          </h4>
-                          <p className="text-sm text-muted-foreground mb-3">
-                            Kiểm tra company_info table có tồn tại
-                          </p>
                           <Button
                             onClick={handleVerifyCompanyTable}
-                            variant="ghost"
-                            className="w-full"
+                            variant="outline"
+                            disabled={loading}
                           >
                             <CheckCircle className="h-4 w-4 mr-2" />
-                            Verify
+                            Kiểm tra bảng
                           </Button>
-                        </CardContent>
-                      </Card>
-                    </div>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="mt-6">
                       <h4 className="font-medium mb-3">💡 Hướng dẫn:</h4>
@@ -1902,78 +1965,6 @@ const ImprovedMasterDataManagement = () => {
             </TabsContent>
 
 
-            {/* System Tools Tab */}
-            <TabsContent value="system" className="mt-6">
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <div className="text-center">
-                    <h3 className="text-lg font-semibold mb-2">🔧 Công cụ hệ thống</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Các công cụ chẩn đoán và bảo trì hệ thống
-                    </p>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <Card>
-                      <CardContent className="p-4">
-                        <h4 className="font-medium flex items-center gap-2 mb-2">
-                          <Database className="h-4 w-4" />
-                          Database Health Check
-                        </h4>
-                        <p className="text-sm text-muted-foreground mb-3">
-                          Kiểm tra tình trạng kết nối và cấu trúc database
-                        </p>
-                        <Button 
-                          onClick={handleDatabaseDiagnostic}
-                          disabled={loading}
-                          className="w-full"
-                        >
-                          {loading ? (
-                            <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                          ) : (
-                            <Activity className="h-4 w-4 mr-2" />
-                          )}
-                          Chạy Diagnostic
-                        </Button>
-                      </CardContent>
-                    </Card>
-
-
-                    <Card>
-                      <CardContent className="p-4">
-                        <h4 className="font-medium flex items-center gap-2 mb-2">
-                          <Building className="h-4 w-4" />
-                          Company Info Migration
-                        </h4>
-                        <p className="text-sm text-muted-foreground mb-3">
-                          Tách company info ra table riêng, fix template email logic
-                        </p>
-                        <div className="space-y-2">
-                          <Button
-                            onClick={handleCreateCompanyInfoTable}
-                            variant="outline"
-                            className="w-full"
-                            disabled={loading}
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Create Company Info Table
-                          </Button>
-                          <Button
-                            onClick={handleVerifyCompanyTable}
-                            variant="ghost"
-                            size="sm"
-                            className="w-full"
-                          >
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            Verify Table
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
           </Tabs>
         </div>
       </ResponsiveContainer>
