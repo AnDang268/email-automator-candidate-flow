@@ -105,8 +105,8 @@ const ImprovedMasterDataManagement = () => {
 
   // Debug candidate sources state changes
   useEffect(() => {
-    console.log('🔄 Candidate sources state updated:', candidateSources.length, 'items');
-    if (candidateSources.length > 0) {
+    console.log('🔄 Candidate sources state updated:', candidateSources?.length || 0, 'items');
+    if (candidateSources && candidateSources.length > 0) {
       console.log('Sample sources:', candidateSources.slice(0, 2).map(s => ({ code: s.code, label: s.label })));
     }
   }, [candidateSources]);
@@ -468,7 +468,7 @@ const ImprovedMasterDataManagement = () => {
         code: genderFormData.code.trim(),
         label: genderFormData.label.trim(),
         is_active: genderFormData.is_active ?? true,
-        sort_order: genderFormData.sort_order || genderOptions.length + 1
+        sort_order: genderFormData.sort_order || (genderOptions?.length || 0) + 1
       };
 
       // Use safe upsert to avoid conflicts
@@ -484,7 +484,7 @@ const ImprovedMasterDataManagement = () => {
       if (error) {
         // If table doesn't exist, create the data in memory for now
         if (error.code === '42P01') {
-          const newId = Math.max(...genderOptions.map(g => g.id || 0), 0) + 1;
+          const newId = Math.max(...(genderOptions || []).map(g => g.id || 0), 0) + 1;
           const newGender = { ...genderData, id: newId } as GenderOption;
 
           if (selectedGender) {
@@ -540,7 +540,7 @@ const ImprovedMasterDataManagement = () => {
       code: '',
       label: '',
       is_active: true,
-      sort_order: genderOptions.length + 1
+      sort_order: (genderOptions?.length || 0) + 1
     });
     setIsGenderDialogOpen(true);
   };
@@ -724,7 +724,7 @@ const ImprovedMasterDataManagement = () => {
         can_be_hr_contact: contactFormData.can_be_hr_contact ?? false,
         can_send_emails: contactFormData.can_send_emails ?? false,
         is_active: contactFormData.is_active ?? true,
-        sort_order: contactFormData.sort_order || companyContacts.length + 1
+        sort_order: contactFormData.sort_order || (companyContacts?.length || 0) + 1
       };
 
       const { error } = await supabase
@@ -775,7 +775,7 @@ const ImprovedMasterDataManagement = () => {
       can_be_hr_contact: false,
       can_send_emails: false,
       is_active: true,
-      sort_order: companyContacts.length + 1
+      sort_order: (companyContacts?.length || 0) + 1
     });
     setIsContactDialogOpen(true);
   };
@@ -826,7 +826,7 @@ const ImprovedMasterDataManagement = () => {
         label: locationFormData.label.trim(),
         description: locationFormData.description?.trim() || null,
         is_active: locationFormData.is_active ?? true,
-        sort_order: locationFormData.sort_order || locationOptions.length + 1
+        sort_order: locationFormData.sort_order || (locationOptions?.length || 0) + 1
       };
 
       const { error } = await supabase
@@ -836,7 +836,7 @@ const ImprovedMasterDataManagement = () => {
       if (error) {
         if (error.code === '42P01') {
           // Table doesn't exist - handle in memory
-          const newId = Math.max(...locationOptions.map(l => l.id || 0), 0) + 1;
+          const newId = Math.max(...(locationOptions || []).map(l => l.id || 0), 0) + 1;
           const newLocation = { ...locationData, id: newId } as LocationOption;
 
           if (selectedLocation) {
@@ -900,7 +900,7 @@ const ImprovedMasterDataManagement = () => {
         label: sourceFormData.label.trim(),
         description: sourceFormData.description?.trim() || null,
         is_active: sourceFormData.is_active ?? true,
-        sort_order: sourceFormData.sort_order || candidateSources.length + 1
+        sort_order: sourceFormData.sort_order || (candidateSources?.length || 0) + 1
       };
 
       const { error } = await supabase
@@ -910,7 +910,7 @@ const ImprovedMasterDataManagement = () => {
       if (error) {
         if (error.code === '42P01') {
           // Table doesn't exist - handle in memory for now
-          const newId = Math.max(...candidateSources.map(s => s.id || 0), 0) + 1;
+          const newId = Math.max(...(candidateSources || []).map(s => s.id || 0), 0) + 1;
           const newSource = { ...sourceData, id: newId } as CandidateSource;
 
           if (selectedSource) {
@@ -967,7 +967,7 @@ const ImprovedMasterDataManagement = () => {
       label: '',
       description: '',
       is_active: true,
-      sort_order: candidateSources.length + 1
+      sort_order: (candidateSources?.length || 0) + 1
     });
     setIsSourceDialogOpen(true);
   };
@@ -1513,7 +1513,7 @@ const ImprovedMasterDataManagement = () => {
                       code: '',
                       label: '',
                       is_active: true,
-                      sort_order: locationOptions.length + 1
+                      sort_order: (locationOptions?.length || 0) + 1
                     });
                     setIsLocationDialogOpen(true);
                   }}>
@@ -1544,7 +1544,7 @@ const ImprovedMasterDataManagement = () => {
                             code: '',
                             label: '',
                             is_active: true,
-                            sort_order: locationOptions.length + 1
+                            sort_order: (locationOptions?.length || 0) + 1
                           });
                           setIsLocationDialogOpen(true);
                         }}
@@ -1832,7 +1832,7 @@ const ImprovedMasterDataManagement = () => {
                     </div>
 
                     {/* Company Information Display */}
-                    {companyInfo.length > 0 ? (
+                    {companyInfo && companyInfo.length > 0 ? (
                       <div className="space-y-4">
                         {companyInfo.map((company) => (
                           <Card key={company.id} className="border-l-4 border-l-blue-500">
