@@ -1,0 +1,142 @@
+/* =================================================================
+   GLOBAL TAB TITLE FIXES - Apply to all tabs throughout the app
+   ================================================================= */
+
+/* Enhanced Tab Styles for All Tabs */
+.tabs-trigger-enhanced,
+[data-radix-tabs-trigger],
+.tab-title {
+  /* Font & Typography */
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+
+  /* Spacing & Layout */
+  padding: 10px 16px !important;
+  border-radius: 8px !important;
+
+  /* Colors - Default State */
+  color: #4b5563 !important; /* gray-600 */
+  background-color: transparent;
+
+  /* Transitions */
+  transition: all 0.2s ease-in-out;
+
+  /* Hover State */
+  &:hover {
+    color: #1f2937 !important; /* gray-800 */
+    background-color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* Active State */
+  &[data-state="active"],
+  &.active {
+    background-color: white !important;
+    color: #2563eb !important; /* blue-600 */
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.1) !important;
+    border: 1px solid #dbeafe !important; /* blue-200 */
+  }
+}
+
+/* Stats Card Titles - Global Fix */
+.stats-card-title,
+[data-stats-title] {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #374151 !important; /* gray-700 */
+  line-height: 1.4;
+}
+
+/* Stats Card Descriptions - Global Fix */
+.stats-card-description,
+[data-stats-description] {
+  font-size: 14px !important;
+  color: #6b7280 !important; /* gray-500 */
+  margin-top: 4px;
+}
+
+/* Page Headers - Ensure consistent sizing */
+.page-header-title {
+  font-size: clamp(1.5rem, 4vw, 2.5rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.2;
+}
+
+.page-header-description {
+  font-size: 18px !important;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* Card Titles - Global Enhancement */
+.card-title,
+[data-card-title] {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: #111827 !important; /* gray-900 */
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+/* Section Headers */
+.section-header {
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
+  margin-bottom: 12px;
+}
+
+/* Mobile Responsive Adjustments */
+@media (max-width: 640px) {
+  .tabs-trigger-enhanced,
+  [data-radix-tabs-trigger],
+  .tab-title {
+    font-size: 14px !important;
+    padding: 8px 12px !important;
+  }
+
+  .stats-card-title,
+  [data-stats-title] {
+    font-size: 14px !important;
+  }
+
+  .card-title,
+  [data-card-title] {
+    font-size: 16px !important;
+  }
+}
+
+/* Specific Overrides for shadcn/ui components */
+.radix-tabs-trigger {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  padding: 10px 16px !important;
+}
+
+/* Force override for any existing small text */
+.text-xs {
+  font-size: 14px !important;
+}
+
+.text-sm {
+  font-size: 16px !important;
+}
+
+/* Utility classes for consistent application */
+.title-large {
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
+}
+
+.title-medium {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: #374151 !important;
+}
+
+.title-small {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  color: #6b7280 !important;
+}

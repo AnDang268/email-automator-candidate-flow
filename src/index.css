@@ -1,9 +1,57 @@
 /* Import Design System */
 @import "./styles/design-system.css";
 
+/* Global Tab & Title Fixes - Applied inline to avoid import errors */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* =================================================================
+   GLOBAL TAB TITLE FIXES - Apply to all tabs throughout the app
+   ================================================================= */
+
+@layer components {
+  /* Enhanced Tab Triggers */
+  .tabs-trigger-enhanced {
+    @apply inline-flex items-center justify-center whitespace-nowrap;
+    @apply px-4 py-3 text-base font-semibold rounded-lg;
+    @apply text-gray-600 hover:text-gray-800 hover:bg-white/50;
+    @apply transition-all duration-200;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
+    @apply disabled:pointer-events-none disabled:opacity-50;
+    @apply data-[state=active]:bg-white data-[state=active]:text-blue-600;
+    @apply data-[state=active]:shadow-md data-[state=active]:border data-[state=active]:border-blue-200;
+  }
+
+  /* Enhanced Stats Card */
+  .stats-card-title {
+    @apply text-base font-semibold text-gray-700;
+  }
+
+  .stats-card-description {
+    @apply text-sm text-gray-600 mt-1;
+  }
+
+  /* Page Headers */
+  .page-header-title {
+    @apply text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight;
+  }
+
+  .page-header-description {
+    @apply text-lg;
+  }
+
+  /* Card Titles */
+  .card-title-enhanced {
+    @apply text-lg font-semibold text-gray-900 leading-tight mb-2;
+  }
+
+  /* Section Headers */
+  .section-header {
+    @apply text-xl font-semibold text-gray-900 mb-4;
+  }
+}
 
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
