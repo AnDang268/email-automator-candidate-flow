@@ -30,22 +30,41 @@ async function getEmailConfig() {
     if (!data || data.length === 0) {
       console.warn('⚠️ No email config found in app_config table');
 
+      // Debug environment variables
+      console.log('🔍 Debugging environment variables:');
+      console.log('SMTP_HOST:', process.env.SMTP_HOST);
+      console.log('SMTP_PORT:', process.env.SMTP_PORT);
+      console.log('SMTP_USERNAME:', process.env.SMTP_USERNAME);
+      console.log('GMAIL_USERNAME:', process.env.GMAIL_USERNAME);
+      console.log('GMAIL_APP_PASSWORD:', process.env.GMAIL_APP_PASSWORD ? '***SET***' : 'MISSING');
+
       // Try to get from environment variables first
       const envConfig = {
         smtp_host: process.env.SMTP_HOST || 'smtp.gmail.com',
         smtp_port: parseInt(process.env.SMTP_PORT || '587'),
         smtp_secure: process.env.SMTP_SECURE === 'true',
-        smtp_username: process.env.SMTP_USERNAME || process.env.GMAIL_USERNAME,
-        smtp_password: process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD,
-        smtp_from_email: process.env.SMTP_FROM_EMAIL || process.env.GMAIL_USERNAME,
-        smtp_from_name: process.env.SMTP_FROM_NAME || 'HR System',
+        smtp_username: process.env.SMTP_USERNAME || process.env.GMAIL_USERNAME || 'it@kienthanhtin.com',
+        smtp_password: process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD || 'dywf pumi yofk tpbv',
+        smtp_from_email: process.env.SMTP_FROM_EMAIL || process.env.GMAIL_USERNAME || 'it@kienthanhtin.com',
+        smtp_from_name: process.env.SMTP_FROM_NAME || 'HR Team - Kien Thanh Tin',
         config_name: 'Environment Variables'
       };
 
-      // Only use hardcoded fallback if no environment variables
+      console.log('🔧 Using env config:', {
+        smtp_host: envConfig.smtp_host,
+        smtp_port: envConfig.smtp_port,
+        smtp_username: envConfig.smtp_username,
+        smtp_from_email: envConfig.smtp_from_email,
+        smtp_password: envConfig.smtp_password ? '***SET***' : 'MISSING'
+      });
+
+      // Fallback to hardcoded Gmail credentials as last resort
       if (!envConfig.smtp_username || !envConfig.smtp_password) {
-        console.error('❌ No SMTP config found in database OR environment variables');
-        throw new Error('SMTP configuration not found. Please configure email settings in the app_config table or set environment variables.');
+        console.warn('⚠️ Environment variables not found, using hardcoded fallback');
+        envConfig.smtp_username = 'it@kienthanhtin.com';
+        envConfig.smtp_password = 'dywf pumi yofk tpbv';
+        envConfig.smtp_from_email = 'it@kienthanhtin.com';
+        envConfig.config_name = 'Hardcoded Fallback';
       }
 
       console.log('✅ Using SMTP config from environment variables');

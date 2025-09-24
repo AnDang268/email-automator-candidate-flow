@@ -15,6 +15,22 @@ export default defineConfig(({ mode }) => ({
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+    },
+    proxy: {
+      // Proxy API routes to the email server
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        secure: false,
+        configure: (proxy, options) => {
+          proxy.on('proxyReq', (proxyReq, req, res) => {
+            console.log('🔄 Proxying API request:', req.method, req.url);
+          });
+          proxy.on('error', (err, req, res) => {
+            console.error('❌ Proxy error:', err);
+          });
+        }
+      }
     }
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(
