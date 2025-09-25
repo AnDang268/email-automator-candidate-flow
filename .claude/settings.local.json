@@ -59,7 +59,8 @@
       "Bash(npx tsc:*)",
       "Bash(git rm:*)",
       "Bash(start http://localhost:8080/test-templates)",
-      "Bash(findstr:*)"
+      "Bash(findstr:*)",
+      "Bash(start http://localhost:8081)"
     ],
     "deny": [],
     "ask": [],

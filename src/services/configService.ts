@@ -396,6 +396,131 @@ class ConfigService {
       return false;
     }
   }
+
+  // ==========================
+  // DYNAMIC HELPERS - Replace hardcoded values
+  // ==========================
+
+  /**
+   * Get company information with fallback to hardcoded values
+   */
+  async getCompanyInfo(): Promise<{
+    name: string;
+    address: string;
+    branch_address: string;
+    phone: string;
+    website: string;
+    tax_code: string;
+  }> {
+    return {
+      name: await this.getConfig('company.name', 'CÔNG TY TNHH KIÊN THÀNH TÍN') || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+      address: await this.getConfig('company.address', '30 Đường số 5, Phường Bình Phú, TP.HCM') || '30 Đường số 5, Phường Bình Phú, TP.HCM',
+      branch_address: await this.getConfig('company.branch_address', '66 An Dương Vương, Phường An Lạc, TP.HCM') || '66 An Dương Vương, Phường An Lạc, TP.HCM',
+      phone: await this.getConfig('company.phone', '(028) 3751 9135') || '(028) 3751 9135',
+      website: await this.getConfig('company.website', 'www.kienthanhtin.com') || 'www.kienthanhtin.com',
+      tax_code: await this.getConfig('company.tax_code', '0311814107') || '0311814107'
+    };
+  }
+
+  /**
+   * Get email HR contact info with fallback to hardcoded values
+   */
+  async getEmailHRInfo(): Promise<{
+    company_email: string;
+    hr_contact_name: string;
+    hr_contact_title: string;
+    hr_contact_phone: string;
+  }> {
+    return {
+      company_email: await this.getConfig('email.company_email', 'nhansu@kienthanhtin.com') || 'nhansu@kienthanhtin.com',
+      hr_contact_name: await this.getConfig('email.hr_contact_name', 'Trần Thúy Ngọc') || 'Trần Thúy Ngọc',
+      hr_contact_title: await this.getConfig('email.hr_contact_title', 'Nhân viên Nhân sự hành chính') || 'Nhân viên Nhân sự hành chính',
+      hr_contact_phone: await this.getConfig('email.hr_contact_phone', '0919 534 349') || '0919 534 349'
+    };
+  }
+
+  /**
+   * Get status options with fallback to hardcoded values
+   */
+  async getStatusOptions(): Promise<Array<{
+    value: string;
+    label: string;
+    color: string;
+    icon: string;
+  }>> {
+    const statusOptionsString = await this.getConfig('ui.status_options');
+
+    if (statusOptionsString) {
+      try {
+        return JSON.parse(statusOptionsString);
+      } catch (error) {
+        logger.error('Error parsing status_options from database:', error);
+      }
+    }
+
+    // Fallback to hardcoded values
+    return [
+      { value: 'PENDING', label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-800', icon: '⏳' },
+      { value: 'INTERVIEW', label: 'Phỏng vấn', color: 'bg-blue-100 text-blue-800', icon: '🎯' },
+      { value: 'ACCEPT', label: 'Chấp nhận', color: 'bg-green-100 text-green-800', icon: '✅' },
+      { value: 'REJECT', label: 'Từ chối', color: 'bg-red-100 text-red-800', icon: '❌' }
+    ];
+  }
+
+  /**
+   * Generate dynamic email signature using app_config data
+   */
+  async generateEmailSignature(): Promise<string> {
+    const hrInfo = await this.getEmailHRInfo();
+    const companyInfo = await this.getCompanyInfo();
+
+    return `
+<div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #e5e7eb;">
+  <p style="margin: 0; font-size: 14px; color: #374151;">
+    <strong>${hrInfo.hr_contact_name}</strong> - ${hrInfo.hr_contact_title}<br>
+    Di động: <strong>${hrInfo.hr_contact_phone}</strong><br>
+    Email: ${hrInfo.company_email} | Website: ${companyInfo.website}
+  </p>
+  <p style="margin: 8px 0 0 0; font-size: 12px; color: #6b7280;">
+    <strong>${companyInfo.name}</strong><br>
+    ${companyInfo.branch_address}
+  </p>
+</div>`.trim();
+  }
+
+  /**
+   * Generate plain text email signature
+   */
+  async generatePlainTextSignature(): Promise<string> {
+    const hrInfo = await this.getEmailHRInfo();
+    const companyInfo = await this.getCompanyInfo();
+
+    return `
+---
+${hrInfo.hr_contact_name} - ${hrInfo.hr_contact_title}
+Di động: ${hrInfo.hr_contact_phone}
+Email: ${hrInfo.company_email} | Website: ${companyInfo.website}
+
+${companyInfo.name}
+${companyInfo.branch_address}
+`.trim();
+  }
+
+  /**
+   * Get base URLs dynamically
+   */
+  async getBaseUrls(): Promise<{
+    baseUrl: string;
+    apiUrl: string;
+    logoUrl: string;
+  }> {
+    const baseUrl = await this.getConfig('general.base_url', 'http://localhost:8080') || 'http://localhost:8080';
+    return {
+      baseUrl,
+      apiUrl: await this.getConfig('general.api_url', `${baseUrl}/api`) || `${baseUrl}/api`,
+      logoUrl: await this.getConfig('general.logo_url', `${baseUrl}/logo-ktt-do.png`) || `${baseUrl}/logo-ktt-do.png`
+    };
+  }
 }
 
 export const configService = new ConfigService();

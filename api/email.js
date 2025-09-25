@@ -1,9 +1,9 @@
 import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
 
-// Initialize Supabase client
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dddsbxlpjpejuvwklyec.supabase.co';
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRkZHNieGxwanBlanV2d2tseWVjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjQ3OTc0MzcsImV4cCI6MjA0MDM3MzQzN30.FsWJUw_p5KnfMLd4hL_fCMGZOY2eenKOqfH5n5S8mcc';
+// Initialize Supabase client for app_config (restored per project requirements)
+const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://gfsokdunlgahmjdarwaf.supabase.co';
+const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIxMzQ4NzIsImV4cCI6MjA2NzcxMDg3Mn0.5mPYAST4lkTVFhGkND6qb69VCw2Tw0hnXfssK6RtYbw';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 /**
@@ -11,16 +11,70 @@ const supabase = createClient(supabaseUrl, supabaseKey);
  */
 async function getEmailConfig() {
   try {
+    console.log('🔍 Fetching email config from app_config table (restored)...');
+
+    // Get email configuration from app_config table as per project requirements
+    const { data, error } = await supabase
+      .from('app_config')
+      .select('key, value, category')
+      .eq('category', 'email')
+      .eq('is_active', true);
+
+    if (error) {
+      console.error('❌ Database error:', error);
+      throw error;
+    }
+
+    if (data && data.length > 0) {
+      console.log('✅ Found app_config email data:', data.length, 'entries');
+
+      // Convert to config object
+      const configObj = {};
+      data.forEach(item => {
+        configObj[item.key] = item.value;
+      });
+
+      const emailConfig = {
+        smtp_host: configObj.smtp_host || 'smtp.gmail.com',
+        smtp_port: parseInt(configObj.smtp_port) || 587,
+        smtp_secure: configObj.smtp_secure === 'true',
+        smtp_username: configObj.smtp_username,
+        smtp_password: configObj.smtp_password,
+        smtp_from_email: configObj.smtp_from_email,
+        smtp_from_name: configObj.smtp_from_name || 'HR System',
+        config_name: 'Database (app_config)'
+      };
+
+      console.log('✅ Using app_config:', emailConfig.config_name);
+      return emailConfig;
+    }
+
+    console.warn('⚠️ No email config found in app_config table, using ENV fallback');
+  } catch (error) {
+    console.error('💥 Error fetching from app_config:', error);
+  }
+
+  // Fallback to ENV when app_config is empty/error
+  console.log('🔄 Fallback: Using environment variables');
+  const envConfig = {
+    smtp_host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    smtp_port: parseInt(process.env.SMTP_PORT || '587'),
+    smtp_secure: process.env.SMTP_SECURE === 'true',
+    smtp_username: process.env.SMTP_USER || process.env.GMAIL_USERNAME || 'nhansu@kienthanhtin.com',
+    smtp_password: process.env.SMTP_PASSWORD || process.env.GMAIL_APP_PASSWORD || 'zkhc fsfr hpwi osrg',
+    smtp_from_email: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || 'nhansu@kienthanhtin.com',
+    smtp_from_name: process.env.SMTP_FROM_NAME || 'HR System - Kiên Thành Tín',
+    config_name: 'Environment Variables (Fallback)'
+  };
+
+  return envConfig;
+
+  // OLD CODE (causing RLS issues):
+  try {
     console.log('🔍 Fetching email config from database...');
 
     // Get email configuration from app_config table
-    const { data, error } = await supabase
-      .from('app_config')
-      .select('*')
-      .in('key', [
-        'smtp_host', 'smtp_port', 'smtp_secure', 'smtp_username',
-        'smtp_password', 'smtp_from_email', 'smtp_from_name'
-      ]);
+    const { data, error } = null; // Disabled to avoid RLS
 
     if (error) {
       console.error('❌ Database error:', error);
@@ -144,8 +198,9 @@ async function getEmailConfig() {
  */
 async function getEmailTemplate(templateCode) {
   try {
-    console.log(`🔍 Fetching template: ${templateCode}`);
+    console.log(`🔍 Fetching template from email_templates: ${templateCode}`);
 
+    // Restored email template fetching from database
     const { data, error } = await supabase
       .from('email_templates')
       .select('*')

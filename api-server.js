@@ -15,12 +15,25 @@ import emailHandler from './api/email.js';
 // Load environment variables
 dotenv.config();
 
-const app = express();
-const PORT = process.env.API_PORT || 3001;
+// Set Supabase vars explicitly from .env if not loaded
+if (!process.env.VITE_SUPABASE_URL) {
+  process.env.VITE_SUPABASE_URL = 'https://gfsokdunlgahmjdarwaf.supabase.co';
+}
+if (!process.env.VITE_SUPABASE_ANON_KEY) {
+  process.env.VITE_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIxMzQ4NzIsImV4cCI6MjA2NzcxMDg3Mn0.5mPYAST4lkTVFhGkND6qb69VCw2Tw0hnXfssK6RtYbw';
+}
 
-// Middleware
+// Debug: Check if Supabase env vars are loaded
+console.log('🔍 Environment variables loaded:');
+console.log('VITE_SUPABASE_URL:', process.env.VITE_SUPABASE_URL ? '***SET***' : 'MISSING');
+console.log('VITE_SUPABASE_ANON_KEY:', process.env.VITE_SUPABASE_ANON_KEY ? '***SET***' : 'MISSING');
+
+const app = express();
+const PORT = process.env.API_PORT || 3002;
+
+// Middleware - Allow all common dev ports
 app.use(cors({
-  origin: ['http://localhost:8080', 'http://localhost:5173', 'http://localhost:3000'],
+  origin: ['http://localhost:8080', 'http://localhost:8081', 'http://localhost:8082', 'http://localhost:5173', 'http://localhost:3000'],
   credentials: true
 }));
 

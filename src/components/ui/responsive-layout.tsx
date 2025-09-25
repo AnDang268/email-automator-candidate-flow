@@ -132,7 +132,7 @@ export const StatsCard = ({
     onClick && 'cursor-pointer hover:scale-105'
   )} onClick={onClick}>
     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="text-base font-semibold text-gray-700">
+      <CardTitle className="stats-card-title">
         {title}
       </CardTitle>
       {icon && <div className="h-5 w-5 text-muted-foreground">{icon}</div>}
@@ -146,7 +146,7 @@ export const StatsCard = ({
         )}
       </div>
       {description && (
-        <p className="text-sm text-gray-600 mt-1">{description}</p>
+        <p className="stats-card-description">{description}</p>
       )}
       {trend && (
         <div className={cn(

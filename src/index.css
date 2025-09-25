@@ -22,6 +22,8 @@
     @apply disabled:pointer-events-none disabled:opacity-50;
     @apply data-[state=active]:bg-white data-[state=active]:text-blue-600;
     @apply data-[state=active]:shadow-md data-[state=active]:border data-[state=active]:border-blue-200;
+    /* Fix text truncation on left */
+    @apply min-w-0 text-left;
   }
 
   /* Enhanced Stats Card */

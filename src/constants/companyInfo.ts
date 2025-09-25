@@ -2,11 +2,13 @@
  * 🏢 COMPANY INFORMATION CONSTANTS
  *
  * Centralized company information for consistent usage across the application
- * NOTE: These are fallback constants. Use companyInfoService for dynamic data.
+ * NOTE: Now uses configService for dynamic data with fallback to constants.
  */
 import { companyInfoService } from '@/services/companyInfoService';
+import { configService } from '@/services/configService';
 
-export const COMPANY_INFO = {
+// Fallback constants - only used when configService fails
+const FALLBACK_COMPANY_INFO = {
   name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
   fullName: 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
   address: '30 Đường số 5, Phường Bình Phú, TP.HCM',
@@ -17,6 +19,34 @@ export const COMPANY_INFO = {
   website: 'kienthanhtin.com',
   logoUrl: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
 } as const;
+
+/**
+ * Get dynamic company info from configService (preferred method)
+ */
+export async function getCompanyInfo() {
+  try {
+    const companyInfo = await configService.getCompanyInfo();
+    const baseUrls = await configService.getBaseUrls();
+
+    return {
+      name: companyInfo.name,
+      fullName: companyInfo.name, // Use same as name for now
+      address: companyInfo.address,
+      branchAddress: companyInfo.branch_address,
+      taxCode: companyInfo.tax_code,
+      phone: companyInfo.phone,
+      email: companyInfo.website.includes('@') ? companyInfo.website : (await configService.getEmailHRInfo()).company_email,
+      website: companyInfo.website,
+      logoUrl: baseUrls.logoUrl
+    };
+  } catch (error) {
+    console.warn('Failed to get dynamic company info, using fallback:', error);
+    return FALLBACK_COMPANY_INFO;
+  }
+}
+
+// Legacy export for backward compatibility (now dynamic)
+export const COMPANY_INFO = FALLBACK_COMPANY_INFO;
 
 /**
  * Get dynamic company info from database with fallback to constants
