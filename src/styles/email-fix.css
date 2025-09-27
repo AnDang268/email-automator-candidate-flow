@@ -86,4 +86,25 @@ h1, h2, h3, h4, h5, h6,
   flex-shrink: 0 !important;
   text-overflow: clip !important;
   overflow: visible !important;
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+}
+
+/* Specific fixes for Shadcn UI tabs */
+.TabsList,
+[data-radix-collection-item] {
+  color: #374151 !important;
+  -webkit-text-fill-color: #374151 !important;
+}
+
+.TabsTrigger,
+button[role="tab"] {
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280 !important;
+}
+
+.TabsTrigger[data-state="active"],
+button[role="tab"][data-state="active"] {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
 }
