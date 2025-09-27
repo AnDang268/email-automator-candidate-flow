@@ -224,10 +224,10 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+    <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-gray-50">
       <div className="min-h-screen flex">
         {/* Left Panel - Brand & Visual */}
-        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 via-blue-700 to-purple-800 relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-red-600 via-red-700 to-red-800 relative overflow-hidden">
           {/* Background Pattern */}
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-white rounded-full blur-3xl"></div>
@@ -241,7 +241,7 @@ const Auth = () => {
                 <img
                   src="/logo-ktt-do.png"
                   alt="Kiên Thành Tín Logo"
-                  className="h-16 mx-auto filter brightness-0 invert"
+                  className="h-16 mx-auto filter brightness-150"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                     document.getElementById('logo-fallback-left')!.style.display = 'block';
@@ -256,23 +256,23 @@ const Auth = () => {
                 <h1 className="text-4xl font-bold leading-tight">
                   Hệ thống quản lý<br />ứng viên hiện đại
                 </h1>
-                <p className="text-xl text-blue-100 max-w-md">
+                <p className="text-xl text-red-100 max-w-md">
                   Tối ưu hóa quy trình tuyển dụng với công nghệ AI và automation
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 text-left max-w-sm">
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-blue-300 rounded-full"></div>
-                  <span className="text-blue-100">Quản lý ứng viên thông minh</span>
+                  <div className="w-2 h-2 bg-red-300 rounded-full"></div>
+                  <span className="text-red-100">Quản lý ứng viên thông minh</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-purple-300 rounded-full"></div>
-                  <span className="text-blue-100">Email automation với AI</span>
+                  <div className="w-2 h-2 bg-red-200 rounded-full"></div>
+                  <span className="text-red-100">Email automation với AI</span>
                 </div>
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-white rounded-full"></div>
-                  <span className="text-blue-100">Dashboard analytics real-time</span>
+                  <span className="text-red-100">Dashboard analytics real-time</span>
                 </div>
               </div>
             </div>
@@ -346,7 +346,7 @@ const Auth = () => {
                       </div>
                       <Button
                         type="submit"
-                        className="w-full h-12 text-base bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                        className="w-full h-12 text-base bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800"
                         disabled={loading}
                       >
                         {loading ? "Đang đăng nhập..." : "Đăng nhập"}
@@ -420,7 +420,7 @@ const Auth = () => {
                       </div>
                       <Button
                         type="submit"
-                        className="w-full h-12 text-base bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
+                        className="w-full h-12 text-base bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700"
                         disabled={loading}
                       >
                         {loading ? "Đang đăng ký..." : "Tạo tài khoản"}
@@ -455,7 +455,7 @@ const Auth = () => {
                         </div>
                         <Button
                           type="submit"
-                          className="w-full h-12 text-base bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700"
+                          className="w-full h-12 text-base bg-gradient-to-r from-red-500 to-red-700 hover:from-red-600 hover:to-red-800"
                           disabled={loading}
                         >
                           {loading ? "Đang gửi..." : "Gửi link khôi phục"}

@@ -166,6 +166,7 @@ body, html {
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
+  transition: all 0.3s ease !important;
 }
 
 /* Force responsive layout for all screen sizes */
@@ -173,11 +174,13 @@ body, html {
   .sidebar-content-area[data-sidebar-expanded="true"] {
     width: calc(100% - 18rem) !important;
     max-width: calc(100% - 18rem) !important;
+    margin-left: 18rem !important;
   }
 
   .sidebar-content-area[data-sidebar-expanded="false"] {
     width: calc(100% - 4rem) !important;
     max-width: calc(100% - 4rem) !important;
+    margin-left: 4rem !important;
   }
 
   .lg\:ml-72 {

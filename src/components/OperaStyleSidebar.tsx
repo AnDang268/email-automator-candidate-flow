@@ -195,8 +195,8 @@ export function OperaStyleSidebar({
   isMobileMenuOpen = false, 
   onMobileMenuToggle 
 }: OperaStyleSidebarProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
-  
+  const [isExpanded, setIsExpanded] = useState(false); // Start collapsed
+
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { profile, signOut } = useAuth();
@@ -204,6 +204,11 @@ export function OperaStyleSidebar({
   const { toast } = useToast();
 
   const currentPath = location.pathname;
+
+  // Initialize parent state on mount
+  useEffect(() => {
+    onToggle?.(isExpanded);
+  }, []);
 
 
   const handleToggle = () => {

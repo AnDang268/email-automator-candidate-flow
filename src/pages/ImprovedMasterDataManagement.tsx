@@ -11,6 +11,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
+  EnhancedDialog,
+  FormContainer,
+  FormSection,
+  FormField,
+  EnhancedInput,
+  EnhancedSelect,
+  SwitchField
+} from "@/components/ui/enhanced-dialog";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -2436,146 +2445,114 @@ const ImprovedMasterDataManagement = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Company Contact Dialog */}
-      <Dialog open={isContactDialogOpen} onOpenChange={setIsContactDialogOpen}>
-        <DialogContent className="sm:max-w-[525px]">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedContact ? "Chỉnh sửa người phỏng vấn" : "Thêm người phỏng vấn mới"}
-            </DialogTitle>
-            <DialogDescription>
-              Nhập thông tin người phỏng vấn (lưu vào company_contacts)
-            </DialogDescription>
-          </DialogHeader>
+      {/* Company Contact Dialog - Enhanced */}
+      <EnhancedDialog
+        open={isContactDialogOpen}
+        onOpenChange={setIsContactDialogOpen}
+        title={selectedContact ? "Chỉnh sửa người phỏng vấn" : "Thêm người phỏng vấn mới"}
+        description="Nhập thông tin người phỏng vấn trong hệ thống"
+        maxWidth="lg"
+      >
 
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="contact-name">Họ tên *</Label>
-                <Input
-                  id="contact-name"
-                  value={contactFormData.full_name || ""}
-                  onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
-                  placeholder="Nguyễn Văn A"
-                />
-              </div>
+        <FormContainer
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleContactSave();
+          }}
+          loading={saving}
+          onCancel={() => setIsContactDialogOpen(false)}
+          submitText="Lưu thông tin"
+        >
+          <FormSection title="Thông tin cơ bản" columns={2}>
+            <FormField label="Họ tên" required>
+              <EnhancedInput
+                value={contactFormData.full_name || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
+                placeholder="Nguyễn Văn A"
+              />
+            </FormField>
 
-              <div className="grid gap-2">
-                <Label htmlFor="contact-email">Email *</Label>
-                <Input
-                  id="contact-email"
-                  value={contactFormData.email || ""}
-                  onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
-                  placeholder="nguyen.vana@company.com"
-                />
-              </div>
-            </div>
+            <FormField label="Email" required>
+              <EnhancedInput
+                type="email"
+                value={contactFormData.email || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+                placeholder="nguyen.vana@company.com"
+              />
+            </FormField>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="contact-position">Chức vụ</Label>
-                <Input
-                  id="contact-position"
-                  value={contactFormData.position_title || ""}
-                  onChange={(e) => setContactFormData(prev => ({ ...prev, position_title: e.target.value }))}
-                  placeholder="Senior Developer"
-                />
-              </div>
+            <FormField label="Chức vụ">
+              <EnhancedInput
+                value={contactFormData.position_title || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, position_title: e.target.value }))}
+                placeholder="Senior Developer"
+              />
+            </FormField>
 
-              <div className="grid gap-2">
-                <Label htmlFor="contact-phone">Điện thoại</Label>
-                <Input
-                  id="contact-phone"
-                  value={contactFormData.phone || ""}
-                  onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  placeholder="0901 234 567"
-                />
-              </div>
-            </div>
+            <FormField label="Điện thoại">
+              <EnhancedInput
+                value={contactFormData.phone || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+                placeholder="0901 234 567"
+              />
+            </FormField>
 
-            <div className="grid gap-2">
-              <Label htmlFor="contact-department">Phòng ban</Label>
-              <Select
+            <FormField label="Phòng ban" fullWidth>
+              <EnhancedSelect
                 value={contactFormData.department_id?.toString() || ''}
                 onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
+                placeholder="Chọn phòng ban"
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Chọn phòng ban" />
-                </SelectTrigger>
-                <SelectContent>
-                  {departments.map((dept) => (
-                    <SelectItem key={dept.id} value={dept.id.toString()}>
-                      {dept.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id.toString()}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </EnhancedSelect>
+            </FormField>
+          </FormSection>
 
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="contact-interviewer"
-                  checked={contactFormData.can_be_interviewer !== false}
-                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
-                />
-                <Label htmlFor="contact-interviewer">Có thể phỏng vấn</Label>
-              </div>
+          <FormSection title="Quyền hạn & Vai trò">
+            <SwitchField
+              label="Có thể phỏng vấn"
+              description="Cho phép nhân viên này thực hiện phỏng vấn ứng viên"
+              checked={contactFormData.can_be_interviewer !== false}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
+            />
 
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="contact-hr"
-                  checked={contactFormData.can_be_hr_contact === true}
-                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
-                />
-                <Label htmlFor="contact-hr">HR Contact</Label>
-              </div>
+            <SwitchField
+              label="Liên hệ HR"
+              description="Đánh dấu là người liên hệ chính của phòng HR"
+              checked={contactFormData.can_be_hr_contact === true}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
+            />
 
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="contact-email-send"
-                  checked={contactFormData.can_send_emails === true}
-                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
-                />
-                <Label htmlFor="contact-email-send">Có thể gửi email</Label>
-              </div>
+            <SwitchField
+              label="Gửi email"
+              description="Cho phép gửi email thông báo đến người này"
+              checked={contactFormData.can_send_emails === true}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
+            />
 
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="contact-active"
-                  checked={contactFormData.is_active !== false}
-                  onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
-                />
-                <Label htmlFor="contact-active">Kích hoạt</Label>
-              </div>
-            </div>
-          </div>
+            <SwitchField
+              label="Trạng thái hoạt động"
+              description="Kích hoạt tài khoản trong hệ thống"
+              checked={contactFormData.is_active !== false}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
+            />
+          </FormSection>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsContactDialogOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
-              Hủy
-            </Button>
-            <Button onClick={handleContactSave} disabled={saving}>
-              {saving ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              {saving ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </FormContainer>
+      </EnhancedDialog>
 
-      {/* Company Info Dialog */}
-      <Dialog open={isCompanyInfoDialogOpen} onOpenChange={setIsCompanyInfoDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedCompanyInfo ? "Sửa thông tin công ty" : "Thêm thông tin công ty"}
-            </DialogTitle>
-          </DialogHeader>
+      {/* Company Info Dialog - Enhanced */}
+      <EnhancedDialog
+        open={isCompanyInfoDialogOpen}
+        onOpenChange={setIsCompanyInfoDialogOpen}
+        title={selectedCompanyInfo ? "Sửa thông tin công ty" : "Thêm thông tin công ty"}
+        description="Cập nhật thông tin doanh nghiệp của bạn"
+        maxWidth="lg"
+      >
 
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
