@@ -1,0 +1,42 @@
+/* Fix for removing yellow autofill highlighting in email templates */
+* {
+  -webkit-text-fill-color: inherit !important;
+  background-color: transparent !important;
+}
+
+/* Prevent autofill highlighting */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-text-fill-color: #000 !important;
+  -webkit-box-shadow: 0 0 0px 1000px transparent inset !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Remove any mark/highlight elements */
+mark,
+.highlight {
+  background: transparent !important;
+  color: inherit !important;
+}
+
+/* Email content specific fixes */
+.email-content,
+.email-template {
+  background: white !important;
+  color: #000 !important;
+}
+
+.email-content *,
+.email-template * {
+  background: transparent !important;
+  -webkit-text-fill-color: inherit !important;
+}

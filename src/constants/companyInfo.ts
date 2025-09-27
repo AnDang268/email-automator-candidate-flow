@@ -98,7 +98,7 @@ export const generateCompanySignatureHtml = (options: {
         <td style="padding-right: 20px; vertical-align: top;">
           <img src="${COMPANY_INFO.logoUrl}"
                alt="${COMPANY_INFO.name}"
-               style="max-width: 100px; height: auto;">
+               style="max-width: 150px; height: 120px; object-fit: contain;">
         </td>
         <td style="vertical-align: top;">
           <div style="margin-bottom: 5px;"><strong>${senderName}</strong></div>
@@ -148,7 +148,7 @@ export const getDefaultCompanySignature = () => ({
         <td style="padding-right: 20px; vertical-align: top;">
           <img src="${COMPANY_INFO.logoUrl}"
                alt="${COMPANY_INFO.name}"
-               style="max-width: 100px; height: auto;">
+               style="max-width: 150px; height: 120px; object-fit: contain;">
         </td>
         <td style="vertical-align: top;">
           <div style="margin-bottom: 3px;"><strong>${COMPANY_INFO.name}</strong></div>
