@@ -224,209 +224,304 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="flex justify-center items-center mb-4">
-            <img
-              src="/logo-ktt-do.png"
-              alt="Kiên Thành Tín Logo"
-              className="h-12"
-              onError={(e) => {
-                console.error('Logo load failed, using fallback');
-                e.currentTarget.style.display = 'none';
-              }}
-            />
-            {/* Fallback text if logo fails */}
-            <div className="text-xl font-bold text-red-600" style={{display: 'none'}} id="logo-fallback">
-              KIÊN THÀNH TÍN
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      <div className="min-h-screen flex">
+        {/* Left Panel - Brand & Visual */}
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 via-blue-700 to-purple-800 relative overflow-hidden">
+          {/* Background Pattern */}
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-white rounded-full blur-3xl"></div>
+            <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-white rounded-full blur-3xl"></div>
+          </div>
+
+          {/* Content */}
+          <div className="relative z-10 flex flex-col justify-center items-center text-white p-12 w-full">
+            <div className="text-center space-y-8">
+              <div className="space-y-4">
+                <img
+                  src="/logo-ktt-do.png"
+                  alt="Kiên Thành Tín Logo"
+                  className="h-16 mx-auto filter brightness-0 invert"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    document.getElementById('logo-fallback-left')!.style.display = 'block';
+                  }}
+                />
+                <div id="logo-fallback-left" className="text-3xl font-bold" style={{display: 'none'}}>
+                  KIÊN THÀNH TÍN
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h1 className="text-4xl font-bold leading-tight">
+                  Hệ thống quản lý<br />ứng viên hiện đại
+                </h1>
+                <p className="text-xl text-blue-100 max-w-md">
+                  Tối ưu hóa quy trình tuyển dụng với công nghệ AI và automation
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 text-left max-w-sm">
+                <div className="flex items-center space-x-3">
+                  <div className="w-2 h-2 bg-blue-300 rounded-full"></div>
+                  <span className="text-blue-100">Quản lý ứng viên thông minh</span>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="w-2 h-2 bg-purple-300 rounded-full"></div>
+                  <span className="text-blue-100">Email automation với AI</span>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                  <span className="text-blue-100">Dashboard analytics real-time</span>
+                </div>
+              </div>
             </div>
           </div>
-          <h1 className="text-2xl font-bold">Hệ thống quản lý ứng viên</h1>
         </div>
 
-        <Tabs defaultValue="signin" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="signin">Đăng nhập</TabsTrigger>
-            <TabsTrigger value="signup">Đăng ký</TabsTrigger>
-            <TabsTrigger value="reset">Quên mật khẩu</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="signin">
-            <Card>
-              <CardHeader>
-                <CardTitle>Đăng nhập</CardTitle>
-                <CardDescription>
-                  Nhập email và mật khẩu để đăng nhập
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-email">Email</Label>
-                    <Input
-                      id="signin-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-password">Mật khẩu</Label>
-                    <Input
-                      id="signin-password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Đang đăng nhập..." : "Đăng nhập"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="signup">
-            <Card>
-              <CardHeader>
-                <CardTitle>Đăng ký</CardTitle>
-                <CardDescription>Tạo tài khoản mới</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-name">Họ tên</Label>
-                    <Input
-                      id="signup-name"
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
-                    <Input
-                      id="signup-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">
-                      Mật khẩu (tối thiểu 8 ký tự)
-                    </Label>
-                    <Input
-                      id="signup-password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      minLength={8}
-                      pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$"
-                      title="Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số"
-                    />
-                    <div className="text-xs text-muted-foreground space-y-1">
-                      <p>Yêu cầu mật khẩu mạnh:</p>
-                      <ul className="list-disc list-inside space-y-1">
-                        <li>Ít nhất 8 ký tự</li>
-                        <li>Chứa chữ hoa và chữ thường</li>
-                        <li>Chứa số và ký tự đặc biệt</li>
-                        <li>Không sử dụng mật khẩu phổ biến</li>
-                        <li>Không chứa thông tin cá nhân</li>
-                      </ul>
-                    </div>
-                  </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Đang đăng ký..." : "Đăng ký"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="reset">
-            <Card>
-              <CardHeader>
-                <CardTitle>Quên mật khẩu</CardTitle>
-                <CardDescription>
-                  Nhập email để nhận link đặt lại mật khẩu
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {!resetSent ? (
-                  <form onSubmit={handleResetPassword} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="reset-email">Email</Label>
-                      <Input
-                        id="reset-email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={loading}>
-                      {loading ? "Đang gửi..." : "Gửi link đặt lại"}
-                    </Button>
-                  </form>
-                ) : (
-                  <div className="text-center">
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Link đặt lại mật khẩu đã được gửi đến email của bạn.
-                    </p>
-                    <Button
-                      variant="outline"
-                      onClick={() => setResetSent(false)}
-                      className="w-full"
-                    >
-                      Gửi lại
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-
-        {message && (
-          <Alert className="mt-4">
-            <AlertDescription>
-              {message}
-              {process.env.NODE_ENV === 'development' && (
-                <div className="mt-2 flex gap-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={async () => {
-                      const diagnostics = await AuthDebugService.runDiagnostics();
-                      console.log('🔍 Manual Diagnostics:', diagnostics);
-                      toast.info(`Diagnostics: ${diagnostics.errors.length} errors found. Check console for details.`);
-                    }}
-                  >
-                    🔍 Run Diagnostics
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={async () => {
-                      const result = await AuthDebugService.autoFix();
-                      toast.info(result.message);
-                    }}
-                  >
-                    🔧 Auto Fix
-                  </Button>
+        {/* Right Panel - Form */}
+        <div className="flex-1 flex items-center justify-center p-4 lg:p-12">
+          <div className="w-full max-w-md space-y-8">
+            {/* Mobile Header */}
+            <div className="text-center lg:hidden">
+              <div className="flex justify-center items-center mb-4">
+                <img
+                  src="/logo-ktt-do.png"
+                  alt="Kiên Thành Tín Logo"
+                  className="h-12"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    document.getElementById('logo-fallback-mobile')!.style.display = 'block';
+                  }}
+                />
+                <div id="logo-fallback-mobile" className="text-xl font-bold text-red-600" style={{display: 'none'}}>
+                  KIÊN THÀNH TÍN
                 </div>
-              )}
-            </AlertDescription>
-          </Alert>
-        )}
+              </div>
+              <h1 className="text-2xl font-bold text-gray-900">Hệ thống quản lý ứng viên</h1>
+            </div>
+
+            <Tabs defaultValue="signin" className="w-full">
+              <TabsList className="grid w-full grid-cols-3 mb-8">
+                <TabsTrigger value="signin" className="text-sm">Đăng nhập</TabsTrigger>
+                <TabsTrigger value="signup" className="text-sm">Đăng ký</TabsTrigger>
+                <TabsTrigger value="reset" className="text-sm">Quên mật khẩu</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="signin">
+                <Card className="border-0 shadow-2xl">
+                  <CardHeader className="space-y-1 pb-8">
+                    <CardTitle className="text-2xl font-bold text-center">Chào mừng trở lại</CardTitle>
+                    <CardDescription className="text-center text-gray-600">
+                      Đăng nhập để truy cập hệ thống
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6 pb-8">
+                    <form onSubmit={handleSignIn} className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="signin-email" className="text-sm font-medium">Email</Label>
+                          <Input
+                            id="signin-email"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            className="h-12 text-base"
+                            placeholder="name@company.com"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="signin-password" className="text-sm font-medium">Mật khẩu</Label>
+                          <Input
+                            id="signin-password"
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            className="h-12 text-base"
+                            placeholder="••••••••"
+                          />
+                        </div>
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full h-12 text-base bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                        disabled={loading}
+                      >
+                        {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="signup">
+                <Card className="border-0 shadow-2xl">
+                  <CardHeader className="space-y-1 pb-8">
+                    <CardTitle className="text-2xl font-bold text-center">Tạo tài khoản mới</CardTitle>
+                    <CardDescription className="text-center text-gray-600">
+                      Đăng ký để sử dụng hệ thống
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6 pb-8">
+                    <form onSubmit={handleSignUp} className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-name" className="text-sm font-medium">Họ tên</Label>
+                          <Input
+                            id="signup-name"
+                            type="text"
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            required
+                            className="h-12 text-base"
+                            placeholder="Nguyễn Văn A"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
+                          <Input
+                            id="signup-email"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            className="h-12 text-base"
+                            placeholder="name@company.com"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="signup-password" className="text-sm font-medium">
+                            Mật khẩu (tối thiểu 8 ký tự)
+                          </Label>
+                          <Input
+                            id="signup-password"
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            minLength={8}
+                            pattern="^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,}$"
+                            title="Mật khẩu phải có ít nhất 8 ký tự, bao gồm ít nhất 1 chữ cái và 1 số"
+                            className="h-12 text-base"
+                            placeholder="••••••••"
+                          />
+                          <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
+                            <p className="font-medium mb-2">Yêu cầu mật khẩu mạnh:</p>
+                            <ul className="space-y-1">
+                              <li>• Ít nhất 8 ký tự</li>
+                              <li>• Chứa chữ hoa và chữ thường</li>
+                              <li>• Chứa số và ký tự đặc biệt</li>
+                              <li>• Không sử dụng mật khẩu phổ biến</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full h-12 text-base bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700"
+                        disabled={loading}
+                      >
+                        {loading ? "Đang đăng ký..." : "Tạo tài khoản"}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="reset">
+                <Card className="border-0 shadow-2xl">
+                  <CardHeader className="space-y-1 pb-8">
+                    <CardTitle className="text-2xl font-bold text-center">Khôi phục mật khẩu</CardTitle>
+                    <CardDescription className="text-center text-gray-600">
+                      Nhập email để nhận link đặt lại mật khẩu
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6 pb-8">
+                    {!resetSent ? (
+                      <form onSubmit={handleResetPassword} className="space-y-6">
+                        <div className="space-y-2">
+                          <Label htmlFor="reset-email" className="text-sm font-medium">Email</Label>
+                          <Input
+                            id="reset-email"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            className="h-12 text-base"
+                            placeholder="name@company.com"
+                          />
+                        </div>
+                        <Button
+                          type="submit"
+                          className="w-full h-12 text-base bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700"
+                          disabled={loading}
+                        >
+                          {loading ? "Đang gửi..." : "Gửi link khôi phục"}
+                        </Button>
+                      </form>
+                    ) : (
+                      <div className="text-center space-y-4">
+                        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                          <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+                          </svg>
+                        </div>
+                        <div className="space-y-2">
+                          <h3 className="text-lg font-semibold">Email đã được gửi</h3>
+                          <p className="text-gray-600">
+                            Link đặt lại mật khẩu đã được gửi đến email của bạn.
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          onClick={() => setResetSent(false)}
+                          className="w-full h-12"
+                        >
+                          Gửi lại
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+
+            {message && (
+              <Alert className="mt-6">
+                <AlertDescription>
+                  {message}
+                  {process.env.NODE_ENV === 'development' && (
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          const diagnostics = await AuthDebugService.runDiagnostics();
+                          console.log('🔍 Manual Diagnostics:', diagnostics);
+                          toast.info(`Diagnostics: ${diagnostics.errors.length} errors found. Check console for details.`);
+                        }}
+                      >
+                        🔍 Run Diagnostics
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          const result = await AuthDebugService.autoFix();
+                          toast.info(result.message);
+                        }}
+                      >
+                        🔧 Auto Fix
+                      </Button>
+                    </div>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

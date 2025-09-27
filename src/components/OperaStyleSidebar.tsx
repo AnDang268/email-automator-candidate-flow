@@ -271,24 +271,28 @@ export function OperaStyleSidebar({
           // Only auto-expand on desktop
           if (window.innerWidth >= 1024 && !isExpanded) {
             setIsExpanded(true);
+            onToggle?.(true);
           }
         }}
         onMouseLeave={() => {
           // Only auto-collapse on desktop
           if (window.innerWidth >= 1024) {
             setIsExpanded(false);
+            onToggle?.(false);
           }
         }}
         onFocus={() => {
           // Auto-expand on focus for keyboard users
           if (window.innerWidth >= 1024 && !isExpanded) {
             setIsExpanded(true);
+            onToggle?.(true);
           }
         }}
         onBlur={(e) => {
           // Only collapse if focus is moving outside the sidebar
           if (window.innerWidth >= 1024 && !e.currentTarget.contains(e.relatedTarget)) {
             setIsExpanded(false);
+            onToggle?.(false);
           }
         }}
         onKeyDown={(e) => {

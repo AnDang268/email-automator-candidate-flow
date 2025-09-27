@@ -99,13 +99,16 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         isMobileMenuOpen={isMobileMenuOpen}
         onMobileMenuToggle={setIsMobileMenuOpen}
       />
-      <div 
-        className={`transition-all duration-300 ${
+      <div
+        className={`transition-all duration-300 ease-in-out ${
           sidebarExpanded ? 'lg:ml-72' : 'lg:ml-16'
-        } ml-0`}
+        } ml-0 sidebar-content-area`}
+        data-sidebar-expanded={sidebarExpanded}
       >
-        <main className="min-h-screen p-4 lg:p-6 pt-16 lg:pt-4">
-          {children}
+        <main className="min-h-screen p-4 lg:p-6 pt-16 lg:pt-4 w-full max-w-full overflow-hidden">
+          <div className="w-full max-w-full">
+            {children}
+          </div>
         </main>
       </div>
     </div>

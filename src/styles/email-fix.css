@@ -161,15 +161,70 @@ body, html {
   overflow-x: hidden !important;
 }
 
+/* Sidebar Content Area Responsive Layout */
+.sidebar-content-area {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
 /* Force responsive layout for all screen sizes */
 @media (min-width: 1024px) {
+  .sidebar-content-area[data-sidebar-expanded="true"] {
+    width: calc(100% - 18rem) !important;
+    max-width: calc(100% - 18rem) !important;
+  }
+
+  .sidebar-content-area[data-sidebar-expanded="false"] {
+    width: calc(100% - 4rem) !important;
+    max-width: calc(100% - 4rem) !important;
+  }
+
   .lg\:ml-72 {
     margin-left: 18rem !important;
-    width: calc(100% - 18rem) !important;
   }
 
   .lg\:ml-16 {
     margin-left: 4rem !important;
-    width: calc(100% - 4rem) !important;
+  }
+
+  /* Ensure content within main adjusts properly */
+  .sidebar-content-area > main,
+  .sidebar-content-area .min-h-screen {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Force containers inside content to respect parent width */
+  .sidebar-content-area .container,
+  .sidebar-content-area .w-full {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Specific fixes for dashboard cards */
+  .sidebar-content-area .grid {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .sidebar-content-area .card {
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  /* Fix for tabs and other components */
+  .sidebar-content-area [role="tablist"],
+  .sidebar-content-area .tabs-list {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Ensure text doesn't overflow */
+  .sidebar-content-area .truncate {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
   }
 }
