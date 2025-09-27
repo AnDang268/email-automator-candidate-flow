@@ -291,6 +291,23 @@ const ImprovedMasterDataManagement = () => {
             error = fallbackResult.error;
           }
 
+          // If still no data, try without filters to see if there's any data at all
+          if (!error && (!data || data.length === 0)) {
+            console.log('⚠️ No active interviewers found, checking for any company_contacts...');
+
+            const { data: allData, error: allError } = await supabase
+              .from("company_contacts")
+              .select("*")
+              .limit(10);
+
+            console.log('📊 Total company_contacts records:', allData?.length || 0);
+            if (allData && allData.length > 0) {
+              console.log('📋 Sample record:', allData[0]);
+              console.log('🎯 Using all company_contacts as fallback...');
+              data = allData;
+            }
+          }
+
           if (error) {
             console.error('❌ Error fetching company contacts:', error);
             setCompanyContacts([]);
@@ -1878,6 +1895,8 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Interviewers Tab */}
             <TabsContent value="interviewers" className="mt-6">
+              {/* Debug info */}
+              {console.log('🔍 companyContacts data:', companyContacts)}
               <ListView
                 title="Quản lý người phỏng vấn"
                 description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"
@@ -1885,7 +1904,7 @@ const ImprovedMasterDataManagement = () => {
                 renderItem={(interviewer) => (
                   <MobileCard
                     key={interviewer.id}
-                    title={interviewer.full_name}
+                    title={interviewer.full_name || interviewer.name || 'Chưa có tên'}
                     subtitle={`${interviewer.email || 'Chưa có email'}`}
                     content={
                       <div className="space-y-1">
