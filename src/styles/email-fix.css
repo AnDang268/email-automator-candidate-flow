@@ -51,6 +51,10 @@ mark,
 .min-h-screen,
 .bg-gradient-to-br {
   color: inherit;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 /* Ensure proper text colors for cards and content */
@@ -112,4 +116,33 @@ button[role="tab"] {
 button[role="tab"][data-state="active"] {
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
+}
+
+/* Fix layout alignment and container issues */
+.container,
+.responsive-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+
+/* Fix tab container alignment */
+[role="tablist"] {
+  width: 100% !important;
+  justify-content: flex-start !important;
+  margin: 0 !important;
+}
+
+/* Ensure full width for main content */
+.w-full {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Fix any overflow issues */
+body, html {
+  overflow-x: hidden !important;
 }

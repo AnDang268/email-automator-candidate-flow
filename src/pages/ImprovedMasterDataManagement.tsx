@@ -1529,7 +1529,7 @@ const ImprovedMasterDataManagement = () => {
       />
 
       <ResponsiveContainer>
-        <div className="space-y-8 py-8">
+        <div className="space-y-8 py-8 w-full max-w-full">
           {/* Statistics */}
           <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 4 }}>
             <StatsCard
@@ -1580,8 +1580,8 @@ const ImprovedMasterDataManagement = () => {
           </ResponsiveGrid>
 
           {/* Main Content Tabs - Data Categories Only */}
-          <Tabs defaultValue="sources" className="w-full">
-            <div className="relative">
+          <Tabs defaultValue="sources" className="w-full max-w-full">
+            <div className="relative w-full">
               {/* Debug tab data */}
               {console.log('🔍 Tab data:', {
                 genderOptions: genderOptions?.length,
