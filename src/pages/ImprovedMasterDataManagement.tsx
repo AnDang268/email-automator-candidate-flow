@@ -1582,6 +1582,13 @@ const ImprovedMasterDataManagement = () => {
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
             <div className="relative">
+              {/* Debug tab data */}
+              {console.log('🔍 Tab data:', {
+                genderOptions: genderOptions?.length,
+                locationOptions: locationOptions?.length,
+                candidateSources: candidateSources?.length,
+                companyContacts: companyContacts?.length
+              })}
               <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit">
                 <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit">Nguồn ứng viên</TabsTrigger>
                 <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit">Vị trí tuyển dụng</TabsTrigger>

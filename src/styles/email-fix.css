@@ -69,6 +69,11 @@ h1, h2, h3, h4, h5, h6,
   color: inherit !important;
 }
 
+/* Ensure all buttons and interactive elements have proper text color */
+button, .btn, [role="button"] {
+  -webkit-text-fill-color: inherit !important;
+}
+
 /* Ensure muted text is visible */
 .text-muted-foreground {
   color: #6b7280 !important;
