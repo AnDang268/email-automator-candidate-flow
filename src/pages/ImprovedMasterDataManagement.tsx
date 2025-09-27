@@ -2450,8 +2450,8 @@ const ImprovedMasterDataManagement = () => {
         open={isContactDialogOpen}
         onOpenChange={setIsContactDialogOpen}
         title={selectedContact ? "Chỉnh sửa người phỏng vấn" : "Thêm người phỏng vấn mới"}
-        description="Nhập thông tin người phỏng vấn trong hệ thống"
-        maxWidth="lg"
+        description="Quản lý thông tin nhân viên có thể tham gia phỏng vấn ứng viên"
+        maxWidth="md"
       >
 
         <FormContainer
@@ -2550,8 +2550,8 @@ const ImprovedMasterDataManagement = () => {
         open={isCompanyInfoDialogOpen}
         onOpenChange={setIsCompanyInfoDialogOpen}
         title={selectedCompanyInfo ? "Sửa thông tin công ty" : "Thêm thông tin công ty"}
-        description="Cập nhật thông tin doanh nghiệp của bạn"
-        maxWidth="lg"
+        description="Cập nhật thông tin doanh nghiệp và liên hệ chính thức"
+        maxWidth="md"
       >
 
           <div className="grid gap-4 py-4">

@@ -33,26 +33,35 @@ export function EnhancedDialog({
   children
 }: EnhancedDialogProps) {
   const maxWidthClasses = {
-    sm: "sm:max-w-[425px]",
+    sm: "sm:max-w-[450px]",
     md: "sm:max-w-[600px]",
-    lg: "sm:max-w-[800px]",
-    xl: "sm:max-w-[1000px]"
+    lg: "sm:max-w-[750px]",
+    xl: "sm:max-w-[900px]"
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("gap-0", maxWidthClasses[maxWidth])}>
-        <DialogHeader className="pb-6 border-b border-gray-100">
-          <DialogTitle className="text-xl font-semibold text-gray-900">
+      <DialogContent
+        className={cn(
+          "gap-0 max-h-[90vh] overflow-hidden flex flex-col",
+          "p-0 rounded-xl shadow-2xl border-0",
+          maxWidthClasses[maxWidth]
+        )}
+      >
+        {/* Header - Fixed */}
+        <DialogHeader className="px-6 py-5 border-b border-gray-100 bg-white rounded-t-xl">
+          <DialogTitle className="text-xl font-semibold text-gray-900 leading-tight">
             {title}
           </DialogTitle>
           {description && (
-            <DialogDescription className="text-gray-600 mt-2">
+            <DialogDescription className="text-gray-600 mt-2 leading-relaxed">
               {description}
             </DialogDescription>
           )}
         </DialogHeader>
-        <div className="py-6">
+
+        {/* Content - Scrollable */}
+        <div className="flex-1 overflow-y-auto px-6 py-6">
           {children}
         </div>
       </DialogContent>
@@ -79,36 +88,46 @@ export function FormContainer({
   cancelText = "Hủy"
 }: FormContainerProps) {
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
-      <div className="space-y-6">
-        {children}
-      </div>
+    <div className="flex flex-col h-full">
+      {/* Form Content - Scrollable */}
+      <form onSubmit={onSubmit} className="flex flex-col h-full">
+        <div className="flex-1 space-y-6 pb-6">
+          {children}
+        </div>
 
-      <DialogFooter className="pt-6 border-t border-gray-100 gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={loading}
-          className="h-11 px-6"
-        >
-          <X className="w-4 h-4 mr-2" />
-          {cancelText}
-        </Button>
-        <Button
-          type="submit"
-          disabled={loading}
-          className="h-11 px-6 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800"
-        >
-          {loading ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4 mr-2" />
-          )}
-          {loading ? "Đang lưu..." : submitText}
-        </Button>
-      </DialogFooter>
-    </form>
+        {/* Footer - Fixed */}
+        <div className="border-t border-gray-100 bg-gray-50 -mx-6 px-6 py-4 rounded-b-xl">
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={loading}
+              className="h-11 px-6 bg-white hover:bg-gray-50"
+            >
+              <X className="w-4 h-4 mr-2" />
+              {cancelText}
+            </Button>
+            <Button
+              type="submit"
+              disabled={loading}
+              className="h-11 px-6 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 shadow-md"
+              style={{
+                background: 'linear-gradient(to right, #dc2626, #b91c1c)',
+                borderColor: '#dc2626'
+              }}
+            >
+              {loading ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {loading ? "Đang lưu..." : submitText}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </div>
   );
 }
 
@@ -121,17 +140,19 @@ interface FormSectionProps {
 
 export function FormSection({ title, children, columns = 1 }: FormSectionProps) {
   const gridClasses = {
-    1: "grid grid-cols-1 gap-4",
-    2: "grid grid-cols-1 md:grid-cols-2 gap-4",
-    3: "grid grid-cols-1 md:grid-cols-3 gap-4"
+    1: "grid grid-cols-1 gap-5",
+    2: "grid grid-cols-1 md:grid-cols-2 gap-5 gap-x-6",
+    3: "grid grid-cols-1 md:grid-cols-3 gap-5 gap-x-6"
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {title && (
-        <h3 className="text-sm font-medium text-gray-900 pb-2 border-b border-gray-100">
-          {title}
-        </h3>
+        <div className="border-l-4 border-red-500 pl-4 py-2 bg-red-50 rounded-r-lg">
+          <h3 className="text-base font-semibold text-gray-900">
+            {title}
+          </h3>
+        </div>
       )}
       <div className={gridClasses[columns]}>
         {children}
@@ -232,14 +253,20 @@ interface SwitchFieldProps {
 
 export function SwitchField({ label, checked, onCheckedChange, description }: SwitchFieldProps) {
   return (
-    <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-      <div className="space-y-1">
-        <Label className="text-sm font-medium text-gray-700">{label}</Label>
+    <div className="flex items-start justify-between p-4 bg-gradient-to-r from-gray-50 to-white rounded-xl border border-gray-100 hover:border-gray-200 transition-colors">
+      <div className="space-y-1 flex-1 pr-4">
+        <Label className="text-sm font-semibold text-gray-800">{label}</Label>
         {description && (
-          <p className="text-sm text-gray-500">{description}</p>
+          <p className="text-sm text-gray-600 leading-relaxed">{description}</p>
         )}
       </div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+      <div className="flex-shrink-0">
+        <Switch
+          checked={checked}
+          onCheckedChange={onCheckedChange}
+          className="data-[state=checked]:bg-red-600"
+        />
+      </div>
     </div>
   );
 }

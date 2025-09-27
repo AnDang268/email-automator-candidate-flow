@@ -227,7 +227,7 @@ const Auth = () => {
     <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-gray-50">
       <div className="min-h-screen flex">
         {/* Left Panel - Brand & Visual */}
-        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-red-600 via-red-700 to-red-800 relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-red-500 via-red-600 to-red-700 relative overflow-hidden">
           {/* Background Pattern */}
           <div className="absolute inset-0 opacity-10">
             <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-white rounded-full blur-3xl"></div>
@@ -346,8 +346,12 @@ const Auth = () => {
                       </div>
                       <Button
                         type="submit"
-                        className="w-full h-12 text-base bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800"
+                        className="w-full h-12 text-base bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 !bg-gradient-to-r"
                         disabled={loading}
+                        style={{
+                          background: 'linear-gradient(to right, #dc2626, #b91c1c)',
+                          borderColor: '#dc2626'
+                        }}
                       >
                         {loading ? "Đang đăng nhập..." : "Đăng nhập"}
                       </Button>
@@ -422,6 +426,10 @@ const Auth = () => {
                         type="submit"
                         className="w-full h-12 text-base bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700"
                         disabled={loading}
+                        style={{
+                          background: 'linear-gradient(to right, #ef4444, #dc2626)',
+                          borderColor: '#ef4444'
+                        }}
                       >
                         {loading ? "Đang đăng ký..." : "Tạo tài khoản"}
                       </Button>
@@ -457,6 +465,10 @@ const Auth = () => {
                           type="submit"
                           className="w-full h-12 text-base bg-gradient-to-r from-red-500 to-red-700 hover:from-red-600 hover:to-red-800"
                           disabled={loading}
+                          style={{
+                            background: 'linear-gradient(to right, #ef4444, #b91c1c)',
+                            borderColor: '#ef4444'
+                          }}
                         >
                           {loading ? "Đang gửi..." : "Gửi link khôi phục"}
                         </Button>
