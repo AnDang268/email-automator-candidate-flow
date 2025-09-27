@@ -1582,16 +1582,16 @@ const ImprovedMasterDataManagement = () => {
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
             <div className="relative">
-              <TabsList className="flex w-full overflow-x-auto scrollbar-hide">
-                <TabsTrigger value="sources" className="shrink-0">Nguồn ứng viên</TabsTrigger>
-                <TabsTrigger value="positions" className="shrink-0">Vị trí tuyển dụng</TabsTrigger>
-                <TabsTrigger value="departments" className="shrink-0">Phòng ban</TabsTrigger>
-                <TabsTrigger value="interviewers" className="shrink-0">Người phỏng vấn</TabsTrigger>
-                <TabsTrigger value="genders" className="shrink-0">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="locations" className="shrink-0">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="company" className="shrink-0">🏢 Company Info</TabsTrigger>
-                <TabsTrigger value="emails" className="shrink-0">📧 Email Templates</TabsTrigger>
-                <TabsTrigger value="configs" className="shrink-0">⚙️ App Configs</TabsTrigger>
+              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit">
+                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit">Nguồn ứng viên</TabsTrigger>
+                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit">Vị trí tuyển dụng</TabsTrigger>
+                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit">Phòng ban</TabsTrigger>
+                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit">Người phỏng vấn</TabsTrigger>
+                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit">🏢 Company Info</TabsTrigger>
+                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit">📧 Email Templates</TabsTrigger>
+                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit">⚙️ App Configs</TabsTrigger>
               </TabsList>
             </div>
 

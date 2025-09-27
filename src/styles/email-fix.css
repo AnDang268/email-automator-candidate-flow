@@ -74,3 +74,16 @@ h1, h2, h3, h4, h5, h6,
   color: #6b7280 !important;
   -webkit-text-fill-color: #6b7280 !important;
 }
+
+/* Fix tab text truncation issues */
+[role="tablist"] {
+  min-width: fit-content !important;
+}
+
+[role="tab"] {
+  white-space: nowrap !important;
+  min-width: fit-content !important;
+  flex-shrink: 0 !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+}
