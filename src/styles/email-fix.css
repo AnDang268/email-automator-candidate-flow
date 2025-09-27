@@ -1,8 +1,5 @@
 /* Fix for removing yellow autofill highlighting in email templates */
-* {
-  -webkit-text-fill-color: inherit !important;
-  background-color: transparent !important;
-}
+/* Remove global styles - they were causing UI issues */
 
 /* Prevent autofill highlighting */
 input:-webkit-autofill,
@@ -28,15 +25,52 @@ mark,
   color: inherit !important;
 }
 
-/* Email content specific fixes */
+/* Email content specific fixes - only target email components */
 .email-content,
-.email-template {
+.email-template,
+.email-compose,
+.email-preview,
+[data-email-content],
+.tiptap-editor {
   background: white !important;
   color: #000 !important;
 }
 
 .email-content *,
-.email-template * {
+.email-template *,
+.email-compose *,
+.email-preview *,
+[data-email-content] *,
+.tiptap-editor * {
   background: transparent !important;
-  -webkit-text-fill-color: inherit !important;
+  -webkit-text-fill-color: #000 !important;
+  color: #000 !important;
+}
+
+/* Fix for Master Data Management and general UI text visibility */
+.min-h-screen,
+.bg-gradient-to-br {
+  color: inherit;
+}
+
+/* Ensure proper text colors for cards and content */
+.bg-white,
+.bg-card,
+.card {
+  color: #000;
+}
+
+/* Fix specific text elements that might be affected */
+h1, h2, h3, h4, h5, h6,
+.text-lg, .text-xl, .text-2xl,
+.font-semibold, .font-bold,
+.text-gray-900, .text-gray-800, .text-gray-700 {
+  -webkit-text-fill-color: currentColor !important;
+  color: inherit !important;
+}
+
+/* Ensure muted text is visible */
+.text-muted-foreground {
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280 !important;
 }
