@@ -268,57 +268,70 @@ const ImprovedMasterDataManagement = () => {
         try {
           console.log('🔍 Fetching company contacts (interviewers)...');
 
-          // First try v_interviewers view
-          let { data, error } = await supabase
-            .from("v_interviewers")
+          // Step 1: Try to get all company_contacts first to check if table exists and has data
+          console.log('📋 Step 1: Checking company_contacts table...');
+          const { data: allData, error: allError } = await supabase
+            .from("company_contacts")
             .select("*")
-            .eq('can_be_interviewer', true)
-            .eq('is_active', true)
-            .order("sort_order");
+            .limit(50);
 
-          // If view doesn't exist, fallback to company_contacts table
-          if (error && error.code === '42P01') {
-            console.log('⚠️ v_interviewers view not found, falling back to company_contacts...');
-
-            const fallbackResult = await supabase
-              .from("company_contacts")
-              .select("*")
-              .eq('can_be_interviewer', true)
-              .eq('is_active', true)
-              .order("sort_order");
-
-            data = fallbackResult.data;
-            error = fallbackResult.error;
+          if (allError) {
+            console.error('❌ company_contacts table error:', allError);
+            setCompanyContacts([]);
+            return { success: false, error: allError };
           }
 
-          // If still no data, try without filters to see if there's any data at all
-          if (!error && (!data || data.length === 0)) {
-            console.log('⚠️ No active interviewers found, checking for any company_contacts...');
+          console.log('📊 Total company_contacts records:', allData?.length || 0);
+          if (allData && allData.length > 0) {
+            console.log('📋 Sample record:', allData[0]);
+            console.log('🔍 Available columns:', Object.keys(allData[0]));
+          }
 
-            const { data: allData, error: allError } = await supabase
-              .from("company_contacts")
-              .select("*")
-              .limit(10);
+          // Step 2: Try to filter for interviewers if we have data
+          let data = allData;
+          if (allData && allData.length > 0) {
+            console.log('📋 Step 2: Filtering for interviewers...');
 
-            console.log('📊 Total company_contacts records:', allData?.length || 0);
-            if (allData && allData.length > 0) {
-              console.log('📋 Sample record:', allData[0]);
-              console.log('🎯 Using all company_contacts as fallback...');
+            // Try different filtering approaches based on available columns
+            const firstRecord = allData[0];
+            const hasCanBeInterviewer = 'can_be_interviewer' in firstRecord;
+            const hasIsActive = 'is_active' in firstRecord;
+
+            if (hasCanBeInterviewer) {
+              console.log('✅ Found can_be_interviewer column, filtering...');
+              const filteredData = allData.filter(contact =>
+                contact.can_be_interviewer === true &&
+                (!hasIsActive || contact.is_active !== false)
+              );
+              console.log('🎯 Filtered interviewers count:', filteredData.length);
+              data = filteredData;
+            } else {
+              console.log('⚠️ No can_be_interviewer column found, using all contacts');
+              // Use all data as fallback
               data = allData;
             }
           }
 
-          if (error) {
-            console.error('❌ Error fetching company contacts:', error);
-            setCompanyContacts([]);
-            return { success: false, error };
-          } else {
-            console.log('✅ Loaded', data?.length || 0, 'company contacts');
-            setCompanyContacts(data || []);
-            return { success: true, missing: false };
+          // Step 3: Try v_interviewers view as alternative
+          if (!data || data.length === 0) {
+            console.log('📋 Step 3: Trying v_interviewers view...');
+            const { data: viewData, error: viewError } = await supabase
+              .from("v_interviewers")
+              .select("*")
+              .order("sort_order");
+
+            if (!viewError && viewData && viewData.length > 0) {
+              console.log('✅ Loaded from v_interviewers view:', viewData.length);
+              data = viewData;
+            }
           }
+
+          console.log('✅ Final result: Loaded', data?.length || 0, 'company contacts');
+          setCompanyContacts(data || []);
+          return { success: true, missing: false };
+
         } catch (error) {
-          console.error('Exception fetching company_contacts:', error);
+          console.error('💥 Exception fetching company_contacts:', error);
           setCompanyContacts([]);
           return { success: false, error };
         }

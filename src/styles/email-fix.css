@@ -142,7 +142,34 @@ button[role="tab"][data-state="active"] {
   max-width: 100% !important;
 }
 
+/* Fix sidebar responsive layout issues */
+main {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  transition: all 0.3s ease !important;
+}
+
+/* Ensure proper content area adjustment when sidebar changes */
+.transition-all {
+  transition: margin-left 0.3s ease, width 0.3s ease !important;
+}
+
 /* Fix any overflow issues */
 body, html {
   overflow-x: hidden !important;
+}
+
+/* Force responsive layout for all screen sizes */
+@media (min-width: 1024px) {
+  .lg\:ml-72 {
+    margin-left: 18rem !important;
+    width: calc(100% - 18rem) !important;
+  }
+
+  .lg\:ml-16 {
+    margin-left: 4rem !important;
+    width: calc(100% - 4rem) !important;
+  }
 }
