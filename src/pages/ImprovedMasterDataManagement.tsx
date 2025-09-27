@@ -103,6 +103,11 @@ const ImprovedMasterDataManagement = () => {
   const [isSourceDialogOpen, setIsSourceDialogOpen] = useState(false);
   const [sourceFormData, setSourceFormData] = useState<Partial<CandidateSource>>({});
 
+  // Company Info State
+  const [selectedCompanyInfo, setSelectedCompanyInfo] = useState<any | null>(null);
+  const [isCompanyInfoDialogOpen, setIsCompanyInfoDialogOpen] = useState(false);
+  const [companyInfoFormData, setCompanyInfoFormData] = useState<any>({});
+
   // Debug candidate sources state changes
   useEffect(() => {
     console.log('🔄 Candidate sources state updated:', candidateSources?.length || 0, 'items');
@@ -1171,6 +1176,112 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Company Info CRUD functions
+  const handleCompanyInfoEdit = (company: any) => {
+    setSelectedCompanyInfo(company);
+    setCompanyInfoFormData(company);
+    setIsCompanyInfoDialogOpen(true);
+  };
+
+  const handleCompanyInfoAdd = () => {
+    setSelectedCompanyInfo(null);
+    setCompanyInfoFormData({
+      company_name: '',
+      company_full_name: '',
+      address: '',
+      branch_address: '',
+      tax_code: '',
+      phone: '',
+      email: '',
+      website: '',
+      logo_url: '',
+      is_active: true
+    });
+    setIsCompanyInfoDialogOpen(true);
+  };
+
+  const handleCompanyInfoSave = async () => {
+    try {
+      setSaving(true);
+
+      if (!companyInfoFormData.company_name?.trim()) {
+        toast({
+          title: "Lỗi validation",
+          description: "Vui lòng điền tên công ty",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const companyData = {
+        company_name: companyInfoFormData.company_name.trim(),
+        company_full_name: companyInfoFormData.company_full_name?.trim() || null,
+        address: companyInfoFormData.address?.trim() || null,
+        branch_address: companyInfoFormData.branch_address?.trim() || null,
+        tax_code: companyInfoFormData.tax_code?.trim() || null,
+        phone: companyInfoFormData.phone?.trim() || null,
+        email: companyInfoFormData.email?.trim() || null,
+        website: companyInfoFormData.website?.trim() || null,
+        logo_url: companyInfoFormData.logo_url?.trim() || null,
+        is_active: companyInfoFormData.is_active ?? true
+      };
+
+      const { error } = await supabase
+        .from("company_info")
+        .upsert(selectedCompanyInfo ? { ...companyData, id: selectedCompanyInfo.id } : companyData);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: selectedCompanyInfo ? "Đã cập nhật thông tin công ty" : "Đã tạo thông tin công ty mới",
+      });
+
+      setIsCompanyInfoDialogOpen(false);
+      setSelectedCompanyInfo(null);
+      setCompanyInfoFormData({});
+      fetchAllMasterData();
+
+    } catch (error) {
+      console.error("Error saving company info:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể lưu thông tin công ty",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCompanyInfoDelete = async (company: any) => {
+    try {
+      const { error } = await supabase
+        .from("company_info")
+        .delete()
+        .eq("id", company.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa thông tin công ty",
+      });
+      fetchAllMasterData();
+    } catch (error) {
+      console.error("Error deleting company info:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa thông tin công ty",
+        variant: "destructive",
+      });
+    }
+  };
+
   // Database diagnostic function
   const handleDatabaseDiagnostic = async () => {
     try {
@@ -1593,7 +1704,7 @@ const ImprovedMasterDataManagement = () => {
                   return (
                     <MobileCard
                       key={source?.id || index}
-                      title={source?.label || 'N/A'}
+                      title={source?.label || source?.name || 'N/A'}
                       subtitle={source?.description || `Mã: ${source?.code || 'N/A'}`}
                       status={source?.is_active ? 
                         { label: "Hoạt động", variant: "default" } : 
@@ -1869,16 +1980,18 @@ const ImprovedMasterDataManagement = () => {
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => {
-                                      // Add edit functionality here
-                                      toast({
-                                        title: "Chỉnh sửa thông tin công ty",
-                                        description: "Tính năng đang được phát triển",
-                                      });
-                                    }}
+                                    onClick={() => handleCompanyInfoEdit(company)}
                                   >
                                     <Edit className="w-4 h-4 mr-2" />
                                     Chỉnh sửa
+                                  </Button>
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => handleCompanyInfoDelete(company)}
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Xóa
                                   </Button>
                                 </div>
                               </div>
@@ -1895,7 +2008,7 @@ const ImprovedMasterDataManagement = () => {
                                   </div>
                                   <div>
                                     <label className="text-sm font-medium text-gray-700">Email liên hệ</label>
-                                    <p className="text-sm text-gray-900">{company.contact_email || 'Chưa cập nhật'}</p>
+                                    <p className="text-sm text-gray-900">{company.email || 'Chưa cập nhật'}</p>
                                   </div>
                                   <div>
                                     <label className="text-sm font-medium text-gray-700">Website</label>
@@ -1910,12 +2023,12 @@ const ImprovedMasterDataManagement = () => {
                                   </div>
                                   <div>
                                     <label className="text-sm font-medium text-gray-700">Chi nhánh 1</label>
-                                    <p className="text-sm text-gray-900">{company.address_branch_1 || 'Chưa cập nhật'}</p>
+                                    <p className="text-sm text-gray-900">{company.branch_address || 'Chưa cập nhật'}</p>
                                   </div>
                                   <div>
                                     <label className="text-sm font-medium text-gray-700">HR Contact</label>
                                     <p className="text-sm text-gray-900">
-                                      {company.hr_contact_name || 'Chưa cập nhật'} - {company.hr_contact_phone || 'Chưa có SĐT'}
+                                      Chưa có dữ liệu HR Contact
                                     </p>
                                   </div>
                                   <div>
@@ -1948,6 +2061,14 @@ const ImprovedMasterDataManagement = () => {
                           >
                             <Plus className="h-4 w-4 mr-2" />
                             Tạo bảng Company Info
+                          </Button>
+                          <Button
+                            onClick={handleCompanyInfoAdd}
+                            variant="outline"
+                            disabled={loading}
+                          >
+                            <Building className="h-4 w-4 mr-2" />
+                            Thêm thông tin công ty
                           </Button>
                           <Button
                             onClick={handleVerifyCompanyTable}
@@ -2397,6 +2518,140 @@ const ImprovedMasterDataManagement = () => {
               Hủy
             </Button>
             <Button onClick={handleContactSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Company Info Dialog */}
+      <Dialog open={isCompanyInfoDialogOpen} onOpenChange={setIsCompanyInfoDialogOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedCompanyInfo ? "Sửa thông tin công ty" : "Thêm thông tin công ty"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="company-name">Tên công ty *</Label>
+              <Input
+                id="company-name"
+                value={companyInfoFormData.company_name || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_name: e.target.value }))}
+                placeholder="CÔNG TY TNHH KIÊN THÀNH TÍN"
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="company-full-name">Tên công ty đầy đủ</Label>
+              <Input
+                id="company-full-name"
+                value={companyInfoFormData.company_full_name || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_full_name: e.target.value }))}
+                placeholder="CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-address">Địa chỉ</Label>
+                <Input
+                  id="company-address"
+                  value={companyInfoFormData.address || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, address: e.target.value }))}
+                  placeholder="30 Đường số 5, Phường Bình Phú, TP.HCM"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-branch">Chi nhánh</Label>
+                <Input
+                  id="company-branch"
+                  value={companyInfoFormData.branch_address || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, branch_address: e.target.value }))}
+                  placeholder="66 An Dương Vương, Phường An Lạc, TP.HCM"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-tax">Mã số thuế</Label>
+                <Input
+                  id="company-tax"
+                  value={companyInfoFormData.tax_code || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, tax_code: e.target.value }))}
+                  placeholder="0311814107"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-phone">Điện thoại</Label>
+                <Input
+                  id="company-phone"
+                  value={companyInfoFormData.phone || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  placeholder="(028) 3751 9135"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-email">Email</Label>
+                <Input
+                  id="company-email"
+                  type="email"
+                  value={companyInfoFormData.email || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, email: e.target.value }))}
+                  placeholder="nhansu@kienthanhtin.com"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-website">Website</Label>
+                <Input
+                  id="company-website"
+                  value={companyInfoFormData.website || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
+                  placeholder="kienthanhtin.com"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="company-logo">Logo URL</Label>
+              <Input
+                id="company-logo"
+                value={companyInfoFormData.logo_url || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
+                placeholder="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="company-active"
+                checked={companyInfoFormData.is_active !== false}
+                onCheckedChange={(checked) => setCompanyInfoFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="company-active">Kích hoạt</Label>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCompanyInfoDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleCompanyInfoSave} disabled={saving}>
               {saving ? (
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
               ) : (
