@@ -16,16 +16,26 @@ export async function createCompanyInfoTable() {
       .eq('is_active', true)
       .limit(1);
 
+    let company = null;
     if (fetchError || !companyData || companyData.length === 0) {
-      console.warn('⚠️ No company data found in company_contacts');
-      return {
-        success: false,
-        error: 'No company data found to migrate'
+      console.warn('⚠️ No company data found in company_contacts, using default company info');
+      // Use default company info from companyInfoService fallback
+      company = {
+        company_name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+        company_full_name: 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
+        company_address: '30 Đường số 5, Phường Bình Phú, TP.HCM',
+        company_branch_address: '66 An Dương Vương, Phường An Lạc, TP.HCM',
+        company_tax_code: '0311814107',
+        company_phone: '(028) 3751 9135',
+        company_email: 'nhansu@kienthanhtin.com',
+        company_website: 'kienthanhtin.com',
+        company_logo_url: '/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png'
       };
+    } else {
+      company = companyData[0];
     }
 
-    const company = companyData[0];
-    console.log('📊 Found company data to migrate:', company);
+    console.log('📊 Company data to use:', company);
 
     // 2. Tạo SQL để tạo table
     const createTableSQL = `

@@ -258,20 +258,36 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      // Fetch company contacts (interviewers) - FIXED to use v_interviewers view
+      // Fetch company contacts (interviewers) - with fallback
       const fetchCompanyContacts = async () => {
         try {
           console.log('🔍 Fetching company contacts (interviewers)...');
 
-          const { data, error } = await supabase
+          // First try v_interviewers view
+          let { data, error } = await supabase
             .from("v_interviewers")
             .select("*")
             .eq('can_be_interviewer', true)
             .eq('is_active', true)
             .order("sort_order");
 
+          // If view doesn't exist, fallback to company_contacts table
+          if (error && error.code === '42P01') {
+            console.log('⚠️ v_interviewers view not found, falling back to company_contacts...');
+
+            const fallbackResult = await supabase
+              .from("company_contacts")
+              .select("*")
+              .eq('can_be_interviewer', true)
+              .eq('is_active', true)
+              .order("sort_order");
+
+            data = fallbackResult.data;
+            error = fallbackResult.error;
+          }
+
           if (error) {
-            console.error('❌ Error fetching v_interviewers:', error);
+            console.error('❌ Error fetching company contacts:', error);
             setCompanyContacts([]);
             return { success: false, error };
           } else {
@@ -316,23 +332,28 @@ const ImprovedMasterDataManagement = () => {
           const { data, error } = await supabase
             .from("company_info")
             .select("*")
-            .eq("is_active", true)
-            .single();
+            .eq("is_active", true);
 
           if (error && error.code === '42P01') {
-            setCompanyInfo(null);
+            console.log('⚠️ company_info table does not exist');
+            setCompanyInfo([]);
             return { success: true, missing: true };
           } else if (error) {
             console.error('Error loading company info:', error);
-            setCompanyInfo(null);
+            setCompanyInfo([]);
             return { success: false, error };
+          } else if (!data || data.length === 0) {
+            console.log('⚠️ company_info table exists but has no active data');
+            setCompanyInfo([]);
+            return { success: true, missing: true };
           } else {
             console.log('✅ Company info loaded:', data);
             setCompanyInfo(data);
             return { success: true, missing: false };
           }
         } catch (error) {
-          setCompanyInfo(null);
+          console.error('Exception in fetchCompanyInfo:', error);
+          setCompanyInfo([]);
           return { success: false, error };
         }
       };
@@ -1076,6 +1097,8 @@ const ImprovedMasterDataManagement = () => {
           title: "✅ Company info table created",
           description: result.message || "Table created and data migrated successfully",
         });
+        // Refresh all data to load the newly created company info
+        fetchAllMasterData();
       } else if (result.needsManualCreation) {
         toast({
           title: "⚠️ Manual table creation needed",
@@ -1747,7 +1770,7 @@ const ImprovedMasterDataManagement = () => {
               <ListView
                 title="Quản lý người phỏng vấn"
                 description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"
-                items={companyContacts.filter(contact => contact.can_be_interviewer)}
+                items={companyContacts}
                 renderItem={(interviewer) => (
                   <MobileCard
                     key={interviewer.id}
