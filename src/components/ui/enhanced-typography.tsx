@@ -121,17 +121,17 @@ export const PageHeader = ({
   className?: string;
 }) => (
   <div className={cn(
-    'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg',
+    'bg-gradient-to-r from-white via-gray-50 to-red-50 text-gray-900 shadow-lg border-b border-gray-100',
     className
   )}>
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
       <div className="py-6 lg:py-8">
         {breadcrumbs && (
-          <nav className="mb-4 text-sm text-blue-100">
+          <nav className="mb-4 text-sm text-gray-600">
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
                 {index > 0 && <span className="mx-2">/</span>}
-                <span className={crumb.href ? 'hover:text-white cursor-pointer' : ''}>
+                <span className={crumb.href ? 'hover:text-red-600 cursor-pointer' : ''}>
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -142,17 +142,17 @@ export const PageHeader = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <h1 className="page-header-title text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
+              <h1 className="page-header-title text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-red-700">
                 {title}
               </h1>
               {badge && (
-                <span className="inline-flex px-3 py-1 text-xs font-medium bg-white/20 text-white border border-white/30 rounded-full">
+                <span className="inline-flex px-3 py-1 text-xs font-medium bg-red-100 text-red-700 border border-red-200 rounded-full">
                   {badge}
                 </span>
               )}
             </div>
             {description && (
-              <p className="page-header-description text-lg text-blue-100 max-w-2xl">
+              <p className="page-header-description text-lg text-gray-600 max-w-2xl">
                 {description}
               </p>
             )}
@@ -230,7 +230,7 @@ export const enhancedClasses = {
 
   // Header styles
   pageTitle: "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight",
-  pageDescription: "text-lg text-blue-100 max-w-2xl",
+  pageDescription: "text-lg text-gray-600 max-w-2xl",
 
   // Card styles
   cardTitle: "text-lg font-semibold text-gray-900 leading-tight mb-2",

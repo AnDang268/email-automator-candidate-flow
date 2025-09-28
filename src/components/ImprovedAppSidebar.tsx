@@ -220,33 +220,33 @@ export function ImprovedAppSidebar() {
     <Sidebar className={isCollapsed ? "w-16" : "w-72"} collapsible="icon">
       <SidebarContent className="bg-gradient-to-b from-slate-50 to-white">
         {/* Logo Section */}
-        <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-purple-600">
+        <div className="p-4 border-b bg-gradient-to-r from-white via-gray-50 to-red-50 border-gray-100">
           {!isCollapsed ? (
             <div className="space-y-2">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
-                  <Zap className="h-6 w-6 text-blue-600" />
+                <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                  <Zap className="h-6 w-6 text-red-600" />
                 </div>
-                <div className="text-white">
+                <div className="text-gray-900">
                   <h1 className="font-bold text-lg">HR System</h1>
-                  <p className="text-xs text-blue-100">Kiên Thành Tín</p>
+                  <p className="text-xs text-gray-600">Kiên Thành Tín</p>
                 </div>
               </div>
               {/* Quick Stats */}
-              <div className="grid grid-cols-3 gap-2 text-center text-white">
-                <div className="bg-white/20 rounded px-2 py-1">
+              <div className="grid grid-cols-3 gap-2 text-center text-gray-700">
+                <div className="bg-red-50 border border-red-100 rounded px-2 py-1">
                   <div className="text-sm font-bold">
                     {isLoadingStats ? "..." : stats.candidates}
                   </div>
                   <div className="text-xs">Ứng viên</div>
                 </div>
-                <div className="bg-white/20 rounded px-2 py-1">
+                <div className="bg-red-50 border border-red-100 rounded px-2 py-1">
                   <div className="text-sm font-bold">
                     {isLoadingStats ? "..." : stats.applications}
                   </div>
                   <div className="text-xs">Đơn ứng</div>
                 </div>
-                <div className="bg-white/20 rounded px-2 py-1">
+                <div className="bg-red-50 border border-red-100 rounded px-2 py-1">
                   <div className="text-sm font-bold">
                     {isLoadingStats ? "..." : stats.voting}
                   </div>
@@ -313,7 +313,7 @@ export function ImprovedAppSidebar() {
             <div className="p-4">
               <div className="mb-4 p-3 rounded-xl bg-white shadow-sm border">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold">
+                  <div className="w-10 h-10 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold">
                     {profile?.full_name?.charAt(0) || 'U'}
                   </div>
                   <div className="flex-1 min-w-0">

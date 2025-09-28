@@ -309,7 +309,7 @@ export function OperaStyleSidebar({
         }}
       >
         {/* Header */}
-        <div className="h-14 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-purple-50 flex items-center px-3">
+        <div className="h-14 border-b border-gray-100 bg-gradient-to-r from-white via-gray-50 to-red-50 flex items-center px-3">
           <Button
             variant="ghost"
             size="sm"
@@ -333,7 +333,7 @@ export function OperaStyleSidebar({
           
           {(isExpanded || isMobileMenuOpen) && (
             <div className="ml-3 flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-red-600 rounded-lg flex items-center justify-center">
                 <Zap className="h-5 w-5 text-white" />
               </div>
               <div>
@@ -422,7 +422,7 @@ export function OperaStyleSidebar({
           {(isExpanded || isMobileMenuOpen) ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
+                <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
                   {profile?.full_name?.charAt(0) || 'U'}
                 </div>
                 <div className="flex-1 min-w-0">
