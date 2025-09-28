@@ -458,7 +458,7 @@ const VotingAdmin: React.FC = () => {
                     Chưa đăng nhập
                   </Badge>
                 )}
-                <Button variant="outline" asChild className="border-white/40 text-white hover:bg-white/20 bg-transparent">
+                <Button variant="outline" asChild className="border-gray-300 text-gray-700 hover:bg-gray-100">
                   <Link to="/voting/settings">
                     <Settings className="w-4 h-4 mr-2" />
                     Cài đặt

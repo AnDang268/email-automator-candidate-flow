@@ -199,31 +199,31 @@ const JudgeScoring: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-gradient-to-r from-blue-600 to-purple-600">
-        <div className="container mx-auto px-4 py-6">
-          <div className="rounded-2xl p-4 bg-white/10 backdrop-blur-sm">
+      <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
+        <div className="container mx-auto px-4 py-6 max-w-6xl">
+          <div className="rounded-2xl p-4 bg-white border border-gray-200 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold text-white">
+                <h1 className="text-2xl font-bold text-red-700">
                   Chấm điểm tiết mục
                 </h1>
-                <p className="text-white/80 text-sm mt-1">
+                <p className="text-gray-600 text-sm mt-1">
                   👨‍⚖️ Giám khảo: <strong>{judge.name}</strong>
                 </p>
               </div>
               <div className="flex items-center gap-4">
-                <div className="text-right text-white">
+                <div className="text-right text-gray-700">
                   <div className="font-medium">Tiến độ</div>
-                  <div className="text-sm opacity-90">
+                  <div className="text-sm text-gray-600">
                     {progress.scored_acts}/{progress.total_acts} tiết mục
                   </div>
                 </div>
                 <div className="w-24">
-                  <Progress 
-                    value={progress.completion_percentage} 
-                    className="bg-white/20"
+                  <Progress
+                    value={progress.completion_percentage}
+                    className="bg-gray-200"
                   />
-                  <div className="text-xs text-white/90 text-center mt-1">
+                  <div className="text-xs text-gray-600 text-center mt-1">
                     {progress.completion_percentage}%
                   </div>
                 </div>

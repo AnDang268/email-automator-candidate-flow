@@ -178,19 +178,19 @@ const VotingSettings: React.FC = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-gradient-to-r from-indigo-600 to-purple-600">
-        <div className="container mx-auto px-4 py-6">
+      <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
+        <div className="container mx-auto px-4 py-6 max-w-6xl">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" asChild className="text-white hover:bg-white/20">
+              <Button variant="ghost" size="sm" asChild className="text-gray-700 hover:bg-gray-100">
                 <Link to="/voting/admin">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Quay lại
                 </Link>
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-white">Cài đặt hệ thống Voting</h1>
-                <p className="text-white/80">Cấu hình tổng thể cho hệ thống chấm điểm</p>
+                <h1 className="text-2xl font-bold text-red-700">Cài đặt hệ thống Voting</h1>
+                <p className="text-gray-600">Cấu hình tổng thể cho hệ thống chấm điểm</p>
               </div>
             </div>
             <div className="flex gap-2">
