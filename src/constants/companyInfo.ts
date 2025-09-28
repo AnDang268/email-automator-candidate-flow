@@ -9,7 +9,7 @@ import { configService } from '@/services/configService';
 
 // Fallback constants - only used when configService fails
 const FALLBACK_COMPANY_INFO = {
-  name: 'Kiên Thành Tín',
+  name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
   fullName: 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
   address: '30 Đường số 5, Phường Bình Phú, TP.HCM',
   branchAddress: '66 An Dương Vương, Phường An Lạc, TP.HCM',
