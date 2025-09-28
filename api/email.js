@@ -358,6 +358,30 @@ const convertPlaintextToHTML = (plaintext) => {
   // Clean up multiple consecutive breaks
   html = html.replace(/(<br>){3,}/g, '<br><br>');
 
+  // Remove duplicate complete signature blocks
+  html = html.replace(
+    /(Trần Thùy Ngọc[^<]*<\/div>)([\s\S]*?)(Trần Thùy Ngọc[^<]*<\/div>)/g,
+    '$1'
+  );
+
+  // Remove duplicate company info blocks
+  html = html.replace(
+    /(CÔNG TY TNHH KIÊN THÀNH TÍN<br>Địa chỉ:[\s\S]*?Điện thoại: \([0-9\)]*[0-9]+)([\s\S]*?)(CÔNG TY TNHH KIÊN THÀNH TÍN<br>Địa chỉ:[\s\S]*?Điện thoại: \([0-9\)]*[0-9]+)/g,
+    '$1'
+  );
+
+  // Remove specific duplicate pattern from image (company name + address block appearing twice)
+  html = html.replace(
+    /(CÔNG TY TNHH KIÊN THÀNH TÍN<br>Địa chỉ: 30 Đường số 5[^<]*<br>Mã số thuế: 0311814107, Điện thoại: [0-9\s\(\)]+)(.*?)(CÔNG TY TNHH KIÊN THÀNH TÍN<br>)/g,
+    '$1'
+  );
+
+  // Clean up any remaining standalone company names at the end
+  html = html.replace(
+    /(<\/div>)(\s*<br>\s*CÔNG TY TNHH KIÊN THÀNH TÍN\s*$)/g,
+    '$1'
+  );
+
   // Ensure proper bullet point indentation with forced black color
   html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
 
