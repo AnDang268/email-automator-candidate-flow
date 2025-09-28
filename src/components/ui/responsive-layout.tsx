@@ -84,7 +84,7 @@ export const PageHeader = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight" style={{color: '#b91c1c'}}>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight" style={{color: '#970707'}}>
                 {title}
               </h1>
               {badge && (
