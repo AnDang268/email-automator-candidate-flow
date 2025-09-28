@@ -65,7 +65,7 @@ export const PageHeader = ({
   breadcrumbs?: { label: string; href?: string }[]
   className?: string
 }) => (
-  <div className={cn('bg-gradient-to-r from-red-50 via-red-100 to-red-200 text-gray-900 shadow-lg border-b border-red-300', className)}>
+  <div className={cn('bg-gradient-to-r from-red-100 via-red-200 to-red-300 text-gray-900 shadow-lg border-b border-red-400', className)}>
     <ResponsiveContainer>
       <div className="py-6 lg:py-8">
         {breadcrumbs && (
@@ -84,7 +84,7 @@ export const PageHeader = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-red-800">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight" style={{color: '#b91c1c'}}>
                 {title}
               </h1>
               {badge && (
