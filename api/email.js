@@ -382,15 +382,21 @@ const convertPlaintextToHTML = (plaintext) => {
     '$1'
   );
 
-  // FINAL AGGRESSIVE DEDUPLICATION - Remove any complete signature appearing after another signature
+  // Remove ONLY the standalone "CÔNG TY TNHH KIÊN THÀNH TÍN" line that appears outside of signature blocks
   html = html.replace(
-    /(Trân trọng,<br><br><div[^>]*>[\s\S]*?<\/div>)([\s\S]*?)(Trân trọng,<br><br><div[^>]*>[\s\S]*?<\/div>)/g,
+    /(<\/div>)(\s*<br>\s*CÔNG TY TNHH KIÊN THÀNH TÍN\s*<br>?)/g,
     '$1'
   );
 
-  // Remove any duplicate styled div containing company info
+  // Remove standalone company name at the very end of email
   html = html.replace(
-    /(<div[^>]*>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?<\/div>)([\s\S]*?)(<div[^>]*>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?<\/div>)/g,
+    /(<br>CÔNG TY TNHH KIÊN THÀNH TÍN)$/g,
+    ''
+  );
+
+  // Remove company name line that appears after signature block
+  html = html.replace(
+    /(<\/div>)(<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
     '$1'
   );
 
