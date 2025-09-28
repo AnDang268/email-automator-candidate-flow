@@ -65,15 +65,15 @@ export const PageHeader = ({
   breadcrumbs?: { label: string; href?: string }[]
   className?: string
 }) => (
-  <div className={cn('bg-gradient-to-r from-red-100 via-red-200 to-red-300 text-gray-900 shadow-lg border-b border-red-400', className)}>
+  <div className={cn('text-white shadow-lg border-b border-red-700', className)} style={{background: 'linear-gradient(to right, #970707, #b91c1c, #970707)'}}>
     <ResponsiveContainer>
       <div className="py-6 lg:py-8">
         {breadcrumbs && (
-          <nav className="mb-4 text-sm text-gray-600">
+          <nav className="mb-4 text-sm text-white/80">
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
                 {index > 0 && <span className="mx-2">/</span>}
-                <span className={crumb.href ? 'hover:text-red-800 cursor-pointer font-medium' : ''}>
+                <span className={crumb.href ? 'hover:text-white cursor-pointer font-medium' : ''}>
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -84,17 +84,17 @@ export const PageHeader = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight" style={{color: '#970707'}}>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
                 {title}
               </h1>
               {badge && (
-                <Badge variant="secondary" className="bg-red-200 text-red-800 border-red-400">
+                <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
                   {badge}
                 </Badge>
               )}
             </div>
             {description && (
-              <p className="text-lg text-gray-600 max-w-2xl">{description}</p>
+              <p className="text-lg text-white/90 max-w-2xl">{description}</p>
             )}
           </div>
 
