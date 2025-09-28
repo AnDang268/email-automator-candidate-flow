@@ -44,7 +44,7 @@ export function EnhancedDialog({
       <DialogContent
         className={cn(
           "gap-0 max-h-[90vh] overflow-hidden flex flex-col",
-          "p-0 rounded-xl shadow-2xl border-0 w-[95vw]",
+          "p-0 rounded-xl shadow-2xl border-0 w-[90vw]",
           maxWidthClasses[maxWidth]
         )}
       >
@@ -91,7 +91,7 @@ export function FormContainer({
     <div className="flex flex-col h-full">
       {/* Form Content - Scrollable */}
       <form onSubmit={onSubmit} className="flex flex-col h-full">
-        <div className="flex-1 space-y-6 pb-6">
+        <div className="flex-1 space-y-6 pb-6 px-6">
           {children}
         </div>
 
