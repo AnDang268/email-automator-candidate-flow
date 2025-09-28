@@ -400,6 +400,35 @@ const convertPlaintextToHTML = (plaintext) => {
     '$1'
   );
 
+  // Remove the specific pattern from the image - company name after tax code line
+  html = html.replace(
+    /(Mã số thuế: [0-9]+, Điện thoại: [0-9\s\(\)]+)(<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
+    '$1'
+  );
+
+  // Remove company name appearing after any phone number line
+  html = html.replace(
+    /(Điện thoại: [0-9\s\(\)]+)(<br>CÔNG TY TNHH KIÊN THÀNH TÍN)/g,
+    '$1'
+  );
+
+  // Final cleanup - remove any remaining standalone company name at the end
+  html = html.replace(
+    /(<br>)*CÔNG TY TNHH KIÊN THÀNH TÍN(<br>)*$/g,
+    ''
+  );
+
+  // Handle plain text patterns that might not be converted to HTML yet
+  html = html.replace(
+    /\nCÔNG TY TNHH KIÊN THÀNH TÍN\n?$/g,
+    ''
+  );
+
+  html = html.replace(
+    /\nCÔNG TY TNHH KIÊN THÀNH TÍN$/g,
+    ''
+  );
+
   // Ensure proper bullet point indentation with forced black color
   html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
 
