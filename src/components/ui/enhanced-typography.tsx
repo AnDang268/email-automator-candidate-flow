@@ -121,7 +121,7 @@ export const PageHeader = ({
   className?: string;
 }) => (
   <div className={cn(
-    'bg-gradient-to-r from-white via-gray-50 to-red-50 text-gray-900 shadow-lg border-b border-gray-100',
+    'bg-gradient-to-r from-gray-50 via-red-50 to-red-100 text-gray-900 shadow-lg border-b border-red-200',
     className
   )}>
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
@@ -131,7 +131,7 @@ export const PageHeader = ({
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
                 {index > 0 && <span className="mx-2">/</span>}
-                <span className={crumb.href ? 'hover:text-red-600 cursor-pointer' : ''}>
+                <span className={crumb.href ? 'hover:text-red-700 cursor-pointer font-medium' : ''}>
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -142,11 +142,11 @@ export const PageHeader = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <h1 className="page-header-title text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-red-700">
+              <h1 className="page-header-title text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-red-600">
                 {title}
               </h1>
               {badge && (
-                <span className="inline-flex px-3 py-1 text-xs font-medium bg-red-100 text-red-700 border border-red-200 rounded-full">
+                <span className="inline-flex px-3 py-1 text-xs font-medium bg-red-100 text-red-600 border border-red-300 rounded-full">
                   {badge}
                 </span>
               )}
@@ -236,5 +236,9 @@ export const enhancedClasses = {
   cardTitle: "text-lg font-semibold text-gray-900 leading-tight mb-2",
 
   // Section styles
-  sectionHeader: "text-xl font-semibold text-gray-900 mb-4"
+  sectionHeader: "text-xl font-semibold text-gray-900 mb-4",
+
+  // Header button styles for better visibility
+  headerButtonSecondary: "bg-red-100 text-red-700 border-red-300 hover:bg-red-200 hover:text-red-800",
+  headerButtonOutline: "border-red-400 text-red-700 hover:bg-red-100 hover:text-red-800 bg-white"
 };

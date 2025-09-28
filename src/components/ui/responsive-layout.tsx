@@ -65,7 +65,7 @@ export const PageHeader = ({
   breadcrumbs?: { label: string; href?: string }[]
   className?: string
 }) => (
-  <div className={cn('bg-gradient-to-r from-white via-gray-50 to-red-50 text-gray-900 shadow-lg border-b border-gray-100', className)}>
+  <div className={cn('bg-gradient-to-r from-gray-50 via-red-50 to-red-100 text-gray-900 shadow-lg border-b border-red-200', className)}>
     <ResponsiveContainer>
       <div className="py-6 lg:py-8">
         {breadcrumbs && (
@@ -73,7 +73,7 @@ export const PageHeader = ({
             {breadcrumbs.map((crumb, index) => (
               <React.Fragment key={index}>
                 {index > 0 && <span className="mx-2">/</span>}
-                <span className={crumb.href ? 'hover:text-red-600 cursor-pointer' : ''}>
+                <span className={crumb.href ? 'hover:text-red-700 cursor-pointer font-medium' : ''}>
                   {crumb.label}
                 </span>
               </React.Fragment>
@@ -84,11 +84,11 @@ export const PageHeader = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-red-700">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-red-600">
                 {title}
               </h1>
               {badge && (
-                <Badge variant="secondary" className="bg-red-100 text-red-700 border-red-200">
+                <Badge variant="secondary" className="bg-red-100 text-red-600 border-red-300">
                   {badge}
                 </Badge>
               )}
@@ -199,8 +199,8 @@ export const ActionButtonGroup = ({
         className={cn(
           "whitespace-nowrap font-medium transition-all duration-200",
           size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
-          context === 'header' && action.variant === 'secondary' && 'header-button-secondary',
-          context === 'header' && action.variant === 'outline' && 'header-button-outline'
+          context === 'header' && action.variant === 'secondary' && 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200 hover:text-red-800',
+          context === 'header' && action.variant === 'outline' && 'border-red-400 text-red-700 hover:bg-red-100 hover:text-red-800 bg-white'
         )}
       >
         {action.loading ? (
