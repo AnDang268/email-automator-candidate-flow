@@ -227,52 +227,52 @@ const Auth = () => {
     <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-gray-50">
       <div className="min-h-screen flex">
         {/* Left Panel - Brand & Visual */}
-        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-red-500 via-red-600 to-red-700 relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-white via-gray-50 to-red-50 relative overflow-hidden">
           {/* Background Pattern */}
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-white rounded-full blur-3xl"></div>
-            <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-white rounded-full blur-3xl"></div>
+          <div className="absolute inset-0 opacity-20">
+            <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-red-200 rounded-full blur-3xl"></div>
+            <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-red-100 rounded-full blur-3xl"></div>
           </div>
 
           {/* Content */}
-          <div className="relative z-10 flex flex-col justify-center items-center text-white p-12 w-full">
+          <div className="relative z-10 flex flex-col justify-center items-center text-gray-900 p-12 w-full">
             <div className="text-center space-y-8">
               <div className="space-y-4">
                 <img
                   src="/logo-ktt-do.png"
                   alt="Kiên Thành Tín Logo"
-                  className="h-16 mx-auto filter brightness-150"
+                  className="h-16 mx-auto"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
                     document.getElementById('logo-fallback-left')!.style.display = 'block';
                   }}
                 />
-                <div id="logo-fallback-left" className="text-3xl font-bold" style={{display: 'none'}}>
+                <div id="logo-fallback-left" className="text-3xl font-bold text-red-600" style={{display: 'none'}}>
                   KIÊN THÀNH TÍN
                 </div>
               </div>
 
               <div className="space-y-4">
-                <h1 className="text-4xl font-bold leading-tight">
+                <h1 className="text-4xl font-bold leading-tight text-red-700">
                   Hệ thống quản lý<br />ứng viên hiện đại
                 </h1>
-                <p className="text-xl text-red-100 max-w-md">
+                <p className="text-xl text-gray-600 max-w-md">
                   Tối ưu hóa quy trình tuyển dụng với công nghệ AI và automation
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 text-left max-w-sm">
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-red-300 rounded-full"></div>
-                  <span className="text-red-100">Quản lý ứng viên thông minh</span>
+                  <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                  <span className="text-gray-700">Quản lý ứng viên thông minh</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-red-200 rounded-full"></div>
-                  <span className="text-red-100">Email automation với AI</span>
+                  <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                  <span className="text-gray-700">Email automation với AI</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-white rounded-full"></div>
-                  <span className="text-red-100">Dashboard analytics real-time</span>
+                  <div className="w-2 h-2 bg-red-600 rounded-full"></div>
+                  <span className="text-gray-700">Dashboard analytics real-time</span>
                 </div>
               </div>
             </div>

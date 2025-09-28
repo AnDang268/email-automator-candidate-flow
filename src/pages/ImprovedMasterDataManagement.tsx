@@ -2553,7 +2553,15 @@ const ImprovedMasterDataManagement = () => {
         description="Cập nhật thông tin doanh nghiệp và liên hệ chính thức"
         maxWidth="md"
       >
-
+        <FormContainer
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleCompanyInfoSave();
+          }}
+          loading={saving}
+          onCancel={() => setIsCompanyInfoDialogOpen(false)}
+          submitText="Lưu"
+        >
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="company-name">Tên công ty *</Label>
@@ -2661,23 +2669,8 @@ const ImprovedMasterDataManagement = () => {
               <Label htmlFor="company-active">Kích hoạt</Label>
             </div>
           </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCompanyInfoDialogOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
-              Hủy
-            </Button>
-            <Button onClick={handleCompanyInfoSave} disabled={saving}>
-              {saving ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              {saving ? "Đang lưu..." : "Lưu"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </FormContainer>
+      </EnhancedDialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
