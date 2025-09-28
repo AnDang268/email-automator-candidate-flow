@@ -60,7 +60,8 @@
       "Bash(git rm:*)",
       "Bash(start http://localhost:8080/test-templates)",
       "Bash(findstr:*)",
-      "Bash(start http://localhost:8081)"
+      "Bash(start http://localhost:8081)",
+      "WebFetch(domain:vnexpress.net)"
     ],
     "deny": [],
     "ask": [],

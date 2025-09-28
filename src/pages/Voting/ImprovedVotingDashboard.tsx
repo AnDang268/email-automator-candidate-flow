@@ -168,7 +168,7 @@ const ImprovedVotingDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
       <PageHeader
         title="Voting Dashboard"
         description="Kết quả bình chọn và thống kê real-time"

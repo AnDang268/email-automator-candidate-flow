@@ -431,19 +431,19 @@ const VotingAdmin: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="bg-gradient-to-r from-blue-600 to-purple-600">
-        <div className="container mx-auto px-4 py-8">
-          <div className="rounded-2xl p-6 bg-white/10 backdrop-blur-sm">
+      <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
+        <div className="container mx-auto px-4 py-8 max-w-6xl">
+          <div className="rounded-2xl p-6 bg-white border border-gray-200 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-primary to-primary/70 rounded-xl flex items-center justify-center shadow-lg">
+                <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center shadow-lg">
                   <Vote className="w-8 h-8 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
+                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-red-700">
                     Voting System Admin
                   </h1>
-                  <p className="text-white/80 text-sm mt-1">
+                  <p className="text-gray-600 text-sm mt-1">
                     Quản lý hệ thống bình chọn: Giám khảo, Tiết mục & Tiêu chí
                   </p>
                 </div>
@@ -464,7 +464,7 @@ const VotingAdmin: React.FC = () => {
                     Cài đặt
                   </Link>
                 </Button>
-                <Button variant="outline" asChild className="border-white/40 text-white hover:bg-white/20 bg-transparent">
+                <Button variant="outline" asChild className="border-gray-300 text-gray-700 hover:bg-gray-100">
                   <Link to="/dashboard">Về Dashboard</Link>
                 </Button>
               </div>
@@ -473,7 +473,7 @@ const VotingAdmin: React.FC = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 pb-12 space-y-10">
+      <main className="container mx-auto px-4 pb-12 space-y-10 max-w-6xl">
         <VotePermissionDebug />
         
         {!canWrite && (

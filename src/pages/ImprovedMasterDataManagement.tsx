@@ -482,9 +482,9 @@ const ImprovedMasterDataManagement = () => {
   // Check if auth is still loading
   if (!profile && loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent mx-auto mb-4" />
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-red-600 border-t-transparent mx-auto mb-4" />
           <p className="text-muted-foreground">Đang tải...</p>
         </div>
       </div>
@@ -494,7 +494,7 @@ const ImprovedMasterDataManagement = () => {
   // Check permissions
   if (!can.accessAdminFeatures()) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
         <PageHeader
           title="Không có quyền truy cập"
           description="Bạn cần quyền admin để truy cập trang này"
@@ -1511,7 +1511,7 @@ const ImprovedMasterDataManagement = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
       <PageHeader
         title="Quản lý Danh mục"
         description="Quản lý các dữ liệu danh mục chính: nguồn ứng viên, giới tính, địa điểm, email templates, app configs"

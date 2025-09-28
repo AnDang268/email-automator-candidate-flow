@@ -10,7 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 export const ResponsiveContainer = ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl',
+      'container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl',
       className
     )}
     {...props}

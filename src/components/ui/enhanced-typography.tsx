@@ -124,7 +124,7 @@ export const PageHeader = ({
     'bg-gradient-to-r from-white via-gray-50 to-red-50 text-gray-900 shadow-lg border-b border-gray-100',
     className
   )}>
-    <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
       <div className="py-6 lg:py-8">
         {breadcrumbs && (
           <nav className="mb-4 text-sm text-gray-600">
