@@ -11,11 +11,10 @@ export const getEmailTemplateContent = (templateCode: string): string => {
     case "TEMPLATE_INTERVIEW_INVITATION":
       return `THƯ MỜI PHỎNG VẤN
 ════════════════════════════════════════════════════════════════════════════════
-CÔNG TY TNHH KIÊN THÀNH TÍN
 
 Thân gửi {{candidateTitle}} {{candidateName}},
 
-Công ty TNHH KIÊN THÀNH TÍN trân trọng gửi lời chào đến {{candidateTitle}}.
+Công ty trân trọng gửi lời chào đến {{candidateTitle}}.
 Chúng tôi gửi lời cảm ơn đến {{candidateTitle}} vì sự quan tâm và thời gian {{candidateTitle}} đã dành cho việc ứng tuyển vào vị trí {{position}} tại công ty chúng tôi.
 THÔNG TIN BUỔI PHỎNG VẤN
 ════════════════════════════════════════════════════════════════════════════════
@@ -50,13 +49,12 @@ Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{company
     case "TEMPLATE_JOB_OFFER":
       return `THƯ MỜI NHẬN VIỆC
 ════════════════════════════════════════════════════════════════════════════════
-CÔNG TY TNHH KIÊN THÀNH TÍN
 
 CHÚC MỪNG {{candidateTitle}} {{candidateName}}
 
 Kính gửi: {{candidateTitle}} {{candidateName}},
 
-Bộ phận Hành chính – Nhân sự thay mặt CÔNG TY TNHH KIÊN THÀNH TÍN trân trọng gửi lời "Chúc mừng" đến {{candidateTitle}} vì đã được Ban Phỏng vấn đánh giá cao về kỹ năng, thái độ và sự phù hợp với tiêu chí tuyển dụng cho vị trí:
+Bộ phận Hành chính – Nhân sự trân trọng gửi lời "Chúc mừng" đến {{candidateTitle}} vì đã được Ban Phỏng vấn đánh giá cao về kỹ năng, thái độ và sự phù hợp với tiêu chí tuyển dụng cho vị trí:
 
 >>> {{position}} <<<
 
@@ -97,11 +95,10 @@ Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{company
     case "TEMPLATE_POLITE_REJECTION":
       return `THÔNG BÁO KẾT QUẢ TRAO ĐỔI
 ════════════════════════════════════════════════════════════════════════════════
-CÔNG TY TNHH KIÊN THÀNH TÍN
 
 Kính gửi {{candidateTitle}} {{candidateName}},
 
-CÔNG TY TNHH KIÊN THÀNH TÍN chân thành cảm ơn {{candidateTitle}} đã dành thời gian trao đổi cùng đại diện công ty trong thời gian vừa qua.
+Chúng tôi chân thành cảm ơn {{candidateTitle}} đã dành thời gian trao đổi cùng đại diện công ty trong thời gian vừa qua.
 
 Chúng tôi rất trân trọng những chia sẻ thẳng thắn và góc nhìn chuyên môn của {{candidateTitle}} trong buổi trao đổi về vị trí:
 
@@ -319,7 +316,6 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
         <div class="divider"></div>
     </div>
 
-    <div class="company-name">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
 
     <div class="salutation">
         Kính gửi: {{candidateTitle}} {{candidateName}},
@@ -490,7 +486,6 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
         <div class="divider"></div>
     </div>
 
-    <div class="company-name">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
 
     <div class="salutation">
         Chúc mừng {{candidateName}}<br>
@@ -655,7 +650,6 @@ export const getEmailTemplateHTML = (templateCode: string): string => {
         <div class="divider"></div>
     </div>
 
-    <div class="company-name">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
 
     <div class="salutation">
         Kính gửi: {{candidateTitle}} {{candidateName}},

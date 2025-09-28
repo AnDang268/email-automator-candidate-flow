@@ -426,7 +426,7 @@ export default async function handler(req, res) {
           contactPhone: data.contactPhone || data.contact_phone || '0919 534 349',
           hrManagerName: data.hrManagerName || data.hr_manager_name || 'HR Manager',
           hrManagerTitle: data.hrManagerTitle || data.hr_manager_title || 'Trưởng phòng Nhân sự',
-          companyName: data.companyName || data.company_name || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          companyName: data.companyName || data.company_name || 'Kiên Thành Tín',
           companyEmail: data.companyEmail || data.company_email || 'nhansu@kienthanhtin.com',
           companyWebsite: data.companyWebsite || data.company_website || 'www.kienthanhtin.com',
           interviewTime: data.interviewTime || data.interview_time || '14:00',
@@ -489,11 +489,10 @@ export default async function handler(req, res) {
 
           const fullTemplate = `THƯ MỜI PHỎNG VẤN
 ════════════════════════════════════════════════════════════════════════════════
-CÔNG TY TNHH KIÊN THÀNH TÍN
 
 Thân gửi ${defaultData.candidateTitle} ${defaultData.candidateName},
 
-Công ty TNHH KIÊN THÀNH TÍN trân trọng gửi lời chào đến ${defaultData.candidateTitle}.
+Công ty trân trọng gửi lời chào đến ${defaultData.candidateTitle}.
 Chúng tôi gửi lời cảm ơn đến ${defaultData.candidateTitle} vì sự quan tâm và thời gian ${defaultData.candidateTitle} đã dành cho việc ứng tuyển vào vị trí ${defaultData.position} tại công ty chúng tôi.
 
 THÔNG TIN BUỔI PHỎNG VẤN
@@ -518,7 +517,7 @@ Nếu ${defaultData.candidateTitle} có bất kỳ thay đổi nào hoặc cần
 Trân trọng,
 Phòng Nhân sự
 Bộ phận Hành chính – Nhân sự
-CÔNG TY TNHH KIÊN THÀNH TÍN
+Kiên Thành Tín
 Chào mừng bạn đến với Kiên Thành Tín!
 
 Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.kienthanhtin.com`;

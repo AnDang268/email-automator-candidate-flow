@@ -106,7 +106,7 @@ export function EmailSendDialog({
               name: 'Thư mời nhận việc (Fallback)',
               code: 'TEMPLATE_JOB_OFFER',
               subject: 'CHÚC MỪNG {{candidateTitle}} {{candidateName}} - Kiên Thành Tín',
-              textContent: 'THƯ MỜI NHẬN VIỆC\n════════════════════════════════════════════════════════════════════════════════\nCÔNG TY TNHH KIÊN THÀNH TÍN\n\nCHÚC MỪNG {{candidateTitle}} {{candidateName}}\n\nKính gửi: {{candidateTitle}} {{candidateName}},\n\nBộ phận Hành chính – Nhân sự thay mặt CÔNG TY TNHH KIÊN THÀNH TÍN trân trọng gửi lời "Chúc mừng" đến {{candidateTitle}} vì đã được Ban Phỏng vấn đánh giá cao về kỹ năng, thái độ và sự phù hợp với tiêu chí tuyển dụng cho vị trí:\n\n>>> {{position}} <<<',
+              textContent: 'THƯ MỜI NHẬN VIỆC\n════════════════════════════════════════════════════════════════════════════════\n\nCHÚC MỪNG {{candidateTitle}} {{candidateName}}\n\nKính gửi: {{candidateTitle}} {{candidateName}},\n\nBộ phận Hành chính – Nhân sự trân trọng gửi lời "Chúc mừng" đến {{candidateTitle}} vì đã được Ban Phỏng vấn đánh giá cao về kỹ năng, thái độ và sự phù hợp với tiêu chí tuyển dụng cho vị trí:\n\n>>> {{position}} <<<',
               htmlContent: '<p>Chúc mừng {{candidateName}},</p><p>Bạn đã được chấp nhận cho vị trí {{position}}.</p><p>Trân trọng,<br>Phòng Nhân sự</p>',
               variables: [],
               category: 'recruitment',

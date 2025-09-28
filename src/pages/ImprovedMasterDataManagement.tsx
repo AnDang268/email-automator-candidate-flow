@@ -281,7 +281,12 @@ const ImprovedMasterDataManagement = () => {
           console.log('📋 Step 1: Checking company_contacts table...');
           const { data: allData, error: allError } = await supabase
             .from("company_contacts")
-            .select("*")
+            .select(`
+              *,
+              departments:department_id(
+                name
+              )
+            `)
             .limit(50);
 
           if (allError) {
@@ -311,13 +316,19 @@ const ImprovedMasterDataManagement = () => {
               const filteredData = allData.filter(contact =>
                 contact.can_be_interviewer === true &&
                 (!hasIsActive || contact.is_active !== false)
-              );
+              ).map(item => ({
+                ...item,
+                department_name: item.departments?.name || item.department_name
+              }));
               console.log('🎯 Filtered interviewers count:', filteredData.length);
               data = filteredData;
             } else {
               console.log('⚠️ No can_be_interviewer column found, using all contacts');
-              // Use all data as fallback
-              data = allData;
+              // Use all data as fallback with department mapping
+              data = allData.map(item => ({
+                ...item,
+                department_name: item.departments?.name || item.department_name
+              }));
             }
           }
 
@@ -326,12 +337,21 @@ const ImprovedMasterDataManagement = () => {
             console.log('📋 Step 3: Trying v_interviewers view...');
             const { data: viewData, error: viewError } = await supabase
               .from("v_interviewers")
-              .select("*")
+              .select(`
+                *,
+                departments:department_id(
+                  name
+                )
+              `)
               .order("sort_order");
 
             if (!viewError && viewData && viewData.length > 0) {
               console.log('✅ Loaded from v_interviewers view:', viewData.length);
-              data = viewData;
+              // Map department name to department_name field
+              data = viewData.map(item => ({
+                ...item,
+                department_name: item.departments?.name || item.department_name
+              }));
             }
           }
 

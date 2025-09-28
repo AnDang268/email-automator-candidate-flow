@@ -185,7 +185,7 @@ serve(async (req) => {
       interviewer: payload.interviewer || '',
       contactPerson: payload.hr_handler || 'Bộ phận Nhân sự',
       contactPhone: payload.candidate_phone || '',
-      companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+      companyName: 'Kiên Thành Tín',
       companyEmail: emailConfig.smtp_from_email || '',
       companyWebsite: '',
       startDate: payload.start_date || '',
