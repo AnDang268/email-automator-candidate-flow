@@ -204,7 +204,7 @@ const JudgeScoring: React.FC = () => {
           <div className="rounded-2xl p-4 bg-white border border-gray-200 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold text-red-700">
+                <h1 className="text-2xl font-bold text-red-800">
                   Chấm điểm tiết mục
                 </h1>
                 <p className="text-gray-600 text-sm mt-1">

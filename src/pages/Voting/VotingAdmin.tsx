@@ -440,7 +440,7 @@ const VotingAdmin: React.FC = () => {
                   <Vote className="w-8 h-8 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-red-700">
+                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-red-800">
                     Voting System Admin
                   </h1>
                   <p className="text-gray-600 text-sm mt-1">

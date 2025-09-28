@@ -189,7 +189,7 @@ const VotingSettings: React.FC = () => {
                 </Link>
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-red-700">Cài đặt hệ thống Voting</h1>
+                <h1 className="text-2xl font-bold text-red-800">Cài đặt hệ thống Voting</h1>
                 <p className="text-gray-600">Cấu hình tổng thể cho hệ thống chấm điểm</p>
               </div>
             </div>
