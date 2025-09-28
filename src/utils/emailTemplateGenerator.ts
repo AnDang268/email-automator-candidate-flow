@@ -123,7 +123,6 @@ export const generateJobOfferEmail = (data: EmailData): string => {
         <div class="divider"></div>
     </div>
 
-    <div class="company-name">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
 
     <div class="salutation">
         Chúc mừng ${data.candidateName}<br>
@@ -131,7 +130,7 @@ export const generateJobOfferEmail = (data: EmailData): string => {
     </div>
 
     <p>
-        Bộ phận Hành chính – Nhân sự CÔNG TY TNHH KIÊN THÀNH TÍN xin gửi lời chúc mừng đến ${data.candidateName} 
+        Bộ phận Hành chính – Nhân sự xin gửi lời chúc mừng đến ${data.candidateName} 
         đã được đánh giá cao về kỹ năng, thái độ và sự phù hợp với vị trí công việc.
     </p>
 
@@ -189,7 +188,7 @@ export const generateJobOfferEmail = (data: EmailData): string => {
         <div class="signature-line">Trân trọng,</div>
         <div class="signature-line">Phòng Nhân sự, HR Manager</div>
         <div class="signature-line">Bộ phận Hành chính – Nhân sự</div>
-        <div class="signature-line"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong></div>
+        <div class="signature-line"><strong>Kiên Thành Tín</strong></div>
     </div>
 
     <div class="footer">
@@ -297,14 +296,13 @@ export const generateInterviewEmail = (data: EmailData): string => {
         <div class="divider"></div>
     </div>
 
-    <div class="company-name">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
 
     <div class="salutation">
         Kính gửi: ${data.candidateName},
     </div>
 
     <p>
-        Bộ phận Hành chính – Nhân sự CÔNG TY TNHH KIÊN THÀNH TÍN xin gửi lời chúc mừng đến ${data.candidateName} 
+        Bộ phận Hành chính – Nhân sự xin gửi lời chúc mừng đến ${data.candidateName} 
         đã được chọn để tham gia phỏng vấn cho vị trí công việc.
     </p>
 
@@ -346,7 +344,7 @@ export const generateInterviewEmail = (data: EmailData): string => {
         <div class="signature-line">Trân trọng,</div>
         <div class="signature-line">Phòng Nhân sự</div>
         <div class="signature-line">Bộ phận Hành chính – Nhân sự</div>
-        <div class="signature-line"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong></div>
+        <div class="signature-line"><strong>Kiên Thành Tín</strong></div>
     </div>
 
     <div class="footer">
@@ -446,14 +444,13 @@ export const generateRejectionEmail = (data: EmailData): string => {
         <div class="divider"></div>
     </div>
 
-    <div class="company-name">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
 
     <div class="salutation">
         Kính gửi: ${data.candidateName},
     </div>
 
     <p>
-        Cảm ơn ${data.candidateName} đã quan tâm đến vị trí công việc tại CÔNG TY TNHH KIÊN THÀNH TÍN.
+        Cảm ơn ${data.candidateName} đã quan tâm đến vị trí công việc tại công ty chúng tôi.
     </p>
 
     <div class="position-highlight">
@@ -491,7 +488,7 @@ export const generateRejectionEmail = (data: EmailData): string => {
         <div class="signature-line">Trân trọng,</div>
         <div class="signature-line">Phòng Nhân sự</div>
         <div class="signature-line">Bộ phận Hành chính – Nhân sự</div>
-        <div class="signature-line"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong></div>
+        <div class="signature-line"><strong>Kiên Thành Tín</strong></div>
     </div>
 
     <div class="footer">

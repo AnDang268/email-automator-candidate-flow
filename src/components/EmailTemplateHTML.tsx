@@ -132,7 +132,6 @@ export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
         <div class="divider"></div>
     </div>
 
-    <div class="company-name">CÔNG TY TNHH KIÊN THÀNH TÍN</div>
 
     <div class="salutation">
         Chúc mừng ${candidateName}<br>
@@ -140,7 +139,7 @@ export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
     </div>
 
     <p>
-        Bộ phận Hành chính – Nhân sự CÔNG TY TNHH KIÊN THÀNH TÍN xin gửi lời chúc mừng đến ${candidateName} 
+        Bộ phận Hành chính – Nhân sự xin gửi lời chúc mừng đến ${candidateName} 
         đã được đánh giá cao về kỹ năng, thái độ và sự phù hợp với vị trí công việc.
     </p>
 
@@ -198,7 +197,7 @@ export const EmailTemplateHTML: React.FC<EmailTemplateHTMLProps> = ({
         <div class="signature-line">Trân trọng,</div>
         <div class="signature-line">Phòng Nhân sự, HR Manager</div>
         <div class="signature-line">Bộ phận Hành chính – Nhân sự</div>
-        <div class="signature-line"><strong>CÔNG TY TNHH KIÊN THÀNH TÍN</strong></div>
+        <div class="signature-line"><strong>Kiên Thành Tín</strong></div>
     </div>
 
     <div class="footer">
