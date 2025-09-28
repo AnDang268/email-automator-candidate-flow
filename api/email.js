@@ -382,6 +382,18 @@ const convertPlaintextToHTML = (plaintext) => {
     '$1'
   );
 
+  // FINAL AGGRESSIVE DEDUPLICATION - Remove any complete signature appearing after another signature
+  html = html.replace(
+    /(Trân trọng,<br><br><div[^>]*>[\s\S]*?<\/div>)([\s\S]*?)(Trân trọng,<br><br><div[^>]*>[\s\S]*?<\/div>)/g,
+    '$1'
+  );
+
+  // Remove any duplicate styled div containing company info
+  html = html.replace(
+    /(<div[^>]*>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?<\/div>)([\s\S]*?)(<div[^>]*>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?<\/div>)/g,
+    '$1'
+  );
+
   // Ensure proper bullet point indentation with forced black color
   html = html.replace(/(\s{3})([•-]) (.+)/g, '<div style="margin-left: 20px; color: #000000 !important;">$2 $3</div>');
 
