@@ -75,7 +75,7 @@ export class CompanyInfoService extends BaseService {
         // 🔄 FINAL FALLBACK: Use default company info to prevent email failures
         console.log('🔄 Using default company information as final fallback');
         return {
-          name: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          name: '',
           fullName: 'CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN',
           address: '30 Đường số 5, Phường Bình Phú, TP.HCM',
           branchAddress: '66 An Dương Vương, Phường An Lạc, TP.HCM',

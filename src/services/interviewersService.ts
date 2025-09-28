@@ -77,7 +77,7 @@ export class InterviewersService extends BaseService {
         // Get dynamic company variables
         const companyResult = await companyInfoService.getEmailVariables();
         const companyVars = companyResult.success && companyResult.data ? companyResult.data : {
-          companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          companyName: '',
           companyEmail: 'nhansu@kienthanhtin.com',
           contactPhone: '0919 534 349'
         };

@@ -234,7 +234,7 @@ export default function SmartEmailComposer({
   useEffect(() => {
     setTemplateVariables(prev => ({
       ...prev,
-      companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+      companyName: '',
       companyEmail: 'nhansu@kienthanhtin.com',
       companyWebsite: 'www.kienthanhtin.com',
       contactPhone: '0919 534 349',
@@ -331,7 +331,7 @@ export default function SmartEmailComposer({
           email: recipients[0] || '',
         },
         companyInfo: {
-          name: templateVariables.companyName || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          name: templateVariables.companyName || '',
           position: templateVariables.position || '',
           contactInfo: {
             email: templateVariables.companyEmail,

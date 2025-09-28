@@ -141,7 +141,7 @@ export function BulkEmailDialog({
 
     // Default fallback values if service fails - complete variables to avoid undefined
     const defaultVariables = {
-      companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+      companyName: "",
       contactPerson: "Trần Thúy Ngọc",
       contactPhone: "0919 534 349",
       companyEmail: "nhansu@kienthanhtin.com",

@@ -244,7 +244,7 @@ export default function SmartEmailComposerOptimized({
           email: recipients[0] || '',
         },
         companyInfo: {
-          name: templateVariables.companyName || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          name: templateVariables.companyName || '',
           position: templateVariables.position || '',
           contactInfo: {
             email: templateVariables.companyEmail,
@@ -313,7 +313,7 @@ export default function SmartEmailComposerOptimized({
           email: recipients[0] || '',
         },
         companyInfo: {
-          name: templateVariables.companyName || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          name: templateVariables.companyName || '',
           position: templateVariables.position || '',
           contactInfo: {
             email: templateVariables.companyEmail,
@@ -710,7 +710,7 @@ export default function SmartEmailComposerOptimized({
 
   const getDefaultVariableValue = (variable: string): string => {
     const defaults: Record<string, string> = {
-      companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+      companyName: '',
       companyEmail: 'nhansu@kienthanhtin.com',
       companyWebsite: 'www.kienthanhtin.com',
       contactPhone: '0919 534 349',

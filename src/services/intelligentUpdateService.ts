@@ -52,7 +52,7 @@ export class IntelligentUpdateService {
 
     // Fallback values if service fails (matches HR rules)
     return {
-      companyName: "CÔNG TY TNHH KIÊN THÀNH TÍN",
+      companyName: "",
       contactPerson: "Trần Thúy Ngọc",
       contactPhone: "0919 534 349",
       companyEmail: "nhansu@kienthanhtin.com",

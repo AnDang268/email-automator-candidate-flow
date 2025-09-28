@@ -185,7 +185,7 @@ export class PositionsService extends BaseService {
         // Get dynamic company variables from database
         const companyResult = await companyInfoService.getEmailVariables();
         const companyVars = companyResult.success && companyResult.data ? companyResult.data : {
-          companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          companyName: '',
           contactPerson: 'Trần Thúy Ngọc',
           contactPhone: '(028) 3751 9135',
           companyEmail: 'nhansu@kienthanhtin.com',

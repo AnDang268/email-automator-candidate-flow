@@ -458,7 +458,7 @@ export class CandidateService {
               contactPhone: '0919 534 349',
               hrManagerName: 'Trần Thúy Ngọc',
               hrManagerTitle: 'Nhân viên Nhân sự hành chính',
-              companyName: 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+              companyName: '',
               companyEmail: 'nhansu@kienthanhtin.com',
               companyWebsite: 'www.kienthanhtin.com',
               companyAddress: '66 An Dương Vương, P. An Lạc, Quận 6, TP. HCM',

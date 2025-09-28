@@ -312,7 +312,7 @@ const convertPlaintextToHTML = (plaintext) => {
   // 🎯 Enhanced signature replacement with NEW KTT RED LOGO
 
   // Professional signature template (temporarily without logo until CDN issue resolved)
-  const logoSignature = 'Trân trọng,<br><br><div style="font-size: 12px; line-height: 1.4; color: #000000 !important; margin-top: 20px; border-left: 3px solid #d32f2f; padding-left: 15px;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #0066cc !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;"><strong style="color: #d32f2f !important;">CÔNG TY TNHH KIÊN THÀNH TÍN</strong><br>Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div>';
+  const logoSignature = 'Trân trọng,<br><br><div style="font-size: 12px; line-height: 1.4; color: #000000 !important; margin-top: 20px; border-left: 3px solid #d32f2f; padding-left: 15px;"><strong style="color: #000000 !important;">Trần Thùy Ngọc</strong> - Nhân viên Nhân sự hành chính<br>Di động: <strong style="color: #000000 !important;">0919 534 349</strong><br>Email: <a href="mailto:nhansu@kienthanhtin.com" style="color: #0066cc !important; text-decoration: underline;">nhansu@kienthanhtin.com</a><br>Chi nhánh 1: 66 An Dương Vương, Phường An Lạc A, Quận Bình Tân, TP Hồ Chí Minh<br><br><hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;">Địa chỉ: 30 đường số 5, Phường 11, Quận 6, TPHCM<br>Mã số thuế: 0311814107, Điện thoại: (028) 3751 9135</div>';
 
   // Multiple signature patterns to catch different formats
   html = html.replace(
@@ -509,7 +509,7 @@ export default async function handler(req, res) {
           contactPhone: data.contactPhone || data.contact_phone || '0919 534 349',
           hrManagerName: data.hrManagerName || data.hr_manager_name || 'HR Manager',
           hrManagerTitle: data.hrManagerTitle || data.hr_manager_title || 'Trưởng phòng Nhân sự',
-          companyName: data.companyName || data.company_name || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+          companyName: data.companyName || data.company_name || '',
           companyEmail: data.companyEmail || data.company_email || 'nhansu@kienthanhtin.com',
           companyWebsite: data.companyWebsite || data.company_website || 'www.kienthanhtin.com',
           interviewTime: data.interviewTime || data.interview_time || '14:00',

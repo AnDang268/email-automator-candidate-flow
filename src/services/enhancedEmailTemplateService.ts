@@ -119,7 +119,7 @@ export class EnhancedEmailTemplateService extends BaseService {
         { key: 'interviewer', label: 'Người phỏng vấn', required: false, type: 'text' },
         { key: 'contactPerson', label: 'Người liên hệ', required: false, type: 'text' },
         { key: 'contactPhone', label: 'Số điện thoại liên hệ', required: false, type: 'text' },
-        { key: 'companyName', label: 'Tên công ty', required: true, type: 'text', defaultValue: 'CÔNG TY TNHH KIÊN THÀNH TÍN' },
+        { key: 'companyName', label: 'Tên công ty', required: true, type: 'text', defaultValue: '' },
         { key: 'companyEmail', label: 'Email công ty', required: false, type: 'email' },
         { key: 'companyWebsite', label: 'Website công ty', required: false, type: 'url' }
       ],
@@ -228,7 +228,7 @@ Email: {{companyEmail}} | Điện thoại: {{contactPhone}} | Website: {{company
         { key: 'workLocation', label: 'Địa điểm làm việc', required: true, type: 'text' },
         { key: 'contactPerson', label: 'Người liên hệ', required: false, type: 'text' },
         { key: 'contactPhone', label: 'Số điện thoại liên hệ', required: false, type: 'text' },
-        { key: 'companyName', label: 'Tên công ty', required: true, type: 'text', defaultValue: 'CÔNG TY TNHH KIÊN THÀNH TÍN' },
+        { key: 'companyName', label: 'Tên công ty', required: true, type: 'text', defaultValue: '' },
         { key: 'companyEmail', label: 'Email công ty', required: false, type: 'email' },
         { key: 'companyWebsite', label: 'Website công ty', required: false, type: 'url' }
       ],
