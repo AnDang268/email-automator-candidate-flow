@@ -53,6 +53,7 @@ const GoogleSheetsConfig = lazy(() => import("./pages/GoogleSheetsConfig"));
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
+const ExcelImport = lazy(() => import("./pages/ExcelImport"));
 
 const queryClient = new QueryClient();
 
@@ -432,6 +433,18 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />}>
                           <NetworkInfrastructureManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/excel-import"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Excel Import..." />}>
+                          <ExcelImport />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
