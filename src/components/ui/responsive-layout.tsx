@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { NotificationBell } from '@/components/NotificationBell'
 
 // Responsive Container Component
 export const ResponsiveContainer = ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -98,11 +99,10 @@ export const PageHeader = ({
             )}
           </div>
 
-          {actions && (
-            <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 lg:gap-3">
-              {actions}
-            </div>
-          )}
+          <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-2 lg:gap-3">
+            {actions && actions}
+            <NotificationBell />
+          </div>
         </div>
       </div>
     </ResponsiveContainer>

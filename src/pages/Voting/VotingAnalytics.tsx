@@ -223,21 +223,21 @@ const VotingAnalytics: React.FC = () => {
         ]}
         actions={
           <div className="flex gap-2">
-            <Button 
-              onClick={handleRefresh} 
-              variant="default"
+            <Button
+              onClick={handleRefresh}
+              variant="secondary"
               disabled={isLoading}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm border border-blue-700"
+              className="header-button-secondary font-medium shadow-sm"
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-              <span className="text-white font-medium">Làm mới</span>
+              <span className="font-medium">Làm mới</span>
             </Button>
             {isAdmin && (
-              <Button 
-                onClick={() => handleExport('excel')} 
+              <Button
+                onClick={() => handleExport('excel')}
                 disabled={isExporting || !exportData}
                 variant="outline"
-                className="bg-white hover:bg-gray-50 text-gray-900 font-medium shadow-sm border border-gray-300"
+                className="header-button-outline font-medium shadow-sm"
               >
                 <Download className="w-4 h-4 mr-2" />
                 <span className="font-medium">{isExporting ? "Đang xuất..." : "Xuất Excel"}</span>

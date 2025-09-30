@@ -180,22 +180,33 @@ All colors MUST be HSL.
 @layer utilities {
   /* Force header button styling to override any shadcn defaults */
   .header-button-secondary {
-    background-color: rgba(255, 255, 255, 0.2) !important;
-    color: white !important;
-    border-color: rgba(255, 255, 255, 0.3) !important;
+    background-color: white !important;
+    color: #dc2626 !important; /* Red text */
+    border-color: rgba(255, 255, 255, 0.8) !important;
+    font-weight: 600 !important;
+    text-shadow: none !important;
   }
-  
+
   .header-button-secondary:hover {
-    background-color: rgba(255, 255, 255, 0.3) !important;
+    background-color: rgba(255, 255, 255, 0.9) !important;
+    color: #dc2626 !important; /* Red text */
   }
-  
+
   .header-button-outline {
-    background-color: transparent !important;
-    color: white !important;
-    border-color: rgba(255, 255, 255, 0.4) !important;
+    background-color: white !important;
+    color: #dc2626 !important; /* Red text */
+    border-color: white !important;
+    font-weight: 600 !important;
+    text-shadow: none !important;
   }
-  
+
   .header-button-outline:hover {
-    background-color: rgba(255, 255, 255, 0.2) !important;
+    background-color: rgba(255, 255, 255, 0.9) !important;
+    color: #dc2626 !important; /* Red text */
+  }
+
+  /* Ensure all text and icons in header buttons are red with good contrast */
+  .header-button-secondary *, .header-button-outline * {
+    color: #dc2626 !important; /* Red text */
   }
 }
