@@ -542,9 +542,10 @@ export const ContractsManager = () => {
     });
   };
 
-  // Download CSV template
+  // Download CSV template (format only, no hardcoded data)
   const handleDownloadTemplate = () => {
-    const csvHeaders = [
+    // Standard contract format headers only
+    const csvHeaders1 = [
       'Mã hợp đồng',
       'Tiêu đề',
       'Loại hợp đồng',
@@ -559,22 +560,33 @@ export const ContractsManager = () => {
       'Ghi chú'
     ].join(',');
 
-    const exampleRow = [
-      'HD-001',
-      '"Hợp đồng dịch vụ Internet"',
-      'SERVICE',
-      '"FPT Telecom"',
-      '10000000',
-      'VND',
-      '2024-01-01',
-      '2024-12-31',
-      'ACTIVE',
-      'IT',
-      '"Thanh toán hàng tháng"',
-      '"Hợp đồng 1 năm"'
+    // Internet/Telecom format headers only
+    const csvHeaders2 = [
+      '',
+      'IP',
+      'Username Admin',
+      'Pass Admin',
+      'Wifi',
+      'Pass Wifi',
+      'Nhà mạng',
+      'Gói cước',
+      'Ghi chú'
     ].join(',');
 
-    const csvContent = [csvHeaders, exampleRow].join('\n');
+    // Template with format instructions ONLY (no example data)
+    const csvContent = [
+      '# Contract Import Template - Format 1: Standard',
+      '# Loại hợp đồng: SERVICE, PURCHASE, MAINTENANCE, LEASE, SUPPORT, OTHER',
+      '# Trạng thái: ACTIVE, DRAFT, EXPIRED, CANCELLED, COMPLETED',
+      csvHeaders1,
+      '',
+      '# Contract Import Template - Format 2: Internet/Telecom',
+      '# First column: Location (Văn phòng, Kho, etc)',
+      csvHeaders2,
+      '',
+      '# NOTE: Delete these instruction lines before importing'
+    ].join('\n');
+
     const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -583,7 +595,7 @@ export const ContractsManager = () => {
 
     toast({
       title: "Template tải xuống",
-      description: "Đã tải template CSV mẫu",
+      description: "Đã tải template CSV (chỉ format, không có data mẫu)",
     });
   };
 
