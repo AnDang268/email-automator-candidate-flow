@@ -48,6 +48,15 @@ Field Label: text-sm font-medium (14px, 500 weight)
 Primary: Red gradients (#dc2626 to #b91c1c)
 Text: Gray-900 for titles, Gray-700 for labels, Gray-600 for descriptions
 Borders: Gray-100 for subtle, Gray-200 for emphasis
+
+/* Button Styles (Project Standard) */
+Outline Variant: White background (#ffffff) with Red text (#dc2626)
+  - Border: Red (#ef4444)
+  - Hover: Light red background (#fef2f2) with darker red text (#b91c1c)
+  - Use for: Import, Export, Print, Template, Refresh, Settings buttons
+
+Primary Variant: Red background with white text
+  - Use for: Primary actions (Add, Save, Submit)
 ```
 
 ### **Layout Patterns:**
