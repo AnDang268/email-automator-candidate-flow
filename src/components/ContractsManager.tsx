@@ -71,6 +71,8 @@ import {
   TrendingUp,
   Settings,
   Upload,
+  Download,
+  Printer,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -495,6 +497,164 @@ export const ContractsManager = () => {
   };
 
   // Import handlers
+  // Export to CSV
+  const handleExportCSV = () => {
+    const csvHeaders = [
+      'Mã hợp đồng',
+      'Tiêu đề',
+      'Loại hợp đồng',
+      'Đối tác',
+      'Giá trị',
+      'Tiền tệ',
+      'Ngày bắt đầu',
+      'Ngày kết thúc',
+      'Trạng thái',
+      'Bộ phận',
+      'Điều khoản thanh toán',
+      'Ghi chú'
+    ].join(',');
+
+    const csvRows = filteredContracts.map(contract => [
+      contract.contract_number || '',
+      `"${contract.contract_title || ''}"`,
+      contract.contract_type || '',
+      `"${contract.counterparty_name || ''}"`,
+      contract.contract_value || 0,
+      contract.currency || 'VND',
+      contract.start_date || '',
+      contract.end_date || '',
+      contract.status || '',
+      contract.department || '',
+      `"${contract.payment_terms || ''}"`,
+      `"${contract.notes || ''}"`
+    ].join(','));
+
+    const csvContent = [csvHeaders, ...csvRows].join('\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `contracts_export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+
+    toast({
+      title: "Export thành công",
+      description: `Đã export ${filteredContracts.length} hợp đồng`,
+    });
+  };
+
+  // Download CSV template
+  const handleDownloadTemplate = () => {
+    const csvHeaders = [
+      'Mã hợp đồng',
+      'Tiêu đề',
+      'Loại hợp đồng',
+      'Đối tác',
+      'Giá trị',
+      'Tiền tệ',
+      'Ngày bắt đầu (YYYY-MM-DD)',
+      'Ngày kết thúc (YYYY-MM-DD)',
+      'Trạng thái',
+      'Bộ phận',
+      'Điều khoản thanh toán',
+      'Ghi chú'
+    ].join(',');
+
+    const exampleRow = [
+      'HD-001',
+      '"Hợp đồng dịch vụ Internet"',
+      'SERVICE',
+      '"FPT Telecom"',
+      '10000000',
+      'VND',
+      '2024-01-01',
+      '2024-12-31',
+      'ACTIVE',
+      'IT',
+      '"Thanh toán hàng tháng"',
+      '"Hợp đồng 1 năm"'
+    ].join(',');
+
+    const csvContent = [csvHeaders, exampleRow].join('\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'contract_import_template.csv';
+    link.click();
+
+    toast({
+      title: "Template tải xuống",
+      description: "Đã tải template CSV mẫu",
+    });
+  };
+
+  // Print contracts
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Danh sách Hợp đồng</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; }
+          h1 { text-align: center; color: #333; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+          th { background-color: #f4f4f4; font-weight: bold; }
+          tr:nth-child(even) { background-color: #f9f9f9; }
+          .meta { text-align: center; margin-bottom: 20px; color: #666; }
+        </style>
+      </head>
+      <body>
+        <h1>📄 Danh Sách Hợp Đồng & Dịch Vụ</h1>
+        <div class="meta">
+          <p>Ngày in: ${new Date().toLocaleDateString('vi-VN')}</p>
+          <p>Tổng số: ${filteredContracts.length} hợp đồng</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Mã HĐ</th>
+              <th>Tiêu đề</th>
+              <th>Loại</th>
+              <th>Đối tác</th>
+              <th>Giá trị</th>
+              <th>Trạng thái</th>
+              <th>Ngày bắt đầu</th>
+              <th>Ngày kết thúc</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredContracts.map(contract => `
+              <tr>
+                <td>${contract.contract_number || ''}</td>
+                <td>${contract.contract_title || ''}</td>
+                <td>${contract.contract_type || ''}</td>
+                <td>${contract.counterparty_name || ''}</td>
+                <td>${contract.contract_value?.toLocaleString()} ${contract.currency || 'VND'}</td>
+                <td>${contract.status || ''}</td>
+                <td>${contract.start_date || ''}</td>
+                <td>${contract.end_date || ''}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.print();
+
+    toast({
+      title: "In danh sách",
+      description: "Đã mở cửa sổ in",
+    });
+  };
+
   const handleImportFile = async (file: File) => {
     if (!file) return;
 
@@ -622,12 +782,36 @@ export const ContractsManager = () => {
             Refresh
           </Button>
           <Button
+            onClick={handleDownloadTemplate}
+            variant="outline"
+            size="sm"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Template
+          </Button>
+          <Button
             onClick={() => setShowImportDialog(true)}
             variant="outline"
             size="sm"
           >
             <Upload className="h-4 w-4 mr-2" />
-            Import CSV
+            Import
+          </Button>
+          <Button
+            onClick={handleExportCSV}
+            variant="outline"
+            size="sm"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export
+          </Button>
+          <Button
+            onClick={handlePrint}
+            variant="outline"
+            size="sm"
+          >
+            <Printer className="h-4 w-4 mr-2" />
+            Print
           </Button>
           <Button onClick={() => handleOpenDialog()}>
             <Plus className="h-4 w-4 mr-2" />
