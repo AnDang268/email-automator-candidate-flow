@@ -5,9 +5,9 @@
  */
 
 import { ContractsManager } from '@/components/ContractsManager';
-import { 
-  PageHeader, 
-  ResponsiveContainer 
+import {
+  PageHeader,
+  ResponsiveContainer
 } from "@/components/ui/responsive-layout";
 import { useAuth } from '@/hooks/useAuth';
 

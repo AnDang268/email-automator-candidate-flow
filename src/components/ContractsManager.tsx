@@ -69,32 +69,46 @@ import {
   Package,
   Users,
   TrendingUp,
+  Settings,
+  Upload,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { DatabaseSetupService } from "@/services/databaseSetupService";
+import { ContractImportService } from "@/services/contractImportService";
+import ContractConfigService, {
+  ContractTypeOption,
+  StatusOption,
+  PaymentScheduleOption,
+  DepartmentOption,
+} from "@/services/contractConfigService";
+import { ContractSettingsDialog } from "@/components/ContractSettingsDialog";
 
+// Contract interface following BasicAsset pattern
 interface Contract {
   id: string;
-  contract_number: string;
-  contract_title: string;
+  contract_number: string; // Like asset_code
+  contract_title: string; // Like asset_name
+  description?: string;
   contract_type: 'PURCHASE' | 'SERVICE' | 'MAINTENANCE' | 'LEASE' | 'SUPPORT' | 'OTHER';
   counterparty_name: string;
-  counterparty_contact: string;
-  contract_value: number;
-  currency: string;
-  start_date: string;
-  end_date: string;
-  status: 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'COMPLETED';
+  counterparty_contact?: string;
   department: string;
-  payment_terms: string;
-  payment_schedule: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'ONE_TIME' | 'OTHER';
-  auto_renewal: boolean;
+  location?: string; // Following Asset pattern
+  status: 'DRAFT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'COMPLETED';
+  contract_value?: number;
+  currency?: string;
+  start_date?: string;
+  end_date?: string;
+  payment_terms?: string;
+  payment_schedule?: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'ONE_TIME' | 'OTHER';
+  auto_renewal?: boolean;
   renewal_period?: number; // months
-  description?: string;
   terms_conditions?: string;
-  related_assets?: string[];
+  related_assets?: string[]; // Asset codes for cross-linking
   attachment_urls?: string[];
+  notes?: string; // Following Asset pattern
   created_at: string;
   updated_at: string;
   created_by?: string;
@@ -124,42 +138,13 @@ const defaultFormData: FormData = {
   attachment_urls: [],
 };
 
-const contractTypeOptions = [
-  { value: 'PURCHASE', label: 'Mua sắm', icon: '🛒', color: 'bg-blue-100 text-blue-800' },
-  { value: 'SERVICE', label: 'Dịch vụ', icon: '🔧', color: 'bg-green-100 text-green-800' },
-  { value: 'MAINTENANCE', label: 'Bảo trì', icon: '⚡', color: 'bg-yellow-100 text-yellow-800' },
-  { value: 'LEASE', label: 'Thuê', icon: '🏠', color: 'bg-purple-100 text-purple-800' },
-  { value: 'SUPPORT', label: 'Hỗ trợ', icon: '🎧', color: 'bg-indigo-100 text-indigo-800' },
-  { value: 'OTHER', label: 'Khác', icon: '📁', color: 'bg-gray-100 text-gray-800' },
-];
-
-const statusOptions = [
-  { value: 'DRAFT', label: 'Nháp', color: 'bg-gray-100 text-gray-800', icon: '📝' },
-  { value: 'ACTIVE', label: 'Đang hiệu lực', color: 'bg-green-100 text-green-800', icon: '✅' },
-  { value: 'EXPIRED', label: 'Hết hạn', color: 'bg-red-100 text-red-800', icon: '⏰' },
-  { value: 'CANCELLED', label: 'Đã hủy', color: 'bg-red-100 text-red-800', icon: '❌' },
-  { value: 'COMPLETED', label: 'Hoàn thành', color: 'bg-blue-100 text-blue-800', icon: '🎯' },
-];
-
-const paymentScheduleOptions = [
-  { value: 'MONTHLY', label: 'Hàng tháng', icon: '📅' },
-  { value: 'QUARTERLY', label: 'Hàng quý', icon: '📊' },
-  { value: 'YEARLY', label: 'Hàng năm', icon: '🗓️' },
-  { value: 'ONE_TIME', label: 'Một lần', icon: '💰' },
-  { value: 'OTHER', label: 'Khác', icon: '🔄' },
-];
-
-const departmentOptions = [
-  'IT', 'HR', 'SALES', 'MARKETING', 'OPERATIONS', 'FINANCE', 'LEGAL', 'ADMIN', 'PROCUREMENT'
-];
-
-const currencyOptions = ['VND', 'USD', 'EUR'];
+// REMOVED: All hardcoded options - now loaded from database dynamically
 
 export const ContractsManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  
-  // State
+
+  // Contract State
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -170,116 +155,157 @@ export const ContractsManager = () => {
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
 
-  // Load contracts - For demo, using localStorage with sample data
+  // Dynamic Configuration State
+  const [contractTypeOptions, setContractTypeOptions] = useState<ContractTypeOption[]>([]);
+  const [statusOptions, setStatusOptions] = useState<StatusOption[]>([]);
+  const [paymentScheduleOptions, setPaymentScheduleOptions] = useState<PaymentScheduleOption[]>([]);
+  const [departmentOptions, setDepartmentOptions] = useState<DepartmentOption[]>([]);
+  const [currencyOptions, setCurrencyOptions] = useState<string[]>([]);
+  const [configLoading, setConfigLoading] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Import state
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importStats, setImportStats] = useState<{
+    imported: number;
+    errors: string[];
+    success: boolean;
+  } | null>(null);
+
+  // Load dynamic configurations from database
+  const loadConfigurations = useCallback(async () => {
+    try {
+      setConfigLoading(true);
+
+      // Load all configurations in parallel
+      const [
+        contractTypes,
+        statuses,
+        paymentSchedules,
+        departments,
+        currencies
+      ] = await Promise.all([
+        ContractConfigService.getContractTypes(),
+        ContractConfigService.getStatusOptions(),
+        ContractConfigService.getPaymentScheduleOptions(),
+        ContractConfigService.getDepartments(),
+        ContractConfigService.getCurrencies()
+      ]);
+
+      setContractTypeOptions(contractTypes);
+      setStatusOptions(statuses);
+      setPaymentScheduleOptions(paymentSchedules);
+      setDepartmentOptions(departments);
+      setCurrencyOptions(currencies.map(c => c.code));
+
+      console.log('📊 Dynamic configurations loaded:', {
+        contractTypes: contractTypes.length,
+        statuses: statuses.length,
+        departments: departments.length,
+        currencies: currencies.length
+      });
+
+    } catch (error) {
+      console.error('Error loading configurations:', error);
+      toast({
+        title: "Lỗi tải cấu hình",
+        description: "Không thể tải cấu hình hệ thống. Sử dụng giá trị mặc định.",
+        variant: "destructive"
+      });
+
+      // Fallback to default options
+      setContractTypeOptions([
+        { value: 'SERVICE', label: 'Dịch vụ', icon: '🔧', color: 'bg-green-100 text-green-800', active: true, sort_order: 1 }
+      ]);
+      setStatusOptions([
+        { value: 'ACTIVE', label: 'Đang hiệu lực', color: 'bg-green-100 text-green-800', icon: '✅', active: true, sort_order: 1 }
+      ]);
+      setPaymentScheduleOptions([
+        { value: 'MONTHLY', label: 'Hàng tháng', icon: '📅', active: true, sort_order: 1 }
+      ]);
+      setDepartmentOptions([
+        { code: 'IT', name: 'Information Technology', manager_email: '', active: true, sort_order: 1 }
+      ]);
+      setCurrencyOptions(['VND', 'USD']);
+    } finally {
+      setConfigLoading(false);
+    }
+  }, [toast]);
+
+  // Load contracts from database (following BasicAssetsManager pattern)
   const loadContracts = useCallback(async () => {
     try {
       setLoading(true);
-      
-      // Try to load from localStorage first
-      const stored = localStorage.getItem('contracts');
-      if (stored) {
-        setContracts(JSON.parse(stored));
+
+      // Load from database
+      const { data, error } = await supabase
+        .from('contracts')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        // Check if it's a "relation does not exist" error (following BasicAssetsManager pattern)
+        if (error.message.includes('does not exist') || error.code === 'PGRST204') {
+          console.warn('Contracts table does not exist yet. Please run database migrations.');
+          toast({
+            title: "Database chưa được setup",
+            description: (
+              <div className="space-y-2">
+                <p>Bảng contracts chưa được tạo. Vui lòng setup database.</p>
+                <button
+                  onClick={async () => {
+                    try {
+                      // Gracefully handle database setup with fallback
+                      const result = await DatabaseSetupService.setupRequiredTables();
+                      if (result.success) {
+                        toast({
+                          title: "Database setup thành công",
+                          description: "Đã tạo bảng contracts. Đang tải lại dữ liệu...",
+                        });
+                        setTimeout(() => loadContracts(), 1000);
+                      } else {
+                        toast({
+                          title: "Setup thất bại",
+                          description: result.errors.join(', '),
+                          variant: "destructive"
+                        });
+                      }
+                    } catch (error) {
+                      console.error('Database setup failed:', error);
+                      toast({
+                        title: "Database Setup Error",
+                        description: error.message || "Không thể setup database. Vui lòng liên hệ admin.",
+                        variant: "destructive"
+                      });
+                    }
+                  }}
+                  className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+                >
+                  Setup Database
+                </button>
+              </div>
+            ),
+            variant: "destructive"
+          });
+          return;
+        }
+
+        console.error('Error loading contracts:', error);
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: "Không thể tải danh sách hợp đồng từ database",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      if (data && data.length > 0) {
+        setContracts(data);
       } else {
-        // Initialize with sample data
-        const sampleContracts: Contract[] = [
-          {
-            id: '1',
-            contract_number: 'CT-2024-001',
-            contract_title: 'Hợp đồng bảo trì hệ thống IT',
-            contract_type: 'MAINTENANCE',
-            counterparty_name: 'Công ty TNHH TechSupport',
-            counterparty_contact: 'support@techsupport.vn - 0123456789',
-            contract_value: 240000000, // 240M VND/year
-            currency: 'VND',
-            start_date: '2024-01-01',
-            end_date: '2024-12-31',
-            status: 'ACTIVE',
-            department: 'IT',
-            payment_terms: 'Thanh toán trong 30 ngày sau khi nhận hóa đơn',
-            payment_schedule: 'MONTHLY',
-            auto_renewal: true,
-            renewal_period: 12,
-            description: 'Hợp đồng bảo trì toàn bộ hệ thống IT của công ty bao gồm: Server, Network, Desktop support',
-            terms_conditions: 'SLA 99.9% uptime, Thời gian phản hồi tối đa 4 giờ cho sự cố critical',
-            related_assets: ['IT001', 'SERVER001', 'NETWORK001'],
-            attachment_urls: [],
-            created_at: new Date('2024-01-01').toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          {
-            id: '2',
-            contract_number: 'CT-2024-002',
-            contract_title: 'Hợp đồng thuê phần mềm Office 365',
-            contract_type: 'LEASE',
-            counterparty_name: 'Microsoft Corporation',
-            counterparty_contact: 'vietnam@microsoft.com - 1800-123-456',
-            contract_value: 360000000, // 360M VND/year for 50 users
-            currency: 'VND',
-            start_date: '2024-02-01',
-            end_date: '2025-01-31',
-            status: 'ACTIVE',
-            department: 'IT',
-            payment_terms: 'Thanh toán trước hàng năm',
-            payment_schedule: 'YEARLY',
-            auto_renewal: true,
-            renewal_period: 12,
-            description: 'Thuê bản quyền Office 365 E3 cho 50 nhân viên',
-            terms_conditions: 'Bao gồm: Word, Excel, PowerPoint, Outlook, Teams, OneDrive 1TB/user',
-            related_assets: [],
-            attachment_urls: [],
-            created_at: new Date('2024-02-01').toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          {
-            id: '3',
-            contract_number: 'CT-2024-003',
-            contract_title: 'Hợp đồng mua sắm thiết bị văn phòng',
-            contract_type: 'PURCHASE',
-            counterparty_name: 'Công ty CP Thiết bị Văn phòng ABC',
-            counterparty_contact: 'sales@officeabc.vn - 0987654321',
-            contract_value: 150000000, // 150M VND one-time
-            currency: 'VND',
-            start_date: '2024-06-01',
-            end_date: '2024-07-30',
-            status: 'COMPLETED',
-            department: 'ADMIN',
-            payment_terms: 'Thanh toán 50% trước, 50% sau khi giao hàng',
-            payment_schedule: 'ONE_TIME',
-            auto_renewal: false,
-            description: 'Mua sắm bàn ghế, tủ tài liệu, máy photocopy cho văn phòng mới',
-            terms_conditions: 'Bảo hành 24 tháng, giao hàng trong 30 ngày',
-            related_assets: ['FURNITURE001', 'FURNITURE002', 'OP001'],
-            attachment_urls: [],
-            created_at: new Date('2024-06-01').toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          {
-            id: '4',
-            contract_number: 'CT-2024-004',
-            contract_title: 'Hợp đồng dịch vụ bảo vệ',
-            contract_type: 'SERVICE',
-            counterparty_name: 'Công ty TNHH An ninh Toàn cầu',
-            counterparty_contact: 'security@globalsec.vn - 0911222333',
-            contract_value: 180000000, // 180M VND/year
-            currency: 'VND',
-            start_date: '2024-03-01',
-            end_date: '2025-02-28',
-            status: 'ACTIVE',
-            department: 'ADMIN',
-            payment_terms: 'Thanh toán trong 15 ngày đầu mỗi tháng',
-            payment_schedule: 'MONTHLY',
-            auto_renewal: true,
-            renewal_period: 12,
-            description: 'Dịch vụ bảo vệ 24/7 cho tòa nhà văn phòng',
-            terms_conditions: '2 bảo vệ/ca, camera giám sát, báo cáo hàng tháng',
-            related_assets: [],
-            attachment_urls: [],
-            created_at: new Date('2024-03-01').toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-        ];
-        setContracts(sampleContracts);
-        localStorage.setItem('contracts', JSON.stringify(sampleContracts));
+        // If no data in database, show empty state (following BasicAssetsManager pattern)
+        setContracts([]);
       }
     } catch (error) {
       console.error('Error loading contracts:', error);
@@ -294,12 +320,47 @@ export const ContractsManager = () => {
   }, [toast]);
 
   useEffect(() => {
-    loadContracts();
-  }, [loadContracts]);
+    // Load configurations first, then contracts
+    const initializeData = async () => {
+      await loadConfigurations();
+      await loadContracts();
+    };
 
-  // Save to localStorage
-  const saveToStorage = (updatedContracts: Contract[]) => {
-    localStorage.setItem('contracts', JSON.stringify(updatedContracts));
+    initializeData();
+  }, [loadConfigurations, loadContracts]);
+
+  // Save contract to database
+  const saveContract = async (contract: Contract, isUpdate = false) => {
+    try {
+      if (isUpdate) {
+        const { error } = await supabase
+          .from('contracts')
+          .update({
+            ...contract,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', contract.id);
+
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('contracts')
+          .insert({
+            ...contract,
+            created_by: user?.id,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+
+        if (error) throw error;
+      }
+
+      // Reload contracts from database
+      await loadContracts();
+    } catch (error) {
+      console.error('Error saving contract:', error);
+      throw error;
+    }
   };
 
   // Generate contract number
@@ -329,13 +390,8 @@ export const ContractsManager = () => {
 
       if (editingContract) {
         // Update existing contract
-        const updatedContracts = contracts.map(contract => 
-          contract.id === editingContract.id 
-            ? { ...contract, ...contractData }
-            : contract
-        );
-        setContracts(updatedContracts);
-        saveToStorage(updatedContracts);
+        const updatedContract = { ...editingContract, ...contractData };
+        await saveContract(updatedContract, true);
 
         toast({
           title: "Cập nhật thành công",
@@ -345,13 +401,11 @@ export const ContractsManager = () => {
         // Create new contract
         const newContract: Contract = {
           ...contractData,
-          id: Date.now().toString(),
+          id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
           created_by: user.id,
           created_at: new Date().toISOString(),
         };
-        const updatedContracts = [...contracts, newContract];
-        setContracts(updatedContracts);
-        saveToStorage(updatedContracts);
+        await saveContract(newContract, false);
 
         toast({
           title: "Tạo thành công",
@@ -375,9 +429,15 @@ export const ContractsManager = () => {
   // Handle delete
   const handleDelete = async (contractId: string) => {
     try {
-      const updatedContracts = contracts.filter(contract => contract.id !== contractId);
-      setContracts(updatedContracts);
-      saveToStorage(updatedContracts);
+      const { error } = await supabase
+        .from('contracts')
+        .delete()
+        .eq('id', contractId);
+
+      if (error) throw error;
+
+      // Reload contracts from database
+      await loadContracts();
 
       toast({
         title: "Xóa thành công",
@@ -432,6 +492,55 @@ export const ContractsManager = () => {
     setIsDialogOpen(false);
     setEditingContract(null);
     setFormData(defaultFormData);
+  };
+
+  // Import handlers
+  const handleImportFile = async (file: File) => {
+    if (!file) return;
+
+    try {
+      setImporting(true);
+      setImportStats(null);
+
+      // Read file content
+      const fileContent = await file.text();
+
+      // Import the data
+      const result = await ContractImportService.importFromCSV(fileContent);
+
+      setImportStats(result);
+
+      if (result.success) {
+        toast({
+          title: "Import thành công",
+          description: `Đã import ${result.imported} hợp đồng. ${result.errors.length > 0 ? `${result.errors.length} lỗi.` : ''}`,
+        });
+
+        // Reload contracts after successful import
+        await loadContracts();
+      } else {
+        toast({
+          title: "Import thất bại",
+          description: result.errors.join(', '),
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Import error:', error);
+      toast({
+        title: "Lỗi import",
+        description: "Không thể đọc file hoặc import dữ liệu",
+        variant: "destructive"
+      });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleCloseImportDialog = () => {
+    setShowImportDialog(false);
+    setImportFile(null);
+    setImportStats(null);
   };
 
   // Filter contracts
@@ -497,12 +606,28 @@ export const ContractsManager = () => {
         </div>
         <div className="flex gap-2">
           <Button
+            onClick={() => setShowSettings(true)}
+            variant="outline"
+            size="sm"
+          >
+            <Settings className="h-4 w-4 mr-2" />
+            Cài đặt
+          </Button>
+          <Button
             onClick={() => loadContracts()}
             variant="outline"
             size="sm"
           >
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
+          </Button>
+          <Button
+            onClick={() => setShowImportDialog(true)}
+            variant="outline"
+            size="sm"
+          >
+            <Upload className="h-4 w-4 mr-2" />
+            Import CSV
           </Button>
           <Button onClick={() => handleOpenDialog()}>
             <Plus className="h-4 w-4 mr-2" />
@@ -852,8 +977,8 @@ export const ContractsManager = () => {
                       required
                     >
                       {departmentOptions.map(dept => (
-                        <option key={dept} value={dept}>
-                          {dept}
+                        <option key={dept.code} value={dept.code}>
+                          {dept.name}
                         </option>
                       ))}
                     </select>
@@ -1077,6 +1202,109 @@ export const ContractsManager = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Import Dialog */}
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>📤 Import Hợp Đồng từ CSV</DialogTitle>
+            <DialogDescription>
+              Upload file CSV chứa thông tin hợp đồng từ Google Sheets
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {!importStats && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="csv-file">Chọn file CSV</Label>
+                  <Input
+                    id="csv-file"
+                    type="file"
+                    accept=".csv"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setImportFile(file);
+                      }
+                    }}
+                  />
+                  <div className="text-xs text-muted-foreground mt-1">
+                    File CSV từ Google Sheets với cấu trúc: STT, Nội dung, Nhà cung cấp, Thời hạn, Trạng thái, Note
+                  </div>
+                </div>
+
+                {importFile && (
+                  <div className="p-3 bg-muted rounded-lg">
+                    <div className="text-sm font-medium">File được chọn:</div>
+                    <div className="text-sm text-muted-foreground">{importFile.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {(importFile.size / 1024).toFixed(1)} KB
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {importStats && (
+              <div className="space-y-3">
+                <div className={`p-3 rounded-lg ${importStats.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border`}>
+                  <div className="font-medium text-sm">
+                    {importStats.success ? '✅ Import thành công' : '❌ Import thất bại'}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Đã import: {importStats.imported} hợp đồng
+                  </div>
+                </div>
+
+                {importStats.errors.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="font-medium text-sm">Lỗi:</div>
+                    <div className="max-h-32 overflow-y-auto space-y-1">
+                      {importStats.errors.map((error, index) => (
+                        <div key={index} className="text-xs text-red-600 bg-red-50 p-2 rounded">
+                          {error}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={handleCloseImportDialog}>
+              {importStats ? 'Đóng' : 'Hủy'}
+            </Button>
+            {!importStats && importFile && (
+              <Button
+                onClick={() => handleImportFile(importFile)}
+                disabled={importing}
+              >
+                {importing ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    Đang import...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Import
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Settings Dialog */}
+      <ContractSettingsDialog
+        open={showSettings}
+        onOpenChange={setShowSettings}
+        onConfigsUpdated={loadConfigurations}
+      />
     </div>
   );
 };
