@@ -116,20 +116,29 @@ export function transformGoogleSheetsToContract(row: GoogleSheetsContractRow, in
 
 /**
  * Parse CSV content to contract objects
+ * Supports multiple CSV formats
  */
 export function parseCSVToContracts(csvContent: string): TransformedContract[] {
-  const lines = csvContent.split('\n');
-  const headers = lines[0].split(',');
+  const lines = csvContent.split('\n').filter(line => line.trim());
+  if (lines.length === 0) return [];
+
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
   const contracts: TransformedContract[] = [];
+
+  // Detect CSV format
+  const isGoogleSheetsFormat = headers.includes('Nội dung') || headers.includes('STT');
+  const isInternetFormat = headers.includes('IP') || headers.includes('Nhà mạng');
+
+  console.log('CSV Format detected:', { isGoogleSheetsFormat, isInternetFormat, headers });
 
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
 
-    // Parse CSV row (handle quoted fields)
     const values = line.split(',').map(val => val.replace(/^"|"$/g, '').trim());
 
-    if (values.length >= 6) {
+    // Google Sheets format (old)
+    if (isGoogleSheetsFormat && values.length >= 6) {
       const row: GoogleSheetsContractRow = {
         STT: values[0] || '',
         'Nội dung': values[1] || '',
@@ -139,12 +148,46 @@ export function parseCSVToContracts(csvContent: string): TransformedContract[] {
         'Note ': values[5] || ''
       };
 
-      // Only process rows with actual content
       if (row['Nội dung'] && row['Nội dung'] !== 'Nội dung') {
         contracts.push(transformGoogleSheetsToContract(row, contracts.length));
       }
     }
+    // Internet/Telecom format (from Excel)
+    else if (isInternetFormat) {
+      const rowData: Record<string, string> = {};
+      headers.forEach((header, index) => {
+        rowData[header] = values[index] || '';
+      });
+
+      // Skip empty rows or header rows
+      if (!rowData['Nhà mạng'] || rowData['Nhà mạng'] === 'Nhà mạng') continue;
+
+      const contract: TransformedContract = {
+        contract_number: `NET-${String(contracts.length + 1).padStart(3, '0')}`,
+        contract_title: `${rowData[''] || 'Internet'} - ${rowData['Nhà mạng']}`,
+        description: `${rowData['Gói cước'] || ''}\n${rowData['Ghi chú'] || ''}`,
+        contract_type: 'SERVICE',
+        counterparty_name: rowData['Nhà mạng'] || 'Unknown',
+        counterparty_contact: rowData['Username Admin'] || '',
+        department: 'IT',
+        location: rowData[''] || '',
+        status: 'ACTIVE',
+        contract_value: null,
+        currency: 'VND',
+        start_date: new Date().toISOString().split('T')[0],
+        end_date: null,
+        payment_terms: rowData['Gói cước'] || null,
+        payment_schedule: 'MONTHLY',
+        auto_renewal: true,
+        renewal_period: 12,
+        terms_conditions: null,
+        notes: rowData['Ghi chú'] || null
+      };
+
+      contracts.push(contract);
+    }
   }
 
+  console.log(`Parsed ${contracts.length} contracts from CSV`);
   return contracts;
 }
