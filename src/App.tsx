@@ -53,6 +53,7 @@ const GoogleSheetsConfig = lazy(() => import("./pages/GoogleSheetsConfig"));
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
+const DataImport = lazy(() => import("./pages/DataImport"));
 
 const queryClient = new QueryClient();
 
@@ -437,7 +438,19 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
-                
+                <Route
+                  path="/data-import"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Data Import..." />}>
+                          <DataImport />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
                 <Route
                   path="/system-admin"
                   element={
