@@ -55,6 +55,7 @@ const ContractManagement = lazy(() => import("./pages/ContractManagement"));
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
 const ExcelImport = lazy(() => import("./pages/ExcelImport"));
+const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 
 const queryClient = new QueryClient();
 
@@ -458,6 +459,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Excel Import..." />}>
                           <ExcelImport />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/import-config-setup"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Import Config Setup..." />}>
+                          <ImportConfigSetup />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
