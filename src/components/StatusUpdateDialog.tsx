@@ -1186,7 +1186,7 @@ export function StatusUpdateDialog({
         </div>
 
         <DialogFooter className="flex justify-between">
-          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+          <Button variant="ghost" onClick={() => handleOpenChange(false)}>
             Hủy
           </Button>
 

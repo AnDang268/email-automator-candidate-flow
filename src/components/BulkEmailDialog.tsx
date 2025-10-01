@@ -372,7 +372,7 @@ export function BulkEmailDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {showResults ? "Đóng" : "Hủy"}
           </Button>
 

@@ -553,7 +553,7 @@ export function EnhancedBatchImportDialog({
             Reset
           </Button>
           <div className="space-x-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
               {importResult ? "Đóng" : "Hủy"}
             </Button>
             {!importResult && (

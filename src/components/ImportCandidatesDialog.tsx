@@ -1335,7 +1335,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {importResult ? "Đóng" : "Hủy"}
           </Button>
           {selectedFile && !isUploading && !importResult && (

@@ -363,7 +363,7 @@ export function BatchImportDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {importResult ? "Đóng" : "Hủy"}
           </Button>
 
