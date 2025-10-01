@@ -178,35 +178,63 @@ All colors MUST be HSL.
 }
 
 @layer utilities {
-  /* Force header button styling to override any shadcn defaults */
-  .header-button-secondary {
+  /* ========================================================================
+     STANDARDIZED BUTTON STYLING - KTT HR MANAGEMENT DESIGN SYSTEM
+     ======================================================================== */
+
+  /* Header Action Buttons - White background with Red text */
+  .header-action-button {
     background-color: white !important;
-    color: #dc2626 !important; /* Red text */
-    border-color: rgba(255, 255, 255, 0.8) !important;
+    color: #dc2626 !important; /* Red-600 */
+    border: 1px solid rgba(255, 255, 255, 0.9) !important;
     font-weight: 600 !important;
     text-shadow: none !important;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
+    transition: all 0.2s ease-in-out !important;
   }
 
-  .header-button-secondary:hover {
-    background-color: rgba(255, 255, 255, 0.9) !important;
-    color: #dc2626 !important; /* Red text */
+  .header-action-button:hover:not(:disabled) {
+    background-color: #fef2f2 !important; /* Red-50 */
+    color: #b91c1c !important; /* Red-700 */
+    border-color: #fef2f2 !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+  }
+
+  .header-action-button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .header-action-button:disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+  }
+
+  /* Ensure all text and icons inherit the red color */
+  .header-action-button * {
+    color: inherit !important;
+  }
+
+  /* Legacy support - map old classes to new standard */
+  .header-button-secondary {
+    @apply header-action-button;
   }
 
   .header-button-outline {
-    background-color: white !important;
-    color: #dc2626 !important; /* Red text */
-    border-color: white !important;
-    font-weight: 600 !important;
-    text-shadow: none !important;
+    @apply header-action-button;
   }
 
-  .header-button-outline:hover {
-    background-color: rgba(255, 255, 255, 0.9) !important;
-    color: #dc2626 !important; /* Red text */
+  /* Page Background - Consistent light gray */
+  .page-background {
+    @apply bg-gray-50;
   }
 
-  /* Ensure all text and icons in header buttons are red with good contrast */
-  .header-button-secondary *, .header-button-outline * {
-    color: #dc2626 !important; /* Red text */
+  /* Card Background - Always white */
+  .card-standard {
+    @apply bg-white border-gray-200 shadow-sm;
+  }
+
+  /* Header Background - Consistent red gradient */
+  .header-background-red {
+    background: linear-gradient(to right, #970707, #b91c1c, #970707) !important;
   }
 }

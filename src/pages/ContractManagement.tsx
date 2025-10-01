@@ -15,7 +15,7 @@ export default function ContractManagement() {
   const { profile } = useAuth();
 
   return (
-    <ResponsiveContainer>
+    <ResponsiveContainer className="page-background">
       <div className="space-y-6">
         <PageHeader
           title="📄 Quản Lý Hợp Đồng & Dịch Vụ"

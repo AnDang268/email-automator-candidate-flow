@@ -15,7 +15,7 @@ export default function NetworkInfrastructureManagement() {
   const { profile } = useAuth();
 
   return (
-    <ResponsiveContainer>
+    <ResponsiveContainer className="page-background">
       <div className="space-y-6">
         <PageHeader
           title="📡 Quản Lý Hạ Tầng Mạng"

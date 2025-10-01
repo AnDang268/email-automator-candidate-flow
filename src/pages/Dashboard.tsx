@@ -13,15 +13,15 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { CandidateService } from "@/services/candidateService";
 import { DashboardStatsService } from "@/services/dashboardStatsService";
 import { CandidateWithApplication } from "@/types/database";
-import { 
-  PageHeader, 
-  ResponsiveContainer, 
-  ResponsiveGrid, 
-  StatsCard, 
-  ActionButtonGroup, 
-  ListView, 
-  MobileCard 
+import {
+  PageHeader,
+  ResponsiveContainer,
+  ResponsiveGrid,
+  StatsCard,
+  ListView,
+  MobileCard
 } from "@/components/ui/responsive-layout";
+import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { ImportCandidatesDialog } from "@/components/ImportCandidatesDialog";
 import { EnhancedBatchImportDialog } from "@/components/EnhancedBatchImportDialog";
@@ -294,49 +294,6 @@ const Dashboard = () => {
     setSourceFilter("all");
   };
 
-  // Action button configurations
-  const mainActions = [
-    {
-      label: "Thêm ứng viên",
-      icon: <UserPlus className="h-4 w-4" />,
-      onClick: () => setShowAddDialog(true),
-      variant: "secondary" as const
-    },
-    {
-      label: "Import CV",
-      icon: <Upload className="h-4 w-4" />,
-      onClick: () => setShowImportDialog(true),
-      variant: "secondary" as const
-    },
-    {
-      label: "Import Batch",
-      icon: <Zap className="h-4 w-4" />,
-      onClick: () => setShowBatchImportDialog(true),
-      variant: "secondary" as const
-    },
-    {
-      label: "Export báo cáo",
-      icon: <Download className="h-4 w-4" />,
-      onClick: () => setShowExportDialog(true),
-      variant: "secondary" as const
-    }
-  ];
-
-  const votingActions = can.canManageVoteShow() ? [
-    {
-      label: "Tham gia Voting",
-      icon: <Vote className="h-4 w-4" />,
-      onClick: () => navigate('/voting'),
-      variant: "outline" as const
-    },
-    {
-      label: "Quản lý Voting",
-      icon: <Settings className="h-4 w-4" />,
-      onClick: () => navigate('/voting/admin'),
-      variant: "outline" as const
-    }
-  ] : [];
-
   // Render candidate item for list view
   const renderCandidateItem = (candidate: CandidateWithApplication) => {
     const application = candidate.application;
@@ -448,23 +405,75 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
-      <PageHeader
-        title="HR Management Dashboard"
-        description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
-        breadcrumbs={[
-          { label: "Dashboard", href: "/" }
-        ]}
-        actions={
-          <div className="flex flex-col sm:flex-row gap-2">
-            <ActionButtonGroup actions={votingActions} size="sm" context="header" />
-            <ActionButtonGroup actions={mainActions} context="header" />
-          </div>
-        }
-      />
+    <ResponsiveContainer className="page-background">
+      <div className="space-y-6">
+        <PageHeader
+          title="📊 HR Management Dashboard"
+          description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
+          breadcrumbs={[
+            { label: "Dashboard", href: "/" }
+          ]}
+          actions={
+            <HeaderActionButtonGroup>
+              {can('create', 'candidate') && (
+                <HeaderActionButton
+                  icon={UserPlus}
+                  onClick={() => setShowAddDialog(true)}
+                >
+                  Thêm ứng viên
+                </HeaderActionButton>
+              )}
+              {can('import', 'candidate') && (
+                <>
+                  <HeaderActionButton
+                    icon={Upload}
+                    onClick={() => setShowImportDialog(true)}
+                  >
+                    Import CV
+                  </HeaderActionButton>
+                  <HeaderActionButton
+                    icon={Zap}
+                    onClick={() => setShowBatchImportDialog(true)}
+                  >
+                    Import Batch
+                  </HeaderActionButton>
+                </>
+              )}
+              <HeaderActionButton
+                icon={Download}
+                onClick={() => setShowExportDialog(true)}
+              >
+                Export báo cáo
+              </HeaderActionButton>
+              {selectedCandidates.length > 0 && (
+                <HeaderActionButton
+                  icon={Mail}
+                  onClick={() => setShowBulkEmailDialog(true)}
+                >
+                  Gửi email ({selectedCandidates.length})
+                </HeaderActionButton>
+              )}
+              {can.canManageVoteShow() && (
+                <>
+                  <HeaderActionButton
+                    icon={Vote}
+                    onClick={() => navigate('/voting')}
+                  >
+                    Tham gia Voting
+                  </HeaderActionButton>
+                  <HeaderActionButton
+                    icon={Settings}
+                    onClick={() => navigate('/voting/admin')}
+                  >
+                    Quản lý Voting
+                  </HeaderActionButton>
+                </>
+              )}
+            </HeaderActionButtonGroup>
+          }
+        />
 
-      <ResponsiveContainer>
-        <div className="space-y-8 py-8">
+        <div className="space-y-6 py-6">
           {/* Statistics Cards */}
           <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 5 }}>
             <StatsCard
@@ -627,7 +636,8 @@ const Dashboard = () => {
             </TabsContent>
           </Tabs>
         </div>
-      </ResponsiveContainer>
+      </div>
+    </ResponsiveContainer>
 
       {/* Dialogs */}
       <AddCandidateDialog

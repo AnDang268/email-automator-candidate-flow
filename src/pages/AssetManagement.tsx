@@ -15,11 +15,11 @@ export default function AssetManagement() {
   const { profile } = useAuth();
 
   return (
-    <ResponsiveContainer>
+    <ResponsiveContainer className="page-background">
       <div className="space-y-6">
         <PageHeader
-          title="📦 Quản Lý Tài Sản"
-          description="Hệ thống quản lý tài sản toàn diện với theo dõi tình trạng, bảo trì và khấu hao"
+          title="💼 Quản Lý Tài Sản IT"
+          description="Hệ thống quản lý toàn diện tài sản công nghệ thông tin, thiết bị và theo dõi vòng đời sử dụng"
           showBack={false}
           metadata={[
             { label: "Người dùng", value: profile?.email || "Unknown" },

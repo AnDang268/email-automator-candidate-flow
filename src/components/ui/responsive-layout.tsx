@@ -50,13 +50,15 @@ export const ResponsiveGrid = ({
   )
 }
 
-// Professional Page Header
+// Professional Page Header with Standardized Red Background
 export const PageHeader = ({
   title,
   description,
   badge,
   actions,
   breadcrumbs,
+  showBack = false,
+  metadata,
   className
 }: {
   title: string
@@ -64,9 +66,11 @@ export const PageHeader = ({
   badge?: string
   actions?: React.ReactNode
   breadcrumbs?: { label: string; href?: string }[]
+  showBack?: boolean
+  metadata?: { label: string; value: string }[]
   className?: string
 }) => (
-  <div className={cn('text-white shadow-lg border-b border-red-700', className)} style={{background: 'linear-gradient(to right, #970707, #b91c1c, #970707)'}}>
+  <div className={cn('header-background-red text-white shadow-lg border-b border-red-700', className)}>
     <ResponsiveContainer>
       <div className="py-6 lg:py-8">
         {breadcrumbs && (
@@ -83,19 +87,29 @@ export const PageHeader = ({
         )}
 
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-2">
+          <div className="space-y-2 flex-1">
             <div className="flex items-center gap-3">
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white">
                 {title}
               </h1>
               {badge && (
-                <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                <Badge variant="secondary" className="bg-white/20 text-white border-white/30 hover:bg-white/30">
                   {badge}
                 </Badge>
               )}
             </div>
             {description && (
-              <p className="text-lg text-white/90 max-w-2xl">{description}</p>
+              <p className="text-base lg:text-lg text-red-50 max-w-3xl leading-relaxed">{description}</p>
+            )}
+            {metadata && metadata.length > 0 && (
+              <div className="flex flex-wrap gap-4 text-sm text-red-50 mt-2">
+                {metadata.map((item, index) => (
+                  <div key={index} className="flex gap-2">
+                    <span className="font-medium">{item.label}:</span>
+                    <span className="opacity-90">{item.value}</span>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 

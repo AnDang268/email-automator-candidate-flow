@@ -297,3 +297,8 @@ Read file_path="/docs/RELEVANT_DOC.md"
 ### **Architecture & Integration:**
 - [`UI_SUPABASE_MAPPING.md`](UI_SUPABASE_MAPPING.md) - UI to database mapping patterns
 - [`SERVICE_ARCHITECTURE.md`](SERVICE_ARCHITECTURE.md) - Service layer architecture patterns
+
+### **Design & UI System:**
+- [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) - ✅ **NEW** Complete UI/UX design system
+- [`UI_MIGRATION_GUIDE.md`](UI_MIGRATION_GUIDE.md) - ✅ **NEW** Migration guide for applying design system
+- [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) - ✅ **NEW** Complete project structure & function reference
