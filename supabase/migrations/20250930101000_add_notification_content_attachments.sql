@@ -144,58 +144,36 @@ COMMENT ON COLUMN notification_logs.notification_content_html IS 'Full HTML emai
 COMMENT ON COLUMN notification_logs.links_clicked IS 'Track user engagement with email';
 
 
--- ========== EMAIL TEMPLATES TABLE (Referenced by all tables) ==========
+-- ========== ENHANCE EXISTING EMAIL_TEMPLATES TABLE ==========
+-- Note: email_templates table already exists - we only ADD new columns
 
-CREATE TABLE IF NOT EXISTS email_templates (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+-- Add new columns if they don't exist (safe for existing table)
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS template_name VARCHAR(100);
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS category VARCHAR(50);
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS subject_template TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS body_template_html TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS body_template_text TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS available_variables JSONB;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS required_variables TEXT[];
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS default_attachments TEXT[];
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS attachment_instructions TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS email_header_html TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS email_footer_html TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS css_styles TEXT;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS primary_action_button JSONB;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS secondary_action_button JSONB;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS tertiary_action_button JSONB;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS locale VARCHAR(10) DEFAULT 'vi-VN';
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS timezone VARCHAR(50) DEFAULT 'Asia/Ho_Chi_Minh';
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS last_used_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE email_templates ADD COLUMN IF NOT EXISTS usage_count INTEGER DEFAULT 0;
 
-    -- Template identification
-    template_name VARCHAR(100) UNIQUE NOT NULL,
-    template_code VARCHAR(50) UNIQUE NOT NULL, -- 'CONTRACT_EXPIRY', 'ASSET_WARRANTY'
-    description TEXT,
-    category VARCHAR(50), -- 'CONTRACT', 'ASSET', 'USER_RESOURCE', 'NETWORK'
+-- Add indexes if they don't exist
+CREATE INDEX IF NOT EXISTS idx_email_templates_category ON email_templates(category);
+CREATE INDEX IF NOT EXISTS idx_email_templates_locale ON email_templates(locale);
 
-    -- Email structure
-    subject_template TEXT NOT NULL, -- 'Contract {{contract_number}} expires in {{days_until_expiry}} days'
-    body_template_html TEXT NOT NULL, -- HTML template with {{variables}}
-    body_template_text TEXT, -- Plain text version
-
-    -- Template variables (for validation)
-    available_variables JSONB, -- ["contract_number", "days_until_expiry", "owner_name", ...]
-    required_variables TEXT[], -- Must be present in data
-
-    -- Attachments
-    default_attachments TEXT[], -- URLs to always attach
-    attachment_instructions TEXT, -- What files should be attached
-
-    -- Styling
-    email_header_html TEXT, -- Company logo, header
-    email_footer_html TEXT, -- Signature, disclaimers
-    css_styles TEXT, -- Inline CSS for email
-
-    -- Action buttons in email
-    primary_action_button JSONB, -- {"text": "Renew Now", "url": "{{renewal_url}}", "color": "#0066cc"}
-    secondary_action_button JSONB,
-    tertiary_action_button JSONB,
-
-    -- Settings
-    active BOOLEAN DEFAULT true,
-    locale VARCHAR(10) DEFAULT 'vi-VN', -- Language
-    timezone VARCHAR(50) DEFAULT 'Asia/Ho_Chi_Minh',
-
-    -- Metadata
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    created_by UUID REFERENCES auth.users(id),
-    last_used_at TIMESTAMP WITH TIME ZONE,
-    usage_count INTEGER DEFAULT 0
-);
-
-CREATE INDEX idx_email_templates_code ON email_templates(template_code);
-CREATE INDEX idx_email_templates_category ON email_templates(category);
-CREATE INDEX idx_email_templates_active ON email_templates(active) WHERE active = true;
-
-COMMENT ON TABLE email_templates IS 'Reusable email templates for all notification types';
+COMMENT ON TABLE email_templates IS 'Email templates for notifications - enhanced with rich content support';
 
 
 -- ========== SAMPLE EMAIL TEMPLATES ==========
