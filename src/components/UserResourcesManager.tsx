@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -640,60 +641,52 @@ export const UserResourcesManager = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold">👤 Quản Lý Tài Nguyên Người Dùng</h2>
           <p className="text-muted-foreground">
             Quản lý cấp phát tài nguyên, tài khoản và thiết bị cho nhân viên
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={() => UserResourceImportService.downloadSampleCSV()}
-            variant="outline"
-            size="sm"
+        <HeaderActionButtonGroup>
+          <HeaderActionButton
+            icon={Plus}
+            onClick={() => handleOpenDialog()}
           >
-            <Download className="h-4 w-4 mr-2" />
-            Mẫu CSV
-          </Button>
-          <Button
-            onClick={() => setShowImportDialog(true)}
-            variant="outline"
-            size="sm"
-          >
-            <Upload className="h-4 w-4 mr-2" />
-            Import CSV
-          </Button>
-          <Button
-            onClick={() => UserResourceImportService.downloadCSV()}
-            variant="outline"
-            size="sm"
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Export CSV
-          </Button>
-          <Button
-            onClick={handlePrintList}
-            variant="outline"
-            size="sm"
-          >
-            <Printer className="h-4 w-4 mr-2" />
-            In danh sách
-          </Button>
-          <Button
-            onClick={() => loadResources()}
-            variant="outline"
-            size="sm"
-          >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button onClick={() => handleOpenDialog()}>
-            <Plus className="h-4 w-4 mr-2" />
             Cấp phát Tài nguyên
-          </Button>
-        </div>
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={FileText}
+            onClick={() => UserResourceImportService.downloadSampleCSV()}
+          >
+            Tải Mẫu CSV
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Upload}
+            onClick={() => setShowImportDialog(true)}
+          >
+            Import CSV
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Download}
+            onClick={() => UserResourceImportService.downloadCSV()}
+          >
+            Export CSV
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Printer}
+            onClick={handlePrintList}
+          >
+            In Danh Sách
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={RefreshCw}
+            onClick={() => loadResources()}
+          >
+            Làm mới
+          </HeaderActionButton>
+        </HeaderActionButtonGroup>
       </div>
 
       {/* Statistics */}

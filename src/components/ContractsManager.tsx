@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -768,68 +769,52 @@ export const ContractsManager = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold">📄 Quản Lý Hợp Đồng & Dịch Vụ</h2>
           <p className="text-muted-foreground">
             Quản lý hợp đồng mua sắm, dịch vụ, bảo trì và các cam kết pháp lý
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={() => setShowSettings(true)}
-            variant="outline"
-            size="sm"
+        <HeaderActionButtonGroup>
+          <HeaderActionButton
+            icon={Plus}
+            onClick={() => handleOpenDialog()}
           >
-            <Settings className="h-4 w-4 mr-2" />
-            Cài đặt
-          </Button>
-          <Button
-            onClick={() => loadContracts()}
-            variant="outline"
-            size="sm"
-          >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button
-            onClick={handleDownloadTemplate}
-            variant="outline"
-            size="sm"
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Template
-          </Button>
-          <Button
-            onClick={() => setShowImportDialog(true)}
-            variant="outline"
-            size="sm"
-          >
-            <Upload className="h-4 w-4 mr-2" />
-            Import
-          </Button>
-          <Button
-            onClick={handleExportCSV}
-            variant="outline"
-            size="sm"
-          >
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </Button>
-          <Button
-            onClick={handlePrint}
-            variant="outline"
-            size="sm"
-          >
-            <Printer className="h-4 w-4 mr-2" />
-            Print
-          </Button>
-          <Button onClick={() => handleOpenDialog()}>
-            <Plus className="h-4 w-4 mr-2" />
             Thêm Hợp Đồng
-          </Button>
-        </div>
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={FileText}
+            onClick={handleDownloadTemplate}
+          >
+            Tải Template
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Upload}
+            onClick={() => setShowImportDialog(true)}
+          >
+            Import CSV
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Download}
+            onClick={handleExportCSV}
+          >
+            Export CSV
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Printer}
+            onClick={handlePrint}
+          >
+            In Báo Cáo
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={RefreshCw}
+            onClick={() => loadContracts()}
+          >
+            Làm mới
+          </HeaderActionButton>
+        </HeaderActionButtonGroup>
       </div>
 
 

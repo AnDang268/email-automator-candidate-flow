@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -386,28 +387,28 @@ export const BasicAssetsManager = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold">📦 Quản Lý Tài Sản</h2>
           <p className="text-muted-foreground">
             Quản lý tài sản cơ bản với theo dõi tình trạng và bảo trì
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
+        <HeaderActionButtonGroup>
+          <HeaderActionButton
+            icon={RefreshCw}
             onClick={() => loadAssets()}
-            variant="outline"
-            size="sm"
           >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button onClick={() => handleOpenDialog()}>
-            <Plus className="h-4 w-4 mr-2" />
+            Làm mới
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={Plus}
+            onClick={() => handleOpenDialog()}
+          >
             Thêm Tài Sản
-          </Button>
-        </div>
+          </HeaderActionButton>
+        </HeaderActionButtonGroup>
       </div>
 
       {/* Statistics */}

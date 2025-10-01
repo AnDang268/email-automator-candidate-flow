@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -518,36 +519,34 @@ export const NetworkDevicesManager = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold">📡 Quản Lý Hạ Tầng Mạng</h2>
           <p className="text-muted-foreground">
             Quản lý thiết bị mạng, WiFi và nhà cung cấp dịch vụ Internet
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            onClick={() => setShowPasswords(!showPasswords)}
-            variant="outline"
-            size="sm"
+        <HeaderActionButtonGroup>
+          <HeaderActionButton
+            icon={Plus}
+            onClick={() => handleOpenDialog()}
           >
-            {showPasswords ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
-            {showPasswords ? 'Ẩn' : 'Hiện'} Passwords
-          </Button>
-          <Button
-            onClick={() => loadDevices()}
-            variant="outline"
-            size="sm"
-          >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-          <Button onClick={() => handleOpenDialog()}>
-            <Plus className="h-4 w-4 mr-2" />
             Thêm Thiết Bị
-          </Button>
-        </div>
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={showPasswords ? EyeOff : Eye}
+            onClick={() => setShowPasswords(!showPasswords)}
+          >
+            {showPasswords ? 'Ẩn' : 'Hiện'} Passwords
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={RefreshCw}
+            onClick={() => loadDevices()}
+          >
+            Làm mới
+          </HeaderActionButton>
+        </HeaderActionButtonGroup>
       </div>
 
 
