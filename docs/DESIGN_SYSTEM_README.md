@@ -97,6 +97,14 @@ export default function YourPage() {
 - Component patterns
 - DO's and DON'Ts
 
+### Dialog & Form Standards ✨ NEW
+📖 [DIALOG_STANDARDS.md](./DIALOG_STANDARDS.md)
+- Dialog size guidelines (max-w-2xl default)
+- Button variant standards
+- Form field patterns
+- Loading states & validation
+- Complete examples
+
 ### Migration Guide
 📖 [UI_MIGRATION_GUIDE.md](./UI_MIGRATION_GUIDE.md)
 - Hướng dẫn migrate từng bước
