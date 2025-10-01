@@ -39,12 +39,14 @@
 - ✅ Audit logging framework
 
 ### 4. Data Import System
-- ✅ Browser-based import tool: `src/pages/ExcelImport.tsx`
-- ✅ Route: `/excel-import`
+- ✅ **NEW:** Dynamic config-driven import system (NO HARDCODE)
+- ✅ Import configurations stored in `app_config` table
+- ✅ Generic import engine processes any sheet dynamically
+- ✅ Setup UI: `src/pages/ImportConfigSetup.tsx` → `/import-config-setup`
+- ✅ Old hardcoded import: `src/pages/ExcelImport.tsx` → `/excel-import`
 - ✅ Excel file ready: `KTT-IT-Works Management.xlsx` (788KB)
-- ✅ 15 sheets mapped to tables
-- ✅ **96 records imported successfully** (60% success rate)
-- ⚠️ 6 sheets failed (need retry with fixes)
+- ✅ 15 sheets configured for import
+- ⏳ Ready to re-run failed imports with new system
 
 ### 5. UI Enhancements
 - ✅ Import/Export/Print buttons added to ContractsManager
@@ -335,6 +337,10 @@ supabase/migrations/
 - ✅ Database schema fully ready
 
 **Next Action Priority:**
-1. Re-run failed imports (6 sheets - see section 2 above)
-2. Test notification system
-3. Add Import/Export to other pages (Assets, User Resources, Network Devices)
+1. ✅ **COMPLETED:** Refactored import system to config-driven (NO HARDCODE)
+2. ⏳ Initialize import configs and test with all 15 sheets
+3. ⏳ Test notification system
+4. ⏳ Add Import/Export to other pages (Assets, User Resources, Network Devices)
+
+**New Documentation:**
+- 📄 `docs/DYNAMIC_IMPORT_SYSTEM.md` - Complete guide to config-driven imports
