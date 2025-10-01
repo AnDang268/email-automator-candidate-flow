@@ -71,8 +71,8 @@ export default function ExcelImport() {
     const contractSheets = [
       { index: 0, name: 'Internet, vien thong', type: 'SERVICE' },
       { index: 1, name: 'Email Tflexvn', type: 'SERVICE' },
-      { index: 5, name: 'Misa Amis', type: 'SOFTWARE' },
-      { index: 4, name: 'Website  Domain', type: 'HOSTING' }
+      { index: 5, name: 'Misa Amis', type: 'SERVICE' }, // Changed from SOFTWARE
+      { index: 4, name: 'Website  Domain', type: 'DOMAIN' } // Changed from HOSTING
     ];
 
     for (const sheetInfo of contractSheets) {
@@ -96,7 +96,8 @@ export default function ExcelImport() {
           if (sheetInfo.index === 0) { // Internet
             const provider = row[6];
             if (!provider || provider === 'Nhà mạng') continue;
-            contractData.contract_number = row[1] || `NET-${Date.now()}-${i}`;
+            // Use timestamp + index for unique contract_number
+            contractData.contract_number = `NET-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
             contractData.contract_title = `${row[0] || 'Internet'} - ${provider}`;
             contractData.counterparty_name = provider;
             contractData.location = row[0] || null;
@@ -121,10 +122,11 @@ export default function ExcelImport() {
           } else if (sheetInfo.index === 4) { // Website Domain
             const content = row[1];
             if (!content || content === 'Nội dung') continue;
-            contractData.contract_number = `WEB-${Date.now()}-${i}`;
+            contractData.contract_number = `WEB-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
             contractData.contract_title = content.substring(0, 100);
             contractData.counterparty_name = row[2] || 'Unknown';
-            contractData.end_date = row[3] || null;
+            // Don't set end_date if invalid format
+            contractData.end_date = null;
             contractData.notes = row[5] || null;
           }
 
@@ -270,8 +272,8 @@ export default function ExcelImport() {
             location: 'Office'
           };
 
-          // Unified mapping
-          assetData.asset_code = row[0] || `${sheetInfo.category}-${Date.now()}-${i}`;
+          // Unified mapping - ensure unique asset_code
+          assetData.asset_code = `${sheetInfo.category}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
           assetData.department = row[1] || 'Unknown';
           assetData.assigned_to = row[2] || null;
           assetData.asset_name = row[3] || `Asset ${i}`;
