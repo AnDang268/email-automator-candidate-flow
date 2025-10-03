@@ -1,0 +1,16 @@
+Employee ID,Employee Name,Department,Position,Phone Number,Carrier,Data Plan,Monthly Cost,Annual Cost,Status,Allocated Date,Expiry Date,Notes
+EMP-SIM-001,Phạm Võ Thanh Duy,Marketing,Marketing Manager,0971809780,Viettel,SIM trả sau 120k/tháng - free nội mạng,120000,1440000,ACTIVE,2024-01-01,2025-12-31,"Đăng ký Zalo OA, Salework"
+EMP-SIM-002,Lê Văn Thành,Sales,Sales Manager,0888861800,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,Hotline
+EMP-SIM-003,Nguyễn Thị Bích Vi,Sales,Sales Executive,0888861801,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-004,Mai Thị Bích Vân,Sales,Sales Executive,0888861802,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-005,Nguyễn Quang Tuẩn,Sales,Sales Executive,0888861803,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-006,Pending (Vi support),Sales,Sales Executive,0888861804,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-007,Phan Thế Hùng,Sales,Sales Executive,0888861805,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-008,Lê Văn Thành,Sales,Sales Executive,0888861806,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-009,Huỳnh Văn Tài,Sales,Sales Executive,0888861807,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-010,Trần Tuấn Tú,Sales,Sales Executive,0888861808,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-011,Pending,Sales,Sales Executive,0888861809,Vinaphone,SME149,149000,1788000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-012,Trần Thị Minh Hà,Accounting,Kế toán,0569605144,Vinaphone,,100000,1200000,ACTIVE,2024-01-01,2025-12-31,Nhận SMS ngân hàng
+EMP-SIM-013,Phan Hoàng Vũ,Accounting,Kế toán trưởng,02838766636,VNPT,Máy bàn,80000,960000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-014,Trần Thúy Ngọc,HR,HR Manager,02838769156,VNPT,Máy bàn,80000,960000,ACTIVE,2024-01-01,2025-12-31,
+EMP-SIM-015,Phạm Ngọc Tân,Warehouse,Warehouse Manager,02837519135,VNPT,Máy bàn,80000,960000,ACTIVE,2024-01-01,2025-12-31,Hotline: 18001166

@@ -1,0 +1,5 @@
+Location,Device Type,IP Address,Subnet Mask,Gateway,Admin Username,Admin Password,WiFi Name,WiFi Password,ISP Provider,Service Package,Bandwidth,Status,Notes
+Văn phòng,ROUTER,192.168.11.1,255.255.255.0,192.168.11.1,admin,Admin@123,"Kien Thanh Tin Co., Ltd.",ktt@2024,FPT,SGAAW2021,100/50 Mbps,ACTIVE,"Vigor 2926, VNPT chạy song song backup"
+Văn phòng,MODEM,192.168.11.1,255.255.255.0,192.168.11.1,admin,Admin@123,Modem VNPT (vp),,VNPT,kienthanhtin,50/25 Mbps,ACTIVE,admin/admin@ktt
+Kho,ROUTER,192.168.10.1,255.255.255.0,192.168.10.1,admin,ktt@12345,Kho Kien Thanh Tin,ktt@12345,FPT,,50/25 Mbps,ACTIVE,
+Kho,ACCESS_POINT,,,,,admin,ktt@12345,CAM Kiên Thành Tín,KTT@0311814107,,,ACTIVE,Camera WiFi

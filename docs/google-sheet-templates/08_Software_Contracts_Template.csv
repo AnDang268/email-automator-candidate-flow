@@ -1,0 +1,15 @@
+Contract Number,Contract Title,Contract Type,Vendor,Contract Value,Currency,Start Date,End Date,Auto Renewal,Admin URL,Admin Username,Admin Password,Status,Department,Notes
+SW-2024-001,Microsoft 365 Family,SERVICE,Microsoft,3000000,VND,2024-10-28,2025-10-28,YES,,nguyenngocnhu.ktt@outlook.com,,ACTIVE,IT,"6 users, 6TB OneDrive"
+SW-2024-002,Power BI Online,SERVICE,Microsoft,1500000,VND,2024-01-01,2025-12-31,YES,,nguyenhu@kienthanhtin.com,NguyenNhu@2024,ACTIVE,BOD,App xác thực ở đt chị Như
+SW-2024-003,ZOOM Pro,SERVICE,Zoom Video Communications,2400000,VND,2024-12-04,2025-12-04,YES,,info@kienthanhtin.com,Ktt@150115,ACTIVE,IT,Gói Pro 1 năm
+SW-2024-004,ChatGPT Enterprise,SERVICE,OpenAI,5000000,VND,2024-01-01,2025-12-31,NO,,nguyenhu81@gmail.com,thongsokythuat,ACTIVE,IT,Thanh toán qua thẻ tín dụng chị Như
+SW-2024-005,NAS KTT,SERVICE,Synology,0,VND,2024-01-01,,NO,https://192-168-11-199.kttsynnas23.direct.quickconnect.to:5001,Nguyen Quang Phuong,QuangPhuong@2024,ACTIVE,IT,
+SW-2024-006,Salework Zalo,SERVICE,Salework,1200000,VND,2024-05-08,2025-05-08,NO,https://salework.net/login/,kienthanhtin,Kttswzalo@20241,CANCELLED,Sales,Dừng không gia hạn
+SW-2024-007,Google Workspace,SERVICE,Google,12000000,VND,2025-03-21,2026-03-21,YES,,it@kienthanhtin.com,Emailserverktt@2024,ACTIVE,IT,Clever Group - Gói 100 người
+SW-2024-008,Samsung Account,SERVICE,Samsung,0,VND,2024-01-01,,NO,,it01.ktt@gmail.com,Ktt@2025,ACTIVE,IT,Kết nối AirPlay Macbook - tivi phòng họp
+SW-2024-009,PhotoRoom,SERVICE,PhotoRoom,1000000,VND,2024-05-29,2025-05-29,NO,,it@kienthanhtin.com,,CANCELLED,Marketing,Đã hủy gói 29/05/2025
+SW-2024-010,Capcut Pro,SERVICE,Capcut,910000,VND,2025-03-01,2026-03-01,NO,,marketing@kienthanhtin.com,123456@ktt,ACTIVE,Marketing,910k/năm
+SW-2024-011,Canva Pro,SERVICE,Canva,2000000,VND,2024-01-01,2026-03-31,NO,,Marketing01.ktt@gmail.com,KienTh@nhT!n.c0m,ACTIVE,Marketing,
+SW-2024-012,Video Bolt,SERVICE,VideoBolt,8000000,VND,2025-03-01,2026-03-01,NO,https://videobolt.net/,marketing@kienthanhtin.com,123456@ktt,ACTIVE,Marketing,352$/năm
+SW-2024-013,KamiMind,SERVICE,KamiMind,0,VND,2024-01-01,,NO,https://kamimind.ai/,it@kienthanhtin.com,Ktt@km2025,ACTIVE,IT,
+SW-2024-014,Nhat Tin / Viettel Post,SERVICE,Viettel Post,0,VND,2024-01-01,,NO,,0971809780,Ktt@2025,ACTIVE,Warehouse,

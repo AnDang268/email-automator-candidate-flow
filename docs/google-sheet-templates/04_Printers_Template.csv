@@ -1,0 +1,8 @@
+Asset Code,Asset Name,Department,Location,Assigned To,Manufacturer,Model,IP Address,Print Type,Status,Condition,Purchase Date,Notes
+PRINTER-001,Canon 6710,Văn phòng,Văn phòng tầng 2,Dùng chung,Canon,6710,192.168.11.159,MULTIFUNCTION,ACTIVE,GOOD,2023-05-10,Máy nội địa Nhật khổ A4
+PRINTER-002,HP,Accounting,,Phan Hoàng Vũ,HP,,,LASER,ACTIVE,GOOD,,,
+PRINTER-003,Epson L18050,Văn phòng,Văn phòng tầng 2,Dùng chung (máy in màu),Epson,L18050,,INKJET,ACTIVE,EXCELLENT,2024-08-15,In màu A3 Wifi - mua mới 100%
+PRINTER-004,Epson L120,Văn phòng,,In màu,Epson,L120,,INKJET,RETIRED,FAIR,,,Chờ thanh lý
+PRINTER-005,Ricoh 4200,Văn phòng,,,Ricoh,4200,,MULTIFUNCTION,RETIRED,FAIR,,,Chờ thanh lý
+PRINTER-006,HP,Kho,Kho tầng 1,,HP,,,LASER,ACTIVE,GOOD,,,Máy in chị Như cho mượn?
+PRINTER-007,HP,Kho,Kho tầng 1,,HP,,,LASER,ACTIVE,GOOD,,,

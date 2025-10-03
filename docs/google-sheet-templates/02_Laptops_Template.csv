@@ -1,0 +1,18 @@
+Asset Code,Asset Name,Department,Assigned To,Manufacturer,Model,Serial Number,CPU,RAM,Storage,OS,Status,Condition,Purchase Date,Purchase Price,Supplier,Warranty End Date,Notes
+LAPTOP-001,Lenovo Thinkpad T450,Sales,Pending (SE2 HL),Lenovo,Thinkpad T450,,Core i5 5300U @ 2.30Ghz,8GB,256GB SSD,Windows 11,ACTIVE,GOOD,2024-01-15,15000000,,,Phòng họp (tạm thời dùng chung)
+LAPTOP-002,Lenovo Thinkpad T450,Sales,Nguyễn Thị Bích Vi,Lenovo,Thinkpad T450,,Core i5 5300U @ 2.30Ghz,8GB,256GB SSD,Windows 11,ACTIVE,GOOD,2024-03-22,15000000,,,thay pin mới: 22/3/2024
+LAPTOP-003,Dell Latitude E5470,Sales,Mai Thị Bích Vân,Dell,Latitude E5470,,Core i5 6440HQ @ 2.60Ghz,8GB,512GB SSD,Windows 11,ACTIVE,GOOD,,,,,
+LAPTOP-004,Dell Latitude E5540,Sales,Lê Văn Thành,Dell,Latitude E5540,,Core i5 4310U @ 2.00Ghz,16GB,256GB SSD,Windows 10,ACTIVE,GOOD,2024-03-22,,,,thay pin mới: 22/3/2024
+LAPTOP-005,Acer Aspire ES1-572,Sales,Nguyễn Quang Tuẩn,Acer,Aspire ES1-572,,Core i3 7100U @ 2.40Ghz,8GB,256GB SSD,Windows 10,ACTIVE,GOOD,2024-03-05,,,,thay sạc mới 05/03/2024
+LAPTOP-006,HP Probook 650 G1,Sales,Huỳnh Văn Tài,HP,Probook 650 G1,,Core i5 4200M @ 2.50Ghz,8GB,256GB SSD,Windows 10,ACTIVE,GOOD,2024-03-22,,,,thay pin + bàn phím mới
+LAPTOP-007,Dell Latitude 5480,Sales,Trần Tuấn Tú,Dell,Latitude 5480,,Core i5 6300U @ 2.40Ghz,8GB,512GB SSD,Windows 11,ACTIVE,EXCELLENT,,,,,
+LAPTOP-008,Dell Latitude 3350,Sales,Nguyễn Hoàng Gia Hân,Dell,Latitude 3350,,Core i5 5200U @ 2.20Ghz,8GB,256GB SSD,Windows 10,ACTIVE,FAIR,2025-05-02,,,,viền cao su bị mủn
+LAPTOP-009,Lenovo X1 Carbon,Accounting,Kế toán trưởng (pending),Lenovo,X1 Carbon,,Core i7 5600U @ 2.60Ghz,8GB,512GB SSD,Windows 11,ACTIVE,EXCELLENT,,,,,Tủ kính
+LAPTOP-010,Máy bộ lắp ráp,Accounting,Lê Thị Hoài Thu,Custom,Desktop PC,,Core i3 10100 @ 3.60Ghz,16GB,512GB SSD,Windows 11,ACTIVE,GOOD,,,,,
+LAPTOP-011,Dell Latitude E5470,IT,Nguyễn Quang Phương,Dell,Latitude E5470,,Core i5 6300U @ 2.40Ghz,8GB,512GB SSD,Windows 11,ACTIVE,EXCELLENT,2024-03-20,18000000,FPT Shop,2027-03-20,
+LAPTOP-012,HP EliteBook 840 G3,Purchasing,Nguyễn Võ Linh Nhi,HP,EliteBook 840 G3,,Core i5 6200U @ 2.30Ghz,8GB,256GB SSD,Windows 10,ACTIVE,GOOD,2023-06-10,12000000,Thế Giới Di Động,2025-06-10,
+LAPTOP-013,HP EliteBook 840 G4,Sales,Vũ Khang,HP,EliteBook 840 G4,,Core i5 7200U @ 2.50Ghz,8GB,256GB SSD,Windows 11,ACTIVE,GOOD,,,,,
+LAPTOP-014,Lenovo,Warehouse,Phạm Ngọc Tân,Lenovo,Thinkpad,,Core i5,8GB,256GB SSD,Windows 10,ACTIVE,GOOD,,,,,
+LAPTOP-015,Dell Precision 7530,Marketing,Phạm Võ Thanh Duy,Dell,Precision 7530,,Core i7 8850H @ 2.60Ghz,32GB,1TB SSD,Windows 11,ACTIVE,EXCELLENT,2024-05-15,35000000,FPT Shop,2027-05-15,Máy workstation
+LAPTOP-016,Màn cảm ứng D&Q LED,BOD,CEO Thanh Ngụy,Custom,All-in-One,,Core i5 2520M @ 2.50Ghz,4GB,500GB HDD,Windows 10,ACTIVE,FAIR,2017-01-01,,,,pass admin PIN: 2017
+LAPTOP-017,Mac Pro M1,BOD,CEO Thanh Ngụy,Apple,Mac Pro M1,,Apple M1,16GB,512GB SSD,macOS,ACTIVE,EXCELLENT,2023-11-01,45000000,,,mrtam/nkt090924
