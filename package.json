@@ -17,7 +17,9 @@
     "email-server": "node email-server.js",
     "migrate": "node run-migration.js",
     "db:migrate": "tsx scripts/run-database-migration.ts",
-    "db:rollback": "tsx scripts/rollback-migration.ts"
+    "db:migrate:simple": "tsx scripts/migrate-simple.ts",
+    "db:rollback": "tsx scripts/rollback-migration.ts",
+    "db:setup": "tsx scripts/setup-env.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
