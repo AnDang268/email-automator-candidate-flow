@@ -3,10 +3,22 @@
 ## Tổng quan
 
 16 CSV Templates được map vào **3 bảng chính** trong database:
-- **basic_assets** - Tài sản vật chất
+- **basic_assets** - Tài sản vật chất (bao gồm cả thiết bị mạng)
 - **user_resources** - Tài nguyên người dùng (emails, licenses, SIMs)
 - **contracts** - Hợp đồng dịch vụ
-- **network_devices** - Thiết bị mạng (bảng riêng)
+
+### Migration Status
+
+✅ **Đã consolidate:**
+- `network_devices` → merged vào `basic_assets` (category='NETWORK_DEVICE')
+- `assets` → merged vào `basic_assets`
+
+📊 **Kết quả:** Database được tối ưu từ **5 tables → 3 tables**
+
+**Migration scripts:**
+- [merge-network-devices-to-basic-assets.sql](../database/migrations/merge-network-devices-to-basic-assets.sql)
+- [merge-assets-to-basic-assets.sql](../database/migrations/merge-assets-to-basic-assets.sql)
+- [check-database-data.sql](../scripts/check-database-data.sql)
 
 ---
 
@@ -93,35 +105,97 @@
 
 ---
 
-## 4. NETWORK_DEVICES (Thiết bị mạng - Bảng riêng)
+## 4. NETWORK DEVICES (Merged vào basic_assets)
 
 ### Template 10: Network Devices
-- **Table**: `network_devices`
-- **Fields**: location, ip_address, admin_username, admin_password, wifi_name, wifi_password, isp_provider, service_package, device_type, monthly_cost, installation_date, status
+- **Table**: `basic_assets` ✅ (đã merge từ `network_devices`)
+- **Category**: `NETWORK_DEVICE`
+- **Subcategory**: device_type (ROUTER, SWITCH, ACCESS_POINT, MODEM, FIREWALL, GATEWAY)
+- **Fields**: asset_code (auto-generated RTR-001, SWT-001...), asset_name, location, ip_address, mac_address, manufacturer, model, wifi_name (stored in notes), admin_password, monthly_cost, status
+
+**Note**: WiFi credentials và network config được lưu trong field `notes` của basic_assets
 
 ---
 
 ## Thống kê
 
 - **Total Templates**: 16
-- **basic_assets**: 7 templates (Laptops, Mobiles, Printers, Server, Meeting Room, Camera, Purchase Plan)
+- **basic_assets**: 8 templates ✅ (Laptops, Mobiles, Printers, Server, Meeting Room, Camera, Purchase Plan, Network Devices)
 - **user_resources**: 5 templates (SIM Cards, Email Accounts x3, Software Licenses)
 - **contracts**: 2 templates (Software Contracts, Domain Contracts)
-- **network_devices**: 1 template (Network Devices)
 - **Cần import configs**: 15 (trừ README)
+
+### Database Table Summary
+
+| Table | Templates | Total Records (estimated) |
+|-------|-----------|--------------------------|
+| `basic_assets` | 8 | ~57 assets (17 laptops + 11 mobiles + 7 printers + 5 servers + 6 meeting equipment + 5 cameras + 5 purchase plans + 4 network devices) |
+| `user_resources` | 5 | ~84 resources (15 SIMs + 12 general emails + 32 licenses + 5 Tflexvn emails + 22 KTT emails) |
+| `contracts` | 2 | ~16 contracts (14 software + 2 domains) |
+| **TOTAL** | **15** | **~157 records** |
 
 ---
 
 ## UI Pages
 
-### 1. Asset Management Page
-- Hiển thị: basic_assets + network_devices
-- Categories: Computer, Mobile, Printer, Server, Camera, Meeting Equipment, Network Device
+### 1. Asset Management Page ✅
+- **Table**: `basic_assets` only (đã merge network_devices)
+- **Categories**:
+  - Computer (Laptops)
+  - Mobile (Phones)
+  - Printer
+  - Server
+  - Camera
+  - Meeting Equipment
+  - Network Device (Routers, Switches, Access Points)
+  - Other (Purchase Plans)
 
 ### 2. User Resource Management Page
-- Hiển thị: user_resources
-- Resource Types: Email Account, SIM Card, Software License
+- **Table**: `user_resources`
+- **Resource Types**:
+  - Email Account (General, Tflexvn, KTT)
+  - SIM Card
+  - Software License (MISA AMIS, others)
 
 ### 3. Contract Management Page
-- Hiển thị: contracts
-- Contract Types: Software Service, Domain Registration
+- **Table**: `contracts`
+- **Contract Types**:
+  - Service (Software subscriptions)
+  - Domain (Domain registrations)
+
+---
+
+## Migration Instructions
+
+### Chạy migration theo thứ tự:
+
+1. **Kiểm tra data hiện tại:**
+   ```bash
+   psql -f scripts/check-database-data.sql
+   ```
+
+2. **Merge network_devices vào basic_assets:**
+   ```bash
+   psql -f database/migrations/merge-network-devices-to-basic-assets.sql
+   ```
+
+3. **Merge assets vào basic_assets:**
+   ```bash
+   psql -f database/migrations/merge-assets-to-basic-assets.sql
+   ```
+
+4. **Verify migration:**
+   ```bash
+   psql -f scripts/check-database-data.sql
+   ```
+
+5. **Sau khi verify thành công, có thể drop old tables:**
+   ```sql
+   -- CẢNH BÁO: Chỉ chạy sau khi đã verify kỹ!
+   DROP TABLE network_devices CASCADE;
+   DROP TABLE assets CASCADE;
+   ```
+
+### Backup tables được tạo:
+- `network_devices_backup_20251004`
+- `assets_backup_20251004`
