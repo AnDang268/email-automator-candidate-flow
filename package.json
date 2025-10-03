@@ -15,7 +15,9 @@
     "preview": "vite preview",
     "format": "prettier --write .",
     "email-server": "node email-server.js",
-    "migrate": "node run-migration.js"
+    "migrate": "node run-migration.js",
+    "db:migrate": "tsx scripts/run-database-migration.ts",
+    "db:rollback": "tsx scripts/rollback-migration.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -55,6 +57,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
     "cors": "^2.8.5",
+    "csv-parse": "^6.1.0",
     "csv-parser": "^3.2.0",
     "date-fns": "^3.6.0",
     "dompurify": "^3.2.6",
