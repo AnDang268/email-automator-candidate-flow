@@ -1,14 +1,10 @@
 /**
  * Import/Export Toolbar for Basic Assets
- * Adds Import/Export buttons based on current category filter
+ * Unified import for ALL asset types
  */
 
 import { ImportButton, ExportButton } from '@/components/ImportExport'
-import {
-  laptopImportConfig,
-  mobileImportConfig,
-  printerImportConfig
-} from '@/config/importConfigs'
+import { basicAssetsImportConfig } from '@/config/unifiedImportConfigs'
 
 interface ImportExportToolbarProps {
   categoryFilter: string
@@ -16,22 +12,8 @@ interface ImportExportToolbarProps {
 }
 
 export function ImportExportToolbar({ categoryFilter, onImportComplete }: ImportExportToolbarProps) {
-  // Determine which config to use based on category filter
-  const getConfig = () => {
-    switch (categoryFilter) {
-      case 'COMPUTER':
-        return laptopImportConfig
-      case 'MOBILE':
-        return mobileImportConfig
-      case 'PRINTER':
-        return printerImportConfig
-      default:
-        // If "all" or other category, use laptop as default
-        return laptopImportConfig
-    }
-  }
-
-  const config = getConfig()
+  // Use unified config for all asset types
+  const config = basicAssetsImportConfig
 
   // Export config based on category
   const exportConfig = {
