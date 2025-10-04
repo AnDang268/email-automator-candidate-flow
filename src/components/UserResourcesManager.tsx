@@ -66,6 +66,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { DatabaseSetupService } from "@/services/databaseSetupService";
 import { UserResourceImportService } from "@/services/userResourceImportService";
+import { ImportButton, ExportButton } from '@/components/ImportExport';
+import { userResourcesImportConfig } from '@/config/unifiedImportConfigs';
 
 // UserResource interface
 interface UserResource {
@@ -656,24 +658,17 @@ export const UserResourcesManager = () => {
           >
             Cấp phát Tài nguyên
           </HeaderActionButton>
-          <HeaderActionButton
-            icon={FileText}
-            onClick={() => UserResourceImportService.downloadSampleCSV()}
-          >
-            Tải Mẫu CSV
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={Upload}
-            onClick={() => setShowImportDialog(true)}
-          >
-            Import CSV
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={Download}
-            onClick={() => UserResourceImportService.downloadCSV()}
-          >
-            Export CSV
-          </HeaderActionButton>
+
+          {/* Unified Import/Export */}
+          <ImportButton
+            config={userResourcesImportConfig}
+            onImportComplete={() => loadResources()}
+          />
+          <ExportButton
+            tableName="user_resources"
+            config={userResourcesImportConfig}
+          />
+
           <HeaderActionButton
             icon={Printer}
             onClick={handlePrintList}

@@ -78,6 +78,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { ImportButton, ExportButton } from '@/components/ImportExport';
+import { contractsImportConfig } from '@/config/unifiedImportConfigs';
 import { DatabaseSetupService } from "@/services/databaseSetupService";
 import { ContractImportService } from "@/services/contractImportService";
 import ContractConfigService, {
@@ -784,24 +786,17 @@ export const ContractsManager = () => {
           >
             Thêm Hợp Đồng
           </HeaderActionButton>
-          <HeaderActionButton
-            icon={FileText}
-            onClick={handleDownloadTemplate}
-          >
-            Tải Template
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={Upload}
-            onClick={() => setShowImportDialog(true)}
-          >
-            Import CSV
-          </HeaderActionButton>
-          <HeaderActionButton
-            icon={Download}
-            onClick={handleExportCSV}
-          >
-            Export CSV
-          </HeaderActionButton>
+
+          {/* Unified Import/Export */}
+          <ImportButton
+            config={contractsImportConfig}
+            onImportComplete={() => loadContracts()}
+          />
+          <ExportButton
+            tableName="contracts"
+            config={contractsImportConfig}
+          />
+
           <HeaderActionButton
             icon={Printer}
             onClick={handlePrint}
