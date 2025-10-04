@@ -405,6 +405,7 @@ const Dashboard = () => {
   );
 
   return (
+    <>
     <ResponsiveContainer className="page-background">
       <div className="space-y-6">
         <PageHeader
@@ -729,7 +730,7 @@ const Dashboard = () => {
         onOpenChange={setShowBulkEmailDialog}
         onComplete={handleBulkEmailComplete}
       />
-    </div>
+    </>
   );
 };
 
