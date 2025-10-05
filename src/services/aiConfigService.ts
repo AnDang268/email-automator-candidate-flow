@@ -1,20 +1,33 @@
 /**
  * AI Configuration Service
- * Manages AI provider settings from app_config table
+ * Reads AI provider list from app_config table (managed via UI)
  */
 
 import { supabase } from '@/integrations/supabase/client';
 
-export interface AIConfig {
-  provider: 'google' | 'openai' | 'anthropic' | 'disabled';
-  enabled: boolean;
+export interface AIProvider {
+  id: string;
+  name: string;
+  provider: 'google' | 'openai' | 'anthropic';
   model: string;
+  apiKey?: string;
+  enabled: boolean;
+}
+
+export interface AIConfig {
+  activeProviderId: string;
+  providers: AIProvider[];
 }
 
 export class AIConfigService {
-  private static CONFIG_KEY = 'ai_import_config';
+  private static CONFIG_KEY = 'ai_providers_list';
+  private static ACTIVE_PROVIDER_KEY = 'ai_active_provider';
 
-  static async getConfig(): Promise<AIConfig> {
+  /**
+   * Get list of AI providers from app_config
+   * Admin manages this list via UI
+   */
+  static async getProvidersList(): Promise<AIProvider[]> {
     try {
       const { data } = await supabase
         .from('app_config')
@@ -22,38 +35,100 @@ export class AIConfigService {
         .eq('key', this.CONFIG_KEY)
         .single();
 
-      if (!data) {
-        return { provider: 'google', enabled: true, model: 'gemini-1.5-flash' };
+      if (!data || !data.value) {
+        return this.getDefaultProviders();
       }
 
-      return typeof data.value === 'string'
+      const value = typeof data.value === 'string'
         ? JSON.parse(data.value)
-        : data.value as AIConfig;
+        : data.value;
+
+      return value as AIProvider[];
     } catch {
-      return { provider: 'google', enabled: true, model: 'gemini-1.5-flash' };
+      return this.getDefaultProviders();
     }
   }
 
-  static async isEnabled(): Promise<boolean> {
-    const config = await this.getConfig();
-    return config.enabled && config.provider !== 'disabled';
+  /**
+   * Get active AI provider
+   */
+  static async getActiveProvider(): Promise<AIProvider | null> {
+    try {
+      const { data } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', this.ACTIVE_PROVIDER_KEY)
+        .single();
+
+      if (!data || !data.value) {
+        return null;
+      }
+
+      const activeId = typeof data.value === 'string'
+        ? data.value
+        : data.value;
+
+      const providers = await this.getProvidersList();
+      return providers.find(p => p.id === activeId && p.enabled) || null;
+    } catch {
+      return null;
+    }
   }
 
+  /**
+   * Default providers if not configured
+   */
+  private static getDefaultProviders(): AIProvider[] {
+    return [
+      {
+        id: 'google-gemini-flash',
+        name: 'Google Gemini 1.5 Flash',
+        provider: 'google',
+        model: 'gemini-1.5-flash',
+        enabled: true
+      }
+    ];
+  }
+
+  /**
+   * Check if AI is enabled
+   */
+  static async isEnabled(): Promise<boolean> {
+    const provider = await this.getActiveProvider();
+    return provider !== null && provider.enabled;
+  }
+
+  /**
+   * Get AI provider instance for use
+   */
   static async getProvider() {
-    const config = await this.getConfig();
-    
-    if (!config.enabled || config.provider === 'disabled') {
+    const provider = await this.getActiveProvider();
+
+    if (!provider || !provider.enabled) {
       return null;
     }
 
-    if (config.provider === 'google') {
-      const { GoogleGenerativeAI } = await import('@google/generative-ai');
-      const apiKey = import.meta.env.VITE_GOOGLE_AI_API_KEY;
-      return new GoogleGenerativeAI(apiKey).getGenerativeModel({
-        model: config.model
-      });
-    }
+    switch (provider.provider) {
+      case 'google': {
+        const { GoogleGenerativeAI } = await import('@google/generative-ai');
+        const apiKey = provider.apiKey || import.meta.env.VITE_GOOGLE_AI_API_KEY;
+        return new GoogleGenerativeAI(apiKey).getGenerativeModel({
+          model: provider.model
+        });
+      }
 
-    return null;
+      case 'openai':
+        // TODO: Implement OpenAI when needed
+        console.warn('OpenAI provider not yet implemented');
+        return null;
+
+      case 'anthropic':
+        // TODO: Implement Claude API when needed
+        console.warn('Anthropic provider not yet implemented');
+        return null;
+
+      default:
+        return null;
+    }
   }
 }

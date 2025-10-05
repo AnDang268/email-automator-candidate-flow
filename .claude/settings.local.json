@@ -21,7 +21,12 @@
       "Bash(npm run:*)",
       "Bash(export DB_PASSWORD=\"Kh0iNguyenAn@\")",
       "Bash(npx eslint:*)",
-      "Read(//c/Users/LENOVO/.claude/**)"
+      "Read(//c/Users/LENOVO/.claude/**)",
+      "Bash(taskkill:*)",
+      "Bash(node:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(rm:*)"
     ],
     "deny": [],
     "ask": [],

@@ -9,13 +9,13 @@
  * This ensures consistent formatting via EmailFormatConverter
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../integrations/supabase/client";
 import { EmailConfigService } from "./emailConfigService";
 import { RealSMTPService } from "./realSMTPService";
-import { EmailFormatConverter } from "@/utils/emailFormatConverter";
+import { EmailFormatConverter } from "../utils/emailFormatConverter";
 import { companyInfoService } from "./companyInfoService";
-import { logger } from "@/utils/logger";
-import type { EmailConfig } from "@/types/emailConfig";
+import { logger } from "../utils/logger";
+import type { EmailConfig } from "../types/emailConfig";
 
 export interface EmailPayload {
   to: string;
@@ -104,7 +104,7 @@ export class UnifiedEmailService {
         .select('template_code, template_name, subject_template, body_template, is_active')
         .eq('template_code', templateCode)
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
 
       if (error || !template) {
         throw new Error(`Template not found: ${templateCode}`);
@@ -343,11 +343,10 @@ export class UnifiedEmailService {
         };
       }
 
-      logger.info('Sending email via active config:', {
-        method: activeConfig.email_method,
-        configName: activeConfig.config_name,
-        to: payload.to
-      });
+      logger.info(
+        `Sending email via active config: method=${activeConfig.email_method}, configName=${activeConfig.config_name}, to=${payload.to}`,
+        'sendEmail'
+      );
 
       // Route đến phương thức phù hợp
       if (activeConfig.email_method === 'DIRECT') {
@@ -361,7 +360,10 @@ export class UnifiedEmailService {
         };
       }
     } catch (error) {
-      logger.error('UnifiedEmailService.sendEmail error:', error);
+      logger.error(
+        error instanceof Error ? error.message : String(error),
+        'UnifiedEmailService.sendEmail error'
+      );
       return {
         success: false,
         message: error instanceof Error ? error.message : 'Unknown error'
@@ -376,9 +378,11 @@ export class UnifiedEmailService {
     payload: EmailPayload, 
     config: EmailConfig
   ): Promise<EmailResult> {
+    // Use correct type for emailLog (EmailLog | null)
+    let emailLog: { id?: string } | null = null;
     try {
       // Tạo record trong email_logs
-      const { data: emailLog, error: logError } = await supabase
+      const { data, error: logError } = await supabase
         .from('email_logs')
         .insert({
           recipient_email: payload.to,
@@ -391,17 +395,20 @@ export class UnifiedEmailService {
         })
         .select()
         .single();
+      emailLog = data;
 
       if (logError) {
-        logger.error('Failed to create email log:', logError);
+        logger.error(
+          typeof logError === 'object' && 'message' in logError ? logError.message : String(logError),
+          'sendViaDirectSMTP/email_logs.insert'
+        );
       }
 
       // GỬI EMAIL THẬT qua RealSMTPService
-      logger.info('Sending real email via SMTP...', {
-        to: payload.to,
-        subject: payload.subject,
-        config: config.config_name
-      });
+      logger.info(
+        `Sending real email via SMTP... to: ${payload.to}, subject: ${payload.subject}, config: ${config.config_name}`,
+        'sendViaDirectSMTP'
+      );
 
       const realResult = await RealSMTPService.sendRealEmail({
         to: payload.to,
@@ -415,7 +422,7 @@ export class UnifiedEmailService {
       }, config);
 
       // Cập nhật status dựa trên kết quả thật
-      if (emailLog) {
+      if (emailLog && emailLog.id) {
         await supabase
           .from('email_logs')
           .update({ 
@@ -428,11 +435,10 @@ export class UnifiedEmailService {
       }
 
       if (realResult.success) {
-        logger.info('Real email sent successfully', {
-          to: payload.to,
-          messageId: realResult.messageId,
-          configName: config.config_name
-        });
+        logger.info(
+          `Real email sent successfully to: ${payload.to}, messageId: ${realResult.messageId}, config: ${config.config_name}`,
+          'sendViaDirectSMTP'
+        );
 
         return {
           success: true,
@@ -441,11 +447,10 @@ export class UnifiedEmailService {
           method: 'DIRECT'
         };
       } else {
-        logger.error('Real email sending failed', {
-          to: payload.to,
-          error: realResult.message,
-          configName: config.config_name
-        });
+        logger.error(
+          `Real email sending failed to: ${payload.to}, error: ${realResult.message}, config: ${config.config_name}`,
+          'sendViaDirectSMTP'
+        );
 
         return {
           success: false,
@@ -455,10 +460,12 @@ export class UnifiedEmailService {
         };
       }
     } catch (error) {
-      logger.error('sendViaDirectSMTP error:', error);
-      
+      logger.error(
+        error instanceof Error ? error.message : String(error),
+        'sendViaDirectSMTP/catch'
+      );
       // Update log with error
-      if (emailLog?.id) {
+      if (emailLog && emailLog.id) {
         await supabase
           .from('email_logs')
           .update({ 
@@ -467,7 +474,6 @@ export class UnifiedEmailService {
           })
           .eq('id', emailLog.id);
       }
-
       return {
         success: false,
         message: `Lỗi gửi email SMTP: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -482,9 +488,11 @@ export class UnifiedEmailService {
     payload: EmailPayload, 
     config: EmailConfig
   ): Promise<EmailResult> {
+    let emailLog: { id?: string } | null = null;
+    let webhookLog: { id?: string } | null = null;
     try {
       // Tạo record trong webhook_queue
-      const { data: webhookLog, error: queueError } = await supabase
+      const { data: webhookData, error: queueError } = await supabase
         .from('webhook_queue')
         .insert({
           table_name: 'unified_email',
@@ -504,17 +512,21 @@ export class UnifiedEmailService {
         })
         .select()
         .single();
+      webhookLog = webhookData;
 
       if (queueError) {
-        logger.error('Failed to queue N8N webhook:', queueError);
+        logger.error(
+          typeof queueError === 'object' && 'message' in queueError ? queueError.message : String(queueError),
+          'sendViaN8N/webhook_queue.insert'
+        );
         return {
           success: false,
-          message: `Lỗi xếp hàng email N8N: ${queueError.message}`
+          message: `Lỗi xếp hàng email N8N: ${typeof queueError === 'object' && 'message' in queueError ? queueError.message : String(queueError)}`
         };
       }
 
       // Tạo record trong email_logs
-      const { data: emailLog, error: logError } = await supabase
+      const { data: emailData, error: logError } = await supabase
         .from('email_logs')
         .insert({
           recipient_email: payload.to,
@@ -524,29 +536,35 @@ export class UnifiedEmailService {
           template_used: payload.templateCode || 'N8N_WEBHOOK',
           template_variables_complete: !!payload.templateVariables,
           sent_at: new Date().toISOString(),
-          webhook_queue_id: webhookLog.id
+          webhook_queue_id: webhookLog?.id
         })
         .select()
         .single();
+      emailLog = emailData;
 
       if (logError) {
-        logger.warn('Failed to create email log for N8N:', logError);
+        logger.warn(
+          typeof logError === 'object' && 'message' in logError ? logError.message : String(logError),
+          'sendViaN8N/email_logs.insert'
+        );
       }
 
-      logger.info('Email queued via N8N webhook', {
-        to: payload.to,
-        webhookUrl: config.n8n_webhook_url,
-        queueId: webhookLog.id
-      });
+      logger.info(
+        `Email queued via N8N webhook to: ${payload.to}, webhookUrl: ${config.n8n_webhook_url}, queueId: ${webhookLog?.id}`,
+        'sendViaN8N'
+      );
 
       return {
         success: true,
-        message: `✅ Email đã được xếp hàng qua N8N workflow\n\nWebhook: ${config.n8n_webhook_url}\nQueue ID: ${webhookLog.id}`,
+        message: `✅ Email đã được xếp hàng qua N8N workflow\n\nWebhook: ${config.n8n_webhook_url}\nQueue ID: ${webhookLog?.id}`,
         emailId: emailLog?.id,
         method: 'N8N'
       };
     } catch (error) {
-      logger.error('sendViaN8N error:', error);
+      logger.error(
+        error instanceof Error ? error.message : String(error),
+        'sendViaN8N/catch'
+      );
       return {
         success: false,
         message: `Lỗi gửi email N8N: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -563,7 +581,6 @@ export class UnifiedEmailService {
     activationToken?: string
   ): Promise<EmailResult> {
     const companyName = await this.getCompanyName();
-
     return await this.sendEmail({
       to: email,
       subject: `Chào mừng ${fullName} - Kích hoạt tài khoản của bạn`,
@@ -571,8 +588,8 @@ export class UnifiedEmailService {
       templateVariables: {
         full_name: fullName,
         email: email,
-        activation_token: activationToken,
-        activation_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?activate=${activationToken}`,
+        activation_token: activationToken || '',
+        activation_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?activate=${activationToken || ''}`,
         company_name: companyName
       }
     });
@@ -611,7 +628,6 @@ export class UnifiedEmailService {
     tempPassword?: string
   ): Promise<EmailResult> {
     const companyName = await this.getCompanyName();
-
     return await this.sendEmail({
       to: email,
       subject: `Chào mừng ${fullName} đến với hệ thống HR`,
@@ -619,7 +635,7 @@ export class UnifiedEmailService {
       templateVariables: {
         full_name: fullName,
         email: email,
-        temp_password: tempPassword,
+        temp_password: tempPassword || '',
         login_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth`,
         company_name: companyName
       }
@@ -655,9 +671,8 @@ export class UnifiedEmailService {
    * 🎯 BULK EMAIL METHOD - Consistent with single email using unified formatting
    */
   static async sendBulkEmails(
-    candidates: Array<{ email: string; full_name: string; application?: any }>,
+    candidates: Array<{ email: string; full_name: string; application?: import("../types/database").Application }>,
     templateCode: string,
-    customSubject?: string,
     customContent?: string
   ): Promise<{
     success: boolean;
@@ -753,14 +768,15 @@ export class UnifiedEmailService {
     newStatus?: string,
     applicationData?: ApplicationEmailData
   ): Promise<EmailResult> {
-    // Handle new unified payload format
     if (typeof candidateIdOrPayload === 'object') {
+      // Only pass allowed keys to EmailPayload
+      const { to, templateCode, variables, customContent } = candidateIdOrPayload;
       return this.sendEmail({
-        to: candidateIdOrPayload.to,
-        subject: `[${candidateIdOrPayload.templateCode}] Thông báo từ ${candidateIdOrPayload.variables.companyName || 'KIÊN THÀNH TÍN'}`,
-        templateCode: candidateIdOrPayload.templateCode,
-        templateVariables: candidateIdOrPayload.variables,
-        customContent: candidateIdOrPayload.customContent
+        to,
+        subject: `[${templateCode}] Thông báo từ ${variables.companyName || 'KIÊN THÀNH TÍN'}`,
+        templateCode,
+        templateVariables: variables,
+        ...(customContent ? { htmlContent: customContent } : {})
       });
     }
 
@@ -774,11 +790,10 @@ export class UnifiedEmailService {
         'ACCEPT': 'TEMPLATE_JOB_OFFER',
         'REJECT': 'TEMPLATE_POLITE_REJECTION'
       };
-
-      const templateCode = statusTemplateMap[newStatus];
-      if (!templateCode) {
-        throw new Error(`No template mapped for status: ${newStatus}`);
+      if (!newStatus || !(newStatus in statusTemplateMap)) {
+        throw new Error('Invalid status for status email');
       }
+      const templateCode = statusTemplateMap[newStatus];
 
       // Get candidate info
       const { data: candidate, error } = await supabase
@@ -828,7 +843,10 @@ export class UnifiedEmailService {
       });
 
     } catch (error) {
-      console.error('❌ UnifiedEmailService status email error:', error);
+      logger.error(
+        error instanceof Error ? error.message : String(error),
+        'sendStatusEmail/legacy-catch'
+      );
       return {
         success: false,
         message: error instanceof Error ? error.message : 'Failed to send status email'
@@ -855,7 +873,10 @@ export class UnifiedEmailService {
         .limit(1000);
 
       if (error) {
-        logger.error('Failed to get email stats:', error);
+        logger.error(
+          error instanceof Error ? error.message : String(error),
+          'getEmailStats/stats-error'
+        );
         return {
           totalSent: 0,
           successRate: 0,
@@ -882,7 +903,10 @@ export class UnifiedEmailService {
         activeConfig
       };
     } catch (error) {
-      logger.error('getEmailStats error:', error);
+      logger.error(
+        error instanceof Error ? error.message : String(error),
+        'getEmailStats/catch'
+      );
       return {
         totalSent: 0,
         successRate: 0,

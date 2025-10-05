@@ -131,7 +131,7 @@ const SystemAdministration = () => {
       
       // Check AI availability using AIConfigService
       try {
-        const available = AIConfigService.isAIAvailable();
+        const available = await AIConfigService.isEnabled();
         setIsAIAvailable(available);
         setAiError(null);
       } catch (err) {

@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      buffer: 'buffer/'
     },
   },
   optimizeDeps: {
@@ -119,6 +120,7 @@ export default defineConfig(({ mode }) => ({
   },
   define: {
     // Remove development logs in production
-    __DEV__: mode === 'development'
+    __DEV__: mode === 'development',
+    global: 'globalThis'
   }
 }));

@@ -416,7 +416,7 @@ const Dashboard = () => {
           ]}
           actions={
             <HeaderActionButtonGroup>
-              {can('create', 'candidate') && (
+              {can.addCandidate() && (
                 <HeaderActionButton
                   icon={UserPlus}
                   onClick={() => setShowAddDialog(true)}
@@ -424,7 +424,7 @@ const Dashboard = () => {
                   Thêm ứng viên
                 </HeaderActionButton>
               )}
-              {can('import', 'candidate') && (
+              {can.importCandidates() && (
                 <>
                   <HeaderActionButton
                     icon={Upload}

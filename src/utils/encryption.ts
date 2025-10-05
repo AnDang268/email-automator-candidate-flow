@@ -32,7 +32,7 @@ export function encrypt(plaintext: string | null | undefined): string | null {
 
   try {
     // Simple base64 for now - MUST be replaced with proper encryption
-    const encoded = Buffer.from(plaintext, 'utf-8').toString('base64');
+    const encoded = btoa(unescape(encodeURIComponent(plaintext)));
     return `${ENCRYPTION_PREFIX}${encoded}`;
   } catch (error) {
     console.error('Encryption error:', error);
@@ -53,7 +53,7 @@ export function decrypt(encrypted: string | null | undefined): string | null {
 
   try {
     const encoded = encrypted.replace(ENCRYPTION_PREFIX, '');
-    return Buffer.from(encoded, 'base64').toString('utf-8');
+    return decodeURIComponent(escape(atob(encoded)));
   } catch (error) {
     console.error('Decryption error:', error);
     return null;

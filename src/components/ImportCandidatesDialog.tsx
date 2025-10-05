@@ -108,28 +108,23 @@ export function ImportCandidatesDialog({
   // Check AI availability when dialog opens or AI config changes
   useEffect(() => {
     if (open) {
-      const checkAI = () => {
-        const available = AIConfigService.isAIAvailable();
-        const config = AIConfigService.getConfig();
-        const maskedConfig = AIConfigService.getMaskedConfig(); // For secure logging
+      const checkAI = async () => {
+        const available = await AIConfigService.isEnabled();
         setIsAIAvailable(available);
 
         console.log("🔍 AI Config Check:", {
           available,
-          configEnabled: config.enabled,
           currentAiMode: aiMode,
           initialized: isInitializedRef.current,
-          maskedConfig, // Hide API key in logs
         });
 
         // Only update AI mode if this is initialization
         if (!isInitializedRef.current) {
-          // Initial load: only enable if both config.enabled AND available
-          const shouldUseAI = config.enabled && available;
+          // Initial load: use AI if available
+          const shouldUseAI = available;
           console.log("🔄 Initial AI Mode setup:", {
             shouldUseAI,
             available,
-            configEnabled: config.enabled,
           });
 
           // Only set if different to avoid unnecessary re-renders

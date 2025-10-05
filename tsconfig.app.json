@@ -20,11 +20,13 @@
     "noUnusedParameters": true,
     "noImplicitAny": true,
     "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "ignoreDeprecations": "6.0",
 
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"]
-    }
+    // "baseUrl": ".", // Deprecated, remove for TS 7+ compatibility
+    // "paths": {
+    //   "@/*": ["src/*"]
+    // }
   },
   "include": ["src"]
 }
