@@ -11,14 +11,13 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+} from "./ui/card";
+import { Button } from "./ui/button";
+import { HeaderActionButton, HeaderActionButtonGroup } from "./ui/header-action-button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
+import { Badge } from "./ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "./ui/dialog";
 import {
   Table,
   TableBody,
@@ -34,13 +33,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "./ui/table";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/components/ui/tabs";
+} from "./ui/tabs";
 import {
   Plus,
   Edit,
@@ -49,25 +48,22 @@ import {
   X,
   Search,
   RefreshCw,
-  Calendar,
   DollarSign,
   Users,
   Printer,
-  Download,
   FileText,
-  Settings,
   Upload,
   ArrowRightLeft,
   AlertTriangle,
   CheckCircle,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
-import { DatabaseSetupService } from "@/services/databaseSetupService";
-import { UserResourceImportService } from "@/services/userResourceImportService";
-import { ImportButton, ExportButton } from '@/components/ImportExport';
-import { userResourcesImportConfig } from '@/config/unifiedImportConfigs';
+import { supabase } from "../integrations/supabase/client";
+import { useToast } from "../hooks/use-toast";
+import { useAuth } from "../hooks/useAuth";
+import { DatabaseSetupService } from "../services/databaseSetupService";
+import { UserResourceImportService } from "../services/userResourceImportService";
+import { ImportButton, ExportButton } from "./ImportExport";
+import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
 
 // UserResource interface
 interface UserResource {
@@ -280,7 +276,7 @@ export const UserResourcesManager = () => {
                       console.error('Database setup failed:', error);
                       toast({
                         title: "Database Setup Error",
-                        description: error.message || "Không thể setup database. Vui lòng liên hệ admin.",
+                        description: (error instanceof Error ? error.message : String(error)) || "Không thể setup database. Vui lòng liên hệ admin.",
                         variant: "destructive"
                       });
                     }
@@ -327,13 +323,6 @@ export const UserResourcesManager = () => {
     loadResources();
   }, [loadResources]);
 
-  // Generate resource ID
-  const generateResourceId = () => {
-    const year = new Date().getFullYear();
-    const count = resources.length + 1;
-    return `RSC-${year}-${count.toString().padStart(4, '0')}`;
-  };
-
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -347,7 +336,7 @@ export const UserResourcesManager = () => {
         monthly_cost: Number(formData.monthly_cost) || null,
         annual_cost: Number(formData.annual_cost) || null,
         permissions: Array.isArray(formData.permissions) ? formData.permissions :
-          formData.permissions ? formData.permissions.toString().split(',').map(p => p.trim()).filter(Boolean) : [],
+          formData.permissions ? String(formData.permissions).split(',').map((p: string) => p.trim()).filter(Boolean) : [],
         created_by: user.id
       };
 
@@ -579,7 +568,6 @@ export const UserResourcesManager = () => {
         </body>
       </html>
     `;
-
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.print();
@@ -665,8 +653,7 @@ export const UserResourcesManager = () => {
             onImportComplete={() => loadResources()}
           />
           <ExportButton
-            tableName="user_resources"
-            config={userResourcesImportConfig}
+            exportConfig={userResourcesImportConfig}
           />
 
           <HeaderActionButton
@@ -764,6 +751,7 @@ export const UserResourcesManager = () => {
               <Label htmlFor="status-filter">Trạng thái</Label>
               <select
                 id="status-filter"
+                title="Resource status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full p-2 border border-gray-300 rounded-md"
@@ -781,6 +769,7 @@ export const UserResourcesManager = () => {
               <Label htmlFor="type-filter">Loại tài nguyên</Label>
               <select
                 id="type-filter"
+                title="Resource type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
                 className="w-full p-2 border border-gray-300 rounded-md"
@@ -798,6 +787,7 @@ export const UserResourcesManager = () => {
               <Label htmlFor="department-filter">Phòng ban</Label>
               <select
                 id="department-filter"
+                title="Resource department"
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
                 className="w-full p-2 border border-gray-300 rounded-md"
@@ -1055,6 +1045,7 @@ export const UserResourcesManager = () => {
                     <Label htmlFor="resource_type">Loại tài nguyên *</Label>
                     <select
                       id="resource_type"
+                      title="Resource type"
                       value={formData.resource_type}
                       onChange={(e) => setFormData(prev => ({ ...prev, resource_type: e.target.value }))}
                       className="w-full p-2 border border-gray-300 rounded-md"
@@ -1115,6 +1106,7 @@ export const UserResourcesManager = () => {
                     <Label htmlFor="status">Trạng thái</Label>
                     <select
                       id="status"
+                      title="Resource status"
                       value={formData.status}
                       onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value }))}
                       className="w-full p-2 border border-gray-300 rounded-md"
@@ -1156,6 +1148,7 @@ export const UserResourcesManager = () => {
                     <Label htmlFor="access_level">Mức độ truy cập</Label>
                     <select
                       id="access_level"
+                      title="Resource permission"
                       value={formData.access_level}
                       onChange={(e) => setFormData(prev => ({ ...prev, access_level: e.target.value }))}
                       className="w-full p-2 border border-gray-300 rounded-md"
@@ -1264,6 +1257,7 @@ export const UserResourcesManager = () => {
                     <Label htmlFor="handover_status">Trạng thái bàn giao</Label>
                     <select
                       id="handover_status"
+                      title="Resource status"
                       value={formData.handover_status}
                       onChange={(e) => setFormData(prev => ({ ...prev, handover_status: e.target.value }))}
                       className="w-full p-2 border border-gray-300 rounded-md"
@@ -1351,6 +1345,7 @@ export const UserResourcesManager = () => {
                     <Label htmlFor="currency">Đơn vị tiền tệ</Label>
                     <select
                       id="currency"
+                      title="Resource currency"
                       value={formData.currency}
                       onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
                       className="w-full p-2 border border-gray-300 rounded-md"
@@ -1468,7 +1463,6 @@ export const UserResourcesManager = () => {
                     Đã import: {importStats.imported} tài nguyên
                   </div>
                 </div>
-
                 {importStats.errors.length > 0 && (
                   <div className="space-y-2">
                     <div className="font-medium text-sm">Lỗi:</div>

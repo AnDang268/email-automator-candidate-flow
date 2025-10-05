@@ -1,15 +1,15 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { Progress } from "../../components/ui/progress";
+import { Separator } from "../../components/ui/separator";
 import { Link } from "react-router-dom";
 import { Trophy, Star, BarChart3, ArrowLeft, Medal, Crown, Download, FileText, FileSpreadsheet, FileJson, TrendingUp } from "lucide-react";
-import { VoteScoringService } from "@/services/voting/voteScoringService";
-import { usePermissions } from "@/hooks/usePermissions";
-import { VoteExportService } from "@/services/voting/voteExportService";
+import { VoteScoringService } from "../../services/voting/voteScoringService";
+import { usePermissions } from "../../hooks/usePermissions";
+import { VoteExportService } from "../../services/voting/voteExportService";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -18,7 +18,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "../../components/ui/dropdown-menu";
+import type { VoteActScoreSummary } from "../../types/voting";
 
 const VotingResults: React.FC = () => {
   // Removed unused user variable
@@ -37,7 +38,7 @@ const VotingResults: React.FC = () => {
   }, []);
 
   // Fetch detailed leaderboard
-  const { data: leaderboard, isLoading: loadingLeaderboard, error } = useQuery({
+  const { data: leaderboard, isLoading: loadingLeaderboard, error } = useQuery<VoteActScoreSummary[]>({
     queryKey: ["detailed_leaderboard"],
     queryFn: VoteScoringService.getDetailedLeaderboard,
     refetchInterval: 30000 // Refresh every 30 seconds for live results
@@ -152,7 +153,7 @@ const VotingResults: React.FC = () => {
                   <Trophy className="w-8 h-8 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight" style={{color: '#970707'}}>
+                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-voting-header">
                     Kết quả Voting
                   </h1>
                   <p className="text-gray-600 text-sm mt-1">
@@ -287,7 +288,7 @@ const VotingResults: React.FC = () => {
               </div>
             ) : leaderboard && leaderboard.length > 0 ? (
               <div className="space-y-4">
-                {leaderboard.map((act, index) => {
+                {leaderboard.map((act: VoteActScoreSummary, index: number) => {
                   const rank = index + 1;
                   return (
                     <div
@@ -327,7 +328,7 @@ const VotingResults: React.FC = () => {
                             Điểm từ từng giám khảo:
                           </div>
                           <div className="flex flex-wrap gap-2">
-                            {act.scores.map((score, scoreIndex) => (
+                            {act.scores.map((score, scoreIndex: number) => (
                               <Badge 
                                 key={scoreIndex}
                                 variant="outline" 
@@ -388,7 +389,7 @@ const VotingResults: React.FC = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {leaderboard.slice(0, 3).map((act, index) => (
+                  {leaderboard.slice(0, 3).map((act: VoteActScoreSummary, index: number) => (
                     <div key={act.act_id} className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         {getRankIcon(index + 1)}
@@ -428,7 +429,7 @@ const VotingResults: React.FC = () => {
                   <span className="text-muted-foreground">Điểm trung bình:</span>
                   <span className="font-medium">
                     {leaderboard.length > 0 
-                      ? (leaderboard.reduce((sum, act) => sum + act.average_score, 0) / leaderboard.length).toFixed(1)
+                      ? (leaderboard.reduce((sum: number, act: VoteActScoreSummary) => sum + act.average_score, 0) / leaderboard.length).toFixed(1)
                       : "0"
                     } điểm
                   </span>

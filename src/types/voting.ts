@@ -305,6 +305,10 @@ export interface VoteActScoreSummary {
     weight: number;
     weighted_average: number;
   }[];
+  scores?: { // Add this property for compatibility with getDetailedLeaderboard
+    judge_name: string;
+    score: number;
+  }[];
   ranking?: number;
 }
 
