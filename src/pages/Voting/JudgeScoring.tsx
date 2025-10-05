@@ -1,19 +1,20 @@
 import React from "react";
 import { useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Textarea } from "../../components/ui/textarea";
+import { Label } from "../../components/ui/label";
+import { Badge } from "../../components/ui/badge";
+import { Separator } from "../../components/ui/separator";
 import { toast } from "sonner";
 import { Star, Save, RotateCcw, Eye, AlertTriangle } from "lucide-react";
-import { VoteJudgeService } from "@/services/voting/voteJudgeService";
-import { VoteActService } from "@/services/voting/voteActService";
-import { VoteScoringService } from "@/services/voting/voteScoringService";
+import { VoteJudgeService } from "../../services/voting/voteJudgeService";
+import { VoteActService } from "../../services/voting/voteActService";
+import { VoteScoringService } from "../../services/voting/voteScoringService";
+import { HeaderActionButton, HeaderActionButtonGroup } from "../../components/ui/header-action-button";
+import type { VoteAct, VoteScoringCriteria, VoteDetailedScoreWithCriteria } from "../../types/voting";
 
 const JudgeScoring: React.FC = () => {
   const { token } = useParams<{ token: string }>();
@@ -37,36 +38,36 @@ const JudgeScoring: React.FC = () => {
   });
 
   // Fetch acts
-  const { data: acts, isLoading: loadingActs } = useQuery({
+  const { data: acts, isLoading: loadingActs } = useQuery<VoteAct[]>({
     queryKey: ["vote_acts"],
     queryFn: VoteActService.fetchAll,
     enabled: !!tokenData?.judge
   });
 
   // Fetch scoring criteria
-  const { data: criteria, isLoading: loadingCriteria } = useQuery({
+  const { data: criteria, isLoading: loadingCriteria } = useQuery<VoteScoringCriteria[]>({
     queryKey: ["vote_scoring_criteria"],
     queryFn: VoteScoringService.fetchCriteria,
     enabled: !!tokenData?.judge
   });
 
   // Fetch existing scores for selected act
-  const { data: existingScores, isLoading: loadingExistingScores } = useQuery({
+  const { data: existingScores, isLoading: loadingExistingScores } = useQuery<VoteDetailedScoreWithCriteria[]>({
     queryKey: ["judge_detailed_scores", tokenData?.judge?.id, selectedActId],
-    queryFn: () => {
+    queryFn: async () => {
       if (tokenData?.judge?.id && selectedActId) {
-        return VoteScoringService.fetchJudgeDetailedScores(tokenData.judge.id, selectedActId);
+        return await VoteScoringService.fetchJudgeDetailedScores(tokenData.judge.id, selectedActId);
       }
-      return null;
+      return [];
     },
     enabled: !!tokenData?.judge?.id && !!selectedActId
   });
 
   // Load existing scores when fetched
   React.useEffect(() => {
-    if (existingScores && existingScores.length > 0) {
+    if ((existingScores ?? []).length > 0) {
       const scoreMap: Record<string, { score: number; notes: string }> = {};
-      existingScores.forEach(score => {
+      (existingScores ?? []).forEach((score: VoteDetailedScoreWithCriteria) => {
         scoreMap[score.criteria_id] = {
           score: score.score,
           notes: score.notes || ""
@@ -76,7 +77,7 @@ const JudgeScoring: React.FC = () => {
     } else if (criteria) {
       // Initialize with empty scores
       const emptyScores: Record<string, { score: number; notes: string }> = {};
-      criteria.forEach(criterion => {
+      criteria.forEach((criterion: VoteScoringCriteria) => {
         emptyScores[criterion.id] = { score: criterion.min_score, notes: "" };
       });
       setScores(emptyScores);
@@ -90,7 +91,7 @@ const JudgeScoring: React.FC = () => {
         throw new Error("Missing required data");
       }
 
-      const detailedScores = criteria.map(criterion => ({
+      const detailedScores = criteria.map((criterion: VoteScoringCriteria) => ({
         criteria_id: criterion.id,
         score: scores[criterion.id]?.score || criterion.min_score,
         notes: scores[criterion.id]?.notes || ""
@@ -130,7 +131,7 @@ const JudgeScoring: React.FC = () => {
 
   const calculateTotalScore = () => {
     if (!criteria) return 0;
-    return criteria.reduce((total, criterion) => {
+    return criteria.reduce((total, criterion: VoteScoringCriteria) => {
       const score = scores[criterion.id]?.score || criterion.min_score;
       return total + (score * criterion.weight);
     }, 0);
@@ -138,7 +139,7 @@ const JudgeScoring: React.FC = () => {
 
   const isFormValid = () => {
     if (!selectedActId || !criteria) return false;
-    return criteria.every(criterion => {
+    return criteria.every((criterion: VoteScoringCriteria) => {
       const score = scores[criterion.id]?.score;
       return score !== undefined && score >= criterion.min_score && score <= criterion.max_score;
     });
@@ -194,7 +195,6 @@ const JudgeScoring: React.FC = () => {
   }
 
   const judge = tokenData.judge;
-  const progress = tokenData.progress;
 
   return (
     <div className="min-h-screen bg-background">
@@ -204,30 +204,21 @@ const JudgeScoring: React.FC = () => {
           <div className="rounded-2xl p-4 bg-white border border-gray-200 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold" style={{color: '#970707'}}>
+                <h1 className="text-2xl font-bold text-red-700">
                   Chấm điểm tiết mục
                 </h1>
                 <p className="text-gray-600 text-sm mt-1">
                   👨‍⚖️ Giám khảo: <strong>{judge.name}</strong>
                 </p>
               </div>
-              <div className="flex items-center gap-4">
-                <div className="text-right text-gray-700">
-                  <div className="font-medium">Tiến độ</div>
-                  <div className="text-sm text-gray-600">
-                    {progress.scored_acts}/{progress.total_acts} tiết mục
-                  </div>
-                </div>
-                <div className="w-24">
-                  <Progress
-                    value={progress.completion_percentage}
-                    className="bg-gray-200"
-                  />
-                  <div className="text-xs text-gray-600 text-center mt-1">
-                    {progress.completion_percentage}%
-                  </div>
-                </div>
-              </div>
+              <HeaderActionButtonGroup>
+                <HeaderActionButton icon={RotateCcw} onClick={() => window.location.reload()}>
+                  Làm mới
+                </HeaderActionButton>
+                <HeaderActionButton icon={Eye} onClick={() => window.open('/voting/results', '_blank')}>
+                  Xem kết quả
+                </HeaderActionButton>
+              </HeaderActionButtonGroup>
             </div>
           </div>
         </div>
@@ -250,7 +241,7 @@ const JudgeScoring: React.FC = () => {
               <div className="text-center py-4">Đang tải danh sách tiết mục...</div>
             ) : acts && acts.length > 0 ? (
               <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {acts.map((act) => (
+                {acts.map((act: VoteAct) => (
                   <div
                     key={act.id}
                     className={`p-4 border rounded-lg cursor-pointer transition-all hover:shadow-md ${
@@ -284,7 +275,7 @@ const JudgeScoring: React.FC = () => {
             <CardHeader>
               <CardTitle>Chấm điểm chi tiết</CardTitle>
               <CardDescription>
-                Chấm điểm cho tiết mục: <strong>{acts?.find(a => a.id === selectedActId)?.name}</strong>
+                Chấm điểm cho tiết mục: <strong>{acts?.find((a: VoteAct) => a.id === selectedActId)?.name}</strong>
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -292,7 +283,7 @@ const JudgeScoring: React.FC = () => {
                 <div className="text-center py-8">Đang tải tiêu chí chấm điểm...</div>
               ) : criteria && criteria.length > 0 ? (
                 <>
-                  {criteria.map((criterion, index) => (
+                  {criteria.map((criterion: VoteScoringCriteria, index: number) => (
                     <div key={criterion.id} className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div>

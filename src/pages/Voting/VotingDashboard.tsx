@@ -1,18 +1,20 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Link } from "react-router-dom";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { Progress } from "../../components/ui/progress";
+import { Link, useNavigate } from "react-router-dom";
 import { Trophy, Users, Vote, BarChart3, Settings, Eye, Plus, AlertTriangle } from "lucide-react";
-import { usePermissions } from "@/hooks/usePermissions";
-import { VoteActService } from "@/services/voting/voteActService";
-import { VoteJudgeService } from "@/services/voting/voteJudgeService";
-import { VoteScoringService } from "@/services/voting/voteScoringService";
-import { VotingPeriodStatus } from "@/components/voting/VotingPeriodStatus";
-import { VoteDataInitializer } from "@/services/voting/voteDataInitializer";
-import { useToast } from "@/hooks/use-toast";
+import { usePermissions } from "../../hooks/usePermissions";
+import { VoteActService } from "../../services/voting/voteActService";
+import { VoteJudgeService } from "../../services/voting/voteJudgeService";
+import { VoteScoringService } from "../../services/voting/voteScoringService";
+import { VotingPeriodStatus } from "../../components/voting/VotingPeriodStatus";
+import { VoteDataInitializer } from "../../services/voting/voteDataInitializer";
+import { useToast } from "../../hooks/use-toast";
+import { HeaderActionButton, HeaderActionButtonGroup } from "../../components/ui/header-action-button";
+import type { VoteActScoreSummary, VoteJudgeScoringProgress } from "../../types/voting";
 
 const VotingDashboard: React.FC = () => {
   // Removed unused user variable
@@ -22,6 +24,8 @@ const VotingDashboard: React.FC = () => {
   
   // Add state for initialization
   const [isInitializing, setIsInitializing] = React.useState(false);
+
+  const navigate = useNavigate();
 
   // Set page metadata
   React.useEffect(() => {
@@ -33,7 +37,7 @@ const VotingDashboard: React.FC = () => {
   }, []);
 
   // Fetch data
-  const { data: leaderboard, isLoading: loadingLeaderboard } = useQuery({
+  const { data: leaderboard, isLoading: loadingLeaderboard } = useQuery<VoteActScoreSummary[]>({
     queryKey: ["vote_leaderboard"],
     queryFn: VoteActService.getLeaderboard
   });
@@ -43,7 +47,7 @@ const VotingDashboard: React.FC = () => {
     queryFn: VoteScoringService.getScoringStats
   });
 
-  const { data: judgeProgress, isLoading: loadingProgress } = useQuery({
+  const { data: judgeProgress, isLoading: loadingProgress } = useQuery<VoteJudgeScoringProgress[]>({
     queryKey: ["judge_progress"],
     queryFn: VoteScoringService.getJudgeScoringProgress
   });
@@ -110,7 +114,7 @@ const VotingDashboard: React.FC = () => {
                   <Trophy className="w-8 h-8 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight" style={{color: '#970707'}}>
+                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-red-700">
                     Voting Dashboard
                   </h1>
                   <p className="text-gray-600 text-sm mt-1">
@@ -118,23 +122,12 @@ const VotingDashboard: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <HeaderActionButtonGroup>
                 {isAdmin && (
-                  <>
-                    <Button variant="outline" asChild>
-                      <Link to="/voting/admin">
-                        <Settings className="w-4 h-4 mr-2" />
-                        Quản lý
-                      </Link>
-                    </Button>
-                  </>
+                  <HeaderActionButton icon={Settings} onClick={() => navigate("/voting/admin")}>Quản lý</HeaderActionButton>
                 )}
-                <Button variant="outline" asChild>
-                  <Link to="/dashboard">
-                    Về Dashboard chính
-                  </Link>
-                </Button>
-              </div>
+                <HeaderActionButton icon={BarChart3} onClick={() => navigate("/dashboard")}>Về Dashboard chính</HeaderActionButton>
+              </HeaderActionButtonGroup>
             </div>
           </div>
         </div>
@@ -277,7 +270,7 @@ const VotingDashboard: React.FC = () => {
                   </div>
                 ) : leaderboard && leaderboard.length > 0 ? (
                   <div className="space-y-3">
-                    {leaderboard.slice(0, 5).map((act, index) => (
+                    {leaderboard.slice(0, 5).map((act: VoteActScoreSummary, index: number) => (
                       <div
                         key={act.act_id}
                         className={`flex items-center justify-between p-3 rounded-lg border ${
@@ -355,7 +348,7 @@ const VotingDashboard: React.FC = () => {
                   </div>
                 ) : judgeProgress && judgeProgress.length > 0 ? (
                   <div className="space-y-4">
-                    {judgeProgress.slice(0, 6).map((judge) => (
+                    {judgeProgress.slice(0, 6).map((judge: VoteJudgeScoringProgress) => (
                       <div key={judge.judge_id} className="space-y-2">
                         <div className="flex items-center justify-between text-sm">
                           <div className="flex items-center gap-2">
