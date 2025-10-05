@@ -44,7 +44,7 @@ const ImprovedVotingDashboard: React.FC = () => {
     retryDelay: 1000
   });
 
-  const { data: stats, isLoading: loadingStats, error: statsError } = useQuery<{ total_scores: number; max_possible_scores: number; completion_rate: number; }>({
+  const { data: stats, error: statsError } = useQuery<{ total_scores: number; max_possible_scores: number; completion_rate: number; }>({
     queryKey: ["vote_stats", refreshKey],
     queryFn: VoteScoringService.getScoringStats,
     retry: 2,
@@ -58,14 +58,14 @@ const ImprovedVotingDashboard: React.FC = () => {
     retryDelay: 1000
   });
 
-  const { data: acts, isLoading: loadingActs, error: actsError } = useQuery<VoteAct[]>({
+  const { data: acts, error: actsError } = useQuery<VoteAct[]>({
     queryKey: ["vote_acts_count", refreshKey],
     queryFn: VoteActService.fetchAll,
     retry: 2,
     retryDelay: 1000
   });
 
-  const { data: judges, isLoading: loadingJudges, error: judgesError } = useQuery<VoteJudge[]>({
+  const { data: judges, error: judgesError } = useQuery<VoteJudge[]>({
     queryKey: ["vote_judges_count", refreshKey],
     queryFn: VoteJudgeService.fetchAll,
     retry: 2,
@@ -371,7 +371,7 @@ const ImprovedVotingDashboard: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                ) : judgeProgress?.length > 0 ? (
+                ) : (judgeProgress?.length ?? 0) > 0 ? (
                   <div className="space-y-4">
                     {judgeProgress?.slice(0, 6).map((judge: VoteJudgeScoringProgress) => (
                       <div key={judge.judge_id} className="space-y-2">
@@ -402,7 +402,7 @@ const ImprovedVotingDashboard: React.FC = () => {
                       </div>
                     ))}
                     
-                    {judgeProgress?.length > 6 && (
+                    {(judgeProgress?.length ?? 0) > 6 && (
                       <div className="text-center pt-2">
                         <Button variant="outline" size="sm" asChild>
                           <Link to="/voting/admin">
