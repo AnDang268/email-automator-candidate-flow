@@ -3,57 +3,48 @@
 
 /* Global Tab & Title Fixes - Applied inline to avoid import errors */
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Remove or comment out all @tailwind and @apply rules for environments that do not support them. 
+   If you use Tailwind, ensure your build tool (like PostCSS) is configured. 
+   If not, convert @apply to standard CSS or utility classes. */
+
+/* Example: Replace @apply with equivalent CSS for .tabs-trigger-enhanced */
+.tabs-trigger-enhanced {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 1rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  color: #4b5563;
+  transition: all 0.2s;
+  min-width: 0;
+  text-align: left;
+}
+.tabs-trigger-enhanced:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #3b82f6;
+}
+.tabs-trigger-enhanced:disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
 
 /* =================================================================
    GLOBAL TAB TITLE FIXES - Apply to all tabs throughout the app
    ================================================================= */
 
-@layer components {
-  /* Enhanced Tab Triggers */
-  .tabs-trigger-enhanced {
-    @apply inline-flex items-center justify-center whitespace-nowrap;
-    @apply px-4 py-3 text-base font-semibold rounded-lg;
-    @apply text-gray-600 hover:text-gray-800 hover:bg-white/50;
-    @apply transition-all duration-200;
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500;
-    @apply disabled:pointer-events-none disabled:opacity-50;
-    @apply data-[state=active]:bg-white data-[state=active]:text-blue-600;
-    @apply data-[state=active]:shadow-md data-[state=active]:border data-[state=active]:border-blue-200;
-    /* Fix text truncation on left */
-    @apply min-w-0 text-left;
-  }
-
-  /* Enhanced Stats Card */
-  .stats-card-title {
-    @apply text-base font-semibold text-gray-700;
-  }
-
-  .stats-card-description {
-    @apply text-sm text-gray-600 mt-1;
-  }
-
-  /* Page Headers */
-  .page-header-title {
-    @apply text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight;
-  }
-
-  .page-header-description {
-    @apply text-lg;
-  }
-
-  /* Card Titles */
-  .card-title-enhanced {
-    @apply text-lg font-semibold text-gray-900 leading-tight mb-2;
-  }
-
-  /* Section Headers */
-  .section-header {
-    @apply text-xl font-semibold text-gray-900 mb-4;
-  }
-}
+/* Remove all empty rulesets below */
+/* @layer components { ... } */
+/* .tabs-trigger-enhanced {} */
+/* .stats-card-title {} */
+/* .stats-card-description {} */
+/* .page-header-title {} */
+/* .page-header-description {} */
+/* .card-title-enhanced {} */
+/* .section-header {} */
+/* } */
 
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
@@ -167,16 +158,6 @@ All colors MUST be HSL.
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
 @layer utilities {
   /* ========================================================================
      STANDARDIZED BUTTON STYLING - KTT HR MANAGEMENT DESIGN SYSTEM
@@ -215,26 +196,25 @@ All colors MUST be HSL.
   }
 
   /* Legacy support - map old classes to new standard */
-  .header-button-secondary {
-    @apply header-action-button;
-  }
-
-  .header-button-outline {
-    @apply header-action-button;
-  }
-
-  /* Page Background - Consistent light gray */
-  .page-background {
-    @apply bg-gray-50;
-  }
-
-  /* Card Background - Always white */
-  .card-standard {
-    @apply bg-white border-gray-200 shadow-sm;
-  }
 
   /* Header Background - Consistent red gradient */
   .header-background-red {
     background: linear-gradient(to right, #970707, #b91c1c, #970707) !important;
+  }
+
+  .text-voting-header {
+    color: #970707;
+  }
+
+  .sidebar-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 64px;
+    width: 100%;
+    background: linear-gradient(90deg, #fff 0%, #f3f4f6 100%);
+    font-weight: bold;
+    font-size: 1.25rem;
+    color: #b91c1c;
   }
 }

@@ -3,30 +3,22 @@ import { Slot } from "@radix-ui/react-slot";
 import { VariantProps, cva } from "class-variance-authority";
 import { PanelLeft } from "lucide-react";
 
-import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
-import { appConfigService } from "@/services/appConfigService";
-import { setUIStateCookie, getCookie } from "@/utils/secureCookie";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from "../../hooks/use-mobile";
+import { cn } from "../../lib/utils";
+import { setUIStateCookie } from "../../utils/secureCookie";
+import { Button } from "./button";
+import { Input } from "./input";
+import { Separator } from "./separator";
+import { Sheet, SheetContent } from "./sheet";
+import { Skeleton } from "./skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
-
-// Sidebar configuration - loaded from database to avoid hardcoded values
-// Default fallbacks for when database is not available
-const DEFAULT_SIDEBAR_COOKIE_NAME = "sidebar:state" as const;
-const DEFAULT_SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7 as const; // 7 days in seconds
-const DEFAULT_SIDEBAR_WIDTH = "16rem" as const;
-const DEFAULT_SIDEBAR_WIDTH_MOBILE = "18rem" as const;
-const DEFAULT_SIDEBAR_WIDTH_ICON = "3rem" as const;
-const DEFAULT_SIDEBAR_KEYBOARD_SHORTCUT = "b" as const;
+} from "./tooltip";
+// Import DEFAULT_SIDEBAR_WIDTH_MOBILE from sidebar-config
+import { useSidebarConfig, DEFAULT_SIDEBAR_WIDTH_MOBILE } from "./sidebar-config";
 
 type SidebarContext = {
   state: "expanded" | "collapsed";
@@ -37,52 +29,6 @@ type SidebarContext = {
   isMobile: boolean;
   toggleSidebar: () => void;
 };
-
-interface SidebarConfig {
-  cookieName: string;
-  cookieMaxAge: number;
-  width: string;
-  widthMobile: string;
-  widthIcon: string;
-  keyboardShortcut: string;
-}
-
-// Hook to load sidebar configuration from database
-function useSidebarConfig(): SidebarConfig {
-  const [config, setConfig] = React.useState<SidebarConfig>({
-    cookieName: DEFAULT_SIDEBAR_COOKIE_NAME,
-    cookieMaxAge: DEFAULT_SIDEBAR_COOKIE_MAX_AGE,
-    width: DEFAULT_SIDEBAR_WIDTH,
-    widthMobile: DEFAULT_SIDEBAR_WIDTH_MOBILE,
-    widthIcon: DEFAULT_SIDEBAR_WIDTH_ICON,
-    keyboardShortcut: DEFAULT_SIDEBAR_KEYBOARD_SHORTCUT,
-  });
-
-  React.useEffect(() => {
-    const loadConfig = async () => {
-      try {
-        const result = await appConfigService.getSidebarConfig();
-        if (result.success && result.data) {
-          setConfig({
-            cookieName: result.data['sidebar.cookie_name'] || DEFAULT_SIDEBAR_COOKIE_NAME,
-            cookieMaxAge: result.data['sidebar.cookie_max_age'] || DEFAULT_SIDEBAR_COOKIE_MAX_AGE,
-            width: result.data['sidebar.width'] || DEFAULT_SIDEBAR_WIDTH,
-            widthMobile: result.data['sidebar.width_mobile'] || DEFAULT_SIDEBAR_WIDTH_MOBILE,
-            widthIcon: result.data['sidebar.width_icon'] || DEFAULT_SIDEBAR_WIDTH_ICON,
-            keyboardShortcut: result.data['sidebar.keyboard_shortcut'] || DEFAULT_SIDEBAR_KEYBOARD_SHORTCUT,
-          });
-        }
-      } catch (error) {
-        console.warn('Failed to load sidebar config from database, using defaults:', error);
-        // Config remains with default values
-      }
-    };
-
-    loadConfig();
-  }, []);
-
-  return config;
-}
 
 const SidebarContext = React.createContext<SidebarContext | null>(null);
 
@@ -199,15 +145,8 @@ const SidebarProvider = React.forwardRef<
       <SidebarContext.Provider value={contextValue}>
         <TooltipProvider delayDuration={0}>
           <div
-            style={
-              {
-                "--sidebar-width": sidebarConfig.width,
-                "--sidebar-width-icon": sidebarConfig.widthIcon,
-                ...style,
-              } as React.CSSProperties
-            }
             className={cn(
-              "group/sidebar-wrapper flex min-h-svh w-full has-[[data-variant=inset]]:bg-sidebar",
+              "group/sidebar-wrapper flex min-h-svh w-full has-[[data-variant=inset]]:bg-sidebar sidebar-logo",
               className,
             )}
             ref={ref}
