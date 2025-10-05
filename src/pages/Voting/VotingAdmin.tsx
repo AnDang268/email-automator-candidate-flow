@@ -1,27 +1,23 @@
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Input } from "../../components/ui/input";
+import { Button } from "../../components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
+import { Separator } from "../../components/ui/separator";
+import { Badge } from "../../components/ui/badge";
+import { Textarea } from "../../components/ui/textarea";
+import { Label } from "../../components/ui/label";
+import { Switch } from "../../components/ui/switch";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
-import { Copy, ExternalLink, Settings, RotateCcw, Trash2, Vote, Mail, Send } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
-import { usePermissions } from "@/hooks/usePermissions";
-import type { 
-  VoteAct, 
-  VoteJudge, 
-  VoteScoringCriteria
-} from "@/types/voting";
-import { VoteEmailService } from "@/services/voting/voteEmailService";
-import { VotePermissionDebug } from "@/components/voting/VotePermissionDebug";
+import { Copy, ExternalLink, Settings, RotateCcw, Trash2, Mail, Send } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
+import { usePermissions } from "../../hooks/usePermissions";
+import type { VoteAct, VoteJudge, VoteScoringCriteria } from "../../types/voting";
+import { VoteEmailService } from "../../services/voting/voteEmailService";
+import { VotePermissionDebug } from "../../components/voting/VotePermissionDebug";
+import { HeaderActionButton, HeaderActionButtonGroup } from "../../components/ui/header-action-button";
 
 // Voting Admin page to manage master data: Judges & Acts  
 // - Integrated with HR Authentication system
@@ -431,43 +427,27 @@ const VotingAdmin: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Header */}
       <header className="bg-gradient-to-r from-white via-gray-50 to-red-50 border-b border-gray-100">
         <div className="container mx-auto px-4 py-8 max-w-6xl">
           <div className="rounded-2xl p-6 bg-white border border-gray-200 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <Vote className="w-8 h-8 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-bold tracking-tight" style={{color: '#970707'}}>
-                    Voting System Admin
-                  </h1>
-                  <p className="text-gray-600 text-sm mt-1">
-                    Quản lý hệ thống bình chọn: Giám khảo, Tiết mục & Tiêu chí
-                  </p>
-                </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-red-700">
+                  Quản lý hệ thống Voting
+                </h1>
+                <p className="text-gray-600 text-sm mt-1">
+                  Quản lý giám khảo, tiết mục, tiêu chí và gửi email mời chấm điểm
+                </p>
               </div>
-              <div className="flex items-center gap-2">
-                {user ? (
-                  <Badge variant="default" className="bg-green-600">
-                    ✓ {user.email} ({user.role})
-                  </Badge>
-                ) : (
-                  <Badge variant="secondary">
-                    Chưa đăng nhập
-                  </Badge>
-                )}
-                <Button variant="outline" asChild className="border-gray-300 text-gray-700 hover:bg-gray-100">
-                  <Link to="/voting/settings">
-                    <Settings className="w-4 h-4 mr-2" />
-                    Cài đặt
-                  </Link>
-                </Button>
-                <Button variant="outline" asChild className="border-gray-300 text-gray-700 hover:bg-gray-100">
-                  <Link to="/dashboard">Về Dashboard</Link>
-                </Button>
-              </div>
+              <HeaderActionButtonGroup>
+                <HeaderActionButton icon={RotateCcw} onClick={() => window.location.reload()}>
+                  Làm mới
+                </HeaderActionButton>
+                <HeaderActionButton icon={Settings} onClick={() => window.open('/voting/dashboard', '_self')}>
+                  Dashboard Voting
+                </HeaderActionButton>
+              </HeaderActionButtonGroup>
             </div>
           </div>
         </div>
@@ -501,12 +481,12 @@ const VotingAdmin: React.FC = () => {
                 <Input 
                   placeholder="Tên tiết mục" 
                   value={newActName} 
-                  onChange={(e) => setNewActName(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewActName(e.target.value)} 
                 />
                 <Input 
                   placeholder="Mô tả (tuỳ chọn)" 
                   value={newActDesc} 
-                  onChange={(e) => setNewActDesc(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewActDesc(e.target.value)} 
                   className="sm:col-span-2" 
                 />
               </div>
@@ -544,7 +524,7 @@ const VotingAdmin: React.FC = () => {
                             {editing ? (
                               <Input 
                                 value={state.name} 
-                                onChange={(e) => setEditingAct({ ...editingAct, [act.id]: { ...state, name: e.target.value } })} 
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingAct({ ...editingAct, [act.id]: { ...state, name: e.target.value } })} 
                               />
                             ) : (
                               <span className="text-base font-medium text-primary">{act.name}</span>
@@ -554,7 +534,7 @@ const VotingAdmin: React.FC = () => {
                             {editing ? (
                               <Input 
                                 value={state.description} 
-                                onChange={(e) => setEditingAct({ ...editingAct, [act.id]: { ...state, description: e.target.value } })} 
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingAct({ ...editingAct, [act.id]: { ...state, description: e.target.value } })} 
                               />
                             ) : (
                               <span className="text-muted-foreground">{act.description || "—"}</span>
@@ -628,7 +608,7 @@ const VotingAdmin: React.FC = () => {
                   <Input
                     id="contest-name"
                     value={contestName}
-                    onChange={(e) => setContestName(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setContestName(e.target.value)}
                     placeholder="VD: Cuộc thi tài năng 2024"
                   />
                 </div>
@@ -638,7 +618,7 @@ const VotingAdmin: React.FC = () => {
                     id="contest-deadline"
                     type="datetime-local"
                     value={contestDeadline}
-                    onChange={(e) => setContestDeadline(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setContestDeadline(e.target.value)}
                   />
                 </div>
               </div>
@@ -647,7 +627,7 @@ const VotingAdmin: React.FC = () => {
                 <Textarea
                   id="contest-description"
                   value={contestDescription}
-                  onChange={(e) => setContestDescription(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setContestDescription(e.target.value)}
                   placeholder="Thông tin về cuộc thi, quy tắc, giải thưởng..."
                   rows={3}
                 />
@@ -692,14 +672,14 @@ const VotingAdmin: React.FC = () => {
                 <Input 
                   placeholder="Tên giám khảo" 
                   value={newJudgeName} 
-                  onChange={(e) => setNewJudgeName(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewJudgeName(e.target.value)} 
                   className="flex-1" 
                 />
                 <Input 
                   type="email"
                   placeholder="Email (tuỳ chọn)" 
                   value={newJudgeEmail} 
-                  onChange={(e) => setNewJudgeEmail(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewJudgeEmail(e.target.value)} 
                   className="flex-1" 
                 />
                 <Button 
@@ -743,7 +723,7 @@ const VotingAdmin: React.FC = () => {
                               {editing ? (
                                 <Input 
                                   value={editState.name || ""} 
-                                  onChange={(e) => setEditingJudge({ 
+                                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingJudge({ 
                                     ...editingJudge, 
                                     [judge.id]: { ...editState, name: e.target.value } 
                                   })} 
@@ -761,7 +741,7 @@ const VotingAdmin: React.FC = () => {
                                 <Input 
                                   type="email"
                                   value={editState.email || ""} 
-                                  onChange={(e) => setEditingJudge({ 
+                                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingJudge({ 
                                     ...editingJudge, 
                                     [judge.id]: { ...editState, email: e.target.value } 
                                   })} 
@@ -792,7 +772,7 @@ const VotingAdmin: React.FC = () => {
                                       <Copy className="h-3 w-3" />
                                     </Button>
                                     <Button size="sm" variant="ghost" asChild>
-                                      <a href={judge.genlink} target="_blank" rel="noopener noreferrer">
+                                      <a href={judge.genlink} target="_blank" rel="noopener noreferrer" title="Mở link chấm điểm">
                                         <ExternalLink className="h-3 w-3" />
                                       </a>
                                     </Button>
@@ -923,12 +903,12 @@ const VotingAdmin: React.FC = () => {
                 <Input 
                   placeholder="Tên tiêu chí" 
                   value={newCriteriaName} 
-                  onChange={(e) => setNewCriteriaName(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaName(e.target.value)} 
                 />
                 <Textarea 
                   placeholder="Mô tả hướng dẫn" 
                   value={newCriteriaDesc} 
-                  onChange={(e) => setNewCriteriaDesc(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setNewCriteriaDesc(e.target.value)}
                   className="md:col-span-2" 
                 />
                 <Input 
@@ -938,7 +918,7 @@ const VotingAdmin: React.FC = () => {
                   max="10.0"
                   placeholder="Trọng số (1.0)" 
                   value={newCriteriaWeight} 
-                  onChange={(e) => setNewCriteriaWeight(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaWeight(e.target.value)} 
                 />
                 <Input 
                   type="number" 
@@ -946,7 +926,7 @@ const VotingAdmin: React.FC = () => {
                   max="100"
                   placeholder="Điểm min" 
                   value={newCriteriaMinScore} 
-                  onChange={(e) => setNewCriteriaMinScore(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaMinScore(e.target.value)} 
                 />
                 <Input 
                   type="number" 
@@ -954,7 +934,7 @@ const VotingAdmin: React.FC = () => {
                   max="100"
                   placeholder="Điểm max" 
                   value={newCriteriaMaxScore} 
-                  onChange={(e) => setNewCriteriaMaxScore(e.target.value)} 
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewCriteriaMaxScore(e.target.value)} 
                 />
               </div>
               <Button 
@@ -1021,7 +1001,7 @@ const VotingAdmin: React.FC = () => {
                             {editing ? (
                               <Input 
                                 value={editState.name || ""} 
-                                onChange={(e) => setEditingCriteria({ 
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingCriteria({ 
                                   ...editingCriteria, 
                                   [criterion.id]: { ...editState, name: e.target.value } 
                                 })} 
@@ -1034,7 +1014,7 @@ const VotingAdmin: React.FC = () => {
                             {editing ? (
                               <Textarea 
                                 value={editState.description || ""} 
-                                onChange={(e) => setEditingCriteria({ 
+                                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEditingCriteria({ 
                                   ...editingCriteria, 
                                   [criterion.id]: { ...editState, description: e.target.value } 
                                 })} 
@@ -1051,7 +1031,7 @@ const VotingAdmin: React.FC = () => {
                                 min="0.1" 
                                 max="100" 
                                 value={editState.weight || 1} 
-                                onChange={(e) => setEditingCriteria({ 
+                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingCriteria({ 
                                   ...editingCriteria, 
                                   [criterion.id]: { ...editState, weight: parseFloat(e.target.value) || 1.0 } 
                                 })} 
@@ -1068,7 +1048,7 @@ const VotingAdmin: React.FC = () => {
                                   min="0" 
                                   max="100" 
                                   value={editState.min_score || 0} 
-                                  onChange={(e) => setEditingCriteria({ 
+                                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingCriteria({ 
                                     ...editingCriteria, 
                                     [criterion.id]: { ...editState, min_score: parseInt(e.target.value) || 0 } 
                                   })} 
@@ -1080,7 +1060,7 @@ const VotingAdmin: React.FC = () => {
                                   min="1" 
                                   max="100" 
                                   value={editState.max_score || 20} 
-                                  onChange={(e) => setEditingCriteria({ 
+                                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingCriteria({ 
                                     ...editingCriteria, 
                                     [criterion.id]: { ...editState, max_score: parseInt(e.target.value) || 20 } 
                                   })} 
@@ -1096,7 +1076,7 @@ const VotingAdmin: React.FC = () => {
                               <div className="flex items-center space-x-2">
                                 <Switch 
                                   checked={editState.is_active ?? true} 
-                                  onCheckedChange={(checked) => setEditingCriteria({ 
+                                  onCheckedChange={(checked: boolean) => setEditingCriteria({ 
                                     ...editingCriteria, 
                                     [criterion.id]: { ...editState, is_active: checked } 
                                   })} 
