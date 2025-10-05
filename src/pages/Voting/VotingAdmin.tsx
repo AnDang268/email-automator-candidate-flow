@@ -1103,7 +1103,7 @@ const VotingAdmin: React.FC = () => {
                                   size="sm" 
                                   onClick={() => {
                                     if (!canWrite) return toast.error("Cần quyền admin");
-                                    if ((editState.min_score || 0) >= (editState.max_score || 1)) {
+                                    if ((editState.min_score ?? 0) >= (editState.max_score ?? 1)) {
                                       return toast.error("Điểm min phải nhỏ hơn điểm max");
                                     }
                                     
