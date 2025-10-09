@@ -1,12 +1,20 @@
 /**
- * 📧 Email Template Content (FALLBACK ONLY)
+ * 📧 Email Template Content (DEPRECATED)
  *
- * ⚠️ DEPRECATED: Use EmailTemplateService.getTemplate() instead
- * This file is kept only as fallback when database is unavailable
+ * ⚠️ DEPRECATED & RULE VIOLATION: DO NOT USE
+ *
+ * According to project rules (.claude/CLAUDE.md):
+ * - Email templates MUST come from database (email_templates table)
+ * - Hardcoded templates are NOT allowed
+ *
+ * This file is kept only for reference. Use EnhancedEmailTemplateService instead.
+ * See docs/EMAIL_SYSTEM.md for correct implementation.
  */
 
-// Plaintext versions of email templates (FALLBACK ONLY)
+// @deprecated DO NOT USE - Violates project rules
 export const getEmailTemplateContent = (templateCode: string): string => {
+  console.error(`⛔ DEPRECATED: getEmailTemplateContent() called with ${templateCode}. This violates project rules. Use database templates instead.`);
+  return '';
   switch (templateCode) {
     case "TEMPLATE_INTERVIEW_INVITATION":
       return `THƯ MỜI PHỎNG VẤN

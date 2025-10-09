@@ -85,48 +85,13 @@ export function EmailSendDialog({
         console.log("✅ Ready to use candidate templates:", candidateTemplates.length);
 
         if (candidateTemplates.length === 0) {
-          console.warn("⚠️ No active recruitment templates found!");
-          console.log("🔧 Using fallback hardcoded templates for testing...");
-
-          // Fallback templates for immediate testing
-          const fallbackTemplates = [
-            {
-              id: 'fallback-interview',
-              name: 'Thư mời phỏng vấn (Fallback)',
-              code: 'TEMPLATE_INTERVIEW_INVITATION',
-              subject: 'Thư mời phỏng vấn - {{candidateName}} | {{position}}',
-              textContent: 'Xin chào {{candidateName}},\n\nChúng tôi mời bạn tham gia phỏng vấn cho vị trí {{position}}.\n\nTrân trọng,\nPhòng Nhân sự',
-              htmlContent: '<p>Xin chào {{candidateName}},</p><p>Chúng tôi mời bạn tham gia phỏng vấn cho vị trí {{position}}.</p><p>Trân trọng,<br>Phòng Nhân sự</p>',
-              variables: [],
-              category: 'recruitment',
-              isActive: true
-            },
-            {
-              id: 'fallback-accept',
-              name: 'Thư mời nhận việc (Fallback)',
-              code: 'TEMPLATE_JOB_OFFER',
-              subject: 'CHÚC MỪNG {{candidateTitle}} {{candidateName}} - Kiên Thành Tín',
-              textContent: 'THƯ MỜI NHẬN VIỆC\n════════════════════════════════════════════════════════════════════════════════\n\nCHÚC MỪNG {{candidateTitle}} {{candidateName}}\n\nKính gửi: {{candidateTitle}} {{candidateName}},\n\nBộ phận Hành chính – Nhân sự trân trọng gửi lời "Chúc mừng" đến {{candidateTitle}} vì đã được Ban Phỏng vấn đánh giá cao về kỹ năng, thái độ và sự phù hợp với tiêu chí tuyển dụng cho vị trí:\n\n>>> {{position}} <<<',
-              htmlContent: '<p>Chúc mừng {{candidateName}},</p><p>Bạn đã được chấp nhận cho vị trí {{position}}.</p><p>Trân trọng,<br>Phòng Nhân sự</p>',
-              variables: [],
-              category: 'recruitment',
-              isActive: true
-            },
-            {
-              id: 'fallback-reject',
-              name: 'Thư từ chối (Fallback)',
-              code: 'TEMPLATE_POLITE_REJECTION',
-              subject: 'Kết quả ứng tuyển - {{candidateName}} | {{position}}',
-              textContent: 'Xin chào {{candidateName}},\n\nCảm ơn bạn đã ứng tuyển vị trí {{position}}. Rất tiếc lần này chúng tôi không thể chọn bạn.\n\nTrân trọng,\nPhòng Nhân sự',
-              htmlContent: '<p>Xin chào {{candidateName}},</p><p>Cảm ơn bạn đã ứng tuyển vị trí {{position}}. Rất tiếc lần này chúng tôi không thể chọn bạn.</p><p>Trân trọng,<br>Phòng Nhân sự</p>',
-              variables: [],
-              category: 'recruitment',
-              isActive: true
-            }
-          ];
-
-          console.log("📧 Using fallback templates:", fallbackTemplates);
-          setEmailTemplates(fallbackTemplates as any[]);
+          console.warn("⚠️ No active recruitment templates found in database!");
+          toast({
+            title: "Không tìm thấy email templates",
+            description: "Vui lòng thêm email templates vào database trước khi gửi email. Xem docs/EMAIL_SYSTEM.md để biết thêm chi tiết.",
+            variant: "destructive"
+          });
+          setEmailTemplates([]);
         } else {
           setEmailTemplates(candidateTemplates);
         }

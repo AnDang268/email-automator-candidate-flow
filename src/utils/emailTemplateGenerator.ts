@@ -1,3 +1,14 @@
+/**
+ * ⚠️ DEPRECATED & RULE VIOLATION: DO NOT USE
+ *
+ * According to project rules (.claude/CLAUDE.md):
+ * - Email templates MUST come from database (email_templates table)
+ * - Hardcoded email generation is NOT allowed
+ *
+ * Use EnhancedEmailTemplateService.getAllTemplates() instead.
+ * See docs/EMAIL_SYSTEM.md for correct implementation.
+ */
+
 export interface EmailData {
   candidateName: string;
   position: string;
@@ -10,7 +21,10 @@ export interface EmailData {
   contactPhone?: string;
 }
 
+// @deprecated DO NOT USE - Violates project rules
 export const generateJobOfferEmail = (data: EmailData): string => {
+  console.error(`⛔ DEPRECATED: generateJobOfferEmail() called. This violates project rules. Use database templates instead.`);
+  return '';
   return `
 <!DOCTYPE html>
 <html lang="vi">

@@ -30,7 +30,7 @@ export class EmailTemplateService {
   private static readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
   /**
-   * Lấy template từ database (ưu tiên) hoặc fallback hardcode
+   * Lấy template từ database ONLY (theo quy tắc dự án)
    */
   static async getTemplate(templateCode: string): Promise<EmailTemplate | null> {
     try {
@@ -40,32 +40,18 @@ export class EmailTemplateService {
         return cached;
       }
 
-      // Try database first
+      // Get from database ONLY - no hardcode fallback
       const dbTemplate = await this.getTemplateFromDatabase(templateCode);
       if (dbTemplate) {
         this.cacheTemplate(templateCode, dbTemplate);
         return dbTemplate;
       }
 
-      // Fallback to hardcode
-      const hardcodeTemplate = this.getHardcodeTemplate(templateCode);
-      if (hardcodeTemplate) {
-        this.cacheTemplate(templateCode, hardcodeTemplate);
-        return hardcodeTemplate;
-      }
-
-      logger.warn(`Template not found: ${templateCode}`);
+      logger.warn(`Template not found in database: ${templateCode}. Please add it to email_templates table.`);
       return null;
 
     } catch (error) {
       logger.error(`Error getting template ${templateCode}:`, error);
-
-      // Try hardcode as fallback on error
-      const hardcodeTemplate = this.getHardcodeTemplate(templateCode);
-      if (hardcodeTemplate) {
-        return hardcodeTemplate;
-      }
-
       return null;
     }
   }
@@ -109,47 +95,13 @@ export class EmailTemplateService {
   }
 
   /**
-   * Lấy template từ hardcode (fallback)
+   * @deprecated REMOVED - Hardcode templates violate project rules
+   * All templates must come from database (email_templates table)
+   * See docs/EMAIL_SYSTEM.md for details
    */
   private static getHardcodeTemplate(templateCode: string): EmailTemplate | null {
-    try {
-      const content = getEmailTemplateContent(templateCode);
-      if (!content) {
-        return null;
-      }
-
-      logger.debug(`📝 Using hardcode template: ${templateCode}`);
-
-      // Generate subject from template code
-      let subject = templateCode
-        .replace('TEMPLATE_', '')
-        .replace(/_/g, ' ')
-        .toLowerCase()
-        .replace(/\b\w/g, l => l.toUpperCase());
-
-      // Specific subject mappings
-      const subjectMap: Record<string, string> = {
-        'TEMPLATE_INTERVIEW_INVITATION': 'Mời phỏng vấn - {{position}}',
-        'TEMPLATE_JOB_OFFER': 'Thư mời làm việc - {{position}}',
-        'TEMPLATE_POLITE_REJECTION': 'Thông báo kết quả ứng tuyển - {{position}}',
-        'TEMPLATE_USER_ACTIVATION': 'Chào mừng {{full_name}} - Kích hoạt tài khoản',
-        'TEMPLATE_PASSWORD_RESET': 'Yêu cầu đặt lại mật khẩu - {{full_name}}',
-        'TEMPLATE_WELCOME': 'Chào mừng {{full_name}} đến với hệ thống HR'
-      };
-
-      subject = subjectMap[templateCode] || subject;
-
-      return {
-        templateCode,
-        subject,
-        content,
-        source: 'HARDCODE'
-      };
-
-    } catch (error) {
-      logger.error(`Hardcode template error for ${templateCode}:`, error);
-      return null;
-    }
+    logger.error(`⛔ Attempted to use hardcoded template: ${templateCode}. This is not allowed. Add templates to database instead.`);
+    return null;
   }
 
   /**
