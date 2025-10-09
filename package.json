@@ -19,7 +19,8 @@
     "db:migrate": "tsx scripts/run-database-migration.ts",
     "db:migrate:simple": "tsx scripts/migrate-simple.ts",
     "db:rollback": "tsx scripts/rollback-migration.ts",
-    "db:setup": "tsx scripts/setup-env.ts"
+    "db:setup": "tsx scripts/setup-env.ts",
+    "fix:rls": "tsx scripts/fix-rls-policies.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -110,6 +111,7 @@
     "supabase": "^2.34.3",
     "tailwindcss": "^3.4.11",
     "terser": "^5.43.1",
+    "tsx": "^4.20.6",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
     "vite": "^5.4.19"

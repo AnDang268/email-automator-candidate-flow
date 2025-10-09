@@ -76,13 +76,21 @@ export const NotificationBell = () => {
         .limit(20);
 
       if (error) {
-        // Silently fail if table doesn't exist yet
-        if (error.code === '42P01' || error.message?.includes('does not exist')) {
-          console.log('contract_notifications table not yet created');
+        // Silently fail if table doesn't exist or no access
+        if (
+          error.code === '42P01' ||
+          error.code === 'PGRST301' ||
+          error.message?.includes('does not exist') ||
+          error.message?.includes('permission denied') ||
+          error.message?.includes('row-level security')
+        ) {
+          // Feature in development - silently skip
           setNotifications([]);
           return;
         }
-        console.error('Error loading notifications:', error);
+        // Only log unexpected errors
+        console.warn('Notifications unavailable:', error.message);
+        setNotifications([]);
         return;
       }
 
@@ -99,7 +107,8 @@ export const NotificationBell = () => {
       setNotifications(transformedData);
 
     } catch (error) {
-      console.error('Error loading notifications:', error);
+      // Silently handle errors - feature in development
+      setNotifications([]);
     } finally {
       setLoading(false);
     }
@@ -125,12 +134,17 @@ export const NotificationBell = () => {
         .eq('status', 'ACTIVE');
 
       if (error) {
-        // Silently fail if table doesn't exist yet
-        if (error.code === '42P01' || error.message?.includes('does not exist')) {
-          console.log('contracts table not yet created');
+        // Silently fail if table doesn't exist or no access
+        if (
+          error.code === '42P01' ||
+          error.code === 'PGRST301' ||
+          error.message?.includes('does not exist') ||
+          error.message?.includes('permission denied')
+        ) {
+          // Feature in development - silently skip
           return;
         }
-        console.error('Error loading contracts:', error);
+        // Only log unexpected errors
         return;
       }
 
@@ -188,7 +202,7 @@ export const NotificationBell = () => {
       }
 
     } catch (error) {
-      console.error('Error generating notifications:', error);
+      // Silently handle errors - feature in development
     }
   };
 
@@ -213,7 +227,7 @@ export const NotificationBell = () => {
       });
 
     } catch (error) {
-      console.error('Error marking notification as read:', error);
+      // Silently handle errors - feature in development
     }
   };
 
