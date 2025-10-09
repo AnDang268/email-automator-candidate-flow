@@ -12,16 +12,15 @@ import { logger } from '@/utils/logger';
 
 export interface AppConfig {
   id: string;
-  key: string;
-  value: string | null;
-  encrypted_value: string | null;
+  config_key: string;
+  config_value: any;
+  config_type: 'string' | 'number' | 'boolean' | 'json' | 'array';
   description: string | null;
-  category: string;
-  data_type: 'string' | 'number' | 'boolean' | 'json';
   is_encrypted: boolean;
   is_public: boolean;
   created_at: string;
   updated_at: string;
+  created_by: string | null;
 }
 
 export interface ConfigValue {
@@ -81,7 +80,7 @@ export class AppConfigService extends BaseService {
         let query = supabase
           .from('app_config')
           .select('*')
-          .eq('key', key)
+          .eq('config_key', key)
           .single();
 
         if (publicOnly) {
@@ -146,7 +145,7 @@ export class AppConfigService extends BaseService {
           let query = supabase
             .from('app_config')
             .select('*')
-            .in('key', keysToFetch);
+            .in('config_key', keysToFetch);
 
           if (publicOnly) {
             query = query.eq('is_public', true);
@@ -161,12 +160,12 @@ export class AppConfigService extends BaseService {
           if (data) {
             for (const config of data) {
               const parsedValue = this.parseConfigValue(config);
-              results[config.key] = parsedValue;
+              results[config.config_key] = parsedValue;
               
               // Cache the result
               if (options.useCache !== false) {
-                this.cache.set(config.key, parsedValue);
-                this.cacheExpiry.set(config.key, Date.now() + this.CACHE_TTL);
+                this.cache.set(config.config_key, parsedValue);
+                this.cacheExpiry.set(config.config_key, Date.now() + this.CACHE_TTL);
               }
             }
           }
@@ -208,7 +207,7 @@ export class AppConfigService extends BaseService {
         if (data) {
           for (const config of data) {
             const parsedValue = this.parseConfigValue(config);
-            results[config.key] = parsedValue;
+            results[config.config_key] = parsedValue;
           }
         }
 
@@ -237,22 +236,18 @@ export class AppConfigService extends BaseService {
       async () => {
         const {
           description,
-          category = 'general',
           dataType = 'string',
           isPublic = false
         } = options;
 
-        // Convert value to string for storage
-        const stringValue = this.stringifyConfigValue(value, dataType);
-
+        // Store value directly as JSONB
         const { error } = await supabase
           .from('app_config')
           .upsert({
-            key,
-            value: stringValue,
+            config_key: key,
+            config_value: value,
+            config_type: dataType,
             description,
-            category,
-            data_type: dataType,
             is_public: isPublic,
             updated_at: new Date().toISOString()
           });
@@ -337,43 +332,25 @@ export class AppConfigService extends BaseService {
    * Helper: Parse configuration value based on data type
    */
   private parseConfigValue(config: AppConfig): string | number | boolean | object | null {
-    const { value, data_type } = config;
-    
-    if (value === null) {
+    const { config_value, config_type } = config;
+
+    if (config_value === null || config_value === undefined) {
       return null;
     }
 
-    switch (data_type) {
+    // JSONB values are already parsed by Supabase
+    // Just ensure correct type based on config_type
+    switch (config_type) {
       case 'number':
-        return Number(value);
+        return typeof config_value === 'number' ? config_value : Number(config_value);
       case 'boolean':
-        return value === 'true';
+        return typeof config_value === 'boolean' ? config_value : config_value === 'true';
       case 'json':
-        try {
-          return JSON.parse(value);
-        } catch {
-          logger.warn(`Failed to parse JSON config: ${config.key}`, 'AppConfigService');
-          return value;
-        }
+      case 'array':
+        return config_value;
       case 'string':
       default:
-        return value;
-    }
-  }
-
-  /**
-   * Helper: Convert value to string for database storage
-   */
-  private stringifyConfigValue(value: string | number | boolean | object | null, dataType: string): string {
-    switch (dataType) {
-      case 'json':
-        return typeof value === 'string' ? value : JSON.stringify(value);
-      case 'boolean':
-        return String(Boolean(value));
-      case 'number':
-        return String(Number(value));
-      default:
-        return String(value);
+        return typeof config_value === 'string' ? config_value : String(config_value);
     }
   }
 
@@ -399,24 +376,19 @@ export class AppConfigService extends BaseService {
     encryptedValue: string,
     options: {
       description?: string;
-      category?: string;
     } = {}
   ): Promise<ServiceResult<void>> {
     return this.execute(
       async () => {
-        const {
-          description,
-          category = 'general'
-        } = options;
+        const { description } = options;
 
         const { error } = await supabase
           .from('app_config')
           .upsert({
-            key,
-            encrypted_value: encryptedValue,
-            value: null, // Clear plain value when setting encrypted
+            config_key: key,
+            config_value: encryptedValue,
+            config_type: 'string',
             description,
-            category,
             is_encrypted: true,
             updated_at: new Date().toISOString()
           });
@@ -487,13 +459,11 @@ export class AppConfigService extends BaseService {
             for (const config of webhookConfigs) {
               try {
                 await this.set(`webhook.${config.name}.url`, config.url, {
-                  category: 'webhook',
                   description: `Webhook URL for ${config.name}`
                 });
 
                 if (config.secret_key) {
                   await this.setEncryptedConfig(`webhook.${config.name}.secret_key`, config.secret_key, {
-                    category: 'webhook',
                     description: `Webhook secret for ${config.name}`
                   });
                 }
@@ -513,22 +483,21 @@ export class AppConfigService extends BaseService {
             const config = emailConfigs[0]; // Get active config
             try {
               await this.set('email.method', config.email_method, {
-                category: 'email',
                 description: `Email delivery method: ${config.config_name}`
               });
 
               if (config.smtp_host) {
-                await this.set('email.smtp.host', config.smtp_host, { category: 'email' });
+                await this.set('email.smtp.host', config.smtp_host, { description: 'SMTP host' });
                 migrated++;
               }
 
               if (config.smtp_username) {
-                await this.setEncryptedConfig('email.smtp.username', config.smtp_username, { category: 'email' });
+                await this.setEncryptedConfig('email.smtp.username', config.smtp_username, { description: 'SMTP username' });
                 migrated++;
               }
 
               if (config.smtp_password) {
-                await this.setEncryptedConfig('email.smtp.password', config.smtp_password, { category: 'email' });
+                await this.setEncryptedConfig('email.smtp.password', config.smtp_password, { description: 'SMTP password' });
                 migrated++;
               }
             } catch (error) {
