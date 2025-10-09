@@ -76,6 +76,12 @@ export const NotificationBell = () => {
         .limit(20);
 
       if (error) {
+        // Silently fail if table doesn't exist yet
+        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+          console.log('contract_notifications table not yet created');
+          setNotifications([]);
+          return;
+        }
         console.error('Error loading notifications:', error);
         return;
       }
@@ -118,7 +124,17 @@ export const NotificationBell = () => {
         .select('*')
         .eq('status', 'ACTIVE');
 
-      if (error || !contracts) return;
+      if (error) {
+        // Silently fail if table doesn't exist yet
+        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+          console.log('contracts table not yet created');
+          return;
+        }
+        console.error('Error loading contracts:', error);
+        return;
+      }
+
+      if (!contracts) return;
 
       const today = new Date();
       const notificationsToCreate = [];
