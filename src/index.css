@@ -1,5 +1,10 @@
-/* Import Design System */
+/* Import Design System - must come before @tailwind */
 @import "./styles/design-system.css";
+
+/* Tailwind CSS directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* Global Tab & Title Fixes - Applied inline to avoid import errors */
 
