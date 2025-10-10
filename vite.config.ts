@@ -39,7 +39,10 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      buffer: 'buffer/'
+      buffer: 'buffer/',
+      process: 'process/browser',
+      stream: 'stream-browserify',
+      util: 'util/'
     },
   },
   optimizeDeps: {
@@ -121,6 +124,8 @@ export default defineConfig(({ mode }) => ({
   define: {
     // Remove development logs in production
     __DEV__: mode === 'development',
-    global: 'globalThis'
+    global: 'globalThis',
+    'process.env': {},
+    'Buffer': ['buffer', 'Buffer']
   }
 }));

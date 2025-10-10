@@ -12,12 +12,12 @@ import { safeSupabaseRpc, safeDatabaseSetup } from '@/utils/supabaseRpcWrapper';
 export class DatabaseSetupService {
   
   /**
-   * Check if assets table exists
+   * Check if basic_assets table exists
    */
   static async checkAssetsTableExists(): Promise<boolean> {
     try {
       const { data, error } = await supabase
-        .from('assets')
+        .from('basic_assets')
         .select('id')
         .limit(1);
 
@@ -30,7 +30,7 @@ export class DatabaseSetupService {
 
       return true;
     } catch (error) {
-      logger.error('Error checking assets table:', error);
+      logger.error('Error checking basic_assets table:', error);
       return false;
     }
   }
@@ -380,10 +380,10 @@ export class DatabaseSetupService {
     try {
       logger.info('🗄️ Creating basic assets table...');
       
-      // Create basic assets table with minimal schema
+      // Create basic_assets table with minimal schema
       const createTableSQL = `
-        -- Create basic assets table for fallback
-        CREATE TABLE IF NOT EXISTS public.assets (
+        -- Create basic_assets table for fallback
+        CREATE TABLE IF NOT EXISTS public.basic_assets (
           id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
           asset_code VARCHAR(100) UNIQUE NOT NULL DEFAULT 'AST-' || gen_random_uuid(),
           asset_name TEXT NOT NULL,
@@ -395,7 +395,7 @@ export class DatabaseSetupService {
           condition TEXT DEFAULT 'GOOD' CHECK (condition IN ('NEW', 'EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'BROKEN')),
           purchase_date DATE,
           purchase_price DECIMAL(15,2),
-          assigned_to UUID,
+          assigned_to TEXT,
           manufacturer TEXT,
           model TEXT,
           serial_number TEXT,
@@ -406,20 +406,20 @@ export class DatabaseSetupService {
         );
 
         -- Create indexes for performance
-        CREATE INDEX IF NOT EXISTS idx_assets_status ON public.assets(status);
-        CREATE INDEX IF NOT EXISTS idx_assets_category ON public.assets(category);
-        CREATE INDEX IF NOT EXISTS idx_assets_created_at ON public.assets(created_at);
+        CREATE INDEX IF NOT EXISTS idx_basic_assets_status ON public.basic_assets(status);
+        CREATE INDEX IF NOT EXISTS idx_basic_assets_category ON public.basic_assets(category);
+        CREATE INDEX IF NOT EXISTS idx_basic_assets_created_at ON public.basic_assets(created_at);
 
         -- Enable RLS
-        ALTER TABLE public.assets ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE public.basic_assets ENABLE ROW LEVEL SECURITY;
 
         -- Create basic RLS policy (allow authenticated users)
-        DROP POLICY IF EXISTS "Allow authenticated users to manage assets" ON public.assets;
-        CREATE POLICY "Allow authenticated users to manage assets" ON public.assets
+        DROP POLICY IF EXISTS "Allow authenticated users to manage assets" ON public.basic_assets;
+        CREATE POLICY "Allow authenticated users to manage assets" ON public.basic_assets
           FOR ALL USING (auth.role() = 'authenticated');
 
         -- Create function to update updated_at timestamp
-        CREATE OR REPLACE FUNCTION public.update_updated_at_column()
+        CREATE OR REPLACE FUNCTION public.update_basic_assets_updated_at_column()
         RETURNS TRIGGER AS $$
         BEGIN
           NEW.updated_at = NOW();
@@ -428,11 +428,11 @@ export class DatabaseSetupService {
         $$ language 'plpgsql';
 
         -- Create trigger to auto-update updated_at
-        DROP TRIGGER IF EXISTS update_assets_updated_at ON public.assets;
-        CREATE TRIGGER update_assets_updated_at
-          BEFORE UPDATE ON public.assets
+        DROP TRIGGER IF EXISTS update_basic_assets_updated_at ON public.basic_assets;
+        CREATE TRIGGER update_basic_assets_updated_at
+          BEFORE UPDATE ON public.basic_assets
           FOR EACH ROW
-          EXECUTE FUNCTION public.update_updated_at_column();
+          EXECUTE FUNCTION public.update_basic_assets_updated_at_column();
       `;
 
       // Execute the SQL using Supabase RPC
@@ -544,7 +544,7 @@ export class DatabaseSetupService {
           asset_code: 'LAPTOP-001',
           asset_name: 'Dell Latitude 7420',
           description: 'Laptop cho nhân viên phát triển',
-          category: 'HARDWARE',
+          category: 'COMPUTER',
           department: 'IT',
           location: 'Tầng 3 - Phòng IT',
           status: 'ACTIVE',
@@ -557,10 +557,10 @@ export class DatabaseSetupService {
           notes: 'Laptop phát triển chính'
         },
         {
-          asset_code: 'PRINTER-001', 
+          asset_code: 'PRINTER-001',
           asset_name: 'HP LaserJet Pro M404n',
           description: 'Máy in văn phòng chính',
-          category: 'OFFICE_EQUIPMENT',
+          category: 'PRINTER',
           department: 'ADMIN',
           location: 'Tầng 2 - Phòng hành chính',
           status: 'ACTIVE',
@@ -576,7 +576,7 @@ export class DatabaseSetupService {
           asset_code: 'DESK-001',
           asset_name: 'Bàn làm việc gỗ',
           description: 'Bàn làm việc cho nhân viên',
-          category: 'FURNITURE',
+          category: 'OTHER',
           department: 'ADMIN',
           location: 'Tầng 1 - Khu làm việc A',
           status: 'ACTIVE',
@@ -590,7 +590,7 @@ export class DatabaseSetupService {
       ];
 
       const { data, error } = await supabase
-        .from('assets')
+        .from('basic_assets')
         .insert(sampleAssets)
         .select('id');
 
