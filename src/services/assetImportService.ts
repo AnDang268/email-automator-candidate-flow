@@ -197,7 +197,7 @@ export class AssetImportService {
         
         // Insert asset
         const { error: insertError } = await supabase
-          .from('assets')
+          .from('basic_assets')
           .insert([this.prepareAssetForInsert(mappedData)]);
         
         if (insertError) {
@@ -322,7 +322,7 @@ export class AssetImportService {
     if (!data.asset_code) return false;
     
     const { data: existing, error } = await supabase
-      .from('assets')
+      .from('basic_assets')
       .select('id')
       .eq('asset_code', data.asset_code)
       .limit(1);

@@ -157,19 +157,19 @@ export const BasicAssetsManager = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('assets')
+        .from('basic_assets')
         .select('*')
         .order('created_at', { ascending: false });
 
       if (error) {
         // Check if it's a "relation does not exist" error
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
-          console.warn('Assets table does not exist yet. Please run database migrations.');
+          console.warn('basic_assets table does not exist yet. Please run database migrations.');
           toast({
             title: "Database chưa được setup",
             description: (
               <div className="space-y-2">
-                <p>Bảng assets chưa được tạo. Vui lòng setup database.</p>
+                <p>Bảng basic_assets chưa được tạo. Vui lòng setup database.</p>
                 <button 
                   onClick={async () => {
                     try {
@@ -245,7 +245,7 @@ export const BasicAssetsManager = () => {
       if (editingAsset) {
         // Update existing asset
         const { error } = await supabase
-          .from('assets')
+          .from('basic_assets')
           .update(assetData)
           .eq('id', editingAsset.id);
 
@@ -258,7 +258,7 @@ export const BasicAssetsManager = () => {
       } else {
         // Create new asset
         const { error } = await supabase
-          .from('assets')
+          .from('basic_assets')
           .insert([{
             ...assetData,
             created_by: user.id,
@@ -291,7 +291,7 @@ export const BasicAssetsManager = () => {
   const handleDelete = async (assetId: string) => {
     try {
       const { error } = await supabase
-        .from('assets')
+        .from('basic_assets')
         .delete()
         .eq('id', assetId);
 
