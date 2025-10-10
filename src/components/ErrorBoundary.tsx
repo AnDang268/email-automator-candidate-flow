@@ -72,7 +72,8 @@ interface ErrorFallbackProps {
 }
 
 export const DefaultErrorFallback: React.FC<ErrorFallbackProps> = ({ error, retry }) => {
-  const isDevMode = import.meta.env.MODE === 'development';
+  // TEMPORARY: Always show error details to debug production issue
+  const isDevMode = true; // import.meta.env.MODE === 'development';
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-muted/50">
