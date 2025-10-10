@@ -1,7 +1,10 @@
 /**
  * 📡 Network Devices Manager - Complete CRUD Management
- * 
+ *
  * Full CRUD operations for network infrastructure management
+ *
+ * NOTE: Uses basic_assets table with category='NETWORK_DEVICE'
+ * (network_devices table was merged into basic_assets - see DATABASE.md)
  */
 
 import { useState, useEffect, useCallback } from "react";
@@ -180,7 +183,7 @@ const createNetworkDevicesTable = async () => {
       if (error) {
         console.log('RPC exec_sql failed, trying direct table check...');
         // Fallback: just check if table exists
-        const { error: testError } = await supabase.from('network_devices').select('id').limit(1);
+        const { error: testError } = await supabase.from('basic_assets').select('id').limit(1);
         if (testError && testError.code === 'PGRST116') {
           throw new Error('Network devices table does not exist and cannot be created automatically');
         }
@@ -188,7 +191,7 @@ const createNetworkDevicesTable = async () => {
     } catch (rpcError) {
       console.log('RPC not available, checking table existence...');
       // Simple table existence check
-      const { error: testError } = await supabase.from('network_devices').select('id').limit(1);
+      const { error: testError } = await supabase.from('basic_assets').select('id').limit(1);
       if (testError && testError.code === 'PGRST116') {
         throw new Error('Network devices table does not exist. Please create it manually or contact admin.');
       }
@@ -251,11 +254,13 @@ export const NetworkDevicesManager = () => {
   const loadDevices = useCallback(async () => {
     try {
       setLoading(true);
-      
-      // Load from database
+
+      // Load from basic_assets table with NETWORK_DEVICE category
+      // Note: network_devices table was merged into basic_assets
       const { data, error } = await supabase
-        .from('network_devices')
+        .from('basic_assets')
         .select('*')
+        .eq('category', 'NETWORK_DEVICE')
         .order('created_at', { ascending: false });
         
       if (error) {
@@ -319,7 +324,7 @@ export const NetworkDevicesManager = () => {
         ];
         // Insert sample data into database
         const { error: insertError } = await supabase
-          .from('network_devices')
+          .from('basic_assets')
           .insert(sampleDevices);
           
         if (insertError) {
@@ -360,7 +365,7 @@ export const NetworkDevicesManager = () => {
       if (editingDevice) {
         // Update existing device in database
         const { error } = await supabase
-          .from('network_devices')
+          .from('basic_assets')
           .update(deviceData)
           .eq('id', editingDevice.id);
 
@@ -373,11 +378,12 @@ export const NetworkDevicesManager = () => {
           description: "Thông tin thiết bị mạng đã được cập nhật",
         });
       } else {
-        // Create new device in database
+        // Create new device in basic_assets with NETWORK_DEVICE category
         const { error } = await supabase
-          .from('network_devices')
+          .from('basic_assets')
           .insert([{
             ...deviceData,
+            category: 'NETWORK_DEVICE', // Required for basic_assets table
             created_by: user.id,
           }]);
 
@@ -411,7 +417,7 @@ export const NetworkDevicesManager = () => {
   const handleDelete = async (deviceId: string) => {
     try {
       const { error } = await supabase
-        .from('network_devices')
+        .from('basic_assets')
         .delete()
         .eq('id', deviceId);
 
