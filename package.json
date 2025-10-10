@@ -20,7 +20,9 @@
     "db:migrate:simple": "tsx scripts/migrate-simple.ts",
     "db:rollback": "tsx scripts/rollback-migration.ts",
     "db:setup": "tsx scripts/setup-env.ts",
-    "fix:rls": "tsx scripts/fix-rls-policies.ts"
+    "fix:rls": "tsx scripts/fix-rls-policies.ts",
+    "db:create-notifications": "tsx scripts/create-contract-notifications.ts",
+    "db:verify-notifications": "tsx scripts/verify-contract-notifications.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
