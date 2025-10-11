@@ -72,8 +72,14 @@ interface ErrorFallbackProps {
 }
 
 export const DefaultErrorFallback: React.FC<ErrorFallbackProps> = ({ error, retry }) => {
-  // TEMPORARY: Always show error details to debug production issue
-  const isDevMode = true; // import.meta.env.MODE === 'development';
+  // Show error details in production temporarily for debugging
+  const isDevMode = true; // TEMP: Force show errors
+
+  // Log full error to console for debugging
+  console.error('=== ERROR BOUNDARY CAUGHT ===');
+  console.error('Error:', error);
+  console.error('Stack:', error.stack);
+  console.error('=============================');
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-muted/50">
