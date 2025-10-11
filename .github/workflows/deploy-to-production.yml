@@ -9,6 +9,14 @@ jobs:
   deploy-frontend:
     name: Build and Deploy to Production
     runs-on: ubuntu-latest
+    env:
+      # Expose secrets as job-level env so they are usable in `if:`
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+      SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
 
     steps:
       - name: Checkout code
@@ -39,7 +47,7 @@ jobs:
           ls -la dist/
 
       - name: Deploy to Vercel (if configured for hrflow.kienthanhtin.com)
-        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_PROJECT_ID != '' }}
+        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != '' }}
         uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
@@ -51,15 +59,15 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Deploy to Custom Server (if configured)
-        if: env.SERVER_HOST != ''
+        if: ${{ env.SERVER_HOST != '' }}
         run: |
           echo "🚀 Deploying to hrflow.kienthanhtin.com..."
           # Add your custom deployment script here
           # rsync -avz dist/ user@hrflow.kienthanhtin.com:/var/www/html/
         env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ env.SERVER_HOST }}
+          SERVER_USER: ${{ env.SERVER_USER }}
+          SERVER_KEY: ${{ env.SERVER_SSH_KEY }}
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -79,6 +87,10 @@ jobs:
     name: Deploy API Server
     runs-on: ubuntu-latest
     needs: deploy-frontend
+    env:
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+      SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
 
     steps:
       - name: Checkout code
@@ -102,16 +114,16 @@ jobs:
           echo "✅ API server test passed"
 
       - name: Deploy API to Production Server
-        if: env.SERVER_HOST != ''
+        if: ${{ env.SERVER_HOST != '' }}
         run: |
           echo "🚀 Deploying API server to production..."
           # Add your API deployment script here
           # scp api-server.js user@hrflow.kienthanhtin.com:/opt/hrflow/
           # ssh user@hrflow.kienthanhtin.com "pm2 reload hrflow-api"
         env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ env.SERVER_HOST }}
+          SERVER_USER: ${{ env.SERVER_USER }}
+          SERVER_KEY: ${{ env.SERVER_SSH_KEY }}
 
       - name: Verify deployment
         run: |

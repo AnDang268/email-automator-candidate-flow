@@ -81,11 +81,13 @@ export class AppConfigService extends BaseService {
         }
 
         // Fetch from database
+        // Use a safe single-row fetch to avoid 406 when duplicates exist
         let query = supabase
           .from('app_config')
           .select('*')
           .eq('key', key)
-          .single();
+          .limit(1)
+          .maybeSingle();
 
         if (publicOnly) {
           query = query.eq('is_public', true);
@@ -98,7 +100,27 @@ export class AppConfigService extends BaseService {
             logger.info(`Config key not found: ${key}, using default`, 'AppConfigService');
             return defaultValue as T;
           }
-          throw new Error(`Failed to fetch config: ${error.message}`);
+          // If we still hit an error (e.g., duplicates), try a last-resort fallback
+          logger.warn(`Config fetch error for ${key}: ${error.message}. Attempting fallback with limit(1).`, 'AppConfigService');
+          const { data: fallback, error: fallbackError } = await supabase
+            .from('app_config')
+            .select('*')
+            .eq('key', key)
+            .order('updated_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (fallbackError) {
+            throw new Error(`Failed to fetch config: ${fallbackError.message}`);
+          }
+          if (!fallback) {
+            return defaultValue as T;
+          }
+          const parsedFallback = this.parseConfigValue(fallback);
+          if (useCache) {
+            this.cache.set(key, parsedFallback);
+            this.cacheExpiry.set(key, Date.now() + this.CACHE_TTL);
+          }
+          return parsedFallback as T;
         }
 
         if (!data) {
