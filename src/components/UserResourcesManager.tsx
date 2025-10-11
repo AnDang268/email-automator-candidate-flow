@@ -62,8 +62,9 @@ import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
 import { DatabaseSetupService } from "../services/databaseSetupService";
 import { UserResourceImportService } from "../services/userResourceImportService";
-import { ImportButton, ExportButton } from "./ImportExport";
-import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
+// TEMPORARILY DISABLED: Causing bundling errors
+// import { ImportButton, ExportButton } from "./ImportExport";
+// import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
 
 // UserResource interface
 interface UserResource {
@@ -647,14 +648,14 @@ export const UserResourcesManager = () => {
             Cấp phát Tài nguyên
           </HeaderActionButton>
 
-          {/* Unified Import/Export */}
-          <ImportButton
+          {/* TEMPORARILY DISABLED: Unified Import/Export - Causing bundling errors */}
+          {/* <ImportButton
             config={userResourcesImportConfig}
             onImportComplete={() => loadResources()}
           />
           <ExportButton
             exportConfig={userResourcesImportConfig}
-          />
+          /> */}
 
           <HeaderActionButton
             icon={Printer}

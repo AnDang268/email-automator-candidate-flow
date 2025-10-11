@@ -1,10 +1,13 @@
 /**
  * Import/Export Toolbar for Basic Assets
  * Unified import for ALL asset types
+ *
+ * TEMPORARILY DISABLED: Causing bundling errors
  */
 
-import { ImportButton, ExportButton } from '@/components/ImportExport'
-import { basicAssetsImportConfig } from '@/config/unifiedImportConfigs'
+// TEMPORARILY DISABLED: Causing bundling errors
+// import { ImportButton, ExportButton } from '@/components/ImportExport'
+// import { basicAssetsImportConfig } from '@/config/unifiedImportConfigs'
 
 interface ImportExportToolbarProps {
   categoryFilter: string
@@ -12,39 +15,12 @@ interface ImportExportToolbarProps {
 }
 
 export function ImportExportToolbar({ categoryFilter, onImportComplete }: ImportExportToolbarProps) {
-  // Use unified config for all asset types
-  const config = basicAssetsImportConfig
-
-  // Export config based on category
-  const exportConfig = {
-    tableName: 'basic_assets',
-    columns: [
-      'asset_code',
-      'asset_name',
-      'category',
-      'department',
-      'assigned_to',
-      'manufacturer',
-      'model',
-      'serial_number',
-      'cpu',
-      'ram',
-      'storage',
-      'status',
-      'condition',
-      'purchase_date',
-      'purchase_price',
-      'supplier',
-      'warranty_end_date',
-      'notes'
-    ],
-    filename: `assets_${categoryFilter !== 'all' ? categoryFilter.toLowerCase() : 'all'}_export_${new Date().toISOString().split('T')[0]}.csv`,
-    filters: categoryFilter !== 'all' ? { category: categoryFilter } : undefined
-  }
-
+  // TEMPORARILY DISABLED: Causing bundling errors
+  // Return empty div for now
   return (
     <div className="flex gap-2">
-      <ImportButton
+      {/* TEMPORARILY DISABLED: Import/Export buttons causing bundling errors */}
+      {/* <ImportButton
         config={config}
         onImportComplete={(result) => {
           if (result.success && onImportComplete) {
@@ -55,7 +31,7 @@ export function ImportExportToolbar({ categoryFilter, onImportComplete }: Import
       <ExportButton
         exportConfig={exportConfig}
         importConfig={config}
-      />
+      /> */}
     </div>
   )
 }
