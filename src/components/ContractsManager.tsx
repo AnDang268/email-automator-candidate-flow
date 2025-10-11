@@ -78,8 +78,9 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { ImportButton, ExportButton } from '@/components/ImportExport';
-import { contractsImportConfig } from '@/config/unifiedImportConfigs';
+// TEMPORARILY DISABLED: Causing bundling errors
+// import { ImportButton, ExportButton } from '@/components/ImportExport';
+// import { contractsImportConfig } from '@/config/unifiedImportConfigs';
 import { DatabaseSetupService } from "@/services/databaseSetupService";
 import { ContractImportService } from "@/services/contractImportService";
 import ContractConfigService, {
@@ -787,15 +788,15 @@ export const ContractsManager = () => {
             Thêm Hợp Đồng
           </HeaderActionButton>
 
-          {/* Unified Import/Export */}
-          <ImportButton
+          {/* TEMPORARILY DISABLED: Unified Import/Export - Causing bundling errors */}
+          {/* <ImportButton
             config={contractsImportConfig}
             onImportComplete={() => loadContracts()}
           />
           <ExportButton
             tableName="contracts"
             config={contractsImportConfig}
-          />
+          /> */}
 
           <HeaderActionButton
             icon={Printer}
