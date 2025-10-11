@@ -1,4 +1,0 @@
-full_name,email,phone,address,linkedin_url,cv_url,source,gender,status,position
-"Nguyễn Văn Test1",test1.nguyen@email.com,0901234567,"123 Đường ABC, Quận XYZ, TP.HCM",https://linkedin.com/in/test1,,WEBSITE,Nam,PENDING,"Developer"
-"Trần Thị Test2",test2.tran@email.com,0987654321,"456 Đường DEF, Quận GHI, Hà Nội",https://linkedin.com/in/test2,,LINKEDIN,Nữ,INTERVIEW,"Designer"
-"Lê Văn Test3",test3.le@email.com,0912345678,"789 Đường GHI, Quận JKL, Đà Nẵng",https://linkedin.com/in/test3,,REFERRAL,Nam,ACCEPT,"Backend Dev"
