@@ -33,7 +33,22 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     this.setState({ errorInfo });
-    
+
+    // FORCE log to console immediately
+    console.error('🔴 ERROR BOUNDARY CAUGHT:');
+    console.error('Name:', error.name);
+    console.error('Message:', error.message);
+    console.error('Stack:', error.stack);
+    console.error('Component Stack:', errorInfo.componentStack);
+
+    // Also log to window for debugging
+    (window as any).__lastError = {
+      name: error.name,
+      message: error.message,
+      stack: error.stack,
+      componentStack: errorInfo.componentStack
+    };
+
     // Log error using our logger
     logger.error('React Error Boundary caught error', 'ErrorBoundary', {
       error: error.message,
