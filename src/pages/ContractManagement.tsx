@@ -2,6 +2,8 @@
  * 📄 Contract Management Page
  *
  * Complete contract and service management with CRUD operations
+ *
+ * @version 1.1.0 - Added debug panel for error tracking
  */
 
 import { ContractsManager } from '@/components/ContractsManager';
