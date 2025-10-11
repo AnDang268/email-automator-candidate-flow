@@ -52,6 +52,7 @@ const GoogleSheetsConfig = lazy(() => import("./pages/GoogleSheetsConfig"));
 // Asset Management Pages
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
+const ContractDebug = lazy(() => import("./pages/ContractDebug")); // DEBUG PAGE
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
 const ExcelImport = lazy(() => import("./pages/ExcelImport"));
@@ -426,6 +427,15 @@ const App = () => {
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
+                  }
+                />
+                {/* DEBUG PAGE - NO AUTH, NO ERROR BOUNDARY */}
+                <Route
+                  path="/contracts-debug"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Debug Page..." />}>
+                      <ContractDebug />
+                    </Suspense>
                   }
                 />
                 <Route
