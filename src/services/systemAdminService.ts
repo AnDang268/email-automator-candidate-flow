@@ -277,7 +277,7 @@ export class SystemAdminService extends BaseService {
       // Test connection with a simple query on known table
       const { data, error } = await supabase
         .from('candidates')
-        .select('count(*)', { count: 'exact', head: true });
+        .select('*', { count: 'exact', head: true });
       
       if (error) {
         console.warn('Database connection failed:', error);

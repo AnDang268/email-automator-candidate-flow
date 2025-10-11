@@ -31,7 +31,7 @@ export class AIConfigService {
     try {
       const { data } = await supabase
         .from('app_config')
-        .select('value')
+        .select('*')
         .eq('key', this.CONFIG_KEY)
         .single();
 
@@ -56,7 +56,7 @@ export class AIConfigService {
     try {
       const { data } = await supabase
         .from('app_config')
-        .select('value')
+        .select('*')
         .eq('key', this.ACTIVE_PROVIDER_KEY)
         .single();
 
