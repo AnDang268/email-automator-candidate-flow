@@ -31,7 +31,10 @@
       "Bash(psql:*)",
       "Bash(find:*)",
       "Bash(git fetch:*)",
-      "Bash(git pull:*)"
+      "Bash(git pull:*)",
+      "Bash(git config:*)",
+      "Bash(npx vercel:*)",
+      "Bash(git remote get-url:*)"
     ],
     "deny": [],
     "ask": [],
