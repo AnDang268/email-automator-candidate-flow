@@ -34,7 +34,9 @@
       "Bash(git pull:*)",
       "Bash(git config:*)",
       "Bash(npx vercel:*)",
-      "Bash(git remote get-url:*)"
+      "Bash(git remote get-url:*)",
+      "Bash(git mv:*)",
+      "Bash(git restore:*)"
     ],
     "deny": [],
     "ask": [],

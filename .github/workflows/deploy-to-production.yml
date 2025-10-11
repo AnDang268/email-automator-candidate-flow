@@ -39,7 +39,7 @@ jobs:
           ls -la dist/
 
       - name: Deploy to Vercel (if configured for hrflow.kienthanhtin.com)
-        if: secrets.VERCEL_TOKEN != '' && secrets.VERCEL_PROJECT_ID != ''
+        if: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_PROJECT_ID != '' }}
         uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
