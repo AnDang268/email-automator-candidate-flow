@@ -30,7 +30,8 @@
       "Bash(del .dockerignore Dockerfile scriptsrun-checks.sh)",
       "Bash(psql:*)",
       "Bash(find:*)",
-      "Bash(git fetch:*)"
+      "Bash(git fetch:*)",
+      "Bash(git pull:*)"
     ],
     "deny": [],
     "ask": [],
