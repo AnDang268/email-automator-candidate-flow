@@ -36,7 +36,12 @@
       "Bash(npx vercel:*)",
       "Bash(git remote get-url:*)",
       "Bash(git mv:*)",
-      "Bash(git restore:*)"
+      "Bash(git restore:*)",
+      "Bash(git log:*)",
+      "Bash(gh run list:*)",
+      "Bash(powershell.exe:*)",
+      "Bash(start https://github.com/AnDang268/email-automator-candidate-flow/actions/workflows/weekly-cleanup-all.yml)",
+      "Bash(because RLS policies prevent access\" - not a content negotiation issue.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
     ],
     "deny": [],
     "ask": [],
