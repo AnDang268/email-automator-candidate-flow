@@ -9,14 +9,6 @@ jobs:
   deploy-frontend:
     name: Build and Deploy to Production
     runs-on: ubuntu-latest
-    env:
-      # Expose secrets as job-level env so they are usable in `if:`
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      SERVER_HOST: ${{ secrets.SERVER_HOST }}
-      SERVER_USER: ${{ secrets.SERVER_USER }}
-      SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
 
     steps:
       - name: Checkout code
@@ -46,8 +38,23 @@ jobs:
           echo "📁 Build contents:"
           ls -la dist/
 
+      - name: Compute deployment flags
+        id: flags
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          set -e
+          DEPLOY_VERCEL=false
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_PROJECT_ID" ]; then DEPLOY_VERCEL=true; fi
+          DEPLOY_SERVER=false
+          if [ -n "$SERVER_HOST" ]; then DEPLOY_SERVER=true; fi
+          echo "deploy_vercel=$DEPLOY_VERCEL" >> $GITHUB_OUTPUT
+          echo "deploy_server=$DEPLOY_SERVER" >> $GITHUB_OUTPUT
+
       - name: Deploy to Vercel (if configured for hrflow.kienthanhtin.com)
-        if: ${{ env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != '' }}
+        if: ${{ steps.flags.outputs.deploy_vercel == 'true' }}
         uses: amondnet/vercel-action@v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
@@ -59,15 +66,15 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Deploy to Custom Server (if configured)
-        if: ${{ env.SERVER_HOST != '' }}
+        if: ${{ steps.flags.outputs.deploy_server == 'true' }}
         run: |
           echo "🚀 Deploying to hrflow.kienthanhtin.com..."
           # Add your custom deployment script here
           # rsync -avz dist/ user@hrflow.kienthanhtin.com:/var/www/html/
         env:
-          SERVER_HOST: ${{ env.SERVER_HOST }}
-          SERVER_USER: ${{ env.SERVER_USER }}
-          SERVER_KEY: ${{ env.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_KEY: ${{ secrets.SERVER_SSH_KEY }}
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -87,10 +94,6 @@ jobs:
     name: Deploy API Server
     runs-on: ubuntu-latest
     needs: deploy-frontend
-    env:
-      SERVER_HOST: ${{ secrets.SERVER_HOST }}
-      SERVER_USER: ${{ secrets.SERVER_USER }}
-      SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
 
     steps:
       - name: Checkout code
@@ -113,17 +116,24 @@ jobs:
           curl -f http://localhost:3002/health || exit 1
           echo "✅ API server test passed"
 
+      - name: Compute deployment flags
+        id: flags
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          if [ -n "$SERVER_HOST" ]; then echo "deploy_server=true" >> $GITHUB_OUTPUT; else echo "deploy_server=false" >> $GITHUB_OUTPUT; fi
+
       - name: Deploy API to Production Server
-        if: ${{ env.SERVER_HOST != '' }}
+        if: ${{ steps.flags.outputs.deploy_server == 'true' }}
         run: |
           echo "🚀 Deploying API server to production..."
           # Add your API deployment script here
           # scp api-server.js user@hrflow.kienthanhtin.com:/opt/hrflow/
           # ssh user@hrflow.kienthanhtin.com "pm2 reload hrflow-api"
         env:
-          SERVER_HOST: ${{ env.SERVER_HOST }}
-          SERVER_USER: ${{ env.SERVER_USER }}
-          SERVER_KEY: ${{ env.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_KEY: ${{ secrets.SERVER_SSH_KEY }}
 
       - name: Verify deployment
         run: |
