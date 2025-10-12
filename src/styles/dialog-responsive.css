@@ -421,3 +421,147 @@
     max-height: calc(100vh - 64px) !important;
   }
 }
+
+/* ============================================================================
+   CRUD FORMS IN DIALOGS (Vercel Standard)
+   ============================================================================ */
+
+/* Two-column grid on desktop */
+[role="dialog"] .grid-cols-2 {
+  grid-template-columns: 1fr !important;
+  gap: 16px !important;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] .grid-cols-2 {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 20px !important;
+  }
+}
+
+/* Form field spacing */
+[role="dialog"] .space-y-2 > * + *,
+[role="dialog"] .space-y-4 > * + *,
+[role="dialog"] .space-y-6 > * + * {
+  margin-top: 0 !important;
+}
+
+[role="dialog"] .space-y-2,
+[role="dialog"] .space-y-4,
+[role="dialog"] .space-y-6 {
+  display: grid !important;
+  gap: 16px !important;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] .space-y-4,
+  [role="dialog"] .space-y-6 {
+    gap: 20px !important;
+  }
+}
+
+/* Full-width fields */
+[role="dialog"] .col-span-2,
+[role="dialog"] .col-span-full {
+  grid-column: 1 / -1 !important;
+}
+
+/* ============================================================================
+   TABS IN DIALOGS (Vercel Standard)
+   ============================================================================ */
+
+/* Tab list responsive */
+[role="dialog"] [role="tablist"],
+[role="dialog"] .tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: hsl(var(--muted));
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+/* Tab triggers - Touch-friendly */
+[role="dialog"] [role="tab"],
+[role="dialog"] .tabs-trigger {
+  min-height: 44px !important;
+  padding: 10px 16px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  border-radius: 6px !important;
+  transition: all 200ms !important;
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] [role="tab"],
+  [role="dialog"] .tabs-trigger {
+    min-height: 40px !important;
+    padding: 8px 16px !important;
+    flex: 0 1 auto;
+  }
+}
+
+/* Active tab */
+[role="dialog"] [role="tab"][aria-selected="true"],
+[role="dialog"] .tabs-trigger[data-state="active"] {
+  background: white !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Tab content spacing */
+[role="dialog"] [role="tabpanel"],
+[role="dialog"] .tabs-content {
+  padding-top: 0 !important;
+}
+
+/* ============================================================================
+   DIALOG WITH TABS - WIDER (Vercel Standard)
+   ============================================================================ */
+
+/* Dialogs with tabs need more width */
+[role="dialog"]:has([role="tablist"]) {
+  max-width: 700px !important;
+}
+
+@media (min-width: 1024px) {
+  [role="dialog"]:has([role="tablist"]) {
+    max-width: 900px !important;
+  }
+}
+
+/* ============================================================================
+   CHECKBOX & RADIO IN DIALOGS (Vercel Standard)
+   ============================================================================ */
+
+/* Checkbox/Radio containers */
+[role="dialog"] .flex.items-center {
+  gap: 12px !important;
+  min-height: 44px !important;
+  padding: 8px 0 !important;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] .flex.items-center {
+    min-height: 36px !important;
+  }
+}
+
+/* Checkbox/Radio - Touch targets */
+[role="dialog"] input[type="checkbox"],
+[role="dialog"] input[type="radio"],
+[role="dialog"] [role="checkbox"] {
+  min-width: 20px !important;
+  min-height: 20px !important;
+}
+
+@media (max-width: 767px) {
+  [role="dialog"] input[type="checkbox"],
+  [role="dialog"] input[type="radio"],
+  [role="dialog"] [role="checkbox"] {
+    min-width: 24px !important;
+    min-height: 24px !important;
+  }
+}
