@@ -178,29 +178,29 @@ export class PDFImportFixService {
 
       if (!textValidation.isValid && !isGoogleDocsPDF) {
         console.log("❌ Text validation failed:", textValidation.error);
-        
-        // If text extraction failed but file seems image-based, try OCR
-        if (extractionResult.confidence < 0.3 || extractionResult.text.length < 20) {
-          console.log(`🖼️ Low quality text extraction detected, attempting OCR...`);
-          errors.push("Text extraction confidence too low, trying OCR");
+
+        // ENHANCED: Try OCR if text is too short or confidence is low
+        if (extractionResult.confidence < 0.3 || extractionResult.text.length < 50) {
+          console.log(`🖼️ Low quality text extraction detected (confidence: ${extractionResult.confidence}, length: ${extractionResult.text.length}), attempting OCR...`);
+          errors.push("Text extraction quality too low, trying OCR");
           const ocrResult = await this.attemptOCRProcessing(file, errors, warnings);
-          
-          console.log("🖼️ OCR attempt after low confidence result:", {
+
+          console.log("🖼️ OCR attempt after low quality extraction:", {
             isValid: ocrResult.isValid,
             errorsCount: ocrResult.errors.length
           });
-          
+
           return ocrResult;
         }
-        
+
         errors.push(textValidation.error || "Text validation failed");
-        
+
         console.log("❌ Returning text validation failure:", {
           error: textValidation.error,
           errorsCount: errors.length,
           errors: errors
         });
-        
+
         return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }
 
@@ -296,43 +296,50 @@ export class PDFImportFixService {
       // CRITICAL: More flexible validation for OCR-processed PDFs
       const hasValidName = ValidationUtils.isValidName(candidateInfo.full_name);
       const hasValidEmail = ValidationUtils.isValidEmail(candidateInfo.email);
-      
+
       // Adjust content requirements based on processing method
       const isOCRProcessed = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
-      const minimumContentLength = isOCRProcessed ? 50 : 80; // Lower requirement for OCR
+      const minimumContentLength = isOCRProcessed ? 30 : 50; // REDUCED: 30 for OCR, 50 for normal (was 50/80)
       const hasMinimumContent = cleanContent.length >= minimumContentLength;
       
       // If we have name and email but low content (common with OCR), still proceed
       const hasEssentialData = hasValidName && hasValidEmail;
-      const hasReasonableContent = cleanContent.length >= 30; // Very minimum threshold
-      
+      const hasReasonableContent = cleanContent.length >= 15; // REDUCED: Very minimum threshold (was 30)
+
       // Store initial error count to avoid circular logic
       const initialErrorCount = errors.length;
       const maxErrors = isOCRProcessed ? 4 : 2;
       const hasAcceptableInitialErrors = initialErrorCount <= maxErrors;
-      
+
       // Determine validity and add specific error messages if validation fails
       let isValid = true;
-      
+
       if (!hasValidName) {
         errors.push(PDFProcessingConfig.getErrorMessage('NO_CANDIDATE_INFO') + ' (Tên không hợp lệ)');
         isValid = false;
       }
-      
+
       if (!hasValidEmail) {
         warnings.push("Email không hợp lệ hoặc không tìm thấy - đã tạo email dự phòng");
       }
-      
-      if (!hasMinimumContent && !(hasReasonableContent && isOCRProcessed)) {
-        errors.push(`Nội dung PDF quá ngắn (${cleanContent.length} < ${minimumContentLength} ký tự cần thiết)`);
-        isValid = false;
+
+      // ENHANCED: More lenient content requirement - accept if we have essential data
+      if (!hasMinimumContent) {
+        if (hasEssentialData && hasReasonableContent) {
+          // We have name and email with at least 15 chars - that's acceptable
+          warnings.push(`Nội dung PDF ngắn (${cleanContent.length} ký tự) nhưng có thông tin cơ bản`);
+        } else if (!hasEssentialData) {
+          // Missing essential data - this is a real problem
+          errors.push(`Nội dung PDF quá ngắn (${cleanContent.length} < ${minimumContentLength} ký tự cần thiết)`);
+          isValid = false;
+        }
       }
-      
+
       if (!hasAcceptableInitialErrors) {
         errors.push(`Quá nhiều lỗi xử lý ban đầu (${initialErrorCount} > ${maxErrors} lỗi cho phép)`);
         isValid = false;
       }
-      
+
       // If we have some essential data but low content (common with OCR), be more lenient
       if (!isValid && hasEssentialData && hasReasonableContent) {
         console.log(`🔄 Applying lenient validation for OCR/low-content PDF`);
