@@ -29,13 +29,14 @@ export class AIConfigService {
    */
   static async getProvidersList(): Promise<AIProvider[]> {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('app_config')
         .select('*')
         .eq('key', this.CONFIG_KEY)
-        .single();
+        .maybeSingle(); // Use maybeSingle() to allow 0 rows without PGRST116 error
 
-      if (!data || !data.value) {
+      if (error || !data || !data.value) {
+        console.warn('AI providers list not found in app_config, using defaults');
         return this.getDefaultProviders();
       }
 
@@ -44,7 +45,8 @@ export class AIConfigService {
         : data.value;
 
       return value as AIProvider[];
-    } catch {
+    } catch (err) {
+      console.warn('Failed to get AI providers list:', err);
       return this.getDefaultProviders();
     }
   }
@@ -54,13 +56,14 @@ export class AIConfigService {
    */
   static async getActiveProvider(): Promise<AIProvider | null> {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('app_config')
         .select('*')
         .eq('key', this.ACTIVE_PROVIDER_KEY)
-        .single();
+        .maybeSingle(); // Use maybeSingle() to allow 0 rows without PGRST116 error
 
-      if (!data || !data.value) {
+      if (error || !data || !data.value) {
+        console.warn('Active AI provider not found in app_config');
         return null;
       }
 
@@ -70,7 +73,8 @@ export class AIConfigService {
 
       const providers = await this.getProvidersList();
       return providers.find(p => p.id === activeId && p.enabled) || null;
-    } catch {
+    } catch (err) {
+      console.warn('Failed to get active AI provider:', err);
       return null;
     }
   }
