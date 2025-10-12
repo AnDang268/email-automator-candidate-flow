@@ -445,19 +445,19 @@ export function ImportCandidatesDialog({
           if (textExtraction.isValid && textExtraction.sanitizedText) {
             // Use language-specific extractor
             const extractionResult = await LanguageSpecificCVExtractor.extractCV(
-              textExtraction.sanitizedText, 
+              textExtraction.sanitizedText,
               selectedFile.name
             );
-            
+
             if (extractionResult.success && extractionResult.data) {
               const cvData = extractionResult.data;
               setOcrStage(`Đã phát hiện CV ${cvData.language} với độ tin cậy ${Math.round(cvData.confidence_score * 100)}%`);
-              
+
               toast({
                 title: `Trích xuất thành công (${cvData.language})`,
                 description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
               });
-              
+
               // Convert to format expected by import system
               const candidateData = {
                 full_name: cvData.full_name,
@@ -486,14 +486,30 @@ export function ImportCandidatesDialog({
                 marital_status: undefined,
                 nationality: cvData.language === 'vietnamese' ? "Vietnamese" : "International",
               };
-              
+
               // Import with enhanced language-specific data
               result = await importAICandidate(candidateData, profileData, cvData.extractedText);
             } else {
-              throw new Error(`Language-specific extraction failed: ${extractionResult.errors.join(', ')}`);
+              const errorMessage = extractionResult.errors?.length > 0
+                ? extractionResult.errors.join(', ')
+                : 'Không thể trích xuất thông tin từ CV';
+              throw new Error(`Language-specific extraction failed: ${errorMessage}`);
             }
           } else {
-            throw new Error("Could not extract text from PDF");
+            // Show specific errors from PDF extraction
+            const errorDetails = textExtraction.errors?.length > 0
+              ? textExtraction.errors.join('. ')
+              : 'PDF không chứa văn bản có thể đọc được';
+
+            console.error('❌ PDF text extraction failed:', {
+              isValid: textExtraction.isValid,
+              hasText: !!textExtraction.sanitizedText,
+              textLength: textExtraction.sanitizedText?.length || 0,
+              errors: textExtraction.errors,
+              warnings: textExtraction.warnings
+            });
+
+            throw new Error(`Could not extract text from PDF: ${errorDetails}`);
           }
         } else {
           // Non-PDF files use existing logic  
