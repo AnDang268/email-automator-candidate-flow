@@ -21,7 +21,7 @@ export interface AIConfig {
 
 export class AIConfigService {
   private static CONFIG_KEY = 'ai_providers_list';
-  private static ACTIVE_PROVIDER_KEY = 'ai_active_provider';
+  private static ACTIVE_PROVIDER_KEY = 'ai.active_provider'; // Fixed: use dot notation to match database key
 
   /**
    * Get list of AI providers from app_config
