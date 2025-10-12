@@ -4,6 +4,9 @@
 /* Import Vercel Layout System */
 @import "./styles/vercel-layout.css";
 
+/* Import Dialog Responsive Styles (Vercel Standard) */
+@import "./styles/dialog-responsive.css";
+
 /* Tailwind CSS directives */
 @tailwind base;
 @tailwind components;

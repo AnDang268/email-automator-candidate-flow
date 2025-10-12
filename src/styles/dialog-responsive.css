@@ -1,0 +1,423 @@
+/* ============================================================================
+   DIALOG RESPONSIVE LAYOUT (Vercel Standard)
+   ============================================================================ */
+
+/* Override shadcn/ui dialog defaults with Vercel standards */
+
+/* Dialog Overlay - Full screen with proper z-index */
+[data-radix-dialog-overlay] {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+/* Dialog Content - Responsive widths */
+[data-radix-dialog-content],
+[role="dialog"] {
+  /* Mobile: Full width with padding */
+  width: calc(100% - 32px) !important;
+  max-width: 100% !important;
+  margin: 16px;
+
+  /* Remove fixed heights */
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+
+  /* Vercel standard padding */
+  padding: 24px !important;
+
+  /* Border radius */
+  border-radius: 12px;
+}
+
+/* Tablet: Medium dialogs */
+@media (min-width: 768px) {
+  [data-radix-dialog-content],
+  [role="dialog"] {
+    width: auto !important;
+    max-width: 600px !important;
+    margin: auto;
+    padding: 32px !important;
+  }
+}
+
+/* Desktop: Large dialogs for complex forms */
+@media (min-width: 1024px) {
+  /* Large dialog variant */
+  [data-radix-dialog-content][data-size="large"],
+  [role="dialog"][data-size="large"] {
+    max-width: 800px !important;
+  }
+
+  /* Extra large for tables/grids */
+  [data-radix-dialog-content][data-size="xlarge"],
+  [role="dialog"][data-size="xlarge"] {
+    max-width: 1000px !important;
+  }
+}
+
+/* ============================================================================
+   DIALOG HEADER (Vercel Standard)
+   ============================================================================ */
+
+/* Dialog Title - Responsive typography */
+[data-radix-dialog-title],
+.dialog-title {
+  font-size: 1.25rem !important;        /* 20px mobile */
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  margin-bottom: 8px !important;
+}
+
+@media (min-width: 768px) {
+  [data-radix-dialog-title],
+  .dialog-title {
+    font-size: 1.5rem !important;       /* 24px desktop */
+  }
+}
+
+/* Dialog Description */
+[data-radix-dialog-description],
+.dialog-description {
+  font-size: 0.875rem !important;       /* 14px */
+  line-height: 1.5 !important;
+  color: hsl(var(--muted-foreground)) !important;
+  margin-bottom: 16px !important;
+}
+
+@media (min-width: 768px) {
+  [data-radix-dialog-description],
+  .dialog-description {
+    font-size: 1rem !important;         /* 16px desktop */
+  }
+}
+
+/* ============================================================================
+   DIALOG BODY (Vercel Standard)
+   ============================================================================ */
+
+/* Dialog body spacing */
+.dialog-body,
+[data-dialog-body] {
+  display: grid;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+@media (min-width: 768px) {
+  .dialog-body,
+  [data-dialog-body] {
+    gap: 20px;
+    padding: 20px 0;
+  }
+}
+
+/* Form fields in dialog */
+.dialog-body .grid,
+.dialog-body form {
+  gap: 16px;
+}
+
+@media (min-width: 768px) {
+  .dialog-body .grid,
+  .dialog-body form {
+    gap: 20px;
+  }
+}
+
+/* ============================================================================
+   DIALOG FOOTER (Vercel Standard)
+   ============================================================================ */
+
+/* Dialog Footer - Touch-friendly buttons */
+[data-radix-dialog-footer],
+.dialog-footer {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid hsl(var(--border));
+}
+
+/* Mobile: Full-width buttons, stacked */
+[data-radix-dialog-footer] button,
+.dialog-footer button {
+  width: 100%;
+  min-height: 44px;                     /* Touch target */
+  font-size: 16px;                      /* Prevent iOS zoom */
+}
+
+/* Desktop: Inline buttons */
+@media (min-width: 768px) {
+  [data-radix-dialog-footer],
+  .dialog-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  [data-radix-dialog-footer] button,
+  .dialog-footer button {
+    width: auto;
+    min-width: 100px;
+    min-height: 40px;                   /* Desktop touch target */
+    font-size: 14px;
+  }
+}
+
+/* ============================================================================
+   DIALOG INPUTS & SELECTS (Vercel Standard)
+   ============================================================================ */
+
+/* Inputs in dialog - Touch-friendly */
+[role="dialog"] input,
+[role="dialog"] select,
+[role="dialog"] textarea {
+  min-height: 48px;                     /* Mobile minimum */
+  font-size: 16px;                      /* Prevent iOS zoom */
+  padding: 12px 16px;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] input,
+  [role="dialog"] select,
+  [role="dialog"] textarea {
+    min-height: 40px;                   /* Desktop */
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+}
+
+/* Textarea minimum height */
+[role="dialog"] textarea {
+  min-height: 80px;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] textarea {
+    min-height: 100px;
+  }
+}
+
+/* ============================================================================
+   DIALOG SELECT DROPDOWN (Vercel Standard)
+   ============================================================================ */
+
+/* Select content - Responsive max-height */
+[role="dialog"] [data-radix-select-content],
+[role="dialog"] .select-content {
+  max-height: 300px;                    /* Mobile */
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] [data-radix-select-content],
+  [role="dialog"] .select-content {
+    max-height: 400px;                  /* Desktop */
+  }
+}
+
+/* Select items - Touch-friendly */
+[role="dialog"] [data-radix-select-item],
+[role="dialog"] .select-item {
+  min-height: 44px;
+  padding: 12px 16px;
+  font-size: 16px;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] [data-radix-select-item],
+  [role="dialog"] .select-item {
+    min-height: 36px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}
+
+/* ============================================================================
+   DIALOG LABELS (Vercel Standard)
+   ============================================================================ */
+
+/* Labels - Responsive sizing */
+[role="dialog"] label,
+[role="dialog"] .label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: hsl(var(--foreground));
+  margin-bottom: 6px;
+  display: block;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] label,
+  [role="dialog"] .label {
+    font-size: 14px;                    /* Same on desktop */
+  }
+}
+
+/* Required indicator */
+[role="dialog"] label.required::after,
+[role="dialog"] .label.required::after {
+  content: " *";
+  color: hsl(var(--destructive));
+}
+
+/* ============================================================================
+   DIALOG BADGES & TAGS (Vercel Standard)
+   ============================================================================ */
+
+/* Badges in dialog */
+[role="dialog"] .badge {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] .badge {
+    font-size: 12px;                    /* Same */
+  }
+}
+
+/* ============================================================================
+   DIALOG LOADING STATES (Vercel Standard)
+   ============================================================================ */
+
+/* Loading overlay in dialog */
+[role="dialog"] .dialog-loading {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  border-radius: 12px;
+}
+
+/* Spinner */
+[role="dialog"] .dialog-loading .spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid hsl(var(--primary));
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================================================
+   DIALOG SCROLLABLE CONTENT (Vercel Standard)
+   ============================================================================ */
+
+/* Scrollable areas in dialog */
+[role="dialog"] .dialog-scrollable {
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] .dialog-scrollable {
+    max-height: 400px;
+  }
+}
+
+/* Custom scrollbar for dialogs */
+[role="dialog"] .dialog-scrollable::-webkit-scrollbar {
+  width: 8px;
+}
+
+[role="dialog"] .dialog-scrollable::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 4px;
+}
+
+[role="dialog"] .dialog-scrollable::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground));
+  border-radius: 4px;
+}
+
+[role="dialog"] .dialog-scrollable::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--foreground));
+}
+
+/* ============================================================================
+   DIALOG CLOSE BUTTON (Vercel Standard)
+   ============================================================================ */
+
+/* Close button - Always touch-friendly */
+[role="dialog"] [data-radix-dialog-close],
+[role="dialog"] .dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px;
+  border-radius: 6px;
+  opacity: 0.7;
+  transition: opacity 200ms;
+}
+
+[role="dialog"] [data-radix-dialog-close]:hover,
+[role="dialog"] .dialog-close:hover {
+  opacity: 1;
+}
+
+@media (min-width: 768px) {
+  [role="dialog"] [data-radix-dialog-close],
+  [role="dialog"] .dialog-close {
+    top: 20px;
+    right: 20px;
+  }
+}
+
+/* ============================================================================
+   UTILITY CLASSES FOR DIALOGS
+   ============================================================================ */
+
+/* Compact dialog (smaller padding) */
+.dialog-compact {
+  padding: 16px !important;
+}
+
+@media (min-width: 768px) {
+  .dialog-compact {
+    padding: 24px !important;
+  }
+}
+
+/* Wide dialog */
+.dialog-wide {
+  max-width: 800px !important;
+}
+
+@media (min-width: 1024px) {
+  .dialog-wide {
+    max-width: 1000px !important;
+  }
+}
+
+/* Full-width dialog on mobile */
+.dialog-full-mobile {
+  width: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  max-height: 100vh !important;
+}
+
+@media (min-width: 768px) {
+  .dialog-full-mobile {
+    width: auto !important;
+    margin: auto !important;
+    border-radius: 12px !important;
+    max-height: calc(100vh - 64px) !important;
+  }
+}
