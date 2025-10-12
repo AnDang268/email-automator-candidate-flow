@@ -47,12 +47,41 @@ export function AIConfigDialog({
   open,
   onOpenChange,
 }: AIConfigDialogProps) {
-  const [config, setConfig] = useState<AIConfig>(AIConfigService.getConfig());
+  const [config, setConfig] = useState<AIConfig>({
+    enabled: false,
+    apiKey: '',
+    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
+    model: 'gemini-1.5-flash-latest',
+    temperature: 0.7,
+    maxTokens: 2048,
+    timeout: 30000
+  });
   const [validation, setValidation] = useState<AIConfigValidation>({
     isValid: true,
     errors: [],
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Load config from database on mount
+  useEffect(() => {
+    const loadConfig = async () => {
+      setIsLoading(true);
+      try {
+        const loadedConfig = await AIConfigService.getConfig();
+        setConfig(loadedConfig);
+      } catch (error) {
+        console.error('Failed to load AI config:', error);
+        toast.error('Failed to load AI configuration');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (open) {
+      loadConfig();
+    }
+  }, [open]);
 
   // Validate config whenever it changes
   useEffect(() => {
@@ -76,13 +105,13 @@ export function AIConfigDialog({
 
     setIsSaving(true);
     try {
-      // Save to localStorage
-      AIConfigService.saveConfig(config);
-      
-      // Sync to database provider system
+      // Save to database (app_config table)
+      await AIConfigService.saveConfig(config);
+
+      // Sync to new provider system (if needed)
       await AIConfigSyncService.syncConfigToProvider(config);
-      
-      toast.success("AI configuration saved and synced successfully!");
+
+      toast.success("AI configuration saved to database successfully!");
       onOpenChange?.(false);
     } catch (error) {
       const errorMessage =
@@ -93,10 +122,14 @@ export function AIConfigDialog({
     }
   };
 
-  const handleResetConfig = () => {
-    const resetConfig = AIConfigService.resetConfig();
-    setConfig(resetConfig);
-    toast.info("Configuration reset to defaults");
+  const handleResetConfig = async () => {
+    try {
+      const resetConfig = await AIConfigService.resetConfig();
+      setConfig(resetConfig);
+      toast.info("Configuration reset to defaults");
+    } catch (error) {
+      toast.error("Failed to reset configuration");
+    }
   };
 
   const defaultTrigger = (

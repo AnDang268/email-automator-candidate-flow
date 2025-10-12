@@ -14,9 +14,9 @@ export class AIMigrationHelper {
   static async migrateLegacyConfig(): Promise<{ success: boolean; message: string }> {
     try {
       console.log('🔄 Starting AI configuration migration...');
-      
+
       // Check if legacy config exists
-      const legacyConfig = AIConfigService.getConfig();
+      const legacyConfig = await AIConfigService.getConfig();
       if (!legacyConfig.enabled || !legacyConfig.apiKey) {
         return {
           success: true,
@@ -24,7 +24,7 @@ export class AIMigrationHelper {
         };
       }
 
-      console.log('📋 Found legacy configuration:', AIConfigService.getMaskedConfig());
+      console.log('📋 Found legacy configuration:', await AIConfigService.getMaskedConfig());
 
       // Convert legacy config to new Gemini provider config
       const geminiConfig: AIProviderConfig = {
@@ -77,7 +77,7 @@ export class AIMigrationHelper {
   static async needsMigration(): Promise<boolean> {
     try {
       // Check if legacy config exists and is enabled
-      const legacyConfig = AIConfigService.getConfig();
+      const legacyConfig = await AIConfigService.getConfig();
       if (!legacyConfig.enabled || !legacyConfig.apiKey) {
         return false;
       }
@@ -122,9 +122,9 @@ export class AIMigrationHelper {
     recommendations: string[];
   }> {
     try {
-      const legacyConfig = AIConfigService.getConfig();
+      const legacyConfig = await AIConfigService.getConfig();
       const systemStatus = await AIProviderService.getSystemStatus();
-      
+
       const legacyConfigExists = legacyConfig.enabled && !!legacyConfig.apiKey;
       const legacyConfigValid = legacyConfigExists && AIConfigService.validateConfig(legacyConfig).isValid;
       const newSystemConfigured = systemStatus.enabledProviders.length > 0;

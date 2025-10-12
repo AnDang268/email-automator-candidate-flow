@@ -153,25 +153,89 @@ export class AIConfigService {
   }
 
   // ============================================
-  // LEGACY METHODS for backward compatibility with AIConfigDialog
+  // LEGACY METHODS - Now using app_config database (not localStorage!)
   // ============================================
 
-  private static LEGACY_CONFIG_KEY = 'ai_legacy_config';
+  private static LEGACY_CONFIG_KEYS = {
+    enabled: 'ai.legacy.enabled',
+    apiKey: 'ai.legacy.apikey',
+    endpoint: 'ai.legacy.endpoint',
+    model: 'ai.legacy.model',
+    temperature: 'ai.legacy.temperature',
+    maxTokens: 'ai.legacy.max_tokens',
+    timeout: 'ai.legacy.timeout'
+  };
 
   /**
-   * Get legacy config from localStorage (for AIConfigDialog)
+   * Get legacy config from app_config database
    */
-  static getConfig(): LegacyAIConfig {
+  static async getConfig(): Promise<LegacyAIConfig> {
     try {
-      const stored = localStorage.getItem(this.LEGACY_CONFIG_KEY);
-      if (stored) {
-        return JSON.parse(stored);
+      // Fetch all legacy config keys in one query
+      const { data, error } = await supabase
+        .from('app_config')
+        .select('key, value')
+        .in('key', Object.values(this.LEGACY_CONFIG_KEYS));
+
+      if (error) {
+        console.warn('Failed to load legacy AI config from database:', error);
+        return this.getDefaultLegacyConfig();
       }
+
+      // Build config object from database values
+      const configMap = new Map(data?.map(row => [row.key, row.value]) || []);
+
+      return {
+        enabled: configMap.get(this.LEGACY_CONFIG_KEYS.enabled) === 'true',
+        apiKey: configMap.get(this.LEGACY_CONFIG_KEYS.apiKey) || import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
+        endpoint: configMap.get(this.LEGACY_CONFIG_KEYS.endpoint) || 'https://generativelanguage.googleapis.com/v1beta/models',
+        model: configMap.get(this.LEGACY_CONFIG_KEYS.model) || 'gemini-1.5-flash-latest',
+        temperature: parseFloat(configMap.get(this.LEGACY_CONFIG_KEYS.temperature) || '0.7'),
+        maxTokens: parseInt(configMap.get(this.LEGACY_CONFIG_KEYS.maxTokens) || '2048'),
+        timeout: parseInt(configMap.get(this.LEGACY_CONFIG_KEYS.timeout) || '30000')
+      };
     } catch (err) {
       console.warn('Failed to load legacy AI config:', err);
+      return this.getDefaultLegacyConfig();
     }
+  }
 
-    // Return defaults
+  /**
+   * Save legacy config to app_config database
+   */
+  static async saveConfig(config: LegacyAIConfig): Promise<void> {
+    try {
+      // Prepare upsert data
+      const configRows = [
+        { key: this.LEGACY_CONFIG_KEYS.enabled, value: String(config.enabled), category: 'ai', data_type: 'boolean' as const, is_public: false },
+        { key: this.LEGACY_CONFIG_KEYS.apiKey, value: config.apiKey, category: 'ai', data_type: 'string' as const, is_public: false, is_encrypted: true },
+        { key: this.LEGACY_CONFIG_KEYS.endpoint, value: config.endpoint, category: 'ai', data_type: 'string' as const, is_public: false },
+        { key: this.LEGACY_CONFIG_KEYS.model, value: config.model, category: 'ai', data_type: 'string' as const, is_public: false },
+        { key: this.LEGACY_CONFIG_KEYS.temperature, value: String(config.temperature), category: 'ai', data_type: 'number' as const, is_public: false },
+        { key: this.LEGACY_CONFIG_KEYS.maxTokens, value: String(config.maxTokens), category: 'ai', data_type: 'number' as const, is_public: false },
+        { key: this.LEGACY_CONFIG_KEYS.timeout, value: String(config.timeout), category: 'ai', data_type: 'number' as const, is_public: false }
+      ];
+
+      const { error } = await supabase
+        .from('app_config')
+        .upsert(configRows, { onConflict: 'key' });
+
+      if (error) {
+        console.error('Failed to save legacy AI config to database:', error);
+        throw error;
+      }
+
+      console.log('✅ Legacy AI config saved to database');
+    } catch (err) {
+      console.error('Failed to save legacy AI config:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Get default legacy config
+   */
+  private static getDefaultLegacyConfig(): LegacyAIConfig {
     return {
       enabled: false,
       apiKey: import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
@@ -184,32 +248,11 @@ export class AIConfigService {
   }
 
   /**
-   * Save legacy config to localStorage
-   */
-  static saveConfig(config: LegacyAIConfig): void {
-    try {
-      localStorage.setItem(this.LEGACY_CONFIG_KEY, JSON.stringify(config));
-    } catch (err) {
-      console.error('Failed to save legacy AI config:', err);
-      throw err;
-    }
-  }
-
-  /**
    * Reset legacy config to defaults
    */
-  static resetConfig(): LegacyAIConfig {
-    const defaults: LegacyAIConfig = {
-      enabled: false,
-      apiKey: '',
-      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
-      model: 'gemini-1.5-flash-latest',
-      temperature: 0.7,
-      maxTokens: 2048,
-      timeout: 30000
-    };
-
-    this.saveConfig(defaults);
+  static async resetConfig(): Promise<LegacyAIConfig> {
+    const defaults = this.getDefaultLegacyConfig();
+    await this.saveConfig(defaults);
     return defaults;
   }
 
@@ -254,8 +297,8 @@ export class AIConfigService {
   /**
    * Get masked config (for logging - hide API key)
    */
-  static getMaskedConfig(): Partial<LegacyAIConfig> {
-    const config = this.getConfig();
+  static async getMaskedConfig(): Promise<Partial<LegacyAIConfig>> {
+    const config = await this.getConfig();
     return {
       ...config,
       apiKey: config.apiKey ? `${config.apiKey.substring(0, 8)}...` : ''
