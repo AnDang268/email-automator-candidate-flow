@@ -191,12 +191,15 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ========================================
-   📱 MOBILE OPTIMIZATIONS
+   📱 MOBILE OPTIMIZATIONS (Vercel Standard)
    ======================================== */
-@media (max-width: 640px) {
+
+/* Mobile Portrait (< 480px) */
+@media (max-width: 479px) {
   .enhanced-tab-trigger {
     @apply px-3 py-2 text-xs;
-    min-height: 36px;
+    min-height: 44px;  /* Touch target minimum */
+    font-size: 0.875rem; /* 14px */
   }
 
   .hr-card {
@@ -206,5 +209,35 @@ h1, h2, h3, h4, h5, h6 {
   .hr-card-header,
   .hr-card-content {
     @apply p-4;
+  }
+}
+
+/* Mobile Landscape (480px - 767px) */
+@media (min-width: 480px) and (max-width: 767px) {
+  .enhanced-tab-trigger {
+    @apply px-4 py-2 text-sm;
+    min-height: 44px;  /* Touch target minimum */
+  }
+
+  .hr-card {
+    @apply rounded-lg;
+  }
+
+  .hr-card-header,
+  .hr-card-content {
+    @apply p-5;
+  }
+}
+
+/* Tablet (768px - 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .enhanced-tab-trigger {
+    @apply px-4 py-2 text-sm;
+    min-height: 40px;
+  }
+
+  .hr-card-header,
+  .hr-card-content {
+    @apply p-6;
   }
 }

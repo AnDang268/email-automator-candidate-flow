@@ -1,6 +1,9 @@
 /* Import Design System - must come before @tailwind */
 @import "./styles/design-system.css";
 
+/* Import Vercel Layout System */
+@import "./styles/vercel-layout.css";
+
 /* Tailwind CSS directives */
 @tailwind base;
 @tailwind components;

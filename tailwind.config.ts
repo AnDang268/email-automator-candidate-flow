@@ -13,12 +13,59 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: {
+        DEFAULT: "1rem",   // 16px mobile
+        sm: "1rem",        // 16px mobile landscape
+        md: "1.5rem",      // 24px tablet
+        lg: "1.5rem",      // 24px desktop
+        xl: "1.5rem",      // 24px large desktop
+        "2xl": "1.5rem",   // 24px ultra-wide
+      },
       screens: {
-        "2xl": "1400px",
+        sm: "480px",       // Mobile landscape
+        md: "768px",       // Tablet
+        lg: "1024px",      // Desktop
+        xl: "1280px",      // Large desktop
+        "2xl": "1440px",   // Ultra-wide
       },
     },
+    screens: {
+      xs: "320px",         // Mobile portrait minimum
+      sm: "480px",         // Mobile landscape (Vercel standard)
+      md: "768px",         // Tablet (Vercel standard)
+      lg: "1024px",        // Desktop (Vercel standard)
+      xl: "1280px",        // Large desktop (Vercel standard)
+      "2xl": "1440px",     // Ultra-wide (Vercel standard)
+    },
     extend: {
+      maxWidth: {
+        // Vercel standard content widths
+        "content-narrow": "960px",   // Reading content
+        "content-main": "1170px",    // Main content (Vercel standard)
+        "content-wide": "1440px",    // Wide dashboards/tables
+      },
+      spacing: {
+        // Extend spacing scale for precise control
+        "18": "4.5rem",   // 72px
+        "22": "5.5rem",   // 88px
+        "26": "6.5rem",   // 104px
+        "30": "7.5rem",   // 120px
+      },
+      fontSize: {
+        // Responsive typography scale
+        "display": ["2.25rem", { lineHeight: "1.1", fontWeight: "700", letterSpacing: "-0.025em" }], // 36px mobile
+        "display-lg": ["3rem", { lineHeight: "1.1", fontWeight: "700", letterSpacing: "-0.025em" }], // 48px desktop
+      },
+      minHeight: {
+        // Touch target sizes
+        "touch": "44px",      // Mobile minimum (iOS/Android standard)
+        "touch-sm": "32px",   // Desktop minimum
+      },
+      minWidth: {
+        // Touch target sizes
+        "touch": "44px",      // Mobile minimum
+        "touch-sm": "32px",   // Desktop minimum
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
