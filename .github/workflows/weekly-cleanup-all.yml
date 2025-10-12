@@ -1,0 +1,145 @@
+name: Weekly Cleanup All
+
+on:
+  schedule:
+    # Chạy mỗi Chủ nhật lúc 00:00 UTC (7:00 sáng giờ Việt Nam)
+    - cron: '0 0 * * 0'
+  workflow_dispatch: # Cho phép trigger thủ công
+
+jobs:
+  cleanup-workflow-runs:
+    name: 1. Cleanup GitHub Actions Runs
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Delete old workflow runs
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          retain_days: 30
+          keep_minimum_runs: 10
+
+      - name: Report
+        run: echo "✅ Workflow runs cleanup completed"
+
+  cleanup-git-branches:
+    name: 2. Cleanup Old Git Branches
+    runs-on: ubuntu-latest
+    needs: cleanup-workflow-runs
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Delete old branches (before 1/10/2025)
+        run: |
+          CUTOFF_DATE="2025-10-01 00:00:00"
+          CUTOFF_TIMESTAMP=$(date -d "$CUTOFF_DATE" +%s)
+          PROTECTED_BRANCHES=("main" "master" "develop" "staging" "production")
+
+          git fetch --all
+          DELETED=0
+
+          for branch in $(git branch -r | grep -v HEAD | sed 's/origin\///'); do
+            if [[ " ${PROTECTED_BRANCHES[@]} " =~ " ${branch} " ]]; then
+              continue
+            fi
+
+            LAST_COMMIT_TS=$(git log -1 --format="%ct" origin/$branch 2>/dev/null || echo "0")
+
+            if [ "$LAST_COMMIT_TS" -lt "$CUTOFF_TIMESTAMP" ] && [ "$LAST_COMMIT_TS" -ne "0" ]; then
+              echo "🗑️  Deleting branch: $branch"
+              git push origin --delete $branch 2>/dev/null && DELETED=$((DELETED + 1)) || true
+            fi
+          done
+
+          echo "✅ Deleted $DELETED old branches"
+
+  cleanup-vercel-deployments:
+    name: 3. Cleanup Old Vercel Deployments
+    runs-on: ubuntu-latest
+    needs: cleanup-git-branches
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Delete old Vercel deployments (before 1/10/2025)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "⚠️  VERCEL_TOKEN not set, skipping Vercel cleanup"
+            exit 0
+          fi
+
+          CUTOFF_TIMESTAMP=1727740800000  # 2025-10-01 00:00:00 UTC
+
+          DEPLOYMENTS=$(vercel ls --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null | tail -n +3 | awk '{print $1}' || echo "")
+
+          if [ -z "$DEPLOYMENTS" ]; then
+            echo "ℹ️  No deployments found"
+            exit 0
+          fi
+
+          DELETED=0
+
+          for DEPLOYMENT_URL in $DEPLOYMENTS; do
+            DEPLOYMENT_INFO=$(vercel inspect $DEPLOYMENT_URL --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null || echo "")
+
+            if [ -z "$DEPLOYMENT_INFO" ]; then
+              continue
+            fi
+
+            # Skip production
+            if echo "$DEPLOYMENT_INFO" | grep -qi "production"; then
+              continue
+            fi
+
+            DEPLOYMENT_TS=$(echo "$DEPLOYMENT_INFO" | grep -i "created:" | awk '{print $2}' | xargs -I {} date -d {} +%s 2>/dev/null || echo "0")
+            DEPLOYMENT_TS_MS=$((DEPLOYMENT_TS * 1000))
+
+            if [ "$DEPLOYMENT_TS_MS" -lt "$CUTOFF_TIMESTAMP" ] && [ "$DEPLOYMENT_TS_MS" -ne "0" ]; then
+              echo "🗑️  Deleting deployment: $DEPLOYMENT_URL"
+              vercel rm $DEPLOYMENT_URL --yes --token $VERCEL_TOKEN --scope $VERCEL_ORG_ID 2>/dev/null && DELETED=$((DELETED + 1)) || true
+              sleep 1
+            fi
+          done
+
+          echo "✅ Deleted $DELETED old deployments"
+
+  summary:
+    name: 4. Cleanup Summary
+    runs-on: ubuntu-latest
+    needs: [cleanup-workflow-runs, cleanup-git-branches, cleanup-vercel-deployments]
+    if: always()
+    steps:
+      - name: Report summary
+        run: |
+          echo "🎉 Weekly Cleanup Completed!"
+          echo ""
+          echo "📊 What was cleaned:"
+          echo "  ✅ GitHub Actions workflow runs (older than 30 days)"
+          echo "  ✅ Git branches (last commit before 1/10/2025)"
+          echo "  ✅ Vercel deployments (created before 1/10/2025)"
+          echo ""
+          echo "⏰ Cleanup time: $(date)"
+          echo "🔄 Next cleanup: Chủ nhật tuần sau (00:00 UTC / 07:00 VN)"
