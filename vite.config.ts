@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     target: 'es2020',
-    sourcemap: mode === 'development',
+    sourcemap: false, // Disable source maps in all modes to prevent 404 errors
     minify: mode === 'production' ? 'terser' : false,
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
