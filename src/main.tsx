@@ -22,6 +22,18 @@ if (typeof window !== 'undefined') {
   window.addEventListener('error', (event) => {
     const message = event.message || '';
 
+    // Auto-recover from failed dynamic import (chunk fetch) by reloading once
+    if (message.includes('Failed to fetch dynamically imported module') ||
+        message.includes('Importing a module script failed')) {
+      const hasReloaded = sessionStorage.getItem('reloaded_after_chunk_error');
+      if (!hasReloaded) {
+        sessionStorage.setItem('reloaded_after_chunk_error', '1');
+        // Hard reload to refresh asset cache/CDN
+        window.location.reload();
+        return;
+      }
+    }
+
     // Suppress Chrome extension errors
     if (message.includes('chrome-extension') ||
         message.includes('runtime.lastError') ||

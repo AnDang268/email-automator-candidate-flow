@@ -58,6 +58,10 @@ export class DynamicSupabaseClient {
       },
       global: {
         headers: {
+          // Ensure PostgREST returns JSON to avoid 406
+          Accept: 'application/json',
+          // Provide apikey explicitly (library also sets it)
+          apikey: supabaseAnonKey,
           'X-Client-Info': 'email-automator-candidate-flow',
           'X-Config-Source': 'environment'
         },
@@ -127,6 +131,10 @@ export class DynamicSupabaseClient {
           },
           global: {
             headers: {
+              // Ensure PostgREST returns JSON to avoid 406
+              Accept: 'application/json',
+              // Provide apikey explicitly
+              apikey: dbConfig.anonKey as string,
               'X-Client-Info': 'email-automator-candidate-flow',
               'X-Config-Source': 'database'
             },

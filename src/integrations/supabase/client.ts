@@ -21,6 +21,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
   global: {
     headers: {
+      // Force JSON responses from PostgREST to avoid 406
+      Accept: 'application/json',
+      // Send apikey explicitly (Supabase also adds this internally)
+      apikey: supabaseAnonKey,
       'X-Client-Info': 'email-automator-candidate-flow',
     },
   },
