@@ -45,11 +45,21 @@ export interface WebhookConfig {
 }
 
 class ConfigService {
+  // In-memory cache to prevent repeated DB queries
+  private configCache: Map<string, { value: string | null; timestamp: number }> = new Map();
+  private readonly CACHE_TTL = 60000; // 1 minute cache
+
   /**
-   * Get a single configuration value
+   * Get a single configuration value with caching
    */
   async getConfig(key: string, defaultValue?: string): Promise<string | null> {
     try {
+      // Check cache first
+      const cached = this.configCache.get(key);
+      if (cached && (Date.now() - cached.timestamp) < this.CACHE_TTL) {
+        return cached.value ?? defaultValue ?? null;
+      }
+
       const { data, error } = await supabase
         .from('app_config')
         .select('value, encrypted_value')
@@ -59,16 +69,37 @@ class ConfigService {
 
       if (error) {
         if (error.code === 'PGRST116') { // Not found
+          // Cache the miss
+          this.configCache.set(key, { value: defaultValue ?? null, timestamp: Date.now() });
           return defaultValue || null;
         }
         throw error;
       }
 
-      return data.value || data.encrypted_value || defaultValue || null;
+      const value = data.value || data.encrypted_value || defaultValue || null;
+
+      // Cache the result
+      this.configCache.set(key, { value, timestamp: Date.now() });
+
+      return value;
     } catch (error) {
       logger.error('Error getting config:', { key, error });
       return defaultValue || null;
     }
+  }
+
+  /**
+   * Clear the cache (useful after config updates)
+   */
+  clearCache(): void {
+    this.configCache.clear();
+  }
+
+  /**
+   * Clear a specific cache entry
+   */
+  clearCacheEntry(key: string): void {
+    this.configCache.delete(key);
   }
 
   /**
@@ -157,6 +188,9 @@ class ConfigService {
         .upsert(configData, { onConflict: 'key' });
 
       if (error) throw error;
+
+      // Clear cache for this key
+      this.clearCacheEntry(key);
 
       // Log the change for audit trail
       await configAuditService.logConfigChange(
@@ -402,7 +436,55 @@ class ConfigService {
   // ==========================
 
   /**
-   * Get company information with fallback to hardcoded values
+   * Batch get multiple configs (1 DB query instead of N queries)
+   */
+  private async getBatchConfigs(keys: string[]): Promise<Map<string, string>> {
+    try {
+      // Check what's in cache
+      const results = new Map<string, string>();
+      const keysToFetch: string[] = [];
+
+      for (const key of keys) {
+        const cached = this.configCache.get(key);
+        if (cached && (Date.now() - cached.timestamp) < this.CACHE_TTL) {
+          if (cached.value) results.set(key, cached.value);
+        } else {
+          keysToFetch.push(key);
+        }
+      }
+
+      // If all in cache, return early
+      if (keysToFetch.length === 0) {
+        return results;
+      }
+
+      // Batch fetch from DB
+      const { data, error } = await supabase
+        .from('app_config')
+        .select('key, value, encrypted_value')
+        .in('key', keysToFetch)
+        .eq('is_active', true);
+
+      if (!error && data) {
+        data.forEach((config: { key: string; value: string | null; encrypted_value: string | null }) => {
+          const value = config.value || config.encrypted_value;
+          if (value) {
+            results.set(config.key, value);
+            // Cache it
+            this.configCache.set(config.key, { value, timestamp: Date.now() });
+          }
+        });
+      }
+
+      return results;
+    } catch (error) {
+      logger.error('Error batch getting configs:', error);
+      return new Map();
+    }
+  }
+
+  /**
+   * Get company information with fallback to hardcoded values (OPTIMIZED - 1 DB query)
    */
   async getCompanyInfo(): Promise<{
     name: string;
@@ -412,18 +494,29 @@ class ConfigService {
     website: string;
     tax_code: string;
   }> {
+    const defaults = {
+      'company.name': 'CÔNG TY TNHH KIÊN THÀNH TÍN',
+      'company.address': '30 Đường số 5, Phường Bình Phú, TP.HCM',
+      'company.branch_address': '66 An Dương Vương, Phường An Lạc, TP.HCM',
+      'company.phone': '(028) 3751 9135',
+      'company.website': 'www.kienthanhtin.com',
+      'company.tax_code': '0311814107'
+    };
+
+    const configs = await this.getBatchConfigs(Object.keys(defaults));
+
     return {
-      name: await this.getConfig('company.name', 'CÔNG TY TNHH KIÊN THÀNH TÍN') || 'CÔNG TY TNHH KIÊN THÀNH TÍN',
-      address: await this.getConfig('company.address', '30 Đường số 5, Phường Bình Phú, TP.HCM') || '30 Đường số 5, Phường Bình Phú, TP.HCM',
-      branch_address: await this.getConfig('company.branch_address', '66 An Dương Vương, Phường An Lạc, TP.HCM') || '66 An Dương Vương, Phường An Lạc, TP.HCM',
-      phone: await this.getConfig('company.phone', '(028) 3751 9135') || '(028) 3751 9135',
-      website: await this.getConfig('company.website', 'www.kienthanhtin.com') || 'www.kienthanhtin.com',
-      tax_code: await this.getConfig('company.tax_code', '0311814107') || '0311814107'
+      name: configs.get('company.name') || defaults['company.name'],
+      address: configs.get('company.address') || defaults['company.address'],
+      branch_address: configs.get('company.branch_address') || defaults['company.branch_address'],
+      phone: configs.get('company.phone') || defaults['company.phone'],
+      website: configs.get('company.website') || defaults['company.website'],
+      tax_code: configs.get('company.tax_code') || defaults['company.tax_code']
     };
   }
 
   /**
-   * Get email HR contact info with fallback to hardcoded values
+   * Get email HR contact info with fallback to hardcoded values (OPTIMIZED - 1 DB query)
    */
   async getEmailHRInfo(): Promise<{
     company_email: string;
@@ -431,11 +524,20 @@ class ConfigService {
     hr_contact_title: string;
     hr_contact_phone: string;
   }> {
+    const defaults = {
+      'email.company_email': 'nhansu@kienthanhtin.com',
+      'email.hr_contact_name': 'Trần Thúy Ngọc',
+      'email.hr_contact_title': 'Nhân viên Nhân sự hành chính',
+      'email.hr_contact_phone': '0919 534 349'
+    };
+
+    const configs = await this.getBatchConfigs(Object.keys(defaults));
+
     return {
-      company_email: await this.getConfig('email.company_email', 'nhansu@kienthanhtin.com') || 'nhansu@kienthanhtin.com',
-      hr_contact_name: await this.getConfig('email.hr_contact_name', 'Trần Thúy Ngọc') || 'Trần Thúy Ngọc',
-      hr_contact_title: await this.getConfig('email.hr_contact_title', 'Nhân viên Nhân sự hành chính') || 'Nhân viên Nhân sự hành chính',
-      hr_contact_phone: await this.getConfig('email.hr_contact_phone', '0919 534 349') || '0919 534 349'
+      company_email: configs.get('email.company_email') || defaults['email.company_email'],
+      hr_contact_name: configs.get('email.hr_contact_name') || defaults['email.hr_contact_name'],
+      hr_contact_title: configs.get('email.hr_contact_title') || defaults['email.hr_contact_title'],
+      hr_contact_phone: configs.get('email.hr_contact_phone') || defaults['email.hr_contact_phone']
     };
   }
 
