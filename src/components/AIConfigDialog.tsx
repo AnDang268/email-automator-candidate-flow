@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import {
   AIConfigService,
-  AIConfig,
+  LegacyAIConfig as AIConfig,
   AIConfigValidation,
 } from "@/services/aiConfigService";
 import { AIConfigSyncService } from "@/services/aiConfigSyncService";

@@ -90,34 +90,41 @@ const SystemAdministration = () => {
 
   // Load system status using service
   const loadSystemStatus = useCallback(async () => {
+    console.log('🚀 [SystemAdmin] Starting loadSystemStatus...');
     setRefreshing(true);
     try {
       // Try to load actual system status with timeout
       console.log('🔄 Loading system status from database...');
-      
+
       // Add timeout to prevent hanging
-      const timeoutPromise = new Promise((_, reject) => 
+      const timeoutPromise = new Promise((_, reject) =>
         setTimeout(() => reject(new Error('System status load timeout')), 10000)
       );
-      
+
+      console.log('📡 Calling systemAdminService.getSystemStatus()...');
       const statusPromise = systemAdminService.getSystemStatus();
       const statusResult = await Promise.race([statusPromise, timeoutPromise]);
-      
+
+      console.log('📊 Status result:', statusResult);
+
       if (statusResult.success && statusResult.data) {
-        console.log('✅ System status loaded successfully');
+        console.log('✅ System status loaded successfully', statusResult.data);
         setSystemStatus(statusResult.data);
       } else {
+        console.error('❌ Status load failed:', statusResult.error);
         throw new Error(statusResult.error || 'System service failed');
       }
     } catch (serviceError) {
-      console.warn('❌ System service error, using safe fallback:', serviceError);
-      // Safe fallback - don't try to load configs
-      setSystemStatus({
+      console.error('❌ System service error, using safe fallback:', serviceError);
+      // Safe fallback - still set a valid status to prevent null
+      const fallbackStatus: SystemStatus = {
         email: { configured: false, active: null, totalConfigs: 0, status: 'error' },
-        ai: { configured: false, provider: 'Service unavailable', status: 'error' }, 
+        ai: { configured: false, provider: 'Service unavailable', status: 'error' },
         database: { connected: false, tables: 0, status: 'error' },
         system: { version: '2.1.0', uptime: 'Unknown', status: 'error' }
-      });
+      };
+      console.log('📋 Setting fallback status:', fallbackStatus);
+      setSystemStatus(fallbackStatus);
     }
 
     // Skip additional config loading to prevent cascade failures

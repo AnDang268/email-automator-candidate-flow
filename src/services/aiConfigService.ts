@@ -19,6 +19,22 @@ export interface AIConfig {
   providers: AIProvider[];
 }
 
+// Legacy AIConfig interface for backward compatibility with AIConfigDialog
+export interface LegacyAIConfig {
+  enabled: boolean;
+  apiKey: string;
+  endpoint: string;
+  model: string;
+  temperature: number;
+  maxTokens: number;
+  timeout: number;
+}
+
+export interface AIConfigValidation {
+  isValid: boolean;
+  errors: string[];
+}
+
 export class AIConfigService {
   private static CONFIG_KEY = 'ai_providers_list';
   private static ACTIVE_PROVIDER_KEY = 'ai.active_provider'; // Fixed: use dot notation to match database key
@@ -134,5 +150,115 @@ export class AIConfigService {
       default:
         return null;
     }
+  }
+
+  // ============================================
+  // LEGACY METHODS for backward compatibility with AIConfigDialog
+  // ============================================
+
+  private static LEGACY_CONFIG_KEY = 'ai_legacy_config';
+
+  /**
+   * Get legacy config from localStorage (for AIConfigDialog)
+   */
+  static getConfig(): LegacyAIConfig {
+    try {
+      const stored = localStorage.getItem(this.LEGACY_CONFIG_KEY);
+      if (stored) {
+        return JSON.parse(stored);
+      }
+    } catch (err) {
+      console.warn('Failed to load legacy AI config:', err);
+    }
+
+    // Return defaults
+    return {
+      enabled: false,
+      apiKey: import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
+      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
+      model: 'gemini-1.5-flash-latest',
+      temperature: 0.7,
+      maxTokens: 2048,
+      timeout: 30000
+    };
+  }
+
+  /**
+   * Save legacy config to localStorage
+   */
+  static saveConfig(config: LegacyAIConfig): void {
+    try {
+      localStorage.setItem(this.LEGACY_CONFIG_KEY, JSON.stringify(config));
+    } catch (err) {
+      console.error('Failed to save legacy AI config:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Reset legacy config to defaults
+   */
+  static resetConfig(): LegacyAIConfig {
+    const defaults: LegacyAIConfig = {
+      enabled: false,
+      apiKey: '',
+      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
+      model: 'gemini-1.5-flash-latest',
+      temperature: 0.7,
+      maxTokens: 2048,
+      timeout: 30000
+    };
+
+    this.saveConfig(defaults);
+    return defaults;
+  }
+
+  /**
+   * Validate legacy config
+   */
+  static validateConfig(config: LegacyAIConfig): AIConfigValidation {
+    const errors: string[] = [];
+
+    if (config.enabled) {
+      if (!config.apiKey || config.apiKey.trim() === '') {
+        errors.push('API Key is required when AI is enabled');
+      }
+
+      if (!config.endpoint || config.endpoint.trim() === '') {
+        errors.push('API Endpoint is required');
+      }
+
+      if (!config.model || config.model.trim() === '') {
+        errors.push('Model name is required');
+      }
+
+      if (config.temperature < 0 || config.temperature > 2) {
+        errors.push('Temperature must be between 0 and 2');
+      }
+
+      if (config.maxTokens < 100 || config.maxTokens > 10000) {
+        errors.push('Max tokens must be between 100 and 10000');
+      }
+
+      if (config.timeout < 5000 || config.timeout > 60000) {
+        errors.push('Timeout must be between 5 and 60 seconds');
+      }
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  }
+
+  /**
+   * Get masked config (for logging - hide API key)
+   */
+  static getMaskedConfig(): Partial<LegacyAIConfig> {
+    const config = this.getConfig();
+    return {
+      ...config,
+      apiKey: config.apiKey ? `${config.apiKey.substring(0, 8)}...` : ''
+    };
   }
 }
