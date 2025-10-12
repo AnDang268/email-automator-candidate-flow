@@ -218,20 +218,32 @@ export class SystemAdminService extends BaseService {
   async getConfigurationSummary(): Promise<ServiceResult<Record<string, unknown>>> {
     return this.execute(
       async () => {
-        // Get config counts by category
+        // Get config counts by category with error handling
         const categories = ['ui', 'email', 'webhook', 'supabase', 'database', 'excel', 'security', 'general'];
         const configCounts: Record<string, number> = {};
-        
+
         for (const category of categories) {
-          const configs = await configService.getConfigsByCategory(category);
-          configCounts[category] = configs.length;
+          try {
+            const configs = await configService.getConfigsByCategory(category);
+            configCounts[category] = configs.length;
+          } catch (error) {
+            console.warn(`Failed to get configs for category ${category}:`, error);
+            configCounts[category] = 0; // Default to 0 on error
+          }
+        }
+
+        let migrationComplete = false;
+        try {
+          migrationComplete = !(await configService.needsMigration());
+        } catch (error) {
+          console.warn('Failed to check migration status:', error);
         }
 
         const summary = {
           configurations: {
             totalConfigs: Object.values(configCounts).reduce((sum, count) => sum + count, 0),
             byCategory: configCounts,
-            migrationComplete: !(await configService.needsMigration())
+            migrationComplete
           },
           email: {
             totalConfigs: configCounts.email || 0,
