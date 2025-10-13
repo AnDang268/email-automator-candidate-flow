@@ -372,7 +372,7 @@ export class OCRService {
 
   /**
    * ⭐ NEW: Preprocess canvas image to improve OCR accuracy
-   * Applies contrast enhancement, sharpening, and noise reduction
+   * Applies contrast enhancement and sharpening (NO aggressive thresholding)
    */
   private async preprocessCanvasForOCR(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): Promise<void> {
     try {
@@ -381,13 +381,13 @@ export class OCRService {
       const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
       const data = imageData.data;
       
-      // Step 1: Convert to grayscale and apply contrast enhancement
+      // Step 1: Convert to grayscale and apply MILD contrast enhancement
       for (let i = 0; i < data.length; i += 4) {
         // Convert to grayscale using luminosity method
         const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
         
-        // Apply contrast enhancement (increase difference from 128)
-        const contrast = 1.3; // Increase contrast by 30%
+        // ⭐ CONSERVATIVE: Only mild contrast boost (down from 1.3 to 1.15)
+        const contrast = 1.15; // Increase contrast by 15% only
         const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
         const enhanced = factor * (gray - 128) + 128;
         
@@ -401,11 +401,12 @@ export class OCRService {
         // Alpha channel (i+3) stays the same
       }
       
-      // Step 2: Apply sharpening filter (makes edges crisper)
+      // Step 2: Apply MILD sharpening filter (makes edges crisper but not harsh)
+      // ⭐ CONSERVATIVE: Reduced kernel strength
       const sharpenKernel = [
-        0, -1, 0,
-        -1, 5, -1,
-        0, -1, 0
+        0, -0.5, 0,
+        -0.5, 3, -0.5,
+        0, -0.5, 0
       ];
       
       const tempData = new Uint8ClampedArray(data);
@@ -433,24 +434,14 @@ export class OCRService {
         }
       }
       
-      // Step 3: Apply adaptive thresholding for better text/background separation
-      // This helps OCR distinguish text from background
-      const threshold = 128;
-      for (let i = 0; i < data.length; i += 4) {
-        const gray = data[i]; // Already grayscale from step 1
-        
-        // Binary thresholding: pure black or pure white
-        const binary = gray > threshold ? 255 : 0;
-        
-        data[i] = binary;
-        data[i + 1] = binary;
-        data[i + 2] = binary;
-      }
+      // ⚠️ REMOVED Step 3: Binary thresholding - TOO AGGRESSIVE!
+      // Preserves grayscale gradients for better OCR
+      // Binary thresholding destroys subtle text details
       
       // Put the processed image data back to canvas
       context.putImageData(imageData, 0, 0);
       
-      console.log("✅ Image preprocessing completed: contrast enhanced, sharpened, and thresholded");
+      console.log("✅ Image preprocessing completed: mild contrast + sharpening (preserved grayscale)");
       
     } catch (error) {
       console.warn("⚠️ Image preprocessing failed, using original image:", error);

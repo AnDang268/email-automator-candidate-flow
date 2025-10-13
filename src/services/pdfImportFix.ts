@@ -495,8 +495,17 @@ export class PDFImportFixService {
       console.log(`🖼️ OCR result:`, { 
         hasResult: !!ocrResult, 
         textLength: ocrResult?.text?.length || 0,
-        confidence: ocrResult?.confidence || 0
+        confidence: ocrResult?.confidence || 0,
+        pagesProcessed: ocrResult?.pages?.length || 0
       });
+      
+      // ⭐ DEBUG: Log actual OCR text for inspection
+      if (ocrResult?.text) {
+        console.log(`📝 OCR Text Sample (first 500 chars):`, ocrResult.text.substring(0, 500));
+        console.log(`📝 OCR Text Full Length:`, ocrResult.text.length);
+      } else {
+        console.error(`❌ OCR Result has NO TEXT!`);
+      }
 
       // Validate OCR result using appropriate thresholds
       const ocrValidation = PDFProcessingConfig.validateExtractedText(
@@ -504,8 +513,15 @@ export class PDFImportFixService {
         ocrResult.confidence,
         'ocrProcessing'
       );
+      
+      console.log(`🔍 OCR Validation Result:`, {
+        isValid: ocrValidation.isValid,
+        error: ocrValidation.error || 'none',
+        warnings: ocrValidation.warnings || []
+      });
 
       if (!ocrValidation.isValid) {
+        console.error(`❌ OCR validation failed:`, ocrValidation.error);
         errors.push(ocrValidation.error!);
         return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }

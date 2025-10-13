@@ -39,8 +39,8 @@ export class PDFProcessingConfig {
       minConfidence: 0.05  // Lowered from 0.6 to handle Google Docs PDFs
     },
     ocrProcessing: {
-      minCharacters: 15,
-      minConfidence: 0.3   // Lowered from 0.4
+      minCharacters: 5,    // ⭐ ULTRA-RELAXED: Down from 15 - some scans have very little text
+      minConfidence: 0.15  // ⭐ ULTRA-RELAXED: Down from 0.3 (30%) to 0.15 (15%) for low-quality scans
     },
     aiProcessing: {
       minCharacters: 10,
