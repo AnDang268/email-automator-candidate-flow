@@ -276,7 +276,7 @@ export class VietnameseCVExtractor {
 
     // Try relaxed text extraction before falling back to filename
     const relaxedName = this.extractNameRelaxed(text);
-    if (relaxedName && relaxedName.length > 4) {
+    if (relaxedName && this.isValidVietnameseNameRelaxed(relaxedName)) {
       // ENHANCED: Check for PDF metadata in relaxed extraction too
       if (this.isPDFMetadata(relaxedName)) {
         console.warn(`🚨 Relaxed extraction found PDF metadata: "${relaxedName}" - REJECTING`);
@@ -1052,7 +1052,7 @@ export class VietnameseCVExtractor {
    * Validate Vietnamese name - ENHANCED with non-diacritics support
    */
   private static isValidVietnameseName(name: string): boolean {
-    if (!name || name.length < 6 || name.length > 50) {
+    if (!name || name.length < 4 || name.length > 50) {  // ⭐ RELAXED: 4 chars (was 6) for OCR
       return false;
     }
 
