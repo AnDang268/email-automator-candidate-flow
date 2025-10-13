@@ -328,8 +328,8 @@ export class PDFImportFixService {
       const minimumContentLength = isOCRProcessed ? 15 : 20; // DRASTICALLY REDUCED: 15 for OCR, 20 for normal
       const hasMinimumContent = cleanContent.length >= minimumContentLength;
       
-      // If we have name and email but low content (common with OCR), still proceed
-      const hasEssentialData = hasValidName && hasValidEmail;
+      // ✅ RELAXED: Email is NOT required - only name is essential
+      const hasEssentialData = hasValidName; // Only require name, not email
       const hasReasonableContent = cleanContent.length >= 10; // DRASTICALLY REDUCED: Very minimum threshold
 
       // Store initial error count to avoid circular logic
@@ -346,7 +346,8 @@ export class PDFImportFixService {
       }
 
       if (!hasValidEmail) {
-        warnings.push("Email không hợp lệ hoặc không tìm thấy - đã tạo email dự phòng");
+        // ✅ Email is NOT required - just warning
+        warnings.push("Email không hợp lệ hoặc không tìm thấy - cần bổ sung sau");
       }
 
       // ENHANCED: More lenient content requirement - accept if we have essential data
