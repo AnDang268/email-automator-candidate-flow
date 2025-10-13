@@ -8,15 +8,10 @@ echo ""
 echo "📋 Checking prerequisites..."
 echo ""
 
-# Check if Docker is running
-if ! docker version >/dev/null 2>&1; then
-    echo "❌ Docker is not running or not installed"
-    echo "   Please install Docker and make sure it's running"
-    echo "   Download: https://www.docker.com/products/docker-desktop/"
-    exit 1
-fi
-
-echo "✅ Docker is running"
+# NOTE: This project does not require Docker to run locally.
+# The scripts below use the Supabase CLI which can operate without Docker
+# (or with Docker if you prefer). We favour using Supabase CLI directly.
+echo "ℹ️ Docker is not required for local setup — using Supabase CLI"
 
 # Check if Supabase CLI is available
 if ! npx @supabase/cli --version >/dev/null 2>&1; then

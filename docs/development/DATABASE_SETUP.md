@@ -23,23 +23,21 @@ setup-database.bat
 
 ## 🔧 Manual Setup (nếu script lỗi)
 
-### 1. Kiểm tra Docker
-```bash
-# Đảm bảo Docker Desktop đang chạy
-docker version
-```
+### 1. Setup Supabase (preferred - Docker optional)
+The project uses the Supabase CLI to run and manage the local database. Docker is optional — you don't need Docker to run the local database if you use the hosted Supabase or run the CLI directly.
 
-### 2. Setup Supabase
 ```bash
-# Install Supabase CLI (nếu chưa có)
+# Install Supabase CLI (if missing)
 npm install -g @supabase/cli
 
-# Start local database
+# Start local Supabase services (the CLI will handle runtime requirements)
 npx supabase start
 
-# Apply migrations để tạo tables
+# Apply migrations to create tables
 npx supabase db push
 ```
+
+If you prefer to run Supabase inside Docker, the Supabase CLI can still spin up a Docker-based local environment when appropriate, but it's not required for day-to-day development.
 
 ### 3. Verify Setup
 ```bash

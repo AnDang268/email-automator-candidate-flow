@@ -64,7 +64,9 @@ CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE', 'SEND_EMAIL'))
 2. Copy entire content of `FINAL_WEBHOOK_CONSTRAINT_FIX.sql`
 3. Click "Run" to execute
 
-### Option 3: Via Supabase CLI (if Docker is running)
+### Option 3: Via Supabase CLI (Docker optional)
+Use the Supabase CLI to apply migrations. Docker is optional — the CLI can manage local runtime requirements.
+
 ```bash
 npx supabase db push
 ```
