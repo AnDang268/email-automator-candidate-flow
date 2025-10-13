@@ -445,6 +445,17 @@ export class PDFImportFixService {
         firstError: result.errors[0] || 'none'
       });
 
+      // ⭐⭐⭐ CRITICAL FALLBACK: If validation failed, try OCR as last resort
+      if (!result.isValid && cleanContent.length < 10) {
+        console.log("🖼️🖼️🖼️ VALIDATION FAILED with very short content - TRIGGERING OCR FALLBACK!");
+        console.log(`🖼️ Validation failed (${cleanContent.length} chars). Attempting OCR as final fallback...`);
+        
+        errors.push("Validation failed. Attempting OCR processing as final fallback...");
+        warnings.push("Content validation failed - trying OCR for image-based PDF");
+        
+        return await this.attemptOCRProcessing(file, errors, warnings);
+      }
+
       return result;
       
     } catch (error) {
