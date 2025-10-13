@@ -272,7 +272,21 @@ export class PDFImportFixService {
 
       // Step 8: Sanitize content for safe database storage
       const extractedTextToSanitize = candidateInfo.extractedText || extractionResult.text || "";
+      
+      console.log(`🔍 PRE-SANITIZE DEBUG:`, {
+        textLength: extractedTextToSanitize.length,
+        sample: extractedTextToSanitize.substring(0, 200),
+        hasVietnamese: /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(extractedTextToSanitize)
+      });
+      
       const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedTextToSanitize);
+      
+      console.log(`🔍 POST-SANITIZE DEBUG:`, {
+        originalLength: extractedTextToSanitize.length,
+        sanitizedLength: sanitizedText.length,
+        sample: sanitizedText.substring(0, 200),
+        diff: extractedTextToSanitize.length - sanitizedText.length
+      });
       
       // Step 9: Test JSON serialization
       try {
