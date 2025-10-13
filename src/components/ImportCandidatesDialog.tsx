@@ -241,6 +241,8 @@ export function ImportCandidatesDialog({
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    // Support multiple files - take the first one for now
+    // TODO: Implement batch processing for multiple files
     const file = acceptedFiles[0];
     if (file) {
       setSelectedFile(file);
@@ -252,6 +254,14 @@ export function ImportCandidatesDialog({
       setDetectedLanguage(null);
       setLanguageConfidence(0);
 
+      if (acceptedFiles.length > 1) {
+        toast({
+          title: "Nhiều file được chọn",
+          description: `Đã chọn ${acceptedFiles.length} files. Hiện tại chỉ xử lý file đầu tiên: ${file.name}. Batch import sẽ có trong phiên bản tiếp theo.`,
+          variant: "default",
+        });
+      }
+      
       // Check if it's an image-based PDF when selected
       if (file.type === "application/pdf") {
         try {
@@ -298,7 +308,7 @@ export function ImportCandidatesDialog({
       "application/pdf": [".pdf"],
     },
     maxSize: 10 * 1024 * 1024, // 10MB
-    multiple: false,
+    multiple: true, // ENABLE multiple file selection for batch import
   });
 
   const handleImport = async () => {
@@ -628,8 +638,9 @@ export function ImportCandidatesDialog({
           
           // Create document record if extractedText is available
           if (extractedText) {
-            const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
-            await createDocumentRecord(existingId, "AI Import CV", null, sanitizedText);
+            // CRITICAL FIX: Text already sanitized, don't sanitize again
+            const documentText = extractedText.substring(0, 50000);
+            await createDocumentRecord(existingId, "AI Import CV", null, documentText);
             console.log("✅ Created document record for existing candidate:", existingId);
           }
 
@@ -666,8 +677,11 @@ export function ImportCandidatesDialog({
 
       // Create document record if we have extracted text
       if (extractedText) {
-        const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedText);
-        await createDocumentRecord(newCandidate.id, "AI Import CV", null, sanitizedText);
+        // CRITICAL FIX: Don't sanitize again! Text was already sanitized in validateAndExtractPDFContent
+        // UnicodeSanitizer.sanitizeExtractedText() is too aggressive and destroys content
+        // Just use the already-sanitized text directly
+        const documentText = extractedText.substring(0, 50000); // Just limit size
+        await createDocumentRecord(newCandidate.id, "AI Import CV", null, documentText);
       }
 
       result.success++;
@@ -757,7 +771,7 @@ export function ImportCandidatesDialog({
         candidate_id: candidateId,
         file_name: fileName,
         file_id: filePath, // Can be null for AI imports
-        content: UnicodeSanitizer.sanitizeExtractedText(extractedText),
+        content: extractedText.substring(0, 50000), // CRITICAL FIX: Don't sanitize again!
         metadata: {
           file_type: "ai_import",
           file_path: filePath,
@@ -770,7 +784,7 @@ export function ImportCandidatesDialog({
             character_count: characterCount,
             has_email: hasEmail,
             has_phone: hasPhone,
-            text_preview: UnicodeSanitizer.getSafePreview(extractedText, 200),
+            text_preview: extractedText.substring(0, 200), // Use direct text, not aggressive sanitizer
           },
           processed_at: new Date().toISOString(),
           content_type: "extracted_text",
