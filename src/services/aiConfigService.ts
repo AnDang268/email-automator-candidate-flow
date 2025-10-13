@@ -112,10 +112,33 @@ export class AIConfigService {
 
   /**
    * Check if AI is enabled
+   * PRIORITY: Check legacy config first (user-facing config from AIConfigDialog)
+   * Then fallback to new provider system
    */
   static async isEnabled(): Promise<boolean> {
-    const provider = await this.getActiveProvider();
-    return provider !== null && provider.enabled;
+    try {
+      // PRIORITY 1: Check legacy config (from AIConfigDialog)
+      const legacyConfig = await this.getConfig();
+      if (legacyConfig.enabled && legacyConfig.apiKey) {
+        console.log('✅ AI enabled via legacy config');
+        return true;
+      }
+
+      // PRIORITY 2: Check new provider system
+      const provider = await this.getActiveProvider();
+      const isProviderEnabled = provider !== null && provider.enabled;
+
+      if (isProviderEnabled) {
+        console.log('✅ AI enabled via new provider system');
+      } else {
+        console.log('❌ AI not enabled in either system');
+      }
+
+      return isProviderEnabled;
+    } catch (error) {
+      console.warn('Failed to check AI enabled status:', error);
+      return false;
+    }
   }
 
   /**
