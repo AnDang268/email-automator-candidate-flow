@@ -556,32 +556,97 @@ export class PDFImportFixService {
   }
   
   /**
-   * Filter out PDF metadata and technical content - DISABLED FOR DEBUGGING
+   * Filter out PDF metadata and technical content - RE-ENABLED with improvements
    */
   static filterPDFMetadata(content: string): string {
     if (!content) return "";
     
-    console.log(`🧹 METADATA FILTERING DISABLED FOR DEBUGGING - returning original content`);
+    console.log(`🧹 Filtering PDF metadata from content...`);
     console.log(`📊 Original content: ${content.length} characters`);
-    console.log(`📝 Sample: "${content.substring(0, 300)}..."`);
     
-    // TEMPORARILY DISABLED: Return original content to debug the root cause
-    // Only do very basic cleanup
-    const basicCleaned = content
-      // Remove only obvious PDF commands
-      .replace(/endobj\b/g, ' ')
-      .replace(/startxref\b/g, ' ')
-      .replace(/xref\b/g, ' ')
-      .replace(/trailer\b/g, ' ')
+    // CRITICAL: Detect if content is MOSTLY metadata/garbage
+    const metadataRatio = this.calculateMetadataRatio(content);
+    console.log(`� Metadata ratio: ${metadataRatio.toFixed(2)}`);
+    
+    if (metadataRatio > 0.7) {
+      // Content is >70% garbage - this is NOT valid text
+      console.error(`❌ Content is ${(metadataRatio * 100).toFixed(0)}% metadata/garbage - REJECTING`);
+      return ""; // Return empty to trigger re-extraction or OCR
+    }
+    
+    let cleaned = content;
+    
+    // Remove PDF technical commands and operators
+    cleaned = cleaned
+      // Remove PDF commands
+      .replace(/\bendobj\b/g, ' ')
+      .replace(/\bstartxref\b/g, ' ')
+      .replace(/\bxref\b/g, ' ')
+      .replace(/\btrailer\b/g, ' ')
       .replace(/%%EOF/g, ' ')
-      // Clean up excessive spaces
+      .replace(/\bstream\b/g, ' ')
+      .replace(/\bendstream\b/g, ' ')
+      
+      // Remove font-related metadata
+      .replace(/\b(Type|Font|Subtype|TrueType|Name|FontDescriptor|FirstChar|LastChar|Widths|BaseFont|Encoding|Identity|Adobe)\b/gi, ' ')
+      
+      // Remove coordinate/number sequences like "1 0 obj", "2 0 R"
+      .replace(/\b\d+\s+0\s+(obj|R)\b/g, ' ')
+      
+      // Remove hex strings like "<</Type/Catalog..."
+      .replace(/<<?\/[A-Z][a-zA-Z0-9\/\s]*>?>?/g, ' ')
+      
+      // Remove sequences of random short "words" with numbers (garbage pattern)
+      // Example: "1 FGa 4 v4 _J - .4 J_ 4 1 0p i6 1K"
+      .replace(/\b[a-zA-Z0-9_]{1,3}(\s+[a-zA-Z0-9_]{1,3}){10,}\b/g, ' ')
+      
+      // Remove lines with excessive punctuation/symbols
+      .replace(/^[^a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]{20,}$/gm, ' ')
+      
+      // Clean up whitespace
       .replace(/\s+/g, ' ')
       .trim();
     
-    console.log(`✅ Basic cleanup completed: ${content.length} → ${basicCleaned.length} characters`);
-    console.log(`📝 Cleaned sample: "${basicCleaned.substring(0, 300)}..."`);
+    console.log(`✅ Metadata filtering completed: ${content.length} → ${cleaned.length} characters`);
+    console.log(`📝 Cleaned sample: "${cleaned.substring(0, 300)}..."`);
     
-    return basicCleaned;
+    return cleaned;
+  }
+  
+  /**
+   * Calculate what percentage of content is metadata/garbage
+   */
+  private static calculateMetadataRatio(text: string): number {
+    if (!text || text.length < 20) return 1.0;
+    
+    let garbageScore = 0;
+    const totalChars = text.length;
+    
+    // Check for PDF technical terms
+    const pdfTerms = /\b(obj|endobj|stream|endstream|xref|trailer|Type|Font|Subtype|BaseFont|Encoding|Identity|Adobe)\b/gi;
+    const pdfTermMatches = (text.match(pdfTerms) || []).length;
+    garbageScore += pdfTermMatches * 10; // Each term adds 10 to score
+    
+    // Check for random short word sequences (like "1 FGa 4 v4 _J")
+    const shortWords = text.split(/\s+/).filter(w => w.length > 0 && w.length <= 3);
+    const shortWordRatio = shortWords.length / text.split(/\s+/).length;
+    if (shortWordRatio > 0.5) {
+      garbageScore += totalChars * 0.3; // High short word ratio = garbage
+    }
+    
+    // Check for meaningful content indicators
+    const hasEmail = /@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(text);
+    const hasPhone = /\b0[0-9]{9,10}\b/.test(text);
+    const hasVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(text);
+    const hasLongWords = /\b[a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]{8,}\b/.test(text);
+    
+    if (hasEmail) garbageScore -= totalChars * 0.2;
+    if (hasPhone) garbageScore -= totalChars * 0.2;
+    if (hasVietnamese) garbageScore -= totalChars * 0.1;
+    if (hasLongWords) garbageScore -= totalChars * 0.1;
+    
+    const ratio = Math.max(0, Math.min(1, garbageScore / totalChars));
+    return ratio;
   }
   
   /**
@@ -1010,6 +1075,20 @@ export class PDFImportFixService {
   static isPDFMetadataText(text: string): boolean {
     if (!text || text.length < 20) return true;
     
+    console.log(`🔍 Checking if text is PDF metadata...`);
+    console.log(`📊 Text length: ${text.length}`);
+    console.log(`📝 Sample: "${text.substring(0, 200)}..."`);
+    
+    // CRITICAL: Use metadata ratio calculator
+    const metadataRatio = this.calculateMetadataRatio(text);
+    console.log(`📊 Metadata ratio: ${metadataRatio.toFixed(2)}`);
+    
+    // If >50% metadata/garbage, reject this text
+    if (metadataRatio > 0.5) {
+      console.warn(`❌ Text is ${(metadataRatio * 100).toFixed(0)}% metadata/garbage - REJECTING`);
+      return true;
+    }
+    
     const lowerText = text.toLowerCase();
     
     // Common PDF metadata indicators
@@ -1049,7 +1128,15 @@ export class PDFImportFixService {
       sampleText: text.substring(0, 100)
     });
     
-    return metadataCount >= 3 || hasGarbagePattern || weirdWordRatio > 0.3;
+    const isMetadata = metadataCount >= 3 || hasGarbagePattern || weirdWordRatio > 0.3;
+    
+    if (isMetadata) {
+      console.warn(`❌ Text appears to be PDF metadata (legacy check)`);
+    } else {
+      console.log(`✅ Text appears to be real content (legacy check)`);
+    }
+    
+    return isMetadata;
   }
   /**
    * Check if a name is obviously PDF metadata (font names, technical terms)
