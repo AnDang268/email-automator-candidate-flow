@@ -5,7 +5,7 @@
  * It handles complex PDF encoding, filters out metadata, and extracts clean readable text.
  */
 
-import LanguageDetectionService, { CVLanguage } from './languageDetectionService';
+import LanguageDetectionService from './languageDetectionService';
 
 export interface PDFExtractionResult {
   text: string;
@@ -30,10 +30,12 @@ export class EnhancedPDFTextExtractor {
     const uint8Array = new Uint8Array(arrayBuffer);
     
     // Try multiple extraction methods in order of reliability
+    // CRITICAL: Add PDF.js library method as first fallback after manual parsing
     const extractionMethods = [
       () => this.extractViaTextObjects(uint8Array),
       () => this.extractViaContentStreams(uint8Array),
       () => this.extractViaStringLiterals(uint8Array),
+      () => this.extractViaPDFJS(file), // NEW: PDF.js fallback before complex parsing
       () => this.extractViaUnicodeMapping(uint8Array),
       () => this.extractViaFallbackPattern(uint8Array)
     ];
@@ -81,12 +83,14 @@ export class EnhancedPDFTextExtractor {
           }
         }
       } catch (error) {
-        console.warn(`⚠️ Method ${index + 1} failed:`, error.message);
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.warn(`⚠️ Method ${index + 1} failed:`, errorMsg);
       }
     }
     
     if (!bestResult) {
-      throw new Error("Could not extract readable text from PDF using any method");
+      console.error("❌ All extraction methods failed to produce valid text");
+      throw new Error("Could not extract readable text from PDF using any method. The PDF may be corrupted, encrypted, or contain only images. Please try converting to a text-based PDF or use OCR processing.");
     }
     
     console.log(`✅ Best extraction result:`, {
@@ -293,7 +297,8 @@ export class EnhancedPDFTextExtractor {
         
         console.log(`📄 ${name} extraction: ${extractedText.length} chars, confidence: ${confidence}`);
       } catch (error) {
-        console.warn(`⚠️ ${name} decoding failed:`, error.message);
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.warn(`⚠️ ${name} decoding failed:`, errorMsg);
       }
     }
     
@@ -354,6 +359,82 @@ export class EnhancedPDFTextExtractor {
   }
   
   /**
+   * Method 4: Extract via PDF.js library (robust fallback)
+   * This method uses the official PDF.js library for reliable extraction
+   */
+  private static async extractViaPDFJS(file: File): Promise<PDFExtractionResult> {
+    console.log(`📚 Attempting PDF.js extraction for: ${file.name}`);
+    
+    try {
+      // Dynamically import pdfjs-dist to avoid bundle size issues
+      const pdfjsLib = await import('pdfjs-dist');
+      
+      // Configure worker - try local first, fall back to CDN
+      if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        try {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';
+          console.log(`📚 PDF.js worker configured: /pdf.worker.js`);
+        } catch (workerError) {
+          console.warn(`⚠️ Local worker failed, using CDN fallback`);
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js';
+        }
+      }
+      
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdfDocument = await loadingTask.promise;
+      
+      console.log(`📚 PDF.js loaded document: ${pdfDocument.numPages} pages`);
+      
+      let fullText = "";
+      
+      // Extract text from all pages
+      for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
+        const page = await pdfDocument.getPage(pageNum);
+        const textContent = await page.getTextContent();
+        
+        // Combine text items with proper spacing
+        const pageText = textContent.items
+          .map((item: unknown) => {
+            const typedItem = item as { str?: string };
+            return typedItem.str || '';
+          })
+          .join(' ');
+        
+        fullText += pageText + '\n';
+      }
+      
+      // Clean up the extracted text
+      fullText = fullText
+        .replace(/\s+/g, ' ') // Normalize whitespace
+        .replace(/([.!?])\s*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])/g, '$1 $2') // Fix sentence spacing
+        .trim();
+      
+      const baseConfidence = this.calculateConfidence(fullText);
+      const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(fullText, baseConfidence);
+      
+      console.log(`✅ PDF.js extraction completed: ${fullText.length} chars, confidence=${confidence.toFixed(2)}`);
+      
+      return {
+        text: fullText,
+        confidence: Math.max(confidence, 0.75), // PDF.js is reliable, boost confidence
+        method: 'PDF.js Library',
+        metadata: {
+          totalCharacters: fullText.length,
+          vietnameseCharacters: (fullText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+          cleanedCharacters: fullText.split(' ').filter(w => w.length > 0).length,
+          extractionMethods: ['PDF.js library']
+        }
+      };
+      
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error(`❌ PDF.js extraction failed:`, errorMessage);
+      throw new Error(`PDF.js extraction failed: ${errorMessage}`);
+    }
+  }
+  
+  /**
    * Convert uint8Array to string using best available method
    */
   private static convertToString(uint8Array: Uint8Array): string {
@@ -410,11 +491,11 @@ export class EnhancedPDFTextExtractor {
     
     return text
       // Remove PDF escape sequences
-      .replace(/\\(\d{3})/g, (match, octal) => {
+      .replace(/\\(\d{3})/g, (_match, octal) => {
         const charCode = parseInt(octal, 8);
         return charCode >= 32 && charCode <= 126 ? String.fromCharCode(charCode) : ' ';
       })
-      .replace(/\\u([0-9A-Fa-f]{4})/g, (match, hex) => {
+      .replace(/\\u([0-9A-Fa-f]{4})/g, (_match, hex) => {
         const charCode = parseInt(hex, 16);
         return String.fromCharCode(charCode);
       })
