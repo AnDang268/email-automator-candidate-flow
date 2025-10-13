@@ -259,11 +259,8 @@ export class PDFImportFixService {
       
       if (!ValidationUtils.isValidEmail(candidateInfo.email)) {
         warnings.push("Email không hợp lệ hoặc không tìm thấy");
-        // Generate fallback email
-        candidateInfo.email = ValidationUtils.generateFallbackEmail(
-          candidateInfo.full_name || "Unknown",
-          file.name || "unknown.pdf"
-        );
+        // ❌ NO FAKE DATA: Keep email empty if not found
+        candidateInfo.email = "";
       }
 
       // Validate phone if present
