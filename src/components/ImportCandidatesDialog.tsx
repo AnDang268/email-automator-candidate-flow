@@ -1055,7 +1055,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   : "border-muted-foreground/25 hover:border-primary/50"
               }`}
             >
-              <input {...getInputProps()} />
+              <input {...getInputProps()} multiple />
               <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-lg font-medium mb-2">
                 {isDragActive
@@ -1065,9 +1065,8 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               <p className="text-sm text-muted-foreground mb-4">
                 Hỗ trợ: CSV, Excel (.xlsx/.xls), JSON, PDF (tối đa 10MB)
               </p>
-              <p className="text-xs text-orange-600 mb-2">
-                💡 Muốn import nhiều file cùng lúc? Sử dụng "Import Batch" (tối
-                đa 10 files)
+              <p className="text-xs text-blue-600 font-medium mb-2">
+                ✅ Có thể chọn nhiều files cùng lúc (giữ Ctrl/Cmd + Click)
               </p>
               <Button variant="outline" type="button">
                 <FileText className="mr-2 h-4 w-4" />
