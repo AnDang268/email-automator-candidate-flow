@@ -60,8 +60,11 @@ import {
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
-import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
-import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // New language-specific extractor
+import { EnhancedPDFImportFixService } from "../services/enhancedPDFImportFixService"; // Enhanced PDF processing
+// Removed unused LanguageSpecificCVExtractor import
+import { isPDFFile } from "@/utils/fileTypeGuards";
+import { BatchImportService, BatchImportResult } from "@/services/batchImportService";
+import { EnhancedImportService, EnhancedImportResult } from "@/services/enhancedImportService";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -242,50 +245,97 @@ export function ImportCandidatesDialog({
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    const file = acceptedFiles[0];
-    if (file) {
-      setSelectedFile(file);
-      setImportResult(null);
-      setOcrProgress(0);
-      setOcrStage("");
-      setOcrConfidence(null);
-      setIsImageBasedPDF(false);
-      setDetectedLanguage(null);
-      setLanguageConfidence(0);
+    if (!acceptedFiles || acceptedFiles.length === 0) return;
 
-      // Check if it's an image-based PDF when selected
-      if (file.type === "application/pdf") {
-        try {
-          const { OCRService } = await import("@/services/ocrService");
-          const isImageBased = OCRService.isImageBasedPDF(await file.text());
-          setIsImageBasedPDF(isImageBased);
-          
-          if (isImageBased) {
-            toast({
-              title: "PDF chứa hình ảnh được phát hiện",
-              description: "File này sẽ cần OCR để trích xuất văn bản. Hãy bật AI Mode để có kết quả tốt nhất.",
-              variant: "default",
-            });
-          }
-          
-          // Try basic language detection from file content preview
-          try {
-            const fileText = await file.text();
-            const sampleText = fileText.substring(0, 5000); // First 5KB for preview
-            const languageDetection = LanguageDetectionService.detectLanguage(sampleText);
-            setDetectedLanguage(languageDetection.detectedLanguage);
-            setLanguageConfidence(languageDetection.confidence);
-            
-            console.log(`🌐 Language detected: ${languageDetection.detectedLanguage} (confidence: ${languageDetection.confidence.toFixed(2)})`);
-          } catch (error) {
-            console.warn("Could not detect language:", error);
-          }
-        } catch (error) {
-          console.warn("Could not check if PDF is image-based:", error);
+    // If user drops multiple files, run batch import directly (max 10 files)
+    if (acceptedFiles.length > 1) {
+      const files = acceptedFiles.slice(0, 10);
+      if (acceptedFiles.length > 10) {
+        toast({
+          title: "Giới hạn 10 file",
+          description: "Chỉ xử lý 10 file đầu tiên trong danh sách.",
+        });
+      }
+
+      setIsUploading(true);
+      setUploadProgress(0);
+      setImportResult(null);
+      setOcrStage("Đang xử lý batch các file...");
+
+      try {
+        // If AI mode is ON and all files are PDFs, use enhanced AI batch
+        let summaryMsg = "";
+        if (aiMode && isAIAvailable && files.every(isPDFFile)) {
+          const result: EnhancedImportResult = await EnhancedImportService.importFilesBatchWithAI(
+            files,
+            (_fileProgress, batch) => {
+              const percent = batch.total > 0 ? Math.min(99, Math.round((batch.completed / batch.total) * 100)) : 0;
+              setUploadProgress(percent);
+            }
+          );
+          summaryMsg = `PDF (AI): ${result.success} thành công, ${result.failed} lỗi, ${result.duplicates} trùng.`;
+          toast({ title: "Batch import (AI) hoàn tất", description: summaryMsg });
+        } else {
+          // Fallback to standard batch import that supports CSV/Excel/JSON/PDF
+          const result: BatchImportResult = await BatchImportService.importFilesBatch(
+            files,
+            (progress) => setUploadProgress(progress.progress)
+          );
+          BatchImportService.showResultToast(result);
         }
+
+        onImportComplete();
+      } catch (error) {
+        console.error("Batch import error:", error);
+        toast({ title: "Lỗi import batch", description: String(error), variant: "destructive" });
+      } finally {
+        setIsUploading(false);
+        setUploadProgress(0);
+      }
+      return;
+    }
+
+    // Single-file flow (existing behavior)
+    const file = acceptedFiles[0];
+    setSelectedFile(file);
+    setImportResult(null);
+    setOcrProgress(0);
+    setOcrStage("");
+    setOcrConfidence(null);
+    setIsImageBasedPDF(false);
+    setDetectedLanguage(null);
+    setLanguageConfidence(0);
+
+    if (isPDFFile(file)) {
+      try {
+        const { OCRService } = await import("@/services/ocrService");
+        const isImageBased = OCRService.isImageBasedPDF(await file.text());
+        setIsImageBasedPDF(isImageBased);
+
+        if (isImageBased) {
+          toast({
+            title: "PDF chứa hình ảnh được phát hiện",
+            description: "File này sẽ cần OCR để trích xuất văn bản. Hãy bật AI Mode để có kết quả tốt nhất.",
+            variant: "default",
+          });
+        }
+
+        // Try basic language detection from file content preview
+        try {
+          const fileText = await file.text();
+          const sampleText = fileText.substring(0, 5000);
+          const languageDetection = LanguageDetectionService.detectLanguage(sampleText);
+          setDetectedLanguage(languageDetection.detectedLanguage);
+          setLanguageConfidence(languageDetection.confidence);
+          console.log(`🌐 Language detected: ${languageDetection.detectedLanguage} (confidence: ${languageDetection.confidence.toFixed(2)})`);
+        } catch (error) {
+          console.warn("Could not detect language:", error);
+        }
+      } catch (error) {
+        console.warn("Could not check if PDF is image-based:", error);
       }
     }
-  }, [toast]);
+  }, [toast, aiMode, isAIAvailable]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -296,10 +346,12 @@ export function ImportCandidatesDialog({
         ".xlsx",
       ],
       "application/json": [".json"],
+      // Keep accepting PDFs by extension; MIME may be empty on some platforms
       "application/pdf": [".pdf"],
     },
     maxSize: 10 * 1024 * 1024, // 10MB
-    multiple: false,
+    multiple: true,
+    maxFiles: 10,
   });
 
   const handleImport = async () => {
@@ -312,261 +364,123 @@ export function ImportCandidatesDialog({
     setOcrConfidence(null);
 
     try {
-      // Pre-import validation and preparation
-      const prepared = await PDFImportFixService.prepareForImport();
-      if (!prepared) {
-        throw new Error("Import preparation failed");
-      }
+      // Use the new Enhanced PDF Import Fix Service for PDF files
+      if (isPDFFile(selectedFile)) {
+        console.log("🚀 Using Enhanced PDF Import Fix Service");
+        
+        setOcrStage("Khởi tạo enhanced PDF processing...");
+        setUploadProgress(10);
 
-      // Enhanced progress simulation with OCR stages
-      const progressInterval = setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev >= 90) {
-            clearInterval(progressInterval);
-            return prev;
-          }
-          return prev + 10;
-        });
-      }, 200);
+        // Progress updates will be handled internally by the enhanced service
 
-      let result: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
+        // Process the PDF using the enhanced service
+        const enhancedResult = await EnhancedPDFImportFixService.importPDFWithEnhancedProcessing(
+          selectedFile,
+          undefined, // jobId
+          true // enableDebugMode
+        );
 
-      if (aiMode && isAIAvailable && selectedFile.type === "application/pdf") {
-        // AI PDF processing with enhanced extraction
-        // --- ENFORCE STRICT VALIDATION BEFORE AI/DB ---
-        console.log("🤖 Using AI mode with enhanced PDF extraction");
+        setUploadProgress(100);
 
-        // Enhanced progress messages for image-based PDFs
-        if (isImageBasedPDF) {
-          setOcrStage("Phát hiện PDF chứa hình ảnh, chuẩn bị enhanced extraction + OCR...");
+        // Convert enhanced result to ImportResult format
+        const result: ImportResult = {
+          success: enhancedResult.success ? 1 : 0,
+          failed: enhancedResult.success ? 0 : 1,
+          duplicates: 0,
+          errors: enhancedResult.errors
+        };
+
+        setImportResult(result);
+
+        if (enhancedResult.success) {
+          setOcrStage(`✅ Import thành công - Method: ${enhancedResult.processingStats.method}`);
+          setOcrConfidence(enhancedResult.processingStats.confidence);
+          
           toast({
-            title: "Đang xử lý PDF hình ảnh với Enhanced AI + OCR",
-            description: "Sử dụng enhanced extraction pipeline để có kết quả tốt nhất.",
+            title: "Enhanced PDF Import thành công",
+            description: `Candidate ID: ${enhancedResult.candidateId} - Method: ${enhancedResult.processingStats.method} (${(enhancedResult.processingStats.confidence * 100).toFixed(1)}% confidence)`,
           });
-        } else {
-          setOcrStage("Sử dụng enhanced PDF extraction pipeline...");
-          toast({
-            title: "Đang xử lý với Enhanced AI",
-            description: "Đang trích xuất dữ liệu từ PDF bằng enhanced extraction + AI...",
-          });
-        }
-
-        // First use enhanced PDF validation and extraction
-        const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, aiMode);
-
-        // Show warnings if any
-        if (enhancedValidation.warnings && enhancedValidation.warnings.length > 0) {
-          enhancedValidation.warnings.forEach(warning => {
-            toast({
-              title: "Thông báo xử lý",
-              description: warning,
-              variant: "default",
+          
+          // Show warnings if any
+          if (enhancedResult.warnings.length > 0) {
+            enhancedResult.warnings.forEach(warning => {
+              toast({
+                title: "Thông báo",
+                description: warning,
+                variant: "default",
+              });
             });
-          });
-        }
-
-        // If enhanced validation fails for critical reasons, block fallback and show error
-        if (!enhancedValidation.isValid) {
-          console.warn("Enhanced validation failed:", enhancedValidation.errors);
-          setOcrStage("Enhanced extraction thất bại. Dữ liệu PDF không hợp lệ.");
+          }
+          
+          onImportComplete();
+        } else {
+          setOcrStage("❌ Enhanced PDF processing failed");
+          
+          // Show detailed error information
+          const errorMessage = enhancedResult.errors.join('. ');
           toast({
-            title: "Lỗi nhập PDF",
-            description: `Không thể nhập ứng viên: ${enhancedValidation.errors.join(", ")}`,
+            title: "Lỗi Enhanced PDF Import",
+            description: errorMessage,
             variant: "destructive",
           });
-          setIsUploading(false);
-          setUploadProgress(0);
-          return;
-        }
-
-        let candidateData;
-        let profileData;
-
-        // Prioritize enhanced extraction data if available and valid
-        if (enhancedValidation.isValid && enhancedValidation.extractedData) {
-          console.log("🎯 Using enhanced extraction data as primary source");
-          const enhancedData = enhancedValidation.extractedData;
-
-          candidateData = {
-            full_name: enhancedData.full_name,
-            email: enhancedData.email,
-            phone: enhancedData.phone,
-            linkedin_url: enhancedData.linkedin_url,
-            address: enhancedData.address,
-            gender: enhancedData.gender,
-            cv_url: undefined,
-            source: await getDefaultImportSource(),
-          };
-
-          profileData = {
-            experience_years: 0, // Will be extracted from experience text
-            education: enhancedData.education ? [{ title: enhancedData.education }] : undefined,
-            certs: undefined,
-            language_skills: undefined,
-            salary_expectation_low: undefined,
-            salary_expectation_high: undefined,
-            career_level: undefined,
-            job_type: "full_time",
-            preferred_location: undefined,
-            preferred_industries: undefined,
-            career_objectives: undefined,
-            birthday: undefined,
-            marital_status: undefined,
-            nationality: "Vietnamese",
-          };
-
-          // Import with enhanced data
-          result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
-
-          toast({
-            title: "Enhanced extraction thành công",
-            description: `Đã trích xuất: ${enhancedData.full_name} - ${enhancedData.email || 'Không có email'}`,
+          
+          console.error("Enhanced PDF Import failed:", {
+            errors: enhancedResult.errors,
+            warnings: enhancedResult.warnings,
+            processingStats: enhancedResult.processingStats
           });
         }
       } else {
-        // Standard import with OCR support for image-based PDFs
-        if (isImageBasedPDF && selectedFile.type === "application/pdf") {
-          setOcrStage("Phát hiện PDF hình ảnh, khởi tạo OCR...");
-          toast({
-            title: "Xử lý PDF hình ảnh",
-            description: "Đang sử dụng OCR để trích xuất văn bản từ hình ảnh...",
-          });
-        }
+        // For non-PDF files, use existing import service
+        console.log("📄 Using standard import for non-PDF files");
+        setOcrStage("Processing non-PDF file...");
         
-        console.log("📄 Using enhanced language-specific PDF extraction for import");
-        
-        // Use new language-specific extractor
-        if (selectedFile.type === "application/pdf") {
-          setOcrStage("Đang phân tích ngôn ngữ và trích xuất dữ liệu...");
-          
-          // First extract text from PDF
-          const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, false);
-          
-          if (textExtraction.isValid && textExtraction.sanitizedText) {
-            // Use language-specific extractor
-            const extractionResult = await LanguageSpecificCVExtractor.extractCV(
-              textExtraction.sanitizedText,
-              selectedFile.name
-            );
-
-            if (extractionResult.success && extractionResult.data) {
-              const cvData = extractionResult.data;
-              setOcrStage(`Đã phát hiện CV ${cvData.language} với độ tin cậy ${Math.round(cvData.confidence_score * 100)}%`);
-
-              toast({
-                title: `Trích xuất thành công (${cvData.language})`,
-                description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
-              });
-
-              // Convert to format expected by import system
-              const candidateData = {
-                full_name: cvData.full_name,
-                email: cvData.email,
-                phone: cvData.phone,
-                linkedin_url: cvData.linkedin_url,
-                address: cvData.address,
-                gender: cvData.gender,
-                cv_url: undefined,
-                source: await getDefaultImportSource(),
-              };
-
-              const profileData = {
-                experience_years: 0,
-                education: cvData.education ? [{ degree: cvData.education }] : undefined,
-                certs: undefined,
-                language_skills: undefined,
-                salary_expectation_low: undefined,
-                salary_expectation_high: undefined,
-                career_level: undefined,
-                job_type: "full_time",
-                preferred_location: undefined,
-                preferred_industries: undefined,
-                career_objectives: undefined,
-                birthday: undefined,
-                marital_status: undefined,
-                nationality: cvData.language === 'vietnamese' ? "Vietnamese" : "International",
-              };
-
-              // Import with enhanced language-specific data
-              result = await importAICandidate(candidateData, profileData, cvData.extractedText);
-            } else {
-              const errorMessage = extractionResult.errors?.length > 0
-                ? extractionResult.errors.join(', ')
-                : 'Không thể trích xuất thông tin từ CV';
-              throw new Error(`Language-specific extraction failed: ${errorMessage}`);
+        const result = await ImportExportService.importCandidates(selectedFile, {
+          onOCRProgress: (progress: number, stage: string, confidence?: number) => {
+            setOcrProgress(progress);
+            setOcrStage(stage);
+            setUploadProgress(progress);
+            if (confidence !== undefined) {
+              setOcrConfidence(confidence);
             }
-          } else {
-            // Show specific errors from PDF extraction
-            const errorDetails = textExtraction.errors?.length > 0
-              ? textExtraction.errors.join('. ')
-              : 'PDF không chứa văn bản có thể đọc được';
-
-            console.error('❌ PDF text extraction failed:', {
-              isValid: textExtraction.isValid,
-              hasText: !!textExtraction.sanitizedText,
-              textLength: textExtraction.sanitizedText?.length || 0,
-              errors: textExtraction.errors,
-              warnings: textExtraction.warnings
-            });
-
-            throw new Error(`Could not extract text from PDF: ${errorDetails}`);
           }
-        } else {
-          // Non-PDF files use existing logic  
-          console.log("📄 Using standard import for non-PDF files");
-          
-          // For non-PDF files, use standard import
-          
-          result = await ImportExportService.importCandidates(selectedFile, {
-            onOCRProgress: (progress: number, stage: string, confidence?: number) => {
-              setOcrProgress(progress);
-              setOcrStage(stage);
-              if (confidence !== undefined) {
-                setOcrConfidence(confidence);
-              }
-            }
+        });
+
+        setImportResult(result);
+
+        if (result.success > 0) {
+          toast({
+            title: "Import thành công",
+            description: `Đã import ${result.success} ứng viên thành công.`,
+          });
+          onImportComplete();
+        }
+
+        if (result.failed > 0 || result.duplicates > 0) {
+          toast({
+            title: "Import hoàn tất với lỗi",
+            description: `${result.failed} lỗi, ${result.duplicates} trùng lặp.`,
+            variant: "destructive",
           });
         }
-      }
-
-      clearInterval(progressInterval);
-      setUploadProgress(100);
-      setImportResult(result);
-
-      if (result.success > 0) {
-        toast({
-          title: "Import thành công",
-          description: `Đã import ${result.success} ứng viên thành công${aiMode ? " (với AI)" : ""}.`,
-        });
-        onImportComplete();
-      }
-
-      if (result.failed > 0 || result.duplicates > 0) {
-        toast({
-          title: "Import hoàn tất với lỗi",
-          description: `${result.failed} lỗi, ${result.duplicates} trùng lặp.`,
-          variant: "destructive",
-        });
       }
     } catch (error) {
       console.error("Import error:", error);
+      setOcrStage("❌ Import failed");
       
-      // Enhanced error handling with recovery attempt
-      const recovered = await PDFImportFixService.recoverFromImportError(error, "dialog import");
+      toast({
+        title: "Lỗi import",
+        description: error instanceof Error ? error.message : "Không thể import file. Vui lòng thử lại.",
+        variant: "destructive",
+      });
       
-      if (recovered) {
-        toast({
-          title: "Đang thử khôi phục",
-          description: "Đã phát hiện và khắc phục lỗi. Vui lòng thử lại.",
-          variant: "default",
-        });
-      } else {
-        toast({
-          title: "Lỗi import",
-          description: error instanceof Error ? error.message : "Không thể import file. Vui lòng thử lại.",
-          variant: "destructive",
-        });
-      }
+      const result: ImportResult = {
+        success: 0,
+        failed: 1,
+        duplicates: 0,
+        errors: [error instanceof Error ? error.message : String(error)]
+      };
+      setImportResult(result);
     } finally {
       setIsUploading(false);
     }
@@ -997,7 +911,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 )}
               </div>
 
-              {aiMode && selectedFile?.type === "application/pdf" && (
+              {aiMode && isPDFFile(selectedFile) && (
                 <Alert>
                   <Brain className="w-4 h-4" />
                   <AlertDescription className="text-sm">
@@ -1009,7 +923,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
 
               {aiMode &&
                 selectedFile &&
-                selectedFile.type !== "application/pdf" && (
+                !isPDFFile(selectedFile) && (
                   <Alert variant="destructive">
                     <AlertTriangle className="w-4 h-4" />
                     <AlertDescription className="text-sm">
@@ -1106,7 +1020,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               )}
 
               {/* Regular PDF Notice */}
-              {selectedFile.type === "application/pdf" && !isImageBasedPDF && (
+              {isPDFFile(selectedFile) && !isImageBasedPDF && (
                 <Alert className="border-green-200 bg-green-50">
                   <CheckCircle className="h-4 w-4 text-green-600" />
                   <AlertDescription className="text-green-800 text-sm">
