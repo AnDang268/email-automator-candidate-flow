@@ -187,29 +187,21 @@ export class PDFImportFixService {
       if (!textValidation.isValid && !isGoogleDocsPDF) {
         console.log("❌ Text validation failed:", textValidation.error);
 
-        // ENHANCED: Try OCR if text is too short or confidence is low
-        if (extractionResult.confidence < 0.3 || extractionResult.text.length < 50) {
-          console.log(`🖼️ Low quality text extraction detected (confidence: ${extractionResult.confidence}, length: ${extractionResult.text.length}), attempting OCR...`);
-          errors.push("Text extraction quality too low, trying OCR");
-          const ocrResult = await this.attemptOCRProcessing(file, errors, warnings);
+        // ⭐ ENHANCED: ALWAYS try OCR for failed text extraction (could be image-based PDF)
+        console.log(`🖼️ Text extraction failed validation. Attempting automatic OCR fallback...`);
+        console.log(`🖼️ Extraction details: confidence=${extractionResult.confidence}, length=${extractionResult.text.length}`);
+        
+        errors.push("Text extraction validation failed. Attempting OCR for potentially image-based PDF...");
+        warnings.push("Switching to OCR processing due to low quality text extraction");
+        
+        const ocrResult = await this.attemptOCRProcessing(file, errors, warnings);
 
-          console.log("🖼️ OCR attempt after low quality extraction:", {
-            isValid: ocrResult.isValid,
-            errorsCount: ocrResult.errors.length
-          });
-
-          return ocrResult;
-        }
-
-        errors.push(textValidation.error || "Text validation failed");
-
-        console.log("❌ Returning text validation failure:", {
-          error: textValidation.error,
-          errorsCount: errors.length,
-          errors: errors
+        console.log("🖼️ OCR attempt after validation failure:", {
+          isValid: ocrResult.isValid,
+          errorsCount: ocrResult.errors.length
         });
 
-        return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+        return ocrResult;
       }
 
       // Special handling for Google Docs PDFs
@@ -236,8 +228,13 @@ export class PDFImportFixService {
         // Check if extraction failed due to poor text quality
         if (!candidateInfo) {
           console.error("❌ Vietnamese CV extraction failed: Insufficient text quality");
-          errors.push("PDF text extraction quality is too low. This appears to be an image-based PDF or has encoding issues. Please try converting to a text-based PDF or use OCR.");
-          return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
+          console.log("🖼️ Attempting automatic OCR fallback for potentially image-based PDF...");
+          
+          // ⭐ AUTOMATIC OCR FALLBACK: Try OCR when text extraction fails
+          errors.push("Text extraction insufficient. Attempting OCR for image-based PDF...");
+          warnings.push("Text extraction quality too low. Switching to OCR processing...");
+          
+          return await this.attemptOCRProcessing(file, errors, warnings);
         }
         
         console.log(`✅ Vietnamese CV extraction completed:`, {
