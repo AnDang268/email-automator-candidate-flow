@@ -176,12 +176,17 @@ export class PDFProcessingConfig {
       }
     }
 
-    // Check for metadata contamination
-    if (this.isPDFMetadata(text)) {
-      return {
-        isValid: false,
-        error: this.getErrorMessage('PDF_METADATA_ONLY')
-      };
+    // ⭐ CRITICAL FIX: Do NOT check metadata for OCR processing!
+    // OCR text is already clean and may have weird patterns that look like "garbage"
+    // but are actually valid OCR artifacts. Only check metadata for text extraction.
+    if (method !== 'ocrProcessing') {
+      // Check for metadata contamination (only for text extraction, not OCR)
+      if (this.isPDFMetadata(text)) {
+        return {
+          isValid: false,
+          error: this.getErrorMessage('PDF_METADATA_ONLY')
+        };
+      }
     }
 
     return { isValid: true, warnings };
