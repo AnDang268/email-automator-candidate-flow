@@ -15,7 +15,6 @@
     "allowJs": true,
     "noUnusedLocals": true,
     "strictNullChecks": true,
-    "ignoreDeprecations": "6.0",
     "strict": true,
     "forceConsistentCasingInFileNames": true
   }

@@ -22,10 +22,11 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
 
-    // "baseUrl": ".", // Deprecated, remove for TS 7+ compatibility
-    // "paths": {
-    //   "@/*": ["src/*"]
-    // }
+    // Path aliases configuration
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
   },
   "include": ["src"]
 }

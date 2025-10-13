@@ -41,7 +41,6 @@ import {
   Users,
   UserCheck,
   Brain,
-  Settings,
   Info,
   Globe,
   Languages,
@@ -199,18 +198,18 @@ export function ImportCandidatesDialog({
     isSavingRef.current = true;
 
     // Save config with extensive error handling
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
-        const currentConfig = AIConfigService.getConfig();
-        const maskedCurrentConfig = AIConfigService.getMaskedConfig(); // For secure logging
+        const currentConfig = await AIConfigService.getConfig();
+        const maskedCurrentConfig = await AIConfigService.getMaskedConfig(); // For secure logging
         console.log("💾 Current config before save:", maskedCurrentConfig);
 
         if (currentConfig.enabled !== checked) {
           const updatedConfig = { ...currentConfig, enabled: checked };
-          AIConfigService.saveConfig(updatedConfig);
+          await AIConfigService.saveConfig(updatedConfig);
 
           // Verify save with masked data
-          const maskedVerifyConfig = AIConfigService.getMaskedConfig();
+          const maskedVerifyConfig = await AIConfigService.getMaskedConfig();
           console.log("✅ Config saved and verified:", maskedVerifyConfig);
 
           toast({
@@ -356,7 +355,7 @@ export function ImportCandidatesDialog({
 
         // Show warnings if any
         if (enhancedValidation.warnings && enhancedValidation.warnings.length > 0) {
-          enhancedValidation.warnings.forEach(warning => {
+          enhancedValidation.warnings.forEach((warning: string) => {
             toast({
               title: "Thông báo xử lý",
               description: warning,
@@ -604,10 +603,10 @@ export function ImportCandidatesDialog({
       // Check for duplicates (prioritize email over phone)
       if (existingCandidates && existingCandidates.length > 0) {
         const emailMatch = existingCandidates.find(
-          (c) => c.email === candidateData.email,
+          (c: any) => c.email === candidateData.email,
         );
         const phoneMatch = candidateData.phone ? existingCandidates.find(
-          (c) => c.phone === candidateData.phone,
+          (c: any) => c.phone === candidateData.phone,
         ) : null;
 
         if (emailMatch) {
@@ -851,7 +850,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
   return (
     <Dialog
       open={open}
-      onOpenChange={(open) => {
+      onOpenChange={(open: boolean) => {
         if (!open) resetDialog();
         onOpenChange(open);
       }}
@@ -1245,7 +1244,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
                     <div className="max-h-32 overflow-y-auto space-y-1">
-                      {importResult.errors.slice(0, 5).map((error, index) => (
+                      {importResult.errors.slice(0, 5).map((error: any, index: number) => (
                         <div key={index} className="text-sm">
                           {typeof error === 'string'
                             ? error
