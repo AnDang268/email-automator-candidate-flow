@@ -3,6 +3,7 @@ import Papa from "papaparse";
 import { CandidateFormData } from "@/types/database";
 import { appConfigService } from "./appConfigService";
 import { sanitizeFilename } from "@/utils/fileNameUtils";
+import { isPDFFile, getFileExtension } from "@/utils/fileTypeGuards";
 
 export interface ParsedCandidate {
   full_name: string;

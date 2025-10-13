@@ -30,6 +30,7 @@ import {
   BatchImportProgress,
   BatchImportResult,
 } from "@/services/batchImportService";
+import { isPDFFile, getFileExtension } from "@/utils/fileTypeGuards";
 
 interface BatchImportDialogProps {
   open: boolean;
@@ -54,8 +55,26 @@ export function BatchImportDialog({
   const { toast } = useToast();
 
   const onDrop = useCallback(
-    (acceptedFiles: File[]) => {
-      const newFiles = [...selectedFiles, ...acceptedFiles];
+    (droppedFiles: File[]) => {
+      const allowedExtensions = ["csv", "xls", "xlsx", "json"];
+
+      const validFiles = droppedFiles.filter(file => {
+        const extension = getFileExtension(file);
+        return isPDFFile(file) || allowedExtensions.includes(extension);
+      });
+
+      const rejectedCount = droppedFiles.length - validFiles.length;
+      if (rejectedCount > 0) {
+        toast({
+          title: "File không hợp lệ",
+          description: `${rejectedCount} file đã bị loại do không đúng định dạng (CSV, Excel, JSON, PDF).`,
+          variant: "warning",
+        });
+      }
+
+      if (validFiles.length === 0) return;
+
+      const newFiles = [...selectedFiles, ...validFiles];
 
       if (newFiles.length > 10) {
         toast({
@@ -74,15 +93,6 @@ export function BatchImportDialog({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: {
-      "text/csv": [".csv"],
-      "application/vnd.ms-excel": [".xls"],
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
-        ".xlsx",
-      ],
-      "application/json": [".json"],
-      "application/pdf": [".pdf"],
-    },
     maxSize: 10 * 1024 * 1024, // 10MB
     multiple: true,
   });
