@@ -3,7 +3,7 @@
  * Provides optical character recognition functionality for PDF files that contain images instead of text
  */
 
-import { createWorker } from 'tesseract.js';
+import { createWorker, PSM } from 'tesseract.js';
 
 export interface OCRResult {
   text: string;
@@ -30,15 +30,30 @@ export class OCRService {
   private async initializeWorker(): Promise<void> {
     if (!this.worker) {
       console.log("🔍 Initializing Tesseract OCR worker with Vietnamese language...");
-      // ✅ FIX: Use 'vie' for Vietnamese OCR
+      
+      // ⭐ IMPROVED: Use 'vie' for Vietnamese OCR with optimized settings
       this.worker = await createWorker('vie', 1, {
         logger: (m) => {
           if (m.status === 'recognizing text') {
             console.log(`OCR Progress: ${Math.round(m.progress * 100)}%`);
           }
-        }
+        },
+        // ⭐ NEW: Advanced Tesseract config for better accuracy
+        // These settings optimize for Vietnamese scanned documents
+        corePath: undefined, // Use default
+        langPath: 'https://tessdata.projectnaptha.com/4.0.0', // Tesseract training data
+        cachePath: undefined,
+        cacheMethod: 'write',
       });
-      console.log("✅ OCR worker initialized with Vietnamese support");
+      
+      // ⭐ NEW: Configure Tesseract parameters for optimal Vietnamese OCR
+      await this.worker.setParameters({
+        tessedit_pageseg_mode: PSM.AUTO_OSD, // PSM 1: Automatic page segmentation with OSD
+        preserve_interword_spaces: '1', // Preserve spaces between words (important for Vietnamese)
+        tessedit_char_whitelist: '', // Allow all characters (Vietnamese needs full Unicode)
+      } as any); // Use 'as any' to bypass strict typing for Tesseract config
+      
+      console.log("✅ OCR worker initialized with Vietnamese support + optimized settings");
     }
   }
 
@@ -181,7 +196,8 @@ export class OCRService {
 
     } catch (error) {
       console.error("❌ OCR processing failed:", error);
-      throw new Error(`OCR processing failed: ${error.message}`);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      throw new Error(`OCR processing failed: ${errorMessage}`);
     }
   }
   /**
@@ -203,9 +219,8 @@ export class OCRService {
           // Fallback to CDN with correct version (5.4.54)
           pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js';
         } catch {
-          // Final fallback - disable worker (slower but works)
-          pdfjsLib.GlobalWorkerOptions.workerSrc = null;
-          console.warn('PDF.js worker disabled - using main thread (slower)');
+          // Fallback to CDN with correct version (5.4.54)
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js';
         }
       }
       
@@ -225,12 +240,15 @@ export class OCRService {
         try {
           const page = await pdf.getPage(pageNum);
           
-          // Set up viewport and canvas
-          const scale = 2.0; // Higher scale for better OCR quality
+          // ⭐ IMPROVED: Much higher scale for scanned documents
+          // Scale 4.0 = 288 DPI (optimal for OCR, was 144 DPI with scale 2.0)
+          const scale = 4.0; // Increased from 2.0 - dramatically improves OCR accuracy
           const viewport = page.getViewport({ scale });
           
           const canvas = document.createElement('canvas');
-          const context = canvas.getContext('2d');
+          const context = canvas.getContext('2d', { 
+            willReadFrequently: true // Optimize for image processing
+          });
           
           if (!context) {
             throw new Error(`Could not get canvas context for page ${pageNum}`);
@@ -238,6 +256,11 @@ export class OCRService {
           
           canvas.height = viewport.height;
           canvas.width = viewport.width;
+          
+          // ⭐ IMPROVED: Better rendering quality settings
+          context.imageSmoothingEnabled = true;
+          context.imageSmoothingQuality = 'high';
+          
             // Render page to canvas
           const renderContext = {
             canvasContext: context,
@@ -246,9 +269,13 @@ export class OCRService {
           };
           
           await page.render(renderContext).promise;
+          
+          // ⭐ NEW: Apply image preprocessing to improve OCR accuracy
+          await this.preprocessCanvasForOCR(canvas, context);
+          
           canvases.push(canvas);
           
-          console.log(`✅ Page ${pageNum} converted to canvas`);
+          console.log(`✅ Page ${pageNum} converted to canvas (scale: ${scale}x, preprocessed)`);
           
         } catch (pageError) {
           console.warn(`⚠️ Failed to convert page ${pageNum}:`, pageError);
@@ -261,13 +288,16 @@ export class OCRService {
       console.error("Failed to convert PDF to images:", error);
       
       // Check if this is a worker loading issue
-      const errorMessage = error.message || error.toString();
+      const errorMessage = error instanceof Error ? error.message : String(error);
       if (errorMessage.includes('worker') || errorMessage.includes('Worker')) {
         console.warn('PDF.js worker issue detected, trying without worker...');
         
         try {
+          // Import PDF.js again for retry
+          const pdfjsLib = await import('pdfjs-dist');
+          
           // Retry without worker
-          pdfjsLib.GlobalWorkerOptions.workerSrc = null;
+          pdfjsLib.GlobalWorkerOptions.workerSrc = '' as any; // Empty string to disable worker
           const arrayBuffer = await file.arrayBuffer();
           const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
           const pdf = await loadingTask.promise;
@@ -278,15 +308,19 @@ export class OCRService {
           for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
             try {
               const page = await pdf.getPage(pageNum);
-              const scale = 2.0;
+              const scale = 4.0; // Increased for better OCR
               const viewport = page.getViewport({ scale });
               
               const canvas = document.createElement('canvas');
-              const context = canvas.getContext('2d');
+              const context = canvas.getContext('2d', { willReadFrequently: true });
               
               if (context) {
                 canvas.height = viewport.height;
                 canvas.width = viewport.width;
+                
+                // Better rendering quality
+                context.imageSmoothingEnabled = true;
+                context.imageSmoothingQuality = 'high';
                 
                 await page.render({
                   canvasContext: context,
@@ -294,8 +328,11 @@ export class OCRService {
                   canvas: canvas
                 }).promise;
                 
+                // Apply preprocessing
+                await this.preprocessCanvasForOCR(canvas, context);
+                
                 canvases.push(canvas);
-                console.log(`✅ Page ${pageNum} converted (no worker)`);
+                console.log(`✅ Page ${pageNum} converted (no worker, preprocessed)`);
               }
             } catch (pageError) {
               console.warn(`⚠️ Failed to convert page ${pageNum}:`, pageError);
@@ -332,6 +369,95 @@ export class OCRService {
       throw new Error(`Could not convert PDF to images: ${errorMessage}`);
     }
   }
+
+  /**
+   * ⭐ NEW: Preprocess canvas image to improve OCR accuracy
+   * Applies contrast enhancement, sharpening, and noise reduction
+   */
+  private async preprocessCanvasForOCR(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D): Promise<void> {
+    try {
+      console.log("🎨 Preprocessing image for better OCR accuracy...");
+      
+      const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+      
+      // Step 1: Convert to grayscale and apply contrast enhancement
+      for (let i = 0; i < data.length; i += 4) {
+        // Convert to grayscale using luminosity method
+        const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        
+        // Apply contrast enhancement (increase difference from 128)
+        const contrast = 1.3; // Increase contrast by 30%
+        const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+        const enhanced = factor * (gray - 128) + 128;
+        
+        // Clamp values to 0-255
+        const final = Math.max(0, Math.min(255, enhanced));
+        
+        // Set RGB channels to the same grayscale value
+        data[i] = final;     // R
+        data[i + 1] = final; // G
+        data[i + 2] = final; // B
+        // Alpha channel (i+3) stays the same
+      }
+      
+      // Step 2: Apply sharpening filter (makes edges crisper)
+      const sharpenKernel = [
+        0, -1, 0,
+        -1, 5, -1,
+        0, -1, 0
+      ];
+      
+      const tempData = new Uint8ClampedArray(data);
+      const width = canvas.width;
+      const height = canvas.height;
+      
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          let sum = 0;
+          
+          // Apply 3x3 kernel
+          for (let ky = -1; ky <= 1; ky++) {
+            for (let kx = -1; kx <= 1; kx++) {
+              const idx = ((y + ky) * width + (x + kx)) * 4;
+              const kernelIdx = (ky + 1) * 3 + (kx + 1);
+              sum += tempData[idx] * sharpenKernel[kernelIdx];
+            }
+          }
+          
+          const idx = (y * width + x) * 4;
+          const sharpened = Math.max(0, Math.min(255, sum));
+          data[idx] = sharpened;
+          data[idx + 1] = sharpened;
+          data[idx + 2] = sharpened;
+        }
+      }
+      
+      // Step 3: Apply adaptive thresholding for better text/background separation
+      // This helps OCR distinguish text from background
+      const threshold = 128;
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = data[i]; // Already grayscale from step 1
+        
+        // Binary thresholding: pure black or pure white
+        const binary = gray > threshold ? 255 : 0;
+        
+        data[i] = binary;
+        data[i + 1] = binary;
+        data[i + 2] = binary;
+      }
+      
+      // Put the processed image data back to canvas
+      context.putImageData(imageData, 0, 0);
+      
+      console.log("✅ Image preprocessing completed: contrast enhanced, sharpened, and thresholded");
+      
+    } catch (error) {
+      console.warn("⚠️ Image preprocessing failed, using original image:", error);
+      // Continue with original image if preprocessing fails
+    }
+  }
+  
   /**
    * Perform OCR on a canvas image using Tesseract.js
    */

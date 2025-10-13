@@ -527,12 +527,15 @@ export class PDFImportFixService {
       // Add OCR processing metadata
       candidateInfo.extractedText = `[Processing Method: OCR]\n\n${candidateInfo.extractedText}`;
 
-      // Sanitize OCR content
-      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(candidateInfo.extractedText);
+      // ⭐ CRITICAL FIX: DO NOT sanitize OCR text - it destroys Vietnamese characters!
+      // OCR already produces clean text, additional sanitization ruins it
+      const sanitizedText = candidateInfo.extractedText
+        .trim()
+        .substring(0, 50000); // Just limit size, NO aggressive sanitization
 
       warnings.push(PDFProcessingConfig.getErrorMessage('OCR_SUCCESS'));
 
-      console.log(`✅ OCR processing completed successfully`);
+      console.log(`✅ OCR processing completed successfully - ${sanitizedText.length} characters preserved`);
 
       return {
         isValid: true,
