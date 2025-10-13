@@ -322,7 +322,7 @@ export class PDFImportFixService {
 
       // Adjust content requirements based on processing method
       const isOCRProcessed = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
-      const minimumContentLength = isOCRProcessed ? 10 : 15; // ULTRA RELAXED: 10 for OCR, 15 for normal
+      const minimumContentLength = 5; // ⭐ ULTRA RELAXED: 5 chars minimum (same for all methods to enable fallback)
       const hasMinimumContent = cleanContent.length >= minimumContentLength;
       
       // ✅ RELAXED: Email is NOT required - only name is essential
