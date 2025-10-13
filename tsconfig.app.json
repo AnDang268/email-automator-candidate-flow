@@ -21,7 +21,6 @@
     "noImplicitAny": true,
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true,
-    "ignoreDeprecations": "6.0",
 
     // "baseUrl": ".", // Deprecated, remove for TS 7+ compatibility
     // "paths": {
