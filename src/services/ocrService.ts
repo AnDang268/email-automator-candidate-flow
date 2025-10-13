@@ -4,7 +4,6 @@
  */
 
 import { createWorker } from 'tesseract.js';
-import { UnicodeSanitizer } from '../utils/unicodeSanitizer';
 
 export interface OCRResult {
   text: string;
@@ -30,9 +29,16 @@ export class OCRService {
 
   private async initializeWorker(): Promise<void> {
     if (!this.worker) {
-      console.log("🔍 Initializing Tesseract OCR worker...");
-      this.worker = await createWorker('eng');
-      console.log("✅ OCR worker initialized");
+      console.log("🔍 Initializing Tesseract OCR worker with Vietnamese language...");
+      // ✅ FIX: Use 'vie' for Vietnamese OCR
+      this.worker = await createWorker('vie', 1, {
+        logger: (m) => {
+          if (m.status === 'recognizing text') {
+            console.log(`OCR Progress: ${Math.round(m.progress * 100)}%`);
+          }
+        }
+      });
+      console.log("✅ OCR worker initialized with Vietnamese support");
     }
   }
 
@@ -156,10 +162,15 @@ export class OCRService {
 
       const averageConfidence = pages.length > 0 ? totalConfidence / pages.length : 0;
       
-      // Clean and sanitize the extracted text
-      const cleanedText = UnicodeSanitizer.sanitizeExtractedText(totalText.trim());
+      // ✅ FIX: DO NOT use UnicodeSanitizer - it destroys OCR content
+      // Only do minimal cleaning: trim whitespace and limit size
+      const cleanedText = totalText
+        .trim()
+        .replace(/\n{3,}/g, '\n\n') // Collapse excessive newlines
+        .substring(0, 50000); // Limit size
 
       console.log(`✅ OCR processing completed: ${cleanedText.length} characters extracted`);
+      console.log(`📝 OCR sample: "${cleanedText.substring(0, 300)}..."`);
 
       return {
         text: cleanedText,
@@ -410,49 +421,39 @@ export class OCRService {
     const fileName = file.name;
     const fileSize = file.size;
     
-    // Try to extract any embedded text first
-    try {
-      const { ClientSidePDFParser } = await import('./clientSidePDFParser');
-      const extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
-      
-      if (extractedText && extractedText.length > 50) {
-        console.log("✅ Found some embedded text in image PDF");
-        return {
-          text: UnicodeSanitizer.sanitizeExtractedText(extractedText),
-          confidence: 0.6,
-          isImageBased: true,
-          pages: [{
-            pageNumber: 1,
-            text: extractedText,
-            confidence: 0.6
-          }]
-        };
-      }
-    } catch (error) {
-      console.warn("Could not extract embedded text:", error);
-    }
+    // ❌ DO NOT try ClientSidePDFParser for image PDFs - it only extracts PDF metadata garbage!
+    // For image-based PDFs, ONLY OCR can extract real content
+    
+    console.warn("⚠️ Primary OCR failed. This image-based PDF requires manual processing.");
 
     // Generate informative placeholder
     const placeholderText = `
-OCR Notice: Image-based PDF Detected
+⚠️ OCR FAILED - Image-Based PDF Detected
 
-File Information:
-- Name: ${fileName}
-- Size: ${(fileSize / 1024).toFixed(1)} KB
-- Type: Image-based PDF
+File: ${fileName} (${(fileSize / 1024).toFixed(1)} KB)
+Type: Scanned document without searchable text layer
 
-To process this CV, you have these options:
-1. Convert the PDF to a text-based format
-2. Manually enter the candidate information
-3. Use a different CV file format
+❌ Automatic text extraction failed.
 
-Common information to extract manually:
+✅ Recommended Solutions:
+1. Enable AI Mode and try again (better OCR processing)
+2. Use Adobe Acrobat to add OCR text layer: File → Export to → Searchable Image (PDF)
+3. Provide a higher quality scan (minimum 300 DPI, preferably 600 DPI)
+4. Convert to text-based PDF or Word document
+5. Manually enter candidate information
+
+⚙️ Technical Details:
+- This PDF contains only images (no text layer)
+- OCR (Optical Character Recognition) failed to extract text
+- Possible causes: Low scan quality, handwritten text, poor contrast
+
+📝 Manual Entry Required:
+Please extract these fields manually:
 - Full Name (Họ tên)
-- Email address
-- Phone number (Số điện thoại)
+- Email address  
+- Phone (Số điện thoại)
 - Address (Địa chỉ)
-- Skills and experience
-- Education background
+- Skills, Experience, Education
     `.trim();
 
     return {
