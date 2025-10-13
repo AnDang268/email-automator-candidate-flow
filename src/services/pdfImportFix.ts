@@ -355,8 +355,10 @@ export class PDFImportFixService {
       // ENHANCED: More lenient content requirement - accept if we have essential data
       if (!hasMinimumContent) {
         if (hasEssentialData && hasReasonableContent) {
-          // We have name and email with at least 15 chars - that's acceptable
+          // CRITICAL FIX: We have name and email with at least 10 chars - that's acceptable
+          // Don't add error, just warning
           warnings.push(`Nội dung PDF ngắn (${cleanContent.length} ký tự) nhưng có thông tin cơ bản`);
+          console.log(`✅ BYPASSING content length check - have essential data (name: ${candidateInfo.full_name}, email: ${candidateInfo.email})`);
         } else if (!hasEssentialData) {
           // Missing essential data - this is a real problem
           errors.push(`Nội dung PDF quá ngắn (${cleanContent.length} < ${minimumContentLength} ký tự cần thiết)`);
