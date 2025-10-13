@@ -65,7 +65,8 @@ export class PDFImportFixService {
     }
     
     try {
-      console.log(`🔍 Enhanced PDF validation and extraction for: ${file.name} (AI Mode: ${useAIMode})`);
+      console.log(`�🚀🚀 STARTING PDF VALIDATION - FILE: ${file.name}, SIZE: ${file.size} bytes`);
+      console.log(`�🔍 Enhanced PDF validation and extraction for: ${file.name} (AI Mode: ${useAIMode})`);
       
       // Step 1: Validate file basics
       const fileValidation = PDFProcessingConfig.validateFile(file);
@@ -99,6 +100,13 @@ export class PDFImportFixService {
           'Enhanced PDF Text Extraction',
           file
         );
+        console.log(`✅✅✅ EXTRACTION COMPLETED:`, {
+          method: extractionResult.method,
+          confidence: extractionResult.confidence,
+          textLength: extractionResult.text.length,
+          vietnameseChars: extractionResult.metadata.vietnameseCharacters,
+          textPreview: extractionResult.text.substring(0, 300)
+        });
         console.log(`✅ Enhanced extraction completed:`, {
           method: extractionResult.method,
           confidence: extractionResult.confidence,
