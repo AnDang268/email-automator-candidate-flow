@@ -83,6 +83,12 @@ export function ImportCandidatesDialog({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  
+  // ✅ Batch processing state for multiple files
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [currentFileIndex, setCurrentFileIndex] = useState(0);
+  const [batchResults, setBatchResults] = useState<ImportResult[]>([]);
+  
   // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
   const [isAIAvailable, setIsAIAvailable] = useState(false);
@@ -241,57 +247,62 @@ export function ImportCandidatesDialog({
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    // Support multiple files - take the first one for now
-    // TODO: Implement batch processing for multiple files
-    const file = acceptedFiles[0];
-    if (file) {
-      setSelectedFile(file);
-      setImportResult(null);
-      setOcrProgress(0);
-      setOcrStage("");
-      setOcrConfidence(null);
-      setIsImageBasedPDF(false);
-      setDetectedLanguage(null);
-      setLanguageConfidence(0);
+    // ✅ BATCH PROCESSING: Store all files and prepare for sequential processing
+    if (acceptedFiles.length === 0) return;
 
-      if (acceptedFiles.length > 1) {
-        toast({
-          title: "Nhiều file được chọn",
-          description: `Đã chọn ${acceptedFiles.length} files. Hiện tại chỉ xử lý file đầu tiên: ${file.name}. Batch import sẽ có trong phiên bản tiếp theo.`,
-          variant: "default",
-        });
-      }
-      
-      // Check if it's an image-based PDF when selected
-      if (file.type === "application/pdf") {
-        try {
-          const { OCRService } = await import("@/services/ocrService");
-          const isImageBased = OCRService.isImageBasedPDF(await file.text());
-          setIsImageBasedPDF(isImageBased);
-          
-          if (isImageBased) {
-            toast({
-              title: "PDF chứa hình ảnh được phát hiện",
-              description: "File này sẽ cần OCR để trích xuất văn bản. Hãy bật AI Mode để có kết quả tốt nhất.",
-              variant: "default",
-            });
-          }
-          
-          // Try basic language detection from file content preview
-          try {
-            const fileText = await file.text();
-            const sampleText = fileText.substring(0, 5000); // First 5KB for preview
-            const languageDetection = LanguageDetectionService.detectLanguage(sampleText);
-            setDetectedLanguage(languageDetection.detectedLanguage);
-            setLanguageConfidence(languageDetection.confidence);
-            
-            console.log(`🌐 Language detected: ${languageDetection.detectedLanguage} (confidence: ${languageDetection.confidence.toFixed(2)})`);
-          } catch (error) {
-            console.warn("Could not detect language:", error);
-          }
-        } catch (error) {
-          console.warn("Could not check if PDF is image-based:", error);
+    // Store all files
+    setSelectedFiles(acceptedFiles);
+    setSelectedFile(acceptedFiles[0]); // Keep first file for compatibility
+    setCurrentFileIndex(0);
+    setBatchResults([]);
+    setImportResult(null);
+    setOcrProgress(0);
+    setOcrStage("");
+    setOcrConfidence(null);
+    setIsImageBasedPDF(false);
+    setDetectedLanguage(null);
+    setLanguageConfidence(0);
+
+    // Show notification for multiple files
+    if (acceptedFiles.length > 1) {
+      toast({
+        title: "✅ Nhiều file được chọn",
+        description: `Đã chọn ${acceptedFiles.length} files. Click "Import" để xử lý tuần tự tất cả files.`,
+        variant: "default",
+        duration: 5000,
+      });
+    }
+
+    // Check first file if it's an image-based PDF
+    const firstFile = acceptedFiles[0];
+    if (firstFile.type === "application/pdf") {
+      try {
+        const { OCRService } = await import("@/services/ocrService");
+        const isImageBased = OCRService.isImageBasedPDF(await firstFile.text());
+        setIsImageBasedPDF(isImageBased);
+
+        if (isImageBased) {
+          toast({
+            title: "PDF chứa hình ảnh được phát hiện",
+            description: "File này sẽ cần OCR để trích xuất văn bản. Hãy bật AI Mode để có kết quả tốt nhất.",
+            variant: "default",
+          });
         }
+
+        // Try basic language detection from file content preview
+        try {
+          const fileText = await firstFile.text();
+          const sampleText = fileText.substring(0, 5000); // First 5KB for preview
+          const languageDetection = LanguageDetectionService.detectLanguage(sampleText);
+          setDetectedLanguage(languageDetection.detectedLanguage);
+          setLanguageConfidence(languageDetection.confidence);
+
+          console.log(`🌐 Language detected: ${languageDetection.detectedLanguage} (confidence: ${languageDetection.confidence.toFixed(2)})`);
+        } catch (error) {
+          console.warn("Could not detect language:", error);
+        }
+      } catch (error) {
+        console.warn("Could not check if PDF is image-based:", error);
       }
     }
   }, [toast]);
@@ -312,13 +323,14 @@ export function ImportCandidatesDialog({
   });
 
   const handleImport = async () => {
-    if (!selectedFile) return;
+    if (selectedFiles.length === 0) return;
 
     setIsUploading(true);
     setUploadProgress(0);
     setOcrProgress(0);
     setOcrStage("");
     setOcrConfidence(null);
+    setBatchResults([]);
 
     try {
       // Pre-import validation and preparation
@@ -327,20 +339,39 @@ export function ImportCandidatesDialog({
         throw new Error("Import preparation failed");
       }
 
-      // Enhanced progress simulation with OCR stages
-      const progressInterval = setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev >= 90) {
-            clearInterval(progressInterval);
-            return prev;
-          }
-          return prev + 10;
+      // Aggregate results across all files
+      const totalResult: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
+      const fileResults: ImportResult[] = [];
+
+      // ✅ PROCESS EACH FILE SEQUENTIALLY
+      for (let fileIndex = 0; fileIndex < selectedFiles.length; fileIndex++) {
+        const currentFile = selectedFiles[fileIndex];
+        setCurrentFileIndex(fileIndex);
+        setSelectedFile(currentFile); // Update for legacy code compatibility
+
+        // Show progress toast for current file
+        toast({
+          title: `Đang xử lý file ${fileIndex + 1}/${selectedFiles.length}`,
+          description: `📄 ${currentFile.name} (${(currentFile.size / 1024).toFixed(0)} KB)`,
         });
-      }, 200);
 
-      let result: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
+        setOcrStage(`⏳ File ${fileIndex + 1}/${selectedFiles.length}: ${currentFile.name}`);
 
-      if (aiMode && isAIAvailable && selectedFile.type === "application/pdf") {
+        // Enhanced progress simulation with OCR stages
+        const progressInterval = setInterval(() => {
+          setUploadProgress((prev) => {
+            if (prev >= 90) {
+              clearInterval(progressInterval);
+              return prev;
+            }
+            return prev + 10;
+          });
+        }, 200);
+
+        let result: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
+
+        try {
+          if (aiMode && isAIAvailable && currentFile.type === "application/pdf") {
         // AI PDF processing with enhanced extraction
         // --- ENFORCE STRICT VALIDATION BEFORE AI/DB ---
         console.log("🤖 Using AI mode with enhanced PDF extraction");
@@ -361,7 +392,7 @@ export function ImportCandidatesDialog({
         }
 
         // First use enhanced PDF validation and extraction
-        const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, aiMode);
+        const enhancedValidation = await PDFImportFixService.validateAndExtractPDFContent(currentFile, aiMode);
 
         // Show warnings if any
         if (enhancedValidation.warnings && enhancedValidation.warnings.length > 0) {
@@ -434,7 +465,7 @@ export function ImportCandidatesDialog({
         }
       } else {
         // Standard import with OCR support for image-based PDFs
-        if (isImageBasedPDF && selectedFile.type === "application/pdf") {
+        if (isImageBasedPDF && currentFile.type === "application/pdf") {
           setOcrStage("Phát hiện PDF hình ảnh, khởi tạo OCR...");
           toast({
             title: "Xử lý PDF hình ảnh",
@@ -445,17 +476,17 @@ export function ImportCandidatesDialog({
         console.log("📄 Using enhanced language-specific PDF extraction for import");
         
         // Use new language-specific extractor
-        if (selectedFile.type === "application/pdf") {
+        if (currentFile.type === "application/pdf") {
           setOcrStage("Đang phân tích ngôn ngữ và trích xuất dữ liệu...");
           
           // First extract text from PDF
-          const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(selectedFile, false);
+          const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(currentFile, false);
           
           if (textExtraction.isValid && textExtraction.sanitizedText) {
             // Use language-specific extractor
             const extractionResult = await LanguageSpecificCVExtractor.extractCV(
               textExtraction.sanitizedText,
-              selectedFile.name
+              currentFile.name
             );
 
             if (extractionResult.success && extractionResult.data) {
@@ -526,7 +557,7 @@ export function ImportCandidatesDialog({
           
           // For non-PDF files, use standard import
           
-          result = await ImportExportService.importCandidates(selectedFile, {
+          result = await ImportExportService.importCandidates(currentFile, {
             onOCRProgress: (progress: number, stage: string, confidence?: number) => {
               setOcrProgress(progress);
               setOcrStage(stage);
@@ -540,22 +571,59 @@ export function ImportCandidatesDialog({
 
       clearInterval(progressInterval);
       setUploadProgress(100);
-      setImportResult(result);
 
-      if (result.success > 0) {
-        toast({
-          title: "Import thành công",
-          description: `Đã import ${result.success} ứng viên thành công${aiMode ? " (với AI)" : ""}.`,
-        });
-        onImportComplete();
+        } catch (fileError) {
+          // Handle error for individual file
+          console.error(`Error processing file ${fileIndex + 1}:`, fileError);
+          result.failed++;
+          result.errors.push(`${currentFile.name}: ${fileError instanceof Error ? fileError.message : 'Unknown error'}`);
+          clearInterval(progressInterval);
+        }
+
+        // Store per-file result
+        fileResults.push(result);
+        
+        // Aggregate to total
+        totalResult.success += result.success;
+        totalResult.failed += result.failed;
+        totalResult.duplicates += result.duplicates;
+        totalResult.errors.push(...result.errors);
+
+        // Show per-file completion toast
+        if (result.success > 0) {
+          toast({
+            title: `✅ File ${fileIndex + 1}/${selectedFiles.length} hoàn tất`,
+            description: `${currentFile.name}: ${result.success} thành công`,
+          });
+        } else if (result.failed > 0) {
+          toast({
+            title: `❌ File ${fileIndex + 1}/${selectedFiles.length} thất bại`,
+            description: `${currentFile.name}: Không thể import`,
+            variant: "destructive",
+          });
+        }
+
+        // Small delay between files
+        if (fileIndex < selectedFiles.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
       }
 
-      if (result.failed > 0 || result.duplicates > 0) {
+      // ✅ END OF LOOP - Set final results
+      setBatchResults(fileResults);
+      setImportResult(totalResult);
+
+      // Show final summary toast
+      if (selectedFiles.length > 1) {
         toast({
-          title: "Import hoàn tất với lỗi",
-          description: `${result.failed} lỗi, ${result.duplicates} trùng lặp.`,
-          variant: "destructive",
+          title: "🎉 Batch Import Hoàn Tất",
+          description: `✅ ${totalResult.success} thành công | ❌ ${totalResult.failed} thất bại | ⚠️ ${totalResult.duplicates} trùng lặp`,
+          duration: 8000,
         });
+      }
+
+      if (totalResult.success > 0) {
+        onImportComplete();
       }
     } catch (error) {
       console.error("Import error:", error);
@@ -1075,21 +1143,50 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             </div>
           )}
 
-          {/* Selected File */}
-          {selectedFile && !isUploading && !importResult && (
+          {/* Selected Files */}
+          {selectedFiles.length > 0 && !isUploading && !importResult && (
             <div className="space-y-3">
               <Alert>
                 <FileText className="h-4 w-4" />
                 <AlertDescription>
-                  <div className="flex items-center justify-between">
-                    <span>File đã chọn: {selectedFile.name}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedFile(null)}
-                    >
-                      <XCircle className="h-4 w-4" />
-                    </Button>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">
+                        {selectedFiles.length === 1 
+                          ? `File đã chọn: ${selectedFiles[0].name}`
+                          : `Đã chọn ${selectedFiles.length} files (sẽ xử lý tuần tự)`
+                        }
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedFiles([]);
+                          setSelectedFile(null);
+                          setCurrentFileIndex(0);
+                        }}
+                      >
+                        <XCircle className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    
+                    {/* Show list of files if multiple */}
+                    {selectedFiles.length > 1 && (
+                      <div className="mt-2 pl-2 space-y-1 text-sm border-l-2 border-blue-300">
+                        {selectedFiles.map((file, index) => (
+                          <div key={index} className="flex items-center gap-2 text-gray-700">
+                            <span className="text-blue-600 font-medium">{index + 1}.</span>
+                            <span className="truncate flex-1">{file.name}</span>
+                            <span className="text-gray-400 text-xs">
+                              ({(file.size / 1024).toFixed(0)} KB)
+                            </span>
+                          </div>
+                        ))}
+                        <div className="text-xs text-blue-600 font-medium mt-2">
+                          ⏱️ Thời gian dự kiến: ~{selectedFiles.length * 3} phút
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </AlertDescription>
               </Alert>
@@ -1109,7 +1206,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                         }
                       </div>
                       <div className="flex items-center gap-2 text-xs">
-                        <span>⏱️ Thời gian xử lý: 2-5 phút</span>
+                        <span>⏱️ Thời gian xử lý: 2-5 phút/file</span>
                         <span>📊 Độ chính xác: {aiMode ? "85-95%" : "70-85%"}</span>
                       </div>
                     </div>
@@ -1118,7 +1215,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               )}
 
               {/* Regular PDF Notice */}
-              {selectedFile.type === "application/pdf" && !isImageBasedPDF && (
+              {selectedFile && selectedFile.type === "application/pdf" && !isImageBasedPDF && (
                 <Alert className="border-green-200 bg-green-50">
                   <CheckCircle className="h-4 w-4 text-green-600" />
                   <AlertDescription className="text-green-800 text-sm">
