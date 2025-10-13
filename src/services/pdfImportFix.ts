@@ -325,12 +325,24 @@ export class PDFImportFixService {
 
       // Adjust content requirements based on processing method
       const isOCRProcessed = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
-      const minimumContentLength = isOCRProcessed ? 15 : 20; // DRASTICALLY REDUCED: 15 for OCR, 20 for normal
+      const minimumContentLength = isOCRProcessed ? 10 : 15; // ULTRA RELAXED: 10 for OCR, 15 for normal
       const hasMinimumContent = cleanContent.length >= minimumContentLength;
       
       // ✅ RELAXED: Email is NOT required - only name is essential
       const hasEssentialData = hasValidName; // Only require name, not email
-      const hasReasonableContent = cleanContent.length >= 10; // DRASTICALLY REDUCED: Very minimum threshold
+      const hasReasonableContent = cleanContent.length >= 5; // ULTRA MINIMAL: 5 chars minimum
+
+      console.log(`🔍 VALIDATION CHECK:`, {
+        cleanContentLength: cleanContent.length,
+        minimumContentLength,
+        hasMinimumContent,
+        hasValidName,
+        hasValidEmail,
+        hasEssentialData,
+        hasReasonableContent,
+        isOCRProcessed,
+        cleanContentSample: cleanContent.substring(0, 200)
+      });
 
       // Store initial error count to avoid circular logic
       const initialErrorCount = errors.length;
@@ -353,12 +365,13 @@ export class PDFImportFixService {
       // ENHANCED: More lenient content requirement - accept if we have essential data
       if (!hasMinimumContent) {
         if (hasEssentialData && hasReasonableContent) {
-          // CRITICAL FIX: We have name and email with at least 10 chars - that's acceptable
+          // CRITICAL FIX: We have name with at least 5 chars - that's acceptable
           // Don't add error, just warning
           warnings.push(`Nội dung PDF ngắn (${cleanContent.length} ký tự) nhưng có thông tin cơ bản`);
-          console.log(`✅ BYPASSING content length check - have essential data (name: ${candidateInfo.full_name}, email: ${candidateInfo.email})`);
+          console.log(`✅ BYPASSING content length check - have essential data (name: ${candidateInfo.full_name})`);
         } else if (!hasEssentialData) {
           // Missing essential data - this is a real problem
+          console.error(`❌ VALIDATION FAILED: No essential data and content too short (${cleanContent.length} < ${minimumContentLength})`);
           errors.push(`Nội dung PDF quá ngắn (${cleanContent.length} < ${minimumContentLength} ký tự cần thiết)`);
           isValid = false;
         }
