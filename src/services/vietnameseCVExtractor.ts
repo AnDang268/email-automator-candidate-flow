@@ -494,18 +494,24 @@ export class VietnameseCVExtractor {
     // Enhanced handling for Vietnamese names WITHOUT diacritics (like TRAN_LAM_MINH_QUYEN)
     if (fileName.match(/^[A-Z]+(_[A-Z]+){1,4}\.pdf$/i)) {
       const nameWithoutExtension = fileName.replace(/\.pdf$/i, '');
-      const nameParts = nameWithoutExtension.split('_');
-      
+      let nameParts = nameWithoutExtension.split('_');
+
       console.log(`🔍 Processing underscore-separated filename: "${fileName}" → parts: [${nameParts.join(', ')}]`);
-      
+
+      // ENHANCED: If we have 4 parts and last part is very short (likely suffix like "AC"), use only first 3 parts
+      if (nameParts.length === 4 && nameParts[3].length <= 2) {
+        console.log(`🔧 Detected 4 parts with short suffix "${nameParts[3]}" - using first 3 parts only`);
+        nameParts = nameParts.slice(0, 3); // Take only first 3 parts
+      }
+
       if (nameParts.length >= 2 && nameParts.length <= 5) {
         // Convert to proper case and join with spaces
         const extractedName = nameParts
           .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
           .join(' ');
-        
+
         console.log(`📋 Vietnamese name without diacritics detected: "${extractedName}"`);
-        
+
         // For names without diacritics, be more lenient with validation - just check basic structure
         if (extractedName.length >= 6 && extractedName.split(' ').length >= 2) {
           console.log(`✅ Filename extraction successful: "${extractedName}"`);
