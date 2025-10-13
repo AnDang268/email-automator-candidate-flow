@@ -287,7 +287,14 @@ export class PDFImportFixService {
         hasVietnamese: /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(extractedTextToSanitize)
       });
       
-      const sanitizedText = UnicodeSanitizer.sanitizeExtractedText(extractedTextToSanitize);
+      // CRITICAL FIX: Use original text, only do minimal sanitization
+      // The aggressive UnicodeSanitizer is destroying content
+      const sanitizedText = extractedTextToSanitize
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
+        .substring(0, 50000); // Just limit size, don't destroy content
       
       console.log(`🔍 POST-SANITIZE DEBUG:`, {
         originalLength: extractedTextToSanitize.length,
@@ -321,12 +328,12 @@ export class PDFImportFixService {
 
       // Adjust content requirements based on processing method
       const isOCRProcessed = extractionResult.method?.includes('ocr') || candidateInfo.extractedText.includes('[Processing Method: OCR]');
-      const minimumContentLength = isOCRProcessed ? 30 : 50; // REDUCED: 30 for OCR, 50 for normal (was 50/80)
+      const minimumContentLength = isOCRProcessed ? 15 : 20; // DRASTICALLY REDUCED: 15 for OCR, 20 for normal
       const hasMinimumContent = cleanContent.length >= minimumContentLength;
       
       // If we have name and email but low content (common with OCR), still proceed
       const hasEssentialData = hasValidName && hasValidEmail;
-      const hasReasonableContent = cleanContent.length >= 15; // REDUCED: Very minimum threshold (was 30)
+      const hasReasonableContent = cleanContent.length >= 10; // DRASTICALLY REDUCED: Very minimum threshold
 
       // Store initial error count to avoid circular logic
       const initialErrorCount = errors.length;
