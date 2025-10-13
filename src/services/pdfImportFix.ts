@@ -6,6 +6,7 @@ import { ValidationUtils } from "@/utils/validationUtils";
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor, VietnameseCVData } from "./vietnameseCVExtractor";
 import { OCRService } from "./ocrService";
+import { HybridOCRService } from "./hybridOCRService"; // ⭐ NEW: Hybrid OCR with OCR.space fallback
 import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 import { toast } from "sonner";
 

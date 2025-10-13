@@ -495,26 +495,44 @@ export class OCRService {
    */
   async processImageBasedPDF(file: File): Promise<OCRResult> {
     try {
-      console.log("🚀 Starting enhanced image-based PDF processing...");
+      console.log("🚀 Starting HYBRID OCR processing (Tesseract + OCR.space)...");
 
-      // Strategy 1: Try direct OCR
-      try {
-        const ocrResult = await this.extractTextFromImagePDF(file);
-        if (ocrResult.text.length > 100 && ocrResult.confidence > 0.7) {
-          console.log("✅ Direct OCR successful");
-          return ocrResult;
-        }
-      } catch (ocrError) {
-        console.warn("⚠️ Direct OCR failed, trying fallback methods...", ocrError);
-      }
-
-      // Strategy 2: Try alternative processing
-      const fallbackResult = await this.fallbackImageProcessing(file);
+      // Use HybridOCRService for intelligent fallback
+      const { HybridOCRService } = await import('./hybridOCRService');
       
-      return fallbackResult;
+      const hybridResult = await HybridOCRService.performOCR(file);
+      
+      console.log(`✅ Hybrid OCR completed:`, {
+        tier: hybridResult.tier,
+        method: hybridResult.method,
+        confidence: Math.round(hybridResult.confidence * 100) + '%',
+        textLength: hybridResult.text.length,
+        fallbackUsed: hybridResult.fallbackUsed,
+        processingTime: hybridResult.processingTime + 'ms'
+      });
+      
+      // Convert HybridOCRResult to OCRResult format
+      return {
+        text: hybridResult.text,
+        confidence: hybridResult.confidence,
+        isImageBased: true,
+        pages: [{
+          pageNumber: 1,
+          text: hybridResult.text,
+          confidence: hybridResult.confidence
+        }]
+      };
 
     } catch (error) {
-      console.error("❌ All OCR strategies failed:", error);
+      console.error("❌ Hybrid OCR failed:", error);
+      
+      // Fallback: Try basic Tesseract
+      console.warn("⚠️ Falling back to basic Tesseract OCR...");
+      try {
+        return await this.extractTextFromImagePDF(file);
+      } catch (tesseractError) {
+        console.error("❌ Tesseract fallback also failed:", tesseractError);
+      }
       
       // Return minimal result
       return {
