@@ -78,9 +78,10 @@ export class DynamicOCRService {
         fallbackUsed = true;
         
       } catch (error) {
-        console.error(`❌ ${provider.display_name} failed:`, error);
+        const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+        console.error(`❌ ${provider.display_name} failed: ${errorMsg}`);
         fallbackUsed = true;
-        continue;
+        // Continue to next provider
       }
     }
     
