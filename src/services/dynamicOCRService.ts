@@ -168,7 +168,8 @@ export class DynamicOCRService {
   private static async useOCRSpace(file: File, apiKey?: string): Promise<{ text: string; confidence: number; method: string }> {
     console.log('🔍 Using OCR.space API...');
     
-    if (!apiKey) {
+    if (!apiKey || apiKey.trim() === '') {
+      console.warn('⚠️ OCR.space API key not configured - skipping this provider');
       throw new Error('OCR.space API key not configured');
     }
     
@@ -216,7 +217,8 @@ export class DynamicOCRService {
   private static async useGoogleVision(file: File, apiKey?: string): Promise<{ text: string; confidence: number; method: string }> {
     console.log('🔍 Using Google Cloud Vision API...');
     
-    if (!apiKey) {
+    if (!apiKey || apiKey.trim() === '') {
+      console.warn('⚠️ Google Cloud Vision API key not configured - skipping this provider');
       throw new Error('Google Cloud Vision API key not configured');
     }
     
