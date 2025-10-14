@@ -1,9 +1,12 @@
 /**
  * OCR Service for handling image-based PDFs
  * Provides optical character recognition functionality for PDF files that contain images instead of text
+ * 
+ * ⭐ NEW: Now supports dynamic OCR provider selection from database
  */
 
 import { createWorker, PSM } from 'tesseract.js';
+import { DynamicOCRService } from './dynamicOCRService';
 
 export interface OCRResult {
   text: string;
@@ -491,40 +494,39 @@ export class OCRService {
     }
   }
   /**
-   * Enhanced OCR processing with multiple fallback strategies
+   * Enhanced OCR processing with database-driven provider selection
+   * ⭐ NEW: Uses providers configured in database (app_config table)
    */
   async processImageBasedPDF(file: File): Promise<OCRResult> {
     try {
-      console.log("🚀 Starting HYBRID OCR processing (Tesseract + OCR.space)...");
+      console.log("🚀 Starting DYNAMIC OCR processing (database-driven)...");
 
-      // Use HybridOCRService for intelligent fallback
-      const { HybridOCRService } = await import('./hybridOCRService');
+      // ⭐ NEW: Use DynamicOCRService instead of hardcoded HybridOCRService
+      const dynamicResult = await DynamicOCRService.performOCR(file);
       
-      const hybridResult = await HybridOCRService.performOCR(file);
-      
-      console.log(`✅ Hybrid OCR completed:`, {
-        tier: hybridResult.tier,
-        method: hybridResult.method,
-        confidence: Math.round(hybridResult.confidence * 100) + '%',
-        textLength: hybridResult.text.length,
-        fallbackUsed: hybridResult.fallbackUsed,
-        processingTime: hybridResult.processingTime + 'ms'
+      console.log(`✅ Dynamic OCR completed:`, {
+        provider: dynamicResult.providerName,
+        method: dynamicResult.method,
+        confidence: Math.round(dynamicResult.confidence * 100) + '%',
+        textLength: dynamicResult.text.length,
+        fallbackUsed: dynamicResult.fallbackUsed,
+        processingTime: dynamicResult.processingTime + 'ms'
       });
       
-      // Convert HybridOCRResult to OCRResult format
+      // Convert DynamicOCRResult to OCRResult format
       return {
-        text: hybridResult.text,
-        confidence: hybridResult.confidence,
+        text: dynamicResult.text,
+        confidence: dynamicResult.confidence,
         isImageBased: true,
         pages: [{
           pageNumber: 1,
-          text: hybridResult.text,
-          confidence: hybridResult.confidence
+          text: dynamicResult.text,
+          confidence: dynamicResult.confidence
         }]
       };
 
     } catch (error) {
-      console.error("❌ Hybrid OCR failed:", error);
+      console.error("❌ Dynamic OCR failed:", error);
       
       // Fallback: Try basic Tesseract
       console.warn("⚠️ Falling back to basic Tesseract OCR...");

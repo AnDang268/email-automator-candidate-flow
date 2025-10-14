@@ -53,9 +53,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog';
 import { AuthDebugPanel } from '@/components/AuthDebugPanel';
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
-import { OCRConfigPanel } from '@/components/OCRConfigPanel';
 import { OCRConfigManagerSimple } from '@/components/OCRConfigManagerSimple';
-import { OCRDebugPanel } from '@/components/OCRDebugPanel';
 import { AIMappingConfigPanel } from '@/components/AIMappingConfigPanel';
 
 // SystemStatus interface moved to service
@@ -1095,16 +1093,10 @@ const SystemAdministration = () => {
 
         {/* OCR Tab */}
         <TabsContent value="ocr" className="space-y-4">
-          {/* Status Overview */}
-          <OCRConfigPanel />
-          
           {/* AI Mapping Configuration */}
           <AIMappingConfigPanel />
           
-          {/* 🐛 DEBUG: Test if providers load from database */}
-          <OCRDebugPanel />
-          
-          {/* Full OCR Management Interface */}
+          {/* OCR Provider Management */}
           <OCRConfigManagerSimple />
         </TabsContent>
 
