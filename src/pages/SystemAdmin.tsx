@@ -31,7 +31,8 @@ import {
   Shield,
   ArrowLeft,
   Activity,
-  Wrench
+  Wrench,
+  FileText
 } from 'lucide-react';
 
 // Import existing services
@@ -52,6 +53,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog';
 import { AuthDebugPanel } from '@/components/AuthDebugPanel';
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
+import { OCRConfigPanel } from '@/components/OCRConfigPanel';
 
 // SystemStatus interface moved to service
 
@@ -60,9 +62,9 @@ const SystemAdministration = () => {
   const navigate = useNavigate();
   
   // States
-  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'database' | 'migration' | 'security' | 'debug'>(() => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'database' | 'migration' | 'security' | 'debug' | 'ocr'>(() => {
     const tabParam = searchParams.get('tab');
-    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'database' || tabParam === 'migration' || tabParam === 'security' || tabParam === 'debug') 
+    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'database' || tabParam === 'migration' || tabParam === 'security' || tabParam === 'debug' || tabParam === 'ocr') 
       ? tabParam : 'overview';
   });
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
@@ -577,7 +579,7 @@ const SystemAdministration = () => {
         setActiveTab(newTab);
         setSearchParams(newTab === 'overview' ? {} : { tab: newTab });
       }} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
             Tổng quan
@@ -601,6 +603,10 @@ const SystemAdministration = () => {
           <TabsTrigger value="security" className="flex items-center gap-2">
             <Shield className="h-4 w-4" />
             Bảo mật
+          </TabsTrigger>
+          <TabsTrigger value="ocr" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            OCR
           </TabsTrigger>
           <TabsTrigger value="debug" className="flex items-center gap-2">
             <Wrench className="h-4 w-4" />
@@ -643,6 +649,14 @@ const SystemAdministration = () => {
                     >
                       <Brain className="h-4 w-4 mr-2" />
                       Cấu hình AI
+                    </Button>
+                    <Button 
+                      className="w-full justify-start" 
+                      variant="outline"
+                      onClick={() => setActiveTab('ocr')}
+                    >
+                      <FileText className="h-4 w-4 mr-2" />
+                      Cấu hình OCR
                     </Button>
                     <Button 
                       className="w-full justify-start" 
@@ -1074,6 +1088,11 @@ const SystemAdministration = () => {
               </Alert>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* OCR Tab */}
+        <TabsContent value="ocr" className="space-y-4">
+          <OCRConfigPanel />
         </TabsContent>
 
         {/* Debug Tab */}
