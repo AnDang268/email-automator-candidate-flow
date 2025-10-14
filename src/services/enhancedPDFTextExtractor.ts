@@ -372,7 +372,7 @@ export class EnhancedPDFTextExtractor {
       // Configure worker - try local first, fall back to CDN
       if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
         try {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
           console.log(`📚 PDF.js worker configured: /pdf.worker.js`);
         } catch (workerError) {
           console.warn(`⚠️ Local worker failed, using CDN fallback`);

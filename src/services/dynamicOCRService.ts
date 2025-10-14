@@ -253,6 +253,9 @@ export class DynamicOCRService {
   private static async convertPDFToBase64(file: File): Promise<string> {
     const pdfjsLib = await import('pdfjs-dist');
     
+    // Configure worker to use CDN (avoid Vite import error)
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
+    
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     const page = await pdf.getPage(1);
@@ -265,9 +268,9 @@ export class DynamicOCRService {
     canvas.height = viewport.height;
     
     await page.render({ 
-      canvasContext: context, 
-      viewport: viewport,
-      background: 'white'
+      canvasContext: context,
+      canvas: canvas,  // Required parameter
+      viewport: viewport
     }).promise;
     
     return canvas.toDataURL('image/png').split(',')[1];

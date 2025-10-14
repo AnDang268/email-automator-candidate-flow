@@ -216,7 +216,7 @@ export class OCRService {
       // Set up worker - try multiple fallbacks
       try {
         // First try local worker in public directory
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
       } catch {
         try {
           // Fallback to CDN with correct version (5.4.54)

@@ -202,7 +202,7 @@ export class EnhancedOCRService {
       
       // Set up worker with multiple fallbacks
       try {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
       } catch {
         try {
           pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js';
