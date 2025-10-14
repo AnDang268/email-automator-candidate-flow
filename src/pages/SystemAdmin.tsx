@@ -55,6 +55,7 @@ import { AuthDebugPanel } from '@/components/AuthDebugPanel';
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import { OCRConfigPanel } from '@/components/OCRConfigPanel';
 import { OCRConfigManager } from '@/components/OCRConfigManager';
+import { AIMappingConfigPanel } from '@/components/AIMappingConfigPanel';
 
 // SystemStatus interface moved to service
 
@@ -1096,7 +1097,10 @@ const SystemAdministration = () => {
           {/* Status Overview */}
           <OCRConfigPanel />
           
-          {/* Full Management Interface */}
+          {/* AI Mapping Configuration */}
+          <AIMappingConfigPanel />
+          
+          {/* Full OCR Management Interface */}
           <OCRConfigManager />
         </TabsContent>
 
