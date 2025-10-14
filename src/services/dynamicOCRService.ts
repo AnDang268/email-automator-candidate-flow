@@ -299,24 +299,25 @@ export class DynamicOCRService {
   
   /**
    * Check if OCR result is acceptable
+   * ⭐ RELAXED VALIDATION: Accept lower quality results to avoid rejecting scanned PDFs
    */
   private static isResultAcceptable(text: string, confidence: number): boolean {
-    // Minimum text length
-    if (text.length < 20) {
+    // Minimum text length - RELAXED from 20 to 10 chars
+    if (text.length < 10) {
       console.log(`❌ Result not acceptable: text too short (${text.length} chars)`);
       return false;
     }
     
-    // Minimum confidence
-    const minConfidence = 0.65; // 65%
+    // Minimum confidence - RELAXED from 65% to 50%
+    const minConfidence = 0.50; // 50% (was 65%)
     if (confidence < minConfidence) {
       console.log(`❌ Result not acceptable: low confidence (${Math.round(confidence * 100)}%)`);
       return false;
     }
     
-    // Check text quality
+    // Check text quality - RELAXED from 5 to 3 words
     const wordCount = text.trim().split(/\s+/).length;
-    if (wordCount < 5) {
+    if (wordCount < 3) {
       console.log(`❌ Result not acceptable: too few words (${wordCount})`);
       return false;
     }
