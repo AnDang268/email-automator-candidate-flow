@@ -8,8 +8,9 @@
  * - Google Cloud Vision (paid, highest quality)
  */
 
-import { OCRConfigAppService, type OCRProvider } from './ocrAppConfigService';
+import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
 import { OCRService } from './ocrService';
+import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
 
 export interface DynamicOCRResult {
   text: string;
@@ -56,11 +57,14 @@ export class DynamicOCRService {
       try {
         const result = await this.processWithProvider(provider, file);
         
-        if (this.isResultAcceptable(result.text, result.confidence)) {
+        // Normalize Vietnamese text (NFD → NFC) to fix Microsoft Word encoding
+        const normalizedText = this.normalizeVietnameseText(result.text);
+        
+        if (this.isResultAcceptable(normalizedText, result.confidence)) {
           console.log(`✅ ${provider.display_name} succeeded! Using this result.`);
           
           return {
-            text: result.text,
+            text: normalizedText,  // Use normalized text
             confidence: result.confidence,
             method: result.method,
             providerId: provider.id,
@@ -85,6 +89,14 @@ export class DynamicOCRService {
     return await this.useTesseractFallback(file, startTime, true);
   }
   
+  /**
+   * Normalize Vietnamese text from NFD (decomposed) to NFC (composed)
+   * Delegates to utility class for consistent normalization
+   */
+  private static normalizeVietnameseText(text: string): string {
+    return VietnameseTextNormalizer.normalizeForCVExtraction(text);
+  }
+
   /**
    * Get enabled OCR providers from database
    * Returns providers sorted by priority (default first, then others)
@@ -272,8 +284,11 @@ export class DynamicOCRService {
     try {
       const result = await this.useTesseract(file);
       
+      // Normalize Vietnamese text before returning
+      const normalizedText = this.normalizeVietnameseText(result.text);
+      
       return {
-        text: result.text,
+        text: normalizedText,  // Use normalized text
         confidence: result.confidence,
         method: 'Tesseract.js (Fallback)',
         providerId: 'tesseract',

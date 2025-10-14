@@ -9,6 +9,7 @@ import { OCRService } from "./ocrService";
 import { HybridOCRService } from "./hybridOCRService"; // ⭐ NEW: Hybrid OCR with OCR.space fallback
 import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 import { toast } from "sonner";
+import { VietnameseTextNormalizer } from "@/utils/vietnameseTextNormalizer";
 
 /**
  * PDF Import Fix Service
@@ -101,6 +102,10 @@ export class PDFImportFixService {
           'Enhanced PDF Text Extraction',
           file
         );
+        
+        // 🔧 FIX: Normalize Vietnamese text (NFD → NFC) to fix Microsoft Word encoding
+        extractionResult.text = VietnameseTextNormalizer.normalizeForCVExtraction(extractionResult.text);
+        
         console.log(`✅✅✅ EXTRACTION COMPLETED:`, {
           method: extractionResult.method,
           confidence: extractionResult.confidence,
