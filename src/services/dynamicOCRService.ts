@@ -134,9 +134,11 @@ export class DynamicOCRService {
         return await this.useTesseract(file);
         
       case 'ocrspace':
+      case 'ocr_space':  // Support both formats (database has underscore)
         return await this.useOCRSpace(file, provider.config?.apiKey);
         
       case 'google-vision':
+      case 'google_vision':  // Support both formats (database has underscore)
         return await this.useGoogleVision(file, provider.config?.apiKey);
         
       default:
