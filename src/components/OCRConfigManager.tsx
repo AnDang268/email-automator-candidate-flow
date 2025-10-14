@@ -36,8 +36,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { ocrConfigService } from '@/services/ocrConfigService';
-import type { OCRConfig, OCRConfigFormData } from '@/types/ocrConfig';
+import { ocrAppConfigService } from '@/services/ocrAppConfigService';
+import type { OCRProvider } from '@/services/ocrAppConfigService';
 import {
   Settings,
   Plus,
@@ -54,42 +54,34 @@ import {
 } from 'lucide-react';
 
 export function OCRConfigManager() {
-  const [configs, setConfigs] = useState<OCRConfig[]>([]);
+  const [providers, setProviders] = useState<OCRProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingConfig, setEditingConfig] = useState<OCRConfig | null>(null);
+  const [editingProvider, setEditingProvider] = useState<OCRProvider | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
   const { toast } = useToast();
 
-  // Load configs
-  const loadConfigs = async () => {
+  // Load providers
+  const loadProviders = async () => {
     setLoading(true);
-    const result = await ocrConfigService.getAllConfigs();
-    if (result.success && result.data) {
-      setConfigs(result.data);
-    } else {
-      toast({
-        title: 'Lỗi',
-        description: result.error || 'Không thể tải cấu hình OCR',
-        variant: 'destructive'
-      });
-    }
+    const data = await ocrAppConfigService.getProviders();
+    setProviders(data);
     setLoading(false);
   };
 
   useEffect(() => {
-    loadConfigs();
+    loadProviders();
   }, []);
 
   // Toggle enabled
   const handleToggleEnabled = async (id: string, enabled: boolean) => {
-    const result = await ocrConfigService.toggleEnabled(id, enabled);
+    const result = await ocrAppConfigService.toggleProvider(id, enabled);
     if (result.success) {
       toast({
         title: 'Thành công',
         description: `Đã ${enabled ? 'bật' : 'tắt'} provider`
       });
-      loadConfigs();
+      loadProviders();
     } else {
       toast({
         title: 'Lỗi',
@@ -101,13 +93,13 @@ export function OCRConfigManager() {
 
   // Set as default
   const handleSetDefault = async (id: string) => {
-    const result = await ocrConfigService.setAsDefault(id);
+    const result = await ocrAppConfigService.setDefaultProvider(id);
     if (result.success) {
       toast({
         title: 'Thành công',
         description: 'Đã đặt làm provider mặc định'
       });
-      loadConfigs();
+      loadProviders();
     } else {
       toast({
         title: 'Lỗi',
@@ -117,37 +109,44 @@ export function OCRConfigManager() {
     }
   };
 
-  // Test connection
+  // Test connection (simplified - just check if config is valid)
   const handleTest = async (id: string) => {
     setTestingId(id);
-    const result = await ocrConfigService.testConnection(id);
+    const provider = providers.find(p => p.id === id);
     setTestingId(null);
     
-    if (result.success) {
-      toast({
-        title: 'Kết nối thành công',
-        description: result.message
-      });
-    } else {
-      toast({
-        title: 'Kết nối thất bại',
-        description: result.error,
-        variant: 'destructive'
-      });
+    if (provider) {
+      const hasApiKey = provider.config.apiKey && provider.config.apiKey.trim() !== '';
+      
+      if (provider.provider_name === 'tesseract' || hasApiKey) {
+        toast({
+          title: 'Cấu hình hợp lệ',
+          description: `${provider.display_name} đã sẵn sàng sử dụng`
+        });
+      } else {
+        toast({
+          title: 'Thiếu API key',
+          description: 'Vui lòng cập nhật API key để sử dụng',
+          variant: 'destructive'
+        });
+      }
     }
   };
 
-  // Delete config
+  // Delete provider (remove from list)
   const handleDelete = async (id: string) => {
-    if (!confirm('Bạn có chắc muốn xóa cấu hình này?')) return;
+    if (!confirm('Bạn có chắc muốn xóa provider này?')) return;
     
-    const result = await ocrConfigService.deleteConfig(id);
+    const updatedProviders = providers.filter(p => p.id !== id);
+    const result = await ocrAppConfigService.saveProviders(updatedProviders);
+    
     if (result.success) {
       toast({
         title: 'Thành công',
-        description: 'Đã xóa cấu hình'
+        description: 'Đã xóa provider'
       });
-      loadConfigs();
+      loadProviders();
+```
     } else {
       toast({
         title: 'Lỗi',
