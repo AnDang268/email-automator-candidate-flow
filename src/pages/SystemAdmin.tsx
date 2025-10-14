@@ -54,6 +54,7 @@ import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTest
 import { AuthDebugPanel } from '@/components/AuthDebugPanel';
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import { OCRConfigPanel } from '@/components/OCRConfigPanel';
+import { OCRConfigManager } from '@/components/OCRConfigManager';
 
 // SystemStatus interface moved to service
 
@@ -1092,7 +1093,11 @@ const SystemAdministration = () => {
 
         {/* OCR Tab */}
         <TabsContent value="ocr" className="space-y-4">
+          {/* Status Overview */}
           <OCRConfigPanel />
+          
+          {/* Full Management Interface */}
+          <OCRConfigManager />
         </TabsContent>
 
         {/* Debug Tab */}
