@@ -112,26 +112,52 @@ export class AIConfigService {
 
   /**
    * Check if AI is enabled
-   * PRIORITY: Check legacy config first (user-facing config from AIConfigDialog)
-   * Then fallback to new provider system
+   * PRIORITY: Check Gemini config first, then legacy, then provider system
    */
   static async isEnabled(): Promise<boolean> {
     try {
-      // PRIORITY 1: Check legacy config (from AIConfigDialog)
+      // PRIORITY 1: Check direct Gemini config (ai.gemini.enabled)
+      const { data: geminiEnabledRow, error: geminiError } = await supabase
+        .from('app_config')
+        .select('value, encrypted_value, is_encrypted')
+        .eq('key', 'ai.gemini.enabled')
+        .single();
+
+      if (!geminiError && geminiEnabledRow) {
+        const geminiEnabled = geminiEnabledRow.value === 'true';
+        
+        // Also check if API key exists
+        const { data: apiKeyRow } = await supabase
+          .from('app_config')
+          .select('value, encrypted_value, is_encrypted')
+          .eq('key', 'ai.gemini.api_key')
+          .single();
+
+        const apiKey = apiKeyRow?.is_encrypted && apiKeyRow.encrypted_value
+          ? apiKeyRow.encrypted_value
+          : apiKeyRow?.value;
+
+        if (geminiEnabled && apiKey) {
+          console.log('✅ AI enabled via Gemini config (ai.gemini.enabled = true)');
+          return true;
+        }
+      }
+
+      // PRIORITY 2: Check legacy config (from AIConfigDialog)
       const legacyConfig = await this.getConfig();
       if (legacyConfig.enabled && legacyConfig.apiKey) {
         console.log('✅ AI enabled via legacy config');
         return true;
       }
 
-      // PRIORITY 2: Check new provider system
+      // PRIORITY 3: Check new provider system
       const provider = await this.getActiveProvider();
       const isProviderEnabled = provider !== null && provider.enabled;
 
       if (isProviderEnabled) {
         console.log('✅ AI enabled via new provider system');
       } else {
-        console.log('❌ AI not enabled in either system');
+        console.log('❌ AI not enabled in any system');
       }
 
       return isProviderEnabled;
