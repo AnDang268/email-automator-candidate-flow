@@ -225,7 +225,7 @@ Return only the JSON object, no additional text.`;
           temperature: 0.1, // Low temperature for consistent extraction
           topP: 0.95,
           topK: 40,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 4096, // Increased to handle full CV responses
         }
       })
     });
