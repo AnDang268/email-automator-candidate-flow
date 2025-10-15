@@ -53,6 +53,12 @@ export default defineConfig(({ mode }) => ({
       'pdfjs-dist/build/pdf', 
       'pdfjs-dist/build/pdf.worker'
     ],
+    esbuildOptions: {
+      target: 'es2022', // Support top-level await in dependencies
+      supported: {
+        'top-level-await': true
+      }
+    }
   },
   worker: {
     format: 'es'
