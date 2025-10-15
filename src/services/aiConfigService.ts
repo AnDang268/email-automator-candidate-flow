@@ -99,6 +99,62 @@ export class AIConfigService {
   }
 
   /**
+   * Save providers list to app_config
+   */
+  static async saveProvidersList(providers: AIProvider[]): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('app_config')
+        .upsert({
+          key: this.CONFIG_KEY,
+          value: JSON.stringify(providers),
+          category: 'ai',
+          data_type: 'json',
+          is_public: false,
+          is_encrypted: false
+        }, { onConflict: 'key' });
+
+      if (error) {
+        console.error('Failed to save providers list:', error);
+        throw error;
+      }
+
+      console.log('✅ Providers list saved successfully');
+    } catch (err) {
+      console.error('Failed to save providers list:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Set active provider
+   */
+  static async setActiveProvider(providerId: string): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('app_config')
+        .upsert({
+          key: this.ACTIVE_PROVIDER_KEY,
+          value: providerId,
+          category: 'ai',
+          data_type: 'string',
+          is_public: false,
+          is_encrypted: false
+        }, { onConflict: 'key' });
+
+      if (error) {
+        console.error('Failed to set active provider:', error);
+        throw error;
+      }
+
+      console.log('✅ Active provider set to:', providerId);
+    } catch (err) {
+      console.error('Failed to set active provider:', err);
+      throw err;
+    }
+  }
+
+  /**
    * Default providers if not configured
    */
   private static getDefaultProviders(): AIProvider[] {
@@ -115,41 +171,43 @@ export class AIConfigService {
 
   /**
    * Check if AI is enabled
-   * Standardized to check ai.gemini.* config only
+   * PRIORITY 1: Check AIProvider system (ai_providers_list + active_provider)
+   * PRIORITY 2: Fallback to legacy Gemini config (ai.gemini.*)
    */
   static async isEnabled(): Promise<boolean> {
     try {
-      // Check Gemini config (ai.gemini.enabled and api_key)
-      const { data: geminiEnabledRow, error: geminiError } = await supabase
-        .from('app_config')
-        .select('value, encrypted_value, is_encrypted')
-        .eq('key', 'ai.gemini.enabled')
-        .single();
+      // PRIORITY 1: Check new provider system
+      const activeProvider = await this.getActiveProvider();
+      if (activeProvider && activeProvider.enabled && activeProvider.apiKey) {
+        console.log('✅ AI enabled via Provider System:', activeProvider.name);
+        return true;
+      }
 
-      if (!geminiError && geminiEnabledRow) {
-        const geminiEnabled = geminiEnabledRow.value === 'true';
-        
-        // Also check if API key exists
+      // PRIORITY 2: Fallback to legacy Gemini config for backward compatibility
+      const { data: geminiEnabledRow } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'ai.gemini.enabled')
+        .maybeSingle();
+
+      if (geminiEnabledRow?.value === 'true') {
         const { data: apiKeyRow } = await supabase
           .from('app_config')
           .select('value, encrypted_value, is_encrypted')
           .eq('key', 'ai.gemini.api_key')
-          .single();
+          .maybeSingle();
 
         const apiKey = apiKeyRow?.is_encrypted && apiKeyRow.encrypted_value
           ? apiKeyRow.encrypted_value
           : apiKeyRow?.value;
 
-        if (geminiEnabled && apiKey) {
-          console.log('✅ AI enabled (ai.gemini.enabled = true, API key exists)');
+        if (apiKey) {
+          console.log('✅ AI enabled via legacy Gemini config (fallback)');
           return true;
-        } else {
-          console.log('❌ AI disabled or API key missing');
-          return false;
         }
       }
 
-      console.log('❌ AI config not found in database');
+      console.log('❌ AI not enabled in any system');
       return false;
     } catch (error) {
       console.warn('Failed to check AI enabled status:', error);
@@ -420,5 +478,87 @@ export class AIConfigService {
       ...config,
       apiKey: config.apiKey ? `${config.apiKey.substring(0, 8)}...` : ''
     };
+  }
+
+  // ============================================
+  // MIGRATION HELPERS - Sync between systems
+  // ============================================
+
+  /**
+   * Sync GeminiAIConfig to AIProvider system
+   * Call this when saving via AIConfigDialog to keep both systems in sync
+   */
+  static async syncGeminiConfigToProvider(config: GeminiAIConfig): Promise<void> {
+    try {
+      console.log('🔄 Syncing Gemini config to Provider system...');
+
+      // Get current providers list
+      const providers = await this.getProvidersList();
+      
+      // Find or create Gemini provider
+      let geminiProvider = providers.find(p => p.provider === 'google');
+      
+      if (!geminiProvider) {
+        // Create new Gemini provider
+        geminiProvider = {
+          id: 'gemini-2.5-flash',
+          name: 'Gemini 2.5 Flash',
+          provider: 'google',
+          model: config.model,
+          apiKey: config.apiKey,
+          enabled: config.enabled
+        };
+        providers.push(geminiProvider);
+      } else {
+        // Update existing Gemini provider
+        geminiProvider.model = config.model;
+        geminiProvider.apiKey = config.apiKey;
+        geminiProvider.enabled = config.enabled;
+      }
+
+      // Save updated providers list
+      await this.saveProvidersList(providers);
+
+      // Set as active provider if enabled
+      if (config.enabled) {
+        await this.setActiveProvider(geminiProvider.id);
+      }
+
+      console.log('✅ Synced to Provider system successfully');
+    } catch (error) {
+      console.error('❌ Failed to sync to Provider system:', error);
+      // Don't throw - let legacy system continue working
+    }
+  }
+
+  /**
+   * Sync AIProvider to GeminiAIConfig
+   * Call this when changing active provider to keep legacy config updated
+   */
+  static async syncProviderToGeminiConfig(provider: AIProvider): Promise<void> {
+    try {
+      if (provider.provider !== 'google') {
+        console.log('⚠️ Provider is not Google/Gemini, skipping legacy sync');
+        return;
+      }
+
+      console.log('🔄 Syncing Provider to legacy Gemini config...');
+
+      const geminiConfig: GeminiAIConfig = {
+        enabled: provider.enabled,
+        apiKey: provider.apiKey || '',
+        model: provider.model,
+        endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/' + provider.model + ':generateContent',
+        temperature: 0.1,
+        maxTokens: 8192,
+        timeout: 30000
+      };
+
+      await this.saveConfig(geminiConfig);
+      console.log('✅ Synced to legacy Gemini config successfully');
+    } catch (error) {
+      console.error('❌ Failed to sync to legacy config:', error);
+      // Don't throw - let provider system continue working
+    }
   }
 }

@@ -104,10 +104,13 @@ export function AIConfigDialog({
 
     setIsSaving(true);
     try {
-      // Save to database (app_config table with ai.gemini.* keys)
+      // Save to legacy Gemini config (ai.gemini.* keys)
       await AIConfigService.saveConfig(config);
 
-      toast.success("AI configuration saved to database successfully!");
+      // Sync to new Provider system for future compatibility
+      await AIConfigService.syncGeminiConfigToProvider(config);
+
+      toast.success("AI configuration saved successfully!");
       onOpenChange?.(false);
     } catch (error) {
       const errorMessage =
