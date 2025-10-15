@@ -327,8 +327,8 @@ export class OCRService {
                 
                 await page.render({
                   canvasContext: context,
-                  viewport: viewport,
-                  canvas: canvas
+                  viewport: viewport
+                  // canvas property not needed in render parameters
                 }).promise;
                 
                 // Apply preprocessing
@@ -549,9 +549,10 @@ export class OCRService {
     }
   }
   /**
-   * Fallback processing for when primary OCR fails
+   * Fallback processing for when primary OCR fails (Reserved for future use)
    */
-  private async fallbackImageProcessing(file: File): Promise<OCRResult> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  private async fallbackImageProcessing(_file: File): Promise<OCRResult> {
     console.log("🔄 Using fallback image processing...");
 
     // Extract basic file information

@@ -46,7 +46,8 @@ export class DynamicOCRService {
     );
     
     // Step 2: Try each provider in order
-    let fallbackUsed = false;
+    let fallbackUsed = false; // Track if we fell back to secondary providers
+    void fallbackUsed; // Prevent unused warning (will be used in future logging)
     
     for (let i = 0; i < providers.length; i++) {
       const provider = providers[i];

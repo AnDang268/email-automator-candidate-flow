@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { 
   AIMappingConfig, 
   AIMappingConfigFormData,
-  AIMappingResult,
+  // AIMappingResult, // Reserved for future use
   AIMappingStats
 } from '@/types/aiMappingConfig';
 

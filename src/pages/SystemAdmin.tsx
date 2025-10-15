@@ -8,7 +8,7 @@
  * - Database Management
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -88,7 +88,6 @@ const SystemAdministration = () => {
   const [dbSetupStatus, setDbSetupStatus] = useState<any>(null);
   const [settingUpDatabase, setSettingUpDatabase] = useState(false);
 
-  const { user } = useAuth();
   const { toast } = useToast();
 
   // Load system status using service
@@ -106,7 +105,7 @@ const SystemAdministration = () => {
 
       console.log('📡 Calling systemAdminService.getSystemStatus()...');
       const statusPromise = systemAdminService.getSystemStatus();
-      const statusResult = await Promise.race([statusPromise, timeoutPromise]);
+      const statusResult = await Promise.race([statusPromise, timeoutPromise]) as any;
 
       console.log('📊 Status result:', statusResult);
 
@@ -220,7 +219,7 @@ const SystemAdministration = () => {
   // AI test handler
   const handleTestAI = async () => {
     try {
-      const config = AIConfigService.getConfig();
+      const config = await AIConfigService.getConfig();
       if (!config.enabled || !config.apiKey) {
         toast({
           title: "AI Configuration Required",
@@ -333,7 +332,7 @@ const SystemAdministration = () => {
                   }
                   
                   // Simple approach: just insert required configs directly
-                  const { data, error } = await supabase
+                  const { error } = await supabase
                     .from('app_config')
                     .upsert([
                       { 
@@ -383,11 +382,12 @@ const SystemAdministration = () => {
                     }, 1000);
                   }
                   
-                } catch (error) {
-                  console.error('Database setup error:', error);
+                } catch (error: unknown) {
+                  const err = error as Error;
+                  console.error('Database setup error:', err);
                   toast({
                     title: "Lỗi setup database",
-                    description: error.message,
+                    description: err.message,
                     variant: "destructive"
                   });
                 } finally {
@@ -423,10 +423,11 @@ const SystemAdministration = () => {
                       variant: "destructive"
                     });
                   }
-                } catch (error) {
+                } catch (error: unknown) {
+                  const err = error as Error;
                   toast({
                     title: "Error fixing permissions",
-                    description: error.message,
+                    description: err.message,
                     variant: "destructive"
                   });
                 }
@@ -834,7 +835,7 @@ const SystemAdministration = () => {
               <CardContent>
                 <EmailConfigForm
                   config={editingEmailConfig || null}
-                  onSaved={handleEmailConfigSaved}
+                  onSuccess={handleEmailConfigSaved}
                   onCancel={() => setEditingEmailConfig(null)}
                 />
               </CardContent>

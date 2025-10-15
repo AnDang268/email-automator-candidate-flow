@@ -250,7 +250,7 @@ export class VietnameseCVExtractor {
       { name: "Context", method: () => this.extractNameFromContext(text) }
     ];
 
-    for (const [index, { name: methodName, method }] of textMethods.entries()) {
+    for (const [_index, { name: methodName, method }] of textMethods.entries()) {
       try {
         const extractedName = method();
         console.log(`🔍 Method "${methodName}" extracted: "${extractedName || 'none'}"`);
@@ -269,8 +269,9 @@ export class VietnameseCVExtractor {
             console.log(`❌ Method "${methodName}" found name but invalid: "${extractedName}"`);
           }
         }
-      } catch (error) {
-        console.warn(`⚠️ Name extraction method "${methodName}" failed:`, error.message);
+      } catch (error: unknown) {
+        const err = error as Error;
+        console.warn(`⚠️ Name extraction method "${methodName}" failed:`, err.message);
       }
     }
 
@@ -321,7 +322,7 @@ export class VietnameseCVExtractor {
     }
 
     console.warn(`❌ Could not extract valid Vietnamese name from any source`);
-    return null; // Return null instead of "Unknown Candidate" to indicate failure
+    return null as unknown as string; // Return null to indicate failure (type assertion for legacy compatibility)
   }
 
   /**
@@ -1405,9 +1406,10 @@ export class VietnameseCVExtractor {
   }
 
   /**
-   * Generate fallback email if none found
+   * Generate fallback email if none found (Reserved for future use)
    */
-  private static generateFallbackEmail(name: string, fileName?: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  private static generateFallbackEmail(_name: string, _fileName?: string): string {
     const baseName = name !== "Unknown Candidate" 
       ? name.toLowerCase().replace(/\s+/g, '.').replace(/[^\w.]/g, '')
       : fileName ? fileName.replace(/\.(pdf|doc|docx|txt)$/i, '').toLowerCase().replace(/[^\w]/g, '') 

@@ -324,7 +324,7 @@ export class PDFProcessingConfig {
   static async withPerformanceMonitoring<T>(
     operation: () => Promise<T>,
     operationName: string,
-    file: File
+    _file: File // Prefixed with _ to indicate intentionally unused
   ): Promise<T> {
     const startTime = Date.now();
     
