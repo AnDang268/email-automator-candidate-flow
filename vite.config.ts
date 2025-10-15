@@ -57,8 +57,14 @@ export default defineConfig(({ mode }) => ({
   worker: {
     format: 'es'
   },
+  esbuild: {
+    target: 'es2022', // Support top-level await
+    supported: {
+      'top-level-await': true
+    }
+  },
   build: {
-    target: 'es2020',
+    target: 'es2022', // Changed from es2020 to support top-level await
     sourcemap: false, // Disable source maps in all modes to prevent 404 errors
     minify: mode === 'production' ? 'terser' : false,
     chunkSizeWarningLimit: 1000,
