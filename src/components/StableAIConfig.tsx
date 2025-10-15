@@ -52,7 +52,7 @@ export function StableAIConfig() {
     try {
       const { data, error } = await supabase
         .from('app_config')
-        .select('key, value')
+        .select('key, value, encrypted_value, is_encrypted')
         .in('key', ['ai.gemini.api_key', 'ai.gemini.model', 'ai.gemini.enabled']);
 
       if (error) {
@@ -65,8 +65,21 @@ export function StableAIConfig() {
         return;
       }
 
-      // Parse config from database
-      const configMap = new Map(data?.map((row: { key: string; value: string }) => [row.key, row.value]) || []);
+      // Parse config from database (handle encrypted_value column)
+      const configMap = new Map(
+        data?.map((row: { 
+          key: string; 
+          value: string | null; 
+          encrypted_value: string | null;
+          is_encrypted: boolean;
+        }) => {
+          // Use encrypted_value if is_encrypted is true and value is null
+          const actualValue = row.is_encrypted && row.encrypted_value 
+            ? row.encrypted_value 
+            : row.value;
+          return [row.key, actualValue];
+        }) || []
+      );
       
       const apiKey = String(configMap.get('ai.gemini.api_key') || '');
       const model = String(configMap.get('ai.gemini.model') || 'gemini-2.5-flash');
@@ -78,6 +91,7 @@ export function StableAIConfig() {
 
       console.log('✅ Loaded AI config from database:', {
         hasApiKey: !!apiKey,
+        apiKeySource: apiKey ? (data?.find(r => r.key === 'ai.gemini.api_key')?.is_encrypted ? 'encrypted_value' : 'value') : 'none',
         model,
         enabled
       });
@@ -102,9 +116,39 @@ export function StableAIConfig() {
     setIsLoading(true);
     
     try {
-      // Save to database
+      // Save API key to encrypted_value if is_encrypted is true
+      const { data: apiKeyRow } = await supabase
+        .from('app_config')
+        .select('is_encrypted')
+        .eq('key', 'ai.gemini.api_key')
+        .single();
+
+      if (apiKeyRow?.is_encrypted) {
+        // Update encrypted_value column
+        const { error: apiKeyError } = await supabase
+          .from('app_config')
+          .update({ 
+            encrypted_value: geminiKey,
+            updated_at: new Date().toISOString() 
+          })
+          .eq('key', 'ai.gemini.api_key');
+
+        if (apiKeyError) throw apiKeyError;
+      } else {
+        // Update value column
+        const { error: apiKeyError } = await supabase
+          .from('app_config')
+          .update({ 
+            value: geminiKey,
+            updated_at: new Date().toISOString() 
+          })
+          .eq('key', 'ai.gemini.api_key');
+
+        if (apiKeyError) throw apiKeyError;
+      }
+
+      // Save other configs to value column
       const updates = [
-        { key: 'ai.gemini.api_key', value: geminiKey },
         { key: 'ai.gemini.model', value: geminiModel || 'gemini-2.5-flash' },
         { key: 'ai.gemini.enabled', value: String(geminiEnabled) }
       ];
@@ -119,8 +163,8 @@ export function StableAIConfig() {
       }
       
       toast({
-        title: 'Cấu hình AI đã lưu',
-        description: `API Key: ${geminiKey.substring(0, 20)}..., Model: ${geminiModel || 'gemini-2.5-flash'}`,
+        title: 'Cấu hình AI đã lưu ✅',
+        description: `Model: ${geminiModel || 'gemini-2.5-flash'}, Status: ${geminiEnabled ? 'Enabled' : 'Disabled'}`,
       });
 
       // Reload to verify
