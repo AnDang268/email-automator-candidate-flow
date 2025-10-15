@@ -217,10 +217,56 @@ export class AIConfigService {
 
   /**
    * Get legacy config from app_config database
+   * PRIORITY: Load from ai.gemini.* keys first, fallback to ai.legacy.* keys
    */
   static async getConfig(): Promise<LegacyAIConfig> {
     try {
-      // Fetch all legacy config keys in one query
+      // PRIORITY 1: Try loading from Gemini config (ai.gemini.*)
+      const geminiKeys = [
+        'ai.gemini.enabled',
+        'ai.gemini.api_key',
+        'ai.gemini.endpoint',
+        'ai.gemini.model',
+        'ai.gemini.temperature',
+        'ai.gemini.max_tokens',
+        'ai.gemini.timeout_ms'
+      ];
+
+      const { data: geminiData, error: geminiError } = await supabase
+        .from('app_config')
+        .select('key, value, encrypted_value, is_encrypted')
+        .in('key', geminiKeys);
+
+      if (!geminiError && geminiData && geminiData.length > 0) {
+        console.log('✅ Loading AI config from Gemini keys (ai.gemini.*)');
+        
+        // Build config map handling encrypted values
+        const geminiConfigMap = new Map(
+          geminiData.map(row => {
+            const actualValue = row.is_encrypted && row.encrypted_value 
+              ? row.encrypted_value 
+              : row.value;
+            return [row.key, actualValue];
+          })
+        );
+
+        // If we have Gemini config, use it
+        if (geminiConfigMap.size > 0) {
+          return {
+            enabled: geminiConfigMap.get('ai.gemini.enabled') === 'true',
+            apiKey: geminiConfigMap.get('ai.gemini.api_key') || import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
+            endpoint: geminiConfigMap.get('ai.gemini.endpoint') || 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+            model: geminiConfigMap.get('ai.gemini.model') || 'gemini-2.5-flash',
+            temperature: parseFloat(geminiConfigMap.get('ai.gemini.temperature') || '0.1'),
+            maxTokens: parseInt(geminiConfigMap.get('ai.gemini.max_tokens') || '8192'),
+            timeout: parseInt(geminiConfigMap.get('ai.gemini.timeout_ms') || '30000')
+          };
+        }
+      }
+
+      // PRIORITY 2: Fallback to legacy config (ai.legacy.*)
+      console.log('⚠️ Gemini config not found, falling back to legacy keys (ai.legacy.*)');
+      
       const { data, error } = await supabase
         .from('app_config')
         .select('key, value')
@@ -244,25 +290,78 @@ export class AIConfigService {
         timeout: parseInt(configMap.get(this.LEGACY_CONFIG_KEYS.timeout) || '30000')
       };
     } catch (err) {
-      console.warn('Failed to load legacy AI config:', err);
+      console.warn('Failed to load AI config:', err);
       return this.getDefaultLegacyConfig();
     }
   }
 
   /**
    * Save legacy config to app_config database
+   * PRIORITY: Save to ai.gemini.* keys (current standard), NOT ai.legacy.* keys
    */
   static async saveConfig(config: LegacyAIConfig): Promise<void> {
     try {
-      // Prepare upsert data
+      console.log('💾 Saving AI config to Gemini keys (ai.gemini.*)');
+      
+      // Prepare upsert data for Gemini keys
       const configRows = [
-        { key: this.LEGACY_CONFIG_KEYS.enabled, value: String(config.enabled), category: 'ai', data_type: 'boolean' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.apiKey, value: config.apiKey, category: 'ai', data_type: 'string' as const, is_public: false, is_encrypted: true },
-        { key: this.LEGACY_CONFIG_KEYS.endpoint, value: config.endpoint, category: 'ai', data_type: 'string' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.model, value: config.model, category: 'ai', data_type: 'string' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.temperature, value: String(config.temperature), category: 'ai', data_type: 'number' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.maxTokens, value: String(config.maxTokens), category: 'ai', data_type: 'number' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.timeout, value: String(config.timeout), category: 'ai', data_type: 'number' as const, is_public: false }
+        { 
+          key: 'ai.gemini.enabled', 
+          value: String(config.enabled), 
+          category: 'ai', 
+          data_type: 'boolean' as const, 
+          is_public: false,
+          is_encrypted: false
+        },
+        { 
+          key: 'ai.gemini.api_key', 
+          value: null,  // API key goes to encrypted_value column
+          encrypted_value: config.apiKey,
+          category: 'ai', 
+          data_type: 'string' as const, 
+          is_public: false, 
+          is_encrypted: true
+        },
+        { 
+          key: 'ai.gemini.endpoint', 
+          value: config.endpoint, 
+          category: 'ai', 
+          data_type: 'string' as const, 
+          is_public: false,
+          is_encrypted: false
+        },
+        { 
+          key: 'ai.gemini.model', 
+          value: config.model, 
+          category: 'ai', 
+          data_type: 'string' as const, 
+          is_public: false,
+          is_encrypted: false
+        },
+        { 
+          key: 'ai.gemini.temperature', 
+          value: String(config.temperature), 
+          category: 'ai', 
+          data_type: 'number' as const, 
+          is_public: false,
+          is_encrypted: false
+        },
+        { 
+          key: 'ai.gemini.max_tokens', 
+          value: String(config.maxTokens), 
+          category: 'ai', 
+          data_type: 'number' as const, 
+          is_public: false,
+          is_encrypted: false
+        },
+        { 
+          key: 'ai.gemini.timeout_ms', 
+          value: String(config.timeout), 
+          category: 'ai', 
+          data_type: 'number' as const, 
+          is_public: false,
+          is_encrypted: false
+        }
       ];
 
       const { error } = await supabase
@@ -270,13 +369,13 @@ export class AIConfigService {
         .upsert(configRows, { onConflict: 'key' });
 
       if (error) {
-        console.error('Failed to save legacy AI config to database:', error);
+        console.error('Failed to save AI config to database:', error);
         throw error;
       }
 
-      console.log('✅ Legacy AI config saved to database');
+      console.log('✅ AI config saved to Gemini keys in database');
     } catch (err) {
-      console.error('Failed to save legacy AI config:', err);
+      console.error('Failed to save AI config:', err);
       throw err;
     }
   }
