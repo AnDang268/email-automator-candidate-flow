@@ -485,6 +485,64 @@ export class AIConfigService {
   // ============================================
 
   /**
+   * Auto-migrate from ai.gemini.* to ai_providers_list
+   * Call this on app startup or when needed
+   */
+  static async autoMigrateToProviderSystem(): Promise<boolean> {
+    try {
+      console.log('🔄 Checking if migration to Provider system is needed...');
+
+      // Check if provider list already exists
+      const { data: providerListRow } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', this.CONFIG_KEY)
+        .maybeSingle();
+
+      if (providerListRow && providerListRow.value) {
+        const providers = JSON.parse(providerListRow.value);
+        if (Array.isArray(providers) && providers.length > 0) {
+          console.log('✅ Provider system already configured, no migration needed');
+          return false; // Already migrated
+        }
+      }
+
+      // Check if we have Gemini config to migrate
+      const geminiConfig = await this.getConfig();
+      if (!geminiConfig.apiKey) {
+        console.log('⚠️ No Gemini config found, skipping migration');
+        return false;
+      }
+
+      console.log('🚀 Migrating Gemini config to Provider system...');
+
+      // Create provider from Gemini config
+      const geminiProvider: AIProvider = {
+        id: 'gemini-2.5-flash',
+        name: 'Gemini 2.5 Flash',
+        provider: 'google',
+        model: geminiConfig.model || 'gemini-2.5-flash',
+        apiKey: geminiConfig.apiKey,
+        enabled: geminiConfig.enabled
+      };
+
+      // Save to provider system
+      await this.saveProvidersList([geminiProvider]);
+
+      // Set as active if enabled
+      if (geminiConfig.enabled) {
+        await this.setActiveProvider(geminiProvider.id);
+      }
+
+      console.log('✅ Migration to Provider system completed successfully!');
+      return true; // Migration successful
+    } catch (error) {
+      console.error('❌ Migration failed:', error);
+      return false;
+    }
+  }
+
+  /**
    * Sync GeminiAIConfig to AIProvider system
    * Call this when saving via AIConfigDialog to keep both systems in sync
    */

@@ -46,6 +46,7 @@ import { AIConfigService } from '@/services/aiConfigService';
 // Import existing components
 import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
 import { AIConfigDialog } from '@/components/AIConfigDialog';
+import { AIProviderManager } from '@/components/AIProviderManager';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 import { DataMigrationManager } from '@/components/DataMigrationManager';
 import { DatabaseSetupService } from '@/services/databaseSetupService';
@@ -55,6 +56,7 @@ import { AuthDebugPanel } from '@/components/AuthDebugPanel';
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import { OCRConfigManagerSimple } from '@/components/OCRConfigManagerSimple';
 import { AIMappingConfigPanel } from '@/components/AIMappingConfigPanel';
+import { useAutoMigration } from '@/hooks/useAutoMigration';
 
 // SystemStatus interface moved to service
 
@@ -89,6 +91,9 @@ const SystemAdministration = () => {
   const [settingUpDatabase, setSettingUpDatabase] = useState(false);
 
   const { toast } = useToast();
+
+  // Auto-migrate to provider system on mount
+  const { isMigrating } = useAutoMigration();
 
   // Load system status using service
   const loadSystemStatus = useCallback(async () => {
@@ -463,6 +468,25 @@ const SystemAdministration = () => {
 
   return (
     <ErrorBoundaryWrapper>
+      {/* Migration Loading Overlay */}
+      {isMigrating && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+          <Card className="w-96">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <RefreshCw className="h-5 w-5 animate-spin text-blue-500" />
+                Auto-migrating AI Config...
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Đang chuyển đổi cấu hình AI sang hệ thống Provider mới...
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       <div className="container mx-auto p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -898,6 +922,16 @@ const SystemAdministration = () => {
                   <Settings className="h-4 w-4 mr-2" />
                   {isAIAvailable ? "Cập nhật cấu hình" : "Cấu hình AI"}
                 </Button>
+                
+                {/* Multi-Provider Management */}
+                <AIProviderManager 
+                  trigger={
+                    <Button variant="outline">
+                      <Brain className="h-4 w-4 mr-2" />
+                      Quản lý Providers
+                    </Button>
+                  }
+                />
                 
                 {isAIAvailable && (
                   <Button variant="outline" onClick={handleTestAI}>
