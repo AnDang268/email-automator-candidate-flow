@@ -85,7 +85,7 @@ export class AIFieldMappingService {
         throw new Error('No active AI provider found');
       }
       
-      console.log(`🤖 Using AI provider: ${activeProvider.provider_id}`);
+      console.log(`🤖 Using AI provider: ${activeProvider.provider} (${activeProvider.name})`);
       
       // Build the AI request
       const aiResponse = await this.callAIProvider(activeProvider, prompt);
@@ -169,17 +169,112 @@ Return only the JSON object, no additional text.`;
     provider: any,
     prompt: string
   ): Promise<string> {
-    // This will be implemented based on the active provider
-    // For now, return mock response for testing
-    console.log('📡 Calling AI provider API...');
+    console.log(`📡 Calling AI provider: ${provider.provider} (${provider.name})`);
     
-    // TODO: Implement actual API calls for:
-    // - OpenAI (GPT-4, GPT-3.5)
-    // - Anthropic Claude
-    // - Google Gemini
-    // - Local models (Ollama, etc.)
+    try {
+      // Route to appropriate AI provider
+      switch (provider.provider) {
+        case 'google':
+          return await this.callGeminiAPI(provider, prompt);
+        
+        case 'openai':
+          return await this.callOpenAIAPI(provider, prompt);
+        
+        case 'anthropic':
+          return await this.callClaudeAPI(provider, prompt);
+        
+        default:
+          throw new Error(`Unsupported AI provider: ${provider.provider}`);
+      }
+    } catch (error) {
+      console.error(`❌ AI provider ${provider.provider} failed:`, error);
+      throw error;
+    }
+  }
+  
+  /**
+   * 🤖 Call Google Gemini API
+   */
+  private static async callGeminiAPI(
+    provider: any,
+    prompt: string
+  ): Promise<string> {
+    const apiKey = provider.apiKey;
+    const model = provider.model || 'gemini-2.5-flash';
     
-    throw new Error('AI provider integration not yet implemented - use regex fallback');
+    if (!apiKey) {
+      throw new Error('Gemini API key not configured');
+    }
+    
+    console.log(`🤖 Calling Gemini API with model: ${model}`);
+    
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: prompt
+          }]
+        }],
+        generationConfig: {
+          temperature: 0.1, // Low temperature for consistent extraction
+          topP: 0.95,
+          topK: 40,
+          maxOutputTokens: 2048,
+        }
+      })
+    });
+    
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(`Gemini API error: ${error.error?.message || response.statusText}`);
+    }
+    
+    const data = await response.json();
+    
+    if (!data.candidates || !data.candidates[0]?.content?.parts[0]?.text) {
+      throw new Error('Invalid response from Gemini API');
+    }
+    
+    const generatedText = data.candidates[0].content.parts[0].text;
+    console.log(`✅ Gemini response received (${data.usageMetadata?.totalTokenCount || 0} tokens)`);
+    
+    return generatedText;
+  }
+  
+  /**
+   * 🤖 Call OpenAI API (TODO)
+   */
+  private static async callOpenAIAPI(
+    _provider: any,
+    _prompt: string
+  ): Promise<string> {
+    // TODO: Implement OpenAI API call
+    // import OpenAI from 'openai';
+    // const openai = new OpenAI({ apiKey: provider.apiKey });
+    // const response = await openai.chat.completions.create({...});
+    
+    throw new Error('OpenAI integration not yet implemented');
+  }
+  
+  /**
+   * 🤖 Call Anthropic Claude API (TODO)
+   */
+  private static async callClaudeAPI(
+    _provider: any,
+    _prompt: string
+  ): Promise<string> {
+    // TODO: Implement Claude API call
+    // import Anthropic from '@anthropic-ai/sdk';
+    // const anthropic = new Anthropic({ apiKey: provider.apiKey });
+    // const response = await anthropic.messages.create({...});
+    
+    throw new Error('Claude integration not yet implemented');
   }
   
   /**
@@ -353,7 +448,7 @@ Return only the JSON object, no additional text.`;
   /**
    * 🔄 Re-map Existing Candidates (Batch Processing)
    */
-  static async remapExistingCandidates(candidateIds?: string[]): Promise<{
+  static async remapExistingCandidates(_candidateIds?: string[]): Promise<{
     success: number;
     failed: number;
     results: Array<{id: string; status: 'success' | 'failed'; error?: string}>;
