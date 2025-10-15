@@ -89,10 +89,6 @@ export function ImportCandidatesDialog({
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
   const [batchResults, setBatchResults] = useState<ImportResult[]>([]);
   
-  // Prevent unused variable warnings (these are used in future batch processing features)
-  void currentFileIndex;
-  void batchResults;
-  
   // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
   const [isAIAvailable, setIsAIAvailable] = useState(false);
