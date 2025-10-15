@@ -2,16 +2,17 @@
  * 🛠️ Stable AI Configuration Component
  * 
  * Simple, error-free AI configuration component for SystemAdmin
- * Provides basic AI configuration without complex dependencies
+ * Loads config from database app_config table (NOT hardcoded)
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Switch } from '@/components/ui/switch';
 import { 
   Brain, 
   Settings, 
@@ -23,6 +24,7 @@ import {
   Zap
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AIProvider {
   name: string;
@@ -35,14 +37,63 @@ export function StableAIConfig() {
   const { toast } = useToast();
   const [showApiKey, setShowApiKey] = useState(false);
   const [geminiKey, setGeminiKey] = useState('');
+  const [geminiModel, setGeminiModel] = useState('');
+  const [geminiEnabled, setGeminiEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+
+  // Load config from database on mount
+  useEffect(() => {
+    loadConfigFromDatabase();
+  }, []);
+
+  const loadConfigFromDatabase = async () => {
+    setIsLoadingData(true);
+    try {
+      const { data, error } = await supabase
+        .from('app_config')
+        .select('key, value')
+        .in('key', ['ai.gemini.api_key', 'ai.gemini.model', 'ai.gemini.enabled']);
+
+      if (error) {
+        console.error('Failed to load AI config:', error);
+        toast({
+          title: 'Không thể tải cấu hình',
+          description: 'Lỗi khi đọc database. Sử dụng giá trị mặc định.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // Parse config from database
+      const configMap = new Map(data?.map((row: { key: string; value: string }) => [row.key, row.value]) || []);
+      
+      const apiKey = String(configMap.get('ai.gemini.api_key') || '');
+      const model = String(configMap.get('ai.gemini.model') || 'gemini-2.5-flash');
+      const enabled = configMap.get('ai.gemini.enabled') === 'true';
+
+      setGeminiKey(apiKey);
+      setGeminiModel(model);
+      setGeminiEnabled(enabled);
+
+      console.log('✅ Loaded AI config from database:', {
+        hasApiKey: !!apiKey,
+        model,
+        enabled
+      });
+    } catch (err) {
+      console.error('Error loading AI config:', err);
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
 
   // Mock providers for stable display
   const providers: AIProvider[] = [
     {
       name: 'Google Gemini',
       type: 'gemini',
-      status: geminiKey ? 'active' : 'inactive',
+      status: geminiEnabled && geminiKey ? 'active' : 'inactive',
       description: 'AI model từ Google cho generation và analysis'
     }
   ];
@@ -51,17 +102,34 @@ export function StableAIConfig() {
     setIsLoading(true);
     
     try {
-      // Simulate saving (replace with actual save logic when ready)
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Save to database
+      const updates = [
+        { key: 'ai.gemini.api_key', value: geminiKey },
+        { key: 'ai.gemini.model', value: geminiModel || 'gemini-2.5-flash' },
+        { key: 'ai.gemini.enabled', value: String(geminiEnabled) }
+      ];
+
+      for (const update of updates) {
+        const { error } = await supabase
+          .from('app_config')
+          .update({ value: update.value, updated_at: new Date().toISOString() })
+          .eq('key', update.key);
+
+        if (error) throw error;
+      }
       
       toast({
         title: 'Cấu hình AI đã lưu',
-        description: 'Cấu hình AI đã được lưu thành công',
+        description: `API Key: ${geminiKey.substring(0, 20)}..., Model: ${geminiModel || 'gemini-2.5-flash'}`,
       });
+
+      // Reload to verify
+      await loadConfigFromDatabase();
     } catch (error) {
+      console.error('Save config error:', error);
       toast({
         title: 'Lỗi lưu cấu hình',
-        description: 'Không thể lưu cấu hình AI. Vui lòng thử lại.',
+        description: error instanceof Error ? error.message : 'Không thể lưu cấu hình AI.',
         variant: 'destructive',
       });
     } finally {
@@ -82,17 +150,34 @@ export function StableAIConfig() {
     setIsLoading(true);
     
     try {
-      // Simulate test (replace with actual test logic when ready)
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Test real Gemini API
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel || 'gemini-2.5-flash'}:generateContent?key=${geminiKey}`;
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Hello, test connection' }] }],
+          generationConfig: { maxOutputTokens: 10 }
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error?.message || 'API test failed');
+      }
+
+      await response.json(); // Consume response
       
       toast({
-        title: 'Test kết nối thành công',
-        description: 'AI provider hoạt động bình thường',
+        title: 'Test kết nối thành công ✅',
+        description: `Model: ${geminiModel || 'gemini-2.5-flash'} hoạt động bình thường`,
       });
     } catch (error) {
+      console.error('Test connection error:', error);
       toast({
-        title: 'Test kết nối thất bại',
-        description: 'Không thể kết nối với AI provider',
+        title: 'Test kết nối thất bại ❌',
+        description: error instanceof Error ? error.message : 'Không thể kết nối với Gemini API',
         variant: 'destructive',
       });
     } finally {
@@ -137,6 +222,18 @@ export function StableAIConfig() {
         </div>
       </div>
 
+      {/* Loading State */}
+      {isLoadingData ? (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex items-center justify-center">
+              <RefreshCw className="h-6 w-6 animate-spin text-blue-600 mr-3" />
+              <span>Đang tải cấu hình từ database...</span>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
       {/* System Status Overview */}
       <Card>
         <CardHeader>
@@ -220,16 +317,26 @@ export function StableAIConfig() {
                 <Label htmlFor="gemini_model">Model</Label>
                 <Input
                   id="gemini_model"
-                  value="gemini-pro"
-                  readOnly
-                  className="bg-muted"
+                  value={geminiModel}
+                  onChange={(e) => setGeminiModel(e.target.value)}
+                  placeholder="gemini-2.5-flash"
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Recommended: gemini-2.5-flash
+                </p>
               </div>
             </div>
 
             <div className="flex justify-between items-center pt-4 border-t">
-              <div className="text-sm text-muted-foreground">
-                Cấu hình AI provider để sử dụng các tính năng AI trong hệ thống
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="gemini_enabled"
+                  checked={geminiEnabled}
+                  onCheckedChange={setGeminiEnabled}
+                />
+                <Label htmlFor="gemini_enabled" className="cursor-pointer">
+                  {geminiEnabled ? '✅ Provider đang hoạt động' : 'Provider tắt'}
+                </Label>
               </div>
               <div className="flex gap-2">
                 <Button 
@@ -275,16 +382,16 @@ export function StableAIConfig() {
               <div className="space-y-2">
                 <p>Các tính năng AI sẽ hoạt động khi cấu hình xong:</p>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  <Badge variant={geminiKey ? "default" : "secondary"} className="justify-center">
+                  <Badge variant={geminiEnabled && geminiKey ? "default" : "secondary"} className="justify-center">
                     Smart Email Composer
                   </Badge>
-                  <Badge variant={geminiKey ? "default" : "secondary"} className="justify-center">
+                  <Badge variant={geminiEnabled && geminiKey ? "default" : "secondary"} className="justify-center">
                     ShareLink Processor  
                   </Badge>
-                  <Badge variant={geminiKey ? "default" : "secondary"} className="justify-center">
+                  <Badge variant={geminiEnabled && geminiKey ? "default" : "secondary"} className="justify-center">
                     CV Parser
                   </Badge>
-                  <Badge variant={geminiKey ? "default" : "secondary"} className="justify-center">
+                  <Badge variant={geminiEnabled && geminiKey ? "default" : "secondary"} className="justify-center">
                     Document Analysis
                   </Badge>
                 </div>
@@ -293,6 +400,8 @@ export function StableAIConfig() {
           </Alert>
         </CardContent>
       </Card>
+      </>
+      )}
     </div>
   );
 }
