@@ -16,9 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Settings, Save, RefreshCw, Eye, EyeOff, Database } from 'lucide-react';
+import { Settings, Save, RefreshCw, Eye, EyeOff, Database, Brain } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { configService } from '@/services/configService';
+import { AIProviderManagement } from '@/components/AIProviderManagement';
 
 interface ConfigItem {
   id: string;
@@ -116,6 +117,7 @@ export default function AppConfigPage() {
   const [showValues, setShowValues] = useState<Record<string, boolean>>({});
   const [configSummary, setConfigSummary] = useState<Record<string, any>>({});
   const [migrating, setMigrating] = useState(false);
+  const [aiProviderDialogOpen, setAiProviderDialogOpen] = useState(false);
   const { toast } = useToast();
 
   // Load configurations
@@ -367,6 +369,15 @@ export default function AppConfigPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          {selectedCategory === 'ai' && (
+            <Button
+              variant="default"
+              onClick={() => setAiProviderDialogOpen(true)}
+            >
+              <Brain className="h-4 w-4 mr-2" />
+              Quản lý AI Providers
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={checkMigrationStatus}
@@ -522,6 +533,12 @@ export default function AppConfigPage() {
         ))}
         </Tabs>
       </div>
+
+      {/* AI Provider Management Dialog */}
+      <AIProviderManagement
+        open={aiProviderDialogOpen}
+        onOpenChange={setAiProviderDialogOpen}
+      />
     </div>
   );
 }

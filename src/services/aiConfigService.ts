@@ -353,4 +353,138 @@ export class AIConfigService {
       apiKey: config.apiKey ? `${config.apiKey.substring(0, 8)}...` : ''
     };
   }
+
+  /**
+   * Save providers list to app_config
+   */
+  static async saveProvidersList(providers: AIProvider[]): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('app_config')
+        .upsert({
+          key: this.CONFIG_KEY,
+          value: JSON.stringify(providers),
+          category: 'ai',
+          data_type: 'json',
+          is_public: false,
+          is_encrypted: false
+        }, { onConflict: 'key' });
+
+      if (error) {
+        console.error('Failed to save providers list:', error);
+        throw error;
+      }
+
+      console.log('✅ Providers list saved successfully');
+    } catch (err) {
+      console.error('Failed to save providers list:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Set active provider
+   */
+  static async setActiveProvider(providerId: string): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('app_config')
+        .upsert({
+          key: this.ACTIVE_PROVIDER_KEY,
+          value: providerId,
+          category: 'ai',
+          data_type: 'string',
+          is_public: false,
+          is_encrypted: false
+        }, { onConflict: 'key' });
+
+      if (error) {
+        console.error('Failed to set active provider:', error);
+        throw error;
+      }
+
+      console.log('✅ Active provider set to:', providerId);
+    } catch (err) {
+      console.error('Failed to set active provider:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Add a new AI provider
+   */
+  static async addProvider(provider: AIProvider): Promise<void> {
+    try {
+      const providers = await this.getProvidersList();
+      
+      // Check if provider ID already exists
+      if (providers.some(p => p.id === provider.id)) {
+        throw new Error(`Provider with ID ${provider.id} already exists`);
+      }
+
+      providers.push(provider);
+      await this.saveProvidersList(providers);
+      
+      console.log('✅ Provider added successfully:', provider.id);
+    } catch (err) {
+      console.error('Failed to add provider:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Update an existing AI provider
+   */
+  static async updateProvider(providerId: string, updates: Partial<AIProvider>): Promise<void> {
+    try {
+      const providers = await this.getProvidersList();
+      const index = providers.findIndex(p => p.id === providerId);
+      
+      if (index === -1) {
+        throw new Error(`Provider with ID ${providerId} not found`);
+      }
+
+      providers[index] = { ...providers[index], ...updates, id: providerId };
+      await this.saveProvidersList(providers);
+      
+      console.log('✅ Provider updated successfully:', providerId);
+    } catch (err) {
+      console.error('Failed to update provider:', err);
+      throw err;
+    }
+  }
+
+  /**
+   * Delete an AI provider
+   */
+  static async deleteProvider(providerId: string): Promise<void> {
+    try {
+      const providers = await this.getProvidersList();
+      const filteredProviders = providers.filter(p => p.id !== providerId);
+      
+      if (filteredProviders.length === providers.length) {
+        throw new Error(`Provider with ID ${providerId} not found`);
+      }
+
+      await this.saveProvidersList(filteredProviders);
+      
+      // If deleted provider was active, clear active provider
+      const activeProvider = await this.getActiveProvider();
+      if (activeProvider?.id === providerId) {
+        const { error } = await supabase
+          .from('app_config')
+          .delete()
+          .eq('key', this.ACTIVE_PROVIDER_KEY);
+
+        if (error) {
+          console.warn('Failed to clear active provider:', error);
+        }
+      }
+      
+      console.log('✅ Provider deleted successfully:', providerId);
+    } catch (err) {
+      console.error('Failed to delete provider:', err);
+      throw err;
+    }
+  }
 }
