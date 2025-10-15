@@ -498,43 +498,32 @@ export function ImportCandidatesDialog({
                 description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
               });
 
-              // Use AI to extract detailed profile information
-              let aiExtractedData = null;
-              try {
-                setOcrStage("Đang phân tích chi tiết CV bằng AI...");
-                const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
-                aiExtractedData = await aiDocService.extractCandidateData(cvData.extractedText);
-                console.log('✅ AI extracted detailed data:', aiExtractedData);
-              } catch (aiError) {
-                console.warn('⚠️ AI extraction failed, using basic data only:', aiError);
-              }
-
               // Convert to format expected by import system
               const candidateData = {
                 full_name: cvData.full_name,
                 email: cvData.email,
                 phone: cvData.phone,
                 linkedin_url: cvData.linkedin_url,
-                address: cvData.address || aiExtractedData?.location,
+                address: cvData.address,
                 gender: cvData.gender,
                 cv_url: undefined,
                 source: await getDefaultImportSource(),
               };
 
               const profileData = {
-                experience_years: aiExtractedData?.experience || 0,
-                education: cvData.education ? [{ degree: cvData.education }] : (aiExtractedData?.education ? [{ degree: aiExtractedData.education }] : undefined),
+                experience_years: 0,
+                education: cvData.education ? [{ degree: cvData.education }] : undefined,
                 certs: undefined,
                 language_skills: undefined,
-                salary_expectation_low: aiExtractedData?.salary ? Math.floor(aiExtractedData.salary * 0.8) : undefined,
-                salary_expectation_high: aiExtractedData?.salary,
-                career_level: aiExtractedData?.experience >= 5 ? 'senior' : (aiExtractedData?.experience >= 2 ? 'middle' : 'junior'),
+                salary_expectation_low: undefined,
+                salary_expectation_high: undefined,
+                career_level: undefined,
                 job_type: "full_time",
-                preferred_location: aiExtractedData?.location,
+                preferred_location: undefined,
                 preferred_industries: undefined,
-                career_objectives: aiExtractedData?.summary,
-                birthday: undefined, // AI cannot reliably extract birthday
-                marital_status: undefined, // AI cannot reliably extract marital status
+                career_objectives: undefined,
+                birthday: undefined,
+                marital_status: undefined,
                 nationality: cvData.language === 'vietnamese' ? "Vietnamese" : "International",
               };
 
