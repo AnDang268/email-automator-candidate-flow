@@ -208,9 +208,11 @@ export class VietnameseCVExtractor {
       }
     } else {
       // Standard cleaning for moderately corrupted or clean PDFs
+      // CRITICAL: Keep Vietnamese diacritics - \w doesn't include them!
       cleanedText = cleanedText
         .replace(/[^\x20-\x7E\u00A0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]+/g, ' ') // Keep only printable ASCII + Vietnamese
-        .replace(/[^\w\s@._-]/g, ' ') // Remove most special characters but keep email-friendly ones
+        // Don't remove special chars that might be Vietnamese diacritics
+        .replace(/[^\sa-zA-Z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ@._\-()\/,.:;'"]+/g, ' ')
     }
     
     // STEP 3: Final normalization
@@ -698,15 +700,22 @@ export class VietnameseCVExtractor {
       /mailto:([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g
     ];
 
-    const foundEmails = new Set<string>();
+    const foundEmails: Array<{email: string; position: number; priority: number}> = [];
 
     for (const pattern of emailPatterns) {
-      const matches = text.match(pattern);
+      const regex = new RegExp(pattern);
+      let match;
+      const textLower = text.toLowerCase();
+      
+      // Reset regex to find all matches
+      const globalPattern = new RegExp(pattern.source, 'g');
+      const matches = text.match(globalPattern);
+      
       if (matches) {
         console.log(`🔍 Pattern found ${matches.length} matches: ${JSON.stringify(matches)}`);
         
-        for (const match of matches) {
-          let cleanEmail = match;
+        for (const matchStr of matches) {
+          let cleanEmail = matchStr;
           
           // Clean up common corruptions
           cleanEmail = cleanEmail
@@ -716,31 +725,60 @@ export class VietnameseCVExtractor {
             .toLowerCase()
             .trim();
 
-          console.log(`🧹 Processing: "${match}" → "${cleanEmail}"`);
+          console.log(`🧹 Processing: "${matchStr}" → "${cleanEmail}"`);
           
           if (cleanEmail && this.isValidEmail(cleanEmail)) {
-            foundEmails.add(cleanEmail);
+            // Find position of email in text
+            const position = text.toLowerCase().indexOf(cleanEmail);
+            
+            // Calculate priority based on context
+            let priority = 0;
+            
+            // Look for personal info section indicators before the email (within 500 chars)
+            const contextBefore = textLower.substring(Math.max(0, position - 500), position);
+            
+            if (/thông\s*tin\s*(cá\s*nhân|liên\s*(hệ|lạc))|personal\s*information|contact\s*info/i.test(contextBefore)) {
+              priority += 100; // High priority for personal info section
+              console.log(`🎯 Email in personal info section: ${cleanEmail}`);
+            }
+            
+            if (/email|e-mail|gmail/i.test(contextBefore)) {
+              priority += 50; // Medium-high priority if labeled as email
+              console.log(`📧 Email with label: ${cleanEmail}`);
+            }
+            
+            // Penalize emails in work experience section
+            if (/kinh\s*nghiệm|experience|công\s*ty|company/i.test(contextBefore)) {
+              priority -= 50; // Lower priority for experience section
+              console.log(`⚠️ Email in experience section (lower priority): ${cleanEmail}`);
+            }
+            
+            foundEmails.push({email: cleanEmail, position, priority});
           }
         }
       }
     }
 
     // STEP 2: If no emails found in text, try filename extraction
-    if (foundEmails.size === 0) {
+    if (foundEmails.length === 0) {
       console.log(`🔍 No emails in text, checking if filename contains clues...`);
       // Sometimes filenames might hint at email domains
       // This is a fallback for very corrupted PDFs
+      console.log(`❌ No valid email after processing all patterns`);
+      return "";
     }
 
-    const emailArray = Array.from(foundEmails);
-    if (emailArray.length > 0) {
-      const bestEmail = emailArray[0]; // Take the first valid email
-      console.log(`✅ VALID EMAIL FOUND: ${bestEmail}`);
-      return bestEmail;
-    }
-
-    console.log(`❌ No valid email after processing all patterns`);
-    return "";
+    // Sort by priority (highest first), then by position (earliest first)
+    foundEmails.sort((a, b) => {
+      if (b.priority !== a.priority) return b.priority - a.priority;
+      return a.position - b.position;
+    });
+    
+    const bestEmail = foundEmails[0].email;
+    console.log(`✅ BEST EMAIL SELECTED: ${bestEmail} (priority: ${foundEmails[0].priority}, position: ${foundEmails[0].position})`);
+    console.log(`📊 All candidates: ${JSON.stringify(foundEmails.map(e => ({email: e.email, priority: e.priority})))}`);
+    
+    return bestEmail;
   }
   /**
    * Extract phone number with enhanced validation and filtering
