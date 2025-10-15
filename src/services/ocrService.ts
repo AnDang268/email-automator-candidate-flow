@@ -213,19 +213,8 @@ export class OCRService {
       // Import PDF.js dynamically
       const pdfjsLib = await import('pdfjs-dist');
       
-      // Set up worker - try multiple fallbacks
-      try {
-        // First try local worker in public directory
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
-      } catch {
-        try {
-          // Fallback to CDN with correct version (5.4.54)
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js';
-        } catch {
-          // Fallback to CDN with correct version (5.4.54)
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.54/build/pdf.worker.min.js';
-        }
-      }
+      // Set up worker - use unpkg CDN
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
       
       // Read file as array buffer
       const arrayBuffer = await file.arrayBuffer();
@@ -327,8 +316,8 @@ export class OCRService {
                 
                 await page.render({
                   canvasContext: context,
-                  viewport: viewport
-                  // canvas property not needed in render parameters
+                  viewport: viewport,
+                  canvas: canvas
                 }).promise;
                 
                 // Apply preprocessing
@@ -549,10 +538,9 @@ export class OCRService {
     }
   }
   /**
-   * Fallback processing for when primary OCR fails (Reserved for future use)
+   * Fallback processing for when primary OCR fails
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  private async fallbackImageProcessing(_file: File): Promise<OCRResult> {
+  private async fallbackImageProcessing(file: File): Promise<OCRResult> {
     console.log("🔄 Using fallback image processing...");
 
     // Extract basic file information

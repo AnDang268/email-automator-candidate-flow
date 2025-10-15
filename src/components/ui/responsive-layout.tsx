@@ -286,7 +286,11 @@ export const ListView = ({
           )
         ) : (
           <div className="space-y-2">
-            {items.map(renderItem)}
+            {items.map((item, index) => (
+              <div key={index}>
+                {renderItem(item, index)}
+              </div>
+            ))}
           </div>
         )}
       </ScrollArea>

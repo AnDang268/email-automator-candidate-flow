@@ -259,8 +259,8 @@ export class DynamicOCRService {
   private static async convertPDFToBase64(file: File): Promise<string> {
     const pdfjsLib = await import('pdfjs-dist');
     
-    // Configure worker to use jsDelivr CDN (more reliable than unpkg)
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
+    // Configure worker to use unpkg CDN
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
     
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
