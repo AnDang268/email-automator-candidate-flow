@@ -1410,9 +1410,9 @@ export class VietnameseCVExtractor {
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   private static generateFallbackEmail(_name: string, _fileName?: string): string {
-    const baseName = name !== "Unknown Candidate" 
-      ? name.toLowerCase().replace(/\s+/g, '.').replace(/[^\w.]/g, '')
-      : fileName ? fileName.replace(/\.(pdf|doc|docx|txt)$/i, '').toLowerCase().replace(/[^\w]/g, '') 
+    const baseName = _name !== "Unknown Candidate" 
+      ? _name.toLowerCase().replace(/\s+/g, '.').replace(/[^\w.]/g, '')
+      : _fileName ? _fileName.replace(/\.(pdf|doc|docx|txt)$/i, '').toLowerCase().replace(/[^\w]/g, '') 
       : 'candidate';
     
     return `${baseName}.${Date.now()}@candidate.local`;

@@ -6,8 +6,8 @@
  */
 
 import * as pdfjsLib from 'pdfjs-dist';
-import { VietnameseCVExtractor, VietnameseCVData } from './vietnameseCVExtractor';
-import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor';
+// import { VietnameseCVExtractor, VietnameseCVData } from './vietnameseCVExtractor'; // Reserved for future use
+// import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor'; // Reserved for future use
 import { UniversalCVExtractor } from './universalCVExtractor';
 
 // Configure PDF.js worker - use jsDelivr CDN (more reliable than unpkg)
@@ -212,12 +212,13 @@ export class JSONPDFExtractor {
         errors: []
       };
       
-    } catch (error) {
-      console.error('❌ Optimized CV extraction failed:', error);
+    } catch (error: unknown) {
+      const err = error as Error;
+      console.error('❌ Optimized CV extraction failed:', err);
       
       return {
         success: false,
-        errors: [`Extraction failed: ${error.message}`]
+        errors: [`Extraction failed: ${err.message}`]
       };
     }
   }
@@ -384,14 +385,15 @@ export class JSONPDFExtractor {
         analysis
       };
       
-    } catch (error) {
+    } catch (error: unknown) {
+      const err = error as Error;
       return {
         fonts: [],
         pageTexts: [],
         textItems: 0,
         hasSelectableText: false,
         suggestedMethod: 'ocr',
-        analysis: [`❌ Analysis failed: ${error.message}`]
+        analysis: [`❌ Analysis failed: ${err.message}`]
       };
     }
   }
