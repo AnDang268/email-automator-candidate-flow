@@ -10,8 +10,8 @@ import { VietnameseCVExtractor, VietnameseCVData } from './vietnameseCVExtractor
 import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor';
 import { UniversalCVExtractor } from './universalCVExtractor';
 
-// Configure PDF.js worker - use CDN to avoid Vite import error
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
+// Configure PDF.js worker - use jsDelivr CDN (more reliable than unpkg)
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.0.379/build/pdf.worker.min.js';
 
 export interface PDFTextItem {
   str: string;
