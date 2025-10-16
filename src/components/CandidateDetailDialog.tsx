@@ -765,6 +765,23 @@ export function CandidateDetailDialog({
                     </CardContent>
                   </Card>
                 )}
+
+                {/* Skills Section */}
+                {profile.skills && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center space-x-2">
+                        <Briefcase className="h-5 w-5" />
+                        <span>Kỹ năng</span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-sm bg-muted/50 p-3 rounded whitespace-pre-wrap">
+                        {String(profile.skills || "Chưa có thông tin kỹ năng")}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
               </>
             ) : (
               <Card>
