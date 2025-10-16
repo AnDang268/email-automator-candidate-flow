@@ -1,0 +1,39 @@
+name: Test Deployment
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test Basic Setup
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Check files exist
+        run: |
+          echo "Checking if required files exist..."
+          ls -la supabase/migrations/
+          ls -la supabase/functions/
+          echo "✅ Files check completed"
+
+      - name: Test Supabase CLI
+        run: |
+          echo "Installing Supabase CLI..."
+          npm install -g supabase
+          supabase --version
+          echo "✅ Supabase CLI installed"
+
+      - name: Test project link (without secrets)
+        run: |
+          echo "Testing project link..."
+          echo "This would normally link to: ${{ secrets.SUPABASE_PROJECT_REF }}"
+          echo "✅ Test completed"
+        continue-on-error: true

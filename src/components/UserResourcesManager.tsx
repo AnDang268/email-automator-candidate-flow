@@ -1,0 +1,1510 @@
+/**
+ * 👤 User Resources Manager - Quản lý tài nguyên người dùng
+ *
+ * Complete CRUD management for user resource allocation, handover, and printing
+ */
+
+import { useState, useEffect, useCallback } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
+import { Button } from "./ui/button";
+import { HeaderActionButton, HeaderActionButtonGroup } from "./ui/header-action-button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Textarea } from "./ui/textarea";
+import { Badge } from "./ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "./ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "./ui/tabs";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Save,
+  X,
+  Search,
+  RefreshCw,
+  DollarSign,
+  Users,
+  Printer,
+  FileText,
+  Upload,
+  ArrowRightLeft,
+  AlertTriangle,
+  CheckCircle,
+} from "lucide-react";
+import { supabase } from "../integrations/supabase/client";
+import { useToast } from "../hooks/use-toast";
+import { useAuth } from "../hooks/useAuth";
+import { DatabaseSetupService } from "../services/databaseSetupService";
+import { UserResourceImportService } from "../services/userResourceImportService";
+// TEMPORARILY DISABLED: Causing bundling errors
+// import { ImportButton, ExportButton } from "./ImportExport";
+// import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
+
+// UserResource interface
+interface UserResource {
+  id: string;
+  employee_id: string;
+  employee_name: string;
+  department: string;
+  position?: string;
+  manager_name?: string;
+  resource_type: 'EMAIL_ACCOUNT' | 'SYSTEM_ACCESS' | 'SOFTWARE_LICENSE' | 'HARDWARE_DEVICE' | 'NETWORK_ACCESS' | 'CLOUD_SERVICE' | 'APPLICATION_ACCESS' | 'DATABASE_ACCESS' | 'OTHER';
+  resource_name: string;
+  resource_description?: string;
+  username?: string;
+  email_assigned?: string;
+  access_level?: 'read' | 'write' | 'admin' | 'full' | 'limited';
+  permissions?: string[];
+  device_serial?: string;
+  license_key?: string;
+  software_version?: string;
+  installation_date?: string;
+  allocated_date: string;
+  expiry_date?: string;
+  status: 'ACTIVE' | 'INACTIVE' | 'EXPIRED' | 'REVOKED' | 'PENDING';
+  handover_status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NA';
+  handover_to_employee_id?: string;
+  handover_to_employee_name?: string;
+  handover_date?: string;
+  handover_notes?: string;
+  it_support_contact?: string;
+  documentation_url?: string;
+  backup_contact?: string;
+  monthly_cost?: number;
+  annual_cost?: number;
+  currency?: string;
+  cost_center?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// Form data interface
+interface FormData {
+  employee_id: string;
+  employee_name: string;
+  department: string;
+  position: string;
+  manager_name: string;
+  resource_type: string;
+  resource_name: string;
+  resource_description: string;
+  username: string;
+  email_assigned: string;
+  access_level: string;
+  permissions: string[];
+  device_serial: string;
+  license_key: string;
+  software_version: string;
+  installation_date: string;
+  allocated_date: string;
+  expiry_date: string;
+  status: string;
+  handover_status: string;
+  handover_to_employee_id: string;
+  handover_to_employee_name: string;
+  handover_date: string;
+  handover_notes: string;
+  it_support_contact: string;
+  documentation_url: string;
+  backup_contact: string;
+  monthly_cost: string;
+  annual_cost: string;
+  currency: string;
+  cost_center: string;
+  notes: string;
+}
+
+const defaultFormData: FormData = {
+  employee_id: '',
+  employee_name: '',
+  department: '',
+  position: '',
+  manager_name: '',
+  resource_type: 'SOFTWARE_LICENSE',
+  resource_name: '',
+  resource_description: '',
+  username: '',
+  email_assigned: '',
+  access_level: 'read',
+  permissions: [],
+  device_serial: '',
+  license_key: '',
+  software_version: '',
+  installation_date: '',
+  allocated_date: new Date().toISOString().split('T')[0],
+  expiry_date: '',
+  status: 'ACTIVE',
+  handover_status: 'NOT_STARTED',
+  handover_to_employee_id: '',
+  handover_to_employee_name: '',
+  handover_date: '',
+  handover_notes: '',
+  it_support_contact: '',
+  documentation_url: '',
+  backup_contact: '',
+  monthly_cost: '',
+  annual_cost: '',
+  currency: 'VND',
+  cost_center: '',
+  notes: ''
+};
+
+// Resource type options
+const resourceTypeOptions = [
+  { value: 'EMAIL_ACCOUNT', label: 'Tài khoản Email', icon: '📧', color: 'bg-blue-100 text-blue-800' },
+  { value: 'SYSTEM_ACCESS', label: 'Truy cập Hệ thống', icon: '🖥️', color: 'bg-green-100 text-green-800' },
+  { value: 'SOFTWARE_LICENSE', label: 'License Phần mềm', icon: '🔑', color: 'bg-purple-100 text-purple-800' },
+  { value: 'HARDWARE_DEVICE', label: 'Thiết bị Phần cứng', icon: '💻', color: 'bg-orange-100 text-orange-800' },
+  { value: 'NETWORK_ACCESS', label: 'Truy cập Mạng', icon: '🌐', color: 'bg-cyan-100 text-cyan-800' },
+  { value: 'CLOUD_SERVICE', label: 'Dịch vụ Cloud', icon: '☁️', color: 'bg-indigo-100 text-indigo-800' },
+  { value: 'APPLICATION_ACCESS', label: 'Truy cập Ứng dụng', icon: '📱', color: 'bg-pink-100 text-pink-800' },
+  { value: 'DATABASE_ACCESS', label: 'Truy cập Database', icon: '🗄️', color: 'bg-yellow-100 text-yellow-800' },
+  { value: 'OTHER', label: 'Khác', icon: '📋', color: 'bg-gray-100 text-gray-800' }
+];
+
+const statusOptions = [
+  { value: 'ACTIVE', label: 'Đang hoạt động', color: 'bg-green-100 text-green-800', icon: '✅' },
+  { value: 'INACTIVE', label: 'Không hoạt động', color: 'bg-gray-100 text-gray-800', icon: '⏸️' },
+  { value: 'EXPIRED', label: 'Đã hết hạn', color: 'bg-red-100 text-red-800', icon: '⏰' },
+  { value: 'REVOKED', label: 'Đã thu hồi', color: 'bg-red-100 text-red-800', icon: '🚫' },
+  { value: 'PENDING', label: 'Chờ xử lý', color: 'bg-yellow-100 text-yellow-800', icon: '⏳' }
+];
+
+const handoverStatusOptions = [
+  { value: 'NOT_STARTED', label: 'Chưa bắt đầu', color: 'bg-gray-100 text-gray-800', icon: '⏳' },
+  { value: 'IN_PROGRESS', label: 'Đang thực hiện', color: 'bg-yellow-100 text-yellow-800', icon: '🔄' },
+  { value: 'COMPLETED', label: 'Đã hoàn thành', color: 'bg-green-100 text-green-800', icon: '✅' },
+  { value: 'NA', label: 'Không áp dụng', color: 'bg-gray-100 text-gray-800', icon: '➖' }
+];
+
+const accessLevelOptions = [
+  { value: 'read', label: 'Chỉ đọc' },
+  { value: 'write', label: 'Đọc và ghi' },
+  { value: 'admin', label: 'Quản trị' },
+  { value: 'full', label: 'Toàn quyền' },
+  { value: 'limited', label: 'Hạn chế' }
+];
+
+export const UserResourcesManager = () => {
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  // State management
+  const [resources, setResources] = useState<UserResource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingResource, setEditingResource] = useState<UserResource | null>(null);
+  const [formData, setFormData] = useState<FormData>(defaultFormData);
+  const [saving, setSaving] = useState(false);
+
+  // Import state
+  const [showImportDialog, setShowImportDialog] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importStats, setImportStats] = useState<{
+    imported: number;
+    errors: string[];
+    success: boolean;
+  } | null>(null);
+
+  // Load resources from database
+  const loadResources = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const { data, error } = await supabase
+        .from('user_resources')
+        .select('*')
+        .order('allocated_date', { ascending: false });
+
+      if (error) {
+        if (error.message.includes('does not exist') || error.code === 'PGRST204') {
+          console.warn('User resources table does not exist yet. Please run database migrations.');
+          toast({
+            title: "Database chưa được setup",
+            description: (
+              <div className="space-y-2">
+                <p>Bảng user_resources chưa được tạo. Vui lòng setup database.</p>
+                <button
+                  onClick={async () => {
+                    try {
+                      const result = await DatabaseSetupService.setupRequiredTables();
+                      if (result.success) {
+                        toast({
+                          title: "Database setup thành công",
+                          description: "Đã tạo bảng user_resources. Đang tải lại dữ liệu...",
+                        });
+                        setTimeout(() => loadResources(), 1000);
+                      } else {
+                        toast({
+                          title: "Setup thất bại",
+                          description: result.errors.join(', '),
+                          variant: "destructive"
+                        });
+                      }
+                    } catch (error) {
+                      console.error('Database setup failed:', error);
+                      toast({
+                        title: "Database Setup Error",
+                        description: (error instanceof Error ? error.message : String(error)) || "Không thể setup database. Vui lòng liên hệ admin.",
+                        variant: "destructive"
+                      });
+                    }
+                  }}
+                  className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+                >
+                  Setup Database
+                </button>
+              </div>
+            ),
+            variant: "destructive"
+          });
+          return;
+        }
+
+        console.error('Error loading user resources:', error);
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: "Không thể tải danh sách tài nguyên từ database",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      if (data && data.length > 0) {
+        setResources(data);
+      } else {
+        setResources([]);
+      }
+    } catch (error) {
+      console.error('Error loading user resources:', error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: "Có lỗi xảy ra khi tải dữ liệu",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  // Load data on component mount
+  useEffect(() => {
+    loadResources();
+  }, [loadResources]);
+
+  // Handle form submission
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    try {
+      setSaving(true);
+
+      const resourceData = {
+        ...formData,
+        monthly_cost: Number(formData.monthly_cost) || null,
+        annual_cost: Number(formData.annual_cost) || null,
+        permissions: Array.isArray(formData.permissions) ? formData.permissions :
+          formData.permissions ? String(formData.permissions).split(',').map((p: string) => p.trim()).filter(Boolean) : [],
+        created_by: user.id
+      };
+
+      if (editingResource) {
+        const { error } = await supabase
+          .from('user_resources')
+          .update(resourceData)
+          .eq('id', editingResource.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "Cập nhật thành công",
+          description: "Thông tin tài nguyên đã được cập nhật"
+        });
+      } else {
+        const { error } = await supabase
+          .from('user_resources')
+          .insert([resourceData]);
+
+        if (error) throw error;
+
+        toast({
+          title: "Tạo mới thành công",
+          description: "Tài nguyên mới đã được thêm vào hệ thống"
+        });
+      }
+
+      await loadResources();
+      handleCloseDialog();
+    } catch (error) {
+      console.error('Error saving user resource:', error);
+      toast({
+        title: "Lỗi lưu dữ liệu",
+        description: "Không thể lưu thông tin tài nguyên",
+        variant: "destructive"
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Handle delete
+  const handleDelete = async (resourceId: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_resources')
+        .delete()
+        .eq('id', resourceId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Xóa thành công",
+        description: "Tài nguyên đã được xóa khỏi hệ thống"
+      });
+
+      await loadResources();
+    } catch (error) {
+      console.error('Error deleting user resource:', error);
+      toast({
+        title: "Lỗi xóa dữ liệu",
+        description: "Không thể xóa tài nguyên",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Handle dialog open
+  const handleOpenDialog = (resource?: UserResource) => {
+    if (resource) {
+      setEditingResource(resource);
+      setFormData({
+        employee_id: resource.employee_id || '',
+        employee_name: resource.employee_name || '',
+        department: resource.department || '',
+        position: resource.position || '',
+        manager_name: resource.manager_name || '',
+        resource_type: resource.resource_type || 'SOFTWARE_LICENSE',
+        resource_name: resource.resource_name || '',
+        resource_description: resource.resource_description || '',
+        username: resource.username || '',
+        email_assigned: resource.email_assigned || '',
+        access_level: resource.access_level || 'read',
+        permissions: resource.permissions || [],
+        device_serial: resource.device_serial || '',
+        license_key: resource.license_key || '',
+        software_version: resource.software_version || '',
+        installation_date: resource.installation_date || '',
+        allocated_date: resource.allocated_date || '',
+        expiry_date: resource.expiry_date || '',
+        status: resource.status || 'ACTIVE',
+        handover_status: resource.handover_status || 'NOT_STARTED',
+        handover_to_employee_id: resource.handover_to_employee_id || '',
+        handover_to_employee_name: resource.handover_to_employee_name || '',
+        handover_date: resource.handover_date || '',
+        handover_notes: resource.handover_notes || '',
+        it_support_contact: resource.it_support_contact || '',
+        documentation_url: resource.documentation_url || '',
+        backup_contact: resource.backup_contact || '',
+        monthly_cost: resource.monthly_cost?.toString() || '',
+        annual_cost: resource.annual_cost?.toString() || '',
+        currency: resource.currency || 'VND',
+        cost_center: resource.cost_center || '',
+        notes: resource.notes || ''
+      });
+    } else {
+      setEditingResource(null);
+      setFormData(defaultFormData);
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setEditingResource(null);
+    setFormData(defaultFormData);
+  };
+
+  // Import handlers
+  const handleImportFile = async (file: File) => {
+    if (!file) return;
+
+    try {
+      setImporting(true);
+      setImportStats(null);
+
+      // Read file content
+      const fileContent = await file.text();
+
+      // Import the data
+      const result = await UserResourceImportService.importFromCSV(fileContent);
+
+      setImportStats(result);
+
+      if (result.success) {
+        toast({
+          title: "Import thành công",
+          description: `Đã import ${result.imported} tài nguyên. ${result.errors.length > 0 ? `${result.errors.length} lỗi.` : ''}`,
+        });
+
+        // Reload resources after successful import
+        await loadResources();
+      } else {
+        toast({
+          title: "Import thất bại",
+          description: result.errors.join(', '),
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Import error:', error);
+      toast({
+        title: "Lỗi import",
+        description: "Không thể đọc file hoặc import dữ liệu",
+        variant: "destructive"
+      });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleCloseImportDialog = () => {
+    setShowImportDialog(false);
+    setImportFile(null);
+    setImportStats(null);
+  };
+
+  // Print handover form
+  const handlePrintHandoverForm = (resource: UserResource) => {
+    UserResourceImportService.printHandoverForm(resource);
+  };
+
+  // Print functionality
+  const handlePrintList = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const printContent = `
+      <html>
+        <head>
+          <title>Danh sách Tài nguyên Người dùng</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            h1 { color: #333; text-align: center; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            .status { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+            .active { background-color: #d4edda; color: #155724; }
+            .inactive { background-color: #f8d7da; color: #721c24; }
+            @media print { body { margin: 0; } }
+          </style>
+        </head>
+        <body>
+          <h1>DANH SÁCH TÀI NGUYÊN NGƯỜI DÙNG</h1>
+          <p>Ngày in: ${new Date().toLocaleDateString('vi-VN')}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Mã NV</th>
+                <th>Tên nhân viên</th>
+                <th>Phòng ban</th>
+                <th>Loại tài nguyên</th>
+                <th>Tên tài nguyên</th>
+                <th>Trạng thái</th>
+                <th>Ngày cấp phát</th>
+                <th>Ngày hết hạn</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredResources.map(resource => `
+                <tr>
+                  <td>${resource.employee_id}</td>
+                  <td>${resource.employee_name}</td>
+                  <td>${resource.department}</td>
+                  <td>${resourceTypeOptions.find(t => t.value === resource.resource_type)?.label || resource.resource_type}</td>
+                  <td>${resource.resource_name}</td>
+                  <td class="status ${resource.status.toLowerCase()}">${statusOptions.find(s => s.value === resource.status)?.label || resource.status}</td>
+                  <td>${new Date(resource.allocated_date).toLocaleDateString('vi-VN')}</td>
+                  <td>${resource.expiry_date ? new Date(resource.expiry_date).toLocaleDateString('vi-VN') : 'Không có'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <p style="margin-top: 20px; text-align: center; color: #666;">
+            Tổng số: ${filteredResources.length} tài nguyên
+          </p>
+        </body>
+      </html>
+    `;
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
+  // Filter resources
+  const filteredResources = resources.filter(resource => {
+    const matchesSearch =
+      resource.employee_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      resource.employee_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      resource.resource_name.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus = statusFilter === 'all' || resource.status === statusFilter;
+    const matchesType = typeFilter === 'all' || resource.resource_type === typeFilter;
+    const matchesDepartment = departmentFilter === 'all' || resource.department === departmentFilter;
+
+    return matchesSearch && matchesStatus && matchesType && matchesDepartment;
+  });
+
+  // Get unique departments for filter
+  const departments = [...new Set(resources.map(r => r.department))];
+
+  // Get option info helpers
+  const getStatusInfo = (status: string) => {
+    return statusOptions.find(opt => opt.value === status) || statusOptions[0];
+  };
+
+  const getTypeInfo = (type: string) => {
+    return resourceTypeOptions.find(opt => opt.value === type) || resourceTypeOptions[resourceTypeOptions.length - 1];
+  };
+
+  const getHandoverStatusInfo = (status: string) => {
+    return handoverStatusOptions.find(opt => opt.value === status) || handoverStatusOptions[0];
+  };
+
+  // Calculate days until expiry
+  const getDaysUntilExpiry = (expiryDate: string) => {
+    const today = new Date();
+    const expiry = new Date(expiryDate);
+    const diffTime = expiry.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  // Statistics
+  const stats = {
+    total: resources.length,
+    active: resources.filter(r => r.status === 'ACTIVE').length,
+    expiring_soon: resources.filter(r => r.status === 'ACTIVE' && r.expiry_date && getDaysUntilExpiry(r.expiry_date) <= 30).length,
+    total_monthly_cost: resources.filter(r => r.status === 'ACTIVE').reduce((sum, r) => sum + (r.monthly_cost || 0), 0),
+    pending_handover: resources.filter(r => r.handover_status === 'IN_PROGRESS').length,
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header with Action Buttons */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div>
+          <h2 className="text-2xl font-bold">👤 Quản Lý Tài Nguyên Người Dùng</h2>
+          <p className="text-muted-foreground">
+            Quản lý cấp phát tài nguyên, tài khoản và thiết bị cho nhân viên
+          </p>
+        </div>
+        <HeaderActionButtonGroup>
+          <HeaderActionButton
+            icon={Plus}
+            onClick={() => handleOpenDialog()}
+          >
+            Cấp phát Tài nguyên
+          </HeaderActionButton>
+
+          {/* TEMPORARILY DISABLED: Unified Import/Export - Causing bundling errors */}
+          {/* <ImportButton
+            config={userResourcesImportConfig}
+            onImportComplete={() => loadResources()}
+          />
+          <ExportButton
+            exportConfig={userResourcesImportConfig}
+          /> */}
+
+          <HeaderActionButton
+            icon={Printer}
+            onClick={handlePrintList}
+          >
+            In Danh Sách
+          </HeaderActionButton>
+          <HeaderActionButton
+            icon={RefreshCw}
+            onClick={() => loadResources()}
+          >
+            Làm mới
+          </HeaderActionButton>
+        </HeaderActionButtonGroup>
+      </div>
+
+      {/* Statistics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Tổng tài nguyên</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.total}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Đang hoạt động</CardTitle>
+            <CheckCircle className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">{stats.active}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Sắp hết hạn</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-orange-600">{stats.expiring_soon}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Chi phí/tháng</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {stats.total_monthly_cost.toLocaleString('vi-VN')} VND
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Đang bàn giao</CardTitle>
+            <ArrowRightLeft className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600">{stats.pending_handover}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Bộ lọc & Tìm kiếm</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+              <Label htmlFor="search">Tìm kiếm</Label>
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="search"
+                  placeholder="Tìm theo tên, mã NV, tài nguyên..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="status-filter">Trạng thái</Label>
+              <select
+                id="status-filter"
+                title="Resource status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded-md"
+              >
+                <option value="all">Tất cả trạng thái</option>
+                {statusOptions.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <Label htmlFor="type-filter">Loại tài nguyên</Label>
+              <select
+                id="type-filter"
+                title="Resource type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded-md"
+              >
+                <option value="all">Tất cả loại</option>
+                {resourceTypeOptions.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <Label htmlFor="department-filter">Phòng ban</Label>
+              <select
+                id="department-filter"
+                title="Resource department"
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="w-full p-2 border border-gray-300 rounded-md"
+              >
+                <option value="all">Tất cả phòng ban</option>
+                {departments.map(dept => (
+                  <option key={dept} value={dept}>
+                    {dept}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-end">
+              <Button
+                onClick={() => {
+                  setSearchTerm('');
+                  setStatusFilter('all');
+                  setTypeFilter('all');
+                  setDepartmentFilter('all');
+                }}
+                variant="outline"
+                className="w-full"
+              >
+                Xóa bộ lọc
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Resources Table */}
+      <Card>
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Danh sách Tài nguyên</CardTitle>
+              <CardDescription>
+                Hiển thị {filteredResources.length} / {resources.length} tài nguyên
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Mã NV</TableHead>
+                  <TableHead>Nhân viên</TableHead>
+                  <TableHead>Phòng ban</TableHead>
+                  <TableHead>Tài nguyên</TableHead>
+                  <TableHead>Trạng thái</TableHead>
+                  <TableHead>Bàn giao</TableHead>
+                  <TableHead>Ngày cấp phát</TableHead>
+                  <TableHead>Hết hạn</TableHead>
+                  <TableHead>Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredResources.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                      Không có tài nguyên nào được tìm thấy
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredResources.map((resource) => {
+                    const statusInfo = getStatusInfo(resource.status);
+                    const typeInfo = getTypeInfo(resource.resource_type);
+                    const handoverInfo = getHandoverStatusInfo(resource.handover_status);
+                    const daysUntilExpiry = resource.expiry_date ? getDaysUntilExpiry(resource.expiry_date) : null;
+
+                    return (
+                      <TableRow key={resource.id}>
+                        <TableCell>
+                          <div className="font-mono text-sm font-medium">
+                            {resource.employee_id}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{resource.employee_name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {resource.position}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{resource.department}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="flex items-center gap-1">
+                              <span className="text-sm">{typeInfo.icon}</span>
+                              <span className="font-medium max-w-xs truncate">{resource.resource_name}</span>
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {typeInfo.label}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={statusInfo.color}>
+                            {statusInfo.icon} {statusInfo.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={handoverInfo.color}>
+                            {handoverInfo.icon} {handoverInfo.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {new Date(resource.allocated_date).toLocaleDateString('vi-VN')}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {resource.expiry_date ? (
+                            <div className={`text-sm ${daysUntilExpiry && daysUntilExpiry <= 30 ? 'text-orange-600 font-medium' : ''}`}>
+                              {new Date(resource.expiry_date).toLocaleDateString('vi-VN')}
+                              {daysUntilExpiry && daysUntilExpiry <= 30 && (
+                                <div className="text-xs text-orange-600">
+                                  Còn {daysUntilExpiry} ngày
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground text-sm">Không có</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handlePrintHandoverForm(resource)}
+                              title="In biểu mẫu bàn giao"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleOpenDialog(resource)}
+                              title="Chỉnh sửa"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                if (confirm('Bạn có chắc chắn muốn xóa tài nguyên này?')) {
+                                  handleDelete(resource.id);
+                                }
+                              }}
+                              title="Xóa"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Resource Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {editingResource ? '✏️ Chỉnh sửa Tài nguyên' : '➕ Cấp phát Tài nguyên mới'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingResource
+                ? 'Cập nhật thông tin cấp phát tài nguyên cho nhân viên'
+                : 'Tạo mới bản ghi cấp phát tài nguyên cho nhân viên'
+              }
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit}>
+            <Tabs defaultValue="basic" className="w-full">
+              <TabsList className="grid w-full grid-cols-5">
+                <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
+                <TabsTrigger value="access">Truy cập</TabsTrigger>
+                <TabsTrigger value="technical">Kỹ thuật</TabsTrigger>
+                <TabsTrigger value="handover">Bàn giao</TabsTrigger>
+                <TabsTrigger value="cost">Chi phí</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="basic" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="employee_id">Mã nhân viên *</Label>
+                    <Input
+                      id="employee_id"
+                      value={formData.employee_id}
+                      onChange={(e) => setFormData(prev => ({ ...prev, employee_id: e.target.value }))}
+                      placeholder="A001"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="employee_name">Tên nhân viên *</Label>
+                    <Input
+                      id="employee_name"
+                      value={formData.employee_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, employee_name: e.target.value }))}
+                      placeholder="Nguyễn Văn A"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="department">Phòng ban *</Label>
+                    <Input
+                      id="department"
+                      value={formData.department}
+                      onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
+                      placeholder="IT"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="position">Chức vụ</Label>
+                    <Input
+                      id="position"
+                      value={formData.position}
+                      onChange={(e) => setFormData(prev => ({ ...prev, position: e.target.value }))}
+                      placeholder="Developer"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="manager_name">Quản lý trực tiếp</Label>
+                    <Input
+                      id="manager_name"
+                      value={formData.manager_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, manager_name: e.target.value }))}
+                      placeholder="Trần Văn B"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="resource_type">Loại tài nguyên *</Label>
+                    <select
+                      id="resource_type"
+                      title="Resource type"
+                      value={formData.resource_type}
+                      onChange={(e) => setFormData(prev => ({ ...prev, resource_type: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                      required
+                    >
+                      {resourceTypeOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.icon} {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="resource_name">Tên tài nguyên *</Label>
+                    <Input
+                      id="resource_name"
+                      value={formData.resource_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, resource_name: e.target.value }))}
+                      placeholder="Adobe Creative Suite, Office 365, MacBook Pro..."
+                      required
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="resource_description">Mô tả chi tiết</Label>
+                    <Textarea
+                      id="resource_description"
+                      value={formData.resource_description}
+                      onChange={(e) => setFormData(prev => ({ ...prev, resource_description: e.target.value }))}
+                      rows={3}
+                      placeholder="Mô tả chi tiết về tài nguyên được cấp phát..."
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="allocated_date">Ngày cấp phát *</Label>
+                    <Input
+                      id="allocated_date"
+                      type="date"
+                      value={formData.allocated_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, allocated_date: e.target.value }))}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="expiry_date">Ngày hết hạn</Label>
+                    <Input
+                      id="expiry_date"
+                      type="date"
+                      value={formData.expiry_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, expiry_date: e.target.value }))}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="status">Trạng thái</Label>
+                    <select
+                      id="status"
+                      title="Resource status"
+                      value={formData.status}
+                      onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      {statusOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.icon} {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="access" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="username">Tên đăng nhập</Label>
+                    <Input
+                      id="username"
+                      value={formData.username}
+                      onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+                      placeholder="nguyenvana"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="email_assigned">Email được cấp</Label>
+                    <Input
+                      id="email_assigned"
+                      type="email"
+                      value={formData.email_assigned}
+                      onChange={(e) => setFormData(prev => ({ ...prev, email_assigned: e.target.value }))}
+                      placeholder="nguyenvana@company.com"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="access_level">Mức độ truy cập</Label>
+                    <select
+                      id="access_level"
+                      title="Resource permission"
+                      value={formData.access_level}
+                      onChange={(e) => setFormData(prev => ({ ...prev, access_level: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      {accessLevelOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="permissions">Quyền cụ thể</Label>
+                    <Input
+                      id="permissions"
+                      value={Array.isArray(formData.permissions) ? formData.permissions.join(', ') : formData.permissions}
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        permissions: e.target.value.split(',').map(p => p.trim()).filter(Boolean)
+                      }))}
+                      placeholder="read_reports, write_documents, admin_users (phân cách bằng dấu phẩy)"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="it_support_contact">Liên hệ IT hỗ trợ</Label>
+                    <Input
+                      id="it_support_contact"
+                      value={formData.it_support_contact}
+                      onChange={(e) => setFormData(prev => ({ ...prev, it_support_contact: e.target.value }))}
+                      placeholder="it.support@company.com hoặc ext. 1234"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="documentation_url">Link tài liệu hướng dẫn</Label>
+                    <Input
+                      id="documentation_url"
+                      type="url"
+                      value={formData.documentation_url}
+                      onChange={(e) => setFormData(prev => ({ ...prev, documentation_url: e.target.value }))}
+                      placeholder="https://docs.company.com/user-guide"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="backup_contact">Liên hệ dự phòng</Label>
+                    <Input
+                      id="backup_contact"
+                      value={formData.backup_contact}
+                      onChange={(e) => setFormData(prev => ({ ...prev, backup_contact: e.target.value }))}
+                      placeholder="backup.admin@company.com"
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="technical" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="device_serial">Serial thiết bị</Label>
+                    <Input
+                      id="device_serial"
+                      value={formData.device_serial}
+                      onChange={(e) => setFormData(prev => ({ ...prev, device_serial: e.target.value }))}
+                      placeholder="ABC123XYZ789"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="license_key">License Key</Label>
+                    <Input
+                      id="license_key"
+                      value={formData.license_key}
+                      onChange={(e) => setFormData(prev => ({ ...prev, license_key: e.target.value }))}
+                      placeholder="XXXX-XXXX-XXXX-XXXX"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="software_version">Phiên bản phần mềm</Label>
+                    <Input
+                      id="software_version"
+                      value={formData.software_version}
+                      onChange={(e) => setFormData(prev => ({ ...prev, software_version: e.target.value }))}
+                      placeholder="v2024.1.0"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="installation_date">Ngày cài đặt</Label>
+                    <Input
+                      id="installation_date"
+                      type="date"
+                      value={formData.installation_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, installation_date: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="handover" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="handover_status">Trạng thái bàn giao</Label>
+                    <select
+                      id="handover_status"
+                      title="Resource status"
+                      value={formData.handover_status}
+                      onChange={(e) => setFormData(prev => ({ ...prev, handover_status: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      {handoverStatusOptions.map(option => (
+                        <option key={option.value} value={option.value}>
+                          {option.icon} {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="handover_date">Ngày bàn giao</Label>
+                    <Input
+                      id="handover_date"
+                      type="date"
+                      value={formData.handover_date}
+                      onChange={(e) => setFormData(prev => ({ ...prev, handover_date: e.target.value }))}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="handover_to_employee_id">Mã NV nhận bàn giao</Label>
+                    <Input
+                      id="handover_to_employee_id"
+                      value={formData.handover_to_employee_id}
+                      onChange={(e) => setFormData(prev => ({ ...prev, handover_to_employee_id: e.target.value }))}
+                      placeholder="B002"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="handover_to_employee_name">Tên NV nhận bàn giao</Label>
+                    <Input
+                      id="handover_to_employee_name"
+                      value={formData.handover_to_employee_name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, handover_to_employee_name: e.target.value }))}
+                      placeholder="Lê Thị C"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="handover_notes">Ghi chú bàn giao</Label>
+                    <Textarea
+                      id="handover_notes"
+                      value={formData.handover_notes}
+                      onChange={(e) => setFormData(prev => ({ ...prev, handover_notes: e.target.value }))}
+                      rows={4}
+                      placeholder="Thông tin chi tiết về quá trình bàn giao, tình trạng thiết bị, tài liệu kèm theo..."
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="cost" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="monthly_cost">Chi phí hàng tháng</Label>
+                    <Input
+                      id="monthly_cost"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={formData.monthly_cost}
+                      onChange={(e) => setFormData(prev => ({ ...prev, monthly_cost: e.target.value }))}
+                      placeholder="500000"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="annual_cost">Chi phí hàng năm</Label>
+                    <Input
+                      id="annual_cost"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={formData.annual_cost}
+                      onChange={(e) => setFormData(prev => ({ ...prev, annual_cost: e.target.value }))}
+                      placeholder="6000000"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="currency">Đơn vị tiền tệ</Label>
+                    <select
+                      id="currency"
+                      title="Resource currency"
+                      value={formData.currency}
+                      onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="VND">VND</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="cost_center">Trung tâm chi phí</Label>
+                    <Input
+                      id="cost_center"
+                      value={formData.cost_center}
+                      onChange={(e) => setFormData(prev => ({ ...prev, cost_center: e.target.value }))}
+                      placeholder="IT-001, HR-002..."
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="notes">Ghi chú chung</Label>
+                    <Textarea
+                      id="notes"
+                      value={formData.notes}
+                      onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
+                      rows={4}
+                      placeholder="Các thông tin bổ sung, lưu ý đặc biệt..."
+                    />
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+
+            <DialogFooter className="mt-6">
+              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+                <X className="h-4 w-4 mr-2" />
+                Hủy
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? (
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                {editingResource ? 'Cập nhật' : 'Tạo mới'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Dialog */}
+      <Dialog open={showImportDialog} onOpenChange={setShowImportDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>📤 Import Tài nguyên từ CSV</DialogTitle>
+            <DialogDescription>
+              Upload file CSV chứa thông tin tài nguyên người dùng
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {!importStats && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="csv-file">Chọn file CSV</Label>
+                  <Input
+                    id="csv-file"
+                    type="file"
+                    accept=".csv"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setImportFile(file);
+                      }
+                    }}
+                  />
+                  <div className="text-xs text-muted-foreground mt-1">
+                    File CSV với cấu trúc: employee_id, employee_name, department, position, manager_name, resource_type, resource_name, username, email_assigned, access_level, device_serial, license_key, allocated_date, expiry_date, status, monthly_cost, annual_cost, handover_status, handover_to_employee_name, handover_date, it_support_contact, notes
+                  </div>
+                </div>
+
+                {importFile && (
+                  <div className="p-3 bg-muted rounded-lg">
+                    <div className="text-sm font-medium">File được chọn:</div>
+                    <div className="text-sm text-muted-foreground">{importFile.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {(importFile.size / 1024).toFixed(1)} KB
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="text-sm font-medium text-blue-800 mb-2">💡 Hướng dẫn:</div>
+                  <ul className="text-xs text-blue-700 space-y-1">
+                    <li>• Tải mẫu CSV từ button "Mẫu CSV" ở header</li>
+                    <li>• Điền thông tin theo đúng format cột</li>
+                    <li>• resource_type: SOFTWARE_LICENSE, EMAIL_ACCOUNT, HARDWARE_DEVICE, etc.</li>
+                    <li>• status: ACTIVE, INACTIVE, EXPIRED, REVOKED, PENDING</li>
+                    <li>• access_level: read, write, admin, full, limited</li>
+                    <li>• handover_status: NOT_STARTED, IN_PROGRESS, COMPLETED, NA</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {importStats && (
+              <div className="space-y-3">
+                <div className={`p-3 rounded-lg ${importStats.success ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border`}>
+                  <div className="font-medium text-sm">
+                    {importStats.success ? '✅ Import thành công' : '❌ Import thất bại'}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    Đã import: {importStats.imported} tài nguyên
+                  </div>
+                </div>
+                {importStats.errors.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="font-medium text-sm">Lỗi:</div>
+                    <div className="max-h-32 overflow-y-auto space-y-1">
+                      {importStats.errors.map((error, index) => (
+                        <div key={index} className="text-xs text-red-600 bg-red-50 p-2 rounded">
+                          {error}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={handleCloseImportDialog}>
+              {importStats ? 'Đóng' : 'Hủy'}
+            </Button>
+            {!importStats && importFile && (
+              <Button
+                onClick={() => handleImportFile(importFile)}
+                disabled={importing}
+              >
+                {importing ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    Đang import...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Import
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};

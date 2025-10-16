@@ -1,0 +1,380 @@
+/**
+ * 🚀 Dynamic OCR Service
+ * 
+ * Automatically uses OCR providers configured in database (app_config table)
+ * Supports multiple providers with fallback chain:
+ * - Tesseract.js (free, client-side)
+ * - OCR.space API (free tier, better quality)
+ * - Google Cloud Vision (paid, highest quality)
+ */
+
+import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
+import { OCRService } from './ocrService';
+import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
+
+export interface DynamicOCRResult {
+  text: string;
+  confidence: number;
+  method: string;
+  providerId: string;
+  providerName: string;
+  processingTime: number;
+  fallbackUsed: boolean;
+}
+
+export class DynamicOCRService {
+  
+  /**
+   * Perform OCR using enabled providers from database
+   * Automatically tries providers in order until success
+   */
+  static async performOCR(file: File): Promise<DynamicOCRResult> {
+    const startTime = Date.now();
+    
+    console.log('🔄 Starting Dynamic OCR processing (database-driven)...');
+    
+    // Step 1: Get enabled providers from database
+    const providers = await this.getEnabledProviders();
+    
+    if (providers.length === 0) {
+      console.warn('⚠️ No OCR providers enabled in database! Using Tesseract.js as fallback.');
+      return await this.useTesseractFallback(file, startTime);
+    }
+    
+    console.log(`✅ Found ${providers.length} enabled OCR provider(s):`, 
+      providers.map(p => p.display_name).join(', ')
+    );
+    
+    // Step 2: Try each provider in order
+    let fallbackUsed = false; // Track if we fell back to secondary providers
+    void fallbackUsed; // Prevent unused warning (will be used in future logging)
+    
+    for (let i = 0; i < providers.length; i++) {
+      const provider = providers[i];
+      const isFirstProvider = i === 0;
+      
+      console.log(`🔍 Trying provider ${i + 1}/${providers.length}: ${provider.display_name}...`);
+      
+      try {
+        const result = await this.processWithProvider(provider, file);
+        
+        // Normalize Vietnamese text (NFD → NFC) to fix Microsoft Word encoding
+        const normalizedText = this.normalizeVietnameseText(result.text);
+        
+        if (this.isResultAcceptable(normalizedText, result.confidence)) {
+          console.log(`✅ ${provider.display_name} succeeded! Using this result.`);
+          
+          return {
+            text: normalizedText,  // Use normalized text
+            confidence: result.confidence,
+            method: result.method,
+            providerId: provider.id,
+            providerName: provider.display_name,
+            processingTime: Date.now() - startTime,
+            fallbackUsed: !isFirstProvider
+          };
+        }
+        
+        console.warn(`⚠️ ${provider.display_name} result not acceptable, trying next provider...`);
+        fallbackUsed = true;
+        
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+        console.error(`❌ ${provider.display_name} failed: ${errorMsg}`);
+        fallbackUsed = true;
+        // Continue to next provider
+      }
+    }
+    
+    // Step 3: All providers failed - use Tesseract as absolute fallback
+    console.warn('⚠️ All configured providers failed, using Tesseract.js fallback...');
+    return await this.useTesseractFallback(file, startTime, true);
+  }
+  
+  /**
+   * Normalize Vietnamese text from NFD (decomposed) to NFC (composed)
+   * Delegates to utility class for consistent normalization
+   */
+  private static normalizeVietnameseText(text: string): string {
+    return VietnameseTextNormalizer.normalizeForCVExtraction(text);
+  }
+
+  /**
+   * Get enabled OCR providers from database
+   * Returns providers sorted by priority (default first, then others)
+   */
+  private static async getEnabledProviders(): Promise<OCRProvider[]> {
+    try {
+      const allProviders = await OCRConfigAppService.getProviders();
+      
+      // Filter enabled only
+      const enabled = allProviders.filter(p => p.enabled);
+      
+      // Sort: default first, then by priority/name
+      return enabled.sort((a, b) => {
+        if (a.is_default) return -1;
+        if (b.is_default) return 1;
+        return a.display_name.localeCompare(b.display_name);
+      });
+      
+    } catch (error) {
+      console.error('❌ Failed to load OCR providers from database:', error);
+      return [];
+    }
+  }
+  
+  /**
+   * Process file with specific provider
+   */
+  private static async processWithProvider(
+    provider: OCRProvider,
+    file: File
+  ): Promise<{ text: string; confidence: number; method: string }> {
+    
+    switch (provider.id) {
+      case 'tesseract':
+        return await this.useTesseract(file);
+        
+      case 'ocrspace':
+      case 'ocr_space':  // Support both formats (database has underscore)
+        return await this.useOCRSpace(file, provider.config?.apiKey);
+        
+      case 'google-vision':
+      case 'google_vision':  // Support both formats (database has underscore)
+        return await this.useGoogleVision(file, provider.config?.apiKey);
+        
+      default:
+        throw new Error(`Unknown provider: ${provider.id}`);
+    }
+  }
+  
+  /**
+   * Use Tesseract.js (client-side, free)
+   */
+  private static async useTesseract(file: File): Promise<{ text: string; confidence: number; method: string }> {
+    console.log('🔍 Using Tesseract.js...');
+    
+    const ocrService = OCRService.getInstance();
+    const result = await ocrService.processImageBasedPDF(file);
+    
+    return {
+      text: result.text,
+      confidence: result.confidence,
+      method: 'Tesseract.js (Client-side)'
+    };
+  }
+  
+  /**
+   * Use OCR.space API
+   */
+  private static async useOCRSpace(file: File, apiKey?: string): Promise<{ text: string; confidence: number; method: string }> {
+    console.log('🔍 Using OCR.space API...');
+    
+    if (!apiKey || apiKey.trim() === '') {
+      console.warn('⚠️ OCR.space API key not configured - skipping this provider');
+      throw new Error('OCR.space API key not configured');
+    }
+    
+    // Convert PDF first page to base64
+    const base64Image = await this.convertPDFToBase64(file);
+    
+    // Call OCR.space API directly (OCRSpaceService doesn't have setApiKey method)
+    const response = await fetch('https://api.ocr.space/parse/image', {
+      method: 'POST',
+      headers: {
+        'apikey': apiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        base64Image: `data:image/png;base64,${base64Image}`,
+        language: 'vie', // Vietnamese
+        isOverlayRequired: false,
+        detectOrientation: true,
+        scale: true
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error(`OCR.space API failed: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    
+    if (data.IsErroredOnProcessing) {
+      throw new Error(data.ErrorMessage || 'OCR.space processing error');
+    }
+    
+    const text = data.ParsedResults?.[0]?.ParsedText || '';
+    
+    return {
+      text,
+      confidence: 0.85, // OCR.space doesn't provide confidence, use reasonable default
+      method: 'OCR.space API'
+    };
+  }
+  
+  /**
+   * Use Google Cloud Vision API
+   */
+  private static async useGoogleVision(file: File, apiKey?: string): Promise<{ text: string; confidence: number; method: string }> {
+    console.log('🔍 Using Google Cloud Vision API...');
+    
+    if (!apiKey || apiKey.trim() === '') {
+      console.warn('⚠️ Google Cloud Vision API key not configured - skipping this provider');
+      throw new Error('Google Cloud Vision API key not configured');
+    }
+    
+    // Convert PDF to base64
+    const base64Image = await this.convertPDFToBase64(file);
+    
+    // Call Google Vision API
+    const response = await fetch(`https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requests: [{
+          image: { content: base64Image },
+          features: [{ type: 'TEXT_DETECTION', maxResults: 1 }]
+        }]
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Google Vision API failed: ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    const text = data.responses[0]?.fullTextAnnotation?.text || '';
+    
+    return {
+      text,
+      confidence: 0.95, // Google Vision is usually high quality
+      method: 'Google Cloud Vision API'
+    };
+  }
+  
+  /**
+   * Convert PDF first page to base64 for API calls
+   */
+  private static async convertPDFToBase64(file: File): Promise<string> {
+    const pdfjsLib = await import('pdfjs-dist');
+    
+    // Configure worker to use unpkg CDN
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
+    
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const page = await pdf.getPage(1);
+    
+    const viewport = page.getViewport({ scale: 2.5 });
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    
+    await page.render({ 
+      canvasContext: context,
+      canvas: canvas,  // Required parameter
+      viewport: viewport
+    }).promise;
+    
+    return canvas.toDataURL('image/png').split(',')[1];
+  }
+  
+  /**
+   * Tesseract fallback when no providers configured or all failed
+   */
+  private static async useTesseractFallback(
+    file: File,
+    startTime: number,
+    allFailed: boolean = false
+  ): Promise<DynamicOCRResult> {
+    try {
+      const result = await this.useTesseract(file);
+      
+      // Normalize Vietnamese text before returning
+      const normalizedText = this.normalizeVietnameseText(result.text);
+      
+      return {
+        text: normalizedText,  // Use normalized text
+        confidence: result.confidence,
+        method: 'Tesseract.js (Fallback)',
+        providerId: 'tesseract',
+        providerName: 'Tesseract.js',
+        processingTime: Date.now() - startTime,
+        fallbackUsed: allFailed
+      };
+      
+    } catch (error) {
+      console.error('❌ Even Tesseract fallback failed:', error);
+      
+      return {
+        text: '',
+        confidence: 0,
+        method: 'Failed (No OCR available)',
+        providerId: 'none',
+        providerName: 'None',
+        processingTime: Date.now() - startTime,
+        fallbackUsed: true
+      };
+    }
+  }
+  
+  /**
+   * Check if OCR result is acceptable
+   * ⭐ RELAXED VALIDATION: Accept lower quality results to avoid rejecting scanned PDFs
+   */
+  private static isResultAcceptable(text: string, confidence: number): boolean {
+    // Minimum text length - RELAXED from 20 to 10 chars
+    if (text.length < 10) {
+      console.log(`❌ Result not acceptable: text too short (${text.length} chars)`);
+      return false;
+    }
+    
+    // Minimum confidence - RELAXED from 65% to 50%
+    const minConfidence = 0.50; // 50% (was 65%)
+    if (confidence < minConfidence) {
+      console.log(`❌ Result not acceptable: low confidence (${Math.round(confidence * 100)}%)`);
+      return false;
+    }
+    
+    // Check text quality - RELAXED from 5 to 3 words
+    const wordCount = text.trim().split(/\s+/).length;
+    if (wordCount < 3) {
+      console.log(`❌ Result not acceptable: too few words (${wordCount})`);
+      return false;
+    }
+    
+    // Check for Vietnamese or English characters
+    const hasValidChars = /[a-zA-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮÝỲỴỶỸĐ]/.test(text);
+    if (!hasValidChars) {
+      console.log(`❌ Result not acceptable: no valid Vietnamese/English chars`);
+      return false;
+    }
+    
+    console.log(`✅ Result acceptable: ${text.length} chars, ${Math.round(confidence * 100)}% confidence, ${wordCount} words`);
+    return true;
+  }
+  
+  /**
+   * Get current OCR configuration summary
+   */
+  static async getConfigSummary(): Promise<{
+    totalProviders: number;
+    enabledProviders: number;
+    defaultProvider: string | null;
+    availableProviders: string[];
+  }> {
+    const allProviders = await OCRConfigAppService.getProviders();
+    const enabled = allProviders.filter(p => p.enabled);
+    const defaultProvider = enabled.find(p => p.is_default);
+    
+    return {
+      totalProviders: allProviders.length,
+      enabledProviders: enabled.length,
+      defaultProvider: defaultProvider?.display_name || null,
+      availableProviders: enabled.map(p => p.display_name)
+    };
+  }
+}

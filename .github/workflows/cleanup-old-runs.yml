@@ -1,0 +1,35 @@
+name: Cleanup Old Workflow Runs
+
+on:
+  schedule:
+    # Chạy mỗi Chủ nhật lúc 00:00 UTC (7:00 sáng giờ Việt Nam)
+    - cron: '0 0 * * 0'
+  workflow_dispatch: # Cho phép trigger thủ công
+
+jobs:
+  cleanup:
+    name: Delete Old Workflow Runs
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: write  # Cần quyền để xóa workflow runs
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Delete workflow runs older than 30 days
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          retain_days: 30  # Giữ runs trong 30 ngày gần nhất
+          keep_minimum_runs: 10  # Luôn giữ ít nhất 10 runs gần nhất
+
+      - name: Report cleanup status
+        run: |
+          echo "✅ Đã dọn dẹp workflow runs cũ"
+          echo "📊 Giữ lại: Runs trong 30 ngày gần nhất (tối thiểu 10 runs)"
+          echo "⏰ Cleanup time: $(date)"
+          echo "🔄 Next cleanup: Chủ nhật tuần sau"

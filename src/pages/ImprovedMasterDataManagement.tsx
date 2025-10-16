@@ -1,0 +1,2718 @@
+import { useState, useEffect, useCallback } from "react";
+import { EmailTemplateManager } from "@/components/EmailTemplateManager";
+import { CandidateSourcesManager } from "@/components/CandidateSourcesManager";
+import { AppConfigManager } from "@/components/AppConfigManager";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  EnhancedDialog,
+  FormContainer,
+  FormSection,
+  FormField,
+  EnhancedInput,
+  EnhancedSelect,
+  SwitchField
+} from "@/components/ui/enhanced-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
+import { supabase } from "@/integrations/supabase/client";
+import { CandidateSource } from "@/services/candidateSourceService";
+import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
+import { MasterDataInitializer } from "@/utils/initializeMasterData";
+import { DatabaseHealth } from "@/utils/databaseHealth";
+import { migrateCompanyInfo, verifyCompanyInfoSeparation } from "@/utils/migrateCompanyInfo";
+import { createCompanyInfoTable, verifyCompanyInfoTable } from "@/utils/createCompanyInfoTable";
+import { safeUpsert, safeDelete } from "@/utils/safeSupabaseOperations";
+import {
+  Database,
+  Plus,
+  Edit,
+  Trash2,
+  RefreshCw,
+  CheckCircle,
+  AlertTriangle,
+  Users,
+  MapPin,
+  Save,
+  X,
+  Zap,
+  Activity,
+  Mail,
+  Building,
+} from "lucide-react";
+import PositionsManagement from "@/components/PositionsManagement";
+import { 
+  PageHeader, 
+  ResponsiveContainer, 
+  ResponsiveGrid, 
+  StatsCard, 
+  ActionButtonGroup,
+  ListView,
+  MobileCard
+} from "@/components/ui/responsive-layout";
+
+interface GenderOption {
+  id?: number;
+  code: string;
+  label: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+interface LocationOption {
+  id?: number;
+  code: string;
+  label: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+
+const ImprovedMasterDataManagement = () => {
+  const { profile } = useAuth();
+  const { can } = usePermissions();
+  const { toast } = useToast();
+
+  // Candidate Sources State
+  const [candidateSources, setCandidateSources] = useState<CandidateSource[]>([]);
+  const [selectedSource, setSelectedSource] = useState<CandidateSource | null>(null);
+  const [isSourceDialogOpen, setIsSourceDialogOpen] = useState(false);
+  const [sourceFormData, setSourceFormData] = useState<Partial<CandidateSource>>({});
+
+  // Company Info State
+  const [selectedCompanyInfo, setSelectedCompanyInfo] = useState<any | null>(null);
+  const [isCompanyInfoDialogOpen, setIsCompanyInfoDialogOpen] = useState(false);
+  const [companyInfoFormData, setCompanyInfoFormData] = useState<any>({});
+
+  // Debug candidate sources state changes
+  useEffect(() => {
+    console.log('🔄 Candidate sources state updated:', candidateSources?.length || 0, 'items');
+    if (candidateSources && candidateSources.length > 0) {
+      console.log('Sample sources:', candidateSources.slice(0, 2).map(s => ({ code: s.code, label: s.label })));
+    }
+  }, [candidateSources]);
+  
+  // Gender Options State
+  const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
+  const [selectedGender, setSelectedGender] = useState<GenderOption | null>(null);
+  const [isGenderDialogOpen, setIsGenderDialogOpen] = useState(false);
+  const [genderFormData, setGenderFormData] = useState<Partial<GenderOption>>({});
+
+  // Location Options State
+  const [locationOptions, setLocationOptions] = useState<LocationOption[]>([]);
+  const [selectedLocation, setSelectedLocation] = useState<LocationOption | null>(null);
+  const [isLocationDialogOpen, setIsLocationDialogOpen] = useState(false);
+  const [locationFormData, setLocationFormData] = useState<Partial<LocationOption>>({});
+
+  // Department State
+  const [selectedDepartment, setSelectedDepartment] = useState<any>(null);
+  const [isDepartmentDialogOpen, setIsDepartmentDialogOpen] = useState(false);
+  const [departmentFormData, setDepartmentFormData] = useState<any>({});
+
+  // Department State
+  const [departments, setDepartments] = useState<any[]>([]);
+
+  // Company Contacts (Interviewers) State
+  const [companyContacts, setCompanyContacts] = useState<any[]>([]);
+  const [selectedContact, setSelectedContact] = useState<any>(null);
+  const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
+  const [contactFormData, setContactFormData] = useState<any>({});
+
+  // Company Info State
+  const [companyInfo, setCompanyInfo] = useState<any>(null);
+
+  // Email Templates State - just for count
+  const [emailTemplatesCount, setEmailTemplatesCount] = useState(0);
+
+  // Delete confirmation state
+  const [itemToDelete, setItemToDelete] = useState<{
+    type: 'source' | 'gender' | 'location' | 'email_template';
+    item: Record<string, unknown>;
+  } | null>(null);
+
+  // Loading states
+  const [loading, setLoading] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+
+  // Define fetchAllMasterData function
+  const fetchAllMasterData = useCallback(async () => {
+    try {
+      console.log('📊 Starting fetchAllMasterData...');
+      setLoading(true);
+
+      // Check if we have auth context first
+      if (!profile) {
+        console.log('⚠️ No profile available, skipping data fetch');
+        setLoading(false);
+        return;
+      }
+
+      
+      // Fetch each table separately to handle errors individually
+      const fetchTable = async (tableName: string, setter: (data: unknown[]) => void) => {
+        try {
+          const { data, error } = await supabase
+            .from(tableName)
+            .select("*")
+            .order(tableName === "candidate_sources" ? "name" : 
+                   tableName === "email_templates" ? "created_at" : "sort_order");
+          
+          if (error) {
+            if (error.code === '42P01') {
+              console.warn(`${tableName} table does not exist`);
+              setter([]);
+              return { success: true, missing: true };
+            } else {
+              console.error(`Error fetching ${tableName}:`, error);
+              setter([]);
+              return { success: false, error };
+            }
+          } else {
+            setter(data || []);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          console.error(`Exception fetching ${tableName}:`, error);
+          setter([]);
+          return { success: false, error };
+        }
+      };
+
+      // Fetch all tables (just count for email templates)
+      const fetchEmailTemplatesCount = async () => {
+        try {
+          const { count, error } = await supabase
+            .from('email_templates')
+            .select('*', { count: 'exact', head: true });
+          
+          if (error && error.code === '42P01') {
+            setEmailTemplatesCount(0);
+            return { success: true, missing: true };
+          } else if (error) {
+            setEmailTemplatesCount(0);
+            return { success: false, error };
+          } else {
+            setEmailTemplatesCount(count || 0);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          setEmailTemplatesCount(0);
+          return { success: false, error };
+        }
+      };
+
+      // Fetch candidate sources specifically with proper typing
+      const fetchCandidateSources = async () => {
+        try {
+          console.log('🔍 Fetching candidate sources...');
+          console.log('👤 Current user profile:', profile);
+          console.log('🔑 Can access admin features:', can.accessAdminFeatures());
+          
+          const { data, error } = await supabase
+            .from("candidate_sources")
+            .select("*")
+            .order("sort_order");
+          
+          if (error) {
+            console.error('❌ Error fetching candidate_sources:', error);
+            if (error.code === '42P01') {
+              console.warn(`candidate_sources table does not exist`);
+              setCandidateSources([]);
+              return { success: true, missing: true };
+            } else {
+              console.error(`Error fetching candidate_sources:`, error);
+              setCandidateSources([]);
+              return { success: false, error };
+            }
+          } else {
+            console.log('✅ Fetched candidate sources successfully:', data?.length || 0, 'records');
+            console.log('First few records:', data?.slice(0, 3));
+            setCandidateSources(data || []);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          console.error(`💥 Exception fetching candidate_sources:`, error);
+          setCandidateSources([]);
+          return { success: false, error };
+        }
+      };
+
+      // Fetch company contacts (interviewers) - with fallback
+      const fetchCompanyContacts = async () => {
+        try {
+          console.log('🔍 Fetching company contacts (interviewers)...');
+
+          // Step 1: Try to get all company_contacts first to check if table exists and has data
+          console.log('📋 Step 1: Checking company_contacts table...');
+          const { data: allData, error: allError } = await supabase
+            .from("company_contacts")
+            .select(`
+              *,
+              departments:department_id(
+                name
+              )
+            `)
+            .limit(50);
+
+          if (allError) {
+            console.error('❌ company_contacts table error:', allError);
+            setCompanyContacts([]);
+            return { success: false, error: allError };
+          }
+
+          console.log('📊 Total company_contacts records:', allData?.length || 0);
+          if (allData && allData.length > 0) {
+            console.log('📋 Sample record:', allData[0]);
+            console.log('🔍 Available columns:', Object.keys(allData[0]));
+          }
+
+          // Step 2: Try to filter for interviewers if we have data
+          let data = allData;
+          if (allData && allData.length > 0) {
+            console.log('📋 Step 2: Filtering for interviewers...');
+
+            // Try different filtering approaches based on available columns
+            const firstRecord = allData[0];
+            const hasCanBeInterviewer = 'can_be_interviewer' in firstRecord;
+            const hasIsActive = 'is_active' in firstRecord;
+
+            if (hasCanBeInterviewer) {
+              console.log('✅ Found can_be_interviewer column, filtering...');
+              const filteredData = allData.filter(contact =>
+                contact.can_be_interviewer === true &&
+                (!hasIsActive || contact.is_active !== false)
+              ).map(item => ({
+                ...item,
+                department_name: item.departments?.name || item.department_name
+              }));
+              console.log('🎯 Filtered interviewers count:', filteredData.length);
+              data = filteredData;
+            } else {
+              console.log('⚠️ No can_be_interviewer column found, using all contacts');
+              // Use all data as fallback with department mapping
+              data = allData.map(item => ({
+                ...item,
+                department_name: item.departments?.name || item.department_name
+              }));
+            }
+          }
+
+          // Step 3: Try v_interviewers view as alternative
+          if (!data || data.length === 0) {
+            console.log('📋 Step 3: Trying v_interviewers view...');
+            const { data: viewData, error: viewError } = await supabase
+              .from("v_interviewers")
+              .select(`
+                *,
+                departments:department_id(
+                  name
+                )
+              `)
+              .order("sort_order");
+
+            if (!viewError && viewData && viewData.length > 0) {
+              console.log('✅ Loaded from v_interviewers view:', viewData.length);
+              // Map department name to department_name field
+              data = viewData.map(item => ({
+                ...item,
+                department_name: item.departments?.name || item.department_name
+              }));
+            }
+          }
+
+          console.log('✅ Final result: Loaded', data?.length || 0, 'company contacts');
+          setCompanyContacts(data || []);
+          return { success: true, missing: false };
+
+        } catch (error) {
+          console.error('💥 Exception fetching company_contacts:', error);
+          setCompanyContacts([]);
+          return { success: false, error };
+        }
+      };
+
+      // Fetch departments separately
+      const fetchDepartments = async () => {
+        try {
+          const { data, error } = await supabase
+            .from("departments")
+            .select("*")
+            .order("sort_order");
+
+          if (error && error.code === '42P01') {
+            setDepartments([]);
+            return { success: true, missing: true };
+          } else if (error) {
+            setDepartments([]);
+            return { success: false, error };
+          } else {
+            setDepartments(data || []);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          setDepartments([]);
+          return { success: false, error };
+        }
+      };
+
+      // Fetch company info
+      const fetchCompanyInfo = async () => {
+        try {
+          const { data, error } = await supabase
+            .from("company_info")
+            .select("*")
+            .eq("is_active", true);
+
+          if (error && error.code === '42P01') {
+            console.log('⚠️ company_info table does not exist');
+            setCompanyInfo([]);
+            return { success: true, missing: true };
+          } else if (error) {
+            console.error('Error loading company info:', error);
+            setCompanyInfo([]);
+            return { success: false, error };
+          } else if (!data || data.length === 0) {
+            console.log('⚠️ company_info table exists but has no active data');
+            setCompanyInfo([]);
+            return { success: true, missing: true };
+          } else {
+            console.log('✅ Company info loaded:', data);
+            setCompanyInfo(data);
+            return { success: true, missing: false };
+          }
+        } catch (error) {
+          console.error('Exception in fetchCompanyInfo:', error);
+          setCompanyInfo([]);
+          return { success: false, error };
+        }
+      };
+
+      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult, companyInfoResult] = await Promise.all([
+        fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
+        fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
+        fetchCandidateSources(),
+        fetchEmailTemplatesCount(),
+        fetchCompanyContacts(),
+        fetchDepartments(),
+        fetchCompanyInfo()
+      ]);
+
+      // Check if all failed
+      const allFailed = !genderResult.success && !locationResult.success && !sourcesResult.success && !templatesResult.success && !contactsResult.success && !departmentsResult.success;
+      const someSucceeded = genderResult.success || locationResult.success || sourcesResult.success || templatesResult.success || contactsResult.success || departmentsResult.success;
+
+      if (allFailed) {
+        toast({
+          title: "Lỗi kết nối",
+          description: "Không thể kết nối đến database. Vui lòng kiểm tra kết nối mạng hoặc liên hệ admin.",
+          variant: "destructive",
+        });
+      } else if (!someSucceeded) {
+        toast({
+          title: "Cảnh báo",
+          description: "Một số bảng dữ liệu chưa được tạo. Hãy thử khởi tạo dữ liệu mặc định.",
+          variant: "destructive",
+        });
+      } else {
+        // Show success message if at least some data loaded
+        const missingTables = [];
+        if (genderResult.missing) missingTables.push("gender_options");
+        if (locationResult.missing) missingTables.push("location_options");
+        if (sourcesResult.missing) missingTables.push("candidate_sources");
+        if (templatesResult.missing) missingTables.push("email_templates");
+        if (contactsResult.missing) missingTables.push("company_contacts");
+        if (departmentsResult.missing) missingTables.push("departments");
+        
+        if (missingTables.length > 0) {
+          toast({
+            title: "Dữ liệu tải thành công",
+            description: `Một số bảng chưa tồn tại: ${missingTables.join(", ")}. Hãy khởi tạo dữ liệu mặc định.`,
+          });
+        }
+      }
+
+    } catch (error) {
+      console.error("Unexpected error fetching master data:", error);
+      toast({
+        title: "Lỗi không xác định",
+        description: "Đã xảy ra lỗi không mong muốn khi tải dữ liệu",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast, can, profile]);
+
+  // Fetch data on component mount with error handling
+  useEffect(() => {
+    console.log('🚀 ImprovedMasterDataManagement component mounted, starting data fetch...');
+
+    const initializeComponent = async () => {
+      try {
+        await fetchAllMasterData();
+      } catch (error) {
+        console.error('💥 Critical error in component initialization:', error);
+        toast({
+          title: "Lỗi khởi tạo trang",
+          description: "Không thể tải dữ liệu. Vui lòng tải lại trang.",
+          variant: "destructive",
+        });
+        setLoading(false);
+      }
+    };
+
+    initializeComponent();
+  }, [fetchAllMasterData, toast]);
+
+  // Check if auth is still loading
+  if (!profile && loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-red-600 border-t-transparent mx-auto mb-4" />
+          <p className="text-muted-foreground">Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Check permissions
+  if (!can.accessAdminFeatures()) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
+        <PageHeader
+          title="Không có quyền truy cập"
+          description="Bạn cần quyền admin để truy cập trang này"
+        />
+        <ResponsiveContainer>
+          <Card className="mt-8">
+            <CardContent className="pt-6 text-center">
+              <AlertTriangle className="mx-auto h-12 w-12 text-yellow-500 mb-4" />
+              <p className="text-muted-foreground">
+                Bạn không có quyền truy cập trang quản lý danh mục
+              </p>
+            </CardContent>
+          </Card>
+        </ResponsiveContainer>
+      </div>
+    );
+  }
+
+
+  // Gender Options CRUD Functions
+  const handleGenderSave = async () => {
+    try {
+      setSaving(true);
+
+      // Better validation with trimming
+      if (!genderFormData.code?.trim() || !genderFormData.label?.trim()) {
+        toast({
+          title: "Lỗi validation",
+          description: "Vui lòng điền đầy đủ mã và tên giới tính",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const genderData = {
+        code: genderFormData.code.trim(),
+        label: genderFormData.label.trim(),
+        is_active: genderFormData.is_active ?? true,
+        sort_order: genderFormData.sort_order || (genderOptions?.length || 0) + 1
+      };
+
+      // Use safe upsert to avoid conflicts
+      const result = await safeUpsert({
+        tableName: "gender_options",
+        data: genderData,
+        conflictFields: ["code"],
+        existingId: selectedGender?.id
+      });
+
+      const { error } = result;
+
+      if (error) {
+        // If table doesn't exist, create the data in memory for now
+        if (error.code === '42P01') {
+          const newId = Math.max(...(genderOptions || []).map(g => g.id || 0), 0) + 1;
+          const newGender = { ...genderData, id: newId } as GenderOption;
+
+          if (selectedGender) {
+            setGenderOptions(prev => prev.map(g =>
+              g.id === selectedGender.id ? newGender : g
+            ));
+          } else {
+            setGenderOptions(prev => [...prev, newGender]);
+          }
+
+          toast({
+            title: "Lưu tạm thời",
+            description: "Dữ liệu được lưu tạm thời (table chưa tồn tại)",
+            variant: "default",
+          });
+        } else {
+          throw error;
+        }
+      } else {
+        fetchAllMasterData();
+        toast({
+          title: "Thành công",
+          description: selectedGender ? "Cập nhật giới tính thành công" : "Tạo giới tính mới thành công",
+        });
+      }
+
+      setIsGenderDialogOpen(false);
+      setSelectedGender(null);
+      setGenderFormData({});
+      
+    } catch (error) {
+      console.error("Error saving gender:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      toast({
+        title: "Lỗi lưu giới tính",
+        description: `Không thể lưu tùy chọn giới tính: ${errorMessage}`,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleGenderEdit = (gender: GenderOption) => {
+    setSelectedGender(gender);
+    setGenderFormData(gender);
+    setIsGenderDialogOpen(true);
+  };
+
+  const handleGenderAdd = () => {
+    setSelectedGender(null);
+    setGenderFormData({
+      code: '',
+      label: '',
+      is_active: true,
+      sort_order: (genderOptions?.length || 0) + 1
+    });
+    setIsGenderDialogOpen(true);
+  };
+
+  const handleGenderDelete = async (gender: GenderOption) => {
+    try {
+      const { error } = await supabase
+        .from("gender_options")
+        .delete()
+        .eq("id", gender.id);
+
+      if (error) {
+        if (error.code === '42P01') {
+          // Table doesn't exist, remove from memory
+          setGenderOptions(prev => prev.filter(g => g.id !== gender.id));
+        } else {
+          throw error;
+        }
+      } else {
+        fetchAllMasterData();
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa tùy chọn giới tính",
+      });
+    } catch (error) {
+      console.error("Error deleting gender:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa tùy chọn giới tính",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Department CRUD Functions
+  const handleDepartmentSave = async () => {
+    try {
+      setSaving(true);
+
+      if (!departmentFormData.name?.trim()) {
+        toast({
+          title: "Lỗi validation",
+          description: "Vui lòng điền tên phòng ban",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const departmentData = {
+        name: departmentFormData.name.trim(),
+        is_active: departmentFormData.is_active ?? true,
+        sort_order: departmentFormData.sort_order || departments.length + 1
+      };
+
+      // Use safe upsert to avoid conflicts
+      const result = await safeUpsert({
+        tableName: "departments",
+        data: departmentData,
+        conflictFields: ["name"],
+        existingId: selectedDepartment?.id
+      });
+
+      const { error } = result;
+
+      if (error) {
+        console.error('Department save error details:', {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        });
+
+        // Handle specific error cases
+        if (error.message?.includes('violates unique constraint')) {
+          throw new Error('Phòng ban đã tồn tại. Vui lòng chọn tên khác.');
+        } else if (error.code === 'PGRST116') {
+          throw new Error('Không có quyền tạo phòng ban. Vui lòng liên hệ admin.');
+        } else {
+          throw new Error(`Lỗi database: ${error.message}`);
+        }
+      }
+
+      toast({
+        title: "Thành công",
+        description: selectedDepartment ? "Đã cập nhật phòng ban" : "Đã tạo phòng ban mới",
+      });
+
+      setIsDepartmentDialogOpen(false);
+      setSelectedDepartment(null);
+      setDepartmentFormData({});
+      fetchAllMasterData();
+
+    } catch (error) {
+      console.error("Error saving department:", error);
+
+      // Show detailed error message for debugging
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorDetails = JSON.stringify(error, null, 2);
+      console.error("Department save error details:", errorDetails);
+
+      toast({
+        title: "Lỗi lưu phòng ban",
+        description: `Không thể lưu phòng ban: ${errorMessage}`,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDepartmentEdit = (dept: any) => {
+    setSelectedDepartment(dept);
+    setDepartmentFormData(dept);
+    setIsDepartmentDialogOpen(true);
+  };
+
+  const handleDepartmentAdd = () => {
+    setSelectedDepartment(null);
+    setDepartmentFormData({
+      name: '',
+      is_active: true,
+      sort_order: departments.length + 1
+    });
+    setIsDepartmentDialogOpen(true);
+  };
+
+  const handleDepartmentDelete = async (dept: any) => {
+    try {
+      const { error } = await supabase
+        .from("departments")
+        .delete()
+        .eq("id", dept.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa phòng ban",
+      });
+      fetchAllMasterData();
+    } catch (error) {
+      console.error("Error deleting department:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa phòng ban",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Company Contacts (Interviewer) CRUD Functions
+  const handleContactSave = async () => {
+    try {
+      setSaving(true);
+
+      // Detailed validation for contact form
+      const missingFields = [];
+      if (!contactFormData.full_name?.trim()) missingFields.push("Họ tên");
+      if (!contactFormData.email?.trim()) missingFields.push("Email");
+
+      if (missingFields.length > 0) {
+        toast({
+          title: "Lỗi validation",
+          description: `Vui lòng điền: ${missingFields.join(", ")}`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const contactData = {
+        full_name: contactFormData.full_name.trim(),
+        email: contactFormData.email.trim(),
+        position_title: contactFormData.position_title?.trim() || null,
+        phone: contactFormData.phone?.trim() || null,
+        department_id: contactFormData.department_id || null,
+        can_be_interviewer: true, // Always true for interviewer management
+        can_be_hr_contact: contactFormData.can_be_hr_contact ?? false,
+        can_send_emails: contactFormData.can_send_emails ?? false,
+        is_active: contactFormData.is_active ?? true,
+        sort_order: contactFormData.sort_order || (companyContacts?.length || 0) + 1
+      };
+
+      const { error } = await supabase
+        .from("company_contacts")
+        .upsert(selectedContact ? { ...contactData, id: selectedContact.id } : contactData);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: selectedContact ? "Đã cập nhật người phỏng vấn" : "Đã tạo người phỏng vấn mới",
+      });
+
+      setIsContactDialogOpen(false);
+      setSelectedContact(null);
+      setContactFormData({});
+      fetchAllMasterData();
+
+    } catch (error) {
+      console.error("Error saving contact:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể lưu thông tin người phỏng vấn",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleContactEdit = (contact: any) => {
+    setSelectedContact(contact);
+    setContactFormData(contact);
+    setIsContactDialogOpen(true);
+  };
+
+  const handleContactAdd = () => {
+    setSelectedContact(null);
+    setContactFormData({
+      full_name: '',
+      email: '',
+      position_title: '',
+      phone: '',
+      department_id: null,
+      can_be_interviewer: true,
+      can_be_hr_contact: false,
+      can_send_emails: false,
+      is_active: true,
+      sort_order: (companyContacts?.length || 0) + 1
+    });
+    setIsContactDialogOpen(true);
+  };
+
+  const handleContactDelete = async (contact: any) => {
+    try {
+      const { error } = await supabase
+        .from("company_contacts")
+        .delete()
+        .eq("id", contact.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa người phỏng vấn",
+      });
+      fetchAllMasterData();
+    } catch (error) {
+      console.error("Error deleting contact:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa người phỏng vấn",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Location Options CRUD Functions
+  const handleLocationSave = async () => {
+    try {
+      setSaving(true);
+
+      // Better validation with trimming
+      if (!locationFormData.code?.trim() || !locationFormData.label?.trim()) {
+        toast({
+          title: "Lỗi validation",
+          description: "Vui lòng điền đầy đủ mã và tên địa điểm",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const locationData = {
+        code: locationFormData.code.trim(),
+        label: locationFormData.label.trim(),
+        description: locationFormData.description?.trim() || null,
+        is_active: locationFormData.is_active ?? true,
+        sort_order: locationFormData.sort_order || (locationOptions?.length || 0) + 1
+      };
+
+      const { error } = await supabase
+        .from("location_options")
+        .upsert(selectedLocation ? { ...locationData, id: selectedLocation.id } : locationData);
+
+      if (error) {
+        if (error.code === '42P01') {
+          // Table doesn't exist - handle in memory
+          const newId = Math.max(...(locationOptions || []).map(l => l.id || 0), 0) + 1;
+          const newLocation = { ...locationData, id: newId } as LocationOption;
+
+          if (selectedLocation) {
+            setLocationOptions(prev => prev.map(l =>
+              l.id === selectedLocation.id ? newLocation : l
+            ));
+          } else {
+            setLocationOptions(prev => [...prev, newLocation]);
+          }
+
+          toast({
+            title: "Lưu tạm thời",
+            description: "Dữ liệu được lưu tạm thời (table chưa tồn tại)",
+            variant: "default",
+          });
+        } else {
+          throw error;
+        }
+      } else {
+        fetchAllMasterData();
+        toast({
+          title: "Thành công",
+          description: selectedLocation ? "Cập nhật địa điểm thành công" : "Tạo địa điểm mới thành công",
+        });
+      }
+
+      setIsLocationDialogOpen(false);
+      setSelectedLocation(null);
+      setLocationFormData({});
+      
+    } catch (error) {
+      console.error("Error saving location:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      toast({
+        title: "Lỗi lưu địa điểm",
+        description: `Không thể lưu tùy chọn địa điểm: ${errorMessage}`,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Candidate Sources CRUD Functions
+  const handleSourceSave = async () => {
+    try {
+      setSaving(true);
+
+      // Better validation with trimming
+      if (!sourceFormData.code?.trim() || !sourceFormData.label?.trim()) {
+        toast({
+          title: "Lỗi validation",
+          description: "Vui lòng điền đầy đủ mã và tên nguồn ứng viên",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const sourceData = {
+        code: sourceFormData.code.trim(),
+        label: sourceFormData.label.trim(),
+        description: sourceFormData.description?.trim() || null,
+        is_active: sourceFormData.is_active ?? true,
+        sort_order: sourceFormData.sort_order || (candidateSources?.length || 0) + 1
+      };
+
+      const { error } = await supabase
+        .from("candidate_sources")
+        .upsert(selectedSource ? { ...sourceData, id: selectedSource.id } : sourceData);
+
+      if (error) {
+        if (error.code === '42P01') {
+          // Table doesn't exist - handle in memory for now
+          const newId = Math.max(...(candidateSources || []).map(s => s.id || 0), 0) + 1;
+          const newSource = { ...sourceData, id: newId } as CandidateSource;
+
+          if (selectedSource) {
+            setCandidateSources(prev => prev.map(s =>
+              s.id === selectedSource.id ? newSource : s
+            ));
+          } else {
+            setCandidateSources(prev => [...prev, newSource]);
+          }
+
+          toast({
+            title: "Lưu tạm thời",
+            description: "Dữ liệu được lưu tạm thời (table chưa tồn tại)",
+            variant: "default",
+          });
+        } else {
+          throw error;
+        }
+      } else {
+        fetchAllMasterData();
+        toast({
+          title: "Thành công",
+          description: selectedSource ? "Cập nhật nguồn ứng viên thành công" : "Tạo nguồn ứng viên mới thành công",
+        });
+      }
+
+      setIsSourceDialogOpen(false);
+      setSelectedSource(null);
+      setSourceFormData({});
+
+    } catch (error) {
+      console.error("Error saving source:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      toast({
+        title: "Lỗi lưu nguồn ứng viên",
+        description: `Không thể lưu nguồn ứng viên: ${errorMessage}`,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSourceEdit = (source: CandidateSource) => {
+    setSelectedSource(source);
+    setSourceFormData(source);
+    setIsSourceDialogOpen(true);
+  };
+
+  const handleSourceAdd = () => {
+    setSelectedSource(null);
+    setSourceFormData({
+      code: '',
+      label: '',
+      description: '',
+      is_active: true,
+      sort_order: (candidateSources?.length || 0) + 1
+    });
+    setIsSourceDialogOpen(true);
+  };
+
+  const handleSourceDelete = async (source: CandidateSource) => {
+    try {
+      const { error } = await supabase
+        .from("candidate_sources")
+        .delete()
+        .eq("id", source.id);
+
+      if (error) {
+        if (error.code === '42P01') {
+          // Table doesn't exist, remove from memory
+          setCandidateSources(prev => prev.filter(s => s.id !== source.id));
+        } else {
+          throw error;
+        }
+      } else {
+        fetchAllMasterData();
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa nguồn ứng viên",
+      });
+    } catch (error) {
+      console.error("Error deleting source:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa nguồn ứng viên",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Initialize sources function
+  const handleInitializeSources = async () => {
+    try {
+      setIsInitializing(true);
+      const result = await CandidateSourceInitializer.initializeCandidateSources();
+      
+      if (result.success) {
+        toast({
+          title: "Thành công",
+          description: result.message,
+        });
+        fetchAllMasterData();
+      } else {
+        throw new Error(result.message);
+      }
+    } catch (error) {
+      console.error("Error initializing sources:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể khởi tạo nguồn ứng viên",
+        variant: "destructive",
+      });
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
+  // Initialize all master data function
+  const handleInitializeAllMasterData = async () => {
+    try {
+      setIsInitializing(true);
+      const result = await MasterDataInitializer.initializeAllMasterData();
+      
+      if (result.success) {
+        toast({
+          title: "Thành công",
+          description: result.message,
+        });
+        fetchAllMasterData();
+      } else {
+        toast({
+          title: "Cảnh báo",
+          description: result.message,
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Error initializing master data:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể khởi tạo dữ liệu danh mục",
+        variant: "destructive",
+      });
+    } finally {
+      setIsInitializing(false);
+    }
+  };
+
+
+  // Company Info Table functions
+  const handleCreateCompanyInfoTable = async () => {
+    try {
+      setLoading(true);
+      console.log('🏢 Creating company_info table...');
+
+      const result = await createCompanyInfoTable();
+
+      if (result.success) {
+        toast({
+          title: "✅ Company info table created",
+          description: result.message || "Table created and data migrated successfully",
+        });
+        // Refresh all data to load the newly created company info
+        fetchAllMasterData();
+      } else if (result.needsManualCreation) {
+        toast({
+          title: "⚠️ Manual table creation needed",
+          description: "Table creation requires admin access. Check console for SQL.",
+          variant: "destructive",
+        });
+        console.log('📋 Execute this SQL manually:', result.sqlToExecute);
+        console.log('📋 Then insert this data:', result.dataToInsert);
+      } else {
+        toast({
+          title: "❌ Lỗi tạo table",
+          description: result.error || "Không thể tạo company_info table",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Error creating company info table:", error);
+      toast({
+        title: "❌ Lỗi hệ thống",
+        description: "Không thể tạo company info table",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyCompanyTable = async () => {
+    try {
+      setLoading(true);
+      console.log('🔍 Verifying company_info table...');
+
+      const result = await verifyCompanyInfoTable();
+
+      if (result.success) {
+        if (result.exists && result.hasData) {
+          toast({
+            title: "✅ Company info table OK",
+            description: `Table exists with ${result.recordCount} records`,
+          });
+        } else if (result.exists) {
+          toast({
+            title: "⚠️ Table exists but empty",
+            description: "Run Create Company Info Table to populate data",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "❌ Table không tồn tại",
+            description: "Chạy Create Company Info Table để tạo",
+            variant: "destructive",
+          });
+        }
+      } else {
+        toast({
+          title: "❌ Lỗi verify",
+          description: result.error || "Không thể verify table",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Error verifying company table:", error);
+      toast({
+        title: "❌ Lỗi hệ thống",
+        description: "Không thể verify company table",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Company Info CRUD functions
+  const handleCompanyInfoEdit = (company: any) => {
+    setSelectedCompanyInfo(company);
+    setCompanyInfoFormData(company);
+    setIsCompanyInfoDialogOpen(true);
+  };
+
+  const handleCompanyInfoAdd = () => {
+    setSelectedCompanyInfo(null);
+    setCompanyInfoFormData({
+      company_name: '',
+      company_full_name: '',
+      address: '',
+      branch_address: '',
+      tax_code: '',
+      phone: '',
+      email: '',
+      website: '',
+      logo_url: '',
+      is_active: true
+    });
+    setIsCompanyInfoDialogOpen(true);
+  };
+
+  const handleCompanyInfoSave = async () => {
+    try {
+      setSaving(true);
+
+      if (!companyInfoFormData.company_name?.trim()) {
+        toast({
+          title: "Lỗi validation",
+          description: "Vui lòng điền tên công ty",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const companyData = {
+        company_name: companyInfoFormData.company_name.trim(),
+        company_full_name: companyInfoFormData.company_full_name?.trim() || null,
+        address: companyInfoFormData.address?.trim() || null,
+        branch_address: companyInfoFormData.branch_address?.trim() || null,
+        tax_code: companyInfoFormData.tax_code?.trim() || null,
+        phone: companyInfoFormData.phone?.trim() || null,
+        email: companyInfoFormData.email?.trim() || null,
+        website: companyInfoFormData.website?.trim() || null,
+        logo_url: companyInfoFormData.logo_url?.trim() || null,
+        is_active: companyInfoFormData.is_active ?? true
+      };
+
+      const { error } = await supabase
+        .from("company_info")
+        .upsert(selectedCompanyInfo ? { ...companyData, id: selectedCompanyInfo.id } : companyData);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: selectedCompanyInfo ? "Đã cập nhật thông tin công ty" : "Đã tạo thông tin công ty mới",
+      });
+
+      setIsCompanyInfoDialogOpen(false);
+      setSelectedCompanyInfo(null);
+      setCompanyInfoFormData({});
+      fetchAllMasterData();
+
+    } catch (error) {
+      console.error("Error saving company info:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể lưu thông tin công ty",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCompanyInfoDelete = async (company: any) => {
+    try {
+      const { error } = await supabase
+        .from("company_info")
+        .delete()
+        .eq("id", company.id);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Thành công",
+        description: "Đã xóa thông tin công ty",
+      });
+      fetchAllMasterData();
+    } catch (error) {
+      console.error("Error deleting company info:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa thông tin công ty",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Database diagnostic function
+  const handleDatabaseDiagnostic = async () => {
+    try {
+      setLoading(true);
+      const health = await DatabaseHealth.checkHealth();
+      const report = DatabaseHealth.formatHealthReport(health);
+      
+      console.log("Database Health Report:", report);
+      
+      // Provide detailed feedback to user
+      if (!health.connected) {
+        toast({
+          title: "❌ Lỗi kết nối database",
+          description: "Không thể kết nối đến database. Kiểm tra mạng hoặc cấu hình Supabase.",
+          variant: "destructive",
+        });
+      } else {
+        const missingTables = Object.entries(health.tables || {})
+          .filter(([_, info]) => !info.exists)
+          .map(([name, _]) => name);
+        
+        const existingTables = Object.entries(health.tables || {})
+          .filter(([_, info]) => info.exists)
+          .map(([name, info]) => `${name} (${info.count || 0} records)`);
+
+        if (missingTables.length === 0) {
+          toast({
+            title: "✅ Database khỏe mạnh",
+            description: `Tất cả ${existingTables.length} bảng đều tồn tại và hoạt động tốt.`,
+          });
+        } else {
+          const masterDataMissingTables = missingTables.filter(table => 
+            ['gender_options', 'location_options', 'candidate_sources'].includes(table)
+          );
+
+          if (masterDataMissingTables.length > 0) {
+            toast({
+              title: `⚠️ Thiếu ${missingTables.length} bảng`,
+              description: `Bảng thiếu: ${missingTables.join(', ')}. Hãy chạy migration hoặc khởi tạo dữ liệu.`,
+              variant: "destructive",
+            });
+          } else {
+            toast({
+              title: "✅ Master data OK",
+              description: `Các bảng master data đã sẵn sàng. Còn thiếu ${missingTables.length} bảng khác.`,
+            });
+          }
+        }
+
+        // Log detailed report for admin
+        toast({
+          title: "📊 Báo cáo chi tiết",
+          description: "Xem console để biết thêm thông tin về từng bảng.",
+        });
+      }
+    } catch (error) {
+      console.error("Database diagnostic error:", error);
+      toast({
+        title: "❌ Lỗi chẩn đoán",
+        description: `Không thể chạy chẩn đoán: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+
+  // Render functions
+  const renderGenderItem = (gender: GenderOption) => (
+    <MobileCard
+      key={gender.id}
+      title={gender.label}
+      subtitle={`Mã: ${gender.code}`}
+      status={gender.is_active ? 
+        { label: "Hoạt động", variant: "default" } : 
+        { label: "Tạm dừng", variant: "secondary" }
+      }
+      metadata={[
+        { label: "Thứ tự", value: gender.sort_order.toString() }
+      ]}
+      actions={
+        <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => handleGenderEdit(gender)}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setItemToDelete({ type: 'gender', item: gender as unknown as Record<string, unknown> })}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      }
+    />
+  );
+
+  const renderLocationItem = (location: LocationOption) => (
+    <MobileCard
+      key={location.id}
+      title={location.label}
+      subtitle={`Mã: ${location.code}`}
+      status={location.is_active ? 
+        { label: "Hoạt động", variant: "default" } : 
+        { label: "Tạm dừng", variant: "secondary" }
+      }
+      metadata={[
+        { label: "Thứ tự", value: location.sort_order.toString() }
+      ]}
+      actions={
+        <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setSelectedLocation(location);
+              setLocationFormData(location);
+              setIsLocationDialogOpen(true);
+            }}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setItemToDelete({ type: 'location', item: location as unknown as Record<string, unknown> })}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      }
+    />
+  );
+
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+
+    try {
+      const { type, item } = itemToDelete;
+      
+      switch (type) {
+        case 'gender':
+          await handleGenderDelete(item as unknown as GenderOption);
+          break;
+        case 'location': {
+          // Similar implementation for location delete
+          const { error } = await supabase
+            .from("location_options")
+            .delete()
+            .eq("id", (item as unknown as LocationOption).id);
+
+          if (error) {
+            if (error.code === '42P01') {
+              setLocationOptions(prev => prev.filter(l => l.id !== (item as unknown as LocationOption).id));
+            } else {
+              throw error;
+            }
+          } else {
+            fetchAllMasterData();
+          }
+
+          toast({
+            title: "Thành công",
+            description: "Đã xóa tùy chọn địa điểm",
+          });
+          break;
+        }
+        case 'source':
+          await handleSourceDelete(item as unknown as CandidateSource);
+          break;
+      }
+    } catch (error) {
+      console.error("Error deleting item:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa mục này",
+        variant: "destructive",
+      });
+    } finally {
+      setItemToDelete(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
+      <PageHeader
+        title="Quản lý Danh mục"
+        description="Quản lý các dữ liệu danh mục chính: nguồn ứng viên, giới tính, địa điểm, email templates, app configs"
+        badge="ADMIN"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/" },
+          { label: "Danh mục", href: "/master-data" }
+        ]}
+        actions={
+          <ActionButtonGroup 
+            actions={[
+              {
+                label: "Khởi tạo dữ liệu",
+                icon: <Zap className="w-4 h-4" />,
+                onClick: handleInitializeAllMasterData,
+                variant: "secondary" as const,
+                loading: isInitializing,
+                disabled: isInitializing
+              },
+              {
+                label: "Chẩn đoán DB",
+                icon: <Activity className="w-4 h-4" />,
+                onClick: handleDatabaseDiagnostic,
+                variant: "outline" as const,
+                disabled: loading
+              },
+              {
+                label: "Làm mới",
+                icon: <RefreshCw className="w-4 h-4" />,
+                onClick: fetchAllMasterData,
+                variant: "outline" as const
+              }
+            ]}
+            context="header"
+          />
+        }
+      />
+
+      <ResponsiveContainer>
+        <div className="space-y-8 py-8 w-full max-w-full">
+          {/* Statistics */}
+          <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 4 }}>
+            <StatsCard
+              title="Nguồn ứng viên"
+              value={candidateSources?.length || 0}
+              description={`${candidateSources?.filter(s => s?.is_active)?.length || 0} đang hoạt động`}
+              icon={<Users className="h-4 w-4" />}
+              loading={loading}
+            />
+            <StatsCard
+              title="Tùy chọn giới tính"
+              value={genderOptions?.length || 0}
+              description={`${genderOptions?.filter(g => g?.is_active)?.length || 0} đang hoạt động`}
+              icon={<Users className="h-4 w-4" />}
+              loading={loading}
+            />
+            <StatsCard
+              title="Địa điểm"
+              value={locationOptions?.length || 0}
+              description={`${locationOptions?.filter(l => l?.is_active)?.length || 0} đang hoạt động`}
+              icon={<MapPin className="h-4 w-4" />}
+              loading={loading}
+            />
+            <StatsCard
+              title="Email Templates"
+              value={emailTemplatesCount}
+              description={`${emailTemplatesCount} mẫu email`}
+              icon={<Mail className="h-4 w-4" />}
+              loading={loading}
+            />
+            <StatsCard
+              title="Tổng danh mục"
+              value={
+                (candidateSources?.length || 0) + 
+                (genderOptions?.length || 0) +
+                (locationOptions?.length || 0) +
+                emailTemplatesCount
+              }
+              description={`${
+                (candidateSources?.filter(s => s?.is_active)?.length || 0) + 
+                (genderOptions?.filter(g => g?.is_active)?.length || 0) +
+                (locationOptions?.filter(l => l?.is_active)?.length || 0) +
+                emailTemplatesCount
+              } tổng cộng`}
+              icon={<CheckCircle className="h-4 w-4" />}
+              loading={loading}
+            />
+          </ResponsiveGrid>
+
+          {/* Main Content Tabs - Data Categories Only */}
+          <Tabs defaultValue="sources" className="w-full max-w-full">
+            <div className="relative w-full">
+              {/* Debug tab data */}
+              {console.log('🔍 Tab data:', {
+                genderOptions: genderOptions?.length,
+                locationOptions: locationOptions?.length,
+                candidateSources: candidateSources?.length,
+                companyContacts: companyContacts?.length
+              })}
+              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit">
+                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit">Nguồn ứng viên</TabsTrigger>
+                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit">Vị trí tuyển dụng</TabsTrigger>
+                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit">Phòng ban</TabsTrigger>
+                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit">Người phỏng vấn</TabsTrigger>
+                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit">🏢 Company Info</TabsTrigger>
+                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit">📧 Email Templates</TabsTrigger>
+                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit">⚙️ App Configs</TabsTrigger>
+              </TabsList>
+            </div>
+
+            {/* Gender Options Tab */}
+            <TabsContent value="genders" className="mt-6">
+              <ListView
+                title="Tùy chọn giới tính"
+                description="Quản lý các tùy chọn giới tính cho ứng viên"
+                items={genderOptions}
+                renderItem={(item: unknown) => renderGenderItem(item as GenderOption)}
+                loading={loading}
+                actions={
+                  <Button onClick={handleGenderAdd}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Thêm giới tính
+                  </Button>
+                }
+                emptyState={
+                  <div className="text-center py-12">
+                    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Chưa có tùy chọn giới tính nào</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Thêm các tùy chọn giới tính cho hệ thống hoặc khởi tạo dữ liệu mặc định
+                    </p>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleInitializeAllMasterData} disabled={isInitializing}>
+                        {isInitializing ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+                        ) : (
+                          <Zap className="mr-2 h-4 w-4" />
+                        )}
+                        {isInitializing ? "Đang khởi tạo..." : "Khởi tạo mặc định"}
+                      </Button>
+                      <Button onClick={handleGenderAdd} variant="outline">
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm thủ công
+                      </Button>
+                    </div>
+                  </div>
+                }
+              />
+            </TabsContent>
+
+            {/* Positions Management Tab */}
+            <TabsContent value="positions" className="mt-6">
+              <div className="space-y-4">
+                <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <Building className="h-8 w-8 mx-auto mb-2 text-blue-600" />
+                  <h3 className="font-medium text-blue-900">Quản lý Vị trí Tuyển dụng</h3>
+                  <p className="text-sm text-blue-700 mt-1">
+                    21 vị trí từ Marketing đến IT với email integration
+                  </p>
+                </div>
+                <PositionsManagement />
+              </div>
+            </TabsContent>
+
+            {/* Location Options Tab */}
+            <TabsContent value="locations" className="mt-6">
+              <ListView
+                title="Tùy chọn địa điểm"
+                description="Quản lý các địa điểm cho ứng viên"
+                items={locationOptions}
+                renderItem={(item: unknown) => renderLocationItem(item as LocationOption)}
+                loading={loading}
+                actions={
+                  <Button onClick={() => {
+                    setSelectedLocation(null);
+                    setLocationFormData({
+                      code: '',
+                      label: '',
+                      is_active: true,
+                      sort_order: (locationOptions?.length || 0) + 1
+                    });
+                    setIsLocationDialogOpen(true);
+                  }}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Thêm địa điểm
+                  </Button>
+                }
+                emptyState={
+                  <div className="text-center py-12">
+                    <MapPin className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Chưa có địa điểm nào</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Thêm các địa điểm cho hệ thống hoặc khởi tạo dữ liệu mặc định
+                    </p>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleInitializeAllMasterData} disabled={isInitializing}>
+                        {isInitializing ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
+                        ) : (
+                          <Zap className="mr-2 h-4 w-4" />
+                        )}
+                        {isInitializing ? "Đang khởi tạo..." : "Khởi tạo mặc định"}
+                      </Button>
+                      <Button 
+                        onClick={() => {
+                          setSelectedLocation(null);
+                          setLocationFormData({
+                            code: '',
+                            label: '',
+                            is_active: true,
+                            sort_order: (locationOptions?.length || 0) + 1
+                          });
+                          setIsLocationDialogOpen(true);
+                        }}
+                        variant="outline"
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm thủ công
+                      </Button>
+                    </div>
+                  </div>
+                }
+              />
+            </TabsContent>
+
+            {/* Sources Tab */}
+            <TabsContent value="sources" className="mt-6">
+              <ListView
+                title="Nguồn ứng viên"
+                description="Quản lý các nguồn tuyển dụng ứng viên"
+                items={Array.isArray(candidateSources) ? candidateSources : []}
+                renderItem={(item: unknown, index: number) => {
+                  const source = item as CandidateSource;
+                  return (
+                    <MobileCard
+                      key={source?.id || index}
+                      title={source?.label || source?.name || 'N/A'}
+                      subtitle={source?.description || `Mã: ${source?.code || 'N/A'}`}
+                      status={source?.is_active ? 
+                        { label: "Hoạt động", variant: "default" } : 
+                        { label: "Tạm dừng", variant: "secondary" }
+                      }
+                      metadata={[
+                        { label: "Mã", value: source?.code || 'N/A' },
+                        { label: "Thứ tự", value: source?.sort_order?.toString() || "0" }
+                      ]}
+                      actions={
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleSourceEdit(source)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setItemToDelete({ type: 'source', item: source as unknown as Record<string, unknown> })}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      }
+                    />
+                  );
+                }}
+                loading={loading}
+                actions={
+                  <div className="flex gap-2">
+                    <Button onClick={handleSourceAdd}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Thêm nguồn ứng viên
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        console.log('🔄 Manual refresh triggered');
+                        fetchAllMasterData();
+                      }}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Làm mới dữ liệu
+                    </Button>
+                  </div>
+                }
+                emptyState={
+                  <div className="text-center py-12">
+                    <Database className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Chưa có nguồn ứng viên nào</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Khởi tạo dữ liệu mặc định để bắt đầu sử dụng
+                    </p>
+                    <div className="flex gap-2 justify-center">
+                      <Button onClick={handleInitializeSources}>
+                        <Database className="mr-2 h-4 w-4" />
+                        Khởi tạo nguồn mặc định
+                      </Button>
+                      <Button onClick={handleSourceAdd} variant="outline">
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm thủ công
+                      </Button>
+                    </div>
+                  </div>
+                }
+              />
+            </TabsContent>
+
+            {/* Departments Tab */}
+            <TabsContent value="departments" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold">Quản lý phòng ban</h3>
+                      <p className="text-sm text-muted-foreground">Quản lý các phòng ban trong công ty</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button onClick={handleDepartmentAdd}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Thêm phòng ban
+                      </Button>
+                      <Button
+                        onClick={fetchAllMasterData}
+                        variant="outline"
+                        size="sm"
+                      >
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Làm mới
+                      </Button>
+                    </div>
+                  </div>
+
+                  {loading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <RefreshCw className="h-6 w-6 animate-spin" />
+                      <span className="ml-2">Đang tải...</span>
+                    </div>
+                  ) : departments.length === 0 ? (
+                    <div className="text-center py-12">
+                      <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                      <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
+                      <p className="text-muted-foreground mb-4">
+                        Thêm phòng ban đầu tiên để bắt đầu quản lý
+                      </p>
+                      <Button onClick={handleDepartmentAdd}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm phòng ban
+                      </Button>
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[60px]">ID</TableHead>
+                          <TableHead>Tên phòng ban</TableHead>
+                          <TableHead className="w-[100px]">Mã</TableHead>
+                          <TableHead className="w-[100px]">Trạng thái</TableHead>
+                          <TableHead className="w-[80px]">Thứ tự</TableHead>
+                          <TableHead className="w-[120px] text-right">Thao tác</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {departments.map((dept) => (
+                          <TableRow key={dept.id}>
+                            <TableCell className="font-medium">{dept.id}</TableCell>
+                            <TableCell>{dept.name}</TableCell>
+                            <TableCell>{dept.code || 'N/A'}</TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                dept.is_active
+                                  ? 'bg-green-100 text-green-800'
+                                  : 'bg-gray-100 text-gray-800'
+                              }`}>
+                                {dept.is_active ? 'Hoạt động' : 'Tạm dừng'}
+                              </span>
+                            </TableCell>
+                            <TableCell>{dept.sort_order || 0}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDepartmentEdit(dept)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDepartmentDelete(dept)}
+                                  className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Interviewers Tab */}
+            <TabsContent value="interviewers" className="mt-6">
+              {/* Debug info */}
+              {console.log('🔍 companyContacts data:', companyContacts)}
+              <ListView
+                title="Quản lý người phỏng vấn"
+                description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"
+                items={companyContacts}
+                renderItem={(interviewer) => (
+                  <MobileCard
+                    key={interviewer.id}
+                    title={interviewer.full_name || interviewer.name || 'Chưa có tên'}
+                    subtitle={`${interviewer.email || 'Chưa có email'}`}
+                    content={
+                      <div className="space-y-1">
+                        <p className="text-sm text-muted-foreground">
+                          Phòng ban: {interviewer.department_name || 'Chưa phân bổ'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Chức vụ: {interviewer.position_title || 'Chưa cập nhật'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Trạng thái: {interviewer.is_active ? "Hoạt động" : "Không hoạt động"}
+                        </p>
+                      </div>
+                    }
+                    actions={
+                      <div className="flex gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleContactEdit(interviewer)}
+                        >
+                          <Edit className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleContactDelete(interviewer)}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    }
+                  />
+                )}
+                loading={loading}
+                actions={
+                  <div className="flex gap-2">
+                    <Button onClick={handleContactAdd}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Thêm người phỏng vấn
+                    </Button>
+                    <Button
+                      onClick={fetchAllMasterData}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Làm mới
+                    </Button>
+                  </div>
+                }
+                emptyState={
+                  <div className="text-center py-12">
+                    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Chưa có người phỏng vấn nào</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Thêm người phỏng vấn đầu tiên để bắt đầu quản lý
+                    </p>
+                    <Button onClick={handleContactAdd}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Thêm người phỏng vấn
+                    </Button>
+                  </div>
+                }
+              />
+            </TabsContent>
+
+            {/* Company Info Tab */}
+            <TabsContent value="company" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <div className="text-center">
+                      <h3 className="text-lg font-semibold mb-2">🏢 Company Information</h3>
+                      <p className="text-muted-foreground mb-4">
+                        Quản lý thông tin công ty cho email templates
+                      </p>
+                    </div>
+
+                    {/* Company Information Display */}
+                    {companyInfo && companyInfo.length > 0 ? (
+                      <div className="space-y-4">
+                        {companyInfo.map((company) => (
+                          <Card key={company.id} className="border-l-4 border-l-blue-500">
+                            <CardContent className="p-6">
+                              <div className="flex justify-between items-start mb-4">
+                                <div>
+                                  <h4 className="text-xl font-bold text-gray-900">{company.company_name}</h4>
+                                  <p className="text-gray-600">{company.company_name_en}</p>
+                                </div>
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleCompanyInfoEdit(company)}
+                                  >
+                                    <Edit className="w-4 h-4 mr-2" />
+                                    Chỉnh sửa
+                                  </Button>
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={() => handleCompanyInfoDelete(company)}
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Xóa
+                                  </Button>
+                                </div>
+                              </div>
+
+                              <div className="grid md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Mã số thuế</label>
+                                    <p className="text-sm text-gray-900">{company.tax_code || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Điện thoại</label>
+                                    <p className="text-sm text-gray-900">{company.phone || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Email liên hệ</label>
+                                    <p className="text-sm text-gray-900">{company.email || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Website</label>
+                                    <p className="text-sm text-gray-900">{company.website || 'Chưa cập nhật'}</p>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Địa chỉ chính</label>
+                                    <p className="text-sm text-gray-900">{company.address || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Chi nhánh 1</label>
+                                    <p className="text-sm text-gray-900">{company.branch_address || 'Chưa cập nhật'}</p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">HR Contact</label>
+                                    <p className="text-sm text-gray-900">
+                                      Chưa có dữ liệu HR Contact
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <label className="text-sm font-medium text-gray-700">Trạng thái</label>
+                                    <span className={`inline-flex px-2 py-1 text-xs rounded-full ${
+                                      company.is_active
+                                        ? 'bg-green-100 text-green-800'
+                                        : 'bg-red-100 text-red-800'
+                                    }`}>
+                                      {company.is_active ? 'Hoạt động' : 'Không hoạt động'}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12">
+                        <Building className="mx-auto h-16 w-16 text-gray-400 mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">Chưa có thông tin công ty</h3>
+                        <p className="text-gray-600 mb-6">
+                          Thêm thông tin công ty để sử dụng trong email templates và hệ thống
+                        </p>
+                        <div className="flex justify-center gap-4">
+                          <Button
+                            onClick={handleCreateCompanyInfoTable}
+                            disabled={loading}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Tạo bảng Company Info
+                          </Button>
+                          <Button
+                            onClick={handleCompanyInfoAdd}
+                            variant="outline"
+                            disabled={loading}
+                          >
+                            <Building className="h-4 w-4 mr-2" />
+                            Thêm thông tin công ty
+                          </Button>
+                          <Button
+                            onClick={handleVerifyCompanyTable}
+                            variant="outline"
+                            disabled={loading}
+                          >
+                            <CheckCircle className="h-4 w-4 mr-2" />
+                            Kiểm tra bảng
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mt-6">
+                      <h4 className="font-medium mb-3">💡 Hướng dẫn:</h4>
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <ol className="text-sm space-y-2">
+                          <li><strong>1.</strong> Click "Create Table" để tạo company_info table</li>
+                          <li><strong>2.</strong> Data sẽ được migrate từ company_contacts tự động</li>
+                          <li><strong>3.</strong> Email templates sẽ lấy company info từ table mới</li>
+                          <li><strong>4.</strong> company_contacts chỉ còn employee data</li>
+                        </ol>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Email Templates Tab */}
+            <TabsContent value="emails" className="mt-6">
+              <EmailTemplateManager />
+            </TabsContent>
+
+            {/* App Configuration Tab */}
+            <TabsContent value="configs" className="mt-6">
+              <AppConfigManager />
+            </TabsContent>
+
+
+          </Tabs>
+        </div>
+      </ResponsiveContainer>
+
+      {/* Gender Options Dialog */}
+      <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedGender ? "Sửa tùy chọn giới tính" : "Thêm tùy chọn giới tính"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin cho tùy chọn giới tính
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="gender-code">Mã giới tính *</Label>
+              <Input
+                id="gender-code"
+                value={genderFormData.code || ""}
+                onChange={(e) => setGenderFormData(prev => ({ ...prev, code: e.target.value }))}
+                placeholder="male, female, other..."
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="gender-label">Tên hiển thị *</Label>
+              <Input
+                id="gender-label"
+                value={genderFormData.label || ""}
+                onChange={(e) => setGenderFormData(prev => ({ ...prev, label: e.target.value }))}
+                placeholder="Nam, Nữ, Khác..."
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="gender-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="gender-sort"
+                type="number"
+                value={genderFormData.sort_order || ""}
+                onChange={(e) => setGenderFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="gender-active"
+                checked={genderFormData.is_active !== false}
+                onCheckedChange={(checked) => setGenderFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="gender-active">Kích hoạt</Label>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsGenderDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleGenderSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Location Options Dialog */}
+      <Dialog open={isLocationDialogOpen} onOpenChange={setIsLocationDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedLocation ? "Sửa địa điểm" : "Thêm địa điểm"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin cho địa điểm
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="location-code">Mã địa điểm *</Label>
+              <Input
+                id="location-code"
+                value={locationFormData.code || ""}
+                onChange={(e) => setLocationFormData(prev => ({ ...prev, code: e.target.value }))}
+                placeholder="hanoi, hcm, danang..."
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="location-label">Tên hiển thị *</Label>
+              <Input
+                id="location-label"
+                value={locationFormData.label || ""}
+                onChange={(e) => setLocationFormData(prev => ({ ...prev, label: e.target.value }))}
+                placeholder="Hà Nội, Hồ Chí Minh..."
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="location-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="location-sort"
+                type="number"
+                value={locationFormData.sort_order || ""}
+                onChange={(e) => setLocationFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="location-active"
+                checked={locationFormData.is_active !== false}
+                onCheckedChange={(checked) => setLocationFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="location-active">Kích hoạt</Label>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsLocationDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleLocationSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Candidate Sources Dialog */}
+      <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin cho nguồn ứng viên
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="source-code">Mã nguồn *</Label>
+              <Input
+                id="source-code"
+                value={sourceFormData.code || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="source-label">Tên hiển thị *</Label>
+              <Input
+                id="source-label"
+                value={sourceFormData.label || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, label: e.target.value }))}
+                placeholder="Website, LinkedIn, Giới thiệu..."
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="source-description">Mô tả</Label>
+              <Textarea
+                id="source-description"
+                value={sourceFormData.description || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Mô tả chi tiết về nguồn ứng viên..."
+                rows={3}
+              />
+            </div>
+            
+            <div className="grid gap-2">
+              <Label htmlFor="source-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="source-sort"
+                type="number"
+                value={sourceFormData.sort_order || ""}
+                onChange={(e) => setSourceFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="source-active"
+                checked={sourceFormData.is_active !== false}
+                onCheckedChange={(checked) => setSourceFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="source-active">Kích hoạt</Label>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsSourceDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleSourceSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Department Dialog */}
+      <Dialog open={isDepartmentDialogOpen} onOpenChange={setIsDepartmentDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
+            </DialogTitle>
+            <DialogDescription>
+              Nhập thông tin phòng ban
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="dept-name">Tên phòng ban *</Label>
+              <Input
+                id="dept-name"
+                value={departmentFormData.name || ""}
+                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Ví dụ: Sales Department, HR Department..."
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="dept-sort">Thứ tự sắp xếp</Label>
+              <Input
+                id="dept-sort"
+                type="number"
+                value={departmentFormData.sort_order || ""}
+                onChange={(e) => setDepartmentFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
+                placeholder="1, 2, 3..."
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="dept-active"
+                checked={departmentFormData.is_active !== false}
+                onCheckedChange={(checked) => setDepartmentFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="dept-active">Kích hoạt</Label>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDepartmentDialogOpen(false)}>
+              <X className="w-4 h-4 mr-2" />
+              Hủy
+            </Button>
+            <Button onClick={handleDepartmentSave} disabled={saving}>
+              {saving ? (
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent mr-2" />
+              ) : (
+                <Save className="w-4 h-4 mr-2" />
+              )}
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Company Contact Dialog - Enhanced */}
+      <EnhancedDialog
+        open={isContactDialogOpen}
+        onOpenChange={setIsContactDialogOpen}
+        title={selectedContact ? "Chỉnh sửa người phỏng vấn" : "Thêm người phỏng vấn mới"}
+        description="Quản lý thông tin nhân viên có thể tham gia phỏng vấn ứng viên"
+        maxWidth="md"
+      >
+
+        <FormContainer
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleContactSave();
+          }}
+          loading={saving}
+          onCancel={() => setIsContactDialogOpen(false)}
+          submitText="Lưu thông tin"
+        >
+          <FormSection title="Thông tin cơ bản" columns={2}>
+            <FormField label="Họ tên" required>
+              <EnhancedInput
+                value={contactFormData.full_name || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, full_name: e.target.value }))}
+                placeholder="Nguyễn Văn A"
+              />
+            </FormField>
+
+            <FormField label="Email" required>
+              <EnhancedInput
+                type="email"
+                value={contactFormData.email || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, email: e.target.value }))}
+                placeholder="nguyen.vana@company.com"
+              />
+            </FormField>
+
+            <FormField label="Chức vụ">
+              <EnhancedInput
+                value={contactFormData.position_title || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, position_title: e.target.value }))}
+                placeholder="Senior Developer"
+              />
+            </FormField>
+
+            <FormField label="Điện thoại">
+              <EnhancedInput
+                value={contactFormData.phone || ""}
+                onChange={(e) => setContactFormData(prev => ({ ...prev, phone: e.target.value }))}
+                placeholder="0901 234 567"
+              />
+            </FormField>
+
+            <FormField label="Phòng ban" fullWidth>
+              <EnhancedSelect
+                value={contactFormData.department_id?.toString() || ''}
+                onValueChange={(value) => setContactFormData(prev => ({ ...prev, department_id: parseInt(value) }))}
+                placeholder="Chọn phòng ban"
+              >
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id.toString()}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </EnhancedSelect>
+            </FormField>
+          </FormSection>
+
+          <FormSection title="Quyền hạn & Vai trò">
+            <SwitchField
+              label="Có thể phỏng vấn"
+              description="Cho phép nhân viên này thực hiện phỏng vấn ứng viên"
+              checked={contactFormData.can_be_interviewer !== false}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_interviewer: checked }))}
+            />
+
+            <SwitchField
+              label="Liên hệ HR"
+              description="Đánh dấu là người liên hệ chính của phòng HR"
+              checked={contactFormData.can_be_hr_contact === true}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_be_hr_contact: checked }))}
+            />
+
+            <SwitchField
+              label="Gửi email"
+              description="Cho phép gửi email thông báo đến người này"
+              checked={contactFormData.can_send_emails === true}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, can_send_emails: checked }))}
+            />
+
+            <SwitchField
+              label="Trạng thái hoạt động"
+              description="Kích hoạt tài khoản trong hệ thống"
+              checked={contactFormData.is_active !== false}
+              onCheckedChange={(checked) => setContactFormData(prev => ({ ...prev, is_active: checked }))}
+            />
+          </FormSection>
+
+        </FormContainer>
+      </EnhancedDialog>
+
+      {/* Company Info Dialog - Enhanced */}
+      <EnhancedDialog
+        open={isCompanyInfoDialogOpen}
+        onOpenChange={setIsCompanyInfoDialogOpen}
+        title={selectedCompanyInfo ? "Sửa thông tin công ty" : "Thêm thông tin công ty"}
+        description="Cập nhật thông tin doanh nghiệp và liên hệ chính thức"
+        maxWidth="md"
+      >
+        <FormContainer
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleCompanyInfoSave();
+          }}
+          loading={saving}
+          onCancel={() => setIsCompanyInfoDialogOpen(false)}
+          submitText="Lưu"
+        >
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="company-name">Tên công ty *</Label>
+              <Input
+                id="company-name"
+                value={companyInfoFormData.company_name || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_name: e.target.value }))}
+                placeholder="CÔNG TY TNHH KIÊN THÀNH TÍN"
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="company-full-name">Tên công ty đầy đủ</Label>
+              <Input
+                id="company-full-name"
+                value={companyInfoFormData.company_full_name || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, company_full_name: e.target.value }))}
+                placeholder="CÔNG TY TRÁCH NHIỆM HỮU HẠN KIÊN THÀNH TÍN"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-address">Địa chỉ</Label>
+                <Input
+                  id="company-address"
+                  value={companyInfoFormData.address || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, address: e.target.value }))}
+                  placeholder="30 Đường số 5, Phường Bình Phú, TP.HCM"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-branch">Chi nhánh</Label>
+                <Input
+                  id="company-branch"
+                  value={companyInfoFormData.branch_address || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, branch_address: e.target.value }))}
+                  placeholder="66 An Dương Vương, Phường An Lạc, TP.HCM"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-tax">Mã số thuế</Label>
+                <Input
+                  id="company-tax"
+                  value={companyInfoFormData.tax_code || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, tax_code: e.target.value }))}
+                  placeholder="0311814107"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-phone">Điện thoại</Label>
+                <Input
+                  id="company-phone"
+                  value={companyInfoFormData.phone || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  placeholder="(028) 3751 9135"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="company-email">Email</Label>
+                <Input
+                  id="company-email"
+                  type="email"
+                  value={companyInfoFormData.email || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, email: e.target.value }))}
+                  placeholder="nhansu@kienthanhtin.com"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="company-website">Website</Label>
+                <Input
+                  id="company-website"
+                  value={companyInfoFormData.website || ""}
+                  onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, website: e.target.value }))}
+                  placeholder="kienthanhtin.com"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="company-logo">Logo URL</Label>
+              <Input
+                id="company-logo"
+                value={companyInfoFormData.logo_url || ""}
+                onChange={(e) => setCompanyInfoFormData(prev => ({ ...prev, logo_url: e.target.value }))}
+                placeholder="/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="company-active"
+                checked={companyInfoFormData.is_active !== false}
+                onCheckedChange={(checked) => setCompanyInfoFormData(prev => ({ ...prev, is_active: checked }))}
+              />
+              <Label htmlFor="company-active">Kích hoạt</Label>
+            </div>
+          </div>
+        </FormContainer>
+      </EnhancedDialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!itemToDelete} onOpenChange={() => setItemToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc chắn muốn xóa mục này? 
+              Hành động này không thể hoàn tác.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700">
+              Xóa
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+    </div>
+  );
+};
+
+export default ImprovedMasterDataManagement;

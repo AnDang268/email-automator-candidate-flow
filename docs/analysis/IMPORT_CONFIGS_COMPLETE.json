@@ -1,0 +1,35 @@
+[
+  {
+    "key": "import_sheet_0_internet",
+    "value": {
+      "sheetIndex": 0,
+      "sheetName": "Internet, vien thong",
+      "targetTable": "contracts",
+      "skipRows": 1,
+      "columnMappings": [
+        { "excelColumn": 0, "dbField": "location" },
+        { "excelColumn": 1, "dbField": "ip_addresses" },
+        { "excelColumn": 2, "dbField": "admin_username" },
+        { "excelColumn": 3, "dbField": "admin_password" },
+        { "excelColumn": 4, "dbField": "wifi_ssid" },
+        { "excelColumn": 5, "dbField": "wifi_password" },
+        { "excelColumn": 6, "dbField": "counterparty_name", "required": true },
+        { "excelColumn": 7, "dbField": "payment_terms" },
+        { "excelColumn": 8, "dbField": "notes" }
+      ],
+      "defaultValues": {
+        "contract_type": "SERVICE",
+        "department": "IT",
+        "status": "ACTIVE"
+      },
+      "rowValidator": "return row[6] && row[6] !== 'Nhà mạng';",
+      "uniqueKeyPrefix": "NET",
+      "enabled": true
+    },
+    "description": "Import mapping for Internet contracts (Sheet 0)",
+    "category": "import_mapping",
+    "data_type": "json",
+    "is_public": false,
+    "is_active": true
+  }
+]

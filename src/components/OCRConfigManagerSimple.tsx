@@ -1,0 +1,378 @@
+/**
+ * 🔧 OCR Configuration Manager (Simple Version)
+ * 
+ * Uses app_config table instead of dedicated ocr_configs table
+ * Pattern matching aiConfigService.ts
+ */
+
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
+import { ocrAppConfigService } from '@/services/ocrAppConfigService';
+import type { OCRProvider } from '@/services/ocrAppConfigService';
+import {
+  Settings,
+  Star,
+  Activity,
+  RefreshCw,
+  Edit,
+  CheckCircle,
+  XCircle,
+} from 'lucide-react';
+
+export function OCRConfigManagerSimple() {
+  const [providers, setProviders] = useState<OCRProvider[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editDialog, setEditDialog] = useState(false);
+  const [editingProvider, setEditingProvider] = useState<OCRProvider | null>(null);
+  const [apiKey, setApiKey] = useState('');
+  const { toast } = useToast();
+
+  // Load providers from app_config
+  const loadProviders = async () => {
+    setLoading(true);
+    const data = await ocrAppConfigService.getProviders();
+    setProviders(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadProviders();
+  }, []);
+
+  // Toggle enabled
+  const handleToggle = async (id: string, enabled: boolean) => {
+    const result = await ocrAppConfigService.toggleProvider(id, enabled);
+    if (result.success) {
+      toast({
+        title: 'Thành công',
+        description: `Đã ${enabled ? 'bật' : 'tắt'} ${providers.find(p => p.id === id)?.display_name}`
+      });
+      loadProviders();
+    } else {
+      toast({
+        title: 'Lỗi',
+        description: result.error,
+        variant: 'destructive'
+      });
+    }
+  };
+
+  // Set as default
+  const handleSetDefault = async (id: string) => {
+    const result = await ocrAppConfigService.setDefaultProvider(id);
+    if (result.success) {
+      toast({
+        title: 'Thành công',
+        description: 'Đã đặt làm provider mặc định'
+      });
+      loadProviders();
+    } else {
+      toast({
+        title: 'Lỗi',
+        description: result.error,
+        variant: 'destructive'
+      });
+    }
+  };
+
+  // Open edit dialog
+  const handleEdit = (provider: OCRProvider) => {
+    setEditingProvider(provider);
+    setApiKey(provider.config.apiKey || '');
+    setEditDialog(true);
+  };
+
+  // Save edited provider
+  const handleSave = async () => {
+    if (!editingProvider) return;
+
+    const updatedConfig = {
+      ...editingProvider.config,
+      apiKey: apiKey.trim()
+    };
+
+    const result = await ocrAppConfigService.updateProvider(
+      editingProvider.id,
+      { config: updatedConfig }
+    );
+
+    if (result.success) {
+      toast({
+        title: 'Thành công',
+        description: 'Đã cập nhật cấu hình'
+      });
+      setEditDialog(false);
+      setEditingProvider(null);
+      loadProviders();
+    } else {
+      toast({
+        title: 'Lỗi',
+        description: result.error,
+        variant: 'destructive'
+      });
+    }
+  };
+
+  // Test provider (simple validation)
+  const handleTest = async (id: string) => {
+    const provider = providers.find(p => p.id === id);
+    if (!provider) return;
+
+    const hasApiKey = provider.config.apiKey && provider.config.apiKey.trim() !== '';
+
+    if (provider.provider_name === 'tesseract' || hasApiKey) {
+      toast({
+        title: 'Cấu hình hợp lệ ✅',
+        description: `${provider.display_name} đã sẵn sàng sử dụng`
+      });
+    } else {
+      toast({
+        title: 'Thiếu API key ⚠️',
+        description: 'Vui lòng thêm API key để sử dụng provider này',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  // Initialize if empty
+  const handleInit = async () => {
+    await ocrAppConfigService.initializeIfNeeded();
+    loadProviders();
+    toast({
+      title: 'Đã khởi tạo',
+      description: 'Cấu hình OCR mặc định đã được tạo'
+    });
+  };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex items-center gap-2">
+            <RefreshCw className="h-4 w-4 animate-spin" />
+            <span>Đang tải cấu hình OCR...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Settings className="h-5 w-5" />
+              <CardTitle>Quản lý cấu hình OCR</CardTitle>
+            </div>
+            <Button onClick={loadProviders} variant="outline" size="sm">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Tải lại
+            </Button>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Providers Table */}
+      <Card>
+        <CardContent className="p-6">
+          {providers.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground mb-4">Chưa có cấu hình OCR</p>
+              <Button onClick={handleInit}>
+                <Settings className="h-4 w-4 mr-2" />
+                Khởi tạo cấu hình mặc định
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Provider</TableHead>
+                  <TableHead>Trạng thái</TableHead>
+                  <TableHead>Mặc định</TableHead>
+                  <TableHead>Ưu tiên</TableHead>
+                  <TableHead>Thống kê</TableHead>
+                  <TableHead>Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {providers.map((provider) => (
+                  <TableRow key={provider.id}>
+                    {/* Provider Info */}
+                    <TableCell>
+                      <div>
+                        <div className="font-medium">{provider.display_name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {provider.description}
+                        </div>
+                        {provider.config.apiKey && (
+                          <Badge variant="outline" className="mt-1">
+                            API Key: {provider.config.apiKey.substring(0, 8)}...
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+
+                    {/* Status */}
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={provider.enabled}
+                          onCheckedChange={(checked) => handleToggle(provider.id, checked)}
+                        />
+                        <Badge variant={provider.enabled ? 'default' : 'secondary'}>
+                          {provider.enabled ? 'Bật' : 'Tắt'}
+                        </Badge>
+                      </div>
+                    </TableCell>
+
+                    {/* Default */}
+                    <TableCell>
+                      {provider.is_default ? (
+                        <Badge variant="default">
+                          <Star className="h-3 w-3 mr-1" />
+                          Mặc định
+                        </Badge>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleSetDefault(provider.id)}
+                        >
+                          <Star className="h-3 w-3 mr-1" />
+                          Đặt làm mặc định
+                        </Button>
+                      )}
+                    </TableCell>
+
+                    {/* Priority */}
+                    <TableCell>
+                      <Badge variant="outline">{provider.priority}</Badge>
+                    </TableCell>
+
+                    {/* Statistics */}
+                    <TableCell>
+                      <div className="flex items-center gap-1 text-sm">
+                        <Activity className="h-3 w-3" />
+                        <span>{provider.total_requests || 0}</span>
+                        {provider.success_rate !== undefined && (
+                          <span className="text-muted-foreground ml-2">
+                            ({provider.success_rate.toFixed(1)}%)
+                          </span>
+                        )}
+                      </div>
+                      {provider.current_month_usage !== undefined && (
+                        <div className="text-xs text-muted-foreground">
+                          Tháng này: {provider.current_month_usage}
+                        </div>
+                      )}
+                    </TableCell>
+
+                    {/* Actions */}
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(provider)}
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleTest(provider.id)}
+                        >
+                          {provider.enabled ? (
+                            <CheckCircle className="h-3 w-3 text-green-600" />
+                          ) : (
+                            <XCircle className="h-3 w-3 text-gray-400" />
+                          )}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Edit Dialog */}
+      <Dialog open={editDialog} onOpenChange={setEditDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cấu hình {editingProvider?.display_name}</DialogTitle>
+            <DialogDescription>
+              {editingProvider?.description}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {editingProvider?.provider_name !== 'tesseract' && (
+              <div className="space-y-2">
+                <Label htmlFor="apiKey">API Key</Label>
+                <Input
+                  id="apiKey"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="Nhập API key..."
+                  type="password"
+                />
+                <p className="text-sm text-muted-foreground">
+                  {editingProvider?.provider_name === 'ocr_space' && 
+                    'Đăng ký miễn phí tại: https://ocr.space/ocrapi'}
+                  {editingProvider?.provider_name === 'google_vision' && 
+                    'Lấy API key từ Google Cloud Console'}
+                </p>
+              </div>
+            )}
+
+            {editingProvider?.provider_name === 'tesseract' && (
+              <div className="text-sm text-muted-foreground">
+                Tesseract.js chạy hoàn toàn trên trình duyệt, không cần API key.
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialog(false)}>
+              Hủy
+            </Button>
+            <Button onClick={handleSave}>
+              Lưu
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+export default OCRConfigManagerSimple;

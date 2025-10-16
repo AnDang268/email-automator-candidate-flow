@@ -1,0 +1,74 @@
+Project: Email Automator Candidate Flow – Cursor Enforcement Rules
+
+Purpose
+- Enforce repository-specific rules for coding, reviews, and security when using Cursor.
+- Mirror the requirements in docs/CLAUDE_CODE_RULES.md and docs/CODE_CONVENTIONS.md.
+
+Core Process (ALWAYS)
+1) Research first
+   - Read relevant docs under docs/ before coding.
+   - Search the codebase to find prior art before adding new code.
+   - Verify database via supabase/migrations before asserting schema state.
+2) Verify assumptions
+   - Do not claim something is missing without searches and file reads.
+3) Backward compatibility
+   - Preserve existing features and flows; changes must not break current UX.
+4) Ask when unclear
+   - If a requirement is ambiguous, ask for clarification before edits.
+
+Non‑negotiable Rules
+- Do NOT hardcode secrets, URLs, or keys. Use environment variables or configService only.
+- Do NOT use eval, new Function, or dynamic code execution.
+- Do NOT bypass types or use any in exported APIs.
+- Do NOT commit .env* or secrets. Respect .gitignore.
+- For UI HTML injection: only use DOMPurify or sanitizeEmailHTML.
+
+Email Template Safety (HR Critical)
+- Do NOT change existing interview/accept/reject default plaintext templates or HR wording.
+- Only produce HTML variations through the explicit edit template flow.
+- Any changes to templates must be opt‑in and reversible.
+
+Code Conventions (TypeScript/React)
+- Naming
+  - Components/Pages: PascalCase; hooks/utils/services/types: camelCase; constants: SCREAMING_SNAKE_CASE.
+- Types
+  - Prefer interfaces for object shapes; precise generics; no exported any.
+- Imports
+  - Order: external libs → internal alias (@/*) → relative.
+- React
+  - Strongly type props; hooks at top; early returns; narrow try/catch; no deep nesting.
+- Errors/UX
+  - Graceful degradation; user‑friendly toasts; never swallow errors silently.
+
+Security Guardrails
+- Supabase
+  - Frontend only uses anon key from Vite env; never embed service_role.
+  - RLS must remain enabled; use RPC/functions instead of bypassing policies.
+- HTML/DOM
+  - Any dangerouslySetInnerHTML must sanitize with DOMPurify or sanitizeEmailHTML.
+  - Do not allow script/object/embed/form/input/button tags; forbid on* attributes.
+- Network
+  - Do not introduce new third‑party calls without approval.
+- Logging
+  - Avoid verbose console logging in production code paths.
+
+Checklists (pre‑edit)
+- For bug fixes
+  - Read docs; review related code; verify migrations; reproduce issue.
+- For new features
+  - Follow existing folder structure and patterns; plan integration; document changes.
+- Security
+  - Validate inputs; confirm permissions/roles; check RLS; avoid secret exposure.
+
+Testing & Tooling
+- Run: npm run lint, npm run typecheck, npm test before marking tasks complete.
+- Prefer unit tests in src/test for new logic; keep components testable.
+
+File/Project Structure Expectations
+- Keep to existing src layout (components/pages/services/hooks/utils/types).
+- Use @/* path alias per tsconfig.json.
+
+When to escalate
+- Any change that may affect database schema, RLS, or HR email template content requires explicit confirmation.
+
+

@@ -1,0 +1,13 @@
+Employee ID,Employee Name,Department,Email Address,Password,Recovery Email,Registered Phone,Status,Allocated Date,Notes
+EMP-EMAIL-001,BOD,Company,info@kienthanhtin.com,ktt@654321,,,ACTIVE,2024-01-01,"Clever Group, Gia hạn: 21/03/2026, Xác thực 2 lớp"
+EMP-EMAIL-002,Ngụy Kim Thanh,BOD,thanhnguy@kienthanhtin.com,,nguyenhu@kienthanhtin.com,,ACTIVE,2024-01-01,CEO
+EMP-EMAIL-003,Nguyễn Như,BOD,nguyenhu@kienthanhtin.com,,thanhnguy@kienthanhtin.com,,ACTIVE,2024-01-01,
+EMP-EMAIL-004,Lê Văn Thành,Sales,technicalsales@kienthanhtin.com,,,,ACTIVE,2024-01-01,
+EMP-EMAIL-005,Huỳnh Văn Tài,Sales,sales01@kienthanhtin.com,,,,ACTIVE,2024-05-07,Bàn giao Tài 07/05/2024
+EMP-EMAIL-006,Phan Hoàng Vũ,Accounting,ketoan@kienthanhtin.com,,,,ACTIVE,2024-01-01,BP Kế toán
+EMP-EMAIL-007,Nguyễn Võ Linh Nhi,Purchasing,purchasing@kienthanhtin.com,,,,ACTIVE,2024-01-01,
+EMP-EMAIL-008,Phan Thùy Dung,Purchasing,purchasing02@kienthanhtin.com,Pcs2@ktt2024,,,ACTIVE,2024-01-01,
+EMP-EMAIL-009,Nguyễn Ngọc Minh Châu,Purchasing,purchasing03@kienthanhtin.com,Pcs3@ktt2024,,,ACTIVE,2025-04-29,Thùy Linh bàn giao 29/4/2025
+EMP-EMAIL-010,Phạm Võ Thanh Duy,Marketing,marketing@kienthanhtin.com,,,,ACTIVE,2024-01-01,
+EMP-EMAIL-011,Nguyễn Quang Phương,IT,it@kienthanhtin.com,Emailserverktt@2024,it01.ktt@gmail.com,,ACTIVE,2024-01-01,PassMail: dywf pumi yofk tpbv
+EMP-EMAIL-012,Trần Thúy Ngọc,HR,nhansu@kienthanhtin.com,,,,ACTIVE,2024-01-01,

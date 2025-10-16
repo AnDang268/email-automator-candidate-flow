@@ -1,0 +1,233 @@
+/* Fix for removing yellow autofill highlighting in email templates */
+/* Remove global styles - they were causing UI issues */
+
+/* Prevent autofill highlighting */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-text-fill-color: #000 !important;
+  -webkit-box-shadow: 0 0 0px 1000px transparent inset !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Remove any mark/highlight elements */
+mark,
+.highlight {
+  background: transparent !important;
+  color: inherit !important;
+}
+
+/* Email content specific fixes - only target email components */
+.email-content,
+.email-template,
+.email-compose,
+.email-preview,
+[data-email-content],
+.tiptap-editor {
+  background: white !important;
+  color: #000 !important;
+}
+
+.email-content *,
+.email-template *,
+.email-compose *,
+.email-preview *,
+[data-email-content] *,
+.tiptap-editor * {
+  background: transparent !important;
+  -webkit-text-fill-color: #000 !important;
+  color: #000 !important;
+}
+
+/* Fix for Master Data Management and general UI text visibility */
+.min-h-screen,
+.bg-gradient-to-br {
+  color: inherit;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Ensure proper text colors for cards and content */
+.bg-white,
+.bg-card,
+.card {
+  color: #000;
+}
+
+/* Fix specific text elements that might be affected */
+h1, h2, h3, h4, h5, h6,
+.text-lg, .text-xl, .text-2xl,
+.font-semibold, .font-bold,
+.text-gray-900, .text-gray-800, .text-gray-700 {
+  -webkit-text-fill-color: currentColor !important;
+  color: inherit !important;
+}
+
+/* Ensure all buttons and interactive elements have proper text color */
+button, .btn, [role="button"] {
+  -webkit-text-fill-color: inherit !important;
+}
+
+/* Ensure muted text is visible */
+.text-muted-foreground {
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280 !important;
+}
+
+/* Fix tab text truncation issues */
+[role="tablist"] {
+  min-width: fit-content !important;
+}
+
+[role="tab"] {
+  white-space: nowrap !important;
+  min-width: fit-content !important;
+  flex-shrink: 0 !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+}
+
+/* Specific fixes for Shadcn UI tabs */
+.TabsList,
+[data-radix-collection-item] {
+  color: #374151 !important;
+  -webkit-text-fill-color: #374151 !important;
+}
+
+.TabsTrigger,
+button[role="tab"] {
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280 !important;
+}
+
+.TabsTrigger[data-state="active"],
+button[role="tab"][data-state="active"] {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
+
+/* Fix layout alignment and container issues */
+.container,
+.responsive-container {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+
+/* Fix tab container alignment */
+[role="tablist"] {
+  width: 100% !important;
+  justify-content: flex-start !important;
+  margin: 0 !important;
+}
+
+/* Ensure full width for main content */
+.w-full {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Fix sidebar responsive layout issues */
+main {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  transition: all 0.3s ease !important;
+}
+
+/* Ensure proper content area adjustment when sidebar changes */
+.transition-all {
+  transition: margin-left 0.3s ease, width 0.3s ease !important;
+}
+
+/* Fix any overflow issues */
+body, html {
+  overflow-x: hidden !important;
+}
+
+/* Sidebar Content Area Responsive Layout */
+.sidebar-content-area {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  transition: all 0.3s ease !important;
+}
+
+/* Force responsive layout for all screen sizes */
+@media (min-width: 1024px) {
+  .sidebar-content-area[data-sidebar-expanded="true"] {
+    width: calc(100% - 18rem) !important;
+    max-width: calc(100% - 18rem) !important;
+    margin-left: 18rem !important;
+  }
+
+  .sidebar-content-area[data-sidebar-expanded="false"] {
+    width: calc(100% - 4rem) !important;
+    max-width: calc(100% - 4rem) !important;
+    margin-left: 4rem !important;
+  }
+
+  .lg\:ml-72 {
+    margin-left: 18rem !important;
+  }
+
+  .lg\:ml-16 {
+    margin-left: 4rem !important;
+  }
+
+  /* Ensure content within main adjusts properly */
+  .sidebar-content-area > main,
+  .sidebar-content-area .min-h-screen {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Force containers inside content to respect parent width */
+  .sidebar-content-area .container,
+  .sidebar-content-area .w-full {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Specific fixes for dashboard cards */
+  .sidebar-content-area .grid {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .sidebar-content-area .card {
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  /* Fix for tabs and other components */
+  .sidebar-content-area [role="tablist"],
+  .sidebar-content-area .tabs-list {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Ensure text doesn't overflow */
+  .sidebar-content-area .truncate {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+}

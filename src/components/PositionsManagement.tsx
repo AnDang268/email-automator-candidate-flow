@@ -1,0 +1,788 @@
+/**
+ * 🏢 POSITIONS MANAGEMENT COMPONENT
+ *
+ * Quản lý vị trí tuyển dụng - tuân thủ code conventions
+ */
+
+import { useState, useEffect, useCallback } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { usePermissions } from "@/hooks/usePermissions";
+import { positionsService, PositionOption } from "@/services/positionsService";
+import { companyContactsService, ContactWithDepartment } from "@/services/companyContactsService";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Plus,
+  Edit,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  Building,
+  Users,
+  AlertCircle,
+  Star,
+} from "lucide-react";
+
+interface Department {
+  id: number;
+  code: string;
+  name: string;
+  is_active: boolean;
+}
+
+interface PositionFormData {
+  id?: string;
+  position_code: string;
+  position_name: string;
+  department_id: number | null;
+  description: string;
+  requirements: string;
+  benefits: string;
+  hr_contact_id?: string;
+  interviewer_id?: string;
+  salary_range_min?: number;
+  salary_range_max?: number;
+  job_type: string;
+  employment_type: string;
+  urgent_level: string;
+  status: string;
+  priority: number;
+}
+
+const PositionsManagement = () => {
+  const { toast } = useToast();
+  const { can } = usePermissions();
+
+  // State
+  const [positions, setPositions] = useState<PositionOption[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [hrContacts, setHrContacts] = useState<ContactWithDepartment[]>([]);
+  const [interviewers, setInterviewers] = useState<ContactWithDepartment[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedPosition, setSelectedPosition] = useState<PositionFormData | null>(null);
+  const [formData, setFormData] = useState<PositionFormData>({
+    position_code: '',
+    position_name: '',
+    department_id: null,
+    description: '',
+    requirements: '',
+    benefits: '',
+    salary_range_min: undefined,
+    salary_range_max: undefined,
+    job_type: 'full_time',
+    employment_type: 'permanent',
+    urgent_level: 'normal',
+    status: 'active',
+    priority: 3,
+  });
+
+  // Load data function
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      // Load positions
+      const positionsResult = await positionsService.getActivePositions();
+      if (positionsResult.success) {
+        setPositions(positionsResult.data);
+      }
+
+      // Load departments, HR contacts, interviewers
+      console.log('🔍 Loading HR contacts and interviewers...');
+      const [hrContactsRes, interviewersRes] = await Promise.all([
+        companyContactsService.getHRContacts(),
+        companyContactsService.getInterviewers(), // Load all interviewers initially
+      ]);
+
+      // If getInterviewers fails, try direct query from company_contacts
+      if (!interviewersRes.success) {
+        console.log('⚠️ getInterviewers failed, trying direct company_contacts query...');
+        try {
+          const { data: directContacts, error: directError } = await supabase
+            .from('company_contacts')
+            .select('id, full_name, position_title, department_id, can_be_interviewer')
+            .eq('is_active', true)
+            .eq('can_be_interviewer', true);
+
+          if (!directError && directContacts && directContacts.length > 0) {
+            console.log('✅ Loaded interviewers directly from company_contacts:', directContacts.length);
+            setInterviewers(directContacts);
+          } else {
+            console.log('⚠️ No interviewers found in company_contacts');
+            setInterviewers([]);
+          }
+        } catch (directErr) {
+          console.error('❌ Exception loading company_contacts:', directErr);
+          setInterviewers([]);
+        }
+      }
+
+      // Load departments directly from Supabase
+      try {
+        const { data: deptData, error: deptError } = await supabase
+          .from('departments')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order');
+
+        if (!deptError && deptData) {
+          setDepartments(deptData);
+          console.log("✅ Loaded departments from database:", deptData.length, deptData);
+        } else {
+          console.warn("⚠️ Departments table error, using fallback:", deptError);
+          // Fallback departments if table doesn't exist
+          setDepartments([
+            { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+            { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+            { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+            { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+            { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
+            { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
+            { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
+          ]);
+        }
+      } catch (error) {
+        console.log('Departments table not available, using fallback data');
+        setDepartments([
+          { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+          { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+          { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+          { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+          { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
+          { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
+          { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
+        ]);
+      }
+
+      if (hrContactsRes.success) {
+        setHrContacts(hrContactsRes.data);
+      }
+
+      if (interviewersRes.success) {
+        console.log('✅ Interviewers loaded:', interviewersRes.data);
+        setInterviewers(interviewersRes.data);
+      } else {
+        console.error('❌ Failed to load interviewers:', interviewersRes.error);
+        // Try the fallback query that should work now
+        setInterviewers([]);
+      }
+
+    } catch (error) {
+      console.error('Error fetching data:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể tải dữ liệu",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    if (can.accessAdminFeatures()) {
+      fetchData();
+    }
+  }, [can, fetchData]);
+
+  // Update interviewers when department changes in form
+  useEffect(() => {
+    const loadInterviewersForDepartment = async () => {
+      if (formData.department_id) {
+        const result = await companyContactsService.getInterviewers(formData.department_id);
+        if (result.success) {
+          setInterviewers(result.data);
+        } else {
+          console.log('🔄 Department interviewer load failed');
+          setInterviewers([]);
+        }
+      } else {
+        // Load all interviewers if no department selected
+        const result = await companyContactsService.getInterviewers();
+        if (result.success) {
+          setInterviewers(result.data);
+        } else {
+          console.log('🔄 All interviewer load failed');
+          setInterviewers([]);
+        }
+      }
+    };
+
+    if (isDialogOpen && formData.department_id !== null) {
+      loadInterviewersForDepartment();
+    }
+  }, [formData.department_id, isDialogOpen]);
+
+  // Handle form submission
+  const handleSave = async () => {
+    try {
+      // Debug form data
+      console.log('🔍 Form data before validation:', formData);
+      console.log('🔍 Available departments:', departments);
+
+      // More detailed validation with specific error messages
+      const missingFields = [];
+      if (!formData.position_code?.trim()) missingFields.push("Mã vị trí");
+      if (!formData.position_name?.trim()) missingFields.push("Tên vị trí");
+      if (!formData.department_id) missingFields.push("Phòng ban");
+
+      if (missingFields.length > 0) {
+        console.log('❌ Validation failed:', { missingFields, formData });
+        toast({
+          title: "Lỗi validation",
+          description: `Vui lòng điền: ${missingFields.join(", ")}`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Clean and prepare the data before sending
+      const cleanedData = {
+        ...formData,
+        position_code: formData.position_code?.trim(),
+        position_name: formData.position_name?.trim(),
+        description: formData.description?.trim() || null,
+        requirements: formData.requirements?.trim() || null,
+        benefits: formData.benefits?.trim() || null,
+        department_id: formData.department_id ? Number(formData.department_id) : null,
+        priority: Number(formData.priority || 3),
+        salary_range_min: formData.salary_range_min ? Number(formData.salary_range_min) : null,
+        salary_range_max: formData.salary_range_max ? Number(formData.salary_range_max) : null,
+        status: formData.status || 'active'
+      };
+
+      console.log('🔍 Cleaned data for position save:', cleanedData);
+
+      const result = selectedPosition
+        ? await positionsService.updatePosition(selectedPosition.id!, cleanedData)
+        : await positionsService.createPosition(cleanedData);
+
+      if (result.success) {
+        toast({
+          title: "Thành công",
+          description: selectedPosition ? "Cập nhật vị trí thành công" : "Tạo vị trí thành công",
+        });
+        setIsDialogOpen(false);
+        fetchData();
+        resetForm();
+      } else {
+        throw new Error(result.error || 'Unknown error');
+      }
+    } catch (error) {
+      console.error('Error saving position:', error);
+
+      // Show detailed error message for debugging
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const isValidationError = errorMessage.includes('Missing required fields');
+
+      toast({
+        title: isValidationError ? "Lỗi validation" : "Lỗi",
+        description: isValidationError
+          ? `Thiếu thông tin bắt buộc: ${errorMessage}`
+          : `Không thể lưu vị trí: ${errorMessage}`,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      position_code: '',
+      position_name: '',
+      department_id: null,
+      description: '',
+      requirements: '',
+      benefits: '',
+      salary_range_min: undefined,
+      salary_range_max: undefined,
+      job_type: 'full_time',
+      employment_type: 'permanent',
+      urgent_level: 'normal',
+      status: 'active',
+      priority: 3,
+    });
+    setSelectedPosition(null);
+  };
+
+  const handleEdit = async (position: PositionOption) => {
+    // FORCE reload interviewers when dialog opens (DEBUG)
+    console.log('🔄 FORCE reloading interviewers on edit dialog open...');
+    try {
+      const interviewerResult = await companyContactsService.getInterviewers();
+      console.log('🔍 Force reload result:', interviewerResult);
+      if (interviewerResult.success) {
+        setInterviewers(interviewerResult.data);
+        console.log('✅ Force reload successful, interviewers set:', interviewerResult.data.length);
+      } else {
+        console.error('❌ Force reload failed:', interviewerResult.error);
+      }
+    } catch (error) {
+      console.error('❌ Force reload exception:', error);
+    }
+
+    // Load full position data for editing
+    positionsService.getPositionById(position.id).then(result => {
+      if (result.success && result.data) {
+        const pos = result.data;
+        setFormData({
+          id: pos.id,
+          position_code: pos.position_code,
+          position_name: pos.position_name,
+          department_id: pos.department_id,
+          description: pos.description || '',
+          requirements: pos.requirements || '',
+          benefits: pos.benefits || '',
+          hr_contact_id: pos.hr_contact_id,
+          interviewer_id: pos.interviewer_id,
+          salary_range_min: pos.salary_range_min,
+          salary_range_max: pos.salary_range_max,
+          job_type: pos.job_type,
+          employment_type: pos.employment_type,
+          urgent_level: pos.urgent_level,
+          status: pos.status,
+          priority: pos.priority,
+        });
+        setSelectedPosition({ id: pos.id, ...formData });
+        setIsDialogOpen(true);
+      }
+    });
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusMap = {
+      active: { variant: "default" as const, icon: CheckCircle, label: "Hoạt động" },
+      paused: { variant: "secondary" as const, icon: AlertCircle, label: "Tạm dừng" },
+      closed: { variant: "destructive" as const, icon: XCircle, label: "Đóng" },
+      draft: { variant: "outline" as const, icon: Edit, label: "Nháp" },
+    };
+
+    const config = statusMap[status as keyof typeof statusMap] || statusMap.active;
+    const Icon = config.icon;
+
+    return (
+      <Badge variant={config.variant} className="flex items-center gap-1">
+        <Icon className="h-3 w-3" />
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const getPriorityBadge = (priority: number) => {
+    if (priority >= 4) {
+      return (
+        <Badge variant="destructive" className="flex items-center gap-1">
+          <Star className="h-3 w-3" />
+          Cao
+        </Badge>
+      );
+    } else if (priority >= 3) {
+      return (
+        <Badge variant="default" className="flex items-center gap-1">
+          Trung bình
+        </Badge>
+      );
+    } else {
+      return (
+        <Badge variant="secondary" className="flex items-center gap-1">
+          Thấp
+        </Badge>
+      );
+    }
+  };
+
+  const formatSalary = (min?: number, max?: number) => {
+    if (!min && !max) return 'Thỏa thuận';
+    if (min && max) {
+      return `${min.toLocaleString()} - ${max.toLocaleString()} VND`;
+    }
+    if (min) return `Từ ${min.toLocaleString()} VND`;
+    if (max) return `Tối đa ${max.toLocaleString()} VND`;
+    return 'Thỏa thuận';
+  };
+
+  // Check permissions
+  if (!can.accessAdminFeatures()) {
+    return (
+      <div className="flex items-center justify-center p-6">
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-center text-muted-foreground">
+              Bạn không có quyền truy cập trang này
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Building className="h-5 w-5" />
+            <CardTitle>Quản lý vị trí tuyển dụng</CardTitle>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchData}
+              disabled={loading}
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Làm mới
+            </Button>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm" onClick={resetForm}>
+                  <Plus className="h-4 w-4" />
+                  Thêm vị trí
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>
+                    {selectedPosition ? 'Chỉnh sửa vị trí' : 'Thêm vị trí mới'}
+                  </DialogTitle>
+                  <DialogDescription>
+                    Thông tin vị trí tuyển dụng sẽ được sử dụng trong email templates
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Basic Info */}
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="position_code">Mã vị trí *</Label>
+                      <Input
+                        id="position_code"
+                        value={formData.position_code}
+                        onChange={(e) => setFormData({...formData, position_code: e.target.value})}
+                        placeholder="VD: MKT001"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="position_name">Tên vị trí *</Label>
+                      <Input
+                        id="position_name"
+                        value={formData.position_name}
+                        onChange={(e) => setFormData({...formData, position_name: e.target.value})}
+                        placeholder="VD: Content Marketing"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="department">Phòng ban *</Label>
+                      <Select
+                        value={formData.department_id?.toString() || ''}
+                        onValueChange={(value) => setFormData({...formData, department_id: parseInt(value)})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn phòng ban" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {departments.map((dept) => (
+                            <SelectItem key={dept.id} value={dept.id.toString()}>
+                              {dept.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="hr_contact">HR Contact</Label>
+                      <Select
+                        value={formData.hr_contact_id || ''}
+                        onValueChange={(value) => setFormData({...formData, hr_contact_id: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn HR contact" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {hrContacts.map((contact) => (
+                            <SelectItem key={contact.id} value={contact.id}>
+                              {contact.full_name} - {contact.position_title}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="interviewer">Người phỏng vấn (không bắt buộc)</Label>
+                      <Select
+                        value={formData.interviewer_id || ''}
+                        onValueChange={(value) => setFormData({...formData, interviewer_id: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Chọn người phỏng vấn (tùy chọn)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {interviewers.length > 0 ? (
+                            interviewers.map((contact) => (
+                              <SelectItem key={contact.id} value={contact.id}>
+                                {contact.full_name} - {contact.position_title}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <SelectItem value="no-interviewers" disabled>
+                              Không có người phỏng vấn
+                            </SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {interviewers.length === 0 && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Chưa có người phỏng vấn trong hệ thống
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Settings */}
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label htmlFor="salary_min">Lương tối thiểu</Label>
+                        <Input
+                          id="salary_min"
+                          type="number"
+                          value={formData.salary_range_min || ''}
+                          onChange={(e) => setFormData({...formData, salary_range_min: e.target.value ? Number(e.target.value) : undefined})}
+                          placeholder="8000000"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="salary_max">Lương tối đa</Label>
+                        <Input
+                          id="salary_max"
+                          type="number"
+                          value={formData.salary_range_max || ''}
+                          onChange={(e) => setFormData({...formData, salary_range_max: e.target.value ? Number(e.target.value) : undefined})}
+                          placeholder="15000000"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="job_type">Loại công việc</Label>
+                      <Select
+                        value={formData.job_type}
+                        onValueChange={(value) => setFormData({...formData, job_type: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="full_time">Toàn thời gian</SelectItem>
+                          <SelectItem value="part_time">Bán thời gian</SelectItem>
+                          <SelectItem value="contract">Hợp đồng</SelectItem>
+                          <SelectItem value="internship">Thực tập</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="urgent_level">Độ ưu tiên</Label>
+                      <Select
+                        value={formData.urgent_level}
+                        onValueChange={(value) => setFormData({...formData, urgent_level: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Thấp</SelectItem>
+                          <SelectItem value="normal">Bình thường</SelectItem>
+                          <SelectItem value="high">Cao</SelectItem>
+                          <SelectItem value="urgent">Gấp</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="priority">Priority (1-5)</Label>
+                      <Input
+                        id="priority"
+                        type="number"
+                        min="1"
+                        max="5"
+                        value={formData.priority}
+                        onChange={(e) => setFormData({...formData, priority: Number(e.target.value)})}
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="status">Trạng thái</Label>
+                      <Select
+                        value={formData.status}
+                        onValueChange={(value) => setFormData({...formData, status: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="draft">Nháp</SelectItem>
+                          <SelectItem value="active">Hoạt động</SelectItem>
+                          <SelectItem value="paused">Tạm dừng</SelectItem>
+                          <SelectItem value="closed">Đóng</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {/* Long text fields */}
+                  <div className="md:col-span-2 space-y-4">
+                    <div>
+                      <Label htmlFor="description">Mô tả công việc</Label>
+                      <Textarea
+                        id="description"
+                        value={formData.description}
+                        onChange={(e) => setFormData({...formData, description: e.target.value})}
+                        placeholder="Mô tả chi tiết về công việc..."
+                        rows={3}
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="requirements">Yêu cầu ứng viên</Label>
+                      <Textarea
+                        id="requirements"
+                        value={formData.requirements}
+                        onChange={(e) => setFormData({...formData, requirements: e.target.value})}
+                        placeholder="Yêu cầu về kinh nghiệm, kỹ năng..."
+                        rows={3}
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="benefits">Phúc lợi</Label>
+                      <Textarea
+                        id="benefits"
+                        value={formData.benefits}
+                        onChange={(e) => setFormData({...formData, benefits: e.target.value})}
+                        placeholder="Các chế độ đãi ngộ, phúc lợi..."
+                        rows={2}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    Hủy
+                  </Button>
+                  <Button onClick={handleSave}>
+                    {selectedPosition ? 'Cập nhật' : 'Tạo mới'}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Quản lý các vị trí tuyển dụng cho email templates
+        </p>
+      </CardHeader>
+
+      <CardContent>
+        {loading ? (
+          <div className="flex items-center justify-center p-6">
+            <RefreshCw className="h-6 w-6 animate-spin" />
+            <span className="ml-2">Đang tải...</span>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Mã vị trí</TableHead>
+                <TableHead>Tên vị trí</TableHead>
+                <TableHead>Phòng ban</TableHead>
+                <TableHead>Mức lương</TableHead>
+                <TableHead>Độ ưu tiên</TableHead>
+                <TableHead>Trạng thái</TableHead>
+                <TableHead>Thao tác</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {positions.map((position) => (
+                <TableRow key={position.id}>
+                  <TableCell className="font-mono text-sm">
+                    {position.position_code}
+                  </TableCell>
+                  <TableCell className="font-medium">
+                    {position.position_name}
+                  </TableCell>
+                  <TableCell>
+                    {position.department_name}
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {/* Placeholder for salary display */}
+                    Thỏa thuận
+                  </TableCell>
+                  <TableCell>
+                    {getPriorityBadge(position.priority)}
+                  </TableCell>
+                  <TableCell>
+                    {getStatusBadge(position.status)}
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleEdit(position)}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+
+        {!loading && positions.length === 0 && (
+          <div className="text-center py-6">
+            <p className="text-muted-foreground">Chưa có vị trí nào</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default PositionsManagement;
