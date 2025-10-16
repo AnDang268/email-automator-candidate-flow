@@ -47,6 +47,7 @@ import { AIConfigService } from '@/services/aiConfigService';
 import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
 import { AIConfigDialog } from '@/components/AIConfigDialog';
 import { AIProviderManager } from '@/components/AIProviderManager';
+import { AIPromptManager } from '@/components/AIPromptManager';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 import { DataMigrationManager } from '@/components/DataMigrationManager';
 import { DatabaseSetupService } from '@/services/databaseSetupService';
@@ -82,6 +83,7 @@ const SystemAdministration = () => {
 
   // AI states  
   const [aiConfigDialogOpen, setAiConfigDialogOpen] = useState(false);
+  const [aiPromptManagerOpen, setAiPromptManagerOpen] = useState(false);
   const [aiSystemStatus, setAiSystemStatus] = useState<any>(null);
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -933,6 +935,15 @@ const SystemAdministration = () => {
                   }
                 />
                 
+                {/* AI Prompt Manager - NEW */}
+                <Button 
+                  variant="outline"
+                  onClick={() => setAiPromptManagerOpen(true)}
+                >
+                  <FileText className="h-4 w-4 mr-2" />
+                  Quản lý Prompts
+                </Button>
+                
                 {isAIAvailable && (
                   <Button variant="outline" onClick={handleTestAI}>
                     <CheckCircle className="h-4 w-4 mr-2" />
@@ -1159,6 +1170,12 @@ const SystemAdministration = () => {
             loadSystemStatus();
           }
         }}
+      />
+
+      {/* AI Prompt Manager Dialog */}
+      <AIPromptManager
+        open={aiPromptManagerOpen}
+        onOpenChange={setAiPromptManagerOpen}
       />
       </div>
     </ErrorBoundaryWrapper>
