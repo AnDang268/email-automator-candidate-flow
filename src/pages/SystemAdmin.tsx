@@ -421,25 +421,6 @@ const SystemAdministration = () => {
 
   return (
     <ErrorBoundaryWrapper>
-      {/* Migration Loading Overlay */}
-      {isMigrating && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
-          <Card className="w-96">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <RefreshCw className="h-5 w-5 animate-spin text-blue-500" />
-                Auto-migrating AI Config...
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Đang chuyển đổi cấu hình AI sang hệ thống Provider mới...
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
       <div className="container mx-auto p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
