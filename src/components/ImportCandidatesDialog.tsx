@@ -558,12 +558,13 @@ export function ImportCandidatesDialog({
               }
 
               // Convert to format expected by import system
+              // 🔥 PRIORITY: Use AI extracted data first, fallback to OCR
               const candidateData = {
-                full_name: cvData.full_name,
-                email: cvData.email,
-                phone: cvData.phone,
+                full_name: aiExtractedData?.fullName || cvData.full_name,
+                email: aiExtractedData?.email || cvData.email,
+                phone: aiExtractedData?.phone || cvData.phone,
                 linkedin_url: cvData.linkedin_url,
-                address: cvData.address || aiExtractedData?.location,
+                address: aiExtractedData?.location || cvData.address,
                 gender: cvData.gender,
                 cv_url: undefined,
                 source: await getDefaultImportSource(),
