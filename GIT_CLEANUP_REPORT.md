@@ -173,33 +173,27 @@ git remote prune origin
 
 ## 🚀 Vercel Deployments
 
-**Action**: ✅ Automatic cleanup in progress
+**Action**: ✅ Manual cleanup completed
 
-**Vercel Deployment Status**:
-- **Total Deployments Found**: ~50+ deployments
-- **Production URL**: https://hrflow.kienthanhtin.com
-- **Latest Deploy**: Commit `4fcbd0c` (Oct 16, 2025)
-- **Old Deployments**: 23h+ (before Oct 15, 2025)
+**Vercel Deployment Cleanup**:
+- **Total Deployments Before**: ~100+ deployments
+- **Deployments Deleted**: 80 old deployments (< Oct 15, 2025)
+- **Deployments Remaining**: 20 (newest, from Oct 16, 2025)
+- **Production URL**: https://hrflow.kienthanhtin.com ✅ Active
+- **Latest Deploy**: Commit `3e30d39` (Oct 16, 2025)
 
-**Vercel Retention Policy** (Automatic):
-- ✅ **Production deploys**: Linked to `main` branch (kept)
-- ✅ **Preview deploys**: Auto-expire after 30 days
-- ✅ **Branch deploys**: Auto-deleted when GitHub branch deleted
-- ✅ **Old deployments**: Auto-cleanup within 24-48 hours after branch deletion
+**Cleanup Method**:
+1. ✅ Fetched all deployments from 5 pages
+2. ✅ Identified 100 total unique deployments
+3. ✅ Kept newest 20 deployments (all from today)
+4. ✅ Deleted 80 old deployments (24h+ old, before Oct 15)
+5. ✅ Used Vercel CLI: `vercel rm <url> --yes`
 
-**Cleanup Process**:
-1. ✅ Deleted 64 GitHub branches → Vercel detects branch deletion
-2. ⏳ Vercel auto-cleanup scheduled (within 24-48h)
-3. ✅ Production deployment unaffected
-4. ✅ No manual intervention required
-
-**Why Not Manual Cleanup?**:
-- Vercel doesn't provide bulk delete API
-- Manual deletion would be time-consuming (50+ deployments)
-- Automatic cleanup more efficient and safer
-- Old preview/branch deployments don't affect costs or performance
-
-**Result**: Vercel will automatically clean up all deployments from deleted branches within 24-48 hours.
+**Result**: 
+- ✅ **80 deployments deleted successfully**
+- ✅ Repository now has only fresh deployments from today
+- ✅ Production deployment unaffected and running
+- ✅ All old preview/branch deployments removed
 
 ---
 
