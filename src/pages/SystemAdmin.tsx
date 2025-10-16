@@ -22,13 +22,10 @@ import {
   Settings,
   Mail,
   Brain,
-  Database,
   CheckCircle,
   XCircle,
   AlertCircle,
   RefreshCw,
-  Server,
-  Shield,
   ArrowLeft,
   Activity,
   Wrench,
@@ -49,15 +46,11 @@ import { AIConfigDialog } from '@/components/AIConfigDialog';
 import { AIProviderManager } from '@/components/AIProviderManager';
 import { AIPromptManager } from '@/components/AIPromptManager';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
-import { DataMigrationManager } from '@/components/DataMigrationManager';
-import { DatabaseSetupService } from '@/services/databaseSetupService';
 import { supabase } from '@/integrations/supabase/client';
 import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog';
-import { AuthDebugPanel } from '@/components/AuthDebugPanel';
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import { OCRConfigManagerSimple } from '@/components/OCRConfigManagerSimple';
 import { AIMappingConfigPanel } from '@/components/AIMappingConfigPanel';
-import { useAutoMigration } from '@/hooks/useAutoMigration';
 
 // SystemStatus interface moved to service
 
@@ -66,9 +59,9 @@ const SystemAdministration = () => {
   const navigate = useNavigate();
   
   // States
-  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'database' | 'migration' | 'security' | 'debug' | 'ocr'>(() => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr'>(() => {
     const tabParam = searchParams.get('tab');
-    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'database' || tabParam === 'migration' || tabParam === 'security' || tabParam === 'debug' || tabParam === 'ocr') 
+    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr') 
       ? tabParam : 'overview';
   });
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
@@ -87,17 +80,10 @@ const SystemAdministration = () => {
   const [aiSystemStatus, setAiSystemStatus] = useState<any>(null);
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
-
-  // Database setup states
-  const [dbSetupStatus, setDbSetupStatus] = useState<any>(null);
-  const [settingUpDatabase, setSettingUpDatabase] = useState(false);
+  const [isAIAvailable, setIsAIAvailable] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const { toast } = useToast();
-
-  // Auto-migrate to provider system on mount
-  const { isMigrating } = useAutoMigration();
-
-  // Load system status using service
   const loadSystemStatus = useCallback(async () => {
     console.log('🚀 [SystemAdmin] Starting loadSystemStatus...');
     setRefreshing(true);
@@ -247,39 +233,6 @@ const SystemAdministration = () => {
         description: error instanceof Error ? error.message : "Unknown error occurred",
         variant: "destructive"
       });
-    }
-  };
-
-  // Database setup handler
-  const handleDatabaseSetup = async () => {
-    setSettingUpDatabase(true);
-    try {
-      const setupResult = await DatabaseSetupService.setupRequiredTables();
-      setDbSetupStatus(setupResult);
-      
-      if (setupResult.success) {
-        toast({
-          title: "Database setup thành công",
-          description: "Các bảng cần thiết đã được tạo thành công"
-        });
-        
-        // Reload system status after successful setup
-        await loadSystemStatus();
-      } else {
-        toast({
-          title: "Database setup có lỗi",
-          description: `${setupResult.errors.length} lỗi xảy ra trong quá trình setup`,
-          variant: "destructive"
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Lỗi database setup",
-        description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
-      });
-    } finally {
-      setSettingUpDatabase(false);
     }
   };
 
@@ -603,42 +556,26 @@ const SystemAdministration = () => {
 
       {/* Main Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => {
-        const newTab = value as 'overview' | 'email' | 'ai' | 'database' | 'migration' | 'security' | 'debug';
+        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr';
         setActiveTab(newTab);
         setSearchParams(newTab === 'overview' ? {} : { tab: newTab });
       }} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
             Tổng quan
           </TabsTrigger>
           <TabsTrigger value="email" className="flex items-center gap-2">
             <Mail className="h-4 w-4" />
-            Email
+            Cấu hình Email
           </TabsTrigger>
           <TabsTrigger value="ai" className="flex items-center gap-2">
             <Brain className="h-4 w-4" />
-            AI/ML
-          </TabsTrigger>
-          <TabsTrigger value="database" className="flex items-center gap-2">
-            <Database className="h-4 w-4" />
-            Database
-          </TabsTrigger>
-          <TabsTrigger value="migration" className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4" />
-            Migration
-          </TabsTrigger>
-          <TabsTrigger value="security" className="flex items-center gap-2">
-            <Shield className="h-4 w-4" />
-            Bảo mật
+            Cấu hình AI
           </TabsTrigger>
           <TabsTrigger value="ocr" className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
-            OCR
-          </TabsTrigger>
-          <TabsTrigger value="debug" className="flex items-center gap-2">
-            <Wrench className="h-4 w-4" />
-            Debug
+            Cấu hình OCR
           </TabsTrigger>
         </TabsList>
 
@@ -685,14 +622,6 @@ const SystemAdministration = () => {
                     >
                       <FileText className="h-4 w-4 mr-2" />
                       Cấu hình OCR
-                    </Button>
-                    <Button 
-                      className="w-full justify-start" 
-                      variant="outline"
-                      onClick={() => setActiveTab('security')}
-                    >
-                      <Shield className="h-4 w-4 mr-2" />
-                      Bảo mật
                     </Button>
                   </CardContent>
                 </Card>
@@ -1003,140 +932,6 @@ const SystemAdministration = () => {
           </Card>
         </TabsContent>
 
-        {/* Database Tab */}
-        <TabsContent value="database" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Database className="h-5 w-5" />
-                Quản lý Database
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-medium">Database Setup</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Tạo các bảng cần thiết nếu migrations chưa được áp dụng
-                  </p>
-                </div>
-                <Button 
-                  onClick={handleDatabaseSetup}
-                  disabled={settingUpDatabase}
-                  className="flex items-center gap-2"
-                >
-                  <Database className={`h-4 w-4 ${settingUpDatabase ? 'animate-spin' : ''}`} />
-                  {settingUpDatabase ? 'Đang setup...' : 'Setup Database'}
-                </Button>
-              </div>
-
-              {/* Database Setup Status */}
-              {dbSetupStatus && (
-                <Alert variant={dbSetupStatus.success ? "default" : "destructive"}>
-                  <Database className="h-4 w-4" />
-                  <AlertDescription>
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        {dbSetupStatus.success ? (
-                          <>
-                            <CheckCircle className="h-4 w-4 text-green-600" />
-                            <span className="font-medium">Database setup thành công!</span>
-                          </>
-                        ) : (
-                          <>
-                            <XCircle className="h-4 w-4 text-red-600" />
-                            <span className="font-medium">Database setup thất bại</span>
-                          </>
-                        )}
-                      </div>
-                      
-                      {/* Show setup results */}
-                      <div className="text-sm space-y-1">
-                        {Object.entries(dbSetupStatus.results).map(([table, result]: [string, any]) => (
-                          <div key={table} className="flex items-center justify-between">
-                            <span>{table} table:</span>
-                            {result.success ? (
-                              <Badge variant="default" className="text-xs">
-                                <CheckCircle className="h-3 w-3 mr-1" />
-                                {result.message || 'Created'}
-                              </Badge>
-                            ) : (
-                              <Badge variant="destructive" className="text-xs">
-                                <XCircle className="h-3 w-3 mr-1" />
-                                Failed
-                              </Badge>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Show errors if any */}
-                      {dbSetupStatus.errors && dbSetupStatus.errors.length > 0 && (
-                        <div className="mt-2">
-                          <p className="text-sm font-medium">Errors:</p>
-                          <ul className="text-xs text-muted-foreground list-disc list-inside space-y-1">
-                            {dbSetupStatus.errors.map((error: string, index: number) => (
-                              <li key={index}>{error}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {systemStatus && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-blue-600">
-                      {systemStatus.database.tables}
-                    </div>
-                    <div className="text-sm text-muted-foreground">Tables</div>
-                  </div>
-                  <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-green-600">
-                      {systemStatus.database.connected ? '✓' : '✗'}
-                    </div>
-                    <div className="text-sm text-muted-foreground">Connected</div>
-                  </div>
-                  <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-sm font-medium">
-                      {getStatusBadge(systemStatus.database.status)}
-                    </div>
-                    <div className="text-sm text-muted-foreground">Status</div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Migration Tab */}
-        <TabsContent value="migration" className="space-y-4">
-          <DataMigrationManager />
-        </TabsContent>
-
-        {/* Security Tab */}
-        <TabsContent value="security" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
-                Bảo mật hệ thống
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Alert>
-                <Shield className="h-4 w-4" />
-                <AlertDescription>
-                  Security management features sẽ được phát triển trong phiên bản tiếp theo.
-                </AlertDescription>
-              </Alert>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         {/* OCR Tab */}
         <TabsContent value="ocr" className="space-y-4">
           {/* AI Mapping Configuration */}
@@ -1144,11 +939,6 @@ const SystemAdministration = () => {
           
           {/* OCR Provider Management */}
           <OCRConfigManagerSimple />
-        </TabsContent>
-
-        {/* Debug Tab */}
-        <TabsContent value="debug" className="space-y-4">
-          <AuthDebugPanel />
         </TabsContent>
       </Tabs>
 
