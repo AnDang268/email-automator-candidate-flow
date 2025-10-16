@@ -6,6 +6,7 @@
  */
 
 import LanguageDetectionService from './languageDetectionService';
+import { PDFParseExtractor } from './pdfParseExtractor';
 
 export interface PDFExtractionResult {
   text: string;
@@ -30,12 +31,13 @@ export class EnhancedPDFTextExtractor {
     const uint8Array = new Uint8Array(arrayBuffer);
     
     // Try multiple extraction methods in order of reliability
-    // CRITICAL: Add PDF.js library method as first fallback after manual parsing
+    // Priority: pdf-parse (most reliable, same as n8n) → manual parsing → pdfjs-dist → complex fallbacks
     const extractionMethods = [
+      () => this.extractViaPDFParse(file), // NEW: pdf-parse as primary method (same as n8n workflow)
       () => this.extractViaTextObjects(uint8Array),
       () => this.extractViaContentStreams(uint8Array),
       () => this.extractViaStringLiterals(uint8Array),
-      () => this.extractViaPDFJS(file), // NEW: PDF.js fallback before complex parsing
+      () => this.extractViaPDFJS(file), // pdfjs-dist as fallback
       () => this.extractViaUnicodeMapping(uint8Array),
       () => this.extractViaFallbackPattern(uint8Array)
     ];
@@ -356,6 +358,53 @@ export class EnhancedPDFTextExtractor {
         extractionMethods: ['Pattern matching']
       }
     };
+  }
+  
+  /**
+   * Method 0 (PRIMARY): Extract via pdf-parse library
+   * Uses the same pdf-parse library as n8n workflow for consistent results
+   * This is the most reliable method when available (Node.js environment)
+   */
+  private static async extractViaPDFParse(file: File): Promise<PDFExtractionResult> {
+    console.log(`📦 Attempting pdf-parse extraction for: ${file.name}`);
+    
+    try {
+      const result = await PDFParseExtractor.extractText(file);
+      
+      if (!result.success || !result.text) {
+        console.log(`⚠️ pdf-parse extraction failed: ${result.error || 'No text extracted'}`);
+        throw new Error(result.error || 'pdf-parse failed');
+      }
+      
+      console.log(`📦 pdf-parse extracted ${result.text.length} characters`);
+      
+      // Clean up the extracted text
+      const cleanedText = result.text
+        .replace(/\s+/g, ' ') // Normalize whitespace
+        .replace(/([.!?])\s*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])/g, '$1 $2') // Fix sentence spacing
+        .trim();
+      
+      const baseConfidence = this.calculateConfidence(cleanedText);
+      const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(cleanedText, baseConfidence);
+      
+      console.log(`✅ pdf-parse extraction completed: ${cleanedText.length} chars, confidence=${confidence.toFixed(2)}`);
+      
+      return {
+        text: cleanedText,
+        confidence: Math.max(confidence, 0.85), // pdf-parse is highly reliable, boost confidence
+        method: 'pdf-parse (Node.js)',
+        metadata: {
+          totalCharacters: cleanedText.length,
+          vietnameseCharacters: (cleanedText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+          cleanedCharacters: cleanedText.length,
+          extractionMethods: ['pdf-parse']
+        }
+      };
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      console.log(`⚠️ pdf-parse not available or failed: ${errorMsg}`);
+      throw error; // Let the main loop try next method
+    }
   }
   
   /**
