@@ -17,6 +17,7 @@ export interface PromptBasedExtractionResult {
 export class AIPromptBasedExtractor {
   private genAI: GoogleGenerativeAI | null = null;
   private prompts: AIExtractionPrompt[] = [];
+  private lastExtractionResults: PromptBasedExtractionResult | null = null; // ← CACHE
 
   /**
    * Initialize với API key từ config
@@ -70,6 +71,9 @@ export class AIPromptBasedExtractor {
         };
       }
     }
+
+    // 🎯 CACHE results to avoid double extraction
+    this.lastExtractionResults = results;
 
     return results;
   }
@@ -176,13 +180,25 @@ Trả về CHÍNH XÁC giá trị của "${prompt.display_name}" (${prompt.field
   /**
    * Get validation report
    */
-  getValidationReport(results: PromptBasedExtractionResult): {
+  getValidationReport(results?: PromptBasedExtractionResult): {
     totalFields: number;
     validFields: number;
     invalidFields: number;
     errors: Array<{ field: string; error: string }>;
   } {
-    const entries = Object.values(results);
+    // 🎯 Use cached results if no parameter provided
+    const dataToValidate = results || this.lastExtractionResults;
+    
+    if (!dataToValidate) {
+      return {
+        totalFields: 0,
+        validFields: 0,
+        invalidFields: 0,
+        errors: [],
+      };
+    }
+
+    const entries = Object.values(dataToValidate);
     const validFields = entries.filter(r => r.validated).length;
     const invalidFields = entries.filter(r => !r.validated).length;
     const errors = entries

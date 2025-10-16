@@ -512,15 +512,14 @@ export function ImportCandidatesDialog({
                 // Initialize and load prompts from database
                 await extractor.initialize();
                 
-                // 🎯 Extract DIRECTLY from raw text (not cvData)
+                // 🎯 Extract DIRECTLY from raw text (single AI call with caching)
                 const results = await extractor.extractCandidateDataCompat(rawText);
                 aiExtractedData = results;
                   
                 console.log('🤖 AI Prompt-Based Extracted Data:', aiExtractedData);
                   
-                // Get validation report
-                const fullResults = await extractor.extractFromCV(rawText);
-                validationReport = extractor.getValidationReport(fullResults);
+                // Get validation report (uses cached results, no re-extraction)
+                validationReport = extractor.getValidationReport();
                 console.log('✅ Validation Report:', validationReport);
                 
                 // Show success toast
@@ -546,12 +545,24 @@ export function ImportCandidatesDialog({
                   aiExtractedData = await aiDocService.extractCandidateData(rawText);
                   console.log('🔄 Fallback AI Extracted Data:', aiExtractedData);
                 } catch (fallbackError) {
-                  console.warn('❌ All AI methods failed, using basic regex extraction...', fallbackError);
+                  console.warn('❌ All AI methods failed, using smart regex extraction...', fallbackError);
                   
-                  // LAST RESORT: Basic regex extraction from raw text
+                  // LAST RESORT: Smart regex extraction from raw text
                   const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
                   const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
-                  const nameMatch = rawText.split('\n')[0]; // First line as name
+                  
+                  // 🎯 SMART NAME DETECTION (same logic as non-AI mode)
+                  const lines = rawText.split('\n').filter(l => l.trim().length > 0);
+                  const nameMatch = lines.find(line => {
+                    const trimmed = line.trim();
+                    const words = trimmed.split(/\s+/);
+                    return words.length >= 2 && 
+                           words.length <= 5 && 
+                           trimmed.length < 50 &&
+                           !trimmed.includes('@') &&
+                           !trimmed.includes('http') &&
+                           words.every(w => w.length > 0 && w[0] === w[0].toUpperCase());
+                  }) || lines[0];
                   
                   basicFallbackData = {
                     fullName: nameMatch?.trim() || 'Unknown',
@@ -559,7 +570,7 @@ export function ImportCandidatesDialog({
                     phone: phoneMatch?.[0]?.replace(/\s/g, '') || null,
                   };
                   
-                  console.log('🔧 Basic Fallback Data:', basicFallbackData);
+                  console.log('🔧 Smart Fallback Data:', basicFallbackData);
                   
                   toast({
                     title: "⚠️ AI extraction thất bại",
@@ -612,13 +623,29 @@ export function ImportCandidatesDialog({
               } catch (ocrError) {
                 console.error('❌ Basic OCR extraction failed:', ocrError);
                 
-                // LAST RESORT: Basic regex
+                // LAST RESORT: Smart regex extraction (inspired by n8n)
                 const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
                 const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
-                const nameMatch = rawText.split('\n').find(line => {
-                  const words = line.trim().split(/\s+/);
-                  return words.length >= 2 && words.length <= 5 && words.every(w => w[0] === w[0].toUpperCase());
-                }) || rawText.split('\n')[0];
+                
+                // 🎯 SMART NAME DETECTION (from n8n best practice)
+                // Find line with 2-5 capitalized words (likely a person's name)
+                const lines = rawText.split('\n').filter(l => l.trim().length > 0);
+                const nameMatch = lines.find(line => {
+                  const trimmed = line.trim();
+                  const words = trimmed.split(/\s+/);
+                  
+                  // Name criteria:
+                  // - 2 to 5 words
+                  // - Each word starts with uppercase
+                  // - Not too long (< 50 chars)
+                  // - Not contain special chars like @, http, etc.
+                  return words.length >= 2 && 
+                         words.length <= 5 && 
+                         trimmed.length < 50 &&
+                         !trimmed.includes('@') &&
+                         !trimmed.includes('http') &&
+                         words.every(w => w.length > 0 && w[0] === w[0].toUpperCase());
+                }) || lines[0]; // Fallback to first line if no match
                 
                 basicFallbackData = {
                   fullName: nameMatch?.trim() || 'Unknown',
@@ -626,7 +653,7 @@ export function ImportCandidatesDialog({
                   phone: phoneMatch?.[0]?.replace(/\s/g, '') || null,
                 };
                 
-                console.log('🔧 Regex Fallback Data:', basicFallbackData);
+                console.log('🔧 Smart Regex Fallback Data:', basicFallbackData);
                 
                 toast({
                   title: "⚠️ Trích xuất thông tin thất bại",
