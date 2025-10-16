@@ -1,0 +1,68 @@
+# Migration files - only needed for development/git history
+supabase/migrations/
+supabase/migrations_backup/
+supabase/migrations_core/
+database/migrations/
+database/scripts/
+
+# SQL scripts - development only
+*.sql
+!supabase/seed.sql
+
+# Test files
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+
+# Python scripts
+*.py
+
+# Markdown docs - not needed in production
+*.md
+!README.md
+
+# Development scripts
+scripts/database/
+scripts/test/
+
+# Debug and temporary files
+*.log
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Excel and Office files
+*.xlsx
+*.xls
+*.docx
+
+# Local environment files (already in .gitignore but being explicit)
+.env.local
+.env.*.local
+
+# Node modules are already ignored by Vercel by default
+# But being explicit for other potential build artifacts
+node_modules/
+dist/
+build/
+.next/
+.nuxt/
+.cache/
+
+# VS Code and IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.sonarlint/
+
+# Reports and generated files
+reports/
+coverage/
+.nyc_output/
+
+# Git metadata
+.git/
+.github/workflows/
