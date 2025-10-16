@@ -709,41 +709,30 @@ export function ImportCandidatesDialog({
         ) : null;
 
         if (emailMatch) {
-          // Email duplicate - update existing candidate's profile if missing
-          const existingId = emailMatch.id;
+          // Email duplicate - show warning and skip
+          console.warn('⚠️ Duplicate email detected:', {
+            new_candidate: candidateData.full_name,
+            existing_candidate: emailMatch.full_name,
+            email: candidateData.email
+          });
           
-          // Check if profile exists
-          const { data: existingProfile } = await supabase
-            .from("candidate_profiles")
-            .select("candidate_id")
-            .eq("candidate_id", existingId)
-            .maybeSingle();
-
-          // Create profile if it doesn't exist
-          if (!existingProfile && profileData) {
-            await createCandidateProfile(existingId, profileData, extractedText);
-            console.log("✅ Created missing profile for existing candidate:", existingId);
-          }
-          
-          // Create document record if extractedText is available
-          if (extractedText) {
-            // CRITICAL FIX: Text already sanitized, don't sanitize again
-            const documentText = extractedText.substring(0, 50000);
-            await createDocumentRecord(existingId, "AI Import CV", null, documentText);
-            console.log("✅ Created document record for existing candidate:", existingId);
-          }
-
           result.duplicates++;
           result.errors.push(
-            `Duplicate email: ${candidateData.email} already exists (updated profile/documents)`,
+            `Email duplicate: "${candidateData.email}" already exists for "${emailMatch.full_name}". New candidate "${candidateData.full_name}" was skipped to avoid overwriting.`,
           );
           return result;
         }
 
         if (phoneMatch) {
+          console.warn('⚠️ Duplicate phone detected:', {
+            new_candidate: candidateData.full_name,
+            existing_candidate: phoneMatch.full_name,
+            phone: candidateData.phone
+          });
+          
           result.duplicates++;
           result.errors.push(
-            `Duplicate phone: ${candidateData.phone} already exists`,
+            `Phone duplicate: "${candidateData.phone}" already exists for "${phoneMatch.full_name}". New candidate "${candidateData.full_name}" was skipped.`,
           );
           return result;
         }
