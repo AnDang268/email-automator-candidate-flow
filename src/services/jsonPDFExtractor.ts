@@ -70,8 +70,9 @@ export class JSONPDFExtractor {
       const pages: PDFPageContent[] = [];
       
       // pdf-parse doesn't provide per-page text, so we create a single logical page
-      // or distribute text evenly across pages if needed
-      if (pdfData.numpages === 1) {
+      // or distribute text intelligently across pages if needed
+      if (pdfData.numpages === 1 || fullText.length < 100) {
+        // Single page or very short text - keep as one page
         pages.push({
           pageNumber: 1,
           items: [],
@@ -80,14 +81,45 @@ export class JSONPDFExtractor {
           cleanText: cleanedText
         });
       } else {
-        // For multi-page PDFs, split text by approximate page boundaries
-        // This is a best-effort approach since pdf-parse doesn't provide page breaks
+        // For multi-page PDFs, split text at natural boundaries
         const approximateCharsPerPage = Math.ceil(fullText.length / pdfData.numpages);
+        let currentPos = 0;
+        
         for (let i = 0; i < pdfData.numpages; i++) {
-          const startPos = i * approximateCharsPerPage;
-          const endPos = Math.min((i + 1) * approximateCharsPerPage, fullText.length);
-          const pageText = fullText.substring(startPos, endPos);
+          let endPos: number;
           
+          if (i === pdfData.numpages - 1) {
+            // Last page gets all remaining text
+            endPos = fullText.length;
+          } else {
+            // Find natural break point near the target position
+            const targetPos = currentPos + approximateCharsPerPage;
+            
+            // Look for paragraph break (double newline) within +/- 20% of target
+            const searchStart = Math.max(currentPos, targetPos - approximateCharsPerPage * 0.2);
+            const searchEnd = Math.min(fullText.length, targetPos + approximateCharsPerPage * 0.2);
+            const searchText = fullText.substring(searchStart, searchEnd);
+            const paragraphBreak = searchText.indexOf('\n\n');
+            
+            if (paragraphBreak !== -1) {
+              endPos = searchStart + paragraphBreak + 2; // Include the newlines
+            } else {
+              // Look for sentence break (. followed by space and capital letter)
+              const sentenceBreak = searchText.search(/\.\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄ]/);
+              
+              if (sentenceBreak !== -1) {
+                endPos = searchStart + sentenceBreak + 1; // After the period
+              } else {
+                // Fall back to approximate position, but avoid breaking words
+                endPos = targetPos;
+                while (endPos < fullText.length && fullText[endPos] !== ' ' && fullText[endPos] !== '\n') {
+                  endPos++;
+                }
+              }
+            }
+          }
+          
+          const pageText = fullText.substring(currentPos, endPos).trim();
           pages.push({
             pageNumber: i + 1,
             items: [],
@@ -95,6 +127,8 @@ export class JSONPDFExtractor {
             text: pageText,
             cleanText: this.cleanExtractedText(pageText)
           });
+          
+          currentPos = endPos;
         }
       }
       
