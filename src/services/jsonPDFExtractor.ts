@@ -68,16 +68,34 @@ export class JSONPDFExtractor {
       
       // Create page structures for compatibility
       const pages: PDFPageContent[] = [];
-      const pageTexts = fullText.split('\n\n'); // Split by double newlines as page breaks
-      for (let i = 0; i < pdfData.numpages; i++) {
-        const pageText = pageTexts[i] || '';
+      
+      // pdf-parse doesn't provide per-page text, so we create a single logical page
+      // or distribute text evenly across pages if needed
+      if (pdfData.numpages === 1) {
         pages.push({
-          pageNumber: i + 1,
-          items: [], // pdf-parse doesn't provide detailed items
+          pageNumber: 1,
+          items: [],
           styles: {},
-          text: pageText,
-          cleanText: this.cleanExtractedText(pageText)
+          text: fullText,
+          cleanText: cleanedText
         });
+      } else {
+        // For multi-page PDFs, split text by approximate page boundaries
+        // This is a best-effort approach since pdf-parse doesn't provide page breaks
+        const approximateCharsPerPage = Math.ceil(fullText.length / pdfData.numpages);
+        for (let i = 0; i < pdfData.numpages; i++) {
+          const startPos = i * approximateCharsPerPage;
+          const endPos = Math.min((i + 1) * approximateCharsPerPage, fullText.length);
+          const pageText = fullText.substring(startPos, endPos);
+          
+          pages.push({
+            pageNumber: i + 1,
+            items: [],
+            styles: {},
+            text: pageText,
+            cleanText: this.cleanExtractedText(pageText)
+          });
+        }
       }
       
       // Estimate text items count (approximate)
