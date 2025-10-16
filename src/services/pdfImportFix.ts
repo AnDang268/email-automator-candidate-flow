@@ -6,7 +6,7 @@ import { ValidationUtils } from "@/utils/validationUtils";
 import { EnhancedPDFTextExtractor } from "./enhancedPDFTextExtractor";
 import { VietnameseCVExtractor, VietnameseCVData } from "./vietnameseCVExtractor";
 import { OCRService } from "./ocrService";
-import { HybridOCRService } from "./hybridOCRService"; // ⭐ NEW: Hybrid OCR with OCR.space fallback
+// import { HybridOCRService } from "./hybridOCRService"; // Unused import
 import PDFProcessingConfig from "@/utils/pdfProcessingConfig";
 import { toast } from "sonner";
 import { VietnameseTextNormalizer } from "@/utils/vietnameseTextNormalizer";
@@ -121,15 +121,16 @@ export class PDFImportFixService {
         });
       } catch (extractionError) {
         console.error("❌ Enhanced PDF extraction failed:", extractionError);
+        const errorObj = extractionError as Error;
         console.error("❌ Extraction error details:", {
-          errorType: extractionError.name,
-          errorMessage: extractionError.message,
+          errorType: errorObj.name,
+          errorMessage: errorObj.message,
           useAIMode,
           fileName: file.name
         });
         
         // Check if this looks like a corrupted/metadata-only PDF
-        if (extractionError.message?.includes("Could not extract readable text")) {
+        if (errorObj.message?.includes("Could not extract readable text")) {
           console.log("🔄 Attempting legacy text extraction as fallback...");
           
           try {
@@ -466,10 +467,11 @@ export class PDFImportFixService {
       
     } catch (error) {
       console.error("💥 PDF validation and extraction failed:", error);
+      const errorObj = error as Error;
       console.error("💥 Error details:", {
-        name: error.name,
-        message: error.message,
-        stack: error.stack,
+        name: errorObj.name,
+        message: errorObj.message,
+        stack: errorObj.stack,
         file: file?.name,
         useAIMode,
         errorsCount: errors.length,
@@ -478,7 +480,7 @@ export class PDFImportFixService {
       
       // Ensure we have a meaningful error message
       if (errors.length === 0) {
-        errors.push(`Lỗi xử lý PDF: ${error.message || 'Lỗi không xác định'}`);
+        errors.push(`Lỗi xử lý PDF: ${errorObj.message || 'Lỗi không xác định'}`);
       }
       
       return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
@@ -577,9 +579,10 @@ export class PDFImportFixService {
 
     } catch (ocrError) {
       console.error("❌ OCR processing failed:", ocrError);
+      const errorObj = ocrError as Error;
       console.error("❌ OCR error details:", {
-        errorType: ocrError.name,
-        errorMessage: ocrError.message,
+        errorType: errorObj.name,
+        errorMessage: errorObj.message,
         fileName: file.name,
         currentErrors: errors.length,
         currentWarnings: warnings.length
@@ -698,7 +701,7 @@ export class PDFImportFixService {
    */
   static validatePDFContent(
     extractedText: string,
-    fileName: string
+    _fileName: string // Prefix with _ to mark as intentionally unused
   ): { isValid: boolean; sanitizedText: string; errors: string[] } {
     const errors: string[] = [];
     
@@ -868,7 +871,7 @@ export class PDFImportFixService {
     progressCallback?: (progress: number, message: string) => void
   ): Promise<T> {
     const startTime = Date.now();
-    let progressInterval: NodeJS.Timeout;
+    let progressInterval: NodeJS.Timeout | undefined; // Initialize variable once
     
     // Simulate progress updates
     if (progressCallback) {
@@ -884,7 +887,7 @@ export class PDFImportFixService {
     try {
       const result = await importPromise;
       
-      if (progressCallback) {
+      if (progressCallback && progressInterval) {
         clearInterval(progressInterval);
         progressCallback(100, "Hoàn thành!");
       }
@@ -894,7 +897,7 @@ export class PDFImportFixService {
       
       return result;
     } catch (error) {
-      if (progressCallback) {
+      if (progressCallback && progressInterval) {
         clearInterval(progressInterval);
         progressCallback(0, "Lỗi import");
       }
@@ -926,6 +929,13 @@ export class PDFImportFixService {
       }
       
       const candidateData = validationResult.extractedData;
+      
+      // Check if candidateData is null
+      if (!candidateData) {
+        console.error("❌ No candidate data extracted from PDF");
+        return { success: false, errors: ['Không thể trích xuất thông tin ứng viên từ PDF'] };
+      }
+      
       console.log(`✅ Enhanced extraction successful for: ${candidateData.full_name}`);
       
       // Step 2: Check for duplicate candidate

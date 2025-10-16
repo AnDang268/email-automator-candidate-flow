@@ -4,7 +4,8 @@
   "version": "1.0.1",
   "type": "module",
   "engines": {
-    "node": "20.x"
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
   },
   "scripts": {
     "dev": "vite",
@@ -22,7 +23,12 @@
     "db:setup": "tsx scripts/setup-env.ts",
     "fix:rls": "tsx scripts/fix-rls-policies.ts",
     "db:create-notifications": "tsx scripts/create-contract-notifications.ts",
-    "db:verify-notifications": "tsx scripts/verify-contract-notifications.ts"
+    "db:verify-notifications": "tsx scripts/verify-contract-notifications.ts",
+    "clean": "rm -rf node_modules package-lock.json",
+    "clean:install": "npm run clean && npm install",
+    "audit:fix": "npm audit fix --force",
+    "security:check": "npm audit && npm outdated",
+    "security:report": "npm audit --json > security-audit.json && echo 'Report saved to security-audit.json'"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -123,7 +129,11 @@
   },
   "overrides": {
     "inflight": "npm:@isaacs/inflight@^1.0.0",
-    "glob": "^10.0.0"
+    "glob": "^10.0.0",
+    "rimraf": "^5.0.5",
+    "npmlog": "^7.0.1",
+    "gauge": "^5.0.1",
+    "node-domexception": "^2.0.0"
   },
-  "//": "Security overrides to fix CWE-772 vulnerability in inflight@1.0.6 used by exceljs transitive dependencies"
+  "//": "Security overrides to fix deprecated and vulnerable dependencies"
 }

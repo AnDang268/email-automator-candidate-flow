@@ -61,7 +61,7 @@ import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
-import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // New language-specific extractor
+// import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -87,8 +87,8 @@ export function ImportCandidatesDialog({
   
   // ✅ Batch processing state for multiple files
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [currentFileIndex, setCurrentFileIndex] = useState(0);
-  const [batchResults, setBatchResults] = useState<ImportResult[]>([]);
+  const [_currentFileIndex, setCurrentFileIndex] = useState(0); // Prefix with _ for unused read
+  const [_batchResults, setBatchResults] = useState<ImportResult[]>([]); // Prefix with _ for unused read
   
   // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
@@ -665,13 +665,14 @@ export function ImportCandidatesDialog({
 
             // Convert to format expected by import system
             // 🔥 PRIORITY: AI > Basic OCR > Regex Fallback
-            const finalData = aiExtractedData || basicFallbackData || {};            const candidateData = {
+            const finalData = aiExtractedData || basicFallbackData || {};            
+            const candidateData = {
               full_name: finalData.fullName || 'Unknown',
-              email: finalData.email || null,
-              phone: finalData.phone || null,
-              linkedin_url: null,
-              address: finalData.location || null,
-              gender: null,
+              email: finalData.email || '',
+              phone: finalData.phone || '',
+              linkedin_url: undefined,
+              address: finalData.location || undefined,
+              gender: undefined, // Use undefined for optional fields
               cv_url: undefined,
               source: await getDefaultImportSource(),
             };
@@ -684,15 +685,15 @@ export function ImportCandidatesDialog({
               certs: undefined,
               language_skills: undefined,
               salary_expectation_low: finalData.salary ? Math.floor(finalData.salary * 0.8) : undefined,
-              salary_expectation_high: finalData.salary,
-              career_level: finalData.experience >= 5 ? 'senior' : (finalData.experience >= 2 ? 'middle' : 'junior'),
+              salary_expectation_high: finalData.salary || undefined,
+              career_level: (finalData.experience ?? 0) >= 5 ? 'senior' : ((finalData.experience ?? 0) >= 2 ? 'middle' : 'junior'),
               job_type: "full_time",
-              preferred_location: finalData.location,
+              preferred_location: finalData.location || undefined,
               preferred_industries: undefined,
-              career_objectives: finalData.summary,
+              career_objectives: finalData.summary || undefined, // Ensure undefined, not null
               birthday: undefined,
               marital_status: undefined,
-              nationality: null,
+              nationality: undefined,
             };
 
             // Import with AI-extracted data

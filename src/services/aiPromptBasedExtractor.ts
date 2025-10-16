@@ -25,7 +25,7 @@ export class AIPromptBasedExtractor {
   async initialize(): Promise<void> {
     // Get API key from config
     const config = await AIConfigService.getConfig();
-    const apiKey = config.api_key;
+    const apiKey = config.apiKey; // Fix: use correct property name
     
     if (!apiKey) {
       throw new Error('Gemini API key not configured');
