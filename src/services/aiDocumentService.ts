@@ -120,22 +120,31 @@ Response format:
       const model = this.genAI.getGenerativeModel({ model: "gemini-pro" });
       
       const prompt = `
-Extract candidate information from this resume/CV content. Return JSON format:
+You are a professional CV parser. Extract ONLY the actual information from this resume/CV.
+Return ONLY valid JSON with these fields (use null if not found):
 
 {
-  "fullName": "Full name of candidate",
-  "email": "email@example.com", 
-  "phone": "phone number",
-  "experience": "years of experience as number",
-  "education": "highest education level",
-  "skills": ["skill1", "skill2"],
-  "position": "desired or current position",
-  "salary": "salary expectation as number",
-  "location": "location/address",
-  "summary": "brief professional summary"
+  "fullName": "actual candidate name from CV",
+  "email": "actual email from CV or null",
+  "phone": "actual phone from CV or null",
+  "experience": number of years (extract number only, e.g. 3, 5, 7),
+  "education": "actual education degree from CV or null",
+  "skills": ["list", "of", "actual", "skills"],
+  "position": "actual desired/current position or null",
+  "salary": actual salary number only (e.g. 25000000) or null,
+  "location": "actual location/address or null",
+  "summary": "actual professional summary or null"
 }
 
-Resume content:
+IMPORTANT RULES:
+- Extract ONLY information that exists in the CV text below
+- DO NOT use placeholder values like "Full name of candidate" or "email@example.com"
+- If information is not found, use null
+- For experience: extract the number of years only (e.g., "3 năm kinh nghiệm" → 3)
+- For salary: extract number only (e.g., "25 triệu/tháng" → 25000000)
+- Return ONLY the JSON object, no explanations
+
+Resume/CV content to extract from:
 ${content.substring(0, 3000)}
 `;
 
@@ -143,21 +152,50 @@ ${content.substring(0, 3000)}
       const response = await result.response;
       const text = response.text();
       
+      console.log('🤖 AI Raw Response:', text.substring(0, 500));
+      
       try {
-        const parsed = JSON.parse(text);
+        // Remove markdown code blocks if present
+        let cleanedText = text.trim();
+        if (cleanedText.startsWith('```json')) {
+          cleanedText = cleanedText.replace(/^```json\s*/, '').replace(/```\s*$/, '');
+        } else if (cleanedText.startsWith('```')) {
+          cleanedText = cleanedText.replace(/^```\s*/, '').replace(/```\s*$/, '');
+        }
+        
+        const parsed = JSON.parse(cleanedText);
+        
+        console.log('✅ AI Parsed Data:', {
+          fullName: parsed.fullName,
+          email: parsed.email,
+          experience: parsed.experience,
+          hasPlaceholder: parsed.fullName?.includes('candidate') || parsed.email?.includes('example.com')
+        });
+        
+        // CRITICAL: Reject if AI returned placeholder/example data
+        if (parsed.fullName?.toLowerCase().includes('full name') ||
+            parsed.fullName?.toLowerCase().includes('candidate name') ||
+            parsed.email?.includes('example.com') ||
+            parsed.email?.includes('@email.com')) {
+          console.warn('⚠️ AI returned placeholder data, using fallback');
+          return this.fallbackCandidateExtraction(content);
+        }
+        
         return {
           fullName: parsed.fullName,
           email: parsed.email,
           phone: parsed.phone,
-          experience: typeof parsed.experience === 'number' ? parsed.experience : 0,
+          experience: typeof parsed.experience === 'number' ? parsed.experience : (parseInt(parsed.experience) || 0),
           education: parsed.education,
           skills: Array.isArray(parsed.skills) ? parsed.skills : [],
           position: parsed.position,
-          salary: typeof parsed.salary === 'number' ? parsed.salary : undefined,
+          salary: typeof parsed.salary === 'number' ? parsed.salary : (parseInt(parsed.salary) || undefined),
           location: parsed.location,
           summary: parsed.summary
         };
-      } catch {
+      } catch (parseError) {
+        console.error('❌ Failed to parse AI response:', parseError);
+        console.error('Raw text:', text);
         return this.fallbackCandidateExtraction(content);
       }
     } catch (error) {

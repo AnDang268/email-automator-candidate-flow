@@ -61,29 +61,20 @@ export function AIProviderManager({
   const loadProviders = async () => {
     setIsLoading(true);
     try {
-      console.log('🔄 Loading AI providers...');
-      
       // Try to auto-migrate first if no providers exist
-      const migrated = await AIConfigService.autoMigrateToProviderSystem();
-      if (migrated) {
-        console.log('✅ Auto-migrated Gemini config to Provider system');
-      }
+      await AIConfigService.autoMigrateToProviderSystem();
       
       const providersList = await AIConfigService.getProvidersList();
-      console.log('📋 Loaded providers:', providersList);
       setProviders(providersList);
 
       const activeProvider = await AIConfigService.getActiveProvider();
-      console.log('🎯 Active provider:', activeProvider);
       setActiveProviderId(activeProvider?.id || '');
     } catch (error) {
-      console.error('❌ Failed to load providers:', error);
+      console.error('Failed to load AI providers:', error);
       toast.error('Failed to load AI providers');
-      // Set empty array on error to show "no providers" message
       setProviders([]);
     } finally {
       setIsLoading(false);
-      console.log('✅ Loading complete');
     }
   };
 

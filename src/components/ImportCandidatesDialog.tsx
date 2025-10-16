@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -37,6 +37,7 @@ import {
   CheckCircle,
   XCircle,
   AlertTriangle,
+  AlertCircle,
   Download,
   Users,
   UserCheck,
@@ -498,15 +499,62 @@ export function ImportCandidatesDialog({
                 description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
               });
 
-              // Use AI to extract detailed profile information
+              console.log('📝 Basic CV Data:', {
+                full_name: cvData.full_name,
+                email: cvData.email,
+                phone: cvData.phone,
+                language: cvData.language,
+                confidence: cvData.confidence_score
+              });
+
+              // ✨ NEW: Use AI Prompt-Based Extraction with database prompts
               let aiExtractedData = null;
+              let validationReport = null;
               try {
-                setOcrStage("Đang phân tích chi tiết CV bằng AI...");
-                const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
-                aiExtractedData = await aiDocService.extractCandidateData(cvData.extractedText);
-                console.log('✅ AI extracted detailed data:', aiExtractedData);
+                setOcrStage("Đang phân tích chi tiết CV bằng AI Prompts từ database...");
+                
+                // Import AIPromptBasedExtractor
+                const { getAIPromptExtractor } = await import('@/services/aiPromptBasedExtractor');
+                const extractor = getAIPromptExtractor();
+                
+                // Initialize and load prompts from database
+                await extractor.initialize();
+                
+                // Extract using prompt-based system
+                const results = await extractor.extractCandidateDataCompat(cvData.extractedText);
+                aiExtractedData = results;
+                
+                console.log('🤖 AI Prompt-Based Extracted Data:', aiExtractedData);
+                
+                // Get validation report
+                const fullResults = await extractor.extractFromCV(cvData.extractedText);
+                validationReport = extractor.getValidationReport(fullResults);
+                console.log('✅ Validation Report:', validationReport);
+                
+                // Show validation warnings if any
+                if (validationReport.invalidFields > 0) {
+                  toast({
+                    title: "⚠️ Một số trường chưa validate",
+                    description: `${validationReport.validFields}/${validationReport.totalFields} trường hợp lệ. Vui lòng kiểm tra lại.`,
+                    variant: "default",
+                  });
+                }
               } catch (aiError) {
-                console.warn('⚠️ AI extraction failed, using basic data only:', aiError);
+                console.warn('⚠️ AI prompt-based extraction failed, trying fallback...', aiError);
+                
+                // FALLBACK: Use old AIDocumentService
+                try {
+                  const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
+                  aiExtractedData = await aiDocService.extractCandidateData(cvData.extractedText);
+                  console.log('🔄 Fallback AI Extracted Data:', aiExtractedData);
+                } catch (fallbackError) {
+                  console.warn('❌ All AI extraction methods failed, using basic data only:', fallbackError);
+                  toast({
+                    title: "AI extraction thất bại",
+                    description: "Chỉ import được thông tin cơ bản (name, email, phone)",
+                    variant: "destructive",
+                  });
+                }
               }
 
               // Convert to format expected by import system
@@ -520,6 +568,8 @@ export function ImportCandidatesDialog({
                 cv_url: undefined,
                 source: await getDefaultImportSource(),
               };
+
+              console.log('💾 Final Candidate Data to Import:', candidateData);
 
               const profileData = {
                 experience_years: aiExtractedData?.experience || 0,
@@ -699,41 +749,30 @@ export function ImportCandidatesDialog({
         ) : null;
 
         if (emailMatch) {
-          // Email duplicate - update existing candidate's profile if missing
-          const existingId = emailMatch.id;
+          // Email duplicate - show warning and skip
+          console.warn('⚠️ Duplicate email detected:', {
+            new_candidate: candidateData.full_name,
+            existing_candidate: emailMatch.full_name,
+            email: candidateData.email
+          });
           
-          // Check if profile exists
-          const { data: existingProfile } = await supabase
-            .from("candidate_profiles")
-            .select("candidate_id")
-            .eq("candidate_id", existingId)
-            .maybeSingle();
-
-          // Create profile if it doesn't exist
-          if (!existingProfile && profileData) {
-            await createCandidateProfile(existingId, profileData, extractedText);
-            console.log("✅ Created missing profile for existing candidate:", existingId);
-          }
-          
-          // Create document record if extractedText is available
-          if (extractedText) {
-            // CRITICAL FIX: Text already sanitized, don't sanitize again
-            const documentText = extractedText.substring(0, 50000);
-            await createDocumentRecord(existingId, "AI Import CV", null, documentText);
-            console.log("✅ Created document record for existing candidate:", existingId);
-          }
-
           result.duplicates++;
           result.errors.push(
-            `Duplicate email: ${candidateData.email} already exists (updated profile/documents)`,
+            `Email duplicate: "${candidateData.email}" already exists for "${emailMatch.full_name}". New candidate "${candidateData.full_name}" was skipped to avoid overwriting.`,
           );
           return result;
         }
 
         if (phoneMatch) {
+          console.warn('⚠️ Duplicate phone detected:', {
+            new_candidate: candidateData.full_name,
+            existing_candidate: phoneMatch.full_name,
+            phone: candidateData.phone
+          });
+          
           result.duplicates++;
           result.errors.push(
-            `Duplicate phone: ${candidateData.phone} already exists`,
+            `Phone duplicate: "${candidateData.phone}" already exists for "${phoneMatch.full_name}". New candidate "${candidateData.full_name}" was skipped.`,
           );
           return result;
         }
@@ -1009,6 +1048,33 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   Sử dụng AI để trích xuất dữ liệu từ PDF
                 </Label>
               </div>
+              
+              {/* ⚠️ NEW: Warning when AI mode is OFF */}
+              {!aiMode && (
+                <Alert variant="default" className="bg-yellow-50 border-yellow-200">
+                  <AlertCircle className="h-4 w-4 text-yellow-600" />
+                  <AlertTitle className="text-yellow-800">AI Mode đã tắt</AlertTitle>
+                  <AlertDescription className="text-yellow-700 text-sm">
+                    Chỉ trích xuất được <strong>thông tin cơ bản</strong> (Tên, Email, Phone).
+                    <br />
+                    <strong>Thiếu:</strong> Kinh nghiệm, Học vấn, Mức lương, Mục tiêu nghề nghiệp...
+                    <br />
+                    💡 <em>Bật AI mode để import đầy đủ thông tin profile.</em>
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              {/* ✅ NEW: Success badge when AI Prompts are ready */}
+              {aiMode && isAIAvailable && (
+                <Alert variant="default" className="bg-green-50 border-green-200">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <AlertTitle className="text-green-800">AI Prompts Ready</AlertTitle>
+                  <AlertDescription className="text-green-700 text-sm">
+                    Sử dụng AI Prompt System từ database để trích xuất <strong>đầy đủ 10 trường</strong>:
+                    Tên, Email, Phone, Địa chỉ, Kinh nghiệm, Học vấn, Mức lương, Mục tiêu, Cấp bậc, Kỹ năng.
+                  </AlertDescription>
+                </Alert>
+              )}
 
               {/* Language Configuration */}
               <div className="space-y-3 p-3 bg-gray-50 border rounded-lg">
