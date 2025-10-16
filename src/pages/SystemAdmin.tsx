@@ -30,7 +30,8 @@ import {
   Activity,
   Wrench,
   FileText,
-  Database
+  Database,
+  Server
 } from 'lucide-react';
 
 // Import existing services
