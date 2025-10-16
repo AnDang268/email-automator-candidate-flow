@@ -498,13 +498,21 @@ export function ImportCandidatesDialog({
                 description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
               });
 
+              console.log('📝 Basic CV Data:', {
+                full_name: cvData.full_name,
+                email: cvData.email,
+                phone: cvData.phone,
+                language: cvData.language,
+                confidence: cvData.confidence_score
+              });
+
               // Use AI to extract detailed profile information
               let aiExtractedData = null;
               try {
                 setOcrStage("Đang phân tích chi tiết CV bằng AI...");
                 const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
                 aiExtractedData = await aiDocService.extractCandidateData(cvData.extractedText);
-                console.log('✅ AI extracted detailed data:', aiExtractedData);
+                console.log('🤖 AI Extracted Data:', aiExtractedData);
               } catch (aiError) {
                 console.warn('⚠️ AI extraction failed, using basic data only:', aiError);
               }
@@ -520,6 +528,8 @@ export function ImportCandidatesDialog({
                 cv_url: undefined,
                 source: await getDefaultImportSource(),
               };
+
+              console.log('💾 Final Candidate Data to Import:', candidateData);
 
               const profileData = {
                 experience_years: aiExtractedData?.experience || 0,
