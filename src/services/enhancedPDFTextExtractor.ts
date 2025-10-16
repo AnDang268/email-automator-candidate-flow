@@ -30,12 +30,12 @@ export class EnhancedPDFTextExtractor {
     const uint8Array = new Uint8Array(arrayBuffer);
     
     // Try multiple extraction methods in order of reliability
-    // CRITICAL: Add PDF.js library method as first fallback after manual parsing
+    // CRITICAL: Add pdf-parse library method as first fallback after manual parsing
     const extractionMethods = [
       () => this.extractViaTextObjects(uint8Array),
       () => this.extractViaContentStreams(uint8Array),
       () => this.extractViaStringLiterals(uint8Array),
-      () => this.extractViaPDFJS(file), // NEW: PDF.js fallback before complex parsing
+      () => this.extractViaPDFJS(file), // NEW: pdf-parse fallback before complex parsing
       () => this.extractViaUnicodeMapping(uint8Array),
       () => this.extractViaFallbackPattern(uint8Array)
     ];
@@ -359,73 +359,53 @@ export class EnhancedPDFTextExtractor {
   }
   
   /**
-   * Method 4: Extract via PDF.js library (robust fallback)
-   * This method uses the official PDF.js library for reliable extraction
+   * Method 4: Extract via pdf-parse library (robust fallback)
+   * This method uses the pdf-parse library for reliable extraction
    */
   private static async extractViaPDFJS(file: File): Promise<PDFExtractionResult> {
-    console.log(`📚 Attempting PDF.js extraction for: ${file.name}`);
+    console.log(`📚 Attempting pdf-parse extraction for: ${file.name}`);
     
     try {
-      // Dynamically import pdfjs-dist to avoid bundle size issues
-      const pdfjsLib = await import('pdfjs-dist');
-      
-      // Configure worker - use unpkg CDN
-      if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
-        console.log(`📚 PDF.js worker configured from CDN`);
-      }
+      // Dynamically import pdf-parse to avoid bundle size issues
+      const pdfParse = (await import('pdf-parse')).default;
       
       const arrayBuffer = await file.arrayBuffer();
-      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-      const pdfDocument = await loadingTask.promise;
+      const buffer = Buffer.from(arrayBuffer);
       
-      console.log(`📚 PDF.js loaded document: ${pdfDocument.numPages} pages`);
+      // Use pdf-parse for text extraction
+      const pdfData = await pdfParse(buffer);
       
-      let fullText = "";
+      console.log(`📚 pdf-parse loaded document: ${pdfData.numpages} pages`);
       
-      // Extract text from all pages
-      for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
-        const page = await pdfDocument.getPage(pageNum);
-        const textContent = await page.getTextContent();
-        
-        // Combine text items with proper spacing
-        const pageText = textContent.items
-          .map((item: unknown) => {
-            const typedItem = item as { str?: string };
-            return typedItem.str || '';
-          })
-          .join(' ');
-        
-        fullText += pageText + '\n';
-      }
+      const fullText = pdfData.text;
       
       // Clean up the extracted text
-      fullText = fullText
+      const cleanedText = fullText
         .replace(/\s+/g, ' ') // Normalize whitespace
         .replace(/([.!?])\s*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])/g, '$1 $2') // Fix sentence spacing
         .trim();
       
-      const baseConfidence = this.calculateConfidence(fullText);
-      const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(fullText, baseConfidence);
+      const baseConfidence = this.calculateConfidence(cleanedText);
+      const confidence = LanguageDetectionService.getLanguageOptimizedConfidence(cleanedText, baseConfidence);
       
-      console.log(`✅ PDF.js extraction completed: ${fullText.length} chars, confidence=${confidence.toFixed(2)}`);
+      console.log(`✅ pdf-parse extraction completed: ${cleanedText.length} chars, confidence=${confidence.toFixed(2)}`);
       
       return {
-        text: fullText,
-        confidence: Math.max(confidence, 0.75), // PDF.js is reliable, boost confidence
-        method: 'PDF.js Library',
+        text: cleanedText,
+        confidence: Math.max(confidence, 0.75), // pdf-parse is reliable, boost confidence
+        method: 'pdf-parse Library',
         metadata: {
-          totalCharacters: fullText.length,
-          vietnameseCharacters: (fullText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
-          cleanedCharacters: fullText.split(' ').filter(w => w.length > 0).length,
-          extractionMethods: ['PDF.js library']
+          totalCharacters: cleanedText.length,
+          vietnameseCharacters: (cleanedText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length,
+          cleanedCharacters: cleanedText.split(' ').filter(w => w.length > 0).length,
+          extractionMethods: ['pdf-parse library']
         }
       };
       
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error(`❌ PDF.js extraction failed:`, errorMessage);
-      throw new Error(`PDF.js extraction failed: ${errorMessage}`);
+      console.error(`❌ pdf-parse extraction failed:`, errorMessage);
+      throw new Error(`pdf-parse extraction failed: ${errorMessage}`);
     }
   }
   

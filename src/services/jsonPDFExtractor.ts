@@ -1,17 +1,14 @@
 /**
  * 🚀 JSON-BASED PDF EXTRACTOR
  * 
- * Giải pháp tối ưu: Extract PDF content trực tiếp dưới dạng JSON
- * Không cần chuyển binary, parsing hiệu quả hơn nhiều
+ * Giải pháp tối ưu: Extract PDF content using pdf-parse library
+ * Simpler API, better text extraction for normal PDFs
  */
 
-import * as pdfjsLib from 'pdfjs-dist';
+import pdfParse from 'pdf-parse';
 // import { VietnameseCVExtractor, VietnameseCVData } from './vietnameseCVExtractor'; // Reserved for future use
 // import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor'; // Reserved for future use
 import { UniversalCVExtractor } from './universalCVExtractor';
-
-// Configure PDF.js worker - use unpkg CDN
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
 
 export interface PDFTextItem {
   str: string;
@@ -50,58 +47,41 @@ export interface JSONPDFResult {
 
 export class JSONPDFExtractor {
   /**
-   * 🎯 MAIN EXTRACTION: Extract PDF as structured JSON data
+   * 🎯 MAIN EXTRACTION: Extract PDF as structured JSON data using pdf-parse
    */
   static async extractPDFAsJSON(file: File): Promise<JSONPDFResult> {
-    console.log(`📑 Starting JSON-based PDF extraction for: ${file.name}`);
+    console.log(`📑 Starting pdf-parse extraction for: ${file.name}`);
     
     try {
       const arrayBuffer = await file.arrayBuffer();
-      const pdfDocument = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const buffer = Buffer.from(arrayBuffer);
       
-      console.log(`📄 PDF loaded - ${pdfDocument.numPages} pages`);
+      // Use pdf-parse for simpler text extraction
+      const pdfData = await pdfParse(buffer);
       
-      const pages: PDFPageContent[] = [];
-      const allFonts = new Set<string>();
-      let fullText = '';
-      let totalTextItems = 0;
+      console.log(`📄 PDF loaded - ${pdfData.numpages} pages`);
       
-      // Extract each page as structured data
-      for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
-        console.log(`🔍 Processing page ${pageNum}/${pdfDocument.numPages}`);
-        
-        const page = await pdfDocument.getPage(pageNum);
-        const textContent = await page.getTextContent();
-        
-        // Build structured page data
-        const pageData: PDFPageContent = {
-          pageNumber: pageNum,
-          items: textContent.items as PDFTextItem[],
-          styles: textContent.styles,
-          text: '',
-          cleanText: ''
-        };
-        
-        // Extract fonts and build text
-        let pageText = '';
-        for (const item of pageData.items) {
-          if ('fontName' in item) {
-            allFonts.add(item.fontName);
-            pageText += item.str + (item.hasEOL ? '\n' : ' ');
-            totalTextItems++;
-          }
-        }
-        
-        pageData.text = pageText;
-        pageData.cleanText = this.cleanExtractedText(pageText);
-        
-        pages.push(pageData);
-        fullText += pageText + '\n';
-      }
-      
-      // Clean and optimize full text
+      // pdf-parse returns simplified text, we'll create a single page structure
+      const fullText = pdfData.text;
       const cleanedText = this.cleanExtractedText(fullText);
       const vietnameseChars = (cleanedText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/gi) || []).length;
+      
+      // Create page structures for compatibility
+      const pages: PDFPageContent[] = [];
+      const pageTexts = fullText.split('\n\n'); // Split by double newlines as page breaks
+      for (let i = 0; i < pdfData.numpages; i++) {
+        const pageText = pageTexts[i] || '';
+        pages.push({
+          pageNumber: i + 1,
+          items: [], // pdf-parse doesn't provide detailed items
+          styles: {},
+          text: pageText,
+          cleanText: this.cleanExtractedText(pageText)
+        });
+      }
+      
+      // Estimate text items count (approximate)
+      const estimatedTextItems = fullText.split(/\s+/).filter(w => w.length > 0).length;
       
       const result: JSONPDFResult = {
         success: true,
@@ -109,30 +89,29 @@ export class JSONPDFExtractor {
         fullText,
         cleanedText,
         metadata: {
-          pageCount: pdfDocument.numPages,
-          fonts: Array.from(allFonts),
+          pageCount: pdfData.numpages,
+          fonts: [], // pdf-parse doesn't provide font information
           hasVietnameseChars: vietnameseChars > 0,
-          textItemsCount: totalTextItems,
+          textItemsCount: estimatedTextItems,
           totalCharacters: fullText.length,
           cleanedCharacters: cleanedText.length
         },
-        extraction_method: 'json-structured',
-        confidence: this.calculateConfidence(cleanedText, totalTextItems, vietnameseChars)
+        extraction_method: 'pdf-parse',
+        confidence: this.calculateConfidence(cleanedText, estimatedTextItems, vietnameseChars)
       };
       
-      console.log(`✅ JSON extraction successful:`, {
+      console.log(`✅ pdf-parse extraction successful:`, {
         pages: result.metadata.pageCount,
         textItems: result.metadata.textItemsCount,
         characters: result.metadata.cleanedCharacters,
         confidence: Math.round(result.confidence * 100) + '%',
-        vietnameseChars,
-        fonts: result.metadata.fonts.length
+        vietnameseChars
       });
       
       return result;
       
     } catch (error) {
-      console.error('❌ JSON PDF extraction failed:', error);
+      console.error('❌ pdf-parse extraction failed:', error);
       
       return {
         success: false,
@@ -147,7 +126,7 @@ export class JSONPDFExtractor {
           totalCharacters: 0,
           cleanedCharacters: 0
         },
-        extraction_method: 'json-failed',
+        extraction_method: 'pdf-parse-failed',
         confidence: 0
       };
     }
@@ -342,16 +321,9 @@ export class JSONPDFExtractor {
       
       const analysis: string[] = [];
       
-      // Analyze fonts
-      if (jsonResult.metadata.fonts.length === 0) {
-        analysis.push('❌ No fonts detected - likely image-based PDF');
-      } else {
-        analysis.push(`✅ Detected ${jsonResult.metadata.fonts.length} fonts: ${jsonResult.metadata.fonts.slice(0, 3).join(', ')}`);
-      }
-      
       // Analyze text content
       if (jsonResult.metadata.textItemsCount === 0) {
-        analysis.push('❌ No text items found - definitely image-based');
+        analysis.push('❌ No text items found - likely image-based PDF');
       } else {
         analysis.push(`✅ Found ${jsonResult.metadata.textItemsCount} text items`);
       }
@@ -373,7 +345,7 @@ export class JSONPDFExtractor {
         suggestedMethod = 'hybrid';
         analysis.push('📋 Recommendation: Use hybrid JSON + OCR processing');
       } else {
-        analysis.push('📋 Recommendation: JSON extraction is sufficient');
+        analysis.push('📋 Recommendation: pdf-parse extraction is sufficient');
       }
       
       return {
