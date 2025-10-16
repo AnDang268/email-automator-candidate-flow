@@ -29,7 +29,8 @@ import {
   ArrowLeft,
   Activity,
   Wrench,
-  FileText
+  FileText,
+  Database
 } from 'lucide-react';
 
 // Import existing services
@@ -278,125 +279,6 @@ const SystemAdministration = () => {
           <p className="text-sm text-gray-600 mb-4">Không thể tải trạng thái hệ thống</p>
           
           <div className="space-y-3">
-            <Button 
-              onClick={async () => {
-                setSettingUpDatabase(true);
-                try {
-                  console.log('Setting up database...');
-                  
-                  // Check environment variables first
-                  if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-                    throw new Error('Missing Supabase environment variables. Please check deployment configuration.');
-                  }
-                  
-                  // Simple approach: just insert required configs directly
-                  const { error } = await supabase
-                    .from('app_config')
-                    .upsert([
-                      { 
-                        key: 'system.initialized', 
-                        value: 'true', 
-                        description: 'System initialization flag',
-                        category: 'system',
-                        data_type: 'boolean',
-                        is_public: false 
-                      },
-                      { 
-                        key: 'sidebar.cookie_name', 
-                        value: 'sidebar:state', 
-                        description: 'Sidebar state cookie name',
-                        category: 'ui',
-                        data_type: 'string',
-                        is_public: true 
-                      }
-                    ], { onConflict: 'key' });
-
-                  if (error) {
-                    // If table doesn't exist, try full setup
-                    console.log('Table missing, trying full setup...');
-                    const result = await DatabaseSetupService.setupRequiredTables();
-                    console.log('Database setup result:', result);
-                    
-                    if (result.success) {
-                      toast({
-                        title: "Database setup thành công",
-                        description: "Đang tải lại trang...",
-                      });
-                      
-                      setTimeout(() => {
-                        window.location.reload();
-                      }, 1500);
-                    } else {
-                      throw new Error(result.errors.join(', '));
-                    }
-                  } else {
-                    toast({
-                      title: "Database đã sẵn sàng",
-                      description: "Đang tải lại trang...",
-                    });
-                    
-                    setTimeout(() => {
-                      window.location.reload();
-                    }, 1000);
-                  }
-                  
-                } catch (error: unknown) {
-                  const err = error as Error;
-                  console.error('Database setup error:', err);
-                  toast({
-                    title: "Lỗi setup database",
-                    description: err.message,
-                    variant: "destructive"
-                  });
-                } finally {
-                  setSettingUpDatabase(false);
-                }
-              }}
-              className="w-full bg-blue-600 hover:bg-blue-700"
-              disabled={settingUpDatabase}
-            >
-              <Database className={`h-4 w-4 mr-2 ${settingUpDatabase ? 'animate-spin' : ''}`} />
-              {settingUpDatabase ? 'Đang setup...' : 'Setup Database Tables'}
-            </Button>
-            
-            <Button 
-              onClick={async () => {
-                try {
-                  console.log('Fixing RLS policies...');
-                  const result = await DatabaseSetupService.fixAppConfigPolicies();
-                  
-                  if (result.success) {
-                    toast({
-                      title: "RLS policies fixed",
-                      description: "Database permissions updated. Reloading...",
-                    });
-                    
-                    setTimeout(() => {
-                      window.location.reload();
-                    }, 1500);
-                  } else {
-                    toast({
-                      title: "Fix failed", 
-                      description: result.error,
-                      variant: "destructive"
-                    });
-                  }
-                } catch (error: unknown) {
-                  const err = error as Error;
-                  toast({
-                    title: "Error fixing permissions",
-                    description: err.message,
-                    variant: "destructive"
-                  });
-                }
-              }}
-              variant="secondary" 
-              className="w-full"
-            >
-              <Shield className="h-4 w-4 mr-2" />
-              Fix Database Permissions
-            </Button>
-
             <Button onClick={loadSystemStatus} variant="outline" className="w-full">
               <RefreshCw className="h-4 w-4 mr-2" />
               Thử lại
@@ -404,7 +286,7 @@ const SystemAdministration = () => {
           </div>
           
           <div className="mt-4 text-xs text-gray-500">
-            <p>Nếu vấn đề vẫn tiếp tục, có thể database chưa có tables cần thiết.</p>
+            <p>Nếu vấn đề vẫn tiếp tục, vui lòng kiểm tra:</p>
             <p>Click "Setup Database Tables" để tự động tạo tables.</p>
             
             <div className="mt-2 p-2 bg-gray-50 rounded text-left">
