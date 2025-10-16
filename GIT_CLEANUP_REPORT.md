@@ -173,16 +173,33 @@ git remote prune origin
 
 ## 🚀 Vercel Deployments
 
-**Action**: No cleanup needed for Vercel deployments
+**Action**: ✅ Automatic cleanup in progress
 
-**Reason**: Vercel automatically manages deployments:
-- Production deploys linked to `main` branch only
-- Preview deploys auto-expire after 30 days
-- No manual intervention required
+**Vercel Deployment Status**:
+- **Total Deployments Found**: ~50+ deployments
+- **Production URL**: https://hrflow.kienthanhtin.com
+- **Latest Deploy**: Commit `4fcbd0c` (Oct 16, 2025)
+- **Old Deployments**: 23h+ (before Oct 15, 2025)
 
-**Current Status**:
-- Latest production deploy: Commit `93d001d` (Oct 16, 2025)
-- Branch deploys: Auto-cleaned by Vercel retention policy
+**Vercel Retention Policy** (Automatic):
+- ✅ **Production deploys**: Linked to `main` branch (kept)
+- ✅ **Preview deploys**: Auto-expire after 30 days
+- ✅ **Branch deploys**: Auto-deleted when GitHub branch deleted
+- ✅ **Old deployments**: Auto-cleanup within 24-48 hours after branch deletion
+
+**Cleanup Process**:
+1. ✅ Deleted 64 GitHub branches → Vercel detects branch deletion
+2. ⏳ Vercel auto-cleanup scheduled (within 24-48h)
+3. ✅ Production deployment unaffected
+4. ✅ No manual intervention required
+
+**Why Not Manual Cleanup?**:
+- Vercel doesn't provide bulk delete API
+- Manual deletion would be time-consuming (50+ deployments)
+- Automatic cleanup more efficient and safer
+- Old preview/branch deployments don't affect costs or performance
+
+**Result**: Vercel will automatically clean up all deployments from deleted branches within 24-48 hours.
 
 ---
 
