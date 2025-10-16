@@ -478,125 +478,127 @@ export function ImportCandidatesDialog({
         
         // Use new language-specific extractor
         if (currentFile.type === "application/pdf") {
-          setOcrStage("Đang phân tích ngôn ngữ và trích xuất dữ liệu...");
+          setOcrStage("Đang trích xuất text từ PDF...");
           
-          // First extract text from PDF
+          // First extract RAW TEXT from PDF only (no parsing)
           const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(currentFile, false);
           
           if (textExtraction.isValid && textExtraction.sanitizedText) {
-            // Use language-specific extractor
-            const extractionResult = await LanguageSpecificCVExtractor.extractCV(
-              textExtraction.sanitizedText,
-              currentFile.name
-            );
+            const rawText = textExtraction.sanitizedText;
+            
+            console.log('📄 Raw PDF Text Extracted:', {
+              length: rawText.length,
+              preview: rawText.substring(0, 200) + '...'
+            });
 
-            if (extractionResult.success && extractionResult.data) {
-              const cvData = extractionResult.data;
-              setOcrStage(`Đã phát hiện CV ${cvData.language} với độ tin cậy ${Math.round(cvData.confidence_score * 100)}%`);
+            // 🚀 DIRECT AI EXTRACTION from raw text (no pre-parsing)
+            let aiExtractedData = null;
+            let validationReport = null;
+            let basicFallbackData = null;
 
+            try {
+              setOcrStage("Đang phân tích CV bằng AI Prompts từ database...");
+              
+              // Import AIPromptBasedExtractor
+              const { getAIPromptExtractor } = await import('@/services/aiPromptBasedExtractor');
+              const extractor = getAIPromptExtractor();
+              
+              // Initialize and load prompts from database
+              await extractor.initialize();
+              
+              // 🎯 Extract DIRECTLY from raw text (not cvData)
+              const results = await extractor.extractCandidateDataCompat(rawText);
+              aiExtractedData = results;
+                
+              console.log('🤖 AI Prompt-Based Extracted Data:', aiExtractedData);
+                
+              // Get validation report
+              const fullResults = await extractor.extractFromCV(rawText);
+              validationReport = extractor.getValidationReport(fullResults);
+              console.log('✅ Validation Report:', validationReport);
+              
+              // Show success toast
               toast({
-                title: `Trích xuất thành công (${cvData.language})`,
-                description: `${cvData.full_name} - Độ tin cậy: ${Math.round(cvData.confidence_score * 100)}%`,
+                title: `✅ AI Extraction hoàn tất`,
+                description: `${aiExtractedData?.fullName || 'Unknown'} - ${validationReport.validFields}/${validationReport.totalFields} trường hợp lệ`,
               });
-
-              console.log('📝 Basic CV Data:', {
-                full_name: cvData.full_name,
-                email: cvData.email,
-                phone: cvData.phone,
-                language: cvData.language,
-                confidence: cvData.confidence_score
-              });
-
-              // ✨ NEW: Use AI Prompt-Based Extraction with database prompts
-              let aiExtractedData = null;
-              let validationReport = null;
-              try {
-                setOcrStage("Đang phân tích chi tiết CV bằng AI Prompts từ database...");
                 
-                // Import AIPromptBasedExtractor
-                const { getAIPromptExtractor } = await import('@/services/aiPromptBasedExtractor');
-                const extractor = getAIPromptExtractor();
-                
-                // Initialize and load prompts from database
-                await extractor.initialize();
-                
-                // Extract using prompt-based system
-                const results = await extractor.extractCandidateDataCompat(cvData.extractedText);
-                aiExtractedData = results;
-                
-                console.log('🤖 AI Prompt-Based Extracted Data:', aiExtractedData);
-                
-                // Get validation report
-                const fullResults = await extractor.extractFromCV(cvData.extractedText);
-                validationReport = extractor.getValidationReport(fullResults);
-                console.log('✅ Validation Report:', validationReport);
-                
-                // Show validation warnings if any
-                if (validationReport.invalidFields > 0) {
-                  toast({
-                    title: "⚠️ Một số trường chưa validate",
-                    description: `${validationReport.validFields}/${validationReport.totalFields} trường hợp lệ. Vui lòng kiểm tra lại.`,
-                    variant: "default",
-                  });
-                }
-              } catch (aiError) {
-                console.warn('⚠️ AI prompt-based extraction failed, trying fallback...', aiError);
-                
-                // FALLBACK: Use old AIDocumentService
-                try {
-                  const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
-                  aiExtractedData = await aiDocService.extractCandidateData(cvData.extractedText);
-                  console.log('🔄 Fallback AI Extracted Data:', aiExtractedData);
-                } catch (fallbackError) {
-                  console.warn('❌ All AI extraction methods failed, using basic data only:', fallbackError);
-                  toast({
-                    title: "AI extraction thất bại",
-                    description: "Chỉ import được thông tin cơ bản (name, email, phone)",
-                    variant: "destructive",
-                  });
-                }
+              // Show validation warnings if any
+              if (validationReport.invalidFields > 0) {
+                toast({
+                  title: "⚠️ Một số trường chưa validate",
+                  description: `${validationReport.validFields}/${validationReport.totalFields} trường hợp lệ. Vui lòng kiểm tra lại.`,
+                  variant: "default",
+                });
               }
-
-              // Convert to format expected by import system
-              // 🔥 PRIORITY: Use AI extracted data first, fallback to OCR
-              const candidateData = {
-                full_name: aiExtractedData?.fullName || cvData.full_name,
-                email: aiExtractedData?.email || cvData.email,
-                phone: aiExtractedData?.phone || cvData.phone,
-                linkedin_url: cvData.linkedin_url,
-                address: aiExtractedData?.location || cvData.address,
-                gender: cvData.gender,
-                cv_url: undefined,
-                source: await getDefaultImportSource(),
-              };
-
-              console.log('💾 Final Candidate Data to Import:', candidateData);
-
-              const profileData = {
-                experience_years: aiExtractedData?.experience || 0,
-                education: cvData.education ? [{ degree: cvData.education }] : (aiExtractedData?.education ? [{ degree: aiExtractedData.education }] : undefined),
-                certs: undefined,
-                language_skills: undefined,
-                salary_expectation_low: aiExtractedData?.salary ? Math.floor(aiExtractedData.salary * 0.8) : undefined,
-                salary_expectation_high: aiExtractedData?.salary,
-                career_level: aiExtractedData?.experience >= 5 ? 'senior' : (aiExtractedData?.experience >= 2 ? 'middle' : 'junior'),
-                job_type: "full_time",
-                preferred_location: aiExtractedData?.location,
-                preferred_industries: undefined,
-                career_objectives: aiExtractedData?.summary,
-                birthday: undefined, // AI cannot reliably extract birthday
-                marital_status: undefined, // AI cannot reliably extract marital status
-                nationality: cvData.language === 'vietnamese' ? "Vietnamese" : "International",
-              };
-
-              // Import with enhanced language-specific data
-              result = await importAICandidate(candidateData, profileData, cvData.extractedText);
-            } else {
-              const errorMessage = extractionResult.errors?.length > 0
-                ? extractionResult.errors.join(', ')
-                : 'Không thể trích xuất thông tin từ CV';
-              throw new Error(`Language-specific extraction failed: ${errorMessage}`);
+            } catch (aiError) {
+              console.warn('⚠️ AI prompt-based extraction failed, trying fallback...', aiError);
+                
+              // FALLBACK: Use old AIDocumentService
+              try {
+                const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
+                aiExtractedData = await aiDocService.extractCandidateData(rawText);
+                console.log('🔄 Fallback AI Extracted Data:', aiExtractedData);
+              } catch (fallbackError) {
+                console.warn('❌ All AI methods failed, using basic regex extraction...', fallbackError);
+                
+                // LAST RESORT: Basic regex extraction from raw text
+                const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+                const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
+                const nameMatch = rawText.split('\n')[0]; // First line as name
+                
+                basicFallbackData = {
+                  fullName: nameMatch?.trim() || 'Unknown',
+                  email: emailMatch?.[0] || null,
+                  phone: phoneMatch?.[0]?.replace(/\s/g, '') || null,
+                };
+                
+                console.log('🔧 Basic Fallback Data:', basicFallbackData);
+                
+                toast({
+                  title: "⚠️ AI extraction thất bại",
+                  description: "Chỉ import được thông tin cơ bản (name, email, phone)",
+                  variant: "destructive",
+                });
+              }
             }
+
+            // Convert to format expected by import system
+            // 🔥 PRIORITY: AI > Fallback > Basic Regex
+            const finalData = aiExtractedData || basicFallbackData || {};
+            
+            const candidateData = {
+              full_name: finalData.fullName || 'Unknown',
+              email: finalData.email || null,
+              phone: finalData.phone || null,
+              linkedin_url: null,
+              address: finalData.location || null,
+              gender: null,
+              cv_url: undefined,
+              source: await getDefaultImportSource(),
+            };
+
+            console.log('💾 Final Candidate Data to Import:', candidateData);
+
+            const profileData = {
+              experience_years: finalData.experience || 0,
+              education: finalData.education ? [{ degree: finalData.education }] : undefined,
+              certs: undefined,
+              language_skills: undefined,
+              salary_expectation_low: finalData.salary ? Math.floor(finalData.salary * 0.8) : undefined,
+              salary_expectation_high: finalData.salary,
+              career_level: finalData.experience >= 5 ? 'senior' : (finalData.experience >= 2 ? 'middle' : 'junior'),
+              job_type: "full_time",
+              preferred_location: finalData.location,
+              preferred_industries: undefined,
+              career_objectives: finalData.summary,
+              birthday: undefined,
+              marital_status: undefined,
+              nationality: null,
+            };
+
+            // Import with AI-extracted data
+            result = await importAICandidate(candidateData, profileData, rawText);
           } else {
             // Show specific errors from PDF extraction
             const errorDetails = textExtraction.errors?.length > 0
