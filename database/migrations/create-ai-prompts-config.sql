@@ -37,7 +37,7 @@ CREATE POLICY "Admin full access to ai_extraction_prompts"
     EXISTS (
       SELECT 1 FROM user_roles
       WHERE user_roles.user_id = auth.uid()
-      AND user_roles.role_name IN ('admin', 'senior_manager')
+      AND user_roles.role_code IN ('admin', 'senior_manager')
     )
   );
 
