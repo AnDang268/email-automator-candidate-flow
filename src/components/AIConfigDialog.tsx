@@ -30,9 +30,10 @@ import {
 } from "lucide-react";
 import {
   AIConfigService,
-  GeminiAIConfig as AIConfig,
+  LegacyAIConfig as AIConfig,
   AIConfigValidation,
 } from "@/services/aiConfigService";
+import { AIConfigSyncService } from "@/services/aiConfigSyncService";
 import { toast } from "sonner";
 
 interface AIConfigDialogProps {
@@ -104,13 +105,13 @@ export function AIConfigDialog({
 
     setIsSaving(true);
     try {
-      // Save to legacy Gemini config (ai.gemini.* keys)
+      // Save to database (app_config table)
       await AIConfigService.saveConfig(config);
 
-      // Sync to new Provider system for future compatibility
-      await AIConfigService.syncGeminiConfigToProvider(config);
+      // Sync to new provider system (if needed)
+      await AIConfigSyncService.syncConfigToProvider(config);
 
-      toast.success("AI configuration saved successfully!");
+      toast.success("AI configuration saved to database successfully!");
       onOpenChange?.(false);
     } catch (error) {
       const errorMessage =

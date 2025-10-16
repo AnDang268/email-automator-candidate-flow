@@ -694,24 +694,19 @@ export class LanguageSpecificCVExtractor {
   private static extractNameFromFilename(fileName: string): string {
     if (!fileName) return '';
     
-    // Clean filename: remove numbers, dots, "CV", etc.
-    let cleanedName = fileName
-      .replace(/\.pdf$/i, '')                          // Remove .pdf
-      .replace(/^\d+[\.\s]*/, '')                      // Remove leading numbers like "7. "
-      .replace(/[_-]/g, ' ')                           // Replace _ and - with spaces
-      .replace(/\b(CV|RESUME|BACKEND|FRONTEND|DEVELOPER|ENGINEER|FULLSTACK)\b/gi, '') // Remove job titles
-      .trim();
-    
-    // Split into words
-    const words = cleanedName.split(/\s+/).filter(w => w.length > 1);
-    
-    // Validate: Must have 2-5 words, all starting with capital letters or all uppercase
-    if (words.length >= 2 && words.length <= 5) {
-      const allValidWords = words.every(word => /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/i.test(word));
+    // Handle underscore-separated names (NGUYEN_VAN_A.pdf)
+    if (fileName.match(/^[A-Z]+(_[A-Z]+){1,5}\.pdf$/i)) {
+      const baseName = fileName.replace(/\.pdf$/i, '');
+      const parts = baseName.split('_');
       
-      if (allValidWords) {
-        return words
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      // Filter out job titles
+      const nameParts = parts.filter(part => 
+        !['BACKEND', 'FRONTEND', 'DEVELOPER', 'ENGINEER', 'CV'].includes(part.toUpperCase())
+      );
+      
+      if (nameParts.length >= 2 && nameParts.length <= 5) {
+        return nameParts
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
           .join(' ');
       }
     }

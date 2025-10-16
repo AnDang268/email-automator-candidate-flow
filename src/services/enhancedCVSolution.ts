@@ -552,14 +552,20 @@ export class EnhancedCVSolution {
         .from('candidate-cvs')
         .getPublicUrl(fileUpload.path);
 
-      // Insert candidate data
+      // Get default source
+      const defaultSource = await this.getDefaultImportSource();
+
+      // Insert candidate data with correct schema fields
       const { data: candidateData, error: candidateError } = await supabase
         .from('candidates')
         .insert({
           full_name: enhancedData.full_name,
           email: enhancedData.email,
           phone: enhancedData.phone,
-          cv_url: urlData.publicUrl
+          cv_url: urlData.publicUrl,
+          linkedin_url: enhancedData.linkedin_url,
+          gender: enhancedData.gender,
+          source: defaultSource
         })
         .select()
         .single();
@@ -575,27 +581,46 @@ export class EnhancedCVSolution {
         return { success: false, error: `Database insert failed: ${candidateError.message}` };
       }
 
+      // Prepare profile data with correct schema mapping
+      const profileData: any = {
+        candidate_id: candidateData.id,
+        experience_years: enhancedData.parsed_experience_years || 0,
+      };
+
+      // Add skills if available (TEXT field)
+      if (enhancedData.skills) {
+        profileData.skills = enhancedData.skills;
+      }
+
+      // Add education if available (JSONB field - parse string to JSON if needed)
+      if (enhancedData.education) {
+        try {
+          // If education is a string, try to convert it to a structured format
+          if (typeof enhancedData.education === 'string') {
+            profileData.education = [{ description: enhancedData.education }];
+          } else {
+            profileData.education = enhancedData.education;
+          }
+        } catch (e) {
+          console.warn('Failed to parse education data:', e);
+          profileData.education = [{ description: String(enhancedData.education) }];
+        }
+      }
+
+      // Add language skills if available (should be JSONB)
+      if (enhancedData.language) {
+        profileData.language_skills = { primary: enhancedData.language };
+      }
+
+      // Add certifications if available
+      if (enhancedData.parsed_skills && enhancedData.parsed_skills.length > 0) {
+        profileData.technical_skills = { skills: enhancedData.parsed_skills };
+      }
+
       // Store extended data in candidate_profiles table
       const { error: profileError } = await supabase
         .from('candidate_profiles')
-        .insert({
-          candidate_id: candidateData.id,
-          address: enhancedData.address,
-          linkedin_url: enhancedData.linkedin_url,
-          skills: enhancedData.skills,
-          experience: enhancedData.experience,
-          education: enhancedData.education,
-          language: enhancedData.language,
-          extraction_method: enhancedData.extraction_method,
-          extraction_confidence: enhancedData.extraction_confidence,
-          data_quality_score: enhancedData.data_quality_score,
-          parsed_skills: enhancedData.parsed_skills,
-          parsed_experience_years: enhancedData.parsed_experience_years,
-          parsed_education_level: enhancedData.parsed_education_level,
-          processing_notes: enhancedData.processing_notes,
-          original_filename: enhancedData.source_file,
-          file_size: enhancedData.file_size
-        });
+        .insert(profileData);
 
       if (profileError) {
         console.warn('Profile insert warning:', profileError);
@@ -608,6 +633,26 @@ export class EnhancedCVSolution {
     } catch (error) {
       console.error('Storage error:', error);
       return { success: false, error: `Storage failed: ${error.message}` };
+    }
+  }
+
+  private static async getDefaultImportSource(): Promise<string> {
+    try {
+      const { data, error } = await supabase
+        .from('candidate_sources')
+        .select('id')
+        .eq('name', 'CV_IMPORT')
+        .maybeSingle();
+
+      if (error || !data) {
+        // Return a default value if source not found
+        return 'CV_IMPORT';
+      }
+
+      return data.id;
+    } catch (error) {
+      console.warn('Failed to get default import source:', error);
+      return 'CV_IMPORT';
     }
   }
 
