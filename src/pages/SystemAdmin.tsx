@@ -80,8 +80,6 @@ const SystemAdministration = () => {
   const [aiSystemStatus, setAiSystemStatus] = useState<any>(null);
   const [isAIAvailable, setIsAIAvailable] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
-  const [isAIAvailable, setIsAIAvailable] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
 
   const { toast } = useToast();
   const loadSystemStatus = useCallback(async () => {
