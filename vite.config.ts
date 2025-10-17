@@ -75,6 +75,9 @@ export default defineConfig(({ mode }) => ({
     minify: mode === 'production' ? 'terser' : false,
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
+      external: [
+        'pdf-parse', // Node.js only - not for browser
+      ],
       output: {
         manualChunks: {
           // Vendor chunks
