@@ -61,6 +61,7 @@ import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
+import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
 
 /**
@@ -473,18 +474,46 @@ export function ImportCandidatesDialog({
             source: await getDefaultImportSource(),
           };
 
+          // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
+          const experienceYears = enhancedData.parsed_experience_years ||
+                                  CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
+
+          const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
+
+          const skills = CVDataExtractorUtils.parseSkills(enhancedData.parsed_skills) ||
+                         enhancedData.skills ||
+                         CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
+
+          const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
+
+          const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
+
+          const educationLevel = enhancedData.parsed_education_level ||
+                                CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
+
+          console.log('✅ Enhanced data extraction complete:', {
+            experienceYears,
+            salaryRange: `${salaryLow || 0} - ${salaryHigh || 0}`,
+            careerLevel,
+            hasSkills: !!skills,
+            hasObjectives: !!careerObjectives,
+            educationLevel
+          });
+
           profileData = {
-            experience_years: 0, // Will be extracted from experience text
-            education: enhancedData.education ? [{ title: enhancedData.education }] : undefined,
+            experience_years: experienceYears, // ✅ FROM: parsed_experience_years OR extractedText
+            education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
+            skills: skills, // ✅ FROM: parsed_skills OR extractedText
+            technical_skills: enhancedData.parsed_skills ? { skills: enhancedData.parsed_skills } : undefined,
             certs: undefined,
-            language_skills: undefined,
-            salary_expectation_low: undefined,
-            salary_expectation_high: undefined,
-            career_level: undefined,
+            language_skills: enhancedData.language ? { primary: enhancedData.language } : undefined,
+            salary_expectation_low: salaryLow, // ✅ FROM: extractedText
+            salary_expectation_high: salaryHigh, // ✅ FROM: extractedText
+            career_level: careerLevel, // ✅ CALCULATED from experience_years
             job_type: "full_time",
-            preferred_location: undefined,
+            preferred_location: enhancedData.address,
             preferred_industries: undefined,
-            career_objectives: undefined,
+            career_objectives: careerObjectives, // ✅ FROM: extractedText
             birthday: undefined,
             marital_status: undefined,
             nationality: "Vietnamese",
