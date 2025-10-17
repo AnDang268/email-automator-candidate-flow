@@ -172,39 +172,93 @@ export class UniversalCVExtractor {
    */
   private static extractNameUniversal(text: string, fileName: string = '', language: string): string {
     console.log(`👤 UNIVERSAL name extraction (${language})...`);
-    
+
+    // 🎯 PRIORITY 0: Extract LARGE HEADER NAME (usually candidate's name)
+    const headerName = this.extractNameFromLargeHeader(text, language);
+    if (headerName && this.isValidCandidateName(headerName, language)) {
+      console.log(`✅ HEADER extraction (highest priority): "${headerName}"`);
+      return this.formatName(headerName);
+    }
+
     // Method 1: Pattern-based extraction
     const patternName = this.extractNameByPatterns(text, language);
-    if (patternName && this.isValidName(patternName, language)) {
+    if (patternName && this.isValidCandidateName(patternName, language)) {
       console.log(`✅ Pattern extraction: "${patternName}"`);
       return this.formatName(patternName);
     }
-    
+
     // Method 2: Position-based extraction (first lines)
     const positionName = this.extractNameByPosition(text);
-    if (positionName && this.isValidName(positionName, language)) {
+    if (positionName && this.isValidCandidateName(positionName, language)) {
       console.log(`✅ Position extraction: "${positionName}"`);
       return this.formatName(positionName);
     }
-    
+
     // Method 3: Context-based extraction (near contact info)
     const contextName = this.extractNameByContext(text, language);
-    if (contextName && this.isValidName(contextName, language)) {
+    if (contextName && this.isValidCandidateName(contextName, language)) {
       console.log(`✅ Context extraction: "${contextName}"`);
       return this.formatName(contextName);
     }
-    
+
     // Method 4: Filename extraction
     const filenameName = this.extractNameFromFilename(fileName);
-    if (filenameName && this.isValidName(filenameName, language)) {
+    if (filenameName && this.isValidCandidateName(filenameName, language)) {
       console.log(`✅ Filename extraction: "${filenameName}"`);
       return this.formatName(filenameName);
     }
-    
+
     console.warn(`❌ No valid name found with any method`);
     return '';
   }
   
+  /**
+   * 🎯 EXTRACT NAME FROM LARGE HEADER (HIGHEST PRIORITY)
+   * Tìm tên ứng viên trong tiêu đề lớn ở đầu CV - thường là tên thật
+   */
+  private static extractNameFromLargeHeader(text: string, language: string): string {
+    const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 2);
+
+    // Check first 5 lines for ALL-CAPS names or title-case names
+    for (let i = 0; i < Math.min(5, lines.length); i++) {
+      const line = lines[i];
+
+      // Skip lines with job titles or labels
+      if (/^(Họ và tên|Họ tên|Full Name|Name|Email|Phone|Address|CV|Resume|Curriculum Vitae)/i.test(line)) {
+        continue;
+      }
+
+      // Skip lines with role indicators (not candidate name)
+      if (/(Chủ tịch|CT\.|Giám đốc|GĐ\.|Trưởng phòng|TP\.|Manager|Director|CEO|CFO|CTO)/i.test(line)) {
+        console.log(`⚠️ Skipping line with role title: "${line}"`);
+        continue;
+      }
+
+      // Look for ALL-CAPS names (common in Vietnamese CVs)
+      const allCapsMatch = line.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]{4,50})$/);
+      if (allCapsMatch) {
+        const potentialName = allCapsMatch[1].trim();
+        // Validate it's not a job title or section header
+        if (!/(ỨNG TUYỂN|CURRICULUM|RESUME|THÔNG TIN|INFORMATION|KINH NGHIỆM|EXPERIENCE|HỌC VẤN|EDUCATION|KẾ TOÁN|ACCOUNTANT)/i.test(potentialName)) {
+          console.log(`✅ Found ALL-CAPS header name: "${potentialName}"`);
+          return potentialName;
+        }
+      }
+
+      // Look for Title Case names (Châu Văn Lên)
+      const titleCaseMatch = line.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+){1,4})$/);
+      if (titleCaseMatch) {
+        const potentialName = titleCaseMatch[1].trim();
+        if (!/(Ứng Tuyển|Curriculum|Resume|Thông Tin|Information|Kinh Nghiệm|Experience|Học Vấn|Education)/i.test(potentialName)) {
+          console.log(`✅ Found Title-Case header name: "${potentialName}"`);
+          return potentialName;
+        }
+      }
+    }
+
+    return '';
+  }
+
   /**
    * PATTERN-BASED NAME EXTRACTION
    */
@@ -509,32 +563,96 @@ export class UniversalCVExtractor {
    * VALIDATE NAME - Works for both languages
    */
   private static isValidName(name: string, language: string): boolean {
-    if (!name || name.length < 2 || name.length > 60) return false;
-    
+    return this.isValidCandidateName(name, language);
+  }
+
+  /**
+   * 🔒 ENHANCED CANDIDATE NAME VALIDATION
+   * Validates that the name is actually a candidate's name, not a job title or other person
+   */
+  private static isValidCandidateName(name: string, language: string): boolean {
+    if (!name || name.length < 2 || name.length > 60) {
+      console.log(`❌ Invalid name length: ${name?.length || 0}`);
+      return false;
+    }
+
     const words = name.trim().split(/\s+/);
-    if (words.length < 1 || words.length > 8) return false;
-    
+    if (words.length < 2 || words.length > 8) {
+      console.log(`❌ Invalid word count: ${words.length} (expected 2-8)`);
+      return false;
+    }
+
     // Check for PDF metadata
-    if (this.containsPDFMetadata(name)) return false;
-    
+    if (this.containsPDFMetadata(name)) {
+      console.log(`❌ Contains PDF metadata: "${name}"`);
+      return false;
+    }
+
     // Check for invalid characters
-    if (/[\d@#$%^&*()_+=[\]{};:"\\|<>?/]/.test(name)) return false;
-    
+    if (/[\d@#$%^&*()_+=[\]{};:"\\|<>?/]/.test(name)) {
+      console.log(`❌ Contains invalid characters: "${name}"`);
+      return false;
+    }
+
+    // ⚠️ CRITICAL: Check for job titles or role indicators (not candidate's name)
+    const roleKeywords = [
+      'Chủ tịch', 'Chủ Tịch', 'CT.', 'CT. HĐQT',
+      'Giám đốc', 'Giám Đốc', 'GĐ.', 'TGĐ',
+      'Trưởng phòng', 'Trưởng Phòng', 'TP.',
+      'Phó giám đốc', 'Phó Giám Đốc',
+      'Manager', 'Director', 'CEO', 'CFO', 'CTO', 'COO',
+      'Chairman', 'President', 'Vice President'
+    ];
+
+    for (const keyword of roleKeywords) {
+      if (name.includes(keyword)) {
+        console.log(`❌ Name contains role keyword "${keyword}": "${name}"`);
+        return false;
+      }
+    }
+
+    // ⚠️ CRITICAL: Check for weird patterns like "Toán Ki Toán"
+    // These are usually OCR errors or metadata corruption
+    const weirdPatterns = [
+      /\b(\w+)\s+\w+\s+\1\b/i, // Repeated words: "Toán Ki Toán"
+      /^[A-Z][a-z]+ [A-Z][a-z] [A-Z][a-z]+$/,  // Pattern like "Word Wo Word"
+    ];
+
+    for (const pattern of weirdPatterns) {
+      if (pattern.test(name)) {
+        console.log(`❌ Name matches weird pattern: "${name}"`);
+        return false;
+      }
+    }
+
     // Language-specific validation
     if (language === 'vietnamese') {
       // Check for common Vietnamese family names
       const vietnameseFamilyNames = [
-        'nguyen', 'tran', 'le', 'pham', 'hoang', 'huynh', 'phan', 'vu', 'vo', 'dang',
-        'bui', 'do', 'ho', 'ngo', 'duong', 'ly', 'mai', 'cao', 'lam', 'minh', 'quyen'
+        'nguyễn', 'trần', 'lê', 'phạm', 'hoàng', 'huỳnh', 'phan', 'vũ', 'võ', 'đặng',
+        'bùi', 'đỗ', 'hồ', 'ngô', 'dương', 'lý', 'mai', 'cao', 'lâm', 'châu', 'quyên',
+        'nguyen', 'tran', 'le', 'pham', 'hoang', 'huynh', 'vu', 'vo', 'dang',
+        'bui', 'do', 'ho', 'ngo', 'duong', 'ly', 'chau'
       ];
-      
+
       const firstWord = words[0].toLowerCase();
-      if (vietnameseFamilyNames.includes(firstWord)) return true;
+      const hasValidFamilyName = vietnameseFamilyNames.includes(firstWord);
+
+      if (!hasValidFamilyName) {
+        console.log(`⚠️ Vietnamese name without recognized family name: "${name}"`);
+        // Don't reject completely, but it's suspicious
+      }
     }
-    
+
     // Check for valid character pattern
     const validPattern = /^[A-Za-zÀ-ỹĐđ\s.,-]+$/;
-    return validPattern.test(name);
+    if (!validPattern.test(name)) {
+      console.log(`❌ Invalid character pattern: "${name}"`);
+      return false;
+    }
+
+    console.log(`✅ Valid candidate name: "${name}"`);
+    return true;
   }
   
   /**
