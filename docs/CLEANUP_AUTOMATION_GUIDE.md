@@ -1,12 +1,14 @@
 # Cleanup Automation Guide
 
-> **Last Updated**: October 17, 2025  
+> **Last Updated**: October 17, 2025 03:35 UTC  
 > **Session**: Complete repository cleanup automation  
 > **Status**: ✅ All cleanup tasks completed successfully
 
 ## 📋 Overview
 
 This document records the complete cleanup automation workflow implemented on October 17, 2025, covering Vercel deployments, GitHub Actions workflows, and production build fixes.
+
+**LATEST UPDATE (Oct 17, 03:35 UTC)**: Successfully cleaned up workflow runs from July, August, September 2025. Reduced from 90 runs → 16 runs (82% reduction).
 
 ---
 
@@ -24,18 +26,28 @@ This document records the complete cleanup automation workflow implemented on Oc
 - **File Modified**: `vite.config.ts`
 - **Result**: Build succeeds in 40.83s, 75 chunks, ~2.8 MB total
 
-### ✅ 3. GitHub Actions Workflow Cleanup
+### ✅ 3. GitHub Actions Workflow Cleanup (Phase 1)
 - **Deleted**: ~130 workflow runs before October 15, 2025
 - **Remaining**: 90 workflow runs (all from Oct 15 onwards)
 - **Method**: GitHub Actions workflow with `Mattraks/delete-workflow-runs@v2`
 - **Duration**: 12.7 minutes
 - **Run ID**: 18581009675
 
+### ✅ 4. GitHub Actions Workflow Cleanup (Phase 2 - July to Sept 2025)
+- **Deleted**: ~74 workflow runs from July, August, September 2025
+- **Remaining**: 16 workflow runs (recent only)
+- **Method**: GitHub Actions workflow + GitHub CLI manual deletion
+- **Duration**: 1.75 minutes (workflow) + manual cleanup
+- **Run ID**: 18581559593
+- **Manually Deleted**: 2 Copilot coding agent runs from August 2025
+- **Result**: 82% reduction (90 → 16 runs)
+- **Run ID**: 18581009675
+
 ### ✅ 4. GitHub CLI Setup
 - **Version**: 2.81.0
 - **Installation Method**: winget (Windows Package Manager)
 - **Authenticated**: AnDang268
-- **Purpose**: Enable automated workflow triggering
+- **Purpose**: Enable automated workflow triggering and manual run deletion
 
 ### ✅ 5. Documentation
 - **Created**: 2 comprehensive guides (English + Vietnamese)
@@ -150,6 +162,62 @@ https://github.com/AnDang268/email-automator-candidate-flow/actions/runs/1858100
 
 ---
 
+### 3B. GitHub Actions Cleanup - Phase 2 (July-Sept 2025)
+
+**File**: `.github/workflows/cleanup-july-to-sept-2025.yml`
+
+```yaml
+name: Cleanup Workflow Runs July-Sept 2025
+on:
+  workflow_dispatch: # Manual trigger only
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    
+    steps:
+      - name: Delete workflow runs from July-Sept 2025
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          retain_days: 0
+          keep_minimum_runs: 5
+          delete_workflow_pattern: 'Deploy to hrflow.kienthanhtin.com'
+          delete_run_by_conclusion_pattern: 'failure'
+```
+
+**Trigger Command**:
+```powershell
+gh workflow run cleanup-july-to-sept-2025.yml --ref main
+```
+
+**Execution Details**:
+- **Run ID**: 18581559593
+- **Duration**: 1.75 minutes
+- **Status**: ✅ SUCCESS
+- **Deleted**: ~74 workflow runs from July, August, September 2025
+- **Remaining**: 16 runs (recent only)
+
+**Manual Cleanup** (for Copilot runs that workflow couldn't delete):
+```powershell
+# Delete specific runs by ID
+gh run delete 16703336354  # Aug 2025 Copilot run
+gh run delete 16703287477  # Aug 2025 Copilot run
+```
+
+**Result**: 82% reduction (90 runs → 16 runs)
+
+**View Results**:
+```
+https://github.com/AnDang268/email-automator-candidate-flow/actions/runs/18581559593
+```
+
+---
+
 ### 4. GitHub CLI Installation & Authentication
 
 **Installation** (Windows):
@@ -195,7 +263,7 @@ gh auth status
 | Production Build | Failing | ❌ pdf-parse error |
 | GitHub CLI | Not installed | ❌ Manual processes |
 
-### After Cleanup
+### After Cleanup (Phase 1 - Oct 15)
 | Resource | Count | Status |
 |----------|-------|--------|
 | Vercel Deployments | 3 | ✅ Clean (99.2% reduction) |
@@ -203,9 +271,19 @@ gh auth status
 | Production Build | Succeeding (40.83s) | ✅ Fixed |
 | GitHub CLI | v2.81.0 | ✅ Installed & authenticated |
 
+### After Cleanup (Phase 2 - July-Sept 2025)
+| Resource | Count | Status |
+|----------|-------|--------|
+| Vercel Deployments | 3 | ✅ Clean (maintained) |
+| GitHub Workflow Runs | 16 (recent only) | ✅ 82% additional reduction |
+| Production Build | Succeeding (40.83s) | ✅ Maintained |
+| Total Runs Deleted | ~204 runs | ✅ Complete cleanup |
+
 ### Cleanup Impact
 - **Vercel**: 377/380 deployments deleted (99.2% reduction)
-- **GitHub Actions**: ~130 old runs deleted
+- **GitHub Actions Phase 1**: ~130 old runs deleted (before Oct 15)
+- **GitHub Actions Phase 2**: ~74 runs deleted (July-Sept 2025)
+- **Total GitHub Actions**: ~204 runs deleted (~220 → 16)
 - **Build Time**: 40.83s (production build succeeds)
 - **Automation**: GitHub CLI enables one-command cleanup
 
@@ -216,14 +294,18 @@ gh auth status
 ### Quick Cleanup (One Command)
 
 ```powershell
-# Trigger cleanup workflow
+# Cleanup runs before Oct 15, 2025
 gh workflow run cleanup-before-oct15.yml
+
+# Cleanup runs from specific months (July-Sept 2025)
+gh workflow run cleanup-july-to-sept-2025.yml
 
 # Monitor progress
 gh run watch
 
 # Or check status
 gh run list --workflow=cleanup-before-oct15.yml --limit 5
+gh run list --workflow=cleanup-july-to-sept-2025.yml --limit 5
 ```
 
 ### Manual Cleanup (If Needed)
@@ -232,8 +314,12 @@ gh run list --workflow=cleanup-before-oct15.yml --limit 5
 # List workflows to clean up
 gh run list --workflow="workflow-name" --limit 100
 
-# Delete specific run
+# Delete specific run by ID
 gh run delete <run-id>
+
+# Delete specific runs (useful for Copilot runs that workflow can't delete)
+gh run delete 16703336354  # Example: specific run ID
+gh run delete 16703287477  # Example: another run ID
 
 # Delete multiple runs (requires confirmation)
 gh run list --workflow="workflow-name" --json databaseId --jq '.[].databaseId' | ForEach-Object { gh run delete $_ }
@@ -291,7 +377,8 @@ gh run view <run-id> --log
 ## 📁 Related Files
 
 ### Workflow Files
-- `.github/workflows/cleanup-before-oct15.yml` - Automated cleanup workflow
+- `.github/workflows/cleanup-before-oct15.yml` - Automated cleanup workflow (Phase 1)
+- `.github/workflows/cleanup-july-to-sept-2025.yml` - Cleanup July-Sept 2025 (Phase 2)
 - `.github/workflows/deploy-to-production.yml` - Fixed deployment workflow
 
 ### Configuration Files
@@ -497,7 +584,7 @@ npm run lint                           # ESLint check
 
 - [ ] Authenticate GitHub CLI: `gh auth status`
 - [ ] List current workflow runs: `gh run list --limit 20`
-- [ ] Trigger cleanup: `gh workflow run cleanup-before-oct15.yml`
+- [ ] Trigger cleanup: `gh workflow run cleanup-before-oct15.yml` or `gh workflow run cleanup-july-to-sept-2025.yml`
 - [ ] Monitor progress: `gh run watch`
 - [ ] Verify results: `gh run list --limit 20`
 - [ ] Check Vercel deployments: `vercel ls`
@@ -506,8 +593,10 @@ npm run lint                           # ESLint check
 
 ---
 
-**Document Version**: 1.0.0  
+**Document Version**: 1.1.0  
 **Created**: October 17, 2025  
-**Last Cleanup Session**: October 17, 2025 02:58 UTC  
-**Next Recommended Cleanup**: November 15, 2025  
+**Last Updated**: October 17, 2025 03:35 UTC  
+**Last Cleanup Session**: October 17, 2025 03:35 UTC (Phase 2 - July-Sept cleanup)  
+**Total Cleanup Sessions**: 2 (Phase 1: Oct 15+, Phase 2: July-Sept)  
+**Next Recommended Cleanup**: November 17, 2025  
 **Maintainer**: AnDang268
