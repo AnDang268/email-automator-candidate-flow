@@ -117,6 +117,12 @@ npm run lint                   # ESLint check
 npm run typecheck             # TypeScript check
 npm run build                 # Production build (vite build --mode production)
 npm run build:dev             # Development build
+
+# Cleanup automation (NEW - see docs/CLEANUP_AUTOMATION_GUIDE.md)
+gh workflow run cleanup-before-oct15.yml    # Delete old GitHub Actions runs
+gh run watch                                # Monitor workflow progress
+vercel ls                                   # List Vercel deployments
+vercel rm <deployment-id> --yes             # Delete Vercel deployment
 ```
 
 ### Database Migration Pattern
@@ -303,6 +309,7 @@ if (aiMode && isAIAvailable) {
 - `docs/DATABASE.md` - Complete database schema + 16 CSV template mappings
 - `docs/EMAIL_AUTOMATION_SYSTEM.md` - Email system architecture
 - `docs/AI_MULTI_PROVIDER_SYSTEM.md` - AI provider configuration
+- `docs/CLEANUP_AUTOMATION_GUIDE.md` - ✨ **NEW**: Repository cleanup automation (Vercel, GitHub Actions, builds)
 
 ## 🔍 Quick Discovery Patterns
 
