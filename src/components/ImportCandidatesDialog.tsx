@@ -428,6 +428,40 @@ export function ImportCandidatesDialog({
           console.log("🎯 Using enhanced extraction data as primary source");
           const enhancedData = enhancedValidation.extractedData;
 
+          // ⭐ CRITICAL VALIDATION: Check if extracted name is PDF metadata/garbage
+          const isGarbageName = PDFImportFixService.isObviousPDFMetadata(enhancedData.full_name);
+
+          if (isGarbageName) {
+            console.error(`❌ REJECTED - Name appears to be PDF metadata: "${enhancedData.full_name}"`);
+            toast({
+              title: "Lỗi trích xuất CV",
+              description: `Tên ứng viên không hợp lệ: "${enhancedData.full_name}". Có thể file PDF bị lỗi hoặc chứa metadata.`,
+              variant: "destructive",
+            });
+            setIsUploading(false);
+            setUploadProgress(0);
+            return;
+          }
+
+          // ⭐ ADDITIONAL VALIDATION: Check if name is reasonable
+          const nameWords = enhancedData.full_name.trim().split(/\s+/);
+          const hasReasonableName = nameWords.length >= 2 &&
+                                    nameWords.length <= 5 &&
+                                    enhancedData.full_name.length >= 5 &&
+                                    enhancedData.full_name.length <= 50;
+
+          if (!hasReasonableName) {
+            console.error(`❌ REJECTED - Name format unreasonable: "${enhancedData.full_name}" (${nameWords.length} words, ${enhancedData.full_name.length} chars)`);
+            toast({
+              title: "Lỗi trích xuất CV",
+              description: `Tên ứng viên không đúng định dạng: "${enhancedData.full_name}". Vui lòng kiểm tra file CV.`,
+              variant: "destructive",
+            });
+            setIsUploading(false);
+            setUploadProgress(0);
+            return;
+          }
+
           candidateData = {
             full_name: enhancedData.full_name,
             email: enhancedData.email,
@@ -665,9 +699,42 @@ export function ImportCandidatesDialog({
 
             // Convert to format expected by import system
             // 🔥 PRIORITY: AI > Basic OCR > Regex Fallback
-            const finalData = aiExtractedData || basicFallbackData || {};            
+            const finalData = aiExtractedData || basicFallbackData || {};
+
+            // ⭐ CRITICAL VALIDATION: Check if extracted name is valid before importing
+            const extractedName = finalData.fullName || 'Unknown';
+            const isGarbageName = PDFImportFixService.isObviousPDFMetadata(extractedName);
+
+            if (isGarbageName) {
+              console.error(`❌ REJECTED - Name appears to be PDF metadata: "${extractedName}"`);
+              toast({
+                title: "Lỗi trích xuất CV",
+                description: `Tên ứng viên không hợp lệ: "${extractedName}". File PDF có thể bị lỗi.`,
+                variant: "destructive",
+              });
+              throw new Error(`Invalid candidate name detected: ${extractedName}`);
+            }
+
+            // ⭐ VALIDATE NAME FORMAT
+            const nameWords = extractedName.trim().split(/\s+/);
+            const hasReasonableName = nameWords.length >= 2 &&
+                                      nameWords.length <= 5 &&
+                                      extractedName.length >= 5 &&
+                                      extractedName.length <= 50 &&
+                                      extractedName !== 'Unknown';
+
+            if (!hasReasonableName) {
+              console.error(`❌ REJECTED - Name format unreasonable: "${extractedName}"`);
+              toast({
+                title: "Lỗi trích xuất CV",
+                description: `Tên ứng viên không đúng định dạng: "${extractedName}". Vui lòng kiểm tra file CV.`,
+                variant: "destructive",
+              });
+              throw new Error(`Invalid name format: ${extractedName}`);
+            }
+
             const candidateData = {
-              full_name: finalData.fullName || 'Unknown',
+              full_name: extractedName,
               email: finalData.email || '',
               phone: finalData.phone || '',
               linkedin_url: undefined,
@@ -677,7 +744,7 @@ export function ImportCandidatesDialog({
               source: await getDefaultImportSource(),
             };
 
-            console.log('💾 Final Candidate Data to Import:', candidateData);
+            console.log('💾 Final Candidate Data to Import (VALIDATED):', candidateData);
 
             const profileData = {
               experience_years: finalData.experience || 0,
