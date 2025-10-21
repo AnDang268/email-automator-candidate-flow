@@ -8,7 +8,15 @@
       "Bash(npm run preview)",
       "Bash(git push:*)",
       "Bash(for dir in docs/archive/*)",
-      "Bash(done)"
+      "Bash(done)",
+      "Bash(powershell:*)",
+      "Bash(npx tsc:*)",
+      "Bash(dir backups /s /b)",
+      "Bash(git rm supabase/migrations/20250131060000_remove_duplicate_email_trigger.sql supabase/migrations/20250131070000_improve_email_duplicate_prevention.sql supabase/migrations/20250131090000_fix_email_trigger_logic.sql supabase/migrations/20250131100000_simplify_email_trigger.sql supabase/migrations/20250131110000_improve_email_queue_system.sql supabase/migrations/20250131140000_add_webhook_trigger.sql supabase/migrations/20250131150000_fix_webhook_trigger.sql supabase/migrations/20250131160000_fix_webhook_function.sql supabase/migrations/20250131180000_create_webhook_trigger_manual.sql supabase/migrations/20250131190000_add_webhook_config.sql supabase/migrations/20250131210000_create_trigger_manual.sql supabase/migrations/20250131220000_remove_http_header.sql supabase/migrations/20250131230000_fix_http_header_type.sql supabase/migrations/20250131240000_fix_http_header_final.sql supabase/migrations/20250131250000_fix_empty_array_type_casting.sql supabase/migrations/20250131260000_connect_auth_to_n8n_webhooks.sql)",
+      "Bash(find . -type f ( -name \"*.test.ts\" -o -name \"*.test.tsx\" -o -name \"*.test.js\" -o -name \"*.spec.ts\" -o -name \"*.spec.tsx\" -o -name \"*.spec.js\" ) -not -path \"./node_modules/*\" -not -path \"./backups/*\")",
+      "Bash(git rm -r src/test/)",
+      "Bash(git rm .github/workflows/test-deploy.yml .github/workflows/test-setup.yml .github/workflows/deploy.yml.disabled .github/workflows/deploy-frontend.yml.disabled .github/workflows/cleanup-before-oct15.yml .github/workflows/cleanup-july-to-sept-2025.yml)",
+      "Bash(rm:*)"
     ],
     "deny": [],
     "ask": [],

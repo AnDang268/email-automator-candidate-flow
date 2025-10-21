@@ -62,6 +62,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
+import { CvImportManager } from "@/services/cvImportManager";
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
 
 /**
