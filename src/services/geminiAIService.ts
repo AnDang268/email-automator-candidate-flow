@@ -532,7 +532,122 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
   }
 
   /**
-   * Validate AI extraction quality
+   * 🆕 VALIDATE CANDIDATE NAME - Check for role keywords and invalid patterns
+   */
+  private static validateCandidateName(name: string): {
+    isValid: boolean;
+    errors: string[];
+  } {
+    const errors: string[] = [];
+
+    if (!name || name.length < 3) {
+      errors.push("Name is too short (minimum 3 characters)");
+      return { isValid: false, errors };
+    }
+
+    // ✅ Check for role keywords (Vietnamese + English)
+    const roleKeywords = [
+      'CT.', 'GĐ.', 'TGĐ', 'TP.', 'Phó',
+      'Chủ tịch', 'Chủ Tịch', 'Giám đốc', 'Giám Đốc', 'Tổng Giám đốc',
+      'Trưởng phòng', 'Trưởng Phòng', 'Phó Giám đốc',
+      'Kế toán', 'Kế Toán', 'Nhân viên', 'Chuyên viên',
+      'CEO', 'CFO', 'CTO', 'COO', 'CMO',
+      'Director', 'Manager', 'Chairman', 'President', 'Vice President', 'VP',
+      'Head of', 'Lead', 'Senior Manager', 'Accountant', 'Account Manager',
+      'HR Manager', 'Recruiter'
+    ];
+
+    for (const keyword of roleKeywords) {
+      if (name.includes(keyword)) {
+        errors.push(`🚨 Name contains role keyword: "${keyword}" - This is NOT the candidate name!`);
+        return { isValid: false, errors };
+      }
+    }
+
+    // ✅ Check for invalid characters (numbers, special chars)
+    if (/[\d@#$%^&*()_+=[\]{};:"\\|<>?/]/.test(name)) {
+      errors.push("Name contains invalid characters (numbers or special symbols)");
+      return { isValid: false, errors };
+    }
+
+    // ✅ Check word count (Vietnamese names: 2-5 words)
+    const words = name.trim().split(/\s+/);
+    if (words.length < 2) {
+      errors.push("Name must have at least 2 words (e.g., 'Nguyễn Văn A')");
+      return { isValid: false, errors };
+    }
+    if (words.length > 5) {
+      errors.push(`Name has too many words (${words.length}). Expected 2-5 words.`);
+      return { isValid: false, errors };
+    }
+
+    // ✅ Check for common garbage patterns
+    const garbagePatterns = [
+      /^(CV|CURRICULUM|RESUME|APPLICATION)/i,
+      /^(ỨNG TUYỂN|HỒ SƠ)/i,
+      /^(CONTACT|LIÊN HỆ|THÔNG TIN)/i
+    ];
+
+    for (const pattern of garbagePatterns) {
+      if (pattern.test(name)) {
+        errors.push(`Name contains garbage pattern: "${name}"`);
+        return { isValid: false, errors };
+      }
+    }
+
+    return { isValid: true, errors: [] };
+  }
+
+  /**
+   * 🆕 VALIDATE EMAIL FORMAT
+   */
+  private static validateEmail(email: string): {
+    isValid: boolean;
+    errors: string[];
+  } {
+    const errors: string[] = [];
+
+    if (!email || !email.includes("@")) {
+      errors.push("Email is missing or invalid format");
+      return { isValid: false, errors };
+    }
+
+    // Basic email validation
+    const emailRegex = /^[a-zA-Z0-9._%-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(email)) {
+      errors.push(`Email format is invalid: "${email}"`);
+      return { isValid: false, errors };
+    }
+
+    return { isValid: true, errors: [] };
+  }
+
+  /**
+   * 🆕 VALIDATE PHONE NUMBER
+   */
+  private static validatePhone(phone: string): {
+    isValid: boolean;
+    errors: string[];
+  } {
+    const errors: string[] = [];
+
+    if (!phone || phone.length < 8) {
+      errors.push("Phone number is too short (minimum 8 digits)");
+      return { isValid: false, errors };
+    }
+
+    // Remove formatting
+    const digitsOnly = phone.replace(/[^\d]/g, '');
+    if (digitsOnly.length < 8 || digitsOnly.length > 15) {
+      errors.push(`Phone has invalid length: ${digitsOnly.length} digits`);
+      return { isValid: false, errors };
+    }
+
+    return { isValid: true, errors: [] };
+  }
+
+  /**
+   * ✅ ENHANCED: Validate AI extraction quality with role keyword check
    */
   static validateAIExtraction(result: GeminiExtractionResult): {
     isValid: boolean;
@@ -540,19 +655,22 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
   } {
     const issues: string[] = [];
 
-    if (
-      !result.candidates.full_name ||
-      result.candidates.full_name.length < 3
-    ) {
-      issues.push("AI could not extract valid candidate name");
+    // ✅ NEW: Validate name with role keyword check
+    const nameValidation = this.validateCandidateName(result.candidates.full_name);
+    if (!nameValidation.isValid) {
+      issues.push(...nameValidation.errors);
     }
 
-    if (!result.candidates.email || !result.candidates.email.includes("@")) {
-      issues.push("AI could not extract valid email");
+    // ✅ NEW: Validate email with proper format check
+    const emailValidation = this.validateEmail(result.candidates.email);
+    if (!emailValidation.isValid) {
+      issues.push(...emailValidation.errors);
     }
 
-    if (!result.candidates.phone || result.candidates.phone.length < 8) {
-      issues.push("AI could not extract valid phone number");
+    // ✅ NEW: Validate phone with proper format check
+    const phoneValidation = this.validatePhone(result.candidates.phone);
+    if (!phoneValidation.isValid) {
+      issues.push(...phoneValidation.errors);
     }
 
     if (result.ai_confidence < 0.6) {
