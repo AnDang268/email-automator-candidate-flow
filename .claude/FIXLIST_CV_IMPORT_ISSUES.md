@@ -12,13 +12,13 @@
 | Priority | Total | Completed | In Progress | Pending |
 |----------|-------|-----------|-------------|---------|
 | P0 - Critical | 4 | 4 | 0 | 0 |
-| P1 - High | 7 | 2 | 0 | 5 |
+| P1 - High | 7 | 3 | 0 | 4 |
 | P2 - Medium | 7 | 0 | 0 | 7 |
 | P3 - Low | 3 | 0 | 0 | 3 |
-| **TOTAL** | **21** | **6** | **0** | **15** |
+| **TOTAL** | **21** | **7** | **0** | **14** |
 
-**Progress:** 29% (6/21 tasks completed)
-**Completed:** All P0 tasks ✅ + Tasks #5, #6 (AI optimization) ✅
+**Progress:** 33% (7/21 tasks completed) - 1/3 DONE! 🎉
+**Completed:** All P0 (4/4) ✅ + P1 AI optimization (3/7) ✅
 
 **Last updated:** 2025-10-21 (Session 2)
 
@@ -380,20 +380,29 @@ Return JSON format:
 
 ---
 
-### ❌ #7: Improve Gemini AI prompt với strict rules
-**Status:** 🔴 Pending
-**Assigned:** -
-**Started:** -
-**Completed:** -
+### ✅ #7: Improve Gemini AI prompt với strict rules
+**Status:** 🟢 COMPLETED
+**Assigned:** Claude Code
+**Started:** 2025-10-21 Session 2
+**Completed:** 2025-10-21 Session 2
 **Time estimate:** 3 hours
+**Actual time:** 0.5 hours
 
 **Issue:**
 - Prompt quá chung chung, thiếu examples
 - Không có instruction về candidate vs reference
 - Temperature 0.3 quá cao → Inconsistent
 
+**Commits:**
+- `c8495e7` - feat: Improve Gemini AI prompt with strict rules + lower temperature
+
 **Files affected:**
-- `src/services/geminiAIService.ts:95-135`
+- `src/services/geminiAIService.ts:95-164` ✅ IMPROVED
+  - Enhanced prompt with strict name extraction rules
+  - Added 2 detailed examples
+  - CV text truncation to 15000 chars
+- `src/services/aiConfigService.ts:242, 293` ✅ OPTIMIZED
+  - Default temperature: 0.7 → 0.1
 
 **Solution:**
 - See detailed prompt in main report above
