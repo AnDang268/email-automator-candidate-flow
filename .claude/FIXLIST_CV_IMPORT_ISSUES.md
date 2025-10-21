@@ -11,13 +11,13 @@
 
 | Priority | Total | Completed | In Progress | Pending |
 |----------|-------|-----------|-------------|---------|
-| P0 - Critical | 4 | 1 | 0 | 3 |
+| P0 - Critical | 4 | 4 | 0 | 0 |
 | P1 - High | 7 | 0 | 0 | 7 |
 | P2 - Medium | 6 | 0 | 0 | 6 |
 | P3 - Low | 3 | 0 | 0 | 3 |
-| **TOTAL** | **20** | **1** | **0** | **19** |
+| **TOTAL** | **20** | **4** | **0** | **16** |
 
-**Progress:** 5% (1/20 tasks completed)
+**Progress:** 20% (4/20 tasks completed) - ALL P0 CRITICAL TASKS DONE! ✅
 
 **Last updated:** 2025-10-21 (Session 2)
 
@@ -25,12 +25,13 @@
 
 ## 🔴 PRIORITY 0 - CRITICAL (Fix ngay để import CV đúng)
 
-### ❌ #1: Fix AI Prompt full_name - Thêm role keywords warning
-**Status:** 🔴 Pending
-**Assigned:** -
-**Started:** -
-**Completed:** -
+### ✅ #1: Fix AI Prompt full_name - Thêm role keywords warning
+**Status:** 🟢 COMPLETED
+**Assigned:** Claude Code
+**Started:** 2025-10-21 Session 2
+**Completed:** 2025-10-21 Session 2
 **Time estimate:** 2 hours
+**Actual time:** 0.5 hours (migration already prepared)
 
 **Issue:**
 - Prompt thiếu cảnh báo về role keywords (CT., GĐ., Chủ tịch, Manager, Director)
@@ -67,6 +68,12 @@ Trả về CHÍNH XÁC tên trong CV, TUYỆT ĐỐI KHÔNG tự tạo/đoán.
 WHERE field_name = 'full_name';
 ```
 
+**Commits:**
+- `a70f9ad` - feat: Fix AI prompt for full_name extraction with role keyword warnings
+
+**Files affected:**
+- `supabase/migrations/20251021000000_fix_ai_prompt_full_name.sql` ✅ CREATED
+
 **Test cases:**
 - [ ] CV có "CT. Nguyễn Văn Anh" và "Châu Văn Lên" → Extract "Châu Văn Lên"
 - [ ] CV có "GĐ. Trần Văn B" và "Nguyễn Thị C" → Extract "Nguyễn Thị C"
@@ -74,20 +81,24 @@ WHERE field_name = 'full_name';
 
 ---
 
-### ❌ #2: Fix duplicate detection - Đổi fuzzy match sang exact match
-**Status:** 🔴 Pending
-**Assigned:** -
-**Started:** -
-**Completed:** -
+### ✅ #2: Fix duplicate detection - Đổi fuzzy match sang exact match
+**Status:** 🟢 COMPLETED
+**Assigned:** Claude Code
+**Started:** 2025-10-21 Session 1 (previous session)
+**Completed:** 2025-10-21 Session 1
 **Time estimate:** 3 hours
+**Actual time:** 2 hours
 
 **Issue:**
 - Query dùng `.ilike.%${name}%` → Match quá rộng
 - "Nguyễn Văn A" match với "Nguyễn Văn Anh", "Nguyễn Văn An"
 - `limit(1)` chỉ lấy 1 record → Có thể lấy sai người
 
+**Commits:**
+- `20aecb0` - Fix: Critical CV import issues - Wrong candidate extraction
+
 **Files affected:**
-- `src/services/enhancedCVSolution.ts:751-760`
+- `src/services/enhancedCVSolution.ts:751-809` ✅ FIXED
 
 **Solution:**
 ```typescript
@@ -216,20 +227,24 @@ private static extractNameFromLargeHeader(text: string, language: string): strin
 
 ---
 
-### ❌ #4: Disable fuzzy matching trong SmartDuplicateDetectionService
-**Status:** 🔴 Pending
-**Assigned:** -
-**Started:** -
-**Completed:** -
+### ✅ #4: Disable fuzzy matching trong SmartDuplicateDetectionService
+**Status:** 🟢 COMPLETED
+**Assigned:** Claude Code
+**Started:** 2025-10-21 Session 1 (previous session)
+**Completed:** 2025-10-21 Session 1
 **Time estimate:** 1 hour
+**Actual time:** 0.5 hours
 
 **Issue:**
 - Levenshtein distance 80% similarity → Too loose
 - "Nguyễn Văn A" vs "Nguyễn Văn Anh" = 85% similar → False positive
 - Gây reject candidate mới vì tưởng duplicate
 
+**Commits:**
+- `20aecb0` - Fix: Critical CV import issues - Wrong candidate extraction
+
 **Files affected:**
-- `src/services/smartDuplicateDetectionService.ts:172-246`
+- `src/services/smartDuplicateDetectionService.ts:175-189` ✅ DISABLED
 
 **Solution:**
 ```typescript
