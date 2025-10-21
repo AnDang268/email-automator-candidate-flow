@@ -239,7 +239,7 @@ export class AIConfigService {
         apiKey: configMap.get(this.LEGACY_CONFIG_KEYS.apiKey) || import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
         endpoint: configMap.get(this.LEGACY_CONFIG_KEYS.endpoint) || 'https://generativelanguage.googleapis.com/v1beta/models',
         model: configMap.get(this.LEGACY_CONFIG_KEYS.model) || 'gemini-1.5-flash-latest',
-        temperature: parseFloat(configMap.get(this.LEGACY_CONFIG_KEYS.temperature) || '0.7'),
+        temperature: parseFloat(configMap.get(this.LEGACY_CONFIG_KEYS.temperature) || '0.1'), // ✅ Lowered from 0.7 to 0.1 for consistent extraction
         maxTokens: parseInt(configMap.get(this.LEGACY_CONFIG_KEYS.maxTokens) || '2048'),
         timeout: parseInt(configMap.get(this.LEGACY_CONFIG_KEYS.timeout) || '30000')
       };
@@ -290,7 +290,7 @@ export class AIConfigService {
       apiKey: import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
       endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
       model: 'gemini-1.5-flash-latest',
-      temperature: 0.7,
+      temperature: 0.1, // ✅ Lowered from 0.7 to 0.1 for consistent CV extraction
       maxTokens: 2048,
       timeout: 30000
     };

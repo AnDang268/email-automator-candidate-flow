@@ -92,12 +92,46 @@ export class GeminiAIService {
           {
             parts: [
               {
-                text: `Extract information from this Vietnamese/English CV and return ONLY a valid JSON object:
+                text: `🤖 EXTRACT CV DATA - STRICT RULES
+
+⚠️ CRITICAL RULES - READ CAREFULLY:
+
+1. **CANDIDATE NAME (full_name):**
+   - ✅ Extract: Name in HEADER (first 3-5 lines)
+   - ✅ After labels: "Họ tên:", "Full Name:", "Name:"
+   - ❌ SKIP these keywords:
+     * Vietnamese: CT., GĐ., Chủ tịch, Giám đốc, Trưởng phòng, TP., Phó, Kế toán
+     * English: CEO, CFO, CTO, Director, Manager, Chairman, VP
+   - ❌ DO NOT extract names from:
+     * "Contact Information" section (may be HR/Manager)
+     * "References" section
+     * "Work History" (previous boss names)
+
+   ✅ EXAMPLE 1 (CORRECT):
+   CV: "CHÂU VĂN LÊN\\nEmail: cv@mail.com\\nLiên hệ: CT. Nguyễn Văn Anh"
+   → Extract: "Châu Văn Lên" (NOT "Nguyễn Văn Anh" - has CT.)
+
+   ✅ EXAMPLE 2 (CORRECT):
+   CV: "GĐ. Trần Văn B\\n---\\nỨng viên: Nguyễn Thị C"
+   → Extract: "Nguyễn Thị C" (NOT "Trần Văn B" - has GĐ.)
+
+2. **EMAIL & PHONE:**
+   - Must be valid format
+   - Phone: Vietnamese format (+84 or 0)
+   - Email: valid @ domain
+
+3. **DO NOT INVENT DATA:**
+   - If field not found → use null
+   - Do not guess or create fake information
+   - Only extract what is EXPLICITLY in CV
+
+4. **RETURN FORMAT:**
+   Return ONLY valid JSON object (no markdown, no \`\`\`json blocks):
 
 {
   "candidates": {
     "email": "string",
-    "full_name": "string", 
+    "full_name": "string",
     "phone": "string",
     "linkedin_url": "string or null",
     "gender": "male or female",
@@ -108,7 +142,7 @@ export class GeminiAIService {
     "marital_status": "string",
     "nationality": "string",
     "salary_expectation_low": "number",
-    "salary_expectation_high": "number", 
+    "salary_expectation_high": "number",
     "experience_years": "number",
     "career_level": "entry_level/junior/mid_level/senior/manager/director/executive",
     "job_type": "full_time/part_time/contract/freelance",
@@ -121,8 +155,13 @@ export class GeminiAIService {
   }
 }
 
-CV Text:
-${cleanedText}`,
+---
+
+📄 CV TEXT:
+${cleanedText.substring(0, 15000)}
+${cleanedText.length > 15000 ? `\n⚠️ [CV truncated. Total: ${cleanedText.length} chars]` : ''}
+
+Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
               },
             ],
           },
