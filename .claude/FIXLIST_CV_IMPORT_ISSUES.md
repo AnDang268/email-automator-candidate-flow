@@ -12,13 +12,13 @@
 | Priority | Total | Completed | In Progress | Pending |
 |----------|-------|-----------|-------------|---------|
 | P0 - Critical | 4 | 4 | 0 | 0 |
-| P1 - High | 7 | 1 | 0 | 6 |
+| P1 - High | 7 | 2 | 0 | 5 |
 | P2 - Medium | 7 | 0 | 0 | 7 |
 | P3 - Low | 3 | 0 | 0 | 3 |
-| **TOTAL** | **21** | **5** | **0** | **16** |
+| **TOTAL** | **21** | **6** | **0** | **15** |
 
-**Progress:** 24% (5/21 tasks completed)
-**Completed:** All P0 tasks ✅ + Task #5 (AI prompt truncate) ✅
+**Progress:** 29% (6/21 tasks completed)
+**Completed:** All P0 tasks ✅ + Tasks #5, #6 (AI optimization) ✅
 
 **Last updated:** 2025-10-21 (Session 2)
 
@@ -308,21 +308,26 @@ Trả về CHÍNH XÁC giá trị của "${prompt.display_name}":
 
 ---
 
-### ❌ #6: Implement batch AI extraction - Gọi 1 lần thay vì 8
-**Status:** 🔴 Pending
-**Assigned:** -
-**Started:** -
-**Completed:** -
+### ✅ #6: Implement batch AI extraction - Gọi 1 lần thay vì 8
+**Status:** 🟢 COMPLETED
+**Assigned:** Claude Code
+**Started:** 2025-10-21 Session 2
+**Completed:** 2025-10-21 Session 2
 **Time estimate:** 4 hours
+**Actual time:** 1 hour
 
 **Issue:**
 - Current: 8 fields = 8 separate API calls
 - Slow (8x latency), expensive (8x cost)
 - Không có context sharing giữa calls
 
+**Commits:**
+- `453c0ad` - feat: Implement batch AI extraction - 1 call instead of 8
+
 **Files affected:**
-- `src/services/aiPromptBasedExtractor.ts:58-72`
-- `src/services/geminiAIService.ts:95`
+- `src/services/aiPromptBasedExtractor.ts:45-205` ✅ IMPLEMENTED
+  - Line 45-94: extractFromCV() với batch-first logic + fallback
+  - Line 96-205: extractAllFieldsBatch() method mới
 
 **Solution:**
 ```typescript
