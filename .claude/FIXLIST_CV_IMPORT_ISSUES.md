@@ -12,13 +12,13 @@
 | Priority | Total | Completed | In Progress | Pending |
 |----------|-------|-----------|-------------|---------|
 | P0 - Critical | 4 | 4 | 0 | 0 |
-| P1 - High | 7 | 0 | 0 | 7 |
+| P1 - High | 7 | 1 | 0 | 6 |
 | P2 - Medium | 7 | 0 | 0 | 7 |
 | P3 - Low | 3 | 0 | 0 | 3 |
-| **TOTAL** | **21** | **4** | **0** | **17** |
+| **TOTAL** | **21** | **5** | **0** | **16** |
 
-**Progress:** 19% (4/21 tasks completed) - ALL P0 CRITICAL TASKS DONE! ✅
-**New task:** #18 Architecture migration added (P2)
+**Progress:** 24% (5/21 tasks completed)
+**Completed:** All P0 tasks ✅ + Task #5 (AI prompt truncate) ✅
 
 **Last updated:** 2025-10-21 (Session 2)
 
@@ -269,20 +269,24 @@ private static async similarityBasedDetection(
 
 ## 🟠 PRIORITY 1 - HIGH (Improve performance & quality)
 
-### ❌ #5: Fix AI Prompt truncate - Tăng từ 5000 lên 15000 chars
-**Status:** 🔴 Pending
-**Assigned:** -
-**Started:** -
-**Completed:** -
+### ✅ #5: Fix AI Prompt truncate - Tăng từ 5000 lên 15000 chars
+**Status:** 🟢 COMPLETED
+**Assigned:** Claude Code
+**Started:** 2025-10-21 Session 1 (previous session)
+**Completed:** 2025-10-21 Session 1
 **Time estimate:** 1 hour
+**Actual time:** 0.5 hours
 
 **Issue:**
 - CV length trung bình: 8000-15000 chars
 - Truncate 5000 → Mất 50-70% nội dung
 - Tên candidate có thể ở cuối CV
 
+**Commits:**
+- `20aecb0` - Fix: Critical CV import issues - Wrong candidate extraction
+
 **Files affected:**
-- `src/services/aiPromptBasedExtractor.ts:110`
+- `src/services/aiPromptBasedExtractor.ts:110` ✅ FIXED (already at 15000)
 
 **Solution:**
 ```typescript
