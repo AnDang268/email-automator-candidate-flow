@@ -42,7 +42,8 @@ export class AIPromptBasedExtractor {
   }
 
   /**
-   * Extract tất cả fields từ CV text dựa trên prompts
+   * ✅ BATCH EXTRACTION - Extract tất cả fields trong 1 API call
+   * Giảm từ 8 calls → 1 call (8x faster, 8x cheaper)
    */
   async extractFromCV(cvText: string): Promise<PromptBasedExtractionResult> {
     if (!this.genAI) {
@@ -53,27 +54,152 @@ export class AIPromptBasedExtractor {
       throw new Error('AI service not initialized');
     }
 
-    const results: PromptBasedExtractionResult = {};
+    // 🚀 NEW: Try batch extraction first (1 API call for all fields)
+    try {
+      console.log('🚀 Attempting BATCH AI extraction (1 call for all fields)...');
+      const batchResults = await this.extractAllFieldsBatch(cvText);
 
-    // Extract từng field theo priority
-    for (const prompt of this.prompts) {
-      try {
-        const value = await this.extractSingleField(cvText, prompt);
-        const validatedResult = AIPromptService.validateResult(value, prompt);
-        results[prompt.field_name] = validatedResult;
-      } catch (error) {
-        console.error(`Error extracting ${prompt.field_name}:`, error);
-        results[prompt.field_name] = {
-          field_name: prompt.field_name,
-          value: null,
-          validated: false,
-          validation_error: `Lỗi extraction: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        };
+      // Cache results
+      this.lastExtractionResults = batchResults;
+
+      console.log('✅ BATCH extraction successful!');
+      return batchResults;
+    } catch (batchError) {
+      console.warn('⚠️ Batch extraction failed, falling back to individual calls:', batchError);
+
+      // FALLBACK: Extract từng field riêng lẻ (old method)
+      const results: PromptBasedExtractionResult = {};
+
+      for (const prompt of this.prompts) {
+        try {
+          const value = await this.extractSingleField(cvText, prompt);
+          const validatedResult = AIPromptService.validateResult(value, prompt);
+          results[prompt.field_name] = validatedResult;
+        } catch (error) {
+          console.error(`Error extracting ${prompt.field_name}:`, error);
+          results[prompt.field_name] = {
+            field_name: prompt.field_name,
+            value: null,
+            validated: false,
+            validation_error: `Lỗi extraction: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          };
+        }
       }
+
+      // 🎯 CACHE results to avoid double extraction
+      this.lastExtractionResults = results;
+
+      return results;
+    }
+  }
+
+  /**
+   * 🆕 BATCH EXTRACTION - Extract ALL fields in ONE API call
+   * This is 8x faster and 8x cheaper than individual calls
+   */
+  private async extractAllFieldsBatch(cvText: string): Promise<PromptBasedExtractionResult> {
+    if (!this.genAI) {
+      throw new Error('AI service not initialized');
     }
 
-    // 🎯 CACHE results to avoid double extraction
-    this.lastExtractionResults = results;
+    // Build combined prompt for ALL fields
+    const fieldInstructions = this.prompts
+      .sort((a, b) => a.priority - b.priority)
+      .map(prompt => `
+📌 **${prompt.priority}. ${prompt.display_name}** (field: "${prompt.field_name}")
+Type: ${prompt.field_type}
+Required: ${prompt.is_required ? 'YES' : 'NO'}
+
+Instructions:
+${prompt.prompt_template}
+
+${prompt.example_input ? `Example Input:\n${prompt.example_input}\n` : ''}
+${prompt.example_output ? `Example Output:\n${prompt.example_output}\n` : ''}
+---
+`).join('\n');
+
+    const combinedPrompt = `
+🤖 **CV DATA EXTRACTION - ALL FIELDS IN ONE RESPONSE**
+
+Extract ALL the following fields from the CV and return as a SINGLE JSON object.
+
+⚠️ CRITICAL RULES:
+1. Return ONLY valid JSON (no markdown, no \`\`\`json blocks)
+2. Use exact field names as specified
+3. If field not found → use "NOT_FOUND" as value
+4. Follow type requirements for each field
+5. DO NOT invent or guess information
+
+---
+
+${fieldInstructions}
+
+---
+
+📄 **CV CONTENT TO EXTRACT:**
+${cvText.substring(0, 15000)}
+${cvText.length > 15000 ? `\n⚠️ [CV truncated. Total length: ${cvText.length} chars]` : ''}
+
+---
+
+🎯 **OUTPUT FORMAT:**
+Return a single JSON object with these exact keys:
+{
+  "full_name": "...",
+  "email": "...",
+  "phone": "...",
+  "dob": "...",
+  "address": "...",
+  "experience_years": ...,
+  "education": "...",
+  "skills": "..."
+}
+
+Remember: Return ONLY the JSON object, nothing else!
+`;
+
+    const model = this.genAI.getGenerativeModel({
+      model: "gemini-1.5-flash",
+      generationConfig: {
+        temperature: 0.1, // Low temperature for consistent extraction
+        topP: 0.8,
+        topK: 40,
+      }
+    });
+
+    const result = await model.generateContent(combinedPrompt);
+    const response = await result.response;
+    let text = response.text().trim();
+
+    // Clean up response
+    text = text.replace(/^```json?\s*/i, '').replace(/```\s*$/i, '');
+    text = text.replace(/^["']|["']$/g, '');
+
+    // Parse JSON
+    const jsonData = JSON.parse(text);
+
+    // Validate and structure results
+    const results: PromptBasedExtractionResult = {};
+
+    for (const prompt of this.prompts) {
+      const rawValue = jsonData[prompt.field_name];
+
+      // Handle NOT_FOUND
+      let value = rawValue;
+      if (rawValue === 'NOT_FOUND' || rawValue === 'null' || rawValue === 'undefined' || rawValue === null) {
+        value = null;
+      }
+
+      // Type conversion
+      if (value !== null && prompt.field_type === 'number') {
+        const num = parseFloat(value);
+        value = isNaN(num) ? null : num;
+      }
+
+      // Validate
+      const validatedResult = AIPromptService.validateResult(value, prompt);
+      results[prompt.field_name] = validatedResult;
+    }
 
     return results;
   }
