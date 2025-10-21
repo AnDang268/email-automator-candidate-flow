@@ -11,13 +11,15 @@
 
 | Priority | Total | Completed | In Progress | Pending |
 |----------|-------|-----------|-------------|---------|
-| P0 - Critical | 4 | 0 | 0 | 4 |
+| P0 - Critical | 4 | 1 | 0 | 3 |
 | P1 - High | 7 | 0 | 0 | 7 |
 | P2 - Medium | 6 | 0 | 0 | 6 |
 | P3 - Low | 3 | 0 | 0 | 3 |
-| **TOTAL** | **20** | **0** | **0** | **20** |
+| **TOTAL** | **20** | **1** | **0** | **19** |
 
-**Progress:** 0% (0/20 tasks completed)
+**Progress:** 5% (1/20 tasks completed)
+
+**Last updated:** 2025-10-21 (Session 2)
 
 ---
 
@@ -149,12 +151,13 @@ private static async checkForDuplicates(cvData: EnhancedCVData) {
 
 ---
 
-### ❌ #3: Fix name extraction logic - Check role keywords trước
-**Status:** 🔴 Pending
-**Assigned:** -
-**Started:** -
-**Completed:** -
+### ✅ #3: Fix name extraction logic - Check role keywords trước
+**Status:** 🟢 COMPLETED
+**Assigned:** Claude Code
+**Started:** 2025-10-21 Session 1
+**Completed:** 2025-10-21 Session 1
 **Time estimate:** 2 hours
+**Actual time:** 1.5 hours
 
 **Issue:**
 - Code check ALL-CAPS pattern TRƯỚC khi check role keywords
@@ -162,8 +165,12 @@ private static async checkForDuplicates(cvData: EnhancedCVData) {
 - Pattern check không đủ comprehensive
 
 **Files affected:**
-- `src/services/universalCVExtractor.ts:218-260`
-- `src/services/vietnameseCVExtractor.ts:86-136`
+- `src/services/universalCVExtractor.ts:218-260` ✅ FIXED
+- `src/components/ImportCandidatesDialog.tsx:431-463, 704-734` ✅ ADDED VALIDATION
+
+**Commits:**
+- `a446702` - fix: Improve CV name extraction to prevent wrong name parsing
+- `25f0d05` - fix: Add critical validation to reject PDF metadata/garbage names
 
 **Solution:**
 ```typescript
