@@ -1,9 +1,9 @@
 # 🔧 FIXLIST - CV IMPORT & AI EXTRACTION ISSUES
 
 **Ngày tạo:** 2025-10-21
-**Tổng số issues:** 20
-**Ước tính thời gian:** 32-46 giờ
-**Trạng thái:** 🔴 Chưa bắt đầu
+**Tổng số issues:** 21 (added #18: Architecture migration)
+**Ước tính thời gian:** 50-64 giờ (added 18 hours for architecture migration)
+**Trạng thái:** 🟡 Đang thực hiện - 4/21 completed (19%)
 
 ---
 
@@ -13,11 +13,12 @@
 |----------|-------|-----------|-------------|---------|
 | P0 - Critical | 4 | 4 | 0 | 0 |
 | P1 - High | 7 | 0 | 0 | 7 |
-| P2 - Medium | 6 | 0 | 0 | 6 |
+| P2 - Medium | 7 | 0 | 0 | 7 |
 | P3 - Low | 3 | 0 | 0 | 3 |
-| **TOTAL** | **20** | **4** | **0** | **16** |
+| **TOTAL** | **21** | **4** | **0** | **17** |
 
-**Progress:** 20% (4/20 tasks completed) - ALL P0 CRITICAL TASKS DONE! ✅
+**Progress:** 19% (4/21 tasks completed) - ALL P0 CRITICAL TASKS DONE! ✅
+**New task:** #18 Architecture migration added (P2)
 
 **Last updated:** 2025-10-21 (Session 2)
 
@@ -673,21 +674,152 @@ private static crossValidateWithFilename(
 
 ---
 
+### ❌ #18: ARCHITECTURE - Migrate Frontend to use Node.js Backend API
+**Status:** 🔴 Pending
+**Priority:** P2 (Architecture compliance)
+**Assigned:** -
+**Started:** -
+**Completed:** -
+**Time estimate:** 2-3 days
+**Impact:** 🔴 HIGH - Security, Performance, Architecture compliance
+
+**Issue:**
+- Frontend xử lý PDF trực tiếp trong browser (không tuân thủ quy trình backend-first)
+- Backend API (`api/cv-parser-server.js`) đã implement đúng nhưng KHÔNG được sử dụng
+- API keys (Gemini) exposed trên frontend
+- Browser processing chậm và có giới hạn
+
+**Current flow (SAI):**
+```
+Browser → pdfjs-dist → Extract → AI (browser) → Supabase
+```
+
+**Target flow (ĐÚNG):**
+```
+Browser → Upload to Node.js API → pdf-parse → Extract/AI → Supabase
+Frontend chỉ gọi API và hiển thị kết quả
+```
+
+**Files affected:**
+- Frontend: `src/components/ImportCandidatesDialog.tsx:328-500`
+- Backend: `api/cv-parser-server.js` ✅ Already compliant
+- See: `.claude/ARCHITECTURE_COMPLIANCE_ANALYSIS.md` for details
+
+**Solution:**
+
+**Phase 1: Update backend API với AI support (4 hours)**
+```javascript
+// api/cv-parser-server.js
+
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+async function extractWithAI(text) {
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+  const prompt = `Extract candidate info from CV as JSON...`;
+  const result = await model.generateContent(prompt);
+  const response = await result.response;
+
+  return JSON.parse(response.text());
+}
+
+app.post('/api/upload-cv', upload.single('cv'), async (req, res) => {
+  const option = req.body.option || 'regex'; // 'regex' or 'ai'
+  const text = await parseCV(req.file.path);
+
+  let info;
+  if (option === 'ai') {
+    info = await extractWithAI(text);
+  } else {
+    info = extractFields(text);
+  }
+
+  const candidate = await insertToSupabase(info);
+  res.json({ success: true, info, candidateId: candidate.id });
+});
+```
+
+**Phase 2: Update frontend to call API (8 hours)**
+```typescript
+// src/components/ImportCandidatesDialog.tsx
+
+const handleImport = async () => {
+  // ❌ Remove direct browser processing
+  // const result = await PDFImportFixService.validateAndExtractPDFContent(file);
+
+  // ✅ Call Node.js API instead
+  const formData = new FormData();
+  formData.append('cv', file);
+  formData.append('option', aiMode ? 'ai' : 'regex');
+
+  const response = await fetch(`${API_URL}/api/upload-cv`, {
+    method: 'POST',
+    body: formData
+  });
+
+  const result = await response.json();
+
+  if (result.success) {
+    toast({
+      title: "✅ Import thành công",
+      description: `Candidate ID: ${result.candidateId}`
+    });
+    onImportComplete();
+  }
+};
+```
+
+**Phase 3: Deploy backend (4 hours)**
+- Deploy Node.js server to Vercel/Railway/Render
+- Configure environment variables
+- Setup CORS cho frontend
+- Update frontend API_URL
+
+**Phase 4: Cleanup (2 hours)**
+- Remove unused browser-based services:
+  - `src/services/enhancedPDFTextExtractor.ts` (browser PDF)
+  - Direct Supabase insert code
+- Keep only UI/UX logic in frontend
+- Move all API keys to backend .env
+
+**Benefits:**
+- ✅ Security: API keys không exposed
+- ✅ Performance: Server xử lý nhanh hơn browser
+- ✅ Scalability: Backend có thể scale independently
+- ✅ Compliance: Tuân thủ 100% quy trình backend-first
+- ✅ Maintainability: Separation of concerns rõ ràng
+
+**Test cases:**
+- [ ] Upload PDF via API endpoint
+- [ ] Regex extraction works correctly
+- [ ] AI extraction works with Gemini
+- [ ] Duplicate detection on backend
+- [ ] Error handling + file cleanup
+- [ ] CORS configuration correct
+- [ ] Frontend shows proper progress + results
+
+**References:**
+- Architecture analysis: `.claude/ARCHITECTURE_COMPLIANCE_ANALYSIS.md`
+- Backend code: `api/cv-parser-server.js` (already 100% compliant)
+
+---
+
 ## 🟢 PRIORITY 3 - LOW (Code quality)
 
-### ❌ #18: Install TypeScript compiler
+### ❌ #19: Install TypeScript compiler
 **Status:** 🔴 Pending
 **Time estimate:** 2 hours
 
 ---
 
-### ❌ #19: Implement proper RLS policies
+### ❌ #20: Implement proper RLS policies
 **Status:** 🔴 Pending
 **Time estimate:** 4 hours
 
 ---
 
-### ❌ #20: Consolidate migrations
+### ❌ #21: Consolidate migrations
 **Status:** 🔴 Pending
 **Time estimate:** 4 hours
 
