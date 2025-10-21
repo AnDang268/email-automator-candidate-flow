@@ -215,9 +215,13 @@ export class UniversalCVExtractor {
   /**
    * 🎯 EXTRACT NAME FROM LARGE HEADER (HIGHEST PRIORITY)
    * Tìm tên ứng viên trong tiêu đề lớn ở đầu CV - thường là tên thật
+   * FIXED: Comprehensive role keyword checking to avoid extracting manager/director names
    */
   private static extractNameFromLargeHeader(text: string, language: string): string {
     const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 2);
+
+    // ✅ COMPREHENSIVE role keywords pattern (Vietnamese + English)
+    const roleKeywordsPattern = /(Chủ tịch|Chủ Tịch|CT\.|CT |HĐQT|Giám đốc|Giám Đốc|GĐ\.|GD\.|TGĐ|Trưởng phòng|Trưởng Phòng|TP\.|Phó|Phó giám đốc|Kế toán|Kế Toán|Manager|Director|CEO|CFO|CTO|COO|CMO|VP|Vice President|President|Chairman|Head of|Lead|Senior Manager|HR Manager|Recruiter|Account Manager|Accountant)/i;
 
     // Check first 5 lines for ALL-CAPS names or title-case names
     for (let i = 0; i < Math.min(5, lines.length); i++) {
@@ -228,18 +232,27 @@ export class UniversalCVExtractor {
         continue;
       }
 
-      // Skip lines with role indicators (not candidate name)
-      if (/(Chủ tịch|CT\.|Giám đốc|GĐ\.|Trưởng phòng|TP\.|Manager|Director|CEO|CFO|CTO)/i.test(line)) {
-        console.log(`⚠️ Skipping line with role title: "${line}"`);
-        continue;
+      // ✅ FIX: Check role keywords BEFORE pattern matching
+      // This prevents "CT. NGUYỄN VĂN ANH" from being matched
+      if (roleKeywordsPattern.test(line)) {
+        console.log(`⚠️ Skipping line with role keyword: "${line}"`);
+        continue; // Skip ENTIRE line if it contains any role keyword
       }
 
       // Look for ALL-CAPS names (common in Vietnamese CVs)
       const allCapsMatch = line.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]{4,50})$/);
       if (allCapsMatch) {
         const potentialName = allCapsMatch[1].trim();
+
+        // ✅ DOUBLE-CHECK: Validate again even after line check
+        // In case role keyword is INSIDE the name itself
+        if (roleKeywordsPattern.test(potentialName)) {
+          console.log(`⚠️ ALL-CAPS name contains role keyword: "${potentialName}"`);
+          continue;
+        }
+
         // Validate it's not a job title or section header
-        if (!/(ỨNG TUYỂN|CURRICULUM|RESUME|THÔNG TIN|INFORMATION|KINH NGHIỆM|EXPERIENCE|HỌC VẤN|EDUCATION|KẾ TOÁN|ACCOUNTANT)/i.test(potentialName)) {
+        if (!/(ỨNG TUYỂN|CURRICULUM|RESUME|THÔNG TIN|INFORMATION|KINH NGHIỆM|EXPERIENCE|HỌC VẤN|EDUCATION|KẾ TOÁN|ACCOUNTANT|NHÂN VIÊN|CHUYÊN VIÊN)/i.test(potentialName)) {
           console.log(`✅ Found ALL-CAPS header name: "${potentialName}"`);
           return potentialName;
         }
@@ -249,6 +262,13 @@ export class UniversalCVExtractor {
       const titleCaseMatch = line.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+){1,4})$/);
       if (titleCaseMatch) {
         const potentialName = titleCaseMatch[1].trim();
+
+        // ✅ DOUBLE-CHECK role keywords again
+        if (roleKeywordsPattern.test(potentialName)) {
+          console.log(`⚠️ Title-Case name contains role keyword: "${potentialName}"`);
+          continue;
+        }
+
         if (!/(Ứng Tuyển|Curriculum|Resume|Thông Tin|Information|Kinh Nghiệm|Experience|Học Vấn|Education)/i.test(potentialName)) {
           console.log(`✅ Found Title-Case header name: "${potentialName}"`);
           return potentialName;

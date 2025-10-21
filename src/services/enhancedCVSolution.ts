@@ -748,15 +748,63 @@ export class EnhancedCVSolution {
     return normalized;
   }
 
+  /**
+   * Check for duplicate candidates using EXACT matching only
+   * Fixed: Removed fuzzy name matching to prevent false positives
+   * - "Nguyễn Văn A" no longer matches "Nguyễn Văn Anh"
+   * - Uses exact email, exact name, and exact phone matching
+   */
   private static async checkForDuplicates(cvData: EnhancedCVData) {
-    const { data, error } = await supabase
-      .from('candidates')
-      .select('id, full_name, email')
-      .or(`email.eq.${cvData.email},full_name.ilike.%${cvData.full_name}%`)
-      .limit(1);
+    console.log('🔍 Checking for duplicates (exact match only)...', {
+      name: cvData.full_name,
+      email: cvData.email,
+      phone: cvData.phone
+    });
 
-    if (error || !data || data.length === 0) return null;
-    
-    return data[0];
+    // STEP 1: Exact email match (highest priority)
+    if (cvData.email && cvData.email.includes('@')) {
+      const { data: emailMatch, error: emailError } = await supabase
+        .from('candidates')
+        .select('id, full_name, email, phone')
+        .eq('email', cvData.email.toLowerCase())
+        .limit(1);
+
+      if (!emailError && emailMatch && emailMatch.length > 0) {
+        console.log('✅ Found duplicate by email:', emailMatch[0]);
+        return emailMatch[0];
+      }
+    }
+
+    // STEP 2: Exact name match (case-insensitive, but EXACT)
+    if (cvData.full_name && cvData.full_name !== 'Unknown Candidate') {
+      const { data: exactNameMatch, error: nameError } = await supabase
+        .from('candidates')
+        .select('id, full_name, email, phone')
+        .ilike('full_name', cvData.full_name) // Exact match, not fuzzy
+        .limit(1);
+
+      if (!nameError && exactNameMatch && exactNameMatch.length > 0) {
+        console.log('✅ Found duplicate by exact name:', exactNameMatch[0]);
+        return exactNameMatch[0];
+      }
+    }
+
+    // STEP 3: Exact phone match
+    if (cvData.phone && cvData.phone.length >= 10) {
+      const { data: phoneMatch, error: phoneError } = await supabase
+        .from('candidates')
+        .select('id, full_name, email, phone')
+        .eq('phone', cvData.phone)
+        .limit(1);
+
+      if (!phoneError && phoneMatch && phoneMatch.length > 0) {
+        console.log('✅ Found duplicate by phone:', phoneMatch[0]);
+        return phoneMatch[0];
+      }
+    }
+
+    // NO fuzzy matching - too dangerous for false positives
+    console.log('✅ No duplicates found');
+    return null;
   }
 }

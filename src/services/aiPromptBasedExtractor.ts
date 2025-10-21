@@ -107,7 +107,7 @@ ${prompt.example_output ? `\nVÍ DỤ OUTPUT:\n${prompt.example_output}` : ''}
 ---
 
 NỘI DUNG CV CẦN EXTRACT:
-${cvText.substring(0, 5000)}
+${cvText.substring(0, 15000)}
 
 ---
 

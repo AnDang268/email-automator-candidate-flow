@@ -172,11 +172,62 @@ export class AIPromptService {
   }
 
   /**
+   * Validate and clean name - Check for role keywords and invalid characters
+   */
+  private static validateAndCleanName(name: string): { valid: boolean; cleaned?: string; error?: string } {
+    if (!name || typeof name !== 'string') {
+      return { valid: false, error: 'Tên không được để trống' };
+    }
+
+    const trimmedName = name.trim();
+
+    // ✅ Check for role keywords (CRITICAL!)
+    const roleKeywordsPattern = /(Chủ tịch|Chủ Tịch|CT\.|CT |HĐQT|Giám đốc|Giám Đốc|GĐ\.|GD\.|TGĐ|Trưởng phòng|Trưởng Phòng|TP\.|Phó|Phó giám đốc|Kế toán|Kế Toán|Manager|Director|CEO|CFO|CTO|COO|CMO|VP|Vice President|President|Chairman|Head of|Lead|Senior Manager|HR Manager|Recruiter|Account Manager|Accountant)/i;
+
+    if (roleKeywordsPattern.test(trimmedName)) {
+      console.error(`🚨 AI extracted name with role keyword: "${trimmedName}"`);
+      return { valid: false, error: `Tên chứa chức danh không hợp lệ: "${trimmedName}"` };
+    }
+
+    // ✅ Check for invalid characters (numbers, special chars)
+    if (/[\d@#$%^&*()_+=[\]{};:"\\|<>?/]/.test(trimmedName)) {
+      return { valid: false, error: `Tên chứa ký tự không hợp lệ: "${trimmedName}"` };
+    }
+
+    // ✅ Check word count (Vietnamese/English names: 2-5 words)
+    const words = trimmedName.split(/\s+/).filter(w => w.length > 0);
+    if (words.length < 2 || words.length > 5) {
+      return { valid: false, error: `Tên phải có 2-5 từ (hiện tại: ${words.length} từ)` };
+    }
+
+    // ✅ Check for common invalid patterns
+    const invalidPatterns = [
+      /^(Email|Phone|Address|CV|Resume|Curriculum)/i,
+      /^(Họ tên|Họ và tên|Full Name|Name)/i,
+      /^(Ứng viên|Candidate|Applicant)/i,
+    ];
+
+    for (const pattern of invalidPatterns) {
+      if (pattern.test(trimmedName)) {
+        return { valid: false, error: `Tên không hợp lệ (chứa label): "${trimmedName}"` };
+      }
+    }
+
+    // ✅ Format to Title Case (Nguyễn Văn A)
+    const cleaned = words
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+
+    return { valid: true, cleaned };
+  }
+
+  /**
    * Validate extraction result theo prompt config
    */
   static validateResult(result: any, prompt: AIExtractionPrompt): AIExtractionResult {
     let validated = true;
     let validation_error: string | undefined;
+    let cleanedValue = result;
 
     // Check required
     if (prompt.is_required && !result) {
@@ -209,11 +260,24 @@ export class AIPromptService {
           break;
       }
 
+      // ✅ NEW: Special validation for full_name field
+      if (validated && prompt.field_name === 'full_name') {
+        const nameValidation = this.validateAndCleanName(result);
+        if (!nameValidation.valid) {
+          validated = false;
+          validation_error = nameValidation.error;
+          console.error(`🚨 Name validation failed:`, nameValidation.error);
+        } else {
+          cleanedValue = nameValidation.cleaned;
+          console.log(`✅ Name validated and cleaned: "${result}" → "${cleanedValue}"`);
+        }
+      }
+
       // Custom regex validation
       if (validated && prompt.validation_regex) {
         try {
           const customRegex = new RegExp(prompt.validation_regex);
-          if (!customRegex.test(String(result))) {
+          if (!customRegex.test(String(cleanedValue))) {
             validated = false;
             validation_error = `${prompt.display_name} không khớp với pattern yêu cầu`;
           }
@@ -225,7 +289,7 @@ export class AIPromptService {
 
     return {
       field_name: prompt.field_name,
-      value: result,
+      value: cleanedValue, // ✅ Return cleaned value (Title Case for names)
       validated,
       validation_error,
     };

@@ -168,11 +168,35 @@ export class SmartDuplicateDetectionService {
 
   /**
    * SIMILARITY-BASED DETECTION
+   * ⚠️ DISABLED: Fuzzy matching causes too many false positives
+   * - "Nguyễn Văn A" vs "Nguyễn Văn Anh" = 85% similar → Wrong!
+   * - Only use EXACT matching now (in exactMatchDetection method)
    */
   private static async similarityBasedDetection(
     candidateData: VietnameseCVData,
     extractedText: string,
   ): Promise<DuplicateMatch[]> {
+    // ✅ DISABLED FOR SAFETY - Return empty array
+    console.warn('⚠️ Fuzzy matching disabled to prevent false positives');
+    console.log('ℹ️ Only EXACT matching (email, phone, document hash) will be used');
+    console.log('ℹ️ Candidate data:', {
+      name: candidateData.full_name,
+      email: candidateData.email,
+      phone: candidateData.phone
+    });
+
+    // Return empty - rely on exact matching only
+    return [];
+
+    /* ❌ DISABLED CODE - DO NOT USE
+
+    Issue: Levenshtein distance is too loose
+    - 80% name similarity + 70% phone similarity = false positive
+    - "Nguyễn Văn A" matches "Nguyễn Văn Anh" (only 2 chars different)
+    - Causes legitimate new candidates to be rejected as duplicates
+
+    Original code preserved for reference:
+
     const matches: DuplicateMatch[] = [];
 
     // 1. Name + Phone Combination
@@ -243,6 +267,7 @@ export class SmartDuplicateDetectionService {
     }
 
     return matches;
+    */
   }
 
   /**
