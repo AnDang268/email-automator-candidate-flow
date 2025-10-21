@@ -1202,11 +1202,30 @@ export class VietnameseCVExtractor {
 
   /**
    * Check if text appears to be PDF metadata rather than a real name
+   * ENHANCED: More comprehensive detection of PDF artifacts
    */
   private static isPDFMetadata(text: string): boolean {
     if (!text) return false;
     
     const lowerText = text.toLowerCase();
+    const trimmedText = text.trim();
+    
+    // CRITICAL: Common PDF filter and encoding patterns that are mistaken for names
+    const criticalPDFPatterns = [
+      /^Filter\s+[A-Za-z]+decode$/i,  // "Filter Flatedecode", "Filter ASCIIHexDecode"
+      /^[A-Za-z]+decode$/i,           // "Flatedecode", "LZWDecode", "ASCIIHexDecode"
+      /Filter\s+/i,                   // Any text starting with "Filter "
+      /^TI[A-Z0-9]+[a-z]*$/i,        // Technical IDs like "TINj4", "TIrpc"
+      /^[A-Z]{2,}[0-9]+[A-Za-z]*$/,  // Technical codes like "ABCD123", "XYZ456abc"
+    ];
+    
+    // Check critical patterns first
+    for (const pattern of criticalPDFPatterns) {
+      if (pattern.test(trimmedText)) {
+        console.warn(`🚨 CRITICAL PDF PATTERN DETECTED: "${trimmedText}" matches ${pattern}`);
+        return true;
+      }
+    }
     
     // Common PDF metadata keywords that indicate this is not a name
     const pdfMetadataKeywords = [
@@ -1224,12 +1243,15 @@ export class VietnameseCVExtractor {
       'jpxdecode', 'crypt', 'length', 'decodeparms', 'predictor',
       // PDF structure keywords
       'stream', 'endstream', 'startxref', 'xref', 'trailer', 'endobj',
-      'catalog', 'pages', 'page', 'procset', 'font', 'xobject', 'colorspace'
+      'catalog', 'pages', 'page', 'procset', 'font', 'xobject', 'colorspace',
+      // Font names commonly mistaken for names
+      'calibri', 'arial', 'times', 'helvetica', 'verdana', 'tahoma'
     ];
     
     // Check if text contains PDF metadata keywords
     for (const keyword of pdfMetadataKeywords) {
       if (lowerText.includes(keyword)) {
+        console.warn(`🚨 PDF KEYWORD DETECTED: "${trimmedText}" contains "${keyword}"`);
         return true;
       }
     }
@@ -1241,12 +1263,9 @@ export class VietnameseCVExtractor {
       /Encoding.*Ansi/i,
       /^Type\s+/i,
       /\d+\s+\d+\s+obj/i,
-      // PDF Filter patterns - exactly what we're seeing
-      /^Filter\s+[A-Z][a-z]+decode$/i,  // "Filter Flatedecode", "Filter ASCIIHexDecode", etc.
-      /^[A-Z][a-z]+decode$/i,  // "Flatedecode", "LZWDecode", etc.
-      /Filter\s+/i,  // Any text starting with "Filter "
-      /^[A-Z]+[a-z]*MT$/i,  // Font names like "ArialMT", "TimesRomanMT"
-      /^TI[A-Z]+\w*$/i  // Technical identifiers like "TINj4" etc.
+      /^[A-Z]+[a-z]*MT$/i,           // Font names like "ArialMT", "TimesRomanMT"
+      /^[A-Z]{3,}[0-9]{2,}$/,        // Technical codes like "ABC123", "DEFG4567"
+      /^\w+\s+\w+\s+\w+\s+\w+$/,     // Four random words (common in PDF metadata)
     ];
     
     return metadataPatterns.some(pattern => pattern.test(text));
