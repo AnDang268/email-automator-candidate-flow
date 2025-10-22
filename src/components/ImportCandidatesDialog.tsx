@@ -605,6 +605,12 @@ export function ImportCandidatesDialog({
                 aiExtractedData = results;
                   
                 console.log('🤖 AI Prompt-Based Extracted Data:', aiExtractedData);
+                console.log('📄 Raw Text Preview (first 500 chars):', rawText.substring(0, 500));
+                console.log('📊 Text Stats:', {
+                  totalLength: rawText.length,
+                  lines: rawText.split('\n').length,
+                  vietnameseChars: (rawText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length
+                });
                   
                 // Get validation report (uses cached results, no re-extraction)
                 validationReport = extractor.getValidationReport();
@@ -947,7 +953,31 @@ export function ImportCandidatesDialog({
       }
 
       if (totalResult.success > 0) {
+        console.log('✅ Import completed successfully, calling onImportComplete and closing dialog');
+        console.log('📊 Total import results:', totalResult);
+        
+        // Wait a moment for database transactions to complete
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Call the completion callback to refresh data
+        console.log('🔄 Calling onImportComplete to refresh dashboard data...');
         onImportComplete();
+        
+        // Auto-close dialog after successful import with slight delay for user feedback
+        setTimeout(() => {
+          console.log('🚪 Auto-closing import dialog after successful import');
+          onOpenChange(false);
+          
+          // Reset form state
+          setSelectedFiles([]);
+          setFileResults([]);
+          setImportResult(null);
+          setCurrentFileIndex(0);
+          setIsUploading(false);
+          setUploadProgress(0);
+          setOcrProgress(0);
+          setOcrStage("");
+        }, 2000); // 2 second delay to show success message
       }
     } catch (error) {
       console.error("Import error:", error);
@@ -1042,6 +1072,17 @@ export function ImportCandidatesDialog({
       }
 
       // Create new candidate using CandidateService
+      console.log('📝 Creating candidate with data:', {
+        full_name: candidateData.full_name,
+        email: candidateData.email,
+        phone: candidateData.phone || undefined,
+        linkedin_url: candidateData.linkedin_url || undefined,
+        cv_url: candidateData.cv_url || undefined,
+        source: candidateData.source || await getDefaultImportSource(),
+        gender: candidateData.gender || undefined,
+        address: candidateData.address || undefined,
+      });
+      
       const newCandidate = await CandidateService.createCandidate({
         full_name: candidateData.full_name,
         email: candidateData.email,
@@ -1052,6 +1093,8 @@ export function ImportCandidatesDialog({
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
       });
+      
+      console.log('✅ Candidate created successfully:', newCandidate);
 
       // Create candidate profile (always create for AI imports)
       await createCandidateProfile(newCandidate.id, profileData, extractedText);
