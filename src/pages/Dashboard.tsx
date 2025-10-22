@@ -30,6 +30,7 @@ import { EditCandidateDialog } from "@/components/EditCandidateDialog";
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
+import { BulkDeleteDialog } from "@/components/BulkDeleteDialog";
 import { EmailSendDialog } from "@/components/EmailSendDialog";
 import { BulkEmailDialog } from "@/components/BulkEmailDialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -53,6 +54,7 @@ const Dashboard = () => {
   // Bulk selection state
   const [selectedCandidates, setSelectedCandidates] = useState<CandidateWithApplication[]>([]);
   const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false);
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
 
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -288,6 +290,39 @@ const Dashboard = () => {
     fetchCandidates(); // Refresh data
   };
 
+  const handleBulkDelete = () => {
+    setShowBulkDeleteDialog(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    try {
+      setLoading(true);
+      const deletePromises = selectedCandidates.map(candidate => 
+        CandidateService.deleteCandidate(candidate.id)
+      );
+      
+      await Promise.all(deletePromises);
+      
+      toast({
+        title: "Xóa thành công",
+        description: `Đã xóa ${selectedCandidates.length} ứng viên`,
+      });
+      
+      setSelectedCandidates([]);
+      setShowBulkDeleteDialog(false);
+      fetchCandidates(); // Refresh data
+    } catch (error) {
+      console.error("Error deleting candidates:", error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể xóa ứng viên. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const clearFilters = () => {
     setSearchTerm("");
     setStatusFilter("all");
@@ -359,7 +394,13 @@ const Dashboard = () => {
               </Button>
             )}
             {can.deleteCandidate() && (
-              <Button size="sm" variant="ghost" onClick={() => handleDeleteCandidate(candidate)}>
+              <Button 
+                size="sm" 
+                variant="ghost" 
+                onClick={() => handleDeleteCandidate(candidate)}
+                className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                title="Xóa ứng viên"
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             )}
@@ -550,13 +591,26 @@ const Dashboard = () => {
                     </div>
 
                     {selectedCandidates.length > 0 && (
-                      <Button
-                        onClick={() => setShowBulkEmailDialog(true)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                      >
-                        <Mail className="mr-2 h-4 w-4" />
-                        📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
-                      </Button>
+                      <>
+                        <Button
+                          onClick={() => setShowBulkEmailDialog(true)}
+                          className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                        >
+                          <Mail className="mr-2 h-4 w-4" />
+                          📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                        </Button>
+                        
+                        {can.deleteCandidate() && (
+                          <Button
+                            onClick={handleBulkDelete}
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
 
@@ -729,6 +783,14 @@ const Dashboard = () => {
         open={showBulkEmailDialog}
         onOpenChange={setShowBulkEmailDialog}
         onComplete={handleBulkEmailComplete}
+      />
+
+      {/* Bulk Delete Dialog */}
+      <BulkDeleteDialog
+        candidates={selectedCandidates}
+        open={showBulkDeleteDialog}
+        onOpenChange={setShowBulkDeleteDialog}
+        onConfirm={confirmBulkDelete}
       />
     </>
   );

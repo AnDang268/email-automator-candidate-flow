@@ -39,8 +39,8 @@ export class PDFProcessingConfig {
       minConfidence: 0.05  // Lowered from 0.6 to handle Google Docs PDFs
     },
     ocrProcessing: {
-      minCharacters: 5,    // ⭐ ULTRA-RELAXED: Down from 15 - some scans have very little text
-      minConfidence: 0.15  // ⭐ ULTRA-RELAXED: Down from 0.3 (30%) to 0.15 (15%) for low-quality scans
+      minCharacters: 3,    // ⭐ ULTRA-RELAXED: Down from 5 - Vietnamese names can be very short
+      minConfidence: 0.05  // ⭐ ULTRA-RELAXED: Down from 0.15 to 0.05 (5%) for image-based Vietnamese PDFs
     },
     aiProcessing: {
       minCharacters: 10,
@@ -67,7 +67,7 @@ export class PDFProcessingConfig {
     
     // OCR specific errors
     'OCR_PROCESSING_FAILED': 'Không thể xử lý PDF bằng OCR. PDF có thể chứa hình ảnh phức tạp.',
-    'OCR_LOW_CONFIDENCE': 'Kết quả OCR không đủ tin cậy. Hãy thử với PDF rõ nét hơn.',
+    'OCR_LOW_CONFIDENCE': 'Chất lượng OCR thấp. PDF có thể bị mờ hoặc chữ không rõ. Vui lòng thử với PDF chất lượng tốt hơn hoặc chuyển đổi sang text-based PDF.',
     'IMAGE_BASED_PDF_DETECTED': 'Đã phát hiện PDF dạng hình ảnh. Đang xử lý bằng OCR...',
     
     // AI processing errors
@@ -156,13 +156,16 @@ export class PDFProcessingConfig {
 
     // Enhanced confidence check with Vietnamese character detection
     const vietnameseCharCount = (text.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/gi) || []).length;
-    const hasSignificantVietnamese = vietnameseCharCount > 100; // Significant Vietnamese content
-    const hasLongContent = text.length > 10000; // Substantial content
+    const hasSignificantVietnamese = vietnameseCharCount > 3; // Lower threshold for short Vietnamese names
+    const hasLongContent = text.length > 1000; // Reduced from 10000
+    const hasBasicInfo = /[\w\.-]+@[\w\.-]+\.\w+|[\d\s\(\)\+\-]{10,}|[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+/.test(text);
     
     if (confidence < threshold.minConfidence) {
-      // Be more lenient for large Vietnamese content with low confidence (Google Docs PDFs)
+      // Be more lenient for Vietnamese content or basic info detection
       if (method === 'textExtraction' && (hasSignificantVietnamese || hasLongContent)) {
         warnings.push('Confidence thấp nhưng phát hiện nội dung Vietnamese đáng kể - tiếp tục xử lý');
+      } else if (method === 'ocrProcessing' && (hasSignificantVietnamese || hasBasicInfo)) {
+        warnings.push('OCR confidence thấp nhưng phát hiện thông tin cơ bản - tiếp tục xử lý');
       } else if (method === 'textExtraction') {
         // For text extraction, low confidence might indicate image-based PDF
         warnings.push(this.getErrorMessage('IMAGE_BASED_PDF_DETECTED'));

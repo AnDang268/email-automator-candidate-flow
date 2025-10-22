@@ -62,8 +62,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
-import { CvImportManager } from "@/services/cvImportManager";
+import { EnhancedPDFTextExtractor } from "@/services/enhancedPDFTextExtractor"; // Enhanced PDF text extraction
+import { dynamicFieldMapper } from "@/services/dynamicFieldMapper"; // Dynamic field mapper for AI mapping config
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
+
+// Import new components for enhanced import workflow
+import CVImportPreviewDialog from "./CVImportPreviewDialog";
+import RealTimeUploadValidator, { UploadValidationResult } from "./RealTimeUploadValidator";
+import CVTemplateGuidance from "./CVTemplateGuidance";
+import { cvImportEmailNotificationService } from "@/services/cvImportEmailNotificationService";
+import { VietnameseCVData } from "@/services/vietnameseCVExtractor";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -89,8 +97,8 @@ export function ImportCandidatesDialog({
   
   // ✅ Batch processing state for multiple files
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [_currentFileIndex, setCurrentFileIndex] = useState(0); // Prefix with _ for unused read
-  const [_batchResults, setBatchResults] = useState<ImportResult[]>([]); // Prefix with _ for unused read
+  const [currentFileIndex, setCurrentFileIndex] = useState(0);
+  const [fileResults, setFileResults] = useState<(ImportResult & { fileName: string; status: 'processing' | 'success' | 'failed' })[]>([]);
   
   // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
@@ -106,6 +114,14 @@ export function ImportCandidatesDialog({
   const [detectedLanguage, setDetectedLanguage] = useState<CVLanguage | null>(null);
   const [languageConfidence, setLanguageConfidence] = useState<number>(0);
   
+  // New enhanced import workflow state
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
+  const [extractedData, setExtractedData] = useState<VietnameseCVData | null>(null);
+  const [extractionConfidence, setExtractionConfidence] = useState(0);
+  const [extractionWarnings, setExtractionWarnings] = useState<string[]>([]);
+  const [uploadValidation, setUploadValidation] = useState<UploadValidationResult | null>(null);
+  const [useRealTimeValidation, setUseRealTimeValidation] = useState(true);
+  
   const { toast } = useToast();
 
   // Use ref to track if aiMode change is programmatic (to avoid save loop)
@@ -113,10 +129,11 @@ export function ImportCandidatesDialog({
   const isInitializedRef = useRef(false);
   const isSavingRef = useRef(false); // Prevent concurrent saves
 
-  // Check AI availability when dialog opens or AI config changes
+  // Check AI availability when dialog opens - FIXED: Remove aiMode dependency to prevent infinite loop
   useEffect(() => {
     if (open) {
       const checkAI = async () => {
+        console.log("🔍 Checking AI availability (one-time check)...");
         const available = await AIConfigService.isEnabled();
         setIsAIAvailable(available);
 
@@ -125,6 +142,15 @@ export function ImportCandidatesDialog({
           currentAiMode: aiMode,
           initialized: isInitializedRef.current,
         });
+
+        // ✅ NEW: Initialize dynamic field mapper
+        console.log("🔄 Initializing DynamicFieldMapper...");
+        const mapperInitialized = await dynamicFieldMapper.initialize();
+        if (mapperInitialized) {
+          console.log("✅ DynamicFieldMapper initialized successfully");
+        } else {
+          console.warn("⚠️ DynamicFieldMapper initialization failed - will use fallback mapping");
+        }
 
         // Only update AI mode if this is initialization
         if (!isInitializedRef.current) {
@@ -154,7 +180,7 @@ export function ImportCandidatesDialog({
         console.log("🚪 Dialog closed, reset state");
       };
     }
-  }, [open, aiMode]); // Include aiMode dependency
+  }, [open]); // FIXED: Only depend on 'open', not 'aiMode' to prevent infinite loop
 
   // COMPLETELY DISABLED: Auto-save to prevent any loops
   useEffect(() => {
@@ -253,11 +279,22 @@ export function ImportCandidatesDialog({
     // ✅ BATCH PROCESSING: Store all files and prepare for sequential processing
     if (acceptedFiles.length === 0) return;
 
-    // Store all files
+    // Store all files and initialize file results tracking
     setSelectedFiles(acceptedFiles);
     setSelectedFile(acceptedFiles[0]); // Keep first file for compatibility
     setCurrentFileIndex(0);
-    setBatchResults([]);
+    
+    // Initialize file results with processing status
+    const initialFileResults = acceptedFiles.map(file => ({
+      fileName: file.name,
+      status: 'processing' as const,
+      success: 0,
+      failed: 0,
+      duplicates: 0,
+      errors: []
+    }));
+    setFileResults(initialFileResults);
+    
     setImportResult(null);
     setOcrProgress(0);
     setOcrStage("");
@@ -310,6 +347,95 @@ export function ImportCandidatesDialog({
     }
   }, [toast]);
 
+  // Handler for real-time upload validation
+  const handleFileValidated = useCallback((file: File, validation: UploadValidationResult) => {
+    console.log('📊 File validation result:', { fileName: file.name, validation });
+    setUploadValidation(validation);
+    
+    // Show validation feedback
+    if (validation.warnings.length > 0) {
+      toast({
+        title: "⚠️ Cảnh báo về file",
+        description: `${validation.warnings.slice(0, 2).join('; ')}${validation.warnings.length > 2 ? '...' : ''}`,
+        variant: "default",
+        duration: 5000,
+      });
+    }
+    
+    if (validation.fileAnalysis.qualityScore < 50) {
+      toast({
+        title: "❌ Chất lượng file thấp",
+        description: "File có thể không xử lý được tốt. Hãy xem gợi ý cải thiện.",
+        variant: "destructive",
+        duration: 8000,
+      });
+    }
+  }, [toast]);
+
+  // Handler for file rejection
+  const handleFileRejected = useCallback((file: File, errors: string[]) => {
+    console.log('❌ File rejected:', { fileName: file.name, errors });
+    toast({
+      title: "❌ File không hợp lệ",
+      description: errors.join('; '),
+      variant: "destructive",
+      duration: 8000,
+    });
+  }, [toast]);
+
+  // Handler for preview dialog confirmation
+  const handlePreviewConfirm = useCallback(async (correctedData: VietnameseCVData) => {
+    console.log('✅ Preview confirmed with corrected data:', correctedData);
+    setShowPreviewDialog(false);
+    
+    try {
+      // Import the corrected data
+      const result = await ImportExportService.importCandidateFromData(correctedData);
+      
+      if (result.success > 0) {
+        toast({
+          title: "✅ Import thành công",
+          description: `Đã nhập ${result.success} ứng viên với dữ liệu đã chỉnh sửa`,
+        });
+
+        // Send success notification email
+        if (correctedData.email) {
+          await cvImportEmailNotificationService.sendImportNotification({
+            candidateName: correctedData.full_name,
+            candidateEmail: correctedData.email,
+            fileName: selectedFile?.name || 'CV',
+            extractedData: correctedData,
+            qualityScore: extractionConfidence,
+            importSuccess: true,
+            warnings: extractionWarnings
+          });
+        }
+
+        onImportComplete();
+        onOpenChange(false);
+      } else {
+        throw new Error('Import failed');
+      }
+    } catch (error) {
+      console.error('❌ Import failed:', error);
+      toast({
+        title: "❌ Lỗi import",
+        description: error instanceof Error ? error.message : "Lỗi không xác định",
+        variant: "destructive",
+      });
+    }
+  }, [selectedFile, extractionConfidence, extractionWarnings, toast, onImportComplete, onOpenChange]);
+
+  // Handler for template download
+  const handleDownloadTemplate = useCallback((templateType: string) => {
+    console.log('📄 Download template:', templateType);
+    toast({
+      title: "📄 Tải template",
+      description: `Đang chuẩn bị template ${templateType}...`,
+    });
+    // TODO: Implement template download logic
+  }, [toast]);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
@@ -333,7 +459,6 @@ export function ImportCandidatesDialog({
     setOcrProgress(0);
     setOcrStage("");
     setOcrConfidence(null);
-    setBatchResults([]);
 
     try {
       // Pre-import validation and preparation
@@ -344,13 +469,19 @@ export function ImportCandidatesDialog({
 
       // Aggregate results across all files
       const totalResult: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
-      const fileResults: ImportResult[] = [];
 
       // ✅ PROCESS EACH FILE SEQUENTIALLY
       for (let fileIndex = 0; fileIndex < selectedFiles.length; fileIndex++) {
         const currentFile = selectedFiles[fileIndex];
         setCurrentFileIndex(fileIndex);
         setSelectedFile(currentFile); // Update for legacy code compatibility
+
+        // Update file status to processing
+        setFileResults(prev => prev.map((fileResult, index) => 
+          index === fileIndex 
+            ? { ...fileResult, status: 'processing' as const }
+            : fileResult
+        ));
 
         // Show progress toast for current file
         toast({
@@ -464,61 +595,95 @@ export function ImportCandidatesDialog({
             return;
           }
 
-          candidateData = {
-            full_name: enhancedData.full_name,
-            email: enhancedData.email,
-            phone: enhancedData.phone,
-            linkedin_url: enhancedData.linkedin_url,
-            address: enhancedData.address,
-            gender: enhancedData.gender,
-            cv_url: undefined,
-            source: await getDefaultImportSource(),
-          };
+          // ✅ NEW: Use DynamicFieldMapper for database-driven mapping
+          console.log("🔄 Using DynamicFieldMapper for field mapping...");
+          const startTime = Date.now();
 
-          // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
-          const experienceYears = enhancedData.parsed_experience_years ||
-                                  CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
+          try {
+            const mappingContext = {
+              cvText: enhancedData.extractedText || '',
+              fileName: currentFile.name,
+              extractedData: enhancedData
+            };
 
-          const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
+            const mappedData = await dynamicFieldMapper.mapCVToDatabase(mappingContext);
 
-          const skills = CVDataExtractorUtils.parseSkills(enhancedData.parsed_skills) ||
-                         enhancedData.skills ||
-                         CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
+            console.log('✅ DynamicFieldMapper results:', {
+              mappedFields: mappedData.mappedFields.length,
+              missingFields: mappedData.missingFields.length,
+              confidence: mappedData.confidence,
+              warnings: mappedData.warnings.length
+            });
 
-          const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
+            // Use mapped data
+            candidateData = {
+              ...mappedData.candidates,
+              cv_url: undefined,
+              source: await getDefaultImportSource(),
+            };
 
-          const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
+            profileData = {
+              ...mappedData.candidate_profiles,
+              job_type: mappedData.candidate_profiles.job_type || "full_time",
+              nationality: mappedData.candidate_profiles.nationality || "Vietnamese",
+            };
 
-          const educationLevel = enhancedData.parsed_education_level ||
-                                CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
+            // Track statistics
+            const processingTime = Date.now() - startTime;
+            await dynamicFieldMapper.updateStatistics(
+              true,
+              mappedData.confidence,
+              processingTime
+            );
 
-          console.log('✅ Enhanced data extraction complete:', {
-            experienceYears,
-            salaryRange: `${salaryLow || 0} - ${salaryHigh || 0}`,
-            careerLevel,
-            hasSkills: !!skills,
-            hasObjectives: !!careerObjectives,
-            educationLevel
-          });
+            // Show warnings if any
+            if (mappedData.warnings.length > 0) {
+              console.warn('⚠️ Mapping warnings:', mappedData.warnings);
+              toast({
+                title: "Một số thông tin không đầy đủ",
+                description: `${mappedData.warnings.length} cảnh báo - xem console để biết chi tiết`,
+                variant: "default",
+              });
+            }
 
-          profileData = {
-            experience_years: experienceYears, // ✅ FROM: parsed_experience_years OR extractedText
-            education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
-            skills: skills, // ✅ FROM: parsed_skills OR extractedText
-            technical_skills: enhancedData.parsed_skills ? { skills: enhancedData.parsed_skills } : undefined,
-            certs: undefined,
-            language_skills: enhancedData.language ? { primary: enhancedData.language } : undefined,
-            salary_expectation_low: salaryLow, // ✅ FROM: extractedText
-            salary_expectation_high: salaryHigh, // ✅ FROM: extractedText
-            career_level: careerLevel, // ✅ CALCULATED from experience_years
-            job_type: "full_time",
-            preferred_location: enhancedData.address,
-            preferred_industries: undefined,
-            career_objectives: careerObjectives, // ✅ FROM: extractedText
-            birthday: undefined,
-            marital_status: undefined,
-            nationality: "Vietnamese",
-          };
+          } catch (mapperError) {
+            console.error('❌ DynamicFieldMapper failed, using fallback mapping:', mapperError);
+
+            // Fallback to hardcoded mapping
+            candidateData = {
+              full_name: enhancedData.full_name,
+              email: enhancedData.email,
+              phone: enhancedData.phone,
+              linkedin_url: enhancedData.linkedin_url,
+              address: enhancedData.address,
+              gender: enhancedData.gender,
+              cv_url: undefined,
+              source: await getDefaultImportSource(),
+            };
+
+            // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
+            const experienceYears = CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
+            const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
+            const skills = enhancedData.skills || CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
+            const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
+            const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
+            const educationLevel = CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
+
+            profileData = {
+              experience_years: experienceYears,
+              education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
+              salary_expectation_low: salaryLow,
+              salary_expectation_high: salaryHigh,
+              career_level: careerLevel,
+              job_type: "full_time",
+              preferred_location: enhancedData.address,
+              preferred_industries: undefined,
+              career_objectives: careerObjectives,
+              birthday: undefined,
+              marital_status: undefined,
+              nationality: "Vietnamese",
+            };
+          }
 
           // Import with enhanced data
           result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
@@ -540,18 +705,21 @@ export function ImportCandidatesDialog({
         
         console.log("📄 Using enhanced language-specific PDF extraction for import");
         
-        // Use new language-specific extractor
+        // Use enhanced PDF text extractor with multiple fallback methods
         if (currentFile.type === "application/pdf") {
-          setOcrStage("Đang trích xuất text từ PDF...");
+          setOcrStage("Đang trích xuất text từ PDF với Enhanced Extractor...");
           
-          // First extract RAW TEXT from PDF only (no parsing)
-          const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(currentFile, false);
-          
-          if (textExtraction.isValid && textExtraction.sanitizedText) {
-            const rawText = textExtraction.sanitizedText;
+          try {
+            // Use Enhanced PDF Text Extractor with multiple methods
+            const textExtraction = await EnhancedPDFTextExtractor.extractCleanText(currentFile);
             
-            console.log('📄 Raw PDF Text Extracted:', {
+            const rawText = textExtraction.text;
+            
+            console.log('📄 Enhanced PDF Text Extracted:', {
+              method: textExtraction.method,
+              confidence: textExtraction.confidence,
               length: rawText.length,
+              vietnameseChars: textExtraction.metadata.vietnameseCharacters,
               preview: rawText.substring(0, 200) + '...'
             });
 
@@ -569,18 +737,35 @@ export function ImportCandidatesDialog({
               try {
                 setOcrStage("Đang phân tích CV bằng AI Prompts từ database...");
                 
+                // Check AI configuration first
+                const aiConfig = await AIConfigService.getConfig();
+                console.log('🔧 AI Config Status:', {
+                  enabled: aiConfig.enabled,
+                  hasApiKey: !!aiConfig.apiKey && aiConfig.apiKey !== 'development-api-key-replace-me',
+                  model: aiConfig.model,
+                  endpoint: aiConfig.endpoint
+                });
+                
                 // Import AIPromptBasedExtractor
                 const { getAIPromptExtractor } = await import('@/services/aiPromptBasedExtractor');
                 const extractor = getAIPromptExtractor();
                 
                 // Initialize and load prompts from database
+                console.log('🔧 Initializing AI extractor...');
                 await extractor.initialize();
+                console.log('✅ AI extractor initialized successfully');
                 
                 // 🎯 Extract DIRECTLY from raw text (single AI call with caching)
                 const results = await extractor.extractCandidateDataCompat(rawText);
                 aiExtractedData = results;
                   
                 console.log('🤖 AI Prompt-Based Extracted Data:', aiExtractedData);
+                console.log('📄 Raw Text Preview (first 500 chars):', rawText.substring(0, 500));
+                console.log('📊 Text Stats:', {
+                  totalLength: rawText.length,
+                  lines: rawText.split('\n').length,
+                  vietnameseChars: (rawText.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length
+                });
                   
                 // Get validation report (uses cached results, no re-extraction)
                 validationReport = extractor.getValidationReport();
@@ -601,15 +786,34 @@ export function ImportCandidatesDialog({
                   });
                 }
               } catch (aiError) {
-                console.warn('⚠️ AI prompt-based extraction failed, trying fallback...', aiError);
+                console.error('❌ AI prompt-based extraction failed:', aiError);
+                
+                // Show detailed error message to user
+                toast({
+                  title: "⚠️ AI Extraction Failed",
+                  description: `Error: ${aiError instanceof Error ? aiError.message : String(aiError)}. Đang thử phương pháp fallback...`,
+                  variant: "destructive",
+                });
                   
                 // FALLBACK: Use old AIDocumentService
                 try {
+                  console.log('🔄 Trying fallback AIDocumentService...');
                   const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
                   aiExtractedData = await aiDocService.extractCandidateData(rawText);
                   console.log('🔄 Fallback AI Extracted Data:', aiExtractedData);
+                  
+                  toast({
+                    title: "✅ Fallback AI Success",
+                    description: "Đã sử dụng AI fallback method thành công",
+                  });
                 } catch (fallbackError) {
-                  console.warn('❌ All AI methods failed, using smart regex extraction...', fallbackError);
+                  console.error('❌ All AI methods failed:', fallbackError);
+                  
+                  toast({
+                    title: "⚠️ AI Methods Failed", 
+                    description: "Đang sử dụng regex extraction...",
+                    variant: "default",
+                  });
                   
                   // LAST RESORT: Smart regex extraction from raw text
                   const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
@@ -692,24 +896,46 @@ export function ImportCandidatesDialog({
                 const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
                 
                 // 🎯 SMART NAME DETECTION (from n8n best practice)
-                // Find line with 2-5 capitalized words (likely a person's name)
+                // Find line with 2-4 capitalized words (likely a person's name)
                 const lines = rawText.split('\n').filter(l => l.trim().length > 0);
-                const nameMatch = lines.find(line => {
+                let nameMatch = lines.find(line => {
                   const trimmed = line.trim();
                   const words = trimmed.split(/\s+/);
                   
-                  // Name criteria:
-                  // - 2 to 5 words
+                  // ENHANCED: Name criteria - more selective
+                  // - 2 to 4 words (reduced from 5)
                   // - Each word starts with uppercase
-                  // - Not too long (< 50 chars)
-                  // - Not contain special chars like @, http, etc.
+                  // - Not too long (< 30 chars, reduced from 50)
+                  // - Not contain special chars, email, CV keywords
+                  // - Not all caps (likely title/header)
+                  // - Not contain numbers
                   return words.length >= 2 && 
-                         words.length <= 5 && 
-                         trimmed.length < 50 &&
+                         words.length <= 4 && 
+                         trimmed.length >= 6 &&
+                         trimmed.length <= 30 &&
                          !trimmed.includes('@') &&
                          !trimmed.includes('http') &&
-                         words.every(w => w.length > 0 && w[0] === w[0].toUpperCase());
-                }) || lines[0]; // Fallback to first line if no match
+                         !trimmed.includes('.com') &&
+                         !trimmed.includes('CURRICULUM') &&
+                         !trimmed.includes('PERSONAL') &&
+                         !trimmed.includes('INFORMATION') &&
+                         !trimmed.includes('VITAE') &&
+                         !trimmed.includes('OBJECTIVE') &&
+                         !trimmed.includes('PROFILE') &&
+                         !/\d/.test(trimmed) && // No numbers
+                         trimmed !== trimmed.toUpperCase() && // Not all caps
+                         words.every(w => w.length > 1 && w[0] === w[0].toUpperCase() && w.slice(1) === w.slice(1).toLowerCase());
+                });
+                
+                // Enhanced fallback: try to extract from filename
+                if (!nameMatch) {
+                  const fileName = selectedFiles[currentFileIndex]?.name || '';
+                  const cleanFileName = fileName.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ').trim();
+                  const fileWords = cleanFileName.split(' ').filter(w => w.length > 1).slice(0, 4);
+                  if (fileWords.length >= 2) {
+                    nameMatch = fileWords.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+                  }
+                }
                 
                 basicFallbackData = {
                   fullName: nameMatch?.trim() || 'Unknown',
@@ -793,23 +1019,34 @@ export function ImportCandidatesDialog({
               nationality: undefined,
             };
 
-            // Import with AI-extracted data
-            result = await importAICandidate(candidateData, profileData, rawText);
-          } else {
-            // Show specific errors from PDF extraction
-            const errorDetails = textExtraction.errors?.length > 0
-              ? textExtraction.errors.join('. ')
-              : 'PDF không chứa văn bản có thể đọc được';
+            // Store extracted data for preview dialog
+            const vietnameseData: VietnameseCVData = {
+              full_name: candidateData.full_name,
+              email: candidateData.email,
+              phone: candidateData.phone,
+              address: candidateData.address,
+              skills: '',
+              experience: finalData.summary || '',
+              education: finalData.education || '',
+              extractedText: rawText.substring(0, 1000), // First 1000 chars for preview
+            };
 
-            console.error('❌ PDF text extraction failed:', {
-              isValid: textExtraction.isValid,
-              hasText: !!textExtraction.sanitizedText,
-              textLength: textExtraction.sanitizedText?.length || 0,
-              errors: textExtraction.errors,
-              warnings: textExtraction.warnings
-            });
-
-            throw new Error(`Could not extract text from PDF: ${errorDetails}`);
+            // Set extraction data and show preview dialog instead of direct import
+            setExtractedData(vietnameseData);
+            setExtractionConfidence(75); // Default confidence
+            setExtractionWarnings([]); // Default empty warnings
+            setShowPreviewDialog(true);
+            
+            // Stop processing here - user will confirm via preview dialog
+            setIsUploading(false);
+            return;
+            
+          } catch (extractionError) {
+            // Enhanced error handling for PDF extraction failures
+            console.error('❌ Enhanced PDF text extraction failed:', extractionError);
+            
+            const errorMsg = extractionError instanceof Error ? extractionError.message : 'Unknown extraction error';
+            throw new Error(`Could not extract text from PDF: ${errorMsg}`);
           }
         } else {
           // Non-PDF files use existing logic  
@@ -840,8 +1077,16 @@ export function ImportCandidatesDialog({
           clearInterval(progressInterval);
         }
 
-        // Store per-file result
-        fileResults.push(result);
+        // Update file result with final status
+        setFileResults(prev => prev.map((fileResult, index) => 
+          index === fileIndex 
+            ? { 
+                ...fileResult, 
+                ...result,
+                status: result.success > 0 ? 'success' as const : 'failed' as const
+              }
+            : fileResult
+        ));
         
         // Aggregate to total
         totalResult.success += result.success;
@@ -870,7 +1115,6 @@ export function ImportCandidatesDialog({
       }
 
       // ✅ END OF LOOP - Set final results
-      setBatchResults(fileResults);
       setImportResult(totalResult);
 
       // Show final summary toast
@@ -883,7 +1127,31 @@ export function ImportCandidatesDialog({
       }
 
       if (totalResult.success > 0) {
+        console.log('✅ Import completed successfully, calling onImportComplete and closing dialog');
+        console.log('📊 Total import results:', totalResult);
+        
+        // Wait a moment for database transactions to complete
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Call the completion callback to refresh data
+        console.log('🔄 Calling onImportComplete to refresh dashboard data...');
         onImportComplete();
+        
+        // Auto-close dialog after successful import with slight delay for user feedback
+        setTimeout(() => {
+          console.log('🚪 Auto-closing import dialog after successful import');
+          onOpenChange(false);
+          
+          // Reset form state
+          setSelectedFiles([]);
+          setFileResults([]);
+          setImportResult(null);
+          setCurrentFileIndex(0);
+          setIsUploading(false);
+          setUploadProgress(0);
+          setOcrProgress(0);
+          setOcrStage("");
+        }, 2000); // 2 second delay to show success message
       }
     } catch (error) {
       console.error("Import error:", error);
@@ -978,6 +1246,17 @@ export function ImportCandidatesDialog({
       }
 
       // Create new candidate using CandidateService
+      console.log('📝 Creating candidate with data:', {
+        full_name: candidateData.full_name,
+        email: candidateData.email,
+        phone: candidateData.phone || undefined,
+        linkedin_url: candidateData.linkedin_url || undefined,
+        cv_url: candidateData.cv_url || undefined,
+        source: candidateData.source || await getDefaultImportSource(),
+        gender: candidateData.gender || undefined,
+        address: candidateData.address || undefined,
+      });
+      
       const newCandidate = await CandidateService.createCandidate({
         full_name: candidateData.full_name,
         email: candidateData.email,
@@ -988,6 +1267,8 @@ export function ImportCandidatesDialog({
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
       });
+      
+      console.log('✅ Candidate created successfully:', newCandidate);
 
       // Create candidate profile (always create for AI imports)
       await createCandidateProfile(newCandidate.id, profileData, extractedText);
@@ -1201,6 +1482,32 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               ? "Upload PDF để AI trích xuất dữ liệu có cấu trúc và import vào hệ thống."
               : "Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống."}
           </DialogDescription>
+          
+          {/* Quick Actions */}
+          <div className="flex items-center gap-2 pt-2">
+            <CVTemplateGuidance 
+              trigger={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  <FileText className="w-4 h-4" />
+                  Hướng dẫn CV
+                </Button>
+              }
+              onDownloadTemplate={handleDownloadTemplate}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setUseRealTimeValidation(!useRealTimeValidation)}
+              className={`flex items-center gap-2 ${useRealTimeValidation ? 'bg-green-50 border-green-200' : ''}`}
+            >
+              <CheckCircle className="w-4 h-4" />
+              {useRealTimeValidation ? 'Validation ON' : 'Validation OFF'}
+            </Button>
+          </div>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -1490,6 +1797,42 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 </Alert>
               )}
 
+              {/* Real-time Upload Validator */}
+              {useRealTimeValidation && (
+                <RealTimeUploadValidator
+                  onFileValidated={handleFileValidated}
+                  onFileRejected={handleFileRejected}
+                />
+              )}
+              
+              {/* Upload Validation Results */}
+              {uploadValidation && (
+                <Card className={`border-l-4 ${
+                  uploadValidation.fileAnalysis.qualityScore >= 70 
+                    ? 'border-l-green-500 bg-green-50' 
+                    : uploadValidation.fileAnalysis.qualityScore >= 50
+                    ? 'border-l-yellow-500 bg-yellow-50'
+                    : 'border-l-red-500 bg-red-50'
+                }`}>
+                  <CardContent className="pt-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                      <span className="font-medium">Đánh giá chất lượng: {uploadValidation.fileAnalysis.qualityScore}/100</span>
+                    </div>
+                    {uploadValidation.warnings.length > 0 && (
+                      <div className="mt-2">
+                        <p className="text-sm font-medium text-orange-600">Cảnh báo:</p>
+                        <ul className="text-sm text-orange-700 ml-4 list-disc">
+                          {uploadValidation.warnings.map((warning, idx) => (
+                            <li key={idx}>{warning}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
               {/* Regular PDF Notice */}
               {selectedFile && selectedFile.type === "application/pdf" && !isImageBasedPDF && (
                 <Alert className="border-green-200 bg-green-50">
@@ -1505,10 +1848,32 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           {/* Upload Progress */}
           {isUploading && (
             <div className="space-y-3">
-              {/* Main Import Progress */}
+              {/* Multiple Files Progress Overview */}
+              {selectedFiles.length > 1 && (
+                <div className="space-y-2 p-3 bg-gray-50 border rounded-lg">
+                  <div className="flex items-center justify-between text-sm font-medium">
+                    <span>Tiến độ tổng ({selectedFiles.length} files)</span>
+                    <span>{currentFileIndex + 1}/{selectedFiles.length}</span>
+                  </div>
+                  <Progress 
+                    value={(currentFileIndex / selectedFiles.length) * 100} 
+                    className="w-full h-2" 
+                  />
+                  <div className="text-xs text-gray-600">
+                    File hiện tại: {selectedFiles[currentFileIndex]?.name}
+                  </div>
+                </div>
+              )}
+
+              {/* Current File Progress */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span>Đang import...</span>
+                  <span>
+                    {selectedFiles.length > 1 
+                      ? `File ${currentFileIndex + 1}: Đang import...`
+                      : "Đang import..."
+                    }
+                  </span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <Progress value={uploadProgress} className="w-full" />
@@ -1523,32 +1888,60 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   </div>
                   
                   {ocrStage && (
-                    <div className="text-sm text-blue-700">
+                    <div className="text-xs text-blue-700">
                       {ocrStage}
                     </div>
                   )}
                   
                   {ocrProgress > 0 && (
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs text-blue-600">
-                        <span>Tiến độ OCR</span>
+                      <div className="flex items-center justify-between text-xs">
+                        <span>OCR Progress</span>
                         <span>{ocrProgress}%</span>
                       </div>
-                      <Progress value={ocrProgress} className="w-full h-2" />
+                      <Progress value={ocrProgress} className="w-full h-1" />
                     </div>
                   )}
-                  
-                  {ocrConfidence !== null && (
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-blue-600">Độ tin cậy:</span>
-                      <Badge 
-                        variant={ocrConfidence > 0.8 ? "default" : ocrConfidence > 0.6 ? "secondary" : "destructive"}
-                        className="text-xs"
-                      >
-                        {Math.round(ocrConfidence * 100)}%
-                      </Badge>
-                    </div>
-                  )}
+                </div>
+              )}
+
+              {/* Real-time File Status (for multiple files) */}
+              {selectedFiles.length > 1 && fileResults.length > 0 && (
+                <div className="space-y-2 p-3 bg-gray-50 border rounded-lg">
+                  <div className="text-sm font-medium text-gray-800">
+                    Trạng thái files:
+                  </div>
+                  <div className="grid gap-1 max-h-32 overflow-y-auto">
+                    {fileResults.map((fileResult, index) => (
+                      <div key={index} className="flex items-center justify-between text-xs py-1">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          {fileResult.status === 'processing' && index === currentFileIndex && (
+                            <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
+                          )}
+                          {fileResult.status === 'success' && (
+                            <CheckCircle className="h-3 w-3 text-green-500" />
+                          )}
+                          {fileResult.status === 'failed' && (
+                            <XCircle className="h-3 w-3 text-red-500" />
+                          )}
+                          {fileResult.status === 'processing' && index !== currentFileIndex && (
+                            <div className="w-2 h-2 rounded-full bg-gray-300"></div>
+                          )}
+                          <span 
+                            className={`truncate ${index === currentFileIndex ? 'font-medium' : ''}`}
+                            title={fileResult.fileName}
+                          >
+                            {fileResult.fileName}
+                          </span>
+                        </div>
+                        <div className="text-gray-500">
+                          {index < currentFileIndex && '✓'}
+                          {index === currentFileIndex && '⏳'}
+                          {index > currentFileIndex && '⏸'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -1651,6 +2044,60 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   </AlertDescription>
                 </Alert>
               )}
+
+              {/* Detailed File Results */}
+              {fileResults.length > 1 && (
+                <div className="mt-4 space-y-3">
+                  <h4 className="font-medium text-sm">Chi tiết từng file:</h4>
+                  <div className="grid gap-2 max-h-48 overflow-y-auto">
+                    {fileResults.map((fileResult, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 border rounded-lg">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          {fileResult.status === 'processing' && (
+                            <div className="flex items-center gap-2">
+                              <div className="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></div>
+                              <span className="text-xs text-blue-600">Đang xử lý...</span>
+                            </div>
+                          )}
+                          {fileResult.status === 'success' && (
+                            <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                          )}
+                          {fileResult.status === 'failed' && (
+                            <XCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
+                          )}
+                          <span 
+                            className="text-sm truncate" 
+                            title={fileResult.fileName}
+                          >
+                            {fileResult.fileName}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          {fileResult.status !== 'processing' && (
+                            <>
+                              {fileResult.success > 0 && (
+                                <Badge variant="outline" className="text-green-600 border-green-200">
+                                  ✓ {fileResult.success}
+                                </Badge>
+                              )}
+                              {fileResult.failed > 0 && (
+                                <Badge variant="outline" className="text-red-600 border-red-200">
+                                  ✗ {fileResult.failed}
+                                </Badge>
+                              )}
+                              {fileResult.duplicates > 0 && (
+                                <Badge variant="outline" className="text-yellow-600 border-yellow-200">
+                                  ⚠ {fileResult.duplicates}
+                                </Badge>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1745,6 +2192,23 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           )}
         </DialogFooter>
       </DialogContent>
+      
+      {/* CV Import Preview Dialog */}
+      {extractedData && (
+        <CVImportPreviewDialog
+          isOpen={showPreviewDialog}
+          onClose={() => setShowPreviewDialog(false)}
+          onConfirm={handlePreviewConfirm}
+          extractedData={extractedData}
+          originalFileName={selectedFile?.name || 'CV'}
+          confidenceScore={extractionConfidence}
+          extractionMethod="AI Enhanced"
+          warnings={extractionWarnings}
+          suggestions={[]}
+        />
+      )}
+      
+
     </Dialog>
   );
 }

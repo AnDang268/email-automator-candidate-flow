@@ -89,13 +89,30 @@ export class VietnameseCVExtractor {
     
     // Double-check the extracted name one more time
     if (finalName && finalName !== "Unknown Candidate") {
-      if (this.isPDFMetadata(finalName)) {
-        console.warn(`🚨 CRITICAL: Final validation caught PDF metadata as name: "${finalName}"`);
+      // Check if the name is unreasonably long (likely full text extraction)
+      if (finalName.length > 100) {
+        console.warn(`🚨 CRITICAL: Name too long (${finalName.length} chars), likely text extraction error`);
         console.warn(`🔄 Falling back to filename extraction...`);
         
         // Try filename extraction as final fallback
         const filenameName = this.extractNameFromFilename(fileName || '');
-        if (filenameName && !this.isPDFMetadata(filenameName)) {
+        if (filenameName && filenameName.length <= 50) {
+          finalName = filenameName;
+          console.log(`✅ Using filename extracted name: "${finalName}"`);
+        } else {
+          console.warn(`❌ No valid filename extraction available - blocking import`);
+          return null; // Block the import completely
+        }
+      }
+      
+      // Check for obvious PDF metadata or non-name content
+      if (this.isPDFMetadata(finalName) || this.isObviouslyNotAName(finalName)) {
+        console.warn(`🚨 CRITICAL: Final validation caught invalid name: "${finalName}"`);
+        console.warn(`🔄 Falling back to filename extraction...`);
+        
+        // Try filename extraction as final fallback
+        const filenameName = this.extractNameFromFilename(fileName || '');
+        if (filenameName && !this.isPDFMetadata(filenameName) && !this.isObviouslyNotAName(filenameName)) {
           finalName = filenameName;
           console.log(`✅ Using filename extracted name: "${finalName}"`);
         } else {
@@ -114,11 +131,17 @@ export class VietnameseCVExtractor {
     // Ensure the extracted name makes sense for this specific file
     if (fileName && finalName && finalName !== "Unknown Candidate") {
       const nameFromFile = this.extractNameFromFilename(fileName);
-      if (nameFromFile && nameFromFile !== finalName && !this.isPDFMetadata(nameFromFile)) {
+      if (nameFromFile && nameFromFile !== finalName && !this.isPDFMetadata(nameFromFile) && !this.isObviouslyNotAName(nameFromFile)) {
         console.warn(`⚠️ Potential name mismatch:`);
         console.warn(`   - Extracted: "${finalName}"`);
         console.warn(`   - Filename suggests: "${nameFromFile}"`);
         console.warn(`   - File: ${fileName}`);
+        
+        // Use filename if extracted name seems wrong but filename looks valid
+        if (this.isObviouslyNotAName(finalName) || finalName.length > 50) {
+          console.log(`🔄 Switching to filename-based name due to extraction error`);
+          finalName = nameFromFile;
+        }
         
         // If filename suggests a different valid name, consider it
         if (this.isValidVietnameseNameRelaxed(nameFromFile) && !this.isValidVietnameseNameRelaxed(finalName)) {
@@ -243,7 +266,19 @@ export class VietnameseCVExtractor {
     console.log(`👤 Extracting name (Vietnamese/English support)...`);
     console.log(`📝 First 200 chars of text: "${text.substring(0, 200)}"`);
 
-    // Try text-based extraction methods first (more reliable)
+    // PRIORITY FIX: Check if text is heavily corrupted/metadata first
+    const isTextCorrupted = this.isTextCorrupted(text);
+    
+    if (isTextCorrupted && fileName) {
+      console.log(`🚨 Text is heavily corrupted - prioritizing filename extraction`);
+      const fileNameExtracted = this.extractNameFromFilename(fileName);
+      if (fileNameExtracted) {
+        console.log(`✅ Using filename extraction for corrupted PDF: "${fileNameExtracted}"`);
+        return this.formatVietnameseName(fileNameExtracted);
+      }
+    }
+
+    // Try text-based extraction methods first (more reliable for clean text)
     const textMethods = [
       { name: "Header", method: () => this.extractNameFromHeader(text) },
       { name: "Vietnamese Patterns", method: () => this.extractNameFromPatterns(text) },
@@ -328,6 +363,36 @@ export class VietnameseCVExtractor {
   }
 
   /**
+   * Check if text is heavily corrupted with PDF metadata
+   */
+  private static isTextCorrupted(text: string): boolean {
+    if (!text || text.length < 50) return true;
+    
+    // Count corruption indicators
+    const corruptionIndicators = [
+      text.includes('BaseFont'),
+      text.includes('ArialMT'),
+      text.includes('GoogleDocsRenderer'),
+      text.includes('FontDescriptor'),
+      text.includes('Encoding'),
+      text.includes('TrueType'),
+      text.includes('endobj'),
+      text.includes('endstream'),
+      text.includes('/Type /Page'),
+      text.includes('/Filter /FlateDecode'),
+      // Check for high ratio of special characters
+      (text.match(/[^\w\s\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._-]/g) || []).length / text.length > 0.6
+    ];
+    
+    const corruptionCount = corruptionIndicators.filter(Boolean).length;
+    const isCorrupted = corruptionCount >= 3;
+    
+    console.log(`🔍 Text corruption check: ${corruptionCount}/11 indicators - ${isCorrupted ? 'CORRUPTED' : 'CLEAN'}`);
+    
+    return isCorrupted;
+  }
+
+  /**
    * Extract name from document header (first lines)
    */
   private static extractNameFromHeader(text: string): string {
@@ -340,14 +405,16 @@ export class VietnameseCVExtractor {
       const line = lines[i];
       console.log(`📝 Checking line ${i + 1}: "${line}"`);
       
-      // Skip lines that are obviously not names
-      if (this.isNotName(line)) {
-        console.log(`❌ Line ${i + 1} is not a name`);
+      // Skip lines that are obviously not names (check only first 6 words)
+      const lineFirstWords = line.split(/\s+/).slice(0, 6).join(' ');
+      if (this.isNotName(lineFirstWords)) {
+        console.log(`❌ Line ${i + 1} first part is not a name: "${lineFirstWords}"`);
         continue;
       }
       
-      // Look for name patterns (both Vietnamese and English)
-      const nameMatch = line.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)$/);
+      // Look for name patterns (both Vietnamese and English) - Check ONLY first part of line
+      const firstWords = line.split(/\s+/).slice(0, 6).join(' '); // First 6 words max
+      const nameMatch = firstWords.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/);
       
       if (nameMatch) {
         const potentialName = nameMatch[1].trim();
@@ -370,6 +437,9 @@ export class VietnameseCVExtractor {
     
     // Common Vietnamese CV patterns - ENHANCED with more variations
     const patterns = [
+      // PRIORITY 1: Extract name between "Full" and next word (for "Full TRÚC PHƯƠNG Date")
+      /Full\s+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮÝỲỶỸỴĐa-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮÝỲỶỸỴĐa-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*)+)\s+(?:Date|Email|Phone|Address|Birth)/gi,
+      
       // "Họ và tên: NAME" pattern (with and without diacritics)
       /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Ho\s+va\s+ten|Ho\s+ten|Ten)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
       
@@ -494,6 +564,23 @@ export class VietnameseCVExtractor {
     
     console.log(`📂 Extracting name from filename: "${fileName}"`);
     
+    // ENHANCED: Handle space-separated names with suffix (like "BUI THI KHANH DIEM - ATOP.pdf")
+    if (fileName.match(/^[A-Z\s]+ - [A-Z]{2,10}\.pdf$/i)) {
+      const beforeSuffix = fileName.split(' - ')[0];
+      console.log(`🔍 Processing space-separated filename with suffix: "${beforeSuffix}"`);
+      
+      // Validate it looks like a Vietnamese name
+      if (beforeSuffix.length >= 6 && beforeSuffix.split(' ').length >= 2) {
+        const extractedName = beforeSuffix
+          .split(' ')
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+          .join(' ');
+        
+        console.log(`✅ Space-separated filename extraction successful: "${extractedName}"`);
+        return extractedName;
+      }
+    }
+
     // Enhanced handling for Vietnamese names WITHOUT diacritics (like TRAN_LAM_MINH_QUYEN)
     if (fileName.match(/^[A-Z]+(_[A-Z]+){1,4}\.pdf$/i)) {
       const nameWithoutExtension = fileName.replace(/\.pdf$/i, '');
@@ -1097,6 +1184,24 @@ export class VietnameseCVExtractor {
 
     const trimmed = name.trim();
     
+    // CRITICAL: Reject names containing common non-name words
+    const lowerName = trimmed.toLowerCase();
+    const invalidWords = [
+      'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
+      'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',
+      'nha trang', 'ho chi minh', 'ha noi', 'da nang', 'can tho', 'bien hoa',
+      'vung tau', 'nha be', 'thu duc', 'binh duong', 'dong nai', 'ba ria',
+      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
+      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor'
+    ];
+    
+    for (const invalidWord of invalidWords) {
+      if (lowerName.includes(invalidWord)) {
+        console.log(`❌ Rejected name "${trimmed}" - contains invalid word: "${invalidWord}"`);
+        return false;
+      }
+    }
+    
     // First check if it's PDF metadata
     if (this.isPDFMetadata(trimmed)) {
       console.log(`❌ Vietnamese name rejected as PDF metadata: "${trimmed}"`);
@@ -1280,6 +1385,25 @@ export class VietnameseCVExtractor {
     }
 
     const trimmed = name.trim();
+    
+    // CRITICAL: Reject names containing common non-name words
+    const lowerName = trimmed.toLowerCase();
+    const invalidWords = [
+      'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
+      'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',
+      'nha trang', 'ho chi minh', 'ha noi', 'da nang', 'can tho', 'bien hoa',
+      'vung tau', 'nha be', 'thu duc', 'binh duong', 'dong nai', 'ba ria',
+      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
+      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor'
+    ];
+    
+    for (const invalidWord of invalidWords) {
+      if (lowerName.includes(invalidWord)) {
+        console.log(`❌ Rejected name "${trimmed}" - contains invalid word: "${invalidWord}"`);
+        return false;
+      }
+    }
+    
     const words = trimmed.split(/\s+/);
 
     // Allow wider range of word count
@@ -1315,6 +1439,57 @@ export class VietnameseCVExtractor {
       .split(/\s+/)
       .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(' ');
+  }
+
+  /**
+   * Check if text is obviously not a name (too long, contains CV structure, etc.)
+   */
+  private static isObviouslyNotAName(text: string): boolean {
+    if (!text || text.length < 2) return true;
+    
+    // Too long to be a name
+    if (text.length > 100) return true;
+    
+    // Contains multiple sentences or CV-like structure
+    const sentenceIndicators = ['. ', '? ', '! ', ': ', '; '];
+    let sentenceCount = 0;
+    for (const indicator of sentenceIndicators) {
+      sentenceCount += (text.split(indicator).length - 1);
+    }
+    if (sentenceCount > 2) return true;
+    
+    // Contains obvious CV keywords
+    const cvKeywords = [
+      'CURRICULUM VITAE', 'PERSONAL INFORMATION', 'EDUCATION', 'EXPERIENCE',
+      'SKILLS', 'OBJECTIVE', 'SUMMARY', 'EMPLOYMENT', 'QUALIFICATION',
+      'CERTIFICATE', 'DEGREE', 'UNIVERSITY', 'COLLEGE', 'COMPANY',
+      'PROJECT', 'RESPONSIBILITIES', 'ACHIEVEMENTS', 'LANGUAGES',
+      'MỤC TIÊU', 'KINH NGHIỆM', 'HỌC VẤN', 'KỸ NĂNG', 'CHỨNG CHỈ',
+      'TP. HCM', 'HỒ CHÍ MINH', 'HÀ NỘI', 'ĐẠI HỌC', 'CÔNG TY',
+      'PERSONAL PROFILE', 'CAREER OBJECTIVE', 'WORKING EXPERIENCE',
+      'Date of birth', 'Place of birth', 'Hand Phone', 'Email',
+      'Address', 'Gender', 'Marital status', 'Nationality'
+    ];
+    
+    const upperText = text.toUpperCase();
+    for (const keyword of cvKeywords) {
+      if (upperText.includes(keyword.toUpperCase())) {
+        return true;
+      }
+    }
+    
+    // Contains too many non-name words
+    const words = text.split(/\s+/);
+    const nonNameWords = words.filter(word => {
+      const lowerWord = word.toLowerCase();
+      return ['the', 'and', 'of', 'in', 'to', 'for', 'with', 'on', 'at', 'by', 
+              'từ', 'trong', 'của', 'và', 'với', 'tại', 'theo', 'về', 'cho',
+              'email', 'phone', 'address', 'contact', 'information', 'profile'].includes(lowerWord);
+    });
+    
+    if (nonNameWords.length > words.length * 0.3) return true;
+    
+    return false;
   }
 
   /**

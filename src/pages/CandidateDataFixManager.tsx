@@ -308,8 +308,10 @@ export default function CandidateDataFixManager() {
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            variant="ghost"
             onClick={() => handleDeleteCandidate(row.original.id)}
+            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            title="Xóa ứng viên"
           >
             <Trash2 className="h-3 w-3" />
           </Button>
