@@ -227,32 +227,80 @@ export class PDFImportFixService {
         warnings.push(...textValidation.warnings);
       }
       
-      // Step 5: Use Vietnamese CV extractor for candidate information
+      // Step 5: Use AI or Vietnamese CV extractor based on mode
       let candidateInfo;
       try {
-        candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractionResult.text, file.name);
-        
+        if (useAIMode) {
+          // ⭐ AI MODE: Use AIService for intelligent extraction
+          console.log("🤖 Using AIService for intelligent CV extraction (AI Mode enabled)");
+
+          try {
+            const { AIService } = await import('./aiService');
+            const aiResult = await AIService.processPDFWithAI(file, {
+              enhancedText: extractionResult.text // Pass pre-extracted text
+            });
+
+            // Convert AI result to VietnameseCVData format
+            console.log("✅ AI extraction successful, converting to VietnameseCVData format");
+            candidateInfo = {
+              full_name: aiResult.candidates.full_name,
+              email: aiResult.candidates.email || "",
+              phone: aiResult.candidates.phone || "",
+              address: aiResult.candidates.address,
+              linkedin_url: aiResult.candidates.linkedin_url,
+              gender: aiResult.candidates.gender,
+              skills: aiResult.candidate_profiles?.skills,
+              experience: aiResult.candidate_profiles?.experience_years?.toString(),
+              education: aiResult.candidate_profiles?.education?.map((e: any) => e.title).join(', '),
+              extractedText: aiResult.extractedText || extractionResult.text
+            };
+
+            console.log(`✅ AI CV extraction completed:`, {
+              name: candidateInfo.full_name,
+              email: candidateInfo.email,
+              phone: candidateInfo.phone,
+              confidence: aiResult.ai_confidence,
+              processingMethod: aiResult.processingMethod
+            });
+          } catch (aiError) {
+            console.error("❌ AI extraction failed:", aiError);
+            const errorMessage = aiError instanceof Error ? aiError.message : String(aiError);
+            errors.push(`AI extraction failed: ${errorMessage}`);
+
+            // Fallback to regex extraction
+            console.log("🔄 Falling back to regex-based extraction...");
+            warnings.push("AI extraction failed, using fallback regex extraction");
+            candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractionResult.text, file.name);
+          }
+        } else {
+          // ⭐ REGEX MODE: Use VietnameseCVExtractor for pattern-based extraction
+          console.log("📝 Using VietnameseCVExtractor for regex-based extraction (AI Mode disabled)");
+          candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractionResult.text, file.name);
+        }
+
         // Check if extraction failed due to poor text quality
         if (!candidateInfo) {
-          console.error("❌ Vietnamese CV extraction failed: Insufficient text quality");
+          console.error("❌ CV extraction failed: Insufficient text quality");
           console.log("🖼️ Attempting automatic OCR fallback for potentially image-based PDF...");
-          
+
           // ⭐ AUTOMATIC OCR FALLBACK: Try OCR when text extraction fails
           errors.push("Text extraction insufficient. Attempting OCR for image-based PDF...");
           warnings.push("Text extraction quality too low. Switching to OCR processing...");
-          
+
           return await this.attemptOCRProcessing(file, errors, warnings);
         }
-        
-        console.log(`✅ Vietnamese CV extraction completed:`, {
+
+        console.log(`✅ CV extraction completed:`, {
           name: candidateInfo.full_name,
           email: candidateInfo.email,
           phone: candidateInfo.phone,
-          textLength: candidateInfo.extractedText?.length || 0
+          textLength: candidateInfo.extractedText?.length || 0,
+          mode: useAIMode ? 'AI' : 'Regex'
         });
       } catch (cvError) {
-        console.error("❌ Vietnamese CV extraction failed:", cvError);
-        errors.push(PDFProcessingConfig.getErrorMessage('NO_CANDIDATE_INFO'));
+        console.error("❌ CV extraction failed:", cvError);
+        const errorMessage = cvError instanceof Error ? cvError.message : String(cvError);
+        errors.push(`CV extraction failed: ${errorMessage}`);
         return { isValid: false, extractedData: null, sanitizedText: "", errors, warnings };
       }
       
