@@ -116,7 +116,6 @@ export function ImportCandidatesDialog({
   
   // New enhanced import workflow state
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
-  const [showGuidance, setShowGuidance] = useState(false);
   const [extractedData, setExtractedData] = useState<VietnameseCVData | null>(null);
   const [extractionConfidence, setExtractionConfidence] = useState(0);
   const [extractionWarnings, setExtractionWarnings] = useState<string[]>([]);
@@ -391,7 +390,7 @@ export function ImportCandidatesDialog({
     
     try {
       // Import the corrected data
-      const result = await ImportExportService.importCandidates(correctedData);
+      const result = await ImportExportService.importCandidateFromData(correctedData);
       
       if (result.success > 0) {
         toast({
@@ -1026,7 +1025,7 @@ export function ImportCandidatesDialog({
               email: candidateData.email,
               phone: candidateData.phone,
               address: candidateData.address,
-              skills: Array.isArray(finalData.skills) ? finalData.skills.join(', ') : (finalData.skills || ''),
+              skills: '',
               experience: finalData.summary || '',
               education: finalData.education || '',
               extractedText: rawText.substring(0, 1000), // First 1000 chars for preview
@@ -1486,15 +1485,19 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           
           {/* Quick Actions */}
           <div className="flex items-center gap-2 pt-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowGuidance(true)}
-              className="flex items-center gap-2"
-            >
-              <FileText className="w-4 h-4" />
-              Hướng dẫn CV
-            </Button>
+            <CVTemplateGuidance 
+              trigger={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
+                  <FileText className="w-4 h-4" />
+                  Hướng dẫn CV
+                </Button>
+              }
+              onDownloadTemplate={handleDownloadTemplate}
+            />
             <Button
               variant="outline"
               size="sm"
@@ -1797,7 +1800,6 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               {/* Real-time Upload Validator */}
               {useRealTimeValidation && (
                 <RealTimeUploadValidator
-                  files={selectedFiles}
                   onFileValidated={handleFileValidated}
                   onFileRejected={handleFileRejected}
                 />
@@ -2195,21 +2197,18 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
       {extractedData && (
         <CVImportPreviewDialog
           isOpen={showPreviewDialog}
-          onOpenChange={setShowPreviewDialog}
-          initialData={extractedData}
-          fileName={selectedFile?.name || 'CV'}
-          extractionConfidence={extractionConfidence}
-          warnings={extractionWarnings}
+          onClose={() => setShowPreviewDialog(false)}
           onConfirm={handlePreviewConfirm}
+          extractedData={extractedData}
+          originalFileName={selectedFile?.name || 'CV'}
+          confidenceScore={extractionConfidence}
+          extractionMethod="AI Enhanced"
+          warnings={extractionWarnings}
+          suggestions={[]}
         />
       )}
       
-      {/* CV Template Guidance Dialog */}
-      <CVTemplateGuidance
-        isOpen={showGuidance}
-        onOpenChange={setShowGuidance}
-        onDownloadTemplate={handleDownloadTemplate}
-      />
+
     </Dialog>
   );
 }

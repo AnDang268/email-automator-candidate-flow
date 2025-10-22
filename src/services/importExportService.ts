@@ -11,6 +11,7 @@ import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { ValidationUtils } from "@/utils/validationUtils";
 import { AuthService } from "./authService";
 import { sanitizeFilename } from "@/utils/fileNameUtils";
+import { VietnameseCVData } from "./vietnameseCVExtractor";
 
 export interface ImportResult {
   success: number;
@@ -790,6 +791,54 @@ export class ImportExportService {
       console.warn(`⚠️ Application creation failed for candidate ${candidateId}: ${errorMessage}`);
       // Don't throw error to avoid failing the entire import
       // Just log the error and continue
+    }
+  }
+
+  // Import candidate from VietnameseCVData (for preview dialog)
+  static async importCandidateFromData(cvData: VietnameseCVData): Promise<ImportResult> {
+    const result: ImportResult = {
+      success: 0,
+      failed: 0,
+      errors: [],
+      duplicates: 0,
+    };
+
+    try {
+      // Validate authentication first
+      const sessionValid = await AuthService.validateAndRefreshSession();
+      if (!sessionValid) {
+        throw new Error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+      }
+
+      // Convert VietnameseCVData to candidate format
+      const candidateData = {
+        full_name: cvData.full_name,
+        email: cvData.email || '',
+        phone: cvData.phone || '',
+        address: cvData.address || '',
+        source: await ImportExportService.getDefaultImportSource(),
+      };
+
+      // Create the candidate
+      const candidateResult = await CandidateService.createCandidate(candidateData);
+      
+      if (!candidateResult.success || !candidateResult.data) {
+        throw new Error(candidateResult.error || 'Failed to create candidate');
+      }
+
+      const candidateId = candidateResult.data.id;
+
+      // Create candidate profile
+      await this.createCandidateProfile(candidateId, cvData, cvData.extractedText || '');
+
+      result.success = 1;
+      
+      return result;
+    } catch (error) {
+      console.error('❌ Error importing candidate from data:', error);
+      result.failed = 1;
+      result.errors.push(error instanceof Error ? error.message : 'Unknown error');
+      return result;
     }
   }
 }
