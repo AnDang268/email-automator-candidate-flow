@@ -281,9 +281,21 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       }
 
       // Process and clean data like N8N workflow with Unicode sanitization
+      let extractedName = UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.full_name || "").trim();
+
+      // ⭐ CRITICAL VALIDATION: Reject job titles extracted as names
+      const nameValidation = this.validateCandidateName(extractedName);
+      if (!nameValidation.isValid) {
+        console.error(`❌ AI extracted invalid name: "${extractedName}"`);
+        console.error(`❌ Validation errors:`, nameValidation.errors);
+        throw new Error(`Invalid name extracted by AI: "${extractedName}". ${nameValidation.errors.join(', ')}`);
+      }
+
+      console.log(`✅ AI name validation passed: "${extractedName}"`);
+
       const candidatesData: AICandidateData = {
         email: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.email || "").toLowerCase().trim(),
-        full_name: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.full_name || "").trim(),
+        full_name: extractedName,
         phone: (parsedData.candidates.phone || "").replace(/[^\d+\-\s()]/g, ""),
         gender: ["female", "nữ"].includes(
           (parsedData.candidates.gender || "").toLowerCase(),
@@ -626,11 +638,15 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       'CT.', 'GĐ.', 'TGĐ', 'TP.', 'Phó',
       'Chủ tịch', 'Chủ Tịch', 'Giám đốc', 'Giám Đốc', 'Tổng Giám đốc',
       'Trưởng phòng', 'Trưởng Phòng', 'Phó Giám đốc',
-      'Kế toán', 'Kế Toán', 'Nhân viên', 'Chuyên viên',
+      'Kế toán', 'Kế Toán', 'Kiểm toán', 'Kiểm Toán',
+      'Kế toán trưởng', 'Kế Toán Trưởng',
+      'Kế Toán Kiểm Toán', 'Kế toán kiểm toán',
+      'Nhân viên', 'Chuyên viên', 'Trợ lý', 'Thư ký',
+      'Giám sát', 'Quản lý',
       'CEO', 'CFO', 'CTO', 'COO', 'CMO',
       'Director', 'Manager', 'Chairman', 'President', 'Vice President', 'VP',
-      'Head of', 'Lead', 'Senior Manager', 'Accountant', 'Account Manager',
-      'HR Manager', 'Recruiter'
+      'Head of', 'Lead', 'Senior Manager', 'Accountant', 'Auditor', 'Account Manager',
+      'HR Manager', 'Recruiter', 'Assistant', 'Secretary', 'Supervisor'
     ];
 
     for (const keyword of roleKeywords) {
