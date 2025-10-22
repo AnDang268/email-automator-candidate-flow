@@ -8,10 +8,10 @@
 
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
-import { GeminiAIService } from './geminiAIService';
-import { 
-  shareLinkParserService, 
-  DocumentFormat 
+import { AIService } from './aiService';
+import {
+  shareLinkParserService,
+  DocumentFormat
 } from './shareLinkParserService';
 import { EmailConfigService } from './emailConfigService';
 import { UnifiedEmailService } from './unifiedEmailService';

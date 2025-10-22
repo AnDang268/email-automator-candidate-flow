@@ -54,9 +54,9 @@ import {
 import SystemConfigLink from "./SystemConfigLink";
 import { AIConfigService } from "@/services/aiConfigService";
 import {
-  GeminiCandidateData,
-  GeminiProfileData,
-} from "@/services/geminiAIService";
+  AICandidateData,
+  AIProfileData,
+} from "@/services/aiService";
 import { CandidateService } from "@/services/candidateService";
 import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
@@ -1179,8 +1179,8 @@ export function ImportCandidatesDialog({
 
   // Helper method to import AI-extracted candidate data with complete workflow
   const importAICandidate = async (
-    candidateData: GeminiCandidateData,
-    profileData?: GeminiProfileData,
+    candidateData: AICandidateData,
+    profileData?: AIProfileData,
     extractedText?: string,
   ): Promise<ImportResult> => {
     const result: ImportResult = {
@@ -1318,9 +1318,9 @@ export function ImportCandidatesDialog({
         education: profileData?.education || null,
         skills: null, // Will be populated from extracted text analysis
         cv_summary: extractedText ? UnicodeSanitizer.sanitizeForJSON(extractedText).substring(0, 2000) : null,
-        current_position: null, // Not available in GeminiProfileData
-        current_company: null, // Not available in GeminiProfileData
-        availability_date: null, // Not available in GeminiProfileData
+        current_position: null, // Not available in AIProfileData
+        current_company: null, // Not available in AIProfileData
+        availability_date: null, // Not available in AIProfileData
         work_history: null,
         technical_skills: null,
         soft_skills: null,

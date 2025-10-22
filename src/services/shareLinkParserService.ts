@@ -6,7 +6,7 @@
 
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
-import { GeminiAIService } from './geminiAIService';
+import { AIService } from './aiService';
 import { AIConfigService } from './aiConfigService';
 import { logger } from '@/utils/logger';
 

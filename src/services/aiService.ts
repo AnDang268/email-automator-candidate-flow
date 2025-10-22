@@ -2,7 +2,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { AIConfigService } from "./aiConfigService";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 
-export interface GeminiCandidateData {
+// ============================================
+// TYPE DEFINITIONS
+// ============================================
+
+export interface AICandidateData {
   email: string;
   full_name: string;
   phone: string;
@@ -13,7 +17,7 @@ export interface GeminiCandidateData {
   source?: string;
 }
 
-export interface GeminiProfileData {
+export interface AIProfileData {
   birthday?: string;
   marital_status?: string;
   nationality?: string;
@@ -30,31 +34,83 @@ export interface GeminiProfileData {
   education?: Array<Record<string, unknown>>;
 }
 
-export interface GeminiExtractionResult {
-  candidates: GeminiCandidateData;
-  candidate_profiles: GeminiProfileData;
+export interface AIExtractionResult {
+  candidates: AICandidateData;
+  candidate_profiles: AIProfileData;
   ai_confidence: number;
   extractedText: string;
   processingMethod?: string;
 }
 
+// ============================================
+// BACKWARD COMPATIBILITY - Legacy Type Aliases
+// ============================================
+
+/** @deprecated Use AICandidateData instead */
+export type GeminiCandidateData = AICandidateData;
+
+/** @deprecated Use AIProfileData instead */
+export type GeminiProfileData = AIProfileData;
+
+/** @deprecated Use AIExtractionResult instead */
+export type GeminiExtractionResult = AIExtractionResult;
+
+// ============================================
+// AI SERVICE - Multi-Provider Support
+// ============================================
+
 /**
- * Gemini AI Service for CV Data Extraction
+ * AI Service for CV Data Extraction
+ * Supports multiple AI providers: Gemini (default), OpenAI, Claude
  * Based on successful N8N workflow approach
  * Separate from client-side parser for optional AI processing
  */
-export class GeminiAIService {
+export class AIService {
   /**
-   * Call Gemini AI to extract structured data (based on N8N workflow)
+   * Extract structured data using configured AI provider
+   * Supports: Gemini (default), OpenAI, Claude
    */
   static async extractStructuredData(
     extractedText: string,
-  ): Promise<GeminiExtractionResult> {
+  ): Promise<AIExtractionResult> {
+    try {
+      // Get active AI provider from configuration
+      const provider = await AIConfigService.getActiveProvider();
+
+      if (provider) {
+        console.log(`🤖 Using AI provider: ${provider.provider} (${provider.model})`);
+
+        switch (provider.provider) {
+          case 'google':
+            return this.extractWithGemini(extractedText);
+          case 'openai':
+            return this.extractWithOpenAI(extractedText);
+          case 'anthropic':
+            return this.extractWithClaude(extractedText);
+          default:
+            console.warn(`⚠️ Unknown provider: ${provider.provider}, falling back to Gemini`);
+            return this.extractWithGemini(extractedText);
+        }
+      }
+
+      // Fallback to Gemini if no provider configured
+      console.log('🤖 No active provider found, using default Gemini');
+      return this.extractWithGemini(extractedText);
+    } catch (error) {
+      console.error('AI extraction failed:', error);
+      throw new Error(`AI processing failed: ${error.message}`);
+    }
+  }
+
+  /**
+   * Extract data using Gemini AI (Google)
+   */
+  private static async extractWithGemini(extractedText: string): Promise<AIExtractionResult> {
     try {
       console.log(`🤖 Calling Gemini AI for structured extraction...`);
 
       // Get AI configuration
-      const config = AIConfigService.getConfig();
+      const config = await AIConfigService.getConfig();
 
       if (!config.enabled) {
         throw new Error(
@@ -215,7 +271,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       }
 
       cleanedResponse = cleanedResponse.substring(firstBrace, lastBrace + 1);
-      
+
       // Sanitize JSON before parsing to prevent Unicode errors
       const safeCleaned = UnicodeSanitizer.sanitizeForJSON(cleanedResponse);
       const parsedData = JSON.parse(safeCleaned);
@@ -225,7 +281,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       }
 
       // Process and clean data like N8N workflow with Unicode sanitization
-      const candidatesData: GeminiCandidateData = {
+      const candidatesData: AICandidateData = {
         email: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.email || "").toLowerCase().trim(),
         full_name: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.full_name || "").trim(),
         phone: (parsedData.candidates.phone || "").replace(/[^\d+\-\s()]/g, ""),
@@ -238,7 +294,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
         address: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.address || "").trim() || null,
       };
 
-      const profileData: GeminiProfileData = {
+      const profileData: AIProfileData = {
         birthday: parsedData.candidate_profiles.birthday || null,
         marital_status: UnicodeSanitizer.sanitizeForJSON(parsedData.candidate_profiles.marital_status || "").trim() || null,
         nationality: UnicodeSanitizer.sanitizeForJSON(parsedData.candidate_profiles.nationality || "Vietnamese"),
@@ -300,6 +356,24 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
   }
 
   /**
+   * Extract data using OpenAI (TODO: Implement)
+   */
+  private static async extractWithOpenAI(extractedText: string): Promise<AIExtractionResult> {
+    // TODO: Implement OpenAI extraction
+    console.error('⚠️ OpenAI provider not yet implemented');
+    throw new Error('OpenAI provider not yet implemented. Please use Gemini or Claude.');
+  }
+
+  /**
+   * Extract data using Claude/Anthropic (TODO: Implement)
+   */
+  private static async extractWithClaude(extractedText: string): Promise<AIExtractionResult> {
+    // TODO: Implement Claude extraction
+    console.error('⚠️ Anthropic (Claude) provider not yet implemented');
+    throw new Error('Anthropic (Claude) provider not yet implemented. Please use Gemini.');
+  }
+
+  /**
    * Process PDF file with AI extraction and OCR progress callbacks
    */
   static async processPDFWithAI(
@@ -308,7 +382,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       onOCRProgress?: (progress: number, stage: string, confidence?: number) => void;
       enhancedText?: string; // Pre-extracted text from enhanced extraction
     }
-  ): Promise<GeminiExtractionResult> {
+  ): Promise<AIExtractionResult> {
     try {
       console.log(`🤖 AI PDF processing: ${file.name}`);
 
@@ -320,16 +394,16 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
 
       // First extract text using enhanced client-side parser with OCR support
       const { ClientSidePDFParser } = await import("./clientSidePDFParser");
-      
+
       // Check if enhanced text is provided
       let extractedText: string;
       let processingMethod = "text-based";
-      
+
       if (options?.enhancedText && options.enhancedText.length > 50) {
         console.log("🚀 Using pre-extracted enhanced text from enhanced PDF extraction");
         extractedText = options.enhancedText;
         processingMethod = "enhanced-extraction";
-        
+
         if (options?.onOCRProgress) {
           handleOCRProgress(40, "Using enhanced extracted text");
         }
@@ -340,10 +414,10 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
           if (options?.onOCRProgress) {
             handleOCRProgress(5, "Starting text extraction...");
           }
-          
+
           const candidateData = await ClientSidePDFParser.processEnhancedPDFFile(file);
           extractedText = candidateData.extractedText;
-        
+
         // Check if OCR was used based on the extracted text
         if (extractedText.includes("[Processing Method: OCR]")) {
           processingMethod = "OCR";
@@ -357,11 +431,11 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
         }
       } catch (enhancedError) {
         console.warn("⚠️ Enhanced processing failed, falling back to basic extraction:", enhancedError);
-        
+
         if (options?.onOCRProgress) {
           handleOCRProgress(15, "Enhanced processing failed, using fallback");
         }
-        
+
         extractedText = await ClientSidePDFParser.extractTextFromPDF(file);
       }
       }
@@ -376,7 +450,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
         handleOCRProgress(70, "Starting AI processing...");
       }
 
-      // Then process with Gemini AI
+      // Then process with AI (provider-agnostic)
       const aiResult = await this.extractStructuredData(extractedText);
 
       if (options?.onOCRProgress) {
@@ -394,24 +468,24 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       return enhancedResult;
     } catch (error) {
       console.error("AI PDF processing failed:", error);
-      
+
       if (options?.onOCRProgress) {
         options.onOCRProgress(0, `Processing failed: ${error.message}`);
       }
-      
+
       throw error;
     }
   }
 
   /**
-   * Process general text with Gemini AI for ShareLink content structuring
+   * Process general text with AI for ShareLink content structuring
    */
   async processText(prompt: string): Promise<{ success: boolean; data?: string; error?: string }> {
     try {
-      console.log(`🤖 Processing text with Gemini AI...`);
+      console.log(`🤖 Processing text with AI...`);
 
       // Get AI configuration
-      const config = AIConfigService.getConfig();
+      const config = await AIConfigService.getConfig();
 
       if (!config.enabled) {
         throw new Error(
@@ -463,7 +537,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
             threshold: "BLOCK_MEDIUM_AND_ABOVE"
           },
           {
-            category: "HARM_CATEGORY_HATE_SPEECH", 
+            category: "HARM_CATEGORY_HATE_SPEECH",
             threshold: "BLOCK_MEDIUM_AND_ABOVE"
           },
           {
@@ -477,7 +551,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
         ]
       };
 
-      console.log("📤 Sending request to Gemini API...");
+      console.log("📤 Sending request to AI provider...");
 
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${config.apiKey}`,
@@ -492,28 +566,28 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
 
       if (!response.ok) {
         const errorBody = await response.text();
-        console.error("Gemini API Error:", {
+        console.error("AI API Error:", {
           status: response.status,
           statusText: response.statusText,
           body: errorBody.substring(0, 500),
         });
         throw new Error(
-          `Gemini API error ${response.status}: ${response.statusText}`,
+          `AI API error ${response.status}: ${response.statusText}`,
         );
       }
 
       const data = await response.json();
-      console.log("📥 Received response from Gemini API");
+      console.log("📥 Received response from AI provider");
 
       if (!data.candidates || data.candidates.length === 0) {
-        console.error("No candidates in Gemini response:", data);
-        throw new Error("No response generated by Gemini AI");
+        console.error("No candidates in AI response:", data);
+        throw new Error("No response generated by AI");
       }
 
       const candidate = data.candidates[0];
       if (!candidate.content || !candidate.content.parts || candidate.content.parts.length === 0) {
         console.error("Invalid candidate structure:", candidate);
-        throw new Error("Invalid response structure from Gemini AI");
+        throw new Error("Invalid response structure from AI");
       }
 
       const responseText = candidate.content.parts[0].text;
@@ -525,7 +599,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       };
 
     } catch (error) {
-      console.error("Gemini AI text processing failed:", error);
+      console.error("AI text processing failed:", error);
       return {
         success: false,
         error: error instanceof Error ? error.message : String(error)
@@ -651,7 +725,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
   /**
    * ✅ ENHANCED: Validate AI extraction quality with role keyword check
    */
-  static validateAIExtraction(result: GeminiExtractionResult): {
+  static validateAIExtraction(result: AIExtractionResult): {
     isValid: boolean;
     issues: string[];
   } {
@@ -687,3 +761,10 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
     };
   }
 }
+
+// ============================================
+// LEGACY EXPORT - Backward Compatibility
+// ============================================
+
+/** @deprecated Use AIService instead */
+export const GeminiAIService = AIService;

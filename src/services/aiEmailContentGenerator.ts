@@ -10,9 +10,9 @@
 
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
-import { GeminiAIService } from './geminiAIService';
-import { 
-  shareLinkParserService, 
+import { AIService } from './aiService';
+import {
+  shareLinkParserService,
   DocumentFormat,
   SupportedPlatform,
   ContentSection
@@ -386,7 +386,7 @@ export class AIEmailContentGenerator extends BaseService {
    * Generate content using AI
    */
   private async generateWithAI(context: string): Promise<Omit<GeneratedEmailContent, 'metadata' | 'suggestions'>> {
-    const aiResult = await GeminiAIService.extractStructuredData(context);
+    const aiResult = await AIService.extractStructuredData(context);
     
     try {
       const cleanResponse = JSON.stringify(aiResult);

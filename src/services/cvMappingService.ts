@@ -17,9 +17,9 @@
 
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils";
 import type {
-  GeminiCandidateData,
-  GeminiProfileData,
-} from "./geminiAIService";
+  AICandidateData,
+  AIProfileData,
+} from "./aiService";
 
 /**
  * Generic extracted data interface - works with all extraction methods
@@ -64,8 +64,8 @@ export interface ExtractedCVData {
  * Mapping result
  */
 export interface MappedCVData {
-  candidateData: GeminiCandidateData;
-  profileData: GeminiProfileData;
+  candidateData: AICandidateData;
+  profileData: AIProfileData;
   dataQuality: {
     score: number;
     missingFields: string[];
@@ -117,7 +117,7 @@ export class CVMappingService {
     });
 
     // Map to candidateData
-    const candidateData: GeminiCandidateData = {
+    const candidateData: AICandidateData = {
       full_name: fullName,
       email: extracted.email || "",
       phone: extracted.phone || "",
@@ -129,7 +129,7 @@ export class CVMappingService {
     };
 
     // Map to profileData
-    const profileData: GeminiProfileData = {
+    const profileData: AIProfileData = {
       experience_years: experienceYears,
       education: extracted.education
         ? [{ title: extracted.education, level: educationLevel }]
