@@ -33,6 +33,17 @@ export class DynamicOCRService {
     
     console.log('🔄 Starting Dynamic OCR processing (database-driven)...');
     
+    // Step 0: Check file size to prevent memory issues
+    const maxSizeMB = 10; // 10MB limit
+    const fileSizeMB = file.size / (1024 * 1024);
+    
+    if (fileSizeMB > maxSizeMB) {
+      console.warn(`⚠️ File size ${fileSizeMB.toFixed(1)}MB exceeds ${maxSizeMB}MB limit. This may cause memory issues.`);
+      // Don't throw error, just warn - let it try with limited providers
+    }
+    
+    console.log(`📄 Processing file: ${file.name} (${fileSizeMB.toFixed(1)}MB)`);
+    
     // Step 1: Get enabled providers from database
     const providers = await this.getEnabledProviders();
     
@@ -124,28 +135,41 @@ export class DynamicOCRService {
   }
   
   /**
-   * Process file with specific provider
+   * Process file with specific provider with timeout
    */
   private static async processWithProvider(
     provider: OCRProvider,
     file: File
   ): Promise<{ text: string; confidence: number; method: string }> {
     
-    switch (provider.id) {
-      case 'tesseract':
-        return await this.useTesseract(file);
-        
-      case 'ocrspace':
-      case 'ocr_space':  // Support both formats (database has underscore)
-        return await this.useOCRSpace(file, provider.config?.apiKey);
-        
-      case 'google-vision':
-      case 'google_vision':  // Support both formats (database has underscore)
-        return await this.useGoogleVision(file, provider.config?.apiKey);
-        
-      default:
-        throw new Error(`Unknown provider: ${provider.id}`);
-    }
+    // Add timeout wrapper to prevent hanging
+    const timeoutMs = 60000; // 60 seconds timeout
+    
+    const processPromise = (async () => {
+      switch (provider.id) {
+        case 'tesseract':
+          return await this.useTesseract(file);
+          
+        case 'ocrspace':
+        case 'ocr_space':  // Support both formats (database has underscore)
+          return await this.useOCRSpace(file, provider.config?.apiKey);
+          
+        case 'google-vision':
+        case 'google_vision':  // Support both formats (database has underscore)
+          return await this.useGoogleVision(file, provider.config?.apiKey);
+          
+        default:
+          throw new Error(`Unknown provider: ${provider.id}`);
+      }
+    })();
+    
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error(`OCR timeout after ${timeoutMs / 1000}s for provider ${provider.display_name}`));
+      }, timeoutMs);
+    });
+    
+    return Promise.race([processPromise, timeoutPromise]);
   }
   
   /**
@@ -177,7 +201,8 @@ export class DynamicOCRService {
       };
     } catch (error) {
       console.error('Tesseract.js error:', error);
-      throw new Error(`Tesseract.js failed: ${error.message}`);
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      throw new Error(`Tesseract.js failed: ${errorMsg}`);
     }
   }
   
@@ -195,7 +220,7 @@ export class DynamicOCRService {
     // Convert PDF to base64 for OCR.space API
     const base64Data = await this.convertPDFToBase64(file);
     
-    // Call OCR.space API with proper PDF content type
+    // Call OCR.space API with proper PDF content type and timeout
     const formData = new FormData();
     formData.append('apikey', apiKey);
     formData.append('language', 'eng'); // English (vie not supported)
@@ -210,28 +235,49 @@ export class DynamicOCRService {
     });
     formData.append('file', pdfBlob, file.name);
     
-    const response = await fetch('https://api.ocr.space/parse/image', {
-      method: 'POST',
-      body: formData
-    });
+    // Add timeout controller for fetch
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 45000); // 45 second timeout
     
-    if (!response.ok) {
-      throw new Error(`OCR.space API failed: ${response.statusText}`);
+    try {
+      const response = await fetch('https://api.ocr.space/parse/image', {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal
+      });
+      
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(`OCR.space API failed: ${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.IsErroredOnProcessing) {
+        throw new Error(data.ErrorMessage || 'OCR.space processing error');
+      }
+      
+      const text = data.ParsedResults?.[0]?.ParsedText || '';
+      
+      if (!text.trim()) {
+        throw new Error('OCR.space returned empty text');
+      }
+      
+      return {
+        text,
+        confidence: 0.85, // OCR.space doesn't provide confidence, use reasonable default
+        method: 'OCR.space API'
+      };
+    } catch (error) {
+      clearTimeout(timeoutId);
+      
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new Error('OCR.space request timed out after 45 seconds');
+      }
+      
+      throw error;
     }
-    
-    const data = await response.json();
-    
-    if (data.IsErroredOnProcessing) {
-      throw new Error(data.ErrorMessage || 'OCR.space processing error');
-    }
-    
-    const text = data.ParsedResults?.[0]?.ParsedText || '';
-    
-    return {
-      text,
-      confidence: 0.85, // OCR.space doesn't provide confidence, use reasonable default
-      method: 'OCR.space API'
-    };
   }
   
   /**
@@ -294,7 +340,8 @@ export class DynamicOCRService {
       return btoa(binary);
     } catch (error) {
       console.error('PDF to base64 conversion failed:', error);
-      throw new Error(`PDF conversion failed: ${error.message}`);
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      throw new Error(`PDF conversion failed: ${errorMsg}`);
     }
   }
   
