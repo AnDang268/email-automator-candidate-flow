@@ -664,14 +664,15 @@ export class EnhancedPDFTextExtractor {
    * Calculate confidence score for extracted text
    */
   private static calculateConfidence(text: string): number {
-    if (!text || text.length < 10) return 0;
+    if (!text || text.length < 3) return 0; // Lower minimum from 10 to 3
     
-    let confidence = 0.3; // Base score
+    let confidence = 0.4; // Increased base score from 0.3 to 0.4
     
-    // Bonus for Vietnamese characters
+    // Enhanced bonus for Vietnamese characters
     const vietnameseChars = (text.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g) || []).length;
     if (vietnameseChars > 0) {
-      confidence += Math.min(vietnameseChars / text.length * 2, 0.3);
+      // More generous Vietnamese character bonus
+      confidence += Math.min(vietnameseChars / text.length * 3, 0.4); // Increased multiplier and cap
     }
     
     // Bonus for English text patterns (support international CVs)
@@ -682,31 +683,39 @@ export class EnhancedPDFTextExtractor {
     ).length;
     
     if (englishMatches > 0) {
-      confidence += Math.min(englishMatches * 0.05, 0.3); // Bonus for English CV keywords
+      confidence += Math.min(englishMatches * 0.08, 0.3); // Increased bonus from 0.05 to 0.08
     }
     
-    // Bonus for email patterns
+    // Enhanced bonus for email patterns
     if (/@.*\./.test(text)) {
-      confidence += 0.2;
+      confidence += 0.25; // Increased from 0.2
     }
     
-    // Bonus for phone patterns (international)
+    // Enhanced bonus for phone patterns (international)
     if (/(?:\+84|0)[1-9]\d{8,9}/.test(text) || /\d{2,3}[-\s]?\d{2,3}[-\s]?\d{3,4}/.test(text)) {
-      confidence += 0.2;
+      confidence += 0.25; // Increased from 0.2
     }
     
-    // Bonus for proper name patterns (both Vietnamese and English)
+    // Enhanced bonus for proper name patterns (both Vietnamese and English)
     const namePattern = /[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+/;
     if (namePattern.test(text)) {
-      confidence += 0.2;
+      confidence += 0.25; // Increased from 0.2
     }
-      // Penalty for metadata terms
+    
+    // Bonus for having any meaningful content
+    if (text.length > 10) {
+      confidence += 0.1;
+    }
+    
+    // Reduced penalty for metadata terms (too harsh)
     const metadataTerms = ['arial', 'font', 'bold', 'italic', 'flags', 'mt'];
+    let metadataPenalty = 0;
     for (const term of metadataTerms) {
       if (text.toLowerCase().includes(term)) {
-        confidence -= 0.3;
+        metadataPenalty += 0.1; // Reduced from 0.3
       }
     }
+    confidence -= Math.min(metadataPenalty, 0.2); // Cap penalty at 0.2
     
     // ENHANCED: Heavy penalty for garbled patterns
     const words = text.split(/\s+/);
