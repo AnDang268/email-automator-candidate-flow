@@ -178,12 +178,32 @@ export class AIService {
    - Phone: Vietnamese format (+84 or 0)
    - Email: valid @ domain
 
-3. **DO NOT INVENT DATA:**
+3. **WORK EXPERIENCE & SKILLS:**
+   - current_position: Latest job title from work history
+   - current_company: Latest employer from work history
+   - experience_years: Calculate from work history dates
+   - skills: Extract ALL skills mentioned (technical + soft skills combined as comma-separated string)
+   - technical_skills: Group by category (e.g., {"Programming": ["Python", "Java"], "Tools": ["Git", "Docker"]})
+   - soft_skills: Extract soft skills (e.g., ["teamwork", "communication", "leadership"])
+   - work_history: All previous jobs with company, position, dates, description
+   - achievements: Notable accomplishments, awards, projects
+
+4. **EDUCATION & CERTIFICATIONS:**
+   - education: All degrees with degree, major, school, graduation year
+   - certs: All certifications with name, issuer, year
+
+5. **CAREER INFORMATION:**
+   - suggested_position: Position candidate is applying for (from "Ứng tuyển vị trí:", "Position:", "Applying for:")
+   - department: Department if mentioned
+   - career_objectives: Career goals/objectives section
+   - availability_date: When candidate can start (from "Ngày có thể bắt đầu:", "Available from:")
+
+6. **DO NOT INVENT DATA:**
    - If field not found → use null
    - Do not guess or create fake information
    - Only extract what is EXPLICITLY in CV
 
-4. **RETURN FORMAT:**
+7. **RETURN FORMAT:**
    Return ONLY valid JSON object (no markdown, no \`\`\`json blocks):
 
 {
@@ -193,23 +213,35 @@ export class AIService {
     "phone": "string",
     "linkedin_url": "string or null",
     "gender": "male or female",
-    "address": "string"
+    "address": "string",
+    "suggested_position": "string or null",
+    "department": "string or null"
   },
   "candidate_profiles": {
     "birthday": "YYYY-MM-DD format or null",
-    "marital_status": "string",
-    "nationality": "string",
-    "salary_expectation_low": "number",
-    "salary_expectation_high": "number",
-    "experience_years": "number",
-    "career_level": "entry_level/junior/mid_level/senior/manager/director/executive",
-    "job_type": "full_time/part_time/contract/freelance",
-    "preferred_location": "string",
-    "preferred_industries": "string",
-    "career_objectives": "string",
-    "language_skills": {},
-    "certs": [],
-    "education": []
+    "marital_status": "string or null",
+    "nationality": "string (default: Vietnamese)",
+    "salary_expectation_low": "number or null",
+    "salary_expectation_high": "number or null",
+    "experience_years": "number or null",
+    "career_level": "entry_level/junior/mid_level/senior/manager/director/executive or null",
+    "job_type": "full_time/part_time/contract/freelance or null",
+    "preferred_location": "string or null",
+    "preferred_industries": "string or null",
+    "career_objectives": "string or null",
+    "skills": "string (comma-separated skills) or null",
+    "cv_summary": "string (brief summary of candidate background) or null",
+    "current_position": "string (current job title) or null",
+    "current_company": "string (current employer) or null",
+    "availability_date": "YYYY-MM-DD format or null",
+    "achievements": "string (notable achievements) or null",
+    "language_skills": {"language": "level"} or {},
+    "certs": [{"name": "cert name", "issuer": "org", "year": 2024}] or [],
+    "education": [{"degree": "Bachelor", "major": "CS", "school": "University", "year": 2020}] or [],
+    "work_history": [{"company": "ABC", "position": "Developer", "from": "2020-01", "to": "2023-12", "description": "..."}] or [],
+    "technical_skills": {"category": ["skill1", "skill2"]} or {},
+    "soft_skills": ["skill1", "skill2"] or [],
+    "professional_references": [{"name": "...", "position": "...", "company": "...", "phone": "..."}] or []
   }
 }
 
