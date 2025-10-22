@@ -384,7 +384,7 @@ export default function ShareLinkProcessor({
       const newWindow = window.open('', '_blank');
       if (newWindow) {
         const sanitizedFilename = sanitizeText(document.filename);
-        const bodyContent = document.blob.text ? await document.blob.text() : 'Loading...';
+        const bodyContent = document.blob ? await document.blob.text() : 'Loading...';
         const sanitizedContent = sanitizeText(bodyContent);
         
         // Safe DOM manipulation instead of document.write to prevent XSS

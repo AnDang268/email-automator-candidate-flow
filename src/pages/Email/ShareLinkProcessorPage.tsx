@@ -103,14 +103,16 @@ const ShareLinkProcessorPage = () => {
       </div>
 
       {/* ShareLink Processor Component */}
-      <ShareLinkProcessor 
-        onDocumentGenerated={(result) => {
-          console.log('Document generated:', result);
-          // Refresh history when new document is generated
-          window.location.reload();
-        }}
-        maxFileSize={50 * 1024 * 1024} // 50MB
-      />
+      <ShareLinkErrorBoundary>
+        <ShareLinkProcessor 
+          onDocumentGenerated={(result) => {
+            console.log('Document generated:', result);
+            // Refresh history when new document is generated
+            window.location.reload();
+          }}
+          maxFileSize={50 * 1024 * 1024} // 50MB
+        />
+      </ShareLinkErrorBoundary>
 
       {/* ShareLink History & Advanced Features */}
       <div className="space-y-4">
