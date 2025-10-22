@@ -16,7 +16,11 @@
       "Bash(find . -type f ( -name \"*.test.ts\" -o -name \"*.test.tsx\" -o -name \"*.test.js\" -o -name \"*.spec.ts\" -o -name \"*.spec.tsx\" -o -name \"*.spec.js\" ) -not -path \"./node_modules/*\" -not -path \"./backups/*\")",
       "Bash(git rm -r src/test/)",
       "Bash(git rm .github/workflows/test-deploy.yml .github/workflows/test-setup.yml .github/workflows/deploy.yml.disabled .github/workflows/deploy-frontend.yml.disabled .github/workflows/cleanup-before-oct15.yml .github/workflows/cleanup-july-to-sept-2025.yml)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(find:*)",
+      "Bash(sed:*)",
+      "Bash(psql:*)",
+      "Bash(npx tsx:*)"
     ],
     "deny": [],
     "ask": [],

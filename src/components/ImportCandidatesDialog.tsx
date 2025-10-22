@@ -63,7 +63,15 @@ import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
 import { EnhancedPDFTextExtractor } from "@/services/enhancedPDFTextExtractor"; // Enhanced PDF text extraction
+import { dynamicFieldMapper } from "@/services/dynamicFieldMapper"; // Dynamic field mapper for AI mapping config
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
+
+// Import new components for enhanced import workflow
+import CVImportPreviewDialog from "./CVImportPreviewDialog";
+import RealTimeUploadValidator, { UploadValidationResult } from "./RealTimeUploadValidator";
+import CVTemplateGuidance from "./CVTemplateGuidance";
+import { cvImportEmailNotificationService } from "@/services/cvImportEmailNotificationService";
+import { VietnameseCVData } from "@/services/vietnameseCVExtractor";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -106,6 +114,15 @@ export function ImportCandidatesDialog({
   const [detectedLanguage, setDetectedLanguage] = useState<CVLanguage | null>(null);
   const [languageConfidence, setLanguageConfidence] = useState<number>(0);
   
+  // New enhanced import workflow state
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
+  const [showGuidance, setShowGuidance] = useState(false);
+  const [extractedData, setExtractedData] = useState<VietnameseCVData | null>(null);
+  const [extractionConfidence, setExtractionConfidence] = useState(0);
+  const [extractionWarnings, setExtractionWarnings] = useState<string[]>([]);
+  const [uploadValidation, setUploadValidation] = useState<UploadValidationResult | null>(null);
+  const [useRealTimeValidation, setUseRealTimeValidation] = useState(true);
+  
   const { toast } = useToast();
 
   // Use ref to track if aiMode change is programmatic (to avoid save loop)
@@ -126,6 +143,15 @@ export function ImportCandidatesDialog({
           currentAiMode: aiMode,
           initialized: isInitializedRef.current,
         });
+
+        // ✅ NEW: Initialize dynamic field mapper
+        console.log("🔄 Initializing DynamicFieldMapper...");
+        const mapperInitialized = await dynamicFieldMapper.initialize();
+        if (mapperInitialized) {
+          console.log("✅ DynamicFieldMapper initialized successfully");
+        } else {
+          console.warn("⚠️ DynamicFieldMapper initialization failed - will use fallback mapping");
+        }
 
         // Only update AI mode if this is initialization
         if (!isInitializedRef.current) {
@@ -322,6 +348,95 @@ export function ImportCandidatesDialog({
     }
   }, [toast]);
 
+  // Handler for real-time upload validation
+  const handleFileValidated = useCallback((file: File, validation: UploadValidationResult) => {
+    console.log('📊 File validation result:', { fileName: file.name, validation });
+    setUploadValidation(validation);
+    
+    // Show validation feedback
+    if (validation.warnings.length > 0) {
+      toast({
+        title: "⚠️ Cảnh báo về file",
+        description: `${validation.warnings.slice(0, 2).join('; ')}${validation.warnings.length > 2 ? '...' : ''}`,
+        variant: "default",
+        duration: 5000,
+      });
+    }
+    
+    if (validation.fileAnalysis.qualityScore < 50) {
+      toast({
+        title: "❌ Chất lượng file thấp",
+        description: "File có thể không xử lý được tốt. Hãy xem gợi ý cải thiện.",
+        variant: "destructive",
+        duration: 8000,
+      });
+    }
+  }, [toast]);
+
+  // Handler for file rejection
+  const handleFileRejected = useCallback((file: File, errors: string[]) => {
+    console.log('❌ File rejected:', { fileName: file.name, errors });
+    toast({
+      title: "❌ File không hợp lệ",
+      description: errors.join('; '),
+      variant: "destructive",
+      duration: 8000,
+    });
+  }, [toast]);
+
+  // Handler for preview dialog confirmation
+  const handlePreviewConfirm = useCallback(async (correctedData: VietnameseCVData) => {
+    console.log('✅ Preview confirmed with corrected data:', correctedData);
+    setShowPreviewDialog(false);
+    
+    try {
+      // Import the corrected data
+      const result = await ImportExportService.importCandidates(correctedData);
+      
+      if (result.success > 0) {
+        toast({
+          title: "✅ Import thành công",
+          description: `Đã nhập ${result.success} ứng viên với dữ liệu đã chỉnh sửa`,
+        });
+
+        // Send success notification email
+        if (correctedData.email) {
+          await cvImportEmailNotificationService.sendImportNotification({
+            candidateName: correctedData.full_name,
+            candidateEmail: correctedData.email,
+            fileName: selectedFile?.name || 'CV',
+            extractedData: correctedData,
+            qualityScore: extractionConfidence,
+            importSuccess: true,
+            warnings: extractionWarnings
+          });
+        }
+
+        onImportComplete();
+        onOpenChange(false);
+      } else {
+        throw new Error('Import failed');
+      }
+    } catch (error) {
+      console.error('❌ Import failed:', error);
+      toast({
+        title: "❌ Lỗi import",
+        description: error instanceof Error ? error.message : "Lỗi không xác định",
+        variant: "destructive",
+      });
+    }
+  }, [selectedFile, extractionConfidence, extractionWarnings, toast, onImportComplete, onOpenChange]);
+
+  // Handler for template download
+  const handleDownloadTemplate = useCallback((templateType: string) => {
+    console.log('📄 Download template:', templateType);
+    toast({
+      title: "📄 Tải template",
+      description: `Đang chuẩn bị template ${templateType}...`,
+    });
+    // TODO: Implement template download logic
+  }, [toast]);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
@@ -481,54 +596,95 @@ export function ImportCandidatesDialog({
             return;
           }
 
-          candidateData = {
-            full_name: enhancedData.full_name,
-            email: enhancedData.email,
-            phone: enhancedData.phone,
-            linkedin_url: enhancedData.linkedin_url,
-            address: enhancedData.address,
-            gender: enhancedData.gender,
-            cv_url: undefined,
-            source: await getDefaultImportSource(),
-          };
+          // ✅ NEW: Use DynamicFieldMapper for database-driven mapping
+          console.log("🔄 Using DynamicFieldMapper for field mapping...");
+          const startTime = Date.now();
 
-          // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
-          const experienceYears = CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
+          try {
+            const mappingContext = {
+              cvText: enhancedData.extractedText || '',
+              fileName: currentFile.name,
+              extractedData: enhancedData
+            };
 
-          const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
+            const mappedData = await dynamicFieldMapper.mapCVToDatabase(mappingContext);
 
-          const skills = enhancedData.skills ||
-                         CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
+            console.log('✅ DynamicFieldMapper results:', {
+              mappedFields: mappedData.mappedFields.length,
+              missingFields: mappedData.missingFields.length,
+              confidence: mappedData.confidence,
+              warnings: mappedData.warnings.length
+            });
 
-          const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
+            // Use mapped data
+            candidateData = {
+              ...mappedData.candidates,
+              cv_url: undefined,
+              source: await getDefaultImportSource(),
+            };
 
-          const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
+            profileData = {
+              ...mappedData.candidate_profiles,
+              job_type: mappedData.candidate_profiles.job_type || "full_time",
+              nationality: mappedData.candidate_profiles.nationality || "Vietnamese",
+            };
 
-          const educationLevel = CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
+            // Track statistics
+            const processingTime = Date.now() - startTime;
+            await dynamicFieldMapper.updateStatistics(
+              true,
+              mappedData.confidence,
+              processingTime
+            );
 
-          console.log('✅ Enhanced data extraction complete:', {
-            experienceYears,
-            salaryRange: `${salaryLow || 0} - ${salaryHigh || 0}`,
-            careerLevel,
-            hasSkills: !!skills,
-            hasObjectives: !!careerObjectives,
-            educationLevel
-          });
+            // Show warnings if any
+            if (mappedData.warnings.length > 0) {
+              console.warn('⚠️ Mapping warnings:', mappedData.warnings);
+              toast({
+                title: "Một số thông tin không đầy đủ",
+                description: `${mappedData.warnings.length} cảnh báo - xem console để biết chi tiết`,
+                variant: "default",
+              });
+            }
 
-          profileData = {
-            experience_years: experienceYears, // ✅ FROM: experience OR extractedText
-            education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
-            salary_expectation_low: salaryLow, // ✅ FROM: extractedText
-            salary_expectation_high: salaryHigh, // ✅ FROM: extractedText
-            career_level: careerLevel, // ✅ CALCULATED from experience_years
-            job_type: "full_time",
-            preferred_location: enhancedData.address,
-            preferred_industries: undefined,
-            career_objectives: careerObjectives, // ✅ FROM: extractedText
-            birthday: undefined,
-            marital_status: undefined,
-            nationality: "Vietnamese",
-          };
+          } catch (mapperError) {
+            console.error('❌ DynamicFieldMapper failed, using fallback mapping:', mapperError);
+
+            // Fallback to hardcoded mapping
+            candidateData = {
+              full_name: enhancedData.full_name,
+              email: enhancedData.email,
+              phone: enhancedData.phone,
+              linkedin_url: enhancedData.linkedin_url,
+              address: enhancedData.address,
+              gender: enhancedData.gender,
+              cv_url: undefined,
+              source: await getDefaultImportSource(),
+            };
+
+            // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
+            const experienceYears = CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
+            const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
+            const skills = enhancedData.skills || CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
+            const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
+            const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
+            const educationLevel = CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
+
+            profileData = {
+              experience_years: experienceYears,
+              education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
+              salary_expectation_low: salaryLow,
+              salary_expectation_high: salaryHigh,
+              career_level: careerLevel,
+              job_type: "full_time",
+              preferred_location: enhancedData.address,
+              preferred_industries: undefined,
+              career_objectives: careerObjectives,
+              birthday: undefined,
+              marital_status: undefined,
+              nationality: "Vietnamese",
+            };
+          }
 
           // Import with enhanced data
           result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
@@ -864,8 +1020,27 @@ export function ImportCandidatesDialog({
               nationality: undefined,
             };
 
-            // Import with AI-extracted data
-            result = await importAICandidate(candidateData, profileData, rawText);
+            // Store extracted data for preview dialog
+            const vietnameseData: VietnameseCVData = {
+              full_name: candidateData.full_name,
+              email: candidateData.email,
+              phone: candidateData.phone,
+              address: candidateData.address,
+              skills: Array.isArray(finalData.skills) ? finalData.skills.join(', ') : (finalData.skills || ''),
+              experience: finalData.summary || '',
+              education: finalData.education || '',
+              extractedText: rawText.substring(0, 1000), // First 1000 chars for preview
+            };
+
+            // Set extraction data and show preview dialog instead of direct import
+            setExtractedData(vietnameseData);
+            setExtractionConfidence(75); // Default confidence
+            setExtractionWarnings([]); // Default empty warnings
+            setShowPreviewDialog(true);
+            
+            // Stop processing here - user will confirm via preview dialog
+            setIsUploading(false);
+            return;
             
           } catch (extractionError) {
             // Enhanced error handling for PDF extraction failures
@@ -1308,6 +1483,28 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               ? "Upload PDF để AI trích xuất dữ liệu có cấu trúc và import vào hệ thống."
               : "Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống."}
           </DialogDescription>
+          
+          {/* Quick Actions */}
+          <div className="flex items-center gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowGuidance(true)}
+              className="flex items-center gap-2"
+            >
+              <FileText className="w-4 h-4" />
+              Hướng dẫn CV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setUseRealTimeValidation(!useRealTimeValidation)}
+              className={`flex items-center gap-2 ${useRealTimeValidation ? 'bg-green-50 border-green-200' : ''}`}
+            >
+              <CheckCircle className="w-4 h-4" />
+              {useRealTimeValidation ? 'Validation ON' : 'Validation OFF'}
+            </Button>
+          </div>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -1595,6 +1792,43 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                     </div>
                   </AlertDescription>
                 </Alert>
+              )}
+
+              {/* Real-time Upload Validator */}
+              {useRealTimeValidation && (
+                <RealTimeUploadValidator
+                  files={selectedFiles}
+                  onFileValidated={handleFileValidated}
+                  onFileRejected={handleFileRejected}
+                />
+              )}
+              
+              {/* Upload Validation Results */}
+              {uploadValidation && (
+                <Card className={`border-l-4 ${
+                  uploadValidation.fileAnalysis.qualityScore >= 70 
+                    ? 'border-l-green-500 bg-green-50' 
+                    : uploadValidation.fileAnalysis.qualityScore >= 50
+                    ? 'border-l-yellow-500 bg-yellow-50'
+                    : 'border-l-red-500 bg-red-50'
+                }`}>
+                  <CardContent className="pt-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                      <span className="font-medium">Đánh giá chất lượng: {uploadValidation.fileAnalysis.qualityScore}/100</span>
+                    </div>
+                    {uploadValidation.warnings.length > 0 && (
+                      <div className="mt-2">
+                        <p className="text-sm font-medium text-orange-600">Cảnh báo:</p>
+                        <ul className="text-sm text-orange-700 ml-4 list-disc">
+                          {uploadValidation.warnings.map((warning, idx) => (
+                            <li key={idx}>{warning}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
               )}
 
               {/* Regular PDF Notice */}
@@ -1956,6 +2190,26 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           )}
         </DialogFooter>
       </DialogContent>
+      
+      {/* CV Import Preview Dialog */}
+      {extractedData && (
+        <CVImportPreviewDialog
+          isOpen={showPreviewDialog}
+          onOpenChange={setShowPreviewDialog}
+          initialData={extractedData}
+          fileName={selectedFile?.name || 'CV'}
+          extractionConfidence={extractionConfidence}
+          warnings={extractionWarnings}
+          onConfirm={handlePreviewConfirm}
+        />
+      )}
+      
+      {/* CV Template Guidance Dialog */}
+      <CVTemplateGuidance
+        isOpen={showGuidance}
+        onOpenChange={setShowGuidance}
+        onDownloadTemplate={handleDownloadTemplate}
+      />
     </Dialog>
   );
 }
