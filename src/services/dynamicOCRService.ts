@@ -121,10 +121,10 @@ export class DynamicOCRService {
       const allProviders = await OCRConfigAppService.getProviders();
       
       // Filter enabled only
-      const enabled = allProviders.filter(p => p.enabled);
+      const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
       
       // Sort: default first, then by priority/name
-      return enabled.sort((a, b) => {
+      return enabled.sort((a: OCRProvider, b: OCRProvider) => {
         if (a.is_default) return -1;
         if (b.is_default) return 1;
         return a.display_name.localeCompare(b.display_name);
@@ -494,14 +494,14 @@ export class DynamicOCRService {
     availableProviders: string[];
   }> {
     const allProviders = await OCRConfigAppService.getProviders();
-    const enabled = allProviders.filter(p => p.enabled);
-    const defaultProvider = enabled.find(p => p.is_default);
+    const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
+    const defaultProvider = enabled.find((p: OCRProvider) => p.is_default);
     
     return {
       totalProviders: allProviders.length,
       enabledProviders: enabled.length,
       defaultProvider: defaultProvider?.display_name || null,
-      availableProviders: enabled.map(p => p.display_name)
+      availableProviders: enabled.map((p: OCRProvider) => p.display_name)
     };
   }
 }

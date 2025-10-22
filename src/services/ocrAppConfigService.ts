@@ -323,6 +323,6 @@ export class OCRConfigAppService {
   }
 }
 
-// Export singleton-style service
+// Export static service class
 export const ocrAppConfigService = OCRConfigAppService;
-export default ocrAppConfigService;
+export default OCRConfigAppService;

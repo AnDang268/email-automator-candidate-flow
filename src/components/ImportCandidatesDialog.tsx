@@ -582,12 +582,23 @@ export function ImportCandidatesDialog({
               try {
                 setOcrStage("Đang phân tích CV bằng AI Prompts từ database...");
                 
+                // Check AI configuration first
+                const aiConfig = await AIConfigService.getConfig();
+                console.log('🔧 AI Config Status:', {
+                  enabled: aiConfig.enabled,
+                  hasApiKey: !!aiConfig.apiKey && aiConfig.apiKey !== 'development-api-key-replace-me',
+                  model: aiConfig.model,
+                  endpoint: aiConfig.endpoint
+                });
+                
                 // Import AIPromptBasedExtractor
                 const { getAIPromptExtractor } = await import('@/services/aiPromptBasedExtractor');
                 const extractor = getAIPromptExtractor();
                 
                 // Initialize and load prompts from database
+                console.log('🔧 Initializing AI extractor...');
                 await extractor.initialize();
+                console.log('✅ AI extractor initialized successfully');
                 
                 // 🎯 Extract DIRECTLY from raw text (single AI call with caching)
                 const results = await extractor.extractCandidateDataCompat(rawText);
@@ -614,15 +625,34 @@ export function ImportCandidatesDialog({
                   });
                 }
               } catch (aiError) {
-                console.warn('⚠️ AI prompt-based extraction failed, trying fallback...', aiError);
+                console.error('❌ AI prompt-based extraction failed:', aiError);
+                
+                // Show detailed error message to user
+                toast({
+                  title: "⚠️ AI Extraction Failed",
+                  description: `Error: ${aiError instanceof Error ? aiError.message : String(aiError)}. Đang thử phương pháp fallback...`,
+                  variant: "destructive",
+                });
                   
                 // FALLBACK: Use old AIDocumentService
                 try {
+                  console.log('🔄 Trying fallback AIDocumentService...');
                   const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
                   aiExtractedData = await aiDocService.extractCandidateData(rawText);
                   console.log('🔄 Fallback AI Extracted Data:', aiExtractedData);
+                  
+                  toast({
+                    title: "✅ Fallback AI Success",
+                    description: "Đã sử dụng AI fallback method thành công",
+                  });
                 } catch (fallbackError) {
-                  console.warn('❌ All AI methods failed, using smart regex extraction...', fallbackError);
+                  console.error('❌ All AI methods failed:', fallbackError);
+                  
+                  toast({
+                    title: "⚠️ AI Methods Failed", 
+                    description: "Đang sử dụng regex extraction...",
+                    variant: "default",
+                  });
                   
                   // LAST RESORT: Smart regex extraction from raw text
                   const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
