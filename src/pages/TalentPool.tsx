@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Search, UserPlus, Eye, Plus, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
@@ -17,6 +18,7 @@ import { useNavigate } from "react-router-dom";
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
+import { BulkDeleteDialog } from "@/components/BulkDeleteDialog";
 import { TalentPoolCandidate } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { useAuth } from "@/hooks/useAuth";
@@ -30,6 +32,11 @@ export default function TalentPool() {
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  
+  // Bulk selection state
+  const [selectedCandidates, setSelectedCandidates] = useState<TalentPoolCandidate[]>([]);
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  
   const { toast } = useToast();
   const navigate = useNavigate();
   const { profile } = useAuth();
@@ -100,6 +107,54 @@ export default function TalentPool() {
       console.error("Error deleting candidate:", error);
       toast({
         title: "Lỗi xóa ứng viên",
+        description: "Không thể xóa ứng viên. Vui lòng thử lại.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Bulk selection handlers
+  const handleCandidateSelect = (candidate: TalentPoolCandidate) => {
+    const isSelected = selectedCandidates.some(c => c.id === candidate.id);
+    if (isSelected) {
+      setSelectedCandidates(prev => prev.filter(c => c.id !== candidate.id));
+    } else {
+      setSelectedCandidates(prev => [...prev, candidate]);
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedCandidates(filteredCandidates);
+    } else {
+      setSelectedCandidates([]);
+    }
+  };
+
+  const handleBulkDelete = () => {
+    setShowBulkDeleteDialog(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    try {
+      const deletePromises = selectedCandidates.map(candidate => 
+        CandidateService.deleteCandidate(candidate.id)
+      );
+      
+      await Promise.all(deletePromises);
+      
+      toast({
+        title: "Xóa thành công",
+        description: `Đã xóa ${selectedCandidates.length} ứng viên`,
+      });
+      
+      setSelectedCandidates([]);
+      setShowBulkDeleteDialog(false);
+      fetchTalentPool(); // Refresh data
+    } catch (error) {
+      console.error("Error deleting candidates:", error);
+      toast({
+        title: "Lỗi",
         description: "Không thể xóa ứng viên. Vui lòng thử lại.",
         variant: "destructive",
       });
@@ -197,59 +252,109 @@ export default function TalentPool() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredCandidates.map((candidate) => (
-            <Card
-              key={candidate.id}
-              className="hover:shadow-md transition-shadow"
-            >
+        <>
+          {/* Bulk Selection Controls */}
+          {filteredCandidates.length > 0 && (
+            <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    checked={selectedCandidates.length === filteredCandidates.length && filteredCandidates.length > 0}
+                    onCheckedChange={handleSelectAll}
+                  />
+                  <span className="text-sm font-medium">
+                    Chọn tất cả ({selectedCandidates.length}/{filteredCandidates.length})
+                  </span>
+                </div>
+
+                {selectedCandidates.length > 0 && canDelete && (
+                  <Button
+                    onClick={handleBulkDelete}
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                  </Button>
+                )}
+              </div>
+
+              {selectedCandidates.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedCandidates([])}
+                >
+                  Bỏ chọn tất cả
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredCandidates.map((candidate) => {
+              const isSelected = selectedCandidates.some(c => c.id === candidate.id);
+              return (
+                <Card
+                  key={candidate.id}
+                  className={`hover:shadow-md transition-shadow ${isSelected ? 'ring-2 ring-blue-500' : ''}`}
+                >
               <CardContent className="p-6">
                 <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-4 flex-1">
-                    <Avatar>
-                      <AvatarFallback>
-                        {getInitials(candidate.full_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="space-y-1 flex-1">
-                      <h3 className="font-semibold">{candidate.full_name}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {candidate.email}
-                      </p>
-                      {candidate.phone && (
+                  {/* Checkbox for selection */}
+                  <div className="flex items-start space-x-3 flex-1">
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => handleCandidateSelect(candidate)}
+                      className="mt-1"
+                    />
+                    
+                    <div className="flex items-center space-x-4 flex-1">
+                      <Avatar>
+                        <AvatarFallback>
+                          {getInitials(candidate.full_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="space-y-1 flex-1">
+                        <h3 className="font-semibold">{candidate.full_name}</h3>
                         <p className="text-sm text-muted-foreground">
-                          {candidate.phone}
+                          {candidate.email}
                         </p>
-                      )}
-
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        <Badge variant="secondary">
-                          {candidate.source || "website"}
-                        </Badge>
-                        {candidate.candidate_profiles ? (
-                          <Badge variant="default">Có profile</Badge>
-                        ) : (
-                          <Badge variant="outline">Chưa có profile</Badge>
+                        {candidate.phone && (
+                          <p className="text-sm text-muted-foreground">
+                            {candidate.phone}
+                          </p>
                         )}
-                      </div>
 
-                      {candidate.candidate_profiles && (
-                        <div className="text-xs text-muted-foreground mt-2">
-                          {candidate.candidate_profiles.experience_years && (
-                            <div>
-                              Kinh nghiệm:{" "}
-                              {candidate.candidate_profiles.experience_years}{" "}
-                              năm
-                            </div>
-                          )}
-                          {candidate.candidate_profiles.preferred_location && (
-                            <div>
-                              Địa điểm:{" "}
-                              {candidate.candidate_profiles.preferred_location}
-                            </div>
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          <Badge variant="secondary">
+                            {candidate.source || "website"}
+                          </Badge>
+                          {candidate.candidate_profiles ? (
+                            <Badge variant="default">Có profile</Badge>
+                          ) : (
+                            <Badge variant="outline">Chưa có profile</Badge>
                           )}
                         </div>
-                      )}
+
+                        {candidate.candidate_profiles && (
+                          <div className="text-xs text-muted-foreground mt-2">
+                            {candidate.candidate_profiles.experience_years && (
+                              <div>
+                                Kinh nghiệm:{" "}
+                                {candidate.candidate_profiles.experience_years}{" "}
+                                năm
+                              </div>
+                            )}
+                            {candidate.candidate_profiles.preferred_location && (
+                              <div>
+                                Địa điểm:{" "}
+                                {candidate.candidate_profiles.preferred_location}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -283,8 +388,10 @@ export default function TalentPool() {
                 </div>
               </CardContent>
             </Card>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {/* Dialogs */}
@@ -320,6 +427,17 @@ export default function TalentPool() {
             : null
         }
         onConfirm={confirmDeleteCandidate}
+      />
+
+      {/* Bulk Delete Dialog */}
+      <BulkDeleteDialog
+        candidates={selectedCandidates.map(c => ({
+          ...c,
+          application: undefined
+        }))}
+        open={showBulkDeleteDialog}
+        onOpenChange={setShowBulkDeleteDialog}
+        onConfirm={confirmBulkDelete}
       />
     </div>
   );
