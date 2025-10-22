@@ -28,7 +28,8 @@
       "Bash(find:*)",
       "Bash(sed:*)",
       "Bash(psql:*)",
-      "Bash(npx tsx:*)"
+      "Bash(npx tsx:*)",
+      "Bash(cat:*)"
     ],
     "deny": [],
     "ask": [],

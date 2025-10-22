@@ -484,7 +484,7 @@ export function CVTemplateGuidance({
           <Alert>
             <Shield className="h-4 w-4" />
             <AlertDescription>
-              <strong>Pro tip:</strong> CV đạt được tất cả các tiêu chí trên sẽ có tỷ lệ trích xuất thông tin chính xác >95%
+              <strong>Pro tip:</strong> CV đạt được tất cả các tiêu chí trên sẽ có tỷ lệ trích xuất thông tin chính xác &gt;95%
             </AlertDescription>
           </Alert>
         </TabsContent>

@@ -190,3 +190,6 @@ export class RealEmailService {
     });
   }
 }
+
+// Export singleton instance for convenience
+export const realEmailService = new RealEmailService();

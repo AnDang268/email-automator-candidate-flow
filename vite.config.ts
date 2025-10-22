@@ -50,9 +50,10 @@ export default defineConfig(({ mode }) => ({
       'react',
       'react-dom',
       '@supabase/supabase-js',
-      'pdfjs-dist/build/pdf', 
+      'pdfjs-dist/build/pdf',
       'pdfjs-dist/build/pdf.worker',
       'pdf-parse', // Include pdf-parse for browser compatibility
+      'unpdf', // Include unpdf for dynamic import in build
       'buffer',
       'process',
       'stream-browserify',
@@ -81,7 +82,9 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       external: [
-        // Remove pdf-parse from external - now works with polyfills
+        // PDF parsing libraries cause build issues with dynamic import - externalize them
+        'unpdf',
+        'pdf-parse'
       ],
       output: {
         manualChunks: {

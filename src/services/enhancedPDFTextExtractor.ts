@@ -370,7 +370,9 @@ export class EnhancedPDFTextExtractor {
     
     try {
       // Dynamic import unpdf for browser compatibility
-      const { extractText } = await import('unpdf');
+      // @vite-ignore directive tells Vite to skip analysis for this import
+      const unpdfModule = await import(/* @vite-ignore */ 'unpdf');
+      const { extractText } = unpdfModule;
       
       const arrayBuffer = await file.arrayBuffer();
       console.log(`📦 unpdf: Processing ${arrayBuffer.byteLength} bytes...`);
