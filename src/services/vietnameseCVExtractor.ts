@@ -243,7 +243,19 @@ export class VietnameseCVExtractor {
     console.log(`👤 Extracting name (Vietnamese/English support)...`);
     console.log(`📝 First 200 chars of text: "${text.substring(0, 200)}"`);
 
-    // Try text-based extraction methods first (more reliable)
+    // PRIORITY FIX: Check if text is heavily corrupted/metadata first
+    const isTextCorrupted = this.isTextCorrupted(text);
+    
+    if (isTextCorrupted && fileName) {
+      console.log(`🚨 Text is heavily corrupted - prioritizing filename extraction`);
+      const fileNameExtracted = this.extractNameFromFilename(fileName);
+      if (fileNameExtracted) {
+        console.log(`✅ Using filename extraction for corrupted PDF: "${fileNameExtracted}"`);
+        return this.formatVietnameseName(fileNameExtracted);
+      }
+    }
+
+    // Try text-based extraction methods first (more reliable for clean text)
     const textMethods = [
       { name: "Header", method: () => this.extractNameFromHeader(text) },
       { name: "Vietnamese Patterns", method: () => this.extractNameFromPatterns(text) },
@@ -325,6 +337,36 @@ export class VietnameseCVExtractor {
 
     console.warn(`❌ Could not extract valid Vietnamese name from any source`);
     return null as unknown as string; // Return null to indicate failure (type assertion for legacy compatibility)
+  }
+
+  /**
+   * Check if text is heavily corrupted with PDF metadata
+   */
+  private static isTextCorrupted(text: string): boolean {
+    if (!text || text.length < 50) return true;
+    
+    // Count corruption indicators
+    const corruptionIndicators = [
+      text.includes('BaseFont'),
+      text.includes('ArialMT'),
+      text.includes('GoogleDocsRenderer'),
+      text.includes('FontDescriptor'),
+      text.includes('Encoding'),
+      text.includes('TrueType'),
+      text.includes('endobj'),
+      text.includes('endstream'),
+      text.includes('/Type /Page'),
+      text.includes('/Filter /FlateDecode'),
+      // Check for high ratio of special characters
+      (text.match(/[^\w\s\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._-]/g) || []).length / text.length > 0.6
+    ];
+    
+    const corruptionCount = corruptionIndicators.filter(Boolean).length;
+    const isCorrupted = corruptionCount >= 3;
+    
+    console.log(`🔍 Text corruption check: ${corruptionCount}/11 indicators - ${isCorrupted ? 'CORRUPTED' : 'CLEAN'}`);
+    
+    return isCorrupted;
   }
 
   /**
@@ -494,6 +536,23 @@ export class VietnameseCVExtractor {
     
     console.log(`📂 Extracting name from filename: "${fileName}"`);
     
+    // ENHANCED: Handle space-separated names with suffix (like "BUI THI KHANH DIEM - ATOP.pdf")
+    if (fileName.match(/^[A-Z\s]+ - [A-Z]{2,10}\.pdf$/i)) {
+      const beforeSuffix = fileName.split(' - ')[0];
+      console.log(`🔍 Processing space-separated filename with suffix: "${beforeSuffix}"`);
+      
+      // Validate it looks like a Vietnamese name
+      if (beforeSuffix.length >= 6 && beforeSuffix.split(' ').length >= 2) {
+        const extractedName = beforeSuffix
+          .split(' ')
+          .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+          .join(' ');
+        
+        console.log(`✅ Space-separated filename extraction successful: "${extractedName}"`);
+        return extractedName;
+      }
+    }
+
     // Enhanced handling for Vietnamese names WITHOUT diacritics (like TRAN_LAM_MINH_QUYEN)
     if (fileName.match(/^[A-Z]+(_[A-Z]+){1,4}\.pdf$/i)) {
       const nameWithoutExtension = fileName.replace(/\.pdf$/i, '');

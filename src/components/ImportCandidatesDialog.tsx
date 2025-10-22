@@ -62,7 +62,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
-import { CvImportManager } from "@/services/cvImportManager";
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
 
 /**
@@ -89,8 +88,8 @@ export function ImportCandidatesDialog({
   
   // ✅ Batch processing state for multiple files
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [_currentFileIndex, setCurrentFileIndex] = useState(0); // Prefix with _ for unused read
-  const [_batchResults, setBatchResults] = useState<ImportResult[]>([]); // Prefix with _ for unused read
+  const [currentFileIndex, setCurrentFileIndex] = useState(0);
+  const [fileResults, setFileResults] = useState<(ImportResult & { fileName: string; status: 'processing' | 'success' | 'failed' })[]>([]);
   
   // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
@@ -113,10 +112,11 @@ export function ImportCandidatesDialog({
   const isInitializedRef = useRef(false);
   const isSavingRef = useRef(false); // Prevent concurrent saves
 
-  // Check AI availability when dialog opens or AI config changes
+  // Check AI availability when dialog opens - FIXED: Remove aiMode dependency to prevent infinite loop
   useEffect(() => {
     if (open) {
       const checkAI = async () => {
+        console.log("🔍 Checking AI availability (one-time check)...");
         const available = await AIConfigService.isEnabled();
         setIsAIAvailable(available);
 
@@ -154,7 +154,7 @@ export function ImportCandidatesDialog({
         console.log("🚪 Dialog closed, reset state");
       };
     }
-  }, [open, aiMode]); // Include aiMode dependency
+  }, [open]); // FIXED: Only depend on 'open', not 'aiMode' to prevent infinite loop
 
   // COMPLETELY DISABLED: Auto-save to prevent any loops
   useEffect(() => {
@@ -253,11 +253,22 @@ export function ImportCandidatesDialog({
     // ✅ BATCH PROCESSING: Store all files and prepare for sequential processing
     if (acceptedFiles.length === 0) return;
 
-    // Store all files
+    // Store all files and initialize file results tracking
     setSelectedFiles(acceptedFiles);
     setSelectedFile(acceptedFiles[0]); // Keep first file for compatibility
     setCurrentFileIndex(0);
-    setBatchResults([]);
+    
+    // Initialize file results with processing status
+    const initialFileResults = acceptedFiles.map(file => ({
+      fileName: file.name,
+      status: 'processing' as const,
+      success: 0,
+      failed: 0,
+      duplicates: 0,
+      errors: []
+    }));
+    setFileResults(initialFileResults);
+    
     setImportResult(null);
     setOcrProgress(0);
     setOcrStage("");
@@ -333,7 +344,6 @@ export function ImportCandidatesDialog({
     setOcrProgress(0);
     setOcrStage("");
     setOcrConfidence(null);
-    setBatchResults([]);
 
     try {
       // Pre-import validation and preparation
@@ -344,13 +354,19 @@ export function ImportCandidatesDialog({
 
       // Aggregate results across all files
       const totalResult: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
-      const fileResults: ImportResult[] = [];
 
       // ✅ PROCESS EACH FILE SEQUENTIALLY
       for (let fileIndex = 0; fileIndex < selectedFiles.length; fileIndex++) {
         const currentFile = selectedFiles[fileIndex];
         setCurrentFileIndex(fileIndex);
         setSelectedFile(currentFile); // Update for legacy code compatibility
+
+        // Update file status to processing
+        setFileResults(prev => prev.map((fileResult, index) => 
+          index === fileIndex 
+            ? { ...fileResult, status: 'processing' as const }
+            : fileResult
+        ));
 
         // Show progress toast for current file
         toast({
@@ -476,21 +492,18 @@ export function ImportCandidatesDialog({
           };
 
           // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
-          const experienceYears = enhancedData.parsed_experience_years ||
-                                  CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
+          const experienceYears = CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
 
           const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
 
-          const skills = CVDataExtractorUtils.parseSkills(enhancedData.parsed_skills) ||
-                         enhancedData.skills ||
+          const skills = enhancedData.skills ||
                          CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
 
           const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
 
           const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
 
-          const educationLevel = enhancedData.parsed_education_level ||
-                                CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
+          const educationLevel = CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
 
           console.log('✅ Enhanced data extraction complete:', {
             experienceYears,
@@ -502,12 +515,8 @@ export function ImportCandidatesDialog({
           });
 
           profileData = {
-            experience_years: experienceYears, // ✅ FROM: parsed_experience_years OR extractedText
+            experience_years: experienceYears, // ✅ FROM: experience OR extractedText
             education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
-            skills: skills, // ✅ FROM: parsed_skills OR extractedText
-            technical_skills: enhancedData.parsed_skills ? { skills: enhancedData.parsed_skills } : undefined,
-            certs: undefined,
-            language_skills: enhancedData.language ? { primary: enhancedData.language } : undefined,
             salary_expectation_low: salaryLow, // ✅ FROM: extractedText
             salary_expectation_high: salaryHigh, // ✅ FROM: extractedText
             career_level: careerLevel, // ✅ CALCULATED from experience_years
@@ -840,8 +849,16 @@ export function ImportCandidatesDialog({
           clearInterval(progressInterval);
         }
 
-        // Store per-file result
-        fileResults.push(result);
+        // Update file result with final status
+        setFileResults(prev => prev.map((fileResult, index) => 
+          index === fileIndex 
+            ? { 
+                ...fileResult, 
+                ...result,
+                status: result.success > 0 ? 'success' as const : 'failed' as const
+              }
+            : fileResult
+        ));
         
         // Aggregate to total
         totalResult.success += result.success;
@@ -870,7 +887,6 @@ export function ImportCandidatesDialog({
       }
 
       // ✅ END OF LOOP - Set final results
-      setBatchResults(fileResults);
       setImportResult(totalResult);
 
       // Show final summary toast
@@ -1505,10 +1521,32 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           {/* Upload Progress */}
           {isUploading && (
             <div className="space-y-3">
-              {/* Main Import Progress */}
+              {/* Multiple Files Progress Overview */}
+              {selectedFiles.length > 1 && (
+                <div className="space-y-2 p-3 bg-gray-50 border rounded-lg">
+                  <div className="flex items-center justify-between text-sm font-medium">
+                    <span>Tiến độ tổng ({selectedFiles.length} files)</span>
+                    <span>{currentFileIndex + 1}/{selectedFiles.length}</span>
+                  </div>
+                  <Progress 
+                    value={(currentFileIndex / selectedFiles.length) * 100} 
+                    className="w-full h-2" 
+                  />
+                  <div className="text-xs text-gray-600">
+                    File hiện tại: {selectedFiles[currentFileIndex]?.name}
+                  </div>
+                </div>
+              )}
+
+              {/* Current File Progress */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span>Đang import...</span>
+                  <span>
+                    {selectedFiles.length > 1 
+                      ? `File ${currentFileIndex + 1}: Đang import...`
+                      : "Đang import..."
+                    }
+                  </span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <Progress value={uploadProgress} className="w-full" />
@@ -1523,32 +1561,60 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   </div>
                   
                   {ocrStage && (
-                    <div className="text-sm text-blue-700">
+                    <div className="text-xs text-blue-700">
                       {ocrStage}
                     </div>
                   )}
                   
                   {ocrProgress > 0 && (
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs text-blue-600">
-                        <span>Tiến độ OCR</span>
+                      <div className="flex items-center justify-between text-xs">
+                        <span>OCR Progress</span>
                         <span>{ocrProgress}%</span>
                       </div>
-                      <Progress value={ocrProgress} className="w-full h-2" />
+                      <Progress value={ocrProgress} className="w-full h-1" />
                     </div>
                   )}
-                  
-                  {ocrConfidence !== null && (
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="text-blue-600">Độ tin cậy:</span>
-                      <Badge 
-                        variant={ocrConfidence > 0.8 ? "default" : ocrConfidence > 0.6 ? "secondary" : "destructive"}
-                        className="text-xs"
-                      >
-                        {Math.round(ocrConfidence * 100)}%
-                      </Badge>
-                    </div>
-                  )}
+                </div>
+              )}
+
+              {/* Real-time File Status (for multiple files) */}
+              {selectedFiles.length > 1 && fileResults.length > 0 && (
+                <div className="space-y-2 p-3 bg-gray-50 border rounded-lg">
+                  <div className="text-sm font-medium text-gray-800">
+                    Trạng thái files:
+                  </div>
+                  <div className="grid gap-1 max-h-32 overflow-y-auto">
+                    {fileResults.map((fileResult, index) => (
+                      <div key={index} className="flex items-center justify-between text-xs py-1">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          {fileResult.status === 'processing' && index === currentFileIndex && (
+                            <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
+                          )}
+                          {fileResult.status === 'success' && (
+                            <CheckCircle className="h-3 w-3 text-green-500" />
+                          )}
+                          {fileResult.status === 'failed' && (
+                            <XCircle className="h-3 w-3 text-red-500" />
+                          )}
+                          {fileResult.status === 'processing' && index !== currentFileIndex && (
+                            <div className="w-2 h-2 rounded-full bg-gray-300"></div>
+                          )}
+                          <span 
+                            className={`truncate ${index === currentFileIndex ? 'font-medium' : ''}`}
+                            title={fileResult.fileName}
+                          >
+                            {fileResult.fileName}
+                          </span>
+                        </div>
+                        <div className="text-gray-500">
+                          {index < currentFileIndex && '✓'}
+                          {index === currentFileIndex && '⏳'}
+                          {index > currentFileIndex && '⏸'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -1650,6 +1716,60 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                     </div>
                   </AlertDescription>
                 </Alert>
+              )}
+
+              {/* Detailed File Results */}
+              {fileResults.length > 1 && (
+                <div className="mt-4 space-y-3">
+                  <h4 className="font-medium text-sm">Chi tiết từng file:</h4>
+                  <div className="grid gap-2 max-h-48 overflow-y-auto">
+                    {fileResults.map((fileResult, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 border rounded-lg">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          {fileResult.status === 'processing' && (
+                            <div className="flex items-center gap-2">
+                              <div className="w-3 h-3 rounded-full bg-blue-500 animate-pulse"></div>
+                              <span className="text-xs text-blue-600">Đang xử lý...</span>
+                            </div>
+                          )}
+                          {fileResult.status === 'success' && (
+                            <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                          )}
+                          {fileResult.status === 'failed' && (
+                            <XCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
+                          )}
+                          <span 
+                            className="text-sm truncate" 
+                            title={fileResult.fileName}
+                          >
+                            {fileResult.fileName}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          {fileResult.status !== 'processing' && (
+                            <>
+                              {fileResult.success > 0 && (
+                                <Badge variant="outline" className="text-green-600 border-green-200">
+                                  ✓ {fileResult.success}
+                                </Badge>
+                              )}
+                              {fileResult.failed > 0 && (
+                                <Badge variant="outline" className="text-red-600 border-red-200">
+                                  ✗ {fileResult.failed}
+                                </Badge>
+                              )}
+                              {fileResult.duplicates > 0 && (
+                                <Badge variant="outline" className="text-yellow-600 border-yellow-200">
+                                  ⚠ {fileResult.duplicates}
+                                </Badge>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}
