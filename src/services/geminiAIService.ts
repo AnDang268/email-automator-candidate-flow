@@ -99,9 +99,11 @@ export class GeminiAIService {
 1. **CANDIDATE NAME (full_name):**
    - ✅ Extract: Name in HEADER (first 3-5 lines)
    - ✅ After labels: "Họ tên:", "Full Name:", "Name:"
-   - ❌ SKIP these keywords:
-     * Vietnamese: CT., GĐ., Chủ tịch, Giám đốc, Trưởng phòng, TP., Phó, Kế toán
-     * English: CEO, CFO, CTO, Director, Manager, Chairman, VP
+   - ❌ SKIP these keywords (JOB TITLES & POSITIONS):
+     * Vietnamese: CT., GĐ., TGĐ., Chủ tịch, Giám đốc, Trưởng phòng, TP., Phó, Kế toán, Kiểm toán, Kế Toán Kiểm Toán, Chuyên viên, Nhân viên
+     * English: CEO, CFO, CTO, COO, Director, Manager, Chairman, VP, President, Accountant, Auditor, Staff, Employee, Officer, Specialist, Coordinator
+     * Positions: "Ứng tuyển vị trí:", "Position:", "Applying for:", "Chức danh:", "Title:", "Role:"
+     * Educational: "Chuyên ngành:", "Major:", "Ngành:", "Degree:", "Cử nhân", "Thạc sĩ", "Bachelor", "Master"
    - ❌ DO NOT extract names from:
      * "Contact Information" section (may be HR/Manager)
      * "References" section

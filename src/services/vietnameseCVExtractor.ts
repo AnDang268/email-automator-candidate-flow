@@ -1183,16 +1183,39 @@ export class VietnameseCVExtractor {
     }
 
     const trimmed = name.trim();
-    
+
     // CRITICAL: Reject names containing common non-name words
     const lowerName = trimmed.toLowerCase();
     const invalidWords = [
+      // Contact info
       'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
       'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',
+      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
+
+      // Location names
       'nha trang', 'ho chi minh', 'ha noi', 'da nang', 'can tho', 'bien hoa',
       'vung tau', 'nha be', 'thu duc', 'binh duong', 'dong nai', 'ba ria',
-      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
-      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor'
+      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor',
+
+      // Job titles & positions - Vietnamese (common job titles in Vietnam recruitment)
+      'ct.', 'gđ.', 'tgđ.', 'tp.', 'chủ tịch', 'chu tich', 'giám đốc', 'giam doc',
+      'trưởng phòng', 'truong phong', 'phó', 'pho', 'kế toán', 'ke toan',
+      'kiểm toán', 'kiem toan', 'kế toán kiểm toán', 'ke toan kiem toan',
+      'chuyên viên', 'chuyen vien', 'nhân viên', 'nhan vien', 'ứng tuyển', 'ung tuyen',
+      'chức danh', 'chuc danh', 'vị trí', 'vi tri', 'kế toán trưởng', 'ke toan truong',
+      'trợ lý', 'tro ly', 'thư ký', 'thu ky', 'quản lý', 'quan ly', 'giám sát', 'giam sat',
+
+      // Job titles & positions - English
+      'ceo', 'cfo', 'cto', 'coo', 'director', 'manager', 'chairman', 'vice president',
+      'president', 'accountant', 'auditor', 'staff', 'employee', 'officer',
+      'specialist', 'coordinator', 'position', 'applying for', 'title', 'role',
+      'assistant', 'secretary', 'supervisor', 'executive', 'lead', 'senior', 'junior',
+
+      // Educational terms
+      'chuyên ngành', 'chuyen nganh', 'ngành', 'nganh', 'major', 'degree',
+      'cử nhân', 'cu nhan', 'thạc sĩ', 'thac si', 'bachelor', 'master',
+      'đại học', 'dai hoc', 'university', 'college', 'học viện', 'hoc vien',
+      'tiến sĩ', 'tien si', 'cao đẳng', 'cao dang', 'trung cấp', 'trung cap'
     ];
     
     for (const invalidWord of invalidWords) {
@@ -1290,9 +1313,26 @@ export class VietnameseCVExtractor {
     // Check for common non-name English words
     const lowerName = trimmed.toLowerCase();
     const nonNameWords = [
-      'experience', 'education', 'skills', 'objective', 'summary', 
-      'employment', 'qualification', 'developer', 'engineer', 'manager',
-      'university', 'college', 'degree', 'certificate', 'project'
+      // CV sections
+      'experience', 'education', 'skills', 'objective', 'summary',
+      'employment', 'qualification', 'certificate', 'project',
+
+      // Job titles - Technical
+      'developer', 'engineer', 'manager', 'programmer', 'analyst',
+      'designer', 'architect', 'consultant', 'administrator',
+
+      // Job titles - General
+      'accountant', 'auditor', 'director', 'chairman', 'president',
+      'ceo', 'cfo', 'cto', 'coo', 'vice president', 'supervisor',
+      'coordinator', 'specialist', 'officer', 'assistant', 'secretary',
+      'executive', 'lead', 'senior', 'junior', 'staff', 'employee',
+
+      // Educational
+      'university', 'college', 'degree', 'bachelor', 'master',
+      'major', 'doctorate', 'phd',
+
+      // Position indicators
+      'position', 'title', 'role', 'applying for', 'applying'
     ];
     
     if (nonNameWords.some(word => lowerName.includes(word))) {
@@ -1385,16 +1425,39 @@ export class VietnameseCVExtractor {
     }
 
     const trimmed = name.trim();
-    
+
     // CRITICAL: Reject names containing common non-name words
     const lowerName = trimmed.toLowerCase();
     const invalidWords = [
+      // Contact info
       'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
       'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',
+      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
+
+      // Location names
       'nha trang', 'ho chi minh', 'ha noi', 'da nang', 'can tho', 'bien hoa',
       'vung tau', 'nha be', 'thu duc', 'binh duong', 'dong nai', 'ba ria',
-      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
-      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor'
+      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor',
+
+      // Job titles & positions - Vietnamese (common job titles in Vietnam recruitment)
+      'ct.', 'gđ.', 'tgđ.', 'tp.', 'chủ tịch', 'chu tich', 'giám đốc', 'giam doc',
+      'trưởng phòng', 'truong phong', 'phó', 'pho', 'kế toán', 'ke toan',
+      'kiểm toán', 'kiem toan', 'kế toán kiểm toán', 'ke toan kiem toan',
+      'chuyên viên', 'chuyen vien', 'nhân viên', 'nhan vien', 'ứng tuyển', 'ung tuyen',
+      'chức danh', 'chuc danh', 'vị trí', 'vi tri', 'kế toán trưởng', 'ke toan truong',
+      'trợ lý', 'tro ly', 'thư ký', 'thu ky', 'quản lý', 'quan ly', 'giám sát', 'giam sat',
+
+      // Job titles & positions - English
+      'ceo', 'cfo', 'cto', 'coo', 'director', 'manager', 'chairman', 'vice president',
+      'president', 'accountant', 'auditor', 'staff', 'employee', 'officer',
+      'specialist', 'coordinator', 'position', 'applying for', 'title', 'role',
+      'assistant', 'secretary', 'supervisor', 'executive', 'lead', 'senior', 'junior',
+
+      // Educational terms
+      'chuyên ngành', 'chuyen nganh', 'ngành', 'nganh', 'major', 'degree',
+      'cử nhân', 'cu nhan', 'thạc sĩ', 'thac si', 'bachelor', 'master',
+      'đại học', 'dai hoc', 'university', 'college', 'học viện', 'hoc vien',
+      'tiến sĩ', 'tien si', 'cao đẳng', 'cao dang', 'trung cấp', 'trung cap'
     ];
     
     for (const invalidWord of invalidWords) {
