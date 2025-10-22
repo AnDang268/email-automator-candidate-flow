@@ -149,19 +149,36 @@ export class DynamicOCRService {
   }
   
   /**
-   * Use Tesseract.js (client-side, free)
+   * Use Tesseract.js (client-side, free) - DIRECT processing to avoid loops
    */
   private static async useTesseract(file: File): Promise<{ text: string; confidence: number; method: string }> {
     console.log('🔍 Using Tesseract.js...');
     
-    const ocrService = OCRService.getInstance();
-    const result = await ocrService.processImageBasedPDF(file);
-    
-    return {
-      text: result.text,
-      confidence: result.confidence,
-      method: 'Tesseract.js (Client-side)'
-    };
+    // FIXED: Use Tesseract directly to avoid infinite loop via OCRService
+    try {
+      const { createWorker } = await import('tesseract.js');
+      
+      const worker = await createWorker('vie', 1, {
+        logger: (m) => {
+          if (m.status === 'recognizing text') {
+            console.log(`Tesseract Progress: ${Math.round(m.progress * 100)}%`);
+          }
+        }
+      });
+      
+      // Convert file to data for Tesseract
+      const result = await worker.recognize(file);
+      await worker.terminate();
+      
+      return {
+        text: result.data.text,
+        confidence: result.data.confidence / 100, // Convert to 0-1 scale
+        method: 'Tesseract.js (Direct)'
+      };
+    } catch (error) {
+      console.error('Tesseract.js error:', error);
+      throw new Error(`Tesseract.js failed: ${error.message}`);
+    }
   }
   
   /**
@@ -175,23 +192,27 @@ export class DynamicOCRService {
       throw new Error('OCR.space API key not configured');
     }
     
-    // Convert PDF first page to base64
-    const base64Image = await this.convertPDFToBase64(file);
+    // Convert PDF to base64 for OCR.space API
+    const base64Data = await this.convertPDFToBase64(file);
     
-    // Call OCR.space API directly (OCRSpaceService doesn't have setApiKey method)
+    // Call OCR.space API with proper PDF content type
+    const formData = new FormData();
+    formData.append('apikey', apiKey);
+    formData.append('language', 'eng'); // English (vie not supported)
+    formData.append('isOverlayRequired', 'false');
+    formData.append('detectOrientation', 'true');
+    formData.append('scale', 'true');
+    formData.append('filetype', 'PDF'); // Specify PDF file type
+    
+    // Create blob with PDF data
+    const pdfBlob = new Blob([new Uint8Array(atob(base64Data).split('').map(c => c.charCodeAt(0)))], {
+      type: 'application/pdf'
+    });
+    formData.append('file', pdfBlob, file.name);
+    
     const response = await fetch('https://api.ocr.space/parse/image', {
       method: 'POST',
-      headers: {
-        'apikey': apiKey,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        base64Image: `data:image/png;base64,${base64Image}`,
-        language: 'vie', // Vietnamese
-        isOverlayRequired: false,
-        detectOrientation: true,
-        scale: true
-      })
+      body: formData
     });
     
     if (!response.ok) {
@@ -254,32 +275,27 @@ export class DynamicOCRService {
   }
   
   /**
-   * Convert PDF first page to base64 for API calls
+   * Convert PDF to base64 - FIXED: Direct approach for OCR.space compatibility
    */
   private static async convertPDFToBase64(file: File): Promise<string> {
-    const pdfjsLib = await import('pdfjs-dist');
-    
-    // Configure worker to use unpkg CDN
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
-    
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const page = await pdf.getPage(1);
-    
-    const viewport = page.getViewport({ scale: 2.5 });
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d', { willReadFrequently: true })!;
-    
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    
-    await page.render({ 
-      canvasContext: context,
-      canvas: canvas,  // Required parameter
-      viewport: viewport
-    }).promise;
-    
-    return canvas.toDataURL('image/png').split(',')[1];
+    try {
+      // OCR.space accepts PDF files directly as base64
+      // No need for PDF.js conversion to image
+      const arrayBuffer = await file.arrayBuffer();
+      const uint8Array = new Uint8Array(arrayBuffer);
+      
+      // Convert to base64
+      let binary = '';
+      const len = uint8Array.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(uint8Array[i]);
+      }
+      
+      return btoa(binary);
+    } catch (error) {
+      console.error('PDF to base64 conversion failed:', error);
+      throw new Error(`PDF conversion failed: ${error.message}`);
+    }
   }
   
   /**

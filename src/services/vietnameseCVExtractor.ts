@@ -382,14 +382,16 @@ export class VietnameseCVExtractor {
       const line = lines[i];
       console.log(`📝 Checking line ${i + 1}: "${line}"`);
       
-      // Skip lines that are obviously not names
-      if (this.isNotName(line)) {
-        console.log(`❌ Line ${i + 1} is not a name`);
+      // Skip lines that are obviously not names (check only first 6 words)
+      const lineFirstWords = line.split(/\s+/).slice(0, 6).join(' ');
+      if (this.isNotName(lineFirstWords)) {
+        console.log(`❌ Line ${i + 1} first part is not a name: "${lineFirstWords}"`);
         continue;
       }
       
-      // Look for name patterns (both Vietnamese and English)
-      const nameMatch = line.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)$/);
+      // Look for name patterns (both Vietnamese and English) - Check ONLY first part of line
+      const firstWords = line.split(/\s+/).slice(0, 6).join(' '); // First 6 words max
+      const nameMatch = firstWords.match(/^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/);
       
       if (nameMatch) {
         const potentialName = nameMatch[1].trim();
@@ -412,6 +414,9 @@ export class VietnameseCVExtractor {
     
     // Common Vietnamese CV patterns - ENHANCED with more variations
     const patterns = [
+      // PRIORITY 1: Extract name between "Full" and next word (for "Full TRÚC PHƯƠNG Date")
+      /Full\s+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮÝỲỶỸỴĐa-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮÝỲỶỸỴĐa-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]*)+)\s+(?:Date|Email|Phone|Address|Birth)/gi,
+      
       // "Họ và tên: NAME" pattern (with and without diacritics)
       /(?:Họ\s+và\s+tên|Họ\s+tên|Tên|Ho\s+va\s+ten|Ho\s+ten|Ten)[:\s-]+([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zA-Zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+)+)/gi,
       
@@ -1156,6 +1161,24 @@ export class VietnameseCVExtractor {
 
     const trimmed = name.trim();
     
+    // CRITICAL: Reject names containing common non-name words
+    const lowerName = trimmed.toLowerCase();
+    const invalidWords = [
+      'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
+      'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',
+      'nha trang', 'ho chi minh', 'ha noi', 'da nang', 'can tho', 'bien hoa',
+      'vung tau', 'nha be', 'thu duc', 'binh duong', 'dong nai', 'ba ria',
+      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
+      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor'
+    ];
+    
+    for (const invalidWord of invalidWords) {
+      if (lowerName.includes(invalidWord)) {
+        console.log(`❌ Rejected name "${trimmed}" - contains invalid word: "${invalidWord}"`);
+        return false;
+      }
+    }
+    
     // First check if it's PDF metadata
     if (this.isPDFMetadata(trimmed)) {
       console.log(`❌ Vietnamese name rejected as PDF metadata: "${trimmed}"`);
@@ -1339,6 +1362,25 @@ export class VietnameseCVExtractor {
     }
 
     const trimmed = name.trim();
+    
+    // CRITICAL: Reject names containing common non-name words
+    const lowerName = trimmed.toLowerCase();
+    const invalidWords = [
+      'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
+      'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',
+      'nha trang', 'ho chi minh', 'ha noi', 'da nang', 'can tho', 'bien hoa',
+      'vung tau', 'nha be', 'thu duc', 'binh duong', 'dong nai', 'ba ria',
+      'contact', 'info', 'website', 'facebook', 'linkedin', 'skype', 'zalo',
+      'district', 'ward', 'commune', 'quarter', 'block', 'building', 'floor'
+    ];
+    
+    for (const invalidWord of invalidWords) {
+      if (lowerName.includes(invalidWord)) {
+        console.log(`❌ Rejected name "${trimmed}" - contains invalid word: "${invalidWord}"`);
+        return false;
+      }
+    }
+    
     const words = trimmed.split(/\s+/);
 
     // Allow wider range of word count

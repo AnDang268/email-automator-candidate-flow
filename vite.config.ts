@@ -51,7 +51,12 @@ export default defineConfig(({ mode }) => ({
       'react-dom',
       '@supabase/supabase-js',
       'pdfjs-dist/build/pdf', 
-      'pdfjs-dist/build/pdf.worker'
+      'pdfjs-dist/build/pdf.worker',
+      'pdf-parse', // Include pdf-parse for browser compatibility
+      'buffer',
+      'process',
+      'stream-browserify',
+      'util'
     ],
     esbuildOptions: {
       target: 'es2022', // Support top-level await in dependencies
@@ -76,7 +81,7 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       external: [
-        'pdf-parse', // Node.js only - not for browser
+        // Remove pdf-parse from external - now works with polyfills
       ],
       output: {
         manualChunks: {

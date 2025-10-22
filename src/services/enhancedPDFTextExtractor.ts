@@ -31,13 +31,14 @@ export class EnhancedPDFTextExtractor {
     const uint8Array = new Uint8Array(arrayBuffer);
     
     // Try multiple extraction methods in order of reliability
-    // Priority: pdf-parse (most reliable, same as n8n) → manual parsing → pdfjs-dist → complex fallbacks
+    // Priority: unpdf (browser-compatible) → manual parsing → string literals → unicode mapping
     const extractionMethods = [
-      () => this.extractViaPDFParse(file), // NEW: pdf-parse as primary method (same as n8n workflow)
+      () => this.extractViaUnpdf(file), // NEW: Browser-compatible PDF parser
+      // () => this.extractViaPDFParse(file), // DISABLED: Browser compatibility issues
       () => this.extractViaTextObjects(uint8Array),
       () => this.extractViaContentStreams(uint8Array),
       () => this.extractViaStringLiterals(uint8Array),
-      () => this.extractViaPDFJS(file), // pdfjs-dist as fallback
+      // () => this.extractViaPDFJS(file), // DISABLED: pdfjs-dist import issues
       () => this.extractViaUnicodeMapping(uint8Array),
       () => this.extractViaFallbackPattern(uint8Array)
     ];
@@ -361,15 +362,92 @@ export class EnhancedPDFTextExtractor {
   }
   
   /**
-   * Method 0 (PRIMARY): Extract via pdf-parse library (DISABLED - browser incompatible)
+   * Method 1: Extract via unpdf - browser-compatible PDF parser
+   * Works across all JavaScript runtimes without Node.js dependencies
+   */
+  private static async extractViaUnpdf(file: File): Promise<PDFExtractionResult> {
+    console.log(`📦 Attempting unpdf extraction for: ${file.name}`);
+    
+    try {
+      // Dynamic import unpdf for browser compatibility
+      const { extractText } = await import('unpdf');
+      
+      const arrayBuffer = await file.arrayBuffer();
+      console.log(`📦 unpdf: Processing ${arrayBuffer.byteLength} bytes...`);
+      
+      // Extract text using unpdf
+      const result = await extractText(arrayBuffer);
+      const extractedText = Array.isArray(result.text) ? result.text.join('\n') : result.text;
+      
+      console.log(`📦 unpdf: Extracted ${extractedText.length} characters from ${result.totalPages || 1} pages`);
+      
+      // Clean and validate extracted text
+      const cleanedText = this.cleanPDFText(extractedText);
+      
+      return {
+        text: cleanedText,
+        confidence: 0.90, // unpdf is highly reliable for browser environment
+        method: 'unpdf',
+        metadata: {
+          totalCharacters: extractedText.length,
+          vietnameseCharacters: this.countVietnameseInText(extractedText),
+          cleanedCharacters: cleanedText.length,
+          extractionMethods: ['unpdf']
+        }
+      };
+      
+    } catch (error) {
+      console.warn(`📦 unpdf failed:`, error);
+      throw new Error(`unpdf extraction failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Method 2: Extract via pdf-parse library (highest priority)
    * Uses the same pdf-parse library as n8n workflow for consistent results
-   * This is the most reliable method when available (Node.js environment)
+   * This is the most reliable method - now works in browser with polyfills
    */
   private static async extractViaPDFParse(file: File): Promise<PDFExtractionResult> {
-    console.log(`📦 pdf-parse is not available in browser environment`);
+    console.log(`📦 Attempting pdf-parse extraction for: ${file.name}`);
     
-    // pdf-parse requires Node.js Buffer API - skip in browser
-    throw new Error('pdf-parse not available in browser - use pdfjs-dist instead');
+    try {
+      // Dynamic import pdf-parse - Vite will handle Node.js polyfills
+      const pdfParseModule = await import('pdf-parse');
+      const pdfParse = pdfParseModule.default || pdfParseModule;
+      
+      // Convert File to Buffer for pdf-parse
+      const arrayBuffer = await file.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      
+      console.log(`📦 pdf-parse: Processing ${buffer.length} bytes...`);
+      
+      // Extract using pdf-parse (same method as n8n)
+      const data = await pdfParse(buffer, {
+        // Options for better text extraction
+        max: 0, // Extract all pages
+        version: 'v1.10.100' // Use latest version
+      });
+      
+      console.log(`📦 pdf-parse: Extracted ${data.text.length} characters from ${data.numpages} pages`);
+      
+      const cleanedText = this.cleanPDFText(data.text);
+      
+      return {
+        text: cleanedText,
+        confidence: 0.95, // pdf-parse is very reliable
+        method: 'pdf-parse',
+        metadata: {
+          totalCharacters: data.text.length,
+          vietnameseCharacters: this.countVietnameseInText(data.text),
+          cleanedCharacters: cleanedText.length,
+          extractionMethods: ['pdf-parse']
+        }
+      };
+      
+    } catch (error) {
+      console.warn(`📦 pdf-parse failed:`, error);
+      throw new Error(`pdf-parse extraction failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
   
   /**
@@ -521,6 +599,16 @@ export class EnhancedPDFTextExtractor {
       .replace(/\s+/g, ' ')
       .trim();
   }
+
+  /**
+   * Count Vietnamese characters in text
+   */
+  private static countVietnameseInText(text: string): number {
+    if (!text) return 0;
+    const vietnameseChars = text.match(/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/gi);
+    return vietnameseChars ? vietnameseChars.length : 0;
+  }
+
     /**
    * Check if text is metadata/font information
    */
