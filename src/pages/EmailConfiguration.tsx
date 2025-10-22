@@ -296,26 +296,30 @@ export const EmailConfiguration = () => {
                   {!config.is_active && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="outline" size="sm" className="text-red-600">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
                           <Trash2 className="w-4 h-4 mr-2" />
                           Xóa
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                          <AlertDialogTitle>Xác nhận xóa cấu hình</AlertDialogTitle>
                           <AlertDialogDescription>
                             Bạn có chắc chắn muốn xóa cấu hình "{config.config_name}"?
                             Hành động này không thể hoàn tác.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Hủy</AlertDialogCancel>
+                          <AlertDialogCancel>Hủy bỏ</AlertDialogCancel>
                           <AlertDialogAction
                             onClick={() => handleDeleteConfig(config.id)}
-                            className="bg-red-600 hover:bg-red-700"
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
-                            Xóa
+                            Xóa cấu hình
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>

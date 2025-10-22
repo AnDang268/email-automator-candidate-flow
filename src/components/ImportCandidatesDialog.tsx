@@ -62,6 +62,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
+import { EnhancedPDFTextExtractor } from "@/services/enhancedPDFTextExtractor"; // Enhanced PDF text extraction
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
 
 /**
@@ -549,18 +550,21 @@ export function ImportCandidatesDialog({
         
         console.log("📄 Using enhanced language-specific PDF extraction for import");
         
-        // Use new language-specific extractor
+        // Use enhanced PDF text extractor with multiple fallback methods
         if (currentFile.type === "application/pdf") {
-          setOcrStage("Đang trích xuất text từ PDF...");
+          setOcrStage("Đang trích xuất text từ PDF với Enhanced Extractor...");
           
-          // First extract RAW TEXT from PDF only (no parsing)
-          const textExtraction = await PDFImportFixService.validateAndExtractPDFContent(currentFile, false);
-          
-          if (textExtraction.isValid && textExtraction.sanitizedText) {
-            const rawText = textExtraction.sanitizedText;
+          try {
+            // Use Enhanced PDF Text Extractor with multiple methods
+            const textExtraction = await EnhancedPDFTextExtractor.extractCleanText(currentFile);
             
-            console.log('📄 Raw PDF Text Extracted:', {
+            const rawText = textExtraction.text;
+            
+            console.log('📄 Enhanced PDF Text Extracted:', {
+              method: textExtraction.method,
+              confidence: textExtraction.confidence,
               length: rawText.length,
+              vietnameseChars: textExtraction.metadata.vietnameseCharacters,
               preview: rawText.substring(0, 200) + '...'
             });
 
@@ -701,24 +705,46 @@ export function ImportCandidatesDialog({
                 const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
                 
                 // 🎯 SMART NAME DETECTION (from n8n best practice)
-                // Find line with 2-5 capitalized words (likely a person's name)
+                // Find line with 2-4 capitalized words (likely a person's name)
                 const lines = rawText.split('\n').filter(l => l.trim().length > 0);
-                const nameMatch = lines.find(line => {
+                let nameMatch = lines.find(line => {
                   const trimmed = line.trim();
                   const words = trimmed.split(/\s+/);
                   
-                  // Name criteria:
-                  // - 2 to 5 words
+                  // ENHANCED: Name criteria - more selective
+                  // - 2 to 4 words (reduced from 5)
                   // - Each word starts with uppercase
-                  // - Not too long (< 50 chars)
-                  // - Not contain special chars like @, http, etc.
+                  // - Not too long (< 30 chars, reduced from 50)
+                  // - Not contain special chars, email, CV keywords
+                  // - Not all caps (likely title/header)
+                  // - Not contain numbers
                   return words.length >= 2 && 
-                         words.length <= 5 && 
-                         trimmed.length < 50 &&
+                         words.length <= 4 && 
+                         trimmed.length >= 6 &&
+                         trimmed.length <= 30 &&
                          !trimmed.includes('@') &&
                          !trimmed.includes('http') &&
-                         words.every(w => w.length > 0 && w[0] === w[0].toUpperCase());
-                }) || lines[0]; // Fallback to first line if no match
+                         !trimmed.includes('.com') &&
+                         !trimmed.includes('CURRICULUM') &&
+                         !trimmed.includes('PERSONAL') &&
+                         !trimmed.includes('INFORMATION') &&
+                         !trimmed.includes('VITAE') &&
+                         !trimmed.includes('OBJECTIVE') &&
+                         !trimmed.includes('PROFILE') &&
+                         !/\d/.test(trimmed) && // No numbers
+                         trimmed !== trimmed.toUpperCase() && // Not all caps
+                         words.every(w => w.length > 1 && w[0] === w[0].toUpperCase() && w.slice(1) === w.slice(1).toLowerCase());
+                });
+                
+                // Enhanced fallback: try to extract from filename
+                if (!nameMatch) {
+                  const fileName = selectedFiles[currentFileIndex]?.name || '';
+                  const cleanFileName = fileName.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ').trim();
+                  const fileWords = cleanFileName.split(' ').filter(w => w.length > 1).slice(0, 4);
+                  if (fileWords.length >= 2) {
+                    nameMatch = fileWords.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+                  }
+                }
                 
                 basicFallbackData = {
                   fullName: nameMatch?.trim() || 'Unknown',
@@ -804,21 +830,13 @@ export function ImportCandidatesDialog({
 
             // Import with AI-extracted data
             result = await importAICandidate(candidateData, profileData, rawText);
-          } else {
-            // Show specific errors from PDF extraction
-            const errorDetails = textExtraction.errors?.length > 0
-              ? textExtraction.errors.join('. ')
-              : 'PDF không chứa văn bản có thể đọc được';
-
-            console.error('❌ PDF text extraction failed:', {
-              isValid: textExtraction.isValid,
-              hasText: !!textExtraction.sanitizedText,
-              textLength: textExtraction.sanitizedText?.length || 0,
-              errors: textExtraction.errors,
-              warnings: textExtraction.warnings
-            });
-
-            throw new Error(`Could not extract text from PDF: ${errorDetails}`);
+            
+          } catch (extractionError) {
+            // Enhanced error handling for PDF extraction failures
+            console.error('❌ Enhanced PDF text extraction failed:', extractionError);
+            
+            const errorMsg = extractionError instanceof Error ? extractionError.message : 'Unknown extraction error';
+            throw new Error(`Could not extract text from PDF: ${errorMsg}`);
           }
         } else {
           // Non-PDF files use existing logic  

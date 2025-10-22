@@ -89,13 +89,30 @@ export class VietnameseCVExtractor {
     
     // Double-check the extracted name one more time
     if (finalName && finalName !== "Unknown Candidate") {
-      if (this.isPDFMetadata(finalName)) {
-        console.warn(`🚨 CRITICAL: Final validation caught PDF metadata as name: "${finalName}"`);
+      // Check if the name is unreasonably long (likely full text extraction)
+      if (finalName.length > 100) {
+        console.warn(`🚨 CRITICAL: Name too long (${finalName.length} chars), likely text extraction error`);
         console.warn(`🔄 Falling back to filename extraction...`);
         
         // Try filename extraction as final fallback
         const filenameName = this.extractNameFromFilename(fileName || '');
-        if (filenameName && !this.isPDFMetadata(filenameName)) {
+        if (filenameName && filenameName.length <= 50) {
+          finalName = filenameName;
+          console.log(`✅ Using filename extracted name: "${finalName}"`);
+        } else {
+          console.warn(`❌ No valid filename extraction available - blocking import`);
+          return null; // Block the import completely
+        }
+      }
+      
+      // Check for obvious PDF metadata or non-name content
+      if (this.isPDFMetadata(finalName) || this.isObviouslyNotAName(finalName)) {
+        console.warn(`🚨 CRITICAL: Final validation caught invalid name: "${finalName}"`);
+        console.warn(`🔄 Falling back to filename extraction...`);
+        
+        // Try filename extraction as final fallback
+        const filenameName = this.extractNameFromFilename(fileName || '');
+        if (filenameName && !this.isPDFMetadata(filenameName) && !this.isObviouslyNotAName(filenameName)) {
           finalName = filenameName;
           console.log(`✅ Using filename extracted name: "${finalName}"`);
         } else {
@@ -114,11 +131,17 @@ export class VietnameseCVExtractor {
     // Ensure the extracted name makes sense for this specific file
     if (fileName && finalName && finalName !== "Unknown Candidate") {
       const nameFromFile = this.extractNameFromFilename(fileName);
-      if (nameFromFile && nameFromFile !== finalName && !this.isPDFMetadata(nameFromFile)) {
+      if (nameFromFile && nameFromFile !== finalName && !this.isPDFMetadata(nameFromFile) && !this.isObviouslyNotAName(nameFromFile)) {
         console.warn(`⚠️ Potential name mismatch:`);
         console.warn(`   - Extracted: "${finalName}"`);
         console.warn(`   - Filename suggests: "${nameFromFile}"`);
         console.warn(`   - File: ${fileName}`);
+        
+        // Use filename if extracted name seems wrong but filename looks valid
+        if (this.isObviouslyNotAName(finalName) || finalName.length > 50) {
+          console.log(`🔄 Switching to filename-based name due to extraction error`);
+          finalName = nameFromFile;
+        }
         
         // If filename suggests a different valid name, consider it
         if (this.isValidVietnameseNameRelaxed(nameFromFile) && !this.isValidVietnameseNameRelaxed(finalName)) {
@@ -1416,6 +1439,57 @@ export class VietnameseCVExtractor {
       .split(/\s+/)
       .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
       .join(' ');
+  }
+
+  /**
+   * Check if text is obviously not a name (too long, contains CV structure, etc.)
+   */
+  private static isObviouslyNotAName(text: string): boolean {
+    if (!text || text.length < 2) return true;
+    
+    // Too long to be a name
+    if (text.length > 100) return true;
+    
+    // Contains multiple sentences or CV-like structure
+    const sentenceIndicators = ['. ', '? ', '! ', ': ', '; '];
+    let sentenceCount = 0;
+    for (const indicator of sentenceIndicators) {
+      sentenceCount += (text.split(indicator).length - 1);
+    }
+    if (sentenceCount > 2) return true;
+    
+    // Contains obvious CV keywords
+    const cvKeywords = [
+      'CURRICULUM VITAE', 'PERSONAL INFORMATION', 'EDUCATION', 'EXPERIENCE',
+      'SKILLS', 'OBJECTIVE', 'SUMMARY', 'EMPLOYMENT', 'QUALIFICATION',
+      'CERTIFICATE', 'DEGREE', 'UNIVERSITY', 'COLLEGE', 'COMPANY',
+      'PROJECT', 'RESPONSIBILITIES', 'ACHIEVEMENTS', 'LANGUAGES',
+      'MỤC TIÊU', 'KINH NGHIỆM', 'HỌC VẤN', 'KỸ NĂNG', 'CHỨNG CHỈ',
+      'TP. HCM', 'HỒ CHÍ MINH', 'HÀ NỘI', 'ĐẠI HỌC', 'CÔNG TY',
+      'PERSONAL PROFILE', 'CAREER OBJECTIVE', 'WORKING EXPERIENCE',
+      'Date of birth', 'Place of birth', 'Hand Phone', 'Email',
+      'Address', 'Gender', 'Marital status', 'Nationality'
+    ];
+    
+    const upperText = text.toUpperCase();
+    for (const keyword of cvKeywords) {
+      if (upperText.includes(keyword.toUpperCase())) {
+        return true;
+      }
+    }
+    
+    // Contains too many non-name words
+    const words = text.split(/\s+/);
+    const nonNameWords = words.filter(word => {
+      const lowerWord = word.toLowerCase();
+      return ['the', 'and', 'of', 'in', 'to', 'for', 'with', 'on', 'at', 'by', 
+              'từ', 'trong', 'của', 'và', 'với', 'tại', 'theo', 'về', 'cho',
+              'email', 'phone', 'address', 'contact', 'information', 'profile'].includes(lowerWord);
+    });
+    
+    if (nonNameWords.length > words.length * 0.3) return true;
+    
+    return false;
   }
 
   /**

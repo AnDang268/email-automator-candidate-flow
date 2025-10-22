@@ -3,7 +3,7 @@
  * 
  * Automatically uses OCR providers configured in database (app_config table)
  * Supports multiple providers with fallback chain:
- * - Tesseract.js (free, client-side)
+ * - Tesseract.js (free, client-side) with PDF-to-Image conversion
  * - OCR.space API (free tier, better quality)
  * - Google Cloud Vision (paid, highest quality)
  */
@@ -11,6 +11,8 @@
 import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
 import { OCRService } from './ocrService';
 import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
+import { PDFToImageService, PDFPageImage } from './pdfToImageService';
+import { recognize } from 'tesseract.js';
 
 export interface DynamicOCRResult {
   text: string;
@@ -173,36 +175,98 @@ export class DynamicOCRService {
   }
   
   /**
-   * Use Tesseract.js (client-side, free) - DIRECT processing to avoid loops
+   * Use Tesseract.js (client-side, free) - ENHANCED with PDF-to-Image conversion
    */
   private static async useTesseract(file: File): Promise<{ text: string; confidence: number; method: string }> {
-    console.log('🔍 Using Tesseract.js...');
+    console.log('🔍 Using Enhanced Tesseract.js (PDF-to-Image)...');
     
-    // FIXED: Use Tesseract directly to avoid infinite loop via OCRService
     try {
-      const { createWorker } = await import('tesseract.js');
+      let textResults: string[] = [];
+      let avgConfidence = 0;
       
-      const worker = await createWorker('vie', 1, {
-        logger: (m) => {
-          if (m.status === 'recognizing text') {
-            console.log(`Tesseract Progress: ${Math.round(m.progress * 100)}%`);
+      // Check if file is PDF
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        console.log('📄 PDF detected - converting to images for OCR...');
+        
+        // Step 1: Convert PDF to images
+        const pageImages = await PDFToImageService.convertPDFToImages(file, {
+          scale: 2.0,      // Good balance of quality vs speed
+          maxPages: 3,     // Limit to first 3 pages for performance
+          format: 'imagedata'
+        });
+        
+        if (pageImages.length === 0) {
+          throw new Error('No pages could be converted to images');
+        }
+        
+        console.log(`🖼️ Successfully converted ${pageImages.length} pages to images`);
+        
+        // Step 2: OCR each page image
+        for (const pageImage of pageImages) {
+          console.log(`🔄 OCR processing page ${pageImage.pageNumber}...`);
+          
+          try {
+            // Convert ImageData to canvas for Tesseract
+            const result = await recognize(pageImage.canvas, 'vie', {
+              logger: m => {
+                if (m.status === 'recognizing text') {
+                  console.log(`📝 Page ${pageImage.pageNumber}: ${Math.round(m.progress * 100)}%`);
+                }
+              }
+            });
+            
+            if (result.data.text.trim()) {
+              textResults.push(`--- Page ${pageImage.pageNumber} ---\n${result.data.text.trim()}`);
+              avgConfidence += result.data.confidence;
+              console.log(`✅ Page ${pageImage.pageNumber}: ${result.data.text.length} chars, ${result.data.confidence}% confidence`);
+            } else {
+              console.warn(`⚠️ Page ${pageImage.pageNumber}: No text found`);
+            }
+            
+          } catch (pageError) {
+            console.error(`❌ OCR failed for page ${pageImage.pageNumber}:`, pageError);
+            // Continue with other pages
           }
         }
-      });
+        
+        // Calculate average confidence
+        avgConfidence = pageImages.length > 0 ? avgConfidence / pageImages.length : 0;
+        
+      } else {
+        // Direct image file - use original method
+        console.log('🖼️ Image file detected - direct OCR processing...');
+        
+        const result = await recognize(file, 'vie', {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              console.log(`📝 OCR Progress: ${Math.round(m.progress * 100)}%`);
+            }
+          }
+        });
+        
+        textResults.push(result.data.text);
+        avgConfidence = result.data.confidence;
+      }
       
-      // Convert file to data for Tesseract
-      const result = await worker.recognize(file);
-      await worker.terminate();
+      // Combine all text results
+      const finalText = textResults.join('\n\n');
+      
+      if (!finalText.trim()) {
+        throw new Error('No text extracted from any pages');
+      }
+      
+      console.log(`🎯 Tesseract.js completed: ${finalText.length} chars, avg confidence: ${avgConfidence.toFixed(1)}%`);
       
       return {
-        text: result.data.text,
-        confidence: result.data.confidence / 100, // Convert to 0-1 scale
-        method: 'Tesseract.js (Direct)'
+        text: finalText,
+        confidence: avgConfidence / 100, // Convert to 0-1 scale
+        method: 'Enhanced Tesseract.js (PDF-to-Image)'
       };
+      
     } catch (error) {
-      console.error('Tesseract.js error:', error);
+      console.error('Enhanced Tesseract.js error:', error);
       const errorMsg = error instanceof Error ? error.message : 'Unknown error';
-      throw new Error(`Tesseract.js failed: ${errorMsg}`);
+      throw new Error(`Enhanced Tesseract.js failed: ${errorMsg}`);
     }
   }
   
