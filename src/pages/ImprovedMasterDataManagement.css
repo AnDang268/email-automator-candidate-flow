@@ -5,32 +5,33 @@
   overflow-y: hidden;
   scrollbar-width: thin; /* Firefox */
   -webkit-overflow-scrolling: touch; /* iOS smooth scrolling */
+  padding-bottom: 2px; /* Space for scrollbar */
 }
 
 /* Webkit browsers (Chrome, Safari, Edge) */
 .tabs-scrollable-container::-webkit-scrollbar {
-  height: 6px;
+  height: 8px;
 }
 
 .tabs-scrollable-container::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 10px;
+  background: #f1f5f9;
+  border-radius: 4px;
 }
 
 .tabs-scrollable-container::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 10px;
+  background: #cbd5e1;
+  border-radius: 4px;
 }
 
 .tabs-scrollable-container::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: #94a3b8;
 }
 
 /* Tab items */
 .tab-item-scrollable {
-  flex: none;
+  flex-shrink: 0;
   white-space: nowrap;
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: fit-content;
+  padding-left: 12px;
+  padding-right: 12px;
 }
