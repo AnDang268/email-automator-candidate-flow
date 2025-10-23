@@ -20,20 +20,21 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog';
-import { 
-  CheckCircle, 
-  XCircle, 
-  AlertTriangle, 
-  Info, 
-  FileText, 
-  Download, 
-  Eye, 
+import {
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Info,
+  FileText,
+  Download,
+  Eye,
   BookOpen,
   Lightbulb,
   Star,
   Target,
   Zap,
-  Shield
+  Shield,
+  Briefcase
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
