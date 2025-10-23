@@ -121,6 +121,8 @@ export function ImportCandidatesDialog({
   const [extractionWarnings, setExtractionWarnings] = useState<string[]>([]);
   const [uploadValidation, setUploadValidation] = useState<UploadValidationResult | null>(null);
   const [useRealTimeValidation, setUseRealTimeValidation] = useState(true);
+  const [autoImport, setAutoImport] = useState(false); // NEW: Auto-import after file selection
+  const autoImportTriggeredRef = useRef(false); // Track if auto-import was triggered
   
   const { toast } = useToast();
 
@@ -201,6 +203,18 @@ export function ImportCandidatesDialog({
       }, 100);
     }
   }, [aiMode]);
+
+  // ✅ NEW: Auto-import trigger when files are selected and autoImport is enabled
+  useEffect(() => {
+    if (autoImportTriggeredRef.current && selectedFiles.length > 0 && !isUploading) {
+      console.log('🚀 Triggering auto-import for', selectedFiles.length, 'files');
+      autoImportTriggeredRef.current = false; // Reset flag
+      // Small delay to let state settle
+      setTimeout(() => {
+        handleImport();
+      }, 500);
+    }
+  }, [selectedFiles, isUploading]);
 
   // Handle manual AI mode toggle from UI
   const handleAIModeToggle = (checked: boolean) => {
@@ -307,9 +321,19 @@ export function ImportCandidatesDialog({
     if (acceptedFiles.length > 1) {
       toast({
         title: "✅ Nhiều file được chọn",
-        description: `Đã chọn ${acceptedFiles.length} files. Click "Import" để xử lý tuần tự tất cả files.`,
+        description: autoImport 
+          ? `Đã chọn ${acceptedFiles.length} files. Đang tự động import...` 
+          : `Đã chọn ${acceptedFiles.length} files. Click "Import" để xử lý tuần tự tất cả files.`,
         variant: "default",
         duration: 5000,
+      });
+    } else if (acceptedFiles.length === 1) {
+      toast({
+        title: "✅ File được chọn",
+        description: autoImport 
+          ? `${acceptedFiles[0].name} - Đang tự động import...` 
+          : `${acceptedFiles[0].name} - Click "Import" để bắt đầu.`,
+        variant: "default",
       });
     }
 
@@ -345,7 +369,13 @@ export function ImportCandidatesDialog({
         console.warn("Could not check if PDF is image-based:", error);
       }
     }
-  }, [toast]);
+    
+    // ✅ NEW: Trigger auto-import flag
+    if (autoImport) {
+      console.log('🚀 Auto-import enabled, will start import automatically...');
+      autoImportTriggeredRef.current = true;
+    }
+  }, [toast, autoImport]);
 
   // Handler for real-time upload validation
   const handleFileValidated = useCallback((file: File, validation: UploadValidationResult) => {
@@ -548,9 +578,21 @@ export function ImportCandidatesDialog({
             description: `Không thể nhập ứng viên: ${enhancedValidation.errors.join(", ")}`,
             variant: "destructive",
           });
-          setIsUploading(false);
-          setUploadProgress(0);
-          return;
+          
+          // Mark this file as failed and continue to next file
+          result.failed++;
+          result.errors.push(`${currentFile.name}: ${enhancedValidation.errors.join(", ")}`);
+          totalResult.failed++;
+          totalResult.errors.push(...result.errors);
+          
+          setFileResults(prev => prev.map((fileResult, index) => 
+            index === fileIndex 
+              ? { ...fileResult, status: 'error' as const, failed: 1, errors: result.errors }
+              : fileResult
+          ));
+          
+          clearInterval(progressInterval);
+          continue; // Continue to next file instead of returning
         }
 
         let candidateData;
@@ -571,9 +613,21 @@ export function ImportCandidatesDialog({
               description: `Tên ứng viên không hợp lệ: "${enhancedData.full_name}". Có thể file PDF bị lỗi hoặc chứa metadata.`,
               variant: "destructive",
             });
-            setIsUploading(false);
-            setUploadProgress(0);
-            return;
+            
+            // Mark this file as failed and continue to next file
+            result.failed++;
+            result.errors.push(`${currentFile.name}: Tên không hợp lệ (PDF metadata)`);
+            totalResult.failed++;
+            totalResult.errors.push(...result.errors);
+            
+            setFileResults(prev => prev.map((fileResult, index) => 
+              index === fileIndex 
+                ? { ...fileResult, status: 'error' as const, failed: 1, errors: result.errors }
+                : fileResult
+            ));
+            
+            clearInterval(progressInterval);
+            continue; // Continue to next file instead of returning
           }
 
           // ⭐ ADDITIONAL VALIDATION: Check if name is reasonable
@@ -590,9 +644,21 @@ export function ImportCandidatesDialog({
               description: `Tên ứng viên không đúng định dạng: "${enhancedData.full_name}". Vui lòng kiểm tra file CV.`,
               variant: "destructive",
             });
-            setIsUploading(false);
-            setUploadProgress(0);
-            return;
+            
+            // Mark this file as failed and continue to next file
+            result.failed++;
+            result.errors.push(`${currentFile.name}: Tên không đúng định dạng`);
+            totalResult.failed++;
+            totalResult.errors.push(...result.errors);
+            
+            setFileResults(prev => prev.map((fileResult, index) => 
+              index === fileIndex 
+                ? { ...fileResult, status: 'error' as const, failed: 1, errors: result.errors }
+                : fileResult
+            ));
+            
+            clearInterval(progressInterval);
+            continue; // Continue to next file instead of returning
           }
 
           // ✅ NEW: Use DynamicFieldMapper for database-driven mapping
@@ -816,8 +882,8 @@ export function ImportCandidatesDialog({
                   });
                   
                   // LAST RESORT: Smart regex extraction from raw text
-                  const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
-                  const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
+                  const emailMatch = rawText.match(/[\w.-]+@[\w.-]+\.\w+/);
+                  const phoneMatch = rawText.match(/[\d\s()+-]{10,}/);
                   
                   // 🎯 SMART NAME DETECTION (same logic as non-AI mode)
                   const lines = rawText.split('\n').filter(l => l.trim().length > 0);
@@ -892,8 +958,8 @@ export function ImportCandidatesDialog({
                 console.error('❌ Basic OCR extraction failed:', ocrError);
                 
                 // LAST RESORT: Smart regex extraction (inspired by n8n)
-                const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
-                const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
+                const emailMatch = rawText.match(/[\w.-]+@[\w.-]+\.\w+/);
+                const phoneMatch = rawText.match(/[\d\s()+-]{10,}/);
                 
                 // 🎯 SMART NAME DETECTION (from n8n best practice)
                 // Find line with 2-4 capitalized words (likely a person's name)
@@ -1152,6 +1218,23 @@ export function ImportCandidatesDialog({
           setOcrProgress(0);
           setOcrStage("");
         }, 2000); // 2 second delay to show success message
+      } else if (totalResult.failed > 0) {
+        // If all files failed, also auto-close after showing error for a bit longer
+        console.log('❌ All imports failed, will auto-close after delay');
+        setTimeout(() => {
+          console.log('🚪 Auto-closing import dialog after all failures');
+          onOpenChange(false);
+          
+          // Reset form state
+          setSelectedFiles([]);
+          setFileResults([]);
+          setImportResult(null);
+          setCurrentFileIndex(0);
+          setIsUploading(false);
+          setUploadProgress(0);
+          setOcrProgress(0);
+          setOcrStage("");
+        }, 4000); // 4 second delay to let user see error messages
       }
     } catch (error) {
       console.error("Import error:", error);
@@ -1552,6 +1635,19 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 />
                 <Label htmlFor="ai-mode" className="text-sm">
                   Sử dụng AI để trích xuất dữ liệu từ PDF
+                </Label>
+              </div>
+              
+              {/* ✅ NEW: Auto-import toggle */}
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="auto-import"
+                  checked={autoImport}
+                  onCheckedChange={setAutoImport}
+                  disabled={isUploading}
+                />
+                <Label htmlFor="auto-import" className="text-sm">
+                  Tự động import sau khi chọn file (Auto Import)
                 </Label>
               </div>
               
