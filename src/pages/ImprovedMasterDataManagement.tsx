@@ -5,6 +5,7 @@ import { AppConfigManager } from "@/components/AppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -1679,29 +1680,39 @@ const ImprovedMasterDataManagement = () => {
           </ResponsiveGrid>
 
           {/* Main Content Tabs - Data Categories Only */}
-          <Tabs defaultValue="sources" className="w-full max-w-full">
-            <div className="relative w-full overflow-hidden">
-              {/* Debug tab data */}
-              {console.log('🔍 Tab data:', {
-                genderOptions: genderOptions?.length,
-                locationOptions: locationOptions?.length,
-                candidateSources: candidateSources?.length,
-                companyContacts: companyContacts?.length
-              })}
-              <div className="overflow-x-auto pb-2">
-                <TabsList className="inline-flex w-auto min-w-full">
-                  <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap">Nguồn ứng viên</TabsTrigger>
-                  <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap">Vị trí tuyển dụng</TabsTrigger>
-                  <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap">Phòng ban</TabsTrigger>
-                  <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap">Người phỏng vấn</TabsTrigger>
-                  <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-                  <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
-                  <TabsTrigger value="company" className="shrink-0 whitespace-nowrap">🏢 Company Info</TabsTrigger>
-                  <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap">📧 Email Templates</TabsTrigger>
-                  <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap">⚙️ App Configs</TabsTrigger>
-                </TabsList>
-              </div>
-            </div>
+          <Tabs defaultValue="sources" className="w-full">
+            <ScrollArea className="w-full whitespace-nowrap">
+              <TabsList className="inline-flex w-auto h-auto">
+                <TabsTrigger value="sources" className="whitespace-nowrap">
+                  Nguồn ứng viên
+                </TabsTrigger>
+                <TabsTrigger value="positions" className="whitespace-nowrap">
+                  Vị trí tuyển dụng
+                </TabsTrigger>
+                <TabsTrigger value="departments" className="whitespace-nowrap">
+                  Phòng ban
+                </TabsTrigger>
+                <TabsTrigger value="interviewers" className="whitespace-nowrap">
+                  Người phỏng vấn
+                </TabsTrigger>
+                <TabsTrigger value="genders" className="whitespace-nowrap">
+                  Giới tính ({genderOptions?.length || 0})
+                </TabsTrigger>
+                <TabsTrigger value="locations" className="whitespace-nowrap">
+                  Địa điểm ({locationOptions?.length || 0})
+                </TabsTrigger>
+                <TabsTrigger value="company" className="whitespace-nowrap">
+                  🏢 Company Info
+                </TabsTrigger>
+                <TabsTrigger value="emails" className="whitespace-nowrap">
+                  📧 Email Templates
+                </TabsTrigger>
+                <TabsTrigger value="configs" className="whitespace-nowrap">
+                  ⚙️ App Configs
+                </TabsTrigger>
+              </TabsList>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
 
             {/* Gender Options Tab */}
             <TabsContent value="genders" className="mt-6">
