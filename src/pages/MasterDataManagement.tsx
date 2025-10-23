@@ -38,6 +38,7 @@ import {
   Users,
   MapPin,
   Building,
+  Search,
 } from "lucide-react";
 import PositionsManagement from "@/components/PositionsManagement";
 
@@ -58,9 +59,17 @@ const MasterDataManagement = () => {
   const [selectedSource, setSelectedSource] = useState<CandidateSource | null>(null);
   const [isSourceDialogOpen, setIsSourceDialogOpen] = useState(false);
   const [sourceFormData, setSourceFormData] = useState<Partial<CandidateSource>>({});
-  
+
+  // Candidate Sources Filter State
+  const [sourceSearchTerm, setSourceSearchTerm] = useState('');
+  const [sourceStatusFilter, setSourceStatusFilter] = useState('all');
+
   // Gender Options State
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
+
+  // Gender Filter State
+  const [genderSearchTerm, setGenderSearchTerm] = useState('');
+  const [genderStatusFilter, setGenderStatusFilter] = useState('all');
 
   // Loading states
   const [loading, setLoading] = useState(true);
@@ -340,19 +349,53 @@ const MasterDataManagement = () => {
               </div>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mã</TableHead>
-                    <TableHead>Tên nguồn</TableHead>
-                    <TableHead>Mô tả</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead>Thứ tự</TableHead>
-                    <TableHead>Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {candidateSources.map((source) => (
+              {/* Search and Filters */}
+              <div className="flex flex-col md:flex-row gap-4 mb-6">
+                <div className="flex-1 relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Tìm kiếm nguồn ứng viên..."
+                    value={sourceSearchTerm}
+                    onChange={(e) => setSourceSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <select
+                  value={sourceStatusFilter}
+                  onChange={(e) => setSourceStatusFilter(e.target.value)}
+                  className="px-3 py-2 border rounded-md bg-background"
+                >
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="active">Hoạt động</option>
+                  <option value="inactive">Tạm dừng</option>
+                </select>
+              </div>
+
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mã</TableHead>
+                      <TableHead>Tên nguồn</TableHead>
+                      <TableHead>Mô tả</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead>Thứ tự</TableHead>
+                      <TableHead>Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {candidateSources
+                      .filter((source) => {
+                        const matchesSearch = sourceSearchTerm === '' ||
+                          source.code.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
+                          source.label.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
+                          (source.description && source.description.toLowerCase().includes(sourceSearchTerm.toLowerCase()));
+                        const matchesStatus = sourceStatusFilter === 'all' ||
+                          (sourceStatusFilter === 'active' && source.is_active) ||
+                          (sourceStatusFilter === 'inactive' && !source.is_active);
+                        return matchesSearch && matchesStatus;
+                      })
+                      .map((source) => (
                     <TableRow key={source.id}>
                       <TableCell className="font-mono text-sm">{source.code}</TableCell>
                       <TableCell className="font-medium">{source.label}</TableCell>

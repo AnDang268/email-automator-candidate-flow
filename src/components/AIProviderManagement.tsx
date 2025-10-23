@@ -181,6 +181,18 @@ export function AIProviderManagement({
     }
   };
 
+  const handleInitializeProviders = async () => {
+    try {
+      toast.info('Đang khởi tạo danh sách AI providers...');
+      await AIConfigService.initializeProvidersList();
+      toast.success('Đã khởi tạo 9 AI providers thành công!');
+      await loadProviders();
+    } catch (error) {
+      console.error('Failed to initialize providers:', error);
+      toast.error(`Lỗi khi khởi tạo providers: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
@@ -207,10 +219,18 @@ export function AIProviderManagement({
                 </p>
               )}
             </div>
-            <Button onClick={handleAddProvider} size="sm">
-              <Plus className="h-4 w-4 mr-2" />
-              Thêm Provider
-            </Button>
+            <div className="flex gap-2">
+              {providers.length === 0 && (
+                <Button onClick={handleInitializeProviders} size="sm" variant="secondary">
+                  <Settings className="h-4 w-4 mr-2" />
+                  Khởi tạo Providers
+                </Button>
+              )}
+              <Button onClick={handleAddProvider} size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Thêm Provider
+              </Button>
+            </div>
           </div>
 
           {isLoading ? (
@@ -220,8 +240,12 @@ export function AIProviderManagement({
           ) : providers.length === 0 ? (
             <Alert>
               <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>
-                Chưa có AI provider nào. Thêm provider đầu tiên để sử dụng tính năng AI.
+              <AlertDescription className="flex items-center justify-between">
+                <span>Chưa có AI provider nào. Khởi tạo danh sách providers mặc định (9 providers) hoặc thêm thủ công.</span>
+                <Button onClick={handleInitializeProviders} variant="outline" size="sm">
+                  <Settings className="h-4 w-4 mr-2" />
+                  Khởi tạo Providers
+                </Button>
               </AlertDescription>
             </Alert>
           ) : (
