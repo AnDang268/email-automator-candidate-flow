@@ -61,10 +61,8 @@ export function AIProviderManager({
   const loadProviders = async () => {
     setIsLoading(true);
     try {
-      // Try to auto-migrate first if no providers exist
-      await AIConfigService.autoMigrateToProviderSystem();
-      
       const providersList = await AIConfigService.getProvidersList();
+      console.log('📋 Loaded providers from database:', providersList);
       setProviders(providersList);
 
       const activeProvider = await AIConfigService.getActiveProvider();
