@@ -5,12 +5,12 @@ import { AppConfigManager } from "@/components/AppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import "./ImprovedMasterDataManagement.css";
 import {
   EnhancedDialog,
   FormContainer,
@@ -1681,38 +1681,37 @@ const ImprovedMasterDataManagement = () => {
 
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
-            <ScrollArea className="w-full whitespace-nowrap">
-              <TabsList className="inline-flex w-auto h-auto">
-                <TabsTrigger value="sources" className="whitespace-nowrap">
+            <div className="tabs-scrollable-container">
+              <TabsList className="inline-flex w-max min-w-full">
+                <TabsTrigger value="sources" className="tab-item-scrollable">
                   Nguồn ứng viên
                 </TabsTrigger>
-                <TabsTrigger value="positions" className="whitespace-nowrap">
+                <TabsTrigger value="positions" className="tab-item-scrollable">
                   Vị trí tuyển dụng
                 </TabsTrigger>
-                <TabsTrigger value="departments" className="whitespace-nowrap">
+                <TabsTrigger value="departments" className="tab-item-scrollable">
                   Phòng ban
                 </TabsTrigger>
-                <TabsTrigger value="interviewers" className="whitespace-nowrap">
+                <TabsTrigger value="interviewers" className="tab-item-scrollable">
                   Người phỏng vấn
                 </TabsTrigger>
-                <TabsTrigger value="genders" className="whitespace-nowrap">
+                <TabsTrigger value="genders" className="tab-item-scrollable">
                   Giới tính ({genderOptions?.length || 0})
                 </TabsTrigger>
-                <TabsTrigger value="locations" className="whitespace-nowrap">
+                <TabsTrigger value="locations" className="tab-item-scrollable">
                   Địa điểm ({locationOptions?.length || 0})
                 </TabsTrigger>
-                <TabsTrigger value="company" className="whitespace-nowrap">
+                <TabsTrigger value="company" className="tab-item-scrollable">
                   🏢 Company Info
                 </TabsTrigger>
-                <TabsTrigger value="emails" className="whitespace-nowrap">
+                <TabsTrigger value="emails" className="tab-item-scrollable">
                   📧 Email Templates
                 </TabsTrigger>
-                <TabsTrigger value="configs" className="whitespace-nowrap">
+                <TabsTrigger value="configs" className="tab-item-scrollable">
                   ⚙️ App Configs
                 </TabsTrigger>
               </TabsList>
-              <ScrollBar orientation="horizontal" />
-            </ScrollArea>
+            </div>
 
             {/* Gender Options Tab */}
             <TabsContent value="genders" className="mt-6">

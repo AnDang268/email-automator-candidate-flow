@@ -1,0 +1,36 @@
+/* Tabs scrollable container */
+.tabs-scrollable-container {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin; /* Firefox */
+  -webkit-overflow-scrolling: touch; /* iOS smooth scrolling */
+}
+
+/* Webkit browsers (Chrome, Safari, Edge) */
+.tabs-scrollable-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.tabs-scrollable-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.tabs-scrollable-container::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+.tabs-scrollable-container::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Tab items */
+.tab-item-scrollable {
+  flex: none;
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
