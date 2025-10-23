@@ -225,17 +225,18 @@ export function AIProviderManagement({
               </AlertDescription>
             </Alert>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tên</TableHead>
-                  <TableHead>Provider</TableHead>
-                  <TableHead>Model</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Mặc định</TableHead>
-                  <TableHead className="text-right">Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tên</TableHead>
+                    <TableHead>Provider</TableHead>
+                    <TableHead>Model</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                    <TableHead>Mặc định</TableHead>
+                    <TableHead className="text-right">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
               <TableBody>
                 {providers.map((provider) => (
                   <TableRow key={provider.id}>
@@ -289,6 +290,7 @@ export function AIProviderManagement({
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </div>
       </DialogContent>
