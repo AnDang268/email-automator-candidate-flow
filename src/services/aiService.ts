@@ -596,9 +596,11 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       };
 
       console.log("📤 Sending request to AI provider...");
+      console.log(`🔗 Endpoint: ${config.endpoint}`);
+      console.log(`🤖 Model: ${config.model}`);
 
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${config.apiKey}`,
+        `${config.endpoint}?key=${config.apiKey}`,
         {
           method: "POST",
           headers: {
