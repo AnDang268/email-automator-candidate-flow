@@ -690,16 +690,17 @@ const EnhancedPermissionManagement: React.FC = () => {
               <CardTitle>Danh sách Roles & Quyền</CardTitle>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Nhóm</TableHead>
-                    <TableHead>Mô tả</TableHead>
-                    <TableHead>Quyền</TableHead>
-                    <TableHead>Thao tác</TableHead>
-                  </TableRow>
-                </TableHeader>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Role</TableHead>
+                      <TableHead>Nhóm</TableHead>
+                      <TableHead>Mô tả</TableHead>
+                      <TableHead>Quyền</TableHead>
+                      <TableHead>Thao tác</TableHead>
+                    </TableRow>
+                  </TableHeader>
                 <TableBody>
                   {roles.map((role) => {
                     const group = roleGroups.find(g => g.id === role.role_group_id);
@@ -749,6 +750,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                   })}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

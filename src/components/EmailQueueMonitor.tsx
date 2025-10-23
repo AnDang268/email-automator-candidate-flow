@@ -158,20 +158,21 @@ export function EmailQueueMonitor() {
   };
 
   const renderEmailTable = (data: EmailQueueStatus[], showAll = false) => (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Thời gian tạo</TableHead>
-          <TableHead>Ứng viên</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Vị trí</TableHead>
-          <TableHead>Trạng thái chuyển</TableHead>
-          <TableHead>Template</TableHead>
-          <TableHead>Trạng thái Email</TableHead>
-          <TableHead>Thử lại</TableHead>
-          {showAll && <TableHead>Lỗi</TableHead>}
-        </TableRow>
-      </TableHeader>
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Thời gian tạo</TableHead>
+            <TableHead>Ứng viên</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Vị trí</TableHead>
+            <TableHead>Trạng thái chuyển</TableHead>
+            <TableHead>Template</TableHead>
+            <TableHead>Trạng thái Email</TableHead>
+            <TableHead>Thử lại</TableHead>
+            {showAll && <TableHead>Lỗi</TableHead>}
+          </TableRow>
+        </TableHeader>
       <TableBody>
         {data.map((item) => (
           <TableRow key={item.webhook_id}>
@@ -227,6 +228,7 @@ export function EmailQueueMonitor() {
         )}
       </TableBody>
     </Table>
+    </div>
   );
 
   return (

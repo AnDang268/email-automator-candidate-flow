@@ -209,17 +209,18 @@ export function OCRConfigManagerSimple() {
               </Button>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Provider</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Mặc định</TableHead>
-                  <TableHead>Ưu tiên</TableHead>
-                  <TableHead>Thống kê</TableHead>
-                  <TableHead>Thao tác</TableHead>
-                </TableRow>
-              </TableHeader>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Provider</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                    <TableHead>Mặc định</TableHead>
+                    <TableHead>Ưu tiên</TableHead>
+                    <TableHead>Thống kê</TableHead>
+                    <TableHead>Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
               <TableBody>
                 {providers.map((provider) => (
                   <TableRow key={provider.id}>
@@ -320,6 +321,7 @@ export function OCRConfigManagerSimple() {
                 ))}
               </TableBody>
             </Table>
+            </div>
           )}
         </CardContent>
       </Card>

@@ -248,17 +248,18 @@ export const ContractSettingsDialog = ({
                     Thêm Loại Hợp đồng
                   </Button>
 
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Mã</TableHead>
-                        <TableHead>Tên</TableHead>
-                        <TableHead>Icon</TableHead>
-                        <TableHead>Màu</TableHead>
-                        <TableHead>Trạng thái</TableHead>
-                        <TableHead>Thao tác</TableHead>
-                      </TableRow>
-                    </TableHeader>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Mã</TableHead>
+                          <TableHead>Tên</TableHead>
+                          <TableHead>Icon</TableHead>
+                          <TableHead>Màu</TableHead>
+                          <TableHead>Trạng thái</TableHead>
+                          <TableHead>Thao tác</TableHead>
+                        </TableRow>
+                      </TableHeader>
                     <TableBody>
                       {contractTypes.map((type) => (
                         <TableRow key={type.value}>
@@ -286,6 +287,7 @@ export const ContractSettingsDialog = ({
                       ))}
                     </TableBody>
                   </Table>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -316,16 +318,17 @@ export const ContractSettingsDialog = ({
                     Thêm Bộ phận
                   </Button>
 
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Mã</TableHead>
-                        <TableHead>Tên</TableHead>
-                        <TableHead>Email Quản lý</TableHead>
-                        <TableHead>Trạng thái</TableHead>
-                        <TableHead>Thao tác</TableHead>
-                      </TableRow>
-                    </TableHeader>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Mã</TableHead>
+                          <TableHead>Tên</TableHead>
+                          <TableHead>Email Quản lý</TableHead>
+                          <TableHead>Trạng thái</TableHead>
+                          <TableHead>Thao tác</TableHead>
+                        </TableRow>
+                      </TableHeader>
                     <TableBody>
                       {departments.map((dept) => (
                         <TableRow key={dept.code}>
@@ -350,6 +353,7 @@ export const ContractSettingsDialog = ({
                       ))}
                     </TableBody>
                   </Table>
+                  </div>
                 </div>
               </CardContent>
             </Card>

@@ -91,6 +91,9 @@ const PositionsManagement = () => {
   const [loading, setLoading] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedPosition, setSelectedPosition] = useState<PositionFormData | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
   const [formData, setFormData] = useState<PositionFormData>({
     position_code: '',
     position_name: '',
@@ -720,26 +723,77 @@ const PositionsManagement = () => {
       </CardHeader>
 
       <CardContent>
+        {/* Search and Filters */}
+        <div className="flex flex-col md:flex-row gap-4 mb-6">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Tìm kiếm vị trí..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 border rounded-md bg-background"
+          >
+            <option value="all">Tất cả trạng thái</option>
+            <option value="active">Đang tuyển</option>
+            <option value="inactive">Ngưng tuyển</option>
+          </select>
+          <select
+            value={departmentFilter}
+            onChange={(e) => setDepartmentFilter(e.target.value)}
+            className="px-3 py-2 border rounded-md bg-background"
+          >
+            <option value="all">Tất cả phòng ban</option>
+            {departments.map((dept) => (
+              <option key={dept.id} value={dept.id.toString()}>
+                {dept.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {loading ? (
           <div className="flex items-center justify-center p-6">
             <RefreshCw className="h-6 w-6 animate-spin" />
             <span className="ml-2">Đang tải...</span>
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Mã vị trí</TableHead>
-                <TableHead>Tên vị trí</TableHead>
-                <TableHead>Phòng ban</TableHead>
-                <TableHead>Mức lương</TableHead>
-                <TableHead>Độ ưu tiên</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead>Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Mã vị trí</TableHead>
+                  <TableHead>Tên vị trí</TableHead>
+                  <TableHead>Phòng ban</TableHead>
+                  <TableHead>Mức lương</TableHead>
+                  <TableHead>Độ ưu tiên</TableHead>
+                  <TableHead>Trạng thái</TableHead>
+                  <TableHead>Thao tác</TableHead>
+                </TableRow>
+              </TableHeader>
             <TableBody>
-              {positions.map((position) => (
+              {positions
+                .filter((position) => {
+                  // Search filter
+                  const matchesSearch = searchTerm === '' ||
+                    position.position_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    position.position_code.toLowerCase().includes(searchTerm.toLowerCase());
+
+                  // Status filter
+                  const matchesStatus = statusFilter === 'all' || position.status === statusFilter;
+
+                  // Department filter
+                  const matchesDepartment = departmentFilter === 'all' ||
+                    position.department_id?.toString() === departmentFilter;
+
+                  return matchesSearch && matchesStatus && matchesDepartment;
+                })
+                .map((position) => (
                 <TableRow key={position.id}>
                   <TableCell className="font-mono text-sm">
                     {position.position_code}
@@ -773,6 +827,7 @@ const PositionsManagement = () => {
               ))}
             </TableBody>
           </Table>
+          </div>
         )}
 
         {!loading && positions.length === 0 && (
