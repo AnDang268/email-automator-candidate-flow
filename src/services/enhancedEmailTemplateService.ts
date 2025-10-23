@@ -97,11 +97,11 @@ export interface EmailSendResult {
  * Enhanced Email Template Service
  */
 export class EnhancedEmailTemplateService extends BaseService {
-  private geminiAIService: GeminiAIService;
-  
+  private aiService: AIService;
+
   constructor() {
     super('EnhancedEmailTemplateService');
-    this.geminiAIService = new GeminiAIService();
+    this.aiService = new AIService();
   }
   private defaultTemplates: Partial<EmailTemplateInsert>[] = [
     {
@@ -657,13 +657,13 @@ Bộ phận Hành chính – Nhân sự
         const prompt = this.buildAIEmailPrompt(request, contentData);
 
         // Generate content with AI
-        const aiResult = await this.geminiAIService.processText(prompt);
+        const aiResult = await this.aiService.processText(prompt);
 
-        if (!aiResult.success) {
-          throw new Error(`AI content generation failed: ${aiResult.error}`);
+        if (!aiResult.success || !aiResult.data) {
+          throw new Error(`AI content generation failed: ${aiResult.error || 'No data returned'}`);
         }
 
-        return this.parseAIEmailResponse(aiResult.data!);
+        return this.parseAIEmailResponse(aiResult.data);
       },
       'generateAIContent',
       { templateType: request.templateType, hasShareLink: !!request.shareLink }
