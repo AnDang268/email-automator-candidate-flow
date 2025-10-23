@@ -144,12 +144,23 @@ export class AIService {
         console.log(`✅ Using active provider: ${activeProvider.name} (${activeProvider.model})`);
 
         // Build config from active provider
-        const providerEndpoint = (activeProvider as any).endpoint;
-        const finalEndpoint = providerEndpoint && providerEndpoint.trim() !== ''
+        let providerEndpoint = (activeProvider as any).endpoint;
+
+        // Fix: Remove duplicate /v1 or /v1beta if exists
+        if (providerEndpoint && typeof providerEndpoint === 'string') {
+          // Clean up any duplicate paths like /v1/v1beta
+          providerEndpoint = providerEndpoint
+            .replace(/\/v1\/v1beta/, '/v1beta')
+            .replace(/\/v1beta\/v1beta/, '/v1beta')
+            .trim();
+        }
+
+        const finalEndpoint = providerEndpoint && providerEndpoint !== ''
           ? providerEndpoint
           : `https://generativelanguage.googleapis.com/v1beta/models/${activeProvider.model}:generateContent`;
 
-        console.log(`🔧 Provider endpoint: ${providerEndpoint}`);
+        console.log(`🔧 Provider endpoint (raw): ${(activeProvider as any).endpoint}`);
+        console.log(`🔧 Provider endpoint (cleaned): ${providerEndpoint}`);
         console.log(`🔧 Final endpoint: ${finalEndpoint}`);
 
         config = {
