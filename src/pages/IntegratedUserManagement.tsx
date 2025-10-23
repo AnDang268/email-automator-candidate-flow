@@ -11,7 +11,7 @@ const IntegratedUserManagement: React.FC = () => {
   const [activeTab, setActiveTab] = useState("users");
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="container mx-auto max-w-[1170px] py-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Quản lý người dùng & Phân quyền</h1>

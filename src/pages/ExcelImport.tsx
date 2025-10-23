@@ -323,7 +323,7 @@ export default function ExcelImport() {
   const totalFailed = results.filter(r => !r.success).length;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto max-w-[1170px] p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold">📊 Excel Import Tool - Complete</h1>
         <p className="text-muted-foreground">Import TẤT CẢ 15 sheets từ "KTT-IT-Works Management.xlsx"</p>
