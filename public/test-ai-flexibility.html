@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Provider Flexibility Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .result { margin: 10px 0; padding: 10px; background: #f5f5f5; border-radius: 3px; }
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🔄 AI Provider Flexibility Test</h1>
+    <p>This test verifies that we can switch between AI providers without changing code.</p>
+
+    <div class="test-section">
+        <h2>1. Test Universal AI Endpoint</h2>
+        <button onclick="testUniversal()">Test Universal Request</button>
+        <button onclick="testWithProvider('gemini')">Test with Gemini</button>
+        <button onclick="testWithProvider('openai')">Test with OpenAI</button>
+        <button onclick="testWithProvider('claude')">Test with Claude</button>
+        <div id="universal-result" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Test CV Extraction</h2>
+        <button onclick="testCVExtraction()">Test CV Processing</button>
+        <div id="cv-result" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Test Provider Switching</h2>
+        <button onclick="testProviderSwitch()">Test Automatic Provider Switching</button>
+        <div id="switch-result" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. Test Available Providers</h2>
+        <button onclick="getProviders()">Get Available Providers</button>
+        <div id="providers-result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3002/api/ai';
+        
+        function showResult(elementId, content, isSuccess = true) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.className = `result ${isSuccess ? 'success' : 'error'}`;
+            element.innerHTML = content;
+        }
+
+        async function testUniversal() {
+            try {
+                const response = await fetch(`${API_BASE}/universal`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: 'Xin chào! Bạn có thể trả lời bằng tiếng Việt không?',
+                        format: 'text',
+                        fallback: true
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult('universal-result', `
+                        <strong>✅ Universal Request Success!</strong><br>
+                        <strong>Provider:</strong> ${data.data.provider}<br>
+                        <strong>Model:</strong> ${data.data.model}<br>
+                        <strong>Fallback Used:</strong> ${data.data.fallbackUsed ? 'Yes' : 'No'}<br>
+                        <strong>Response:</strong> ${data.data.text.substring(0, 200)}...
+                    `);
+                } else {
+                    showResult('universal-result', `❌ Error: ${data.error}`, false);
+                }
+            } catch (error) {
+                showResult('universal-result', `❌ Network Error: ${error.message}`, false);
+            }
+        }
+
+        async function testWithProvider(provider) {
+            try {
+                const response = await fetch(`${API_BASE}/universal`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: `Hello! I specifically requested ${provider}. Please confirm which AI provider you are.`,
+                        preferredProvider: provider,
+                        format: 'text',
+                        fallback: true
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    const isCorrectProvider = data.data.provider === provider;
+                    showResult('universal-result', `
+                        <strong>${isCorrectProvider ? '✅' : '⚠️'} Provider Test Result</strong><br>
+                        <strong>Requested:</strong> ${provider}<br>
+                        <strong>Actual:</strong> ${data.data.provider}<br>
+                        <strong>Match:</strong> ${isCorrectProvider ? 'YES' : 'NO (fallback used)'}<br>
+                        <strong>Fallback:</strong> ${data.data.fallbackUsed ? 'Yes' : 'No'}<br>
+                        <strong>Response:</strong> ${data.data.text.substring(0, 200)}...
+                    `, isCorrectProvider);
+                } else {
+                    showResult('universal-result', `❌ Error: ${data.error}`, false);
+                }
+            } catch (error) {
+                showResult('universal-result', `❌ Network Error: ${error.message}`, false);
+            }
+        }
+
+        async function testCVExtraction() {
+            const sampleCV = `
+                CURRICULUM VITAE
+                Nguyễn Văn An
+                Email: nguyenvanan@email.com
+                Phone: 0901234567
+                Address: Hà Nội, Việt Nam
+                
+                EXPERIENCE:
+                - Software Developer at Tech Company (2020-2023)
+                - Junior Developer at StartUp (2018-2020)
+                
+                EDUCATION:
+                - Bachelor of Computer Science - Hanoi University (2014-2018)
+                
+                SKILLS:
+                - JavaScript, React, Node.js
+                - Database: MySQL, MongoDB
+            `;
+
+            try {
+                const response = await fetch(`${API_BASE}/universal`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        content: `Extract structured data from this CV in JSON format: ${sampleCV}`,
+                        format: 'json',
+                        fallback: true
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult('cv-result', `
+                        <strong>✅ CV Extraction Success!</strong><br>
+                        <strong>Provider:</strong> ${data.data.provider}<br>
+                        <strong>Format:</strong> ${data.data.format}<br>
+                        <strong>Extracted Data:</strong><br>
+                        <pre>${JSON.stringify(data.data.text, null, 2).substring(0, 500)}...</pre>
+                    `);
+                } else {
+                    showResult('cv-result', `❌ Error: ${data.error}`, false);
+                }
+            } catch (error) {
+                showResult('cv-result', `❌ Network Error: ${error.message}`, false);
+            }
+        }
+
+        async function testProviderSwitch() {
+            const providers = ['gemini', 'openai', 'claude'];
+            let results = [];
+
+            for (const provider of providers) {
+                try {
+                    const response = await fetch(`${API_BASE}/universal`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            content: `Simple test for ${provider}`,
+                            preferredProvider: provider,
+                            format: 'text',
+                            fallback: true
+                        })
+                    });
+
+                    const data = await response.json();
+                    results.push({
+                        requested: provider,
+                        actual: data.success ? data.data.provider : 'failed',
+                        success: data.success,
+                        fallback: data.success ? data.data.fallbackUsed : false
+                    });
+                } catch (error) {
+                    results.push({
+                        requested: provider,
+                        actual: 'error',
+                        success: false,
+                        error: error.message
+                    });
+                }
+            }
+
+            const resultHtml = results.map(r => `
+                <div style="margin: 5px 0; padding: 5px; background: ${r.success ? '#e8f5e8' : '#ffe8e8'};">
+                    <strong>${r.requested}:</strong> ${r.actual} 
+                    ${r.fallback ? '(fallback)' : ''} 
+                    ${r.success ? '✅' : '❌'}
+                </div>
+            `).join('');
+
+            showResult('switch-result', `
+                <strong>🔄 Provider Switching Test</strong><br>
+                ${resultHtml}
+            `);
+        }
+
+        async function getProviders() {
+            try {
+                const response = await fetch(`${API_BASE}/providers`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const providersHtml = data.data.map(p => `
+                        <li><strong>${p.name}:</strong> ${p.available ? '✅ Available' : '❌ Unavailable'} 
+                        ${p.configured ? '(Configured)' : '(Not configured)'}</li>
+                    `).join('');
+
+                    showResult('providers-result', `
+                        <strong>📡 Available Providers:</strong><br>
+                        <ul>${providersHtml}</ul>
+                    `);
+                } else {
+                    showResult('providers-result', `❌ Error: ${data.error}`, false);
+                }
+            } catch (error) {
+                showResult('providers-result', `❌ Network Error: ${error.message}`, false);
+            }
+        }
+    </script>
+</body>
+</html>

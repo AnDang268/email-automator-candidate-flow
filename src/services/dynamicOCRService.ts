@@ -3,7 +3,7 @@
  * 
  * Automatically uses OCR providers configured in database (app_config table)
  * Supports multiple providers with fallback chain:
- * - Tesseract.js (free, client-side) with PDF-to-Image conversion
+ * - Tesseract.js (free, client-side)
  * - OCR.space API (free tier, better quality)
  * - Google Cloud Vision (paid, highest quality)
  */
@@ -11,8 +11,6 @@
 import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
 import { OCRService } from './ocrService';
 import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
-import { PDFToImageService, PDFPageImage } from './pdfToImageService';
-import { recognize } from 'tesseract.js';
 
 export interface DynamicOCRResult {
   text: string;
@@ -34,17 +32,6 @@ export class DynamicOCRService {
     const startTime = Date.now();
     
     console.log('🔄 Starting Dynamic OCR processing (database-driven)...');
-    
-    // Step 0: Check file size to prevent memory issues
-    const maxSizeMB = 10; // 10MB limit
-    const fileSizeMB = file.size / (1024 * 1024);
-    
-    if (fileSizeMB > maxSizeMB) {
-      console.warn(`⚠️ File size ${fileSizeMB.toFixed(1)}MB exceeds ${maxSizeMB}MB limit. This may cause memory issues.`);
-      // Don't throw error, just warn - let it try with limited providers
-    }
-    
-    console.log(`📄 Processing file: ${file.name} (${fileSizeMB.toFixed(1)}MB)`);
     
     // Step 1: Get enabled providers from database
     const providers = await this.getEnabledProviders();
@@ -121,10 +108,10 @@ export class DynamicOCRService {
       const allProviders = await OCRConfigAppService.getProviders();
       
       // Filter enabled only
-      const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
+      const enabled = allProviders.filter(p => p.enabled);
       
       // Sort: default first, then by priority/name
-      return enabled.sort((a: OCRProvider, b: OCRProvider) => {
+      return enabled.sort((a, b) => {
         if (a.is_default) return -1;
         if (b.is_default) return 1;
         return a.display_name.localeCompare(b.display_name);
@@ -137,137 +124,44 @@ export class DynamicOCRService {
   }
   
   /**
-   * Process file with specific provider with timeout
+   * Process file with specific provider
    */
   private static async processWithProvider(
     provider: OCRProvider,
     file: File
   ): Promise<{ text: string; confidence: number; method: string }> {
     
-    // Add timeout wrapper to prevent hanging
-    const timeoutMs = 60000; // 60 seconds timeout
-    
-    const processPromise = (async () => {
-      switch (provider.id) {
-        case 'tesseract':
-          return await this.useTesseract(file);
-          
-        case 'ocrspace':
-        case 'ocr_space':  // Support both formats (database has underscore)
-          return await this.useOCRSpace(file, provider.config?.apiKey);
-          
-        case 'google-vision':
-        case 'google_vision':  // Support both formats (database has underscore)
-          return await this.useGoogleVision(file, provider.config?.apiKey);
-          
-        default:
-          throw new Error(`Unknown provider: ${provider.id}`);
-      }
-    })();
-    
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error(`OCR timeout after ${timeoutMs / 1000}s for provider ${provider.display_name}`));
-      }, timeoutMs);
-    });
-    
-    return Promise.race([processPromise, timeoutPromise]);
+    switch (provider.id) {
+      case 'tesseract':
+        return await this.useTesseract(file);
+        
+      case 'ocrspace':
+      case 'ocr_space':  // Support both formats (database has underscore)
+        return await this.useOCRSpace(file, provider.config?.apiKey);
+        
+      case 'google-vision':
+      case 'google_vision':  // Support both formats (database has underscore)
+        return await this.useGoogleVision(file, provider.config?.apiKey);
+        
+      default:
+        throw new Error(`Unknown provider: ${provider.id}`);
+    }
   }
   
   /**
-   * Use Tesseract.js (client-side, free) - ENHANCED with PDF-to-Image conversion
+   * Use Tesseract.js (client-side, free)
    */
   private static async useTesseract(file: File): Promise<{ text: string; confidence: number; method: string }> {
-    console.log('🔍 Using Enhanced Tesseract.js (PDF-to-Image)...');
+    console.log('🔍 Using Tesseract.js...');
     
-    try {
-      let textResults: string[] = [];
-      let avgConfidence = 0;
-      
-      // Check if file is PDF
-      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-        console.log('📄 PDF detected - converting to images for OCR...');
-        
-        // Step 1: Convert PDF to images
-        const pageImages = await PDFToImageService.convertPDFToImages(file, {
-          scale: 2.0,      // Good balance of quality vs speed
-          maxPages: 3,     // Limit to first 3 pages for performance
-          format: 'imagedata'
-        });
-        
-        if (pageImages.length === 0) {
-          throw new Error('No pages could be converted to images');
-        }
-        
-        console.log(`🖼️ Successfully converted ${pageImages.length} pages to images`);
-        
-        // Step 2: OCR each page image
-        for (const pageImage of pageImages) {
-          console.log(`🔄 OCR processing page ${pageImage.pageNumber}...`);
-          
-          try {
-            // Convert ImageData to canvas for Tesseract
-            const result = await recognize(pageImage.canvas, 'vie', {
-              logger: m => {
-                if (m.status === 'recognizing text') {
-                  console.log(`📝 Page ${pageImage.pageNumber}: ${Math.round(m.progress * 100)}%`);
-                }
-              }
-            });
-            
-            if (result.data.text.trim()) {
-              textResults.push(`--- Page ${pageImage.pageNumber} ---\n${result.data.text.trim()}`);
-              avgConfidence += result.data.confidence;
-              console.log(`✅ Page ${pageImage.pageNumber}: ${result.data.text.length} chars, ${result.data.confidence}% confidence`);
-            } else {
-              console.warn(`⚠️ Page ${pageImage.pageNumber}: No text found`);
-            }
-            
-          } catch (pageError) {
-            console.error(`❌ OCR failed for page ${pageImage.pageNumber}:`, pageError);
-            // Continue with other pages
-          }
-        }
-        
-        // Calculate average confidence
-        avgConfidence = pageImages.length > 0 ? avgConfidence / pageImages.length : 0;
-        
-      } else {
-        // Direct image file - use original method
-        console.log('🖼️ Image file detected - direct OCR processing...');
-        
-        const result = await recognize(file, 'vie', {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              console.log(`📝 OCR Progress: ${Math.round(m.progress * 100)}%`);
-            }
-          }
-        });
-        
-        textResults.push(result.data.text);
-        avgConfidence = result.data.confidence;
-      }
-      
-      // Combine all text results
-      const finalText = textResults.join('\n\n');
-      
-      if (!finalText.trim()) {
-        throw new Error('No text extracted from any pages');
-      }
-      
-      console.log(`🎯 Tesseract.js completed: ${finalText.length} chars, avg confidence: ${avgConfidence.toFixed(1)}%`);
-      
-      return {
-        text: finalText,
-        confidence: avgConfidence / 100, // Convert to 0-1 scale
-        method: 'Enhanced Tesseract.js (PDF-to-Image)'
-      };
-      
-    } catch (error) {
-      console.error('Enhanced Tesseract.js error:', error);
-      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
-      throw new Error(`Enhanced Tesseract.js failed: ${errorMsg}`);
-    }
+    const ocrService = OCRService.getInstance();
+    const result = await ocrService.processImageBasedPDF(file);
+    
+    return {
+      text: result.text,
+      confidence: result.confidence,
+      method: 'Tesseract.js (Client-side)'
+    };
   }
   
   /**
@@ -281,111 +175,42 @@ export class DynamicOCRService {
       throw new Error('OCR.space API key not configured');
     }
     
-    // Convert PDF to base64 for OCR.space API
-    const base64Data = await this.convertPDFToBase64(file);
+    // Convert PDF first page to base64
+    const base64Image = await this.convertPDFToBase64(file);
     
-    // Check file size and compress if needed (OCR.space limit: 1024 KB)
-    let pdfBlob = new Blob([new Uint8Array(atob(base64Data).split('').map(c => c.charCodeAt(0)))], {
-      type: 'application/pdf'
+    // Call OCR.space API directly (OCRSpaceService doesn't have setApiKey method)
+    const response = await fetch('https://api.ocr.space/parse/image', {
+      method: 'POST',
+      headers: {
+        'apikey': apiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        base64Image: `data:image/png;base64,${base64Image}`,
+        language: 'vie', // Vietnamese
+        isOverlayRequired: false,
+        detectOrientation: true,
+        scale: true
+      })
     });
     
-    const fileSizeKB = pdfBlob.size / 1024;
-    console.log(`📁 PDF file size: ${fileSizeKB.toFixed(2)} KB`);
-    
-    if (fileSizeKB > 1024) {
-      console.log(`⚠️ File too large for OCR.space (${fileSizeKB.toFixed(2)} KB > 1024 KB), attempting compression...`);
-      
-      // Try to compress by converting to lower quality image first
-      try {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        
-        // Create image from PDF blob URL
-        const url = URL.createObjectURL(pdfBlob);
-        const img = new Image();
-        
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-          img.src = url;
-        });
-        
-        // Resize to reduce file size
-        const scale = Math.sqrt(1024 / fileSizeKB); // Scale to target ~1024KB
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        
-        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-        
-        // Convert to compressed JPEG
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
-        const compressedBlob = await fetch(compressedDataUrl).then(r => r.blob());
-        
-        URL.revokeObjectURL(url);
-        
-        console.log(`✅ Compressed file from ${fileSizeKB.toFixed(2)} KB to ${(compressedBlob.size / 1024).toFixed(2)} KB`);
-        pdfBlob = compressedBlob;
-        
-      } catch (compressionError) {
-        console.warn('⚠️ PDF compression failed, proceeding with original file:', compressionError);
-        // Continue with original file - OCR.space will reject it but that's better than crashing
-      }
+    if (!response.ok) {
+      throw new Error(`OCR.space API failed: ${response.statusText}`);
     }
     
-    // Call OCR.space API with proper PDF content type and timeout
-    const formData = new FormData();
-    formData.append('apikey', apiKey);
-    formData.append('language', 'eng'); // English (vie not supported)
-    formData.append('isOverlayRequired', 'false');
-    formData.append('detectOrientation', 'true');
-    formData.append('scale', 'true');
-    formData.append('filetype', pdfBlob.type.includes('pdf') ? 'PDF' : 'JPG'); // Auto-detect type
+    const data = await response.json();
     
-    formData.append('file', pdfBlob, file.name);
-    
-    // Add timeout controller for fetch
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 45000); // 45 second timeout
-    
-    try {
-      const response = await fetch('https://api.ocr.space/parse/image', {
-        method: 'POST',
-        body: formData,
-        signal: controller.signal
-      });
-      
-      clearTimeout(timeoutId);
-      
-      if (!response.ok) {
-        throw new Error(`OCR.space API failed: ${response.status} ${response.statusText}`);
-      }
-      
-      const data = await response.json();
-      
-      if (data.IsErroredOnProcessing) {
-        throw new Error(data.ErrorMessage || 'OCR.space processing error');
-      }
-      
-      const text = data.ParsedResults?.[0]?.ParsedText || '';
-      
-      if (!text.trim()) {
-        throw new Error('OCR.space returned empty text');
-      }
-      
-      return {
-        text,
-        confidence: 0.85, // OCR.space doesn't provide confidence, use reasonable default
-        method: 'OCR.space API'
-      };
-    } catch (error) {
-      clearTimeout(timeoutId);
-      
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new Error('OCR.space request timed out after 45 seconds');
-      }
-      
-      throw error;
+    if (data.IsErroredOnProcessing) {
+      throw new Error(data.ErrorMessage || 'OCR.space processing error');
     }
+    
+    const text = data.ParsedResults?.[0]?.ParsedText || '';
+    
+    return {
+      text,
+      confidence: 0.85, // OCR.space doesn't provide confidence, use reasonable default
+      method: 'OCR.space API'
+    };
   }
   
   /**
@@ -429,28 +254,32 @@ export class DynamicOCRService {
   }
   
   /**
-   * Convert PDF to base64 - FIXED: Direct approach for OCR.space compatibility
+   * Convert PDF first page to base64 for API calls
    */
   private static async convertPDFToBase64(file: File): Promise<string> {
-    try {
-      // OCR.space accepts PDF files directly as base64
-      // No need for PDF.js conversion to image
-      const arrayBuffer = await file.arrayBuffer();
-      const uint8Array = new Uint8Array(arrayBuffer);
-      
-      // Convert to base64
-      let binary = '';
-      const len = uint8Array.byteLength;
-      for (let i = 0; i < len; i++) {
-        binary += String.fromCharCode(uint8Array[i]);
-      }
-      
-      return btoa(binary);
-    } catch (error) {
-      console.error('PDF to base64 conversion failed:', error);
-      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
-      throw new Error(`PDF conversion failed: ${errorMsg}`);
-    }
+    const pdfjsLib = await import('pdfjs-dist');
+    
+    // Configure worker to use unpkg CDN
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
+    
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const page = await pdf.getPage(1);
+    
+    const viewport = page.getViewport({ scale: 2.5 });
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    
+    await page.render({ 
+      canvasContext: context,
+      canvas: canvas,  // Required parameter
+      viewport: viewport
+    }).promise;
+    
+    return canvas.toDataURL('image/png').split(',')[1];
   }
   
   /**
@@ -538,14 +367,14 @@ export class DynamicOCRService {
     availableProviders: string[];
   }> {
     const allProviders = await OCRConfigAppService.getProviders();
-    const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
-    const defaultProvider = enabled.find((p: OCRProvider) => p.is_default);
+    const enabled = allProviders.filter(p => p.enabled);
+    const defaultProvider = enabled.find(p => p.is_default);
     
     return {
       totalProviders: allProviders.length,
       enabledProviders: enabled.length,
       defaultProvider: defaultProvider?.display_name || null,
-      availableProviders: enabled.map((p: OCRProvider) => p.display_name)
+      availableProviders: enabled.map(p => p.display_name)
     };
   }
 }

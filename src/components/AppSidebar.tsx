@@ -80,7 +80,7 @@ export function AppSidebar() {
           {!isCollapsed ? (
             <div className="flex items-center space-x-3">
               <img
-                src="/logo-ktt-do.png"
+                src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
                 alt="Kiên Thành Tín Logo"
                 className="h-8 w-auto"
               />
@@ -88,8 +88,8 @@ export function AppSidebar() {
             </div>
           ) : (
             <img
-              src="/logo-ktt-do.png"
-              alt="KTT Logo"
+              src="/lovable-uploads/574c0b7c-dfa8-4ad0-9b8f-866cde134d3e.png"
+              alt="Logo"
               className="h-8 w-auto mx-auto"
             />
           )}
