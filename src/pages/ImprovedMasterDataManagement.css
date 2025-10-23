@@ -1,13 +1,25 @@
-/* Tabs scrollable container - Wrap version */
+/* Tabs scrollable container - FORCE WRAP */
 .tabs-scrollable-container {
-  width: 100%;
-  overflow: visible;
+  width: 100% !important;
+  overflow: visible !important;
+  max-width: 100% !important;
 }
 
-/* Tab items - Wrap to new line */
-.tab-item-scrollable {
-  flex-shrink: 1;
-  white-space: normal;
-  padding-left: 12px;
-  padding-right: 12px;
+/* Override shadcn/ui tabs defaults */
+.tabs-scrollable-container [role="tablist"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  width: 100% !important;
+  height: auto !important;
+  gap: 0.5rem !important;
+  overflow: visible !important;
+}
+
+/* Tab items - Allow wrap and shrink */
+.tabs-scrollable-container [role="tab"] {
+  flex-shrink: 1 !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
