@@ -1682,32 +1682,32 @@ const ImprovedMasterDataManagement = () => {
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
             <div className="tabs-scrollable-container">
-              <TabsList className="flex flex-wrap w-full gap-2">
-                <TabsTrigger value="sources" className="tab-item-scrollable">
+              <TabsList className="!flex !flex-wrap w-full !gap-2 !h-auto">
+                <TabsTrigger value="sources" className="!whitespace-normal !flex-shrink">
                   Nguồn ứng viên
                 </TabsTrigger>
-                <TabsTrigger value="positions" className="tab-item-scrollable">
+                <TabsTrigger value="positions" className="!whitespace-normal !flex-shrink">
                   Vị trí tuyển dụng
                 </TabsTrigger>
-                <TabsTrigger value="departments" className="tab-item-scrollable">
+                <TabsTrigger value="departments" className="!whitespace-normal !flex-shrink">
                   Phòng ban
                 </TabsTrigger>
-                <TabsTrigger value="interviewers" className="tab-item-scrollable">
+                <TabsTrigger value="interviewers" className="!whitespace-normal !flex-shrink">
                   Người phỏng vấn
                 </TabsTrigger>
-                <TabsTrigger value="genders" className="tab-item-scrollable">
+                <TabsTrigger value="genders" className="!whitespace-normal !flex-shrink">
                   Giới tính ({genderOptions?.length || 0})
                 </TabsTrigger>
-                <TabsTrigger value="locations" className="tab-item-scrollable">
+                <TabsTrigger value="locations" className="!whitespace-normal !flex-shrink">
                   Địa điểm ({locationOptions?.length || 0})
                 </TabsTrigger>
-                <TabsTrigger value="company" className="tab-item-scrollable">
+                <TabsTrigger value="company" className="!whitespace-normal !flex-shrink">
                   🏢 Company Info
                 </TabsTrigger>
-                <TabsTrigger value="emails" className="tab-item-scrollable">
+                <TabsTrigger value="emails" className="!whitespace-normal !flex-shrink">
                   📧 Email Templates
                 </TabsTrigger>
-                <TabsTrigger value="configs" className="tab-item-scrollable">
+                <TabsTrigger value="configs" className="!whitespace-normal !flex-shrink">
                   ⚙️ App Configs
                 </TabsTrigger>
               </TabsList>
