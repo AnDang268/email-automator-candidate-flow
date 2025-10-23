@@ -84,6 +84,28 @@ export class AIConfigService {
         ? JSON.parse(data.value)
         : data.value;
 
+      // Check if value is empty array or invalid - re-initialize
+      if (!Array.isArray(value) || value.length === 0) {
+        console.warn('AI providers list is empty or invalid, re-initializing...');
+        await this.initializeProvidersList();
+
+        // Retry fetch after re-initialization
+        const { data: retryData } = await supabase
+          .from('app_config')
+          .select('*')
+          .eq('key', this.CONFIG_KEY)
+          .maybeSingle();
+
+        if (retryData?.value) {
+          const retryValue = typeof retryData.value === 'string'
+            ? JSON.parse(retryData.value)
+            : retryData.value;
+          return retryValue as AIProvider[];
+        }
+
+        return this.getDefaultProviders();
+      }
+
       return value as AIProvider[];
     } catch (err) {
       console.warn('Failed to get AI providers list:', err);
