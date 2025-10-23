@@ -1,5 +1,5 @@
 // Debug AI config state
-const { createClient } = require('@supabase/supabase-js');
+import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://kiixnpbogtbydfqsxkjf.supabase.co';
 const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpaXhucGJvZ3RieWRmcXN4a2pmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjY0NzkzOTYsImV4cCI6MjA0MjA1NTM5Nn0.AcoesppRo6GeqHfC2gmlxOqaWfx8fhDo63VKnkDChQs';
