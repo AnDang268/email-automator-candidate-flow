@@ -364,6 +364,7 @@ const MasterDataManagement = () => {
                   value={sourceStatusFilter}
                   onChange={(e) => setSourceStatusFilter(e.target.value)}
                   className="px-3 py-2 border rounded-md bg-background"
+                  aria-label="Lọc theo trạng thái"
                 >
                   <option value="all">Tất cả trạng thái</option>
                   <option value="active">Hoạt động</option>
@@ -421,6 +422,7 @@ const MasterDataManagement = () => {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -441,26 +443,61 @@ const MasterDataManagement = () => {
               </p>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Mã</TableHead>
-                    <TableHead>Nhãn</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead>Thứ tự</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {genderOptions.map((gender) => (
-                    <TableRow key={gender.id}>
-                      <TableCell className="font-mono text-sm">{gender.code}</TableCell>
-                      <TableCell className="font-medium">{gender.label}</TableCell>
-                      <TableCell>{getStatusBadge(gender.is_active)}</TableCell>
-                      <TableCell>{gender.sort_order}</TableCell>
+              {/* Search and Filters */}
+              <div className="flex flex-col md:flex-row gap-4 mb-6">
+                <div className="flex-1 relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Tìm kiếm giới tính..."
+                    value={genderSearchTerm}
+                    onChange={(e) => setGenderSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <select
+                  value={genderStatusFilter}
+                  onChange={(e) => setGenderStatusFilter(e.target.value)}
+                  className="px-3 py-2 border rounded-md bg-background"
+                  aria-label="Lọc theo trạng thái"
+                >
+                  <option value="all">Tất cả trạng thái</option>
+                  <option value="active">Hoạt động</option>
+                  <option value="inactive">Tạm dừng</option>
+                </select>
+              </div>
+
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mã</TableHead>
+                      <TableHead>Nhãn</TableHead>
+                      <TableHead>Trạng thái</TableHead>
+                      <TableHead>Thứ tự</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {genderOptions
+                      .filter((gender) => {
+                        const matchesSearch = genderSearchTerm === '' ||
+                          gender.code.toLowerCase().includes(genderSearchTerm.toLowerCase()) ||
+                          gender.label.toLowerCase().includes(genderSearchTerm.toLowerCase());
+                        const matchesStatus = genderStatusFilter === 'all' ||
+                          (genderStatusFilter === 'active' && gender.is_active) ||
+                          (genderStatusFilter === 'inactive' && !gender.is_active);
+                        return matchesSearch && matchesStatus;
+                      })
+                      .map((gender) => (
+                      <TableRow key={gender.id}>
+                        <TableCell className="font-mono text-sm">{gender.code}</TableCell>
+                        <TableCell className="font-medium">{gender.label}</TableCell>
+                        <TableCell>{getStatusBadge(gender.is_active)}</TableCell>
+                        <TableCell>{gender.sort_order}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
