@@ -194,8 +194,32 @@ export function AIProviderManager({
                 Loading providers...
               </div>
             ) : providers.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No providers configured. Click "Add Provider" to get started.
+              <div className="text-center py-8 space-y-4">
+                <div className="text-muted-foreground">
+                  No AI providers configured yet.
+                </div>
+                <div className="space-x-2">
+                  <Button 
+                    variant="default" 
+                    onClick={async () => {
+                      try {
+                        await AIConfigService.initializeProvidersList();
+                        await loadProviders();
+                        toast.success('Initialized 9 AI providers successfully!');
+                      } catch (error) {
+                        console.error('Failed to initialize providers:', error);
+                        toast.error('Failed to initialize providers. Please check permissions.');
+                      }
+                    }}
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Initialize Default Providers
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleAddProvider}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Custom Provider
+                  </Button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">

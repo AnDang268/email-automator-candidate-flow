@@ -176,7 +176,7 @@ export class AIConfigService {
   /**
    * Initialize providers list with all available providers
    */
-  private static async initializeProvidersList(): Promise<void> {
+  static async initializeProvidersList(): Promise<void> {
     try {
       console.log('🔄 Initializing AI providers list with 9 providers...');
       const fullProvidersList = [
