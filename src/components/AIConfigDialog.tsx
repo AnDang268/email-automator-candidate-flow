@@ -50,8 +50,8 @@ export function AIConfigDialog({
   const [config, setConfig] = useState<AIConfig>({
     enabled: false,
     apiKey: '',
-    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
-    model: 'gemini-1.5-flash-latest',
+    endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent',
+    model: 'gemini-1.5-flash-latest', // ✅ Default to stable version
     temperature: 0.7,
     maxTokens: 2048,
     timeout: 30000
@@ -63,13 +63,17 @@ export function AIConfigDialog({
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load config from database on mount
+  // Load config from REAL database (dynamic)
   useEffect(() => {
     const loadConfig = async () => {
       setIsLoading(true);
       try {
+        // ✅ Use AIConfigService để đọc từ database thực
         const loadedConfig = await AIConfigService.getConfig();
+        
+        console.log('🔄 Loaded config from REAL database:', loadedConfig);
         setConfig(loadedConfig);
+        
       } catch (error) {
         console.error('Failed to load AI config:', error);
         toast.error('Failed to load AI configuration');
