@@ -12,6 +12,15 @@ export interface AIProvider {
   model: string;
   apiKey?: string;
   enabled: boolean;
+  endpoint?: string;
+  description?: string;
+  maxTokens?: number;
+  temperature?: number;
+  pricing?: {
+    input: number;
+    output: number;
+    per: number;
+  };
 }
 
 export interface AIConfig {

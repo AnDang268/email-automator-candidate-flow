@@ -144,10 +144,18 @@ export class AIService {
         console.log(`✅ Using active provider: ${activeProvider.name} (${activeProvider.model})`);
 
         // Build config from active provider
+        const providerEndpoint = (activeProvider as any).endpoint;
+        const finalEndpoint = providerEndpoint && providerEndpoint.trim() !== ''
+          ? providerEndpoint
+          : `https://generativelanguage.googleapis.com/v1beta/models/${activeProvider.model}:generateContent`;
+
+        console.log(`🔧 Provider endpoint: ${providerEndpoint}`);
+        console.log(`🔧 Final endpoint: ${finalEndpoint}`);
+
         config = {
           enabled: true,
           apiKey: activeProvider.apiKey,
-          endpoint: activeProvider.endpoint || `https://generativelanguage.googleapis.com/v1beta/models/${activeProvider.model}:generateContent`,
+          endpoint: finalEndpoint,
           model: activeProvider.model,
           temperature: (activeProvider as any).temperature || 0.7,
           maxTokens: (activeProvider as any).maxTokens || 8192,
