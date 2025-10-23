@@ -54,14 +54,23 @@ export class AIConfigService {
    */
   static async getProvidersList(): Promise<AIProvider[]> {
     try {
+      console.log('📋 Fetching AI providers list from database...');
       const { data, error } = await supabase
         .from('app_config')
         .select('*')
         .eq('key', this.CONFIG_KEY)
         .maybeSingle(); // Use maybeSingle() to allow 0 rows without PGRST116 error
 
+      if (error) {
+        console.error('❌ Database error fetching providers list:', error);
+      }
+
+      if (!data) {
+        console.warn('⚠️ No data found for key:', this.CONFIG_KEY);
+      }
+
       if (error || !data || !data.value) {
-        console.warn('AI providers list not found in app_config, initializing with full provider list...');
+        console.warn('⚠️ AI providers list not found in app_config, initializing with full provider list...');
         await this.initializeProvidersList();
         // Retry fetch after initialization
         const { data: retryData } = await supabase
@@ -71,18 +80,26 @@ export class AIConfigService {
           .maybeSingle();
 
         if (retryData?.value) {
-          const value = typeof retryData.value === 'string'
-            ? JSON.parse(retryData.value)
-            : retryData.value;
+          // Supabase returns JSONB as objects, not strings
+          const value = Array.isArray(retryData.value)
+            ? retryData.value
+            : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
           return value as AIProvider[];
         }
 
         return this.getDefaultProviders();
       }
 
-      const value = typeof data.value === 'string'
-        ? JSON.parse(data.value)
-        : data.value;
+      // Supabase returns JSONB columns as objects, not strings
+      console.log('📊 Raw data.value type:', typeof data.value);
+      console.log('📊 Is array:', Array.isArray(data.value));
+      console.log('📊 Value preview:', JSON.stringify(data.value)?.substring(0, 200));
+
+      const value = Array.isArray(data.value)
+        ? data.value
+        : (typeof data.value === 'string' ? JSON.parse(data.value) : data.value);
+
+      console.log('📋 Parsed providers count:', Array.isArray(value) ? value.length : 'NOT_ARRAY');
 
       // Check if value is empty array or invalid - re-initialize
       if (!Array.isArray(value) || value.length === 0) {
@@ -97,9 +114,9 @@ export class AIConfigService {
           .maybeSingle();
 
         if (retryData?.value) {
-          const retryValue = typeof retryData.value === 'string'
-            ? JSON.parse(retryData.value)
-            : retryData.value;
+          const retryValue = Array.isArray(retryData.value)
+            ? retryData.value
+            : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
           return retryValue as AIProvider[];
         }
 
@@ -161,6 +178,7 @@ export class AIConfigService {
    */
   private static async initializeProvidersList(): Promise<void> {
     try {
+      console.log('🔄 Initializing AI providers list with 9 providers...');
       const fullProvidersList = [
         {
           id: "gemini-2.5-flash",
@@ -281,7 +299,11 @@ export class AIConfigService {
         }
       ];
 
-      const { error } = await supabase
+      console.log('📝 Upserting providers list to database...');
+      console.log('📊 Provider count:', fullProvidersList.length);
+      console.log('🔑 Key:', this.CONFIG_KEY);
+
+      const { data, error } = await supabase
         .from('app_config')
         .upsert({
           key: this.CONFIG_KEY,
@@ -292,14 +314,17 @@ export class AIConfigService {
           is_public: false,
           is_encrypted: false,
           is_active: true
-        }, { onConflict: 'key' });
+        }, { onConflict: 'key' })
+        .select();
 
       if (error) {
-        console.error('Failed to initialize providers list:', error);
+        console.error('❌ Failed to initialize providers list:', error);
+        console.error('❌ Error details:', JSON.stringify(error, null, 2));
         throw error;
       }
 
       console.log('✅ AI providers list initialized with 9 providers');
+      console.log('📋 Upsert result:', data);
     } catch (err) {
       console.error('Failed to initialize providers list:', err);
       throw err;
@@ -559,11 +584,12 @@ export class AIConfigService {
         .from('app_config')
         .upsert({
           key: this.CONFIG_KEY,
-          value: JSON.stringify(providers),
+          value: providers as any, // Save as JSONB object, not string
           category: 'ai',
           data_type: 'json',
           is_public: false,
-          is_encrypted: false
+          is_encrypted: false,
+          is_active: true // CRITICAL: Add is_active field
         }, { onConflict: 'key' });
 
       if (error) {
@@ -591,7 +617,8 @@ export class AIConfigService {
           category: 'ai',
           data_type: 'string',
           is_public: false,
-          is_encrypted: false
+          is_encrypted: false,
+          is_active: true // CRITICAL: Add is_active field
         }, { onConflict: 'key' });
 
       if (error) {
