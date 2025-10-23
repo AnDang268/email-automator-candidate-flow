@@ -34,7 +34,8 @@ import {
   Target,
   Zap,
   Shield,
-  Briefcase
+  Briefcase,
+  GraduationCap
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
