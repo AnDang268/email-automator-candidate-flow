@@ -109,20 +109,50 @@ export class AIService {
     try {
       console.log(`🤖 Calling Gemini AI for structured extraction...`);
 
-      // Get AI configuration
-      const config = await AIConfigService.getConfig();
+      // Get active provider configuration or fallback to legacy
+      const activeProvider = await AIConfigService.getActiveProvider();
+      let config;
 
-      if (!config.enabled) {
-        throw new Error(
-          "AI processing is disabled. Please enable AI in configuration.",
-        );
-      }
+      if (!activeProvider) {
+        console.warn('⚠️ No active provider found, using legacy config...');
+        // Fallback to legacy config
+        const legacyConfig = await AIConfigService.getConfig();
 
-      const validation = AIConfigService.validateConfig(config);
-      if (!validation.isValid) {
-        throw new Error(
-          `AI configuration invalid: ${validation.errors.join(", ")}`,
-        );
+        if (!legacyConfig.enabled) {
+          throw new Error(
+            "AI processing is disabled. Please enable AI in configuration or configure an active provider.",
+          );
+        }
+
+        const validation = AIConfigService.validateConfig(legacyConfig);
+        if (!validation.isValid) {
+          throw new Error(
+            `AI configuration invalid: ${validation.errors.join(", ")}`,
+          );
+        }
+
+        console.log(`🔄 Using legacy AI config (model: ${legacyConfig.model})`);
+        config = legacyConfig;
+      } else {
+        // Use active provider
+        if (!activeProvider.apiKey) {
+          throw new Error(
+            "AI provider API key not configured. Please add API key in AI Provider Management.",
+          );
+        }
+
+        console.log(`✅ Using active provider: ${activeProvider.name} (${activeProvider.model})`);
+
+        // Build config from active provider
+        config = {
+          enabled: true,
+          apiKey: activeProvider.apiKey,
+          endpoint: activeProvider.endpoint || `https://generativelanguage.googleapis.com/v1beta/models/${activeProvider.model}:generateContent`,
+          model: activeProvider.model,
+          temperature: (activeProvider as any).temperature || 0.7,
+          maxTokens: (activeProvider as any).maxTokens || 8192,
+          timeout: 30000
+        };
       }
 
       // Clean text like N8N workflow with Unicode sanitization
