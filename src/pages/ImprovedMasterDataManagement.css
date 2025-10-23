@@ -1,7 +1,7 @@
-/* Tabs scrollable container */
+/* Tabs scrollable container - Fixed version */
 .tabs-scrollable-container {
   width: 100%;
-  overflow-x: auto;
+  overflow-x: auto !important;
   overflow-y: hidden;
   scrollbar-width: thin; /* Firefox */
   -webkit-overflow-scrolling: touch; /* iOS smooth scrolling */
