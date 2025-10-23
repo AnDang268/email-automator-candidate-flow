@@ -660,6 +660,33 @@ export function ImportCandidatesDialog({
             clearInterval(progressInterval);
             continue; // Continue to next file instead of returning
           }
+          
+          // ⭐ CRITICAL VALIDATION: Check for role keywords in name
+          const roleKeywordsPattern = /(Chủ tịch|Chủ Tịch|CT\.|CT |HĐQT|Giám đốc|Giám Đốc|GĐ\.|GD\.|TGĐ|Trưởng phòng|Trưởng Phòng|TP\.|Phó|Phó giám đốc|Kế toán|Kế Toán|Manager|Director|CEO|CFO|CTO|COO|CMO|VP|Vice President|President|Chairman|Head of|Lead|Senior Manager|HR Manager|Recruiter|Account Manager|Accountant)/i;
+          
+          if (roleKeywordsPattern.test(enhancedData.full_name)) {
+            console.error(`❌ REJECTED - Name contains role keyword: "${enhancedData.full_name}"`);
+            toast({
+              title: "Lỗi trích xuất CV",
+              description: `Tên chứa chức danh (CT., GĐ., Manager, Director...): "${enhancedData.full_name}". Đây không phải tên ứng viên!`,
+              variant: "destructive",
+            });
+            
+            // Mark this file as failed and continue to next file
+            result.failed++;
+            result.errors.push(`${currentFile.name}: Tên chứa chức danh`);
+            totalResult.failed++;
+            totalResult.errors.push(...result.errors);
+            
+            setFileResults(prev => prev.map((fileResult, index) => 
+              index === fileIndex 
+                ? { ...fileResult, status: 'error' as const, failed: 1, errors: result.errors }
+                : fileResult
+            ));
+            
+            clearInterval(progressInterval);
+            continue; // Continue to next file instead of returning
+          }
 
           // ✅ NEW: Use DynamicFieldMapper for database-driven mapping
           console.log("🔄 Using DynamicFieldMapper for field mapping...");
