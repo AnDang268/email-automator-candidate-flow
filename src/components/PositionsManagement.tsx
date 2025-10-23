@@ -51,6 +51,7 @@ import {
   Users,
   AlertCircle,
   Star,
+  Search,
 } from "lucide-react";
 
 interface Department {

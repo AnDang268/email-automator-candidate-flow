@@ -221,7 +221,8 @@ const MasterDataManagement = () => {
       </div>
 
       <Tabs defaultValue="sources" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 h-20 p-2 bg-muted/50 rounded-xl border shadow-sm">
+        <div className="overflow-x-auto">
+          <TabsList className="grid w-full grid-cols-4 min-w-[640px] h-20 p-2 bg-muted/50 rounded-xl border shadow-sm">
           <TabsTrigger value="sources" className="flex items-center gap-3 py-4 px-6 text-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-primary transition-all duration-200">
             <Users className="h-6 w-6" />
             <span>Nguồn ứng viên</span>
@@ -239,6 +240,7 @@ const MasterDataManagement = () => {
             <span>Địa điểm (Sắp có)</span>
           </TabsTrigger>
         </TabsList>
+        </div>
 
         <TabsContent value="sources" className="space-y-4 mt-6">
           <Card>
