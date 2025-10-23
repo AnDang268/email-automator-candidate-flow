@@ -814,5 +814,11 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
 // LEGACY EXPORT - Backward Compatibility
 // ============================================
 
-/** @deprecated Use AIService instead */
-export const GeminiAIService = AIService;
+/**
+ * @deprecated Use AIService instead
+ * Wrapper for backward compatibility - allows `new GeminiAIService()`
+ */
+export class GeminiAIService extends AIService {
+  // Empty class body - just extends AIService for backward compatibility
+  // This allows old code using `new GeminiAIService()` to continue working
+}
