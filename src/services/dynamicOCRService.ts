@@ -284,6 +284,54 @@ export class DynamicOCRService {
     // Convert PDF to base64 for OCR.space API
     const base64Data = await this.convertPDFToBase64(file);
     
+    // Check file size and compress if needed (OCR.space limit: 1024 KB)
+    let pdfBlob = new Blob([new Uint8Array(atob(base64Data).split('').map(c => c.charCodeAt(0)))], {
+      type: 'application/pdf'
+    });
+    
+    const fileSizeKB = pdfBlob.size / 1024;
+    console.log(`📁 PDF file size: ${fileSizeKB.toFixed(2)} KB`);
+    
+    if (fileSizeKB > 1024) {
+      console.log(`⚠️ File too large for OCR.space (${fileSizeKB.toFixed(2)} KB > 1024 KB), attempting compression...`);
+      
+      // Try to compress by converting to lower quality image first
+      try {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Create image from PDF blob URL
+        const url = URL.createObjectURL(pdfBlob);
+        const img = new Image();
+        
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = url;
+        });
+        
+        // Resize to reduce file size
+        const scale = Math.sqrt(1024 / fileSizeKB); // Scale to target ~1024KB
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        
+        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        
+        // Convert to compressed JPEG
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        const compressedBlob = await fetch(compressedDataUrl).then(r => r.blob());
+        
+        URL.revokeObjectURL(url);
+        
+        console.log(`✅ Compressed file from ${fileSizeKB.toFixed(2)} KB to ${(compressedBlob.size / 1024).toFixed(2)} KB`);
+        pdfBlob = compressedBlob;
+        
+      } catch (compressionError) {
+        console.warn('⚠️ PDF compression failed, proceeding with original file:', compressionError);
+        // Continue with original file - OCR.space will reject it but that's better than crashing
+      }
+    }
+    
     // Call OCR.space API with proper PDF content type and timeout
     const formData = new FormData();
     formData.append('apikey', apiKey);
@@ -291,12 +339,8 @@ export class DynamicOCRService {
     formData.append('isOverlayRequired', 'false');
     formData.append('detectOrientation', 'true');
     formData.append('scale', 'true');
-    formData.append('filetype', 'PDF'); // Specify PDF file type
+    formData.append('filetype', pdfBlob.type.includes('pdf') ? 'PDF' : 'JPG'); // Auto-detect type
     
-    // Create blob with PDF data
-    const pdfBlob = new Blob([new Uint8Array(atob(base64Data).split('').map(c => c.charCodeAt(0)))], {
-      type: 'application/pdf'
-    });
     formData.append('file', pdfBlob, file.name);
     
     // Add timeout controller for fetch
