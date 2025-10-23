@@ -6,7 +6,7 @@
 
 import { BaseService } from './core/BaseService';
 import { ServiceResult } from './core/interfaces';
-import { AIService, GeminiAIService } from './aiService';
+import { AIService } from './aiService';
 import { AIConfigService } from './aiConfigService';
 import { logger } from '@/utils/logger';
 
@@ -724,11 +724,11 @@ export class GoogleDocsExtractor extends ContentExtractor {
  * Content Structuring Service
  */
 export class ContentStructuringService extends BaseService {
-  private geminiAIService: GeminiAIService;
+  private aiService: AIService;
 
   constructor() {
     super('ContentStructuringService');
-    this.geminiAIService = new GeminiAIService();
+    this.aiService = new AIService();
   }
 
   async structureContent(rawContent: RawContent): Promise<ServiceResult<StructuredContent>> {
@@ -746,10 +746,10 @@ export class ContentStructuringService extends BaseService {
           console.log('🤖 Using AI processing...');
           const prompt = this.buildStructuringPrompt(rawContent);
           console.log('📝 AI Prompt prepared, length:', prompt.length);
-          const aiResult = await this.geminiAIService.processText(prompt);
+          const aiResult = await this.aiService.processText(prompt);
           console.log('🤖 AI Result:', { success: aiResult.success, error: aiResult.error });
           
-          if (!aiResult.success) {
+          if (!aiResult.success || !aiResult.data) {
             console.warn('⚠️ AI processing failed, using fallback:', aiResult.error);
             logger.warn('AI processing failed, using fallback', 'ContentStructuringService', { error: aiResult.error });
             structured = this.createFallbackStructure(rawContent);
@@ -971,20 +971,18 @@ export class ShareLinkParserService extends BaseService {
   private contentExtractors: Map<SupportedPlatform, ContentExtractor>;
   private fallbackExtractor: GenericWebExtractor;
   private contentStructuringService: ContentStructuringService;
-  private geminiAIService: GeminiAIService;
 
   constructor() {
     super('ShareLinkParserService');
-    
+
     // Initialize extractors
     this.contentExtractors = new Map([
       [SupportedPlatform.CHATGPT, new ChatGPTExtractor()],
       [SupportedPlatform.GOOGLE_DOCS, new GoogleDocsExtractor()]
     ]);
-    
+
     this.fallbackExtractor = new GenericWebExtractor();
     this.contentStructuringService = new ContentStructuringService();
-    this.geminiAIService = new GeminiAIService();
   }
 
   async processShareLink(url: string, options: ParseOptions): Promise<ServiceResult<DocumentResult>> {
