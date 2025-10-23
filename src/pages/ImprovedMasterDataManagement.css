@@ -1,37 +1,13 @@
-/* Tabs scrollable container - Fixed version */
+/* Tabs scrollable container - Wrap version */
 .tabs-scrollable-container {
   width: 100%;
-  overflow-x: auto !important;
-  overflow-y: hidden;
-  scrollbar-width: thin; /* Firefox */
-  -webkit-overflow-scrolling: touch; /* iOS smooth scrolling */
-  padding-bottom: 2px; /* Space for scrollbar */
+  overflow: visible;
 }
 
-/* Webkit browsers (Chrome, Safari, Edge) */
-.tabs-scrollable-container::-webkit-scrollbar {
-  height: 8px;
-}
-
-.tabs-scrollable-container::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 4px;
-}
-
-.tabs-scrollable-container::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-
-.tabs-scrollable-container::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Tab items */
+/* Tab items - Wrap to new line */
 .tab-item-scrollable {
-  flex-shrink: 0;
-  white-space: nowrap;
-  min-width: fit-content;
+  flex-shrink: 1;
+  white-space: normal;
   padding-left: 12px;
   padding-right: 12px;
 }

@@ -1682,7 +1682,7 @@ const ImprovedMasterDataManagement = () => {
           {/* Main Content Tabs - Data Categories Only */}
           <Tabs defaultValue="sources" className="w-full">
             <div className="tabs-scrollable-container">
-              <TabsList className="inline-flex w-auto">
+              <TabsList className="flex flex-wrap w-full gap-2">
                 <TabsTrigger value="sources" className="tab-item-scrollable">
                   Nguồn ứng viên
                 </TabsTrigger>
