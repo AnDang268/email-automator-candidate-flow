@@ -2,10 +2,12 @@
  * 🤖 AI Document Processing Service
  * 
  * Advanced AI-powered document processing with classification and auto-population
+ * Enhanced with CORS-free proxy support
  */
 
 import { supabase } from '@/integrations/supabase/client';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { proxiedAIService } from './proxiedAIService';
 
 export interface DocumentClassificationResult {
   category: 'resume' | 'cover_letter' | 'certificate' | 'contract' | 'invoice' | 'manual' | 'other';
@@ -110,13 +112,90 @@ Response format:
 
   /**
    * Extract candidate information from resume/CV
+   * ENHANCED: Uses CORS-free proxy first, fallback to direct API
    */
   async extractCandidateData(content: string): Promise<CandidateExtractionResult> {
-    if (!this.genAI) {
-      throw new Error('AI service not configured');
-    }
-
     try {
+      // PRIORITY 1: Try CORS-free proxied AI service
+      console.log('🔄 Attempting CORS-free candidate extraction...');
+      
+      const extractionPrompt = `
+You are a professional CV parser. Extract ONLY the actual information from this resume/CV.
+Return ONLY valid JSON with these fields (use null if not found):
+
+{
+  "fullName": "actual candidate name from CV",
+  "email": "actual email from CV or null",
+  "phone": "actual phone from CV or null",
+  "experience": number of years (extract number only, e.g. 3, 5, 7),
+  "education": "actual education degree from CV or null",
+  "skills": ["list", "of", "actual", "skills"],
+  "position": "actual desired/current position or null",
+  "salary": actual salary number only (e.g. 25000000) or null,
+  "location": "actual location/address or null",
+  "summary": "actual professional summary or null"
+}
+
+IMPORTANT RULES:
+- Extract ONLY information that exists in the CV text below
+- DO NOT use placeholder values like "Full name of candidate" or "email@example.com"
+- If information is not found, use null
+- For experience: extract the number of years only (e.g., "3 năm kinh nghiệm" → 3)
+- For salary: extract number only (e.g., "25 triệu/tháng" → 25000000)
+- Return ONLY the JSON object, no explanations
+
+Resume/CV content to extract from:
+${content.substring(0, 3000)}
+`;
+
+      try {
+        const proxiedResult = await proxiedAIService.processShareLinkContent(extractionPrompt, 'gemini');
+        
+        if (proxiedResult.success && proxiedResult.data) {
+          console.log('✅ Proxied candidate extraction successful!');
+          
+          // Parse the AI response
+          let cleanedText = proxiedResult.data.content.trim();
+          if (cleanedText.startsWith('```json')) {
+            cleanedText = cleanedText.replace(/^```json\s*/, '').replace(/```\s*$/, '');
+          } else if (cleanedText.startsWith('```')) {
+            cleanedText = cleanedText.replace(/^```\s*/, '').replace(/```\s*$/, '');
+          }
+          
+          const parsed = JSON.parse(cleanedText);
+          
+          // CRITICAL: Reject if AI returned placeholder/example data
+          if (parsed.fullName?.toLowerCase().includes('full name') ||
+              parsed.fullName?.toLowerCase().includes('candidate name') ||
+              parsed.email?.includes('example.com') ||
+              parsed.email?.includes('@email.com')) {
+            console.warn('⚠️ Proxied AI returned placeholder data, trying fallback');
+            throw new Error('Placeholder data returned');
+          }
+          
+          return {
+            fullName: parsed.fullName,
+            email: parsed.email,
+            phone: parsed.phone,
+            experience: typeof parsed.experience === 'number' ? parsed.experience : (parseInt(parsed.experience) || 0),
+            education: parsed.education,
+            skills: Array.isArray(parsed.skills) ? parsed.skills : [],
+            position: parsed.position,
+            salary: typeof parsed.salary === 'number' ? parsed.salary : (parseInt(parsed.salary) || undefined),
+            location: parsed.location,
+            summary: parsed.summary
+          };
+        }
+      } catch (proxiedError) {
+        console.warn('⚠️ Proxied AI service failed, falling back to direct API:', proxiedError);
+      }
+
+      // PRIORITY 2: Fallback to direct API calls (may have CORS issues)
+      if (!this.genAI) {
+        throw new Error('AI service not configured and proxy failed');
+      }
+
+      console.log('🔄 Falling back to direct Gemini API...');
       const model = this.genAI.getGenerativeModel({ model: "gemini-pro" });
       
       const prompt = `
@@ -273,7 +352,10 @@ ${content.substring(0, 3000)}
     assets: { id: string; name: string; similarity: number }[];
   }> {
     try {
-      const suggestions = { candidates: [], assets: [] };
+      const suggestions: {
+        candidates: { id: string; name: string; similarity: number }[];
+        assets: { id: string; name: string; similarity: number }[];
+      } = { candidates: [], assets: [] };
 
       // For resumes, suggest candidate matches
       if (classification.category === 'resume') {
@@ -332,10 +414,10 @@ ${content.substring(0, 3000)}
   /**
    * Auto-populate form fields from extracted data
    */
-  async autoPopulateForm<T>(
+  async autoPopulateForm(
     formType: 'candidate' | 'asset',
     extractedData: CandidateExtractionResult | AssetExtractionResult
-  ): Promise<Partial<T>> {
+  ): Promise<Record<string, any>> {
     if (formType === 'candidate') {
       const candidateData = extractedData as CandidateExtractionResult;
       return {
@@ -349,7 +431,7 @@ ${content.substring(0, 3000)}
         salary_expectation: candidateData.salary,
         skills: candidateData.skills,
         notes: candidateData.summary
-      } as Partial<T>;
+      };
     }
 
     if (formType === 'asset') {
@@ -360,7 +442,7 @@ ${content.substring(0, 3000)}
         // model: assetData.model,
         // serial_number: assetData.serialNumber,
         notes: `Auto-extracted: ${JSON.stringify(assetData.specifications, null, 2)}`
-      } as Partial<T>;
+      };
     }
 
     return {};

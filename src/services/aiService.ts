@@ -1,6 +1,6 @@
-import { supabase } from "@/integrations/supabase/client";
 import { AIConfigService } from "./aiConfigService";
 import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
+import { proxiedAIService } from "./proxiedAIService";
 
 // ============================================
 // TYPE DEFINITIONS
@@ -74,6 +74,24 @@ export class AIService {
     extractedText: string,
   ): Promise<AIExtractionResult> {
     try {
+      console.log("🚀 Starting AI extraction process...");
+
+      // PRIORITY 1: Try proxied AI service (CORS-free)
+      try {
+        console.log("🔄 Attempting CORS-free proxied AI extraction...");
+        const proxiedResult = await proxiedAIService.extractCVData(extractedText, 'gemini');
+        
+        if (proxiedResult.success && proxiedResult.data) {
+          console.log("✅ Proxied AI extraction successful!");
+          return proxiedResult.data;
+        }
+      } catch (proxiedError) {
+        console.warn("⚠️ Proxied AI service failed, falling back to direct API:", proxiedError);
+      }
+
+      // PRIORITY 2: Fallback to direct API calls (may have CORS issues)
+      console.log("🔄 Falling back to direct AI provider calls...");
+      
       // Get active AI provider from configuration
       const provider = await AIConfigService.getActiveProvider();
 
@@ -98,7 +116,8 @@ export class AIService {
       return this.extractWithGemini(extractedText);
     } catch (error) {
       console.error('AI extraction failed:', error);
-      throw new Error(`AI processing failed: ${error.message}`);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      throw new Error(`AI processing failed: ${errorMessage}`);
     }
   }
 
@@ -399,32 +418,32 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
           ? "female"
           : "male",
         linkedin_url: parsedData.candidates.linkedin_url || null,
-        address: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.address || "").trim() || null,
+        address: UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.address || "").trim() || undefined,
       };
 
       const profileData: AIProfileData = {
         birthday: parsedData.candidate_profiles.birthday || null,
-        marital_status: UnicodeSanitizer.sanitizeForJSON(parsedData.candidate_profiles.marital_status || "").trim() || null,
+        marital_status: UnicodeSanitizer.sanitizeForJSON(parsedData.candidate_profiles.marital_status || "").trim() || undefined,
         nationality: UnicodeSanitizer.sanitizeForJSON(parsedData.candidate_profiles.nationality || "Vietnamese"),
         salary_expectation_low:
           parseInt(parsedData.candidate_profiles.salary_expectation_low) ||
-          null,
+          undefined,
         salary_expectation_high:
           parseInt(parsedData.candidate_profiles.salary_expectation_high) ||
-          null,
+          undefined,
         experience_years:
           parseInt(parsedData.candidate_profiles.experience_years) || 0,
         career_level: parsedData.candidate_profiles.career_level || "mid_level",
         job_type: parsedData.candidate_profiles.job_type || "full_time",
         preferred_location: UnicodeSanitizer.sanitizeForJSON(
           parsedData.candidate_profiles.preferred_location || ""
-        ).trim() || null,
+        ).trim() || undefined,
         preferred_industries: UnicodeSanitizer.sanitizeForJSON(
           parsedData.candidate_profiles.preferred_industries || ""
-        ).trim() || null,
+        ).trim() || undefined,
         career_objectives: UnicodeSanitizer.sanitizeForJSON(
           parsedData.candidate_profiles.career_objectives || ""
-        ).trim() || null,
+        ).trim() || undefined,
         language_skills: parsedData.candidate_profiles.language_skills || {},
         certs: parsedData.candidate_profiles.certs || [],
         education: parsedData.candidate_profiles.education || [],
@@ -459,14 +478,15 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       };
     } catch (error) {
       console.error("Gemini AI extraction failed:", error);
-      throw new Error(`Gemini AI processing failed: ${error.message}`);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      throw new Error(`Gemini AI processing failed: ${errorMessage}`);
     }
   }
 
   /**
    * Extract data using OpenAI (TODO: Implement)
    */
-  private static async extractWithOpenAI(extractedText: string): Promise<AIExtractionResult> {
+  private static async extractWithOpenAI(_extractedText: string): Promise<AIExtractionResult> {
     // TODO: Implement OpenAI extraction
     console.error('⚠️ OpenAI provider not yet implemented');
     throw new Error('OpenAI provider not yet implemented. Please use Gemini or Claude.');
@@ -475,7 +495,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
   /**
    * Extract data using Claude/Anthropic (TODO: Implement)
    */
-  private static async extractWithClaude(extractedText: string): Promise<AIExtractionResult> {
+  private static async extractWithClaude(_extractedText: string): Promise<AIExtractionResult> {
     // TODO: Implement Claude extraction
     console.error('⚠️ Anthropic (Claude) provider not yet implemented');
     throw new Error('Anthropic (Claude) provider not yet implemented. Please use Gemini.');
@@ -578,7 +598,8 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       console.error("AI PDF processing failed:", error);
 
       if (options?.onOCRProgress) {
-        options.onOCRProgress(0, `Processing failed: ${error.message}`);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        options.onOCRProgress(0, `Processing failed: ${errorMessage}`);
       }
 
       throw error;

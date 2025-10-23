@@ -17,7 +17,21 @@ export default defineConfig(({ mode }) => ({
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
     },
     proxy: {
-      // Proxy API routes to the email server
+      // Proxy AI routes to the AI proxy server
+      '/api/ai': {
+        target: 'http://localhost:3002',
+        changeOrigin: true,
+        secure: false,
+        configure: (proxy, options) => {
+          proxy.on('proxyReq', (proxyReq, req, res) => {
+            console.log('🤖 Proxying AI request:', req.method, req.url);
+          });
+          proxy.on('error', (err, req, res) => {
+            console.error('❌ AI Proxy error:', err);
+          });
+        }
+      },
+      // Proxy other API routes to the email server
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
