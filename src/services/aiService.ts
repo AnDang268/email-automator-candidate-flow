@@ -155,9 +155,24 @@ export class AIService {
             .trim();
         }
 
-        const finalEndpoint = providerEndpoint && providerEndpoint !== ''
-          ? providerEndpoint
-          : `https://generativelanguage.googleapis.com/v1beta/models/${activeProvider.model}:generateContent`;
+        // Validate endpoint has model and :generateContent
+        let finalEndpoint: string;
+        if (providerEndpoint && providerEndpoint !== '') {
+          // Check if endpoint already has model name and :generateContent
+          const hasModelName = providerEndpoint.includes(activeProvider.model);
+          const hasGenerateContent = providerEndpoint.includes(':generateContent');
+
+          if (!hasModelName || !hasGenerateContent) {
+            // Endpoint is incomplete, rebuild it
+            console.warn(`⚠️ Endpoint incomplete (hasModel: ${hasModelName}, hasGenerate: ${hasGenerateContent}), rebuilding...`);
+            finalEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeProvider.model}:generateContent`;
+          } else {
+            finalEndpoint = providerEndpoint;
+          }
+        } else {
+          // No endpoint provided, use default template
+          finalEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeProvider.model}:generateContent`;
+        }
 
         console.log(`🔧 Provider endpoint (raw): ${(activeProvider as any).endpoint}`);
         console.log(`🔧 Provider endpoint (cleaned): ${providerEndpoint}`);
