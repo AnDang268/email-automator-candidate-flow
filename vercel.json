@@ -1,4 +1,5 @@
 {
+  "_comment": "Last updated: 2025-10-23 - Force rebuild for TabsList fix",
   "functions": {
     "api/email.js": {
       "maxDuration": 30
