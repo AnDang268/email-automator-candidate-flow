@@ -54,11 +54,13 @@ A comprehensive HR candidate management system with **AI-powered email automatio
 
 ## 🏗️ Technology Stack
 
-- **Frontend**: React, TypeScript, Vite, Tailwind CSS, shadcn-ui
-- **Backend**: Supabase (PostgreSQL, Auth, Functions) + Express.js Nodemailer Server
-- **Email System**: Real SMTP (Gmail) + Nodemailer + AI Content Generation
-- **Email Automation**: N8N Webhooks (Legacy support)
-- **Deployment**: GitHub Actions CI/CD
+- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, shadcn-ui
+- **Backend**: Supabase (PostgreSQL, Auth, Edge Functions) + Express.js Email Server
+- **Email**: Nodemailer (Gmail SMTP) + AI Content Generation (Gemini/OpenAI/Claude)
+- **AI**: Multi-provider support (Google Gemini, OpenAI GPT, Anthropic Claude)
+- **PDF/OCR**: pdf.js, Tesseract.js for CV parsing
+- **UI Framework**: Vercel Design Standards (max-width: 1170px, responsive breakpoints)
+- **Deployment**: Vercel (Frontend) + GitHub Actions CI/CD
 
 ## 📋 Prerequisites
 
@@ -313,15 +315,22 @@ npx supabase db reset   # Reset database
 
 ### 📚 Documentation
 
-#### 🚀 New AI Email Automation Docs
-- **[📧 Email Automation System](docs/EMAIL_AUTOMATION_SYSTEM.md)** - Complete system overview and features
-- **[🗺️ UI-Database Mapping](docs/UI_SUPABASE_MAPPING.md)** - Detailed mapping between UI components and Supabase
-- **[📚 User Guide](docs/USER_GUIDE.md)** - Step-by-step guide for end users
-- **[🔌 API Reference](docs/API_REFERENCE.md)** - Complete API documentation and examples
+#### 📖 Core Documentation
+- **[📧 Email System](docs/EMAIL_SYSTEM.md)** - Email automation & template management
+- **[🗄️ Database](docs/DATABASE.md)** - Complete database schema & migration guide
+- **[🏗️ Architecture](docs/ARCHITECTURE.md)** - System architecture overview
+- **[🔌 API Reference](docs/API_REFERENCE.md)** - Complete API documentation
+- **[🚀 Deployment Guide](docs/DEPLOYMENT_GUIDE.md)** - Production deployment instructions
+- **[🔒 Security](docs/SECURITY.md)** - Security policies and best practices
 
-#### 🛠️ Technical Documentation  
-- **[System Architecture](docs/architecture/system-overview.md)** - Technical overview
-- **[Troubleshooting](docs/fixes/)** - Common issues and solutions
+#### 🛠️ Setup & Configuration
+- **[Gmail SMTP Setup](docs/GMAIL_SMTP_SETUP.md)** - Configure Gmail for email sending
+- **[Dynamic Field Mapping](docs/DYNAMIC_FIELD_MAPPING_GUIDE.md)** - AI-powered field mapping
+- **[AI Multi-Provider System](docs/AI_MULTI_PROVIDER_SYSTEM.md)** - Multiple AI provider configuration
+
+#### 🎨 Design & UI
+- **[UI Design System](docs/design/UI_DESIGN_SYSTEM_VERCEL_STANDARD.md)** - Vercel design standards
+- **[Implementation Guide](docs/design/IMPLEMENTATION_GUIDE.md)** - UI implementation guidelines
 
 ## 🐛 Troubleshooting
 
