@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import "./ImprovedMasterDataManagement.css";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import { CandidateSourcesManager } from "@/components/CandidateSourcesManager";
 import { AppConfigManager } from "@/components/AppConfigManager";
@@ -1631,17 +1632,19 @@ const ImprovedMasterDataManagement = () => {
                 candidateSources: candidateSources?.length,
                 companyContacts: companyContacts?.length
               })}
-              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit">
-                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit">Nguồn ứng viên</TabsTrigger>
-                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit">Vị trí tuyển dụng</TabsTrigger>
-                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit">Phòng ban</TabsTrigger>
-                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit">Người phỏng vấn</TabsTrigger>
-                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit">🏢 Company Info</TabsTrigger>
-                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit">📧 Email Templates</TabsTrigger>
-                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit">⚙️ App Configs</TabsTrigger>
-              </TabsList>
+              <div className="tabs-scrollable-container">
+                <TabsList>
+                  <TabsTrigger value="sources">Nguồn ứng viên</TabsTrigger>
+                  <TabsTrigger value="positions">Vị trí tuyển dụng</TabsTrigger>
+                  <TabsTrigger value="departments">Phòng ban</TabsTrigger>
+                  <TabsTrigger value="interviewers">Người phỏng vấn</TabsTrigger>
+                  <TabsTrigger value="genders">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="locations">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                  <TabsTrigger value="company">🏢 Company Info</TabsTrigger>
+                  <TabsTrigger value="emails">📧 Email Templates</TabsTrigger>
+                  <TabsTrigger value="configs">⚙️ App Configs</TabsTrigger>
+                </TabsList>
+              </div>
             </div>
 
             {/* Gender Options Tab */}
