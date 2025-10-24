@@ -60,18 +60,31 @@ export function AIProviderManager({
 
   const loadProviders = async () => {
     setIsLoading(true);
+    console.log('🔄 Starting to load AI providers...');
+
     try {
-      const providersList = await AIConfigService.getProvidersList();
+      // Add timeout to prevent infinite loading
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Timeout loading providers')), 10000)
+      );
+
+      const loadPromise = AIConfigService.getProvidersList();
+      const providersList = await Promise.race([loadPromise, timeout]) as AIProvider[];
+
       console.log('📋 Loaded providers from database:', providersList);
-      setProviders(providersList);
+      console.log('📊 Providers count:', providersList?.length || 0);
+      setProviders(providersList || []);
 
       const activeProvider = await AIConfigService.getActiveProvider();
+      console.log('🎯 Active provider:', activeProvider);
       setActiveProviderId(activeProvider?.id || '');
     } catch (error) {
-      console.error('Failed to load AI providers:', error);
-      toast.error('Failed to load AI providers');
+      console.error('❌ Failed to load AI providers:', error);
+      toast.error(`Failed to load AI providers: ${error instanceof Error ? error.message : 'Unknown error'}`);
       setProviders([]);
+      setActiveProviderId('');
     } finally {
+      console.log('✅ Loading complete, setting isLoading = false');
       setIsLoading(false);
     }
   };
