@@ -114,6 +114,11 @@ export class AIConfigService {
 
       console.log('📋 Parsed providers count:', Array.isArray(value) ? value.length : 'NOT_ARRAY');
 
+      // ✅ AUTO-SYNC: Migrate API key from legacy config if providers have empty keys
+      if (Array.isArray(value) && value.length > 0) {
+        value = await this.syncLegacyApiKeyToProviders(value);
+      }
+
       // Check if value is empty array or invalid - re-initialize
       if (!Array.isArray(value) || value.length === 0) {
         console.warn('AI providers list is empty or invalid, re-initializing...');
@@ -726,6 +731,82 @@ export class AIConfigService {
     } catch (err) {
       console.error('Failed to delete provider:', err);
       throw err;
+    }
+  }
+
+  /**
+   * Auto-sync API key from legacy config to new provider system
+   * This helps migrate users from old Gemini-only config to multi-provider system
+   */
+  private static async syncLegacyApiKeyToProviders(providers: AIProvider[]): Promise<AIProvider[]> {
+    try {
+      // Check if any Gemini provider has empty API key
+      const geminiProviders = providers.filter(p => p.provider === 'google');
+      const hasEmptyKey = geminiProviders.some(p => !p.apiKey || p.apiKey === '');
+
+      if (!hasEmptyKey) {
+        console.log('✅ All Gemini providers already have API keys');
+        return providers;
+      }
+
+      // Fetch legacy Gemini API key
+      const { data: legacyKeyData } = await supabase
+        .from('app_config')
+        .select('value, encrypted_value, is_encrypted')
+        .eq('key', 'ai.gemini.api_key')
+        .maybeSingle();
+
+      if (!legacyKeyData) {
+        console.log('⚠️ No legacy Gemini API key found');
+        return providers;
+      }
+
+      const legacyApiKey = legacyKeyData.is_encrypted && legacyKeyData.encrypted_value
+        ? legacyKeyData.encrypted_value
+        : legacyKeyData.value;
+
+      if (!legacyApiKey) {
+        console.log('⚠️ Legacy API key is empty');
+        return providers;
+      }
+
+      // Check which provider is active in legacy config
+      const { data: activeModelData } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'ai.gemini.model')
+        .maybeSingle();
+
+      const activeModel = activeModelData?.value || 'gemini-2.5-flash';
+
+      console.log(`🔄 Syncing legacy API key to provider: ${activeModel}`);
+
+      // Update providers with legacy API key and enable the active one
+      const updatedProviders = providers.map(p => {
+        if (p.provider === 'google' && (!p.apiKey || p.apiKey === '')) {
+          // Set API key for all Gemini providers
+          const updated = { ...p, apiKey: legacyApiKey };
+
+          // Enable the provider that matches active model
+          if (p.model === activeModel || p.id === activeModel) {
+            updated.enabled = true;
+            console.log(`✅ Enabled provider: ${p.name} (${p.id})`);
+          }
+
+          return updated;
+        }
+        return p;
+      });
+
+      // Save updated providers back to database
+      await this.saveProvidersList(updatedProviders);
+      console.log('✅ Successfully synced legacy API key to new provider system');
+
+      return updatedProviders;
+    } catch (error) {
+      console.error('⚠️ Failed to sync legacy API key:', error);
+      // Return original providers if sync fails
+      return providers;
     }
   }
 }
