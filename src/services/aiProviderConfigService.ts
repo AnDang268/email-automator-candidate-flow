@@ -74,12 +74,7 @@ export class AIProviderConfigService {
     const geminiModel = await configService.getConfig('ai.gemini.model') || 'gemini-1.5-flash-latest';
     const geminiEndpoint = await configService.getConfig('ai.gemini.endpoint') || `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`;
     
-    logger.info('📊 Gemini config from database:', {
-      enabled: geminiEnabled,
-      hasApiKey: !!geminiApiKey,
-      model: geminiModel,
-      endpoint: geminiEndpoint
-    });
+    logger.info(`📊 Gemini config from database: enabled=${geminiEnabled}, hasApiKey=${!!geminiApiKey}, model=${geminiModel}`);
     
     if (geminiEnabled || geminiApiKey) {
       providers.push({
