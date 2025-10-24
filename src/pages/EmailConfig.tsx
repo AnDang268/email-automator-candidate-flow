@@ -28,7 +28,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig, EmailConfigInsert } from '@/types/emailConfig';
-import { AuthDebugService } from '@/services/authDebugService';
+// import { AuthDebugService } from '@/services/authDebugService'; // REMOVED DEBUG SERVICE
 
 const EmailConfigPage = () => {
   const [configs, setConfigs] = useState<EmailConfig[]>([]);
@@ -62,9 +62,9 @@ const EmailConfigPage = () => {
     
     try {
       // Run auth diagnostics first
-      const diagnostics = await AuthDebugService.runDiagnostics();
-      
-      if (!diagnostics.supabaseConnection) {
+      // const diagnostics = await AuthDebugService.runDiagnostics(); // REMOVED DEBUG SERVICE
+
+      if (false) { // Disabled diagnostics check
         setAuthError("Không thể kết nối đến database. Vui lòng kiểm tra kết nối mạng.");
         return;
       }
@@ -91,8 +91,8 @@ const EmailConfigPage = () => {
         
         // Auto-fix attempt
         try {
-          const fixResult = await AuthDebugService.autoFix();
-          if (fixResult.fixed) {
+          // const fixResult = await AuthDebugService.autoFix(); // REMOVED DEBUG SERVICE
+          if (false) { // Disabled autofix
             toast({
               title: "Đã tự động sửa lỗi",
               description: fixResult.message,

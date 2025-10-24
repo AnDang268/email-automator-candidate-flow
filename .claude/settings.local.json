@@ -44,7 +44,8 @@
       "Bash(else echo \"  ❌ MISSING overflow-x-auto\")",
       "Bash(fi)",
       "Bash(do echo \"Checking $file...\")",
-      "Bash(do echo \"Fixing $file...\")"
+      "Bash(do echo \"Fixing $file...\")",
+      "Bash(git checkout:*)"
     ],
     "deny": [],
     "ask": [],

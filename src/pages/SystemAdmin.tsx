@@ -49,7 +49,7 @@ import { AIProviderManager } from '@/components/AIProviderManager';
 import { AIPromptManager } from '@/components/AIPromptManager';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 import { supabase } from '@/integrations/supabase/client';
-import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog';
+// import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog'; // REMOVED DEBUG COMPONENT
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import { OCRConfigManagerSimple } from '@/components/OCRConfigManagerSimple';
 import { AIMappingConfigPanel } from '@/components/AIMappingConfigPanel';
@@ -805,13 +805,7 @@ const SystemAdministration = () => {
       </Tabs>
 
       {/* Dialogs */}
-      {testDialogConfig && (
-        <EmailConfigTestDialog
-          config={testDialogConfig}
-          open={!!testDialogConfig}
-          onClose={() => setTestDialogConfig(null)}
-        />
-      )}
+      {/* Email Config Test Dialog removed - debug component */}
 
       <AIConfigDialog
         open={aiConfigDialogOpen}

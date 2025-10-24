@@ -16,7 +16,6 @@ import { useAuth } from "../../hooks/useAuth";
 import { usePermissions } from "../../hooks/usePermissions";
 import type { VoteAct, VoteJudge, VoteScoringCriteria } from "../../types/voting";
 import { VoteEmailService } from "../../services/voting/voteEmailService";
-import { VotePermissionDebug } from "../../components/voting/VotePermissionDebug";
 import { HeaderActionButton, HeaderActionButtonGroup } from "../../components/ui/header-action-button";
 
 // Voting Admin page to manage master data: Judges & Acts  
@@ -454,8 +453,6 @@ const VotingAdmin: React.FC = () => {
       </header>
 
       <main className="container mx-auto px-4 pb-12 space-y-10 max-w-6xl">
-        <VotePermissionDebug />
-        
         {!canWrite && (
           <Card className="border-amber-200 bg-amber-50">
             <CardContent className="py-4">

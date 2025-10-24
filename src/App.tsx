@@ -38,21 +38,14 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 // Email Automation Pages
 const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
-const TestEmail = lazy(() => import("./pages/TestEmail"));
-const TestEmailNoAuth = lazy(() => import("./pages/TestEmailNoAuth"));
-const TestTemplates = lazy(() => import("./pages/TestTemplates"));
-const DirectSupabaseTest = lazy(() => import("./pages/DirectSupabaseTest"));
-const FixInterviewersTest = lazy(() => import("./pages/FixInterviewersTest"));
 const CompanyInfoMigration = lazy(() => import("./pages/CompanyInfoMigration"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
-const DatabaseFix = lazy(() => import("./pages/DatabaseFix").then(module => ({ default: module.DatabaseFix })));
 const GoogleSheetsConfig = lazy(() => import("./pages/GoogleSheetsConfig"));
 
 // Asset Management Pages
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
-const ContractDebug = lazy(() => import("./pages/ContractDebug")); // DEBUG PAGE
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
 const ExcelImport = lazy(() => import("./pages/ExcelImport"));
@@ -430,15 +423,6 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
-                {/* DEBUG PAGE - NO AUTH, NO ERROR BOUNDARY */}
-                <Route
-                  path="/contracts-debug"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải Debug Page..." />}>
-                      <ContractDebug />
-                    </Suspense>
-                  }
-                />
                 <Route
                   path="/network"
                   element={
@@ -502,14 +486,6 @@ const App = () => {
                   }
                 />
                 <Route
-                  path="/database-fix"
-                  element={
-                    <Suspense fallback={<PageLoading message="Loading Database Fix Tool..." />}>
-                      <DatabaseFix />
-                    </Suspense>
-                  }
-                />
-                <Route
                   path="/google-sheets-config"
                   element={
                     <ProtectedRoute>
@@ -522,59 +498,6 @@ const App = () => {
                   }
                 />
 
-                {/* Test Email Route for debugging templates */}
-                <Route
-                  path="/test-email"
-                  element={
-                    <ProtectedRoute>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Test Email..." />}>
-                          <TestEmail />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-
-                {/* Emergency Test Email Route - NO AUTH REQUIRED */}
-                <Route
-                  path="/test-email-emergency"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải Emergency Email Test..." />}>
-                      <TestEmailNoAuth />
-                    </Suspense>
-                  }
-                />
-
-                {/* Test Templates Service Route - NO AUTH REQUIRED */}
-                <Route
-                  path="/test-templates"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải Test Templates..." />}>
-                      <TestTemplates />
-                    </Suspense>
-                  }
-                />
-
-                {/* Direct Supabase Test Route - NO AUTH REQUIRED */}
-                <Route
-                  path="/test-supabase"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải Direct Supabase Test..." />}>
-                      <DirectSupabaseTest />
-                    </Suspense>
-                  }
-                />
-
-                {/* Fix Interviewers Test Route - NO AUTH REQUIRED */}
-                <Route
-                  path="/fix-interviewers"
-                  element={
-                    <Suspense fallback={<PageLoading message="Đang tải Fix Interviewers Test..." />}>
-                      <FixInterviewersTest />
-                    </Suspense>
-                  }
-                />
 
                 {/* Company Info Migration Route - NO AUTH REQUIRED */}
                 <Route
