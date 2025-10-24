@@ -81,10 +81,15 @@ export class AIConfigService {
 
         if (retryData?.value) {
           // Supabase returns JSONB as objects, not strings
-          const value = Array.isArray(retryData.value)
-            ? retryData.value
-            : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
-          return value as AIProvider[];
+          try {
+            const value = Array.isArray(retryData.value)
+              ? retryData.value
+              : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
+            return value as AIProvider[];
+          } catch (firstRetryError) {
+            console.error('❌ Failed to parse first retry value:', firstRetryError);
+            return this.getDefaultProviders();
+          }
         }
 
         return this.getDefaultProviders();
@@ -95,9 +100,17 @@ export class AIConfigService {
       console.log('📊 Is array:', Array.isArray(data.value));
       console.log('📊 Value preview:', JSON.stringify(data.value)?.substring(0, 200));
 
-      const value = Array.isArray(data.value)
-        ? data.value
-        : (typeof data.value === 'string' ? JSON.parse(data.value) : data.value);
+      let value;
+      try {
+        value = Array.isArray(data.value)
+          ? data.value
+          : (typeof data.value === 'string' ? JSON.parse(data.value) : data.value);
+      } catch (parseError) {
+        console.error('❌ Failed to parse providers list value:', parseError);
+        console.error('❌ Raw value:', data.value);
+        // Force re-initialization on parse error
+        value = [];
+      }
 
       console.log('📋 Parsed providers count:', Array.isArray(value) ? value.length : 'NOT_ARRAY');
 
@@ -114,10 +127,15 @@ export class AIConfigService {
           .maybeSingle();
 
         if (retryData?.value) {
-          const retryValue = Array.isArray(retryData.value)
-            ? retryData.value
-            : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
-          return retryValue as AIProvider[];
+          try {
+            const retryValue = Array.isArray(retryData.value)
+              ? retryData.value
+              : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
+            return retryValue as AIProvider[];
+          } catch (retryParseError) {
+            console.error('❌ Failed to parse retry value:', retryParseError);
+            return this.getDefaultProviders();
+          }
         }
 
         return this.getDefaultProviders();
