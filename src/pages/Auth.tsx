@@ -15,7 +15,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { AuthDebugService } from "@/services/authDebugService";
 import { SecurityUtils } from "@/utils/securityUtils";
 import { AuthEmailService } from "@/services/authEmailService";
 
@@ -151,47 +150,21 @@ const Auth = () => {
     setMessage("");
 
     try {
-      // Use enhanced sign in with better error handling
-      const result = await AuthDebugService.enhancedSignIn(email, password);
+      // Standard Supabase sign in
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-      if (result.success) {
+      if (error) {
+        setMessage(error.message || "Đăng nhập thất bại");
+      } else if (data.user) {
         toast.success("Đăng nhập thành công!");
         navigate("/");
-      } else {
-        setMessage(result.error || "Đăng nhập thất bại");
-        
-        // Show diagnostics if available
-        if (result.diagnostics && result.diagnostics.errors.length > 0) {
-          console.log('Login diagnostics:', result.diagnostics);
-          
-          // Auto-fix attempt for common issues
-          if (result.diagnostics.errors.some(e => e.includes('session') || e.includes('token'))) {
-            console.log('Attempting auto-fix...');
-            const fixResult = await AuthDebugService.autoFix();
-            if (fixResult.fixed) {
-              toast.info(fixResult.message);
-            }
-          }
-        }
       }
     } catch (error) {
       console.error('Sign in error:', error);
       setMessage("Có lỗi xảy ra khi đăng nhập");
-      
-      // Emergency diagnostics
-      try {
-        const diagnostics = await AuthDebugService.runDiagnostics();
-        console.log('Emergency diagnostics:', diagnostics);
-        
-        if (!diagnostics.supabaseConnection) {
-          setMessage("Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng.");
-        } else if (diagnostics.suggestions.length > 0) {
-          setMessage(diagnostics.suggestions[0]);
-        }
-      } catch (diagError) {
-        console.error('Diagnostics failed:', diagError);
-        setMessage("Lỗi hệ thống. Vui lòng thử lại sau.");
-      }
     } finally {
       setLoading(false);
     }
@@ -504,31 +477,6 @@ const Auth = () => {
               <Alert className="mt-6">
                 <AlertDescription>
                   {message}
-                  {process.env.NODE_ENV === 'development' && (
-                    <div className="mt-3 flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={async () => {
-                          const diagnostics = await AuthDebugService.runDiagnostics();
-                          console.log('🔍 Manual Diagnostics:', diagnostics);
-                          toast.info(`Diagnostics: ${diagnostics.errors.length} errors found. Check console for details.`);
-                        }}
-                      >
-                        🔍 Run Diagnostics
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={async () => {
-                          const result = await AuthDebugService.autoFix();
-                          toast.info(result.message);
-                        }}
-                      >
-                        🔧 Auto Fix
-                      </Button>
-                    </div>
-                  )}
                 </AlertDescription>
               </Alert>
             )}

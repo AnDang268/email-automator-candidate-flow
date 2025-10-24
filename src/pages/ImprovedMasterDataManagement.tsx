@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import "./ImprovedMasterDataManagement.css";
 import {
   EnhancedDialog,
   FormContainer,
@@ -106,13 +105,6 @@ const ImprovedMasterDataManagement = () => {
   const { profile } = useAuth();
   const { can } = usePermissions();
   const { toast } = useToast();
-
-  // Filter states for all tabs
-  const [genderFilter, setGenderFilter] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
-  const [sourceFilter, setSourceFilter] = useState('');
-  const [departmentFilter, setDepartmentFilter] = useState('');
-  const [interviewerFilter, setInterviewerFilter] = useState('');
 
   // Candidate Sources State
   const [candidateSources, setCandidateSources] = useState<CandidateSource[]>([]);
@@ -1419,56 +1411,6 @@ const ImprovedMasterDataManagement = () => {
 
 
   // Render functions
-  // Filter functions
-  const getFilteredGenders = () => {
-    if (!genderFilter) return genderOptions;
-    const lower = genderFilter.toLowerCase();
-    return genderOptions.filter(g => 
-      g.label?.toLowerCase().includes(lower) || 
-      g.code?.toLowerCase().includes(lower)
-    );
-  };
-
-  const getFilteredLocations = () => {
-    if (!locationFilter) return locationOptions;
-    const lower = locationFilter.toLowerCase();
-    return locationOptions.filter(l => 
-      l.label?.toLowerCase().includes(lower) || 
-      l.code?.toLowerCase().includes(lower)
-    );
-  };
-
-  const getFilteredSources = () => {
-    if (!sourceFilter) return candidateSources;
-    const lower = sourceFilter.toLowerCase();
-    return candidateSources.filter(s => 
-      s.label?.toLowerCase().includes(lower) || 
-      s.code?.toLowerCase().includes(lower) ||
-      s.description?.toLowerCase().includes(lower)
-    );
-  };
-
-  const getFilteredDepartments = () => {
-    if (!departmentFilter) return departments;
-    const lower = departmentFilter.toLowerCase();
-    return departments.filter(d => 
-      d.name?.toLowerCase().includes(lower) || 
-      d.code?.toLowerCase().includes(lower)
-    );
-  };
-
-  const getFilteredInterviewers = () => {
-    if (!interviewerFilter) return companyContacts;
-    const lower = interviewerFilter.toLowerCase();
-    return companyContacts.filter(i => 
-      i.full_name?.toLowerCase().includes(lower) ||
-      i.name?.toLowerCase().includes(lower) ||
-      i.email?.toLowerCase().includes(lower) ||
-      i.department_name?.toLowerCase().includes(lower) ||
-      i.position_title?.toLowerCase().includes(lower)
-    );
-  };
-
   const renderGenderItem = (gender: GenderOption) => (
     <MobileCard
       key={gender.id}
@@ -1680,36 +1622,25 @@ const ImprovedMasterDataManagement = () => {
           </ResponsiveGrid>
 
           {/* Main Content Tabs - Data Categories Only */}
-          <Tabs defaultValue="sources" className="w-full">
-            <div className="tabs-scrollable-container w-full">
-              <TabsList className="!flex !flex-wrap w-full !gap-2 !h-auto !overflow-visible">
-                <TabsTrigger value="sources" className="!whitespace-normal !flex-shrink">
-                  Nguồn ứng viên
-                </TabsTrigger>
-                <TabsTrigger value="positions" className="!whitespace-normal !flex-shrink">
-                  Vị trí tuyển dụng
-                </TabsTrigger>
-                <TabsTrigger value="departments" className="!whitespace-normal !flex-shrink">
-                  Phòng ban
-                </TabsTrigger>
-                <TabsTrigger value="interviewers" className="!whitespace-normal !flex-shrink">
-                  Người phỏng vấn
-                </TabsTrigger>
-                <TabsTrigger value="genders" className="!whitespace-normal !flex-shrink">
-                  Giới tính ({genderOptions?.length || 0})
-                </TabsTrigger>
-                <TabsTrigger value="locations" className="!whitespace-normal !flex-shrink">
-                  Địa điểm ({locationOptions?.length || 0})
-                </TabsTrigger>
-                <TabsTrigger value="company" className="!whitespace-normal !flex-shrink">
-                  🏢 Company Info
-                </TabsTrigger>
-                <TabsTrigger value="emails" className="!whitespace-normal !flex-shrink">
-                  📧 Email Templates
-                </TabsTrigger>
-                <TabsTrigger value="configs" className="!whitespace-normal !flex-shrink">
-                  ⚙️ App Configs
-                </TabsTrigger>
+          <Tabs defaultValue="sources" className="w-full max-w-full">
+            <div className="relative w-full">
+              {/* Debug tab data */}
+              {console.log('🔍 Tab data:', {
+                genderOptions: genderOptions?.length,
+                locationOptions: locationOptions?.length,
+                candidateSources: candidateSources?.length,
+                companyContacts: companyContacts?.length
+              })}
+              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit">
+                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit">Nguồn ứng viên</TabsTrigger>
+                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit">Vị trí tuyển dụng</TabsTrigger>
+                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit">Phòng ban</TabsTrigger>
+                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit">Người phỏng vấn</TabsTrigger>
+                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit">🏢 Company Info</TabsTrigger>
+                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit">📧 Email Templates</TabsTrigger>
+                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit">⚙️ App Configs</TabsTrigger>
               </TabsList>
             </div>
 
@@ -1718,22 +1649,14 @@ const ImprovedMasterDataManagement = () => {
               <ListView
                 title="Tùy chọn giới tính"
                 description="Quản lý các tùy chọn giới tính cho ứng viên"
-                items={getFilteredGenders()}
+                items={genderOptions}
                 renderItem={(item: unknown) => renderGenderItem(item as GenderOption)}
                 loading={loading}
                 actions={
-                  <div className="flex gap-2 flex-wrap items-center">
-                    <Input
-                      placeholder="🔍 Tìm kiếm giới tính..."
-                      value={genderFilter}
-                      onChange={(e) => setGenderFilter(e.target.value)}
-                      className="max-w-xs"
-                    />
-                    <Button onClick={handleGenderAdd}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Thêm giới tính
-                    </Button>
-                  </div>
+                  <Button onClick={handleGenderAdd}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Thêm giới tính
+                  </Button>
                 }
                 emptyState={
                   <div className="text-center py-12">
@@ -1780,31 +1703,23 @@ const ImprovedMasterDataManagement = () => {
               <ListView
                 title="Tùy chọn địa điểm"
                 description="Quản lý các địa điểm cho ứng viên"
-                items={getFilteredLocations()}
+                items={locationOptions}
                 renderItem={(item: unknown) => renderLocationItem(item as LocationOption)}
                 loading={loading}
                 actions={
-                  <div className="flex gap-2 flex-wrap items-center">
-                    <Input
-                      placeholder="🔍 Tìm kiếm địa điểm..."
-                      value={locationFilter}
-                      onChange={(e) => setLocationFilter(e.target.value)}
-                      className="max-w-xs"
-                    />
-                    <Button onClick={() => {
-                      setSelectedLocation(null);
-                      setLocationFormData({
-                        code: '',
-                        label: '',
-                        is_active: true,
-                        sort_order: (locationOptions?.length || 0) + 1
-                      });
-                      setIsLocationDialogOpen(true);
-                    }}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Thêm địa điểm
-                    </Button>
-                  </div>
+                  <Button onClick={() => {
+                    setSelectedLocation(null);
+                    setLocationFormData({
+                      code: '',
+                      label: '',
+                      is_active: true,
+                      sort_order: (locationOptions?.length || 0) + 1
+                    });
+                    setIsLocationDialogOpen(true);
+                  }}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Thêm địa điểm
+                  </Button>
                 }
                 emptyState={
                   <div className="text-center py-12">
@@ -1849,7 +1764,7 @@ const ImprovedMasterDataManagement = () => {
               <ListView
                 title="Nguồn ứng viên"
                 description="Quản lý các nguồn tuyển dụng ứng viên"
-                items={Array.isArray(getFilteredSources()) ? getFilteredSources() : []}
+                items={Array.isArray(candidateSources) ? candidateSources : []}
                 renderItem={(item: unknown, index: number) => {
                   const source = item as CandidateSource;
                   return (
@@ -1888,13 +1803,7 @@ const ImprovedMasterDataManagement = () => {
                 }}
                 loading={loading}
                 actions={
-                  <div className="flex gap-2 flex-wrap items-center">
-                    <Input
-                      placeholder="🔍 Tìm kiếm nguồn ứng viên..."
-                      value={sourceFilter}
-                      onChange={(e) => setSourceFilter(e.target.value)}
-                      className="max-w-xs"
-                    />
+                  <div className="flex gap-2">
                     <Button onClick={handleSourceAdd}>
                       <Plus className="w-4 h-4 mr-2" />
                       Thêm nguồn ứng viên
@@ -1938,18 +1847,12 @@ const ImprovedMasterDataManagement = () => {
             <TabsContent value="departments" className="mt-6">
               <Card>
                 <CardContent className="p-6">
-                  <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
+                  <div className="flex items-center justify-between mb-4">
                     <div>
                       <h3 className="text-lg font-semibold">Quản lý phòng ban</h3>
                       <p className="text-sm text-muted-foreground">Quản lý các phòng ban trong công ty</p>
                     </div>
-                    <div className="flex gap-2 flex-wrap items-center">
-                      <Input
-                        placeholder="🔍 Tìm kiếm phòng ban..."
-                        value={departmentFilter}
-                        onChange={(e) => setDepartmentFilter(e.target.value)}
-                        className="max-w-xs"
-                      />
+                    <div className="flex gap-2">
                       <Button onClick={handleDepartmentAdd}>
                         <Plus className="w-4 h-4 mr-2" />
                         Thêm phòng ban
@@ -1970,21 +1873,17 @@ const ImprovedMasterDataManagement = () => {
                       <RefreshCw className="h-6 w-6 animate-spin" />
                       <span className="ml-2">Đang tải...</span>
                     </div>
-                  ) : getFilteredDepartments().length === 0 ? (
+                  ) : departments.length === 0 ? (
                     <div className="text-center py-12">
                       <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-semibold">
-                        {departmentFilter ? 'Không tìm thấy phòng ban nào' : 'Chưa có phòng ban nào'}
-                      </h3>
+                      <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
                       <p className="text-muted-foreground mb-4">
-                        {departmentFilter ? 'Thử tìm kiếm với từ khóa khác' : 'Thêm phòng ban đầu tiên để bắt đầu quản lý'}
+                        Thêm phòng ban đầu tiên để bắt đầu quản lý
                       </p>
-                      {!departmentFilter && (
-                        <Button onClick={handleDepartmentAdd}>
-                          <Plus className="mr-2 h-4 w-4" />
-                          Thêm phòng ban
-                        </Button>
-                      )}
+                      <Button onClick={handleDepartmentAdd}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Thêm phòng ban
+                      </Button>
                     </div>
                   ) : (
                     <Table>
@@ -1999,7 +1898,7 @@ const ImprovedMasterDataManagement = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {getFilteredDepartments().map((dept) => (
+                        {departments.map((dept) => (
                           <TableRow key={dept.id}>
                             <TableCell className="font-medium">{dept.id}</TableCell>
                             <TableCell>{dept.name}</TableCell>
@@ -2050,8 +1949,8 @@ const ImprovedMasterDataManagement = () => {
               <ListView
                 title="Quản lý người phỏng vấn"
                 description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"
-                items={getFilteredInterviewers()}
-                renderItem={(interviewer: any) => (
+                items={companyContacts}
+                renderItem={(interviewer) => (
                   <MobileCard
                     key={interviewer.id}
                     title={interviewer.full_name || interviewer.name || 'Chưa có tên'}
@@ -2091,13 +1990,7 @@ const ImprovedMasterDataManagement = () => {
                 )}
                 loading={loading}
                 actions={
-                  <div className="flex gap-2 flex-wrap items-center">
-                    <Input
-                      placeholder="🔍 Tìm kiếm người phỏng vấn..."
-                      value={interviewerFilter}
-                      onChange={(e) => setInterviewerFilter(e.target.value)}
-                      className="max-w-xs"
-                    />
+                  <div className="flex gap-2">
                     <Button onClick={handleContactAdd}>
                       <Plus className="w-4 h-4 mr-2" />
                       Thêm người phỏng vấn
