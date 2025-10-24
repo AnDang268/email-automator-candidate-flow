@@ -138,7 +138,6 @@ export class AIProviderConfigService {
 
     return providers;
   }
-  }
 
   /**
    * Set config source mode
