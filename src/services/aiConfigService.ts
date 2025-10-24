@@ -50,106 +50,37 @@ export class AIConfigService {
 
   /**
    * Get list of AI providers from app_config
-   * Admin manages this list via UI
+   * SIMPLIFIED: Just return default providers if database fails
    */
   static async getProvidersList(): Promise<AIProvider[]> {
     try {
       console.log('📋 Fetching AI providers list from database...');
       const { data, error } = await supabase
         .from('app_config')
-        .select('*')
+        .select('value')
         .eq('key', this.CONFIG_KEY)
-        .maybeSingle(); // Use maybeSingle() to allow 0 rows without PGRST116 error
+        .maybeSingle();
 
-      if (error) {
-        console.error('❌ Database error fetching providers list:', error);
-      }
-
-      if (!data) {
-        console.warn('⚠️ No data found for key:', this.CONFIG_KEY);
-      }
-
+      // If no data or error, return defaults
       if (error || !data || !data.value) {
-        console.warn('⚠️ AI providers list not found in app_config, initializing with full provider list...');
-        await this.initializeProvidersList();
-        // Retry fetch after initialization
-        const { data: retryData } = await supabase
-          .from('app_config')
-          .select('*')
-          .eq('key', this.CONFIG_KEY)
-          .maybeSingle();
-
-        if (retryData?.value) {
-          // Supabase returns JSONB as objects, not strings
-          try {
-            const value = Array.isArray(retryData.value)
-              ? retryData.value
-              : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
-            return value as AIProvider[];
-          } catch (firstRetryError) {
-            console.error('❌ Failed to parse first retry value:', firstRetryError);
-            return this.getDefaultProviders();
-          }
-        }
-
-        return this.getDefaultProviders();
+        console.log('⚠️ No providers in DB, returning defaults');
+        return await this.getDefaultProviders();
       }
 
-      // Supabase returns JSONB columns as objects, not strings
-      console.log('📊 Raw data.value type:', typeof data.value);
-      console.log('📊 Is array:', Array.isArray(data.value));
-      console.log('📊 Value preview:', JSON.stringify(data.value)?.substring(0, 200));
+      // Parse value
+      const value = Array.isArray(data.value) ? data.value : JSON.parse(data.value);
 
-      let value;
-      try {
-        value = Array.isArray(data.value)
-          ? data.value
-          : (typeof data.value === 'string' ? JSON.parse(data.value) : data.value);
-      } catch (parseError) {
-        console.error('❌ Failed to parse providers list value:', parseError);
-        console.error('❌ Raw value:', data.value);
-        // Force re-initialization on parse error
-        value = [];
-      }
-
-      console.log('📋 Parsed providers count:', Array.isArray(value) ? value.length : 'NOT_ARRAY');
-
-      // ✅ AUTO-SYNC: Migrate API key from legacy config if providers have empty keys
-      if (Array.isArray(value) && value.length > 0) {
-        value = await this.syncLegacyApiKeyToProviders(value);
-      }
-
-      // Check if value is empty array or invalid - re-initialize
+      // If empty or invalid, return defaults
       if (!Array.isArray(value) || value.length === 0) {
-        console.warn('AI providers list is empty or invalid, re-initializing...');
-        await this.initializeProvidersList();
-
-        // Retry fetch after re-initialization
-        const { data: retryData } = await supabase
-          .from('app_config')
-          .select('*')
-          .eq('key', this.CONFIG_KEY)
-          .maybeSingle();
-
-        if (retryData?.value) {
-          try {
-            const retryValue = Array.isArray(retryData.value)
-              ? retryData.value
-              : (typeof retryData.value === 'string' ? JSON.parse(retryData.value) : retryData.value);
-            return retryValue as AIProvider[];
-          } catch (retryParseError) {
-            console.error('❌ Failed to parse retry value:', retryParseError);
-            return this.getDefaultProviders();
-          }
-        }
-
-        return this.getDefaultProviders();
+        console.log('⚠️ Empty providers, returning defaults');
+        return await this.getDefaultProviders();
       }
 
+      console.log('✅ Loaded', value.length, 'providers');
       return value as AIProvider[];
     } catch (err) {
-      console.warn('Failed to get AI providers list:', err);
-      return this.getDefaultProviders();
+      console.error('❌ Error loading providers:', err);
+      return await this.getDefaultProviders();
     }
   }
 
@@ -184,16 +115,41 @@ export class AIConfigService {
   /**
    * Default providers if not configured
    */
-  private static getDefaultProviders(): AIProvider[] {
-    return [
-      {
-        id: 'google-gemini-flash',
-        name: 'Google Gemini 1.5 Flash',
-        provider: 'google',
-        model: 'gemini-1.5-flash',
-        enabled: true
-      }
-    ];
+  private static async getDefaultProviders(): Promise<AIProvider[]> {
+    // Try to get API key from legacy config
+    try {
+      const { data } = await supabase
+        .from('app_config')
+        .select('value, encrypted_value, is_encrypted')
+        .eq('key', 'ai.gemini.api_key')
+        .maybeSingle();
+
+      const apiKey = data?.is_encrypted && data?.encrypted_value
+        ? data.encrypted_value
+        : data?.value || '';
+
+      return [
+        {
+          id: 'google-gemini-flash',
+          name: 'Google Gemini 1.5 Flash',
+          provider: 'google',
+          model: 'gemini-1.5-flash',
+          apiKey: apiKey,
+          enabled: true
+        }
+      ];
+    } catch {
+      return [
+        {
+          id: 'google-gemini-flash',
+          name: 'Google Gemini 1.5 Flash',
+          provider: 'google',
+          model: 'gemini-1.5-flash',
+          apiKey: '',
+          enabled: false
+        }
+      ];
+    }
   }
 
   /**
