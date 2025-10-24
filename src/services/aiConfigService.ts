@@ -798,9 +798,9 @@ export class AIConfigService {
         return p;
       });
 
-      // Save updated providers back to database
-      await this.saveProvidersList(updatedProviders);
-      console.log('✅ Successfully synced legacy API key to new provider system');
+      // Don't save here - will cause circular dependency
+      // Just return updated providers, caller will save if needed
+      console.log('✅ Successfully synced legacy API key to new provider system (in memory)');
 
       return updatedProviders;
     } catch (error) {

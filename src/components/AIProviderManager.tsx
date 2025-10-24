@@ -73,6 +73,14 @@ export function AIProviderManager({
 
       console.log('📋 Loaded providers from database:', providersList);
       console.log('📊 Providers count:', providersList?.length || 0);
+
+      // Check if providers were synced and need saving
+      const hasApiKeys = providersList.some(p => p.apiKey && p.apiKey !== '');
+      if (hasApiKeys && providersList.length > 0) {
+        console.log('💾 Providers have API keys, saving to persist sync...');
+        await AIConfigService.saveProvidersList(providersList);
+      }
+
       setProviders(providersList || []);
 
       const activeProvider = await AIConfigService.getActiveProvider();
