@@ -10,8 +10,8 @@ import * as pdfjsLib from 'pdfjs-dist';
 // import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor'; // Reserved for future use
 import { UniversalCVExtractor } from './universalCVExtractor';
 
-// Configure PDF.js worker - use unpkg CDN
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.0.379/build/pdf.worker.min.mjs';
+// Configure PDF.js worker - Updated to version 5.4.296 to match package.json
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs';
 
 export interface PDFTextItem {
   str: string;

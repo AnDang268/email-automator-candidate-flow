@@ -463,10 +463,10 @@ export class EnhancedPDFTextExtractor {
       // Dynamically import pdfjs-dist to avoid bundle size issues
       const pdfjsLib = await import('pdfjs-dist');
       
-      // Configure worker - use unpkg CDN with matching version
+      // Configure worker - Updated to version 5.4.296 to match package.json
       if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
-        console.log(`📚 PDF.js worker configured from CDN`);
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs';
+        console.log(`📚 PDF.js worker configured from CDN v5.4.296`);
       }
       
       const arrayBuffer = await file.arrayBuffer();
