@@ -95,6 +95,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   // Handle activate provider
   const handleActivate = async (providerId: string) => {
+    console.log('🎯 handleActivate called:', providerId);
     try {
       await AIConfigService.setActiveProvider(providerId);
       setActiveProviderId(providerId);
@@ -150,6 +151,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   // Handle save provider
   const handleSave = async () => {
+    console.log('💾 handleSave called');
     try {
       if (!formData.id || !formData.name || !formData.provider || !formData.model) {
         toast.error('Vui lòng điền đầy đủ thông tin bắt buộc');
@@ -157,9 +159,11 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
       }
 
       if (editingProvider) {
+        console.log('📝 Updating provider:', editingProvider.id);
         await AIConfigService.updateProvider(editingProvider.id, formData);
         toast.success('Đã cập nhật provider');
       } else {
+        console.log('✨ Adding new provider:', formData.id);
         await AIConfigService.addProvider(formData as AIProvider);
         toast.success('Đã thêm provider mới');
       }
@@ -175,6 +179,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   // Handle delete provider
   const handleDelete = async (providerId: string) => {
+    console.log('🗑️ handleDelete called:', providerId);
     if (!confirm('Bạn có chắc chắn muốn xóa provider này?')) return;
 
     try {
@@ -190,6 +195,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   // Handle cancel edit
   const handleCancelEdit = () => {
+    console.log('❌ handleCancelEdit called');
     setEditingProvider(null);
     setShowAddForm(false);
     setFormData({
@@ -204,6 +210,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   // Handle add new
   const handleAddNew = () => {
+    console.log('➕ handleAddNew called');
     setShowAddForm(true);
     setEditingProvider(null);
     setFormData({
