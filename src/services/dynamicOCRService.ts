@@ -12,7 +12,7 @@ import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
 import { OCRService } from './ocrService';
 import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
 import { PDFToImageService, PDFPageImage } from './pdfToImageService';
-import { recognize } from 'tesseract.js';
+import { createWorker } from 'tesseract.js';
 
 export interface DynamicOCRResult {
   text: string;
@@ -206,15 +206,21 @@ export class DynamicOCRService {
           console.log(`🔄 OCR processing page ${pageImage.pageNumber}...`);
           
           try {
-            // Convert ImageData to canvas for Tesseract
-            const result = await recognize(pageImage.canvas, 'vie', {
+            // Create worker for this page
+            const worker = await createWorker('vie', 1, {
               logger: m => {
                 if (m.status === 'recognizing text') {
                   console.log(`📝 Page ${pageImage.pageNumber}: ${Math.round(m.progress * 100)}%`);
                 }
               }
             });
-            
+
+            // Perform OCR
+            const result = await worker.recognize(pageImage.canvas);
+
+            // Terminate worker to free memory
+            await worker.terminate();
+
             if (result.data.text.trim()) {
               textResults.push(`--- Page ${pageImage.pageNumber} ---\n${result.data.text.trim()}`);
               avgConfidence += result.data.confidence;
@@ -222,7 +228,7 @@ export class DynamicOCRService {
             } else {
               console.warn(`⚠️ Page ${pageImage.pageNumber}: No text found`);
             }
-            
+
           } catch (pageError) {
             console.error(`❌ OCR failed for page ${pageImage.pageNumber}:`, pageError);
             // Continue with other pages
@@ -233,17 +239,20 @@ export class DynamicOCRService {
         avgConfidence = pageImages.length > 0 ? avgConfidence / pageImages.length : 0;
         
       } else {
-        // Direct image file - use original method
+        // Direct image file - use worker method
         console.log('🖼️ Image file detected - direct OCR processing...');
-        
-        const result = await recognize(file, 'vie', {
+
+        const worker = await createWorker('vie', 1, {
           logger: m => {
             if (m.status === 'recognizing text') {
               console.log(`📝 OCR Progress: ${Math.round(m.progress * 100)}%`);
             }
           }
         });
-        
+
+        const result = await worker.recognize(file);
+        await worker.terminate();
+
         textResults.push(result.data.text);
         avgConfidence = result.data.confidence;
       }

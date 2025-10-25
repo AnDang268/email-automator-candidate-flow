@@ -83,19 +83,26 @@ export function AIProviderManagement({
   });
 
   const loadProviders = async () => {
+    console.log('🔄 AIProviderManagement: Starting loadProviders...');
     setIsLoading(true);
     try {
-      const [providersList, activeProvider] = await Promise.all([
-        AIConfigService.getProvidersList(),
-        AIConfigService.getActiveProvider(),
-      ]);
+      console.log('📋 AIProviderManagement: Fetching providers list...');
+      const providersList = await AIConfigService.getProvidersList();
+      console.log('✅ AIProviderManagement: Got providers:', providersList.length);
+
+      console.log('🎯 AIProviderManagement: Fetching active provider...');
+      const activeProvider = await AIConfigService.getActiveProvider();
+      console.log('✅ AIProviderManagement: Active provider:', activeProvider?.id);
+
       setProviders(providersList);
       setActiveProviderId(activeProvider?.id || null);
+      console.log('✅ AIProviderManagement: State updated successfully');
     } catch (error) {
-      console.error('Failed to load providers:', error);
-      toast.error('Không thể tải danh sách AI providers');
+      console.error('❌ AIProviderManagement: Failed to load providers:', error);
+      toast.error('Không thể tải danh sách AI providers: ' + (error instanceof Error ? error.message : 'Unknown error'));
     } finally {
       setIsLoading(false);
+      console.log('✅ AIProviderManagement: Loading complete');
     }
   };
 
@@ -103,6 +110,7 @@ export function AIProviderManagement({
     if (open) {
       loadProviders();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleAddProvider = () => {
@@ -235,7 +243,7 @@ export function AIProviderManagement({
 
           {isLoading ? (
             <div className="text-center py-8">
-              <p className="text-muted-foreground">Đang tải...</p>
+              <p className="text-muted-foreground">[AIProviderManagement] Đang tải...</p>
             </div>
           ) : providers.length === 0 ? (
             <Alert>

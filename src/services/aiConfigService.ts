@@ -61,25 +61,64 @@ export class AIConfigService {
         .eq('key', this.CONFIG_KEY)
         .maybeSingle();
 
+      console.log('📊 Query result:', { hasError: !!error, hasData: !!data, valueType: typeof data?.value });
+
       // If no data or error, return defaults
-      if (error || !data || !data.value) {
+      if (error) {
+        console.error('❌ Query error:', error);
+        return await this.getDefaultProviders();
+      }
+
+      if (!data || !data.value) {
         console.log('⚠️ No providers in DB, returning defaults');
         return await this.getDefaultProviders();
       }
 
-      // Parse value
-      const value = Array.isArray(data.value) ? data.value : JSON.parse(data.value);
+      // Parse value - handle different formats
+      let value: any;
 
-      // If empty or invalid, return defaults
-      if (!Array.isArray(value) || value.length === 0) {
-        console.log('⚠️ Empty providers, returning defaults');
+      console.log('🔍 data.value type:', typeof data.value);
+      console.log('🔍 Is array?', Array.isArray(data.value));
+
+      if (Array.isArray(data.value)) {
+        // Already an array
+        value = data.value;
+        console.log('✅ Value is already an array');
+      } else if (typeof data.value === 'string') {
+        // String - need to parse
+        console.log('🔄 Parsing string value...');
+        value = JSON.parse(data.value);
+      } else if (typeof data.value === 'object') {
+        // Object - might be JSONB parsed as object
+        console.log('🔄 Value is object, checking structure...');
+        // Check if it's an array-like object or actual array
+        if (data.value.length !== undefined && typeof data.value.length === 'number') {
+          value = Array.from(data.value);
+        } else {
+          // Might be wrapped object
+          value = data.value;
+        }
+      } else {
+        console.error('❌ Unknown value type:', typeof data.value);
         return await this.getDefaultProviders();
       }
 
-      console.log('✅ Loaded', value.length, 'providers');
+      console.log('🔍 Parsed value type:', typeof value);
+      console.log('🔍 Parsed value is array?', Array.isArray(value));
+
+      // If empty or invalid, return defaults
+      if (!Array.isArray(value) || value.length === 0) {
+        console.log('⚠️ Empty or invalid providers array, returning defaults');
+        console.log('⚠️ Value:', value);
+        return await this.getDefaultProviders();
+      }
+
+      console.log('✅ Loaded', value.length, 'providers successfully');
+      console.log('📋 Providers:', value.map((p: AIProvider) => `${p.name} (${p.id})`).join(', '));
       return value as AIProvider[];
     } catch (err) {
       console.error('❌ Error loading providers:', err);
+      console.error('❌ Error stack:', err instanceof Error ? err.stack : 'No stack');
       return await this.getDefaultProviders();
     }
   }
