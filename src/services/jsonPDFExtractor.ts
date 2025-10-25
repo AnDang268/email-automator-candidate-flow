@@ -11,7 +11,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 import { UniversalCVExtractor } from './universalCVExtractor';
 
 // Configure PDF.js worker - Updated to version 5.4.296 to match package.json
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs?v=${Date.now()}`;
 
 export interface PDFTextItem {
   str: string;

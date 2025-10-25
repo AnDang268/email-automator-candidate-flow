@@ -201,7 +201,7 @@ export class EnhancedOCRService {
       const pdfjsLib = await import('pdfjs-dist');
       
       // Set up worker - Updated to version 5.4.296 to match package.json
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs';
+      pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs?v=${Date.now()}`;
       
       // Read file as array buffer
       const arrayBuffer = await file.arrayBuffer();

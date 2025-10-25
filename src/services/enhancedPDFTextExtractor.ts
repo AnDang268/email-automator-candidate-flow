@@ -465,7 +465,7 @@ export class EnhancedPDFTextExtractor {
       
       // Configure worker - Updated to version 5.4.296 to match package.json
       if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@5.4.296/build/pdf.worker.min.mjs?v=${Date.now()}`;
         console.log(`📚 PDF.js worker configured from CDN v5.4.296`);
       }
       
