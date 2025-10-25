@@ -36,6 +36,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { AIConfigService, AIProvider } from '@/services/aiConfigService';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface AIProviderListProps {
@@ -63,13 +64,25 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
   const loadProviders = async () => {
     try {
       setIsLoading(true);
-      const data = await AIConfigService.getAllProviders();
+      console.log('🔄 AIProviderList: Loading providers...');
+
+      // Get providers list from app_config
+      const data = await AIConfigService.getProvidersList();
+      console.log('📋 AIProviderList: Loaded providers:', data.length);
       setProviders(data);
 
-      const active = await AIConfigService.getActiveProviderId();
-      setActiveProviderId(active);
+      // Get active provider ID from app_config
+      const { data: activeConfig } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'ai.active_provider')
+        .maybeSingle();
+
+      const activeId = activeConfig?.value || null;
+      console.log('✅ AIProviderList: Active provider ID:', activeId);
+      setActiveProviderId(activeId);
     } catch (error) {
-      console.error('Failed to load providers:', error);
+      console.error('❌ AIProviderList: Failed to load providers:', error);
       toast.error('Lỗi khi tải danh sách providers');
     } finally {
       setIsLoading(false);
