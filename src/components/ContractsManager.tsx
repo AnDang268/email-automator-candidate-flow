@@ -1007,16 +1007,22 @@ export const ContractsManager = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => handleOpenDialog(contract)}
+                            className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                            title="Chỉnh sửa hợp đồng"
                           >
                             <Edit className="h-4 w-4" />
+                            <span className="sr-only">Chỉnh sửa</span>
                           </Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button
                                 size="sm"
                                 variant="outline"
+                                className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                                title="Xóa hợp đồng"
                               >
                                 <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Xóa</span>
                               </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
@@ -1027,10 +1033,13 @@ export const ContractsManager = () => {
                                   Hành động này không thể hoàn tác.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Hủy</AlertDialogCancel>
+                              <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+                                <AlertDialogCancel className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
+                                  Hủy
+                                </AlertDialogCancel>
                                 <AlertDialogAction
                                   onClick={() => handleDelete(contract.id)}
+                                  className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
                                 >
                                   Xóa
                                 </AlertDialogAction>
@@ -1057,7 +1066,7 @@ export const ContractsManager = () => {
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
+        <DialogContent className="max-w-[95vw] sm:max-w-3xl lg:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingContract ? 'Sửa Hợp Đồng' : 'Thêm Hợp Đồng'}
@@ -1072,11 +1081,19 @@ export const ContractsManager = () => {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <Tabs defaultValue="basic" className="w-full">
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
-                <TabsTrigger value="financial">Tài chính</TabsTrigger>
-                <TabsTrigger value="terms">Điều khoản</TabsTrigger>
-                <TabsTrigger value="assets">Tài sản liên quan</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1">
+                <TabsTrigger value="basic" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
+                  Thông tin cơ bản
+                </TabsTrigger>
+                <TabsTrigger value="financial" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
+                  Tài chính
+                </TabsTrigger>
+                <TabsTrigger value="terms" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
+                  Điều khoản
+                </TabsTrigger>
+                <TabsTrigger value="assets" className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm">
+                  Tài sản liên quan
+                </TabsTrigger>
               </TabsList>
 
               <TabsContent value="basic" className="space-y-4">
@@ -1362,12 +1379,21 @@ export const ContractsManager = () => {
               </TabsContent>
             </Tabs>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCloseDialog}
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+              >
                 <X className="h-4 w-4 mr-2" />
                 Hủy
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button
+                type="submit"
+                disabled={saving}
+                className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+              >
                 {saving ? (
                   <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                 ) : (

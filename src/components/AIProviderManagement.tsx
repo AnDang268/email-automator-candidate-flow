@@ -351,7 +351,7 @@ export function AIProviderManagement({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-[95vw] sm:max-w-3xl lg:max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Brain className="h-5 w-5" />
@@ -374,14 +374,23 @@ export function AIProviderManagement({
                 </p>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {providers.length === 0 && (
-                <Button onClick={handleInitializeProviders} size="sm" variant="secondary">
+                <Button
+                  onClick={handleInitializeProviders}
+                  size="sm"
+                  variant="secondary"
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
                   <Settings className="h-4 w-4 mr-2" />
                   Khởi tạo Providers
                 </Button>
               )}
-              <Button onClick={handleAddProvider} size="sm">
+              <Button
+                onClick={handleAddProvider}
+                size="sm"
+                className="min-h-[44px] md:min-h-[40px]"
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Thêm Provider
               </Button>
@@ -395,9 +404,14 @@ export function AIProviderManagement({
           ) : providers.length === 0 ? (
             <Alert>
               <AlertTriangle className="h-4 w-4" />
-              <AlertDescription className="flex items-center justify-between">
+              <AlertDescription className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <span>Chưa có AI provider nào. Khởi tạo danh sách providers mặc định (9 providers) hoặc thêm thủ công.</span>
-                <Button onClick={handleInitializeProviders} variant="outline" size="sm">
+                <Button
+                  onClick={handleInitializeProviders}
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+                >
                   <Settings className="h-4 w-4 mr-2" />
                   Khởi tạo Providers
                 </Button>
@@ -442,6 +456,7 @@ export function AIProviderManagement({
                           size="sm"
                           variant="ghost"
                           onClick={() => handleSetActive(provider.id)}
+                          className="min-h-[40px] md:min-h-[32px]"
                         >
                           Đặt làm mặc định
                         </Button>
@@ -453,15 +468,21 @@ export function AIProviderManagement({
                           size="sm"
                           variant="outline"
                           onClick={() => handleEditProvider(provider)}
+                          className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                          title="Chỉnh sửa provider"
                         >
                           <Edit className="h-4 w-4" />
+                          <span className="sr-only">Chỉnh sửa</span>
                         </Button>
                         <Button
                           size="sm"
                           variant="destructive"
                           onClick={() => handleDeleteClick(provider)}
+                          className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                          title="Xóa provider"
                         >
                           <Trash2 className="h-4 w-4" />
+                          <span className="sr-only">Xóa</span>
                         </Button>
                       </div>
                     </TableCell>
@@ -476,7 +497,7 @@ export function AIProviderManagement({
 
       {/* Add/Edit Provider Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[95vw] sm:max-w-md lg:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {editingProvider ? 'Chỉnh sửa Provider' : 'Thêm Provider Mới'}
@@ -568,11 +589,18 @@ export function AIProviderManagement({
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setIsDialogOpen(false)}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+            >
               Hủy
             </Button>
-            <Button onClick={handleSaveProvider}>
+            <Button
+              onClick={handleSaveProvider}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+            >
               {editingProvider ? 'Cập nhật' : 'Thêm'}
             </Button>
           </DialogFooter>
@@ -581,7 +609,7 @@ export function AIProviderManagement({
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-[95vw] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Xác nhận xóa</DialogTitle>
             <DialogDescription>
@@ -589,14 +617,19 @@ export function AIProviderManagement({
               Hành động này không thể hoàn tác.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
             <Button
               variant="outline"
               onClick={() => setIsDeleteDialogOpen(false)}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
             >
               Hủy
             </Button>
-            <Button variant="destructive" onClick={handleDeleteConfirm}>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteConfirm}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+            >
               Xóa
             </Button>
           </DialogFooter>

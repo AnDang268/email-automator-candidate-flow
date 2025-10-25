@@ -29,7 +29,7 @@ export const HeaderActionButton = React.forwardRef<HTMLButtonElement, HeaderActi
       <Button
         ref={ref}
         variant="outline"
-        className={cn("header-action-button", className)}
+        className={cn("header-action-button min-h-[44px] md:min-h-[40px]", className)}
         {...props}
       >
         {icon && (
