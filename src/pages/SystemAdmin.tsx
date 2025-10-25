@@ -678,22 +678,34 @@ const SystemAdministration = () => {
                 </div>
               </div>
 
-              {/* Current AI Status */}
+              {/* Current AI Status with Quick Actions */}
               {aiSystemStatus && (
                 <div className="p-4 bg-muted rounded-lg">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-medium">Current Configuration</h4>
+                  <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h4 className="font-medium">Current Configuration</h4>
+                        <Badge variant={aiSystemStatus.activeProvider ? "default" : "secondary"}>
+                          {aiSystemStatus.activeProvider ? "Active" : "No Active Provider"}
+                        </Badge>
+                      </div>
                       <p className="text-sm text-muted-foreground">
-                        Active Provider: {aiSystemStatus.activeProvider || 'None'}
+                        Active Provider: <span className="font-medium text-foreground">{aiSystemStatus.activeProvider || 'None'}</span>
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Enabled Providers: {aiSystemStatus.enabledProviders?.length || 0}
+                        Enabled Providers: <span className="font-medium text-foreground">{aiSystemStatus.enabledProviders?.length || 0}</span>
                       </p>
                     </div>
-                    <Badge variant={aiSystemStatus.activeProvider ? "default" : "secondary"}>
-                      {aiSystemStatus.activeProvider ? "Active" : "No Active Provider"}
-                    </Badge>
+
+                    {/* Quick Configure Button */}
+                    <AIProviderManagement
+                      trigger={
+                        <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px] whitespace-nowrap">
+                          <Settings className="h-4 w-4 mr-2" />
+                          Configure
+                        </Button>
+                      }
+                    />
                   </div>
                 </div>
               )}
