@@ -48,6 +48,7 @@ import { AIConfigService } from '@/services/aiConfigService';
 // Import existing components
 import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
 import { AIProviderManagement } from '@/components/AIProviderManagement';
+import { AIProviderList } from '@/components/AIProviderList';
 import { AIPromptManager } from '@/components/AIPromptManager';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 
@@ -710,25 +711,8 @@ const SystemAdministration = () => {
                 </div>
               )}
 
-              {/* Action Buttons - Vercel Style */}
-              <div className="flex flex-wrap gap-2">
-                <AIProviderManagement
-                  trigger={
-                    <Button variant="default" className="min-h-[44px] md:min-h-[40px]">
-                      <Settings className="h-4 w-4 mr-2" />
-                      Manage AI Providers
-                    </Button>
-                  }
-                />
-                <Button variant="outline" className="min-h-[44px] md:min-h-[40px]">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Provider
-                </Button>
-                <Button variant="outline" className="min-h-[44px] md:min-h-[40px]">
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Sync
-                </Button>
-              </div>
+              {/* AI Providers List - Inline View */}
+              <AIProviderList onProviderChange={loadSystemStatus} />
             </CardContent>
           </Card>
           
