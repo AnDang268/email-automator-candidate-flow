@@ -107,9 +107,30 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
   };
 
   // Handle edit provider
-  const handleEdit = (provider: AIProvider) => {
+  const handleEdit = async (provider: AIProvider) => {
     setEditingProvider(provider);
-    setFormData(provider);
+
+    // Load API key from separate config if empty
+    let apiKey = provider.apiKey || '';
+
+    if (!apiKey && provider.provider === 'google') {
+      // Try to load from ai.gemini.api_key
+      try {
+        const { data } = await supabase
+          .from('app_config')
+          .select('value')
+          .eq('key', 'ai.gemini.api_key')
+          .maybeSingle();
+
+        if (data?.value) {
+          apiKey = data.value;
+        }
+      } catch (err) {
+        console.warn('Could not load Gemini API key:', err);
+      }
+    }
+
+    setFormData({ ...provider, apiKey });
     setShowAddForm(false);
   };
 
@@ -229,20 +250,10 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
                         Đang dùng
                       </Badge>
                     )}
-                    {provider.enabled ? (
-                      <Badge variant="default" className="bg-green-600">Bật</Badge>
-                    ) : (
-                      <Badge variant="secondary">Tắt</Badge>
-                    )}
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {provider.provider} • {provider.model}
                   </p>
-                  {provider.apiKey && (
-                    <p className="text-xs text-muted-foreground">
-                      API Key: {provider.apiKey.substring(0, 8)}...
-                    </p>
-                  )}
                 </div>
 
                 {/* Action Buttons */}
