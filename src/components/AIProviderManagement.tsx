@@ -432,7 +432,11 @@ export function AIProviderManagement({
                 </TableHeader>
               <TableBody>
                 {providers.map((provider) => (
-                  <TableRow key={provider.id}>
+                  <TableRow
+                    key={provider.id}
+                    className={`cursor-pointer hover:bg-muted/50 ${activeProviderId === provider.id ? 'bg-blue-50 dark:bg-blue-950' : ''}`}
+                    onClick={() => handleSetActive(provider.id)}
+                  >
                     <TableCell className="font-medium">{provider.name}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{provider.provider}</Badge>
@@ -445,7 +449,7 @@ export function AIProviderManagement({
                         <Badge variant="secondary">Tắt</Badge>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
                       {activeProviderId === provider.id ? (
                         <Badge variant="default">
                           <Check className="h-3 w-3 mr-1" />
@@ -455,19 +459,25 @@ export function AIProviderManagement({
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => handleSetActive(provider.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSetActive(provider.id);
+                          }}
                           className="min-h-[40px] md:min-h-[32px]"
                         >
                           Đặt làm mặc định
                         </Button>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-2">
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleEditProvider(provider)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditProvider(provider);
+                          }}
                           className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
                           title="Chỉnh sửa provider"
                         >
@@ -477,7 +487,10 @@ export function AIProviderManagement({
                         <Button
                           size="sm"
                           variant="destructive"
-                          onClick={() => handleDeleteClick(provider)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteClick(provider);
+                          }}
                           className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
                           title="Xóa provider"
                         >
