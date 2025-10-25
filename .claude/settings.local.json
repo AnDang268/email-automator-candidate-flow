@@ -45,7 +45,13 @@
       "Bash(fi)",
       "Bash(do echo \"Checking $file...\")",
       "Bash(do echo \"Fixing $file...\")",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Bash(taskkill:*)",
+      "Bash(pkill:*)",
+      "Bash(node:*)",
+      "Bash(npm install:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)"
     ],
     "deny": [],
     "ask": [],

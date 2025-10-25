@@ -96,9 +96,12 @@ export class AIMigrationHelper {
    */
   static async autoMigrate(): Promise<void> {
     try {
-      const needsMigration = await this.needsMigration();
+      console.log('🔍 Checking AI configuration status...');
+      
+      // First check if we need old-style migration
+      let needsMigration = await this.needsMigration();
       if (needsMigration) {
-        console.log('🔄 Auto-migrating AI configuration...');
+        console.log('🔄 Auto-migrating legacy AI configuration...');
         const result = await this.migrateLegacyConfig();
         if (result.success) {
           console.log('✅ Auto-migration completed:', result.message);
@@ -106,6 +109,20 @@ export class AIMigrationHelper {
           console.error('❌ Auto-migration failed:', result.message);
         }
       }
+
+      // Also check for newer auto-migration from app_config
+      const { AIConfigAutoMigration } = await import('./aiConfigAutoMigration');
+      const autoMigrationResult = await AIConfigAutoMigration.checkAndMigrate();
+      
+      if (autoMigrationResult.migrated) {
+        console.log('✅ Auto-migration from app_config completed');
+        console.log(`📊 Status: ${autoMigrationResult.providers} providers, active: ${autoMigrationResult.activeProvider || 'none'}`);
+      } else if (autoMigrationResult.hasExistingConfig) {
+        console.log(`📊 Existing AI configuration found: ${autoMigrationResult.providers} providers, active: ${autoMigrationResult.activeProvider || 'none'}`);
+      } else {
+        console.log('ℹ️ No existing AI configuration found - user will need to configure providers');
+      }
+      
     } catch (error) {
       console.error('❌ Auto-migration error:', error);
     }

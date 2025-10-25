@@ -51,6 +51,9 @@ const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement
 const ExcelImport = lazy(() => import("./pages/ExcelImport"));
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 
+// Debug Pages
+const AIDebugPage = lazy(() => import("./pages/AIDebugPage"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -177,7 +180,9 @@ const App = () => {
   useEffect(() => {
     const initializeAI = async () => {
       try {
+        console.log('🚀 Starting AI system initialization...');
         await AIMigrationHelper.autoMigrate();
+        console.log('✅ AI system initialization completed');
       } catch (error) {
         console.error('❌ Failed to initialize AI system:', error);
       }
@@ -483,6 +488,17 @@ const App = () => {
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/ai-debug"
+                  element={
+                    <AppLayout>
+                      <Suspense fallback={<PageLoading message="Đang tải AI Debug..." />}>
+                        <AIDebugPage />
+                      </Suspense>
+                    </AppLayout>
                   }
                 />
                 <Route

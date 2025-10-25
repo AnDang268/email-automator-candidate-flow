@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 // Separator removed - unused
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
+
 import {
   Settings,
   Mail,
@@ -44,11 +44,10 @@ import { AIConfigService } from '@/services/aiConfigService';
 
 // Import existing components
 import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
-import { AIConfigDialog } from '@/components/AIConfigDialog';
-import { AIProviderManager } from '@/components/AIProviderManager';
+import { AIProviderManagement } from '@/components/AIProviderManagement';
 import { AIPromptManager } from '@/components/AIPromptManager';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
-import { supabase } from '@/integrations/supabase/client';
+
 // import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog'; // REMOVED DEBUG COMPONENT
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import { OCRConfigManagerSimple } from '@/components/OCRConfigManagerSimple';
@@ -74,14 +73,11 @@ const SystemAdministration = () => {
   const [emailConfigs, setEmailConfigs] = useState<EmailConfig[]>([]);
   const [activeEmailConfig, setActiveEmailConfig] = useState<EmailConfig | null>(null);
   const [editingEmailConfig, setEditingEmailConfig] = useState<EmailConfig | null>(null);
-  const [testDialogConfig, setTestDialogConfig] = useState<EmailConfig | null>(null);
+
 
   // AI states  
-  const [aiConfigDialogOpen, setAiConfigDialogOpen] = useState(false);
   const [aiPromptManagerOpen, setAiPromptManagerOpen] = useState(false);
   const [aiSystemStatus, setAiSystemStatus] = useState<any>(null);
-  const [isAIAvailable, setIsAIAvailable] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
 
   const { toast } = useToast();
   const loadSystemStatus = useCallback(async () => {
@@ -130,21 +126,9 @@ const SystemAdministration = () => {
     try {
       const aiStatus = await AIProviderService.getSystemStatus().catch(() => null);
       setAiSystemStatus(aiStatus);
-      
-      // Check AI availability using AIConfigService
-      try {
-        const available = await AIConfigService.isEnabled();
-        setIsAIAvailable(available);
-        setAiError(null);
-      } catch (err) {
-        console.warn('AI availability check failed:', err);
-        setAiError(err instanceof Error ? err.message : 'Unknown error');
-        setIsAIAvailable(false);
-      }
     } catch (error) {
       console.warn('AI status load failed:', error);
       setAiSystemStatus(null);
-      setIsAIAvailable(false);
     }
 
     setRefreshing(false);
@@ -209,32 +193,7 @@ const SystemAdministration = () => {
     });
   };
 
-  // AI test handler
-  const handleTestAI = async () => {
-    try {
-      const config = await AIConfigService.getConfig();
-      if (!config.enabled || !config.apiKey) {
-        toast({
-          title: "AI Configuration Required",
-          description: "Vui lòng cấu hình Gemini API key trước",
-          variant: "destructive"
-        });
-        setAiConfigDialogOpen(true);
-        return;
-      }
 
-      toast({
-        title: "AI Test",
-        description: "Cấu hình AI có vẻ hợp lệ. Thử sử dụng Smart Composer hoặc ShareLink Processor để test chức năng.",
-      });
-    } catch (error) {
-      toast({
-        title: "AI Test Failed",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
-        variant: "destructive"
-      });
-    }
-  };
 
   // Status badge helpers
   const getStatusBadge = (status: 'healthy' | 'warning' | 'error') => {
@@ -609,7 +568,12 @@ const SystemAdministration = () => {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => setTestDialogConfig(config)}
+                              onClick={() => {
+                                toast({
+                                  title: "Email Test",
+                                  description: "Please use the dedicated email testing features"
+                                });
+                              }}
                             >
                               Test
                             </Button>
@@ -662,85 +626,69 @@ const SystemAdministration = () => {
 
         {/* AI Configuration Tab */}
         <TabsContent value="ai" className="space-y-4">
-          {/* Error Display */}
-          {aiError && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                <strong>Configuration Error:</strong> {aiError}
-              </AlertDescription>
-            </Alert>
-          )}
-
+          {/* Main AI Provider Management */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                {isAIAvailable ? (
-                  <CheckCircle className="h-5 w-5 text-green-600" />
-                ) : (
-                  <AlertCircle className="h-5 w-5 text-orange-600" />
-                )}
                 <Brain className="h-5 w-5 text-blue-600" />
-                AI Status
-                <Badge variant={isAIAvailable ? "default" : aiError ? "destructive" : "secondary"} className="ml-2">
-                  {aiError ? "ERROR" : isAIAvailable ? "ACTIVE" : "INACTIVE"}
-                </Badge>
+                AI Provider Configuration
               </CardTitle>
               <CardDescription>
-                Trạng thái hiện tại của tích hợp AI cho Smart Email Composer và ShareLink Processing
+                Unified management for all AI providers. Supports Gemini 1.5/2.0, OpenAI, Claude with proper model distinction.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {isAIAvailable ? (
-                <Alert className="border-green-200 bg-green-50">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-800">
-                    ✅ AI đã được cấu hình và sẵn sàng sử dụng. Bạn có thể sử dụng Smart Email Composer và ShareLink Processor với tính năng AI nâng cao.
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <Alert className="border-orange-200 bg-orange-50">
-                  <AlertCircle className="h-4 w-4 text-orange-600" />
-                  <AlertDescription className="text-orange-800">
-                    ⚠️ AI chưa được cấu hình. Các tính năng sẽ hoạt động với chức năng cơ bản. Cấu hình Gemini API key để sử dụng tính năng nâng cao.
-                  </AlertDescription>
-                </Alert>
+              {/* Current AI Status */}
+              {aiSystemStatus && (
+                <div className="p-4 bg-muted rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-medium">Current Configuration</h4>
+                      <p className="text-sm text-muted-foreground">
+                        Active Provider: {aiSystemStatus.activeProvider || 'None'}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Enabled Providers: {aiSystemStatus.enabledProviders?.length || 0}
+                      </p>
+                    </div>
+                    <Badge variant={aiSystemStatus.activeProvider ? "default" : "secondary"}>
+                      {aiSystemStatus.activeProvider ? "Active" : "No Active Provider"}
+                    </Badge>
+                  </div>
+                </div>
               )}
 
+              <AIProviderManagement 
+                trigger={
+                  <Button className="w-full">
+                    <Settings className="h-4 w-4 mr-2" />
+                    Manage AI Providers
+                  </Button>
+                }
+              />
+            </CardContent>
+          </Card>
+          
+          {/* Additional AI Settings */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-purple-600" />
+                Advanced AI Settings
+              </CardTitle>
+              <CardDescription>
+                Additional AI configuration options and prompt management
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
               <div className="flex gap-3">
-                <Button 
-                  onClick={() => setAiConfigDialogOpen(true)}
-                  variant={isAIAvailable ? "outline" : "default"}
-                >
-                  <Settings className="h-4 w-4 mr-2" />
-                  {isAIAvailable ? "Cập nhật cấu hình" : "Cấu hình AI"}
-                </Button>
-                
-                {/* Multi-Provider Management */}
-                <AIProviderManager 
-                  trigger={
-                    <Button variant="outline">
-                      <Brain className="h-4 w-4 mr-2" />
-                      Quản lý Providers
-                    </Button>
-                  }
-                />
-                
-                {/* AI Prompt Manager - NEW */}
                 <Button 
                   variant="outline"
                   onClick={() => setAiPromptManagerOpen(true)}
                 >
                   <FileText className="h-4 w-4 mr-2" />
-                  Quản lý Prompts
+                  Manage AI Prompts
                 </Button>
-                
-                {isAIAvailable && (
-                  <Button variant="outline" onClick={handleTestAI}>
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    Test cấu hình
-                  </Button>
-                )}
                 
                 <Button 
                   variant="outline"
@@ -750,46 +698,22 @@ const SystemAdministration = () => {
                       await AIConfigSyncService.forceSync();
                       await loadSystemStatus();
                       toast({
-                        title: "Sync thành công",
-                        description: "AI configuration đã được đồng bộ",
+                        title: "Sync Successful",
+                        description: "AI configuration has been synchronized",
                       });
                     } catch (error) {
                       toast({
-                        title: "Lỗi sync",
-                        description: "Không thể đồng bộ AI configuration",
+                        title: "Sync Error",
+                        description: "Unable to synchronize AI configuration",
                         variant: "destructive"
                       });
                     }
                   }}
                 >
                   <RefreshCw className="h-4 w-4 mr-1" />
-                  Sync
+                  Force Sync
                 </Button>
               </div>
-
-              {/* AI Status Summary */}
-              {(aiSystemStatus || isAIAvailable) && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                  <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-blue-600">
-                      {aiSystemStatus?.enabledProviders?.length || (isAIAvailable ? 1 : 0)}
-                    </div>
-                    <div className="text-sm text-muted-foreground">Providers</div>
-                  </div>
-                  <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-2xl font-bold text-green-600">
-                      {isAIAvailable ? '✓' : '✗'}
-                    </div>
-                    <div className="text-sm text-muted-foreground">Configured</div>
-                  </div>
-                  <div className="text-center p-3 bg-muted rounded-lg">
-                    <div className="text-sm font-medium truncate">
-                      {aiSystemStatus?.activeProvider || (isAIAvailable ? 'Gemini' : 'None')}
-                    </div>
-                    <div className="text-sm text-muted-foreground">Current Provider</div>
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -805,19 +729,6 @@ const SystemAdministration = () => {
       </Tabs>
 
       {/* Dialogs */}
-      {/* Email Config Test Dialog removed - debug component */}
-
-      <AIConfigDialog
-        open={aiConfigDialogOpen}
-        onOpenChange={(open) => {
-          setAiConfigDialogOpen(open);
-          if (!open) {
-            // Reload system status when dialog closes
-            loadSystemStatus();
-          }
-        }}
-      />
-
       {/* AI Prompt Manager Dialog */}
       <AIPromptManager
         open={aiPromptManagerOpen}
