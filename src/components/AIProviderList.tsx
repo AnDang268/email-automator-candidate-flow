@@ -108,7 +108,11 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   // Handle edit provider
   const handleEdit = async (provider: AIProvider) => {
+    console.log('🔧 Editing provider:', provider.id);
+    console.log('📋 Provider apiKey from list:', provider.apiKey);
+
     setEditingProvider(provider);
+    setShowAddForm(false);
 
     // Load API key from separate config if empty
     let apiKey = provider.apiKey || '';
@@ -116,22 +120,32 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
     if (!apiKey && provider.provider === 'google') {
       // Try to load from ai.gemini.api_key
       try {
-        const { data } = await supabase
+        console.log('🔑 Loading Gemini API key from app_config...');
+        const { data, error } = await supabase
           .from('app_config')
           .select('value')
           .eq('key', 'ai.gemini.api_key')
           .maybeSingle();
 
+        console.log('📊 API key config data:', data);
+        console.log('📊 API key config error:', error);
+
         if (data?.value) {
           apiKey = data.value;
+          console.log('✅ Loaded API key:', apiKey.substring(0, 20) + '...');
+          console.log('✅ API key length:', apiKey.length);
+        } else {
+          console.warn('⚠️ No API key found in config');
         }
       } catch (err) {
-        console.warn('Could not load Gemini API key:', err);
+        console.error('❌ Could not load Gemini API key:', err);
       }
     }
 
-    setFormData({ ...provider, apiKey });
-    setShowAddForm(false);
+    const newFormData = { ...provider, apiKey: apiKey || '' };
+    console.log('📝 Setting formData with apiKey:', apiKey ? apiKey.substring(0, 20) + '...' : '(empty)');
+    console.log('📝 Full formData:', { ...newFormData, apiKey: newFormData.apiKey ? `${newFormData.apiKey.substring(0, 20)}...` : '(empty)' });
+    setFormData(newFormData);
   };
 
   // Handle save provider
@@ -379,13 +393,24 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
               <div className="md:col-span-2">
                 <Label htmlFor="provider-apikey">API Key</Label>
                 <Input
+                  key={`apikey-${editingProvider?.id || 'new'}`}
                   id="provider-apikey"
-                  type="password"
-                  value={formData.apiKey}
+                  type="text"
+                  value={formData.apiKey || ''}
                   onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
                   placeholder="Nhập API key (để trống nếu dùng env variable)"
                   className="min-h-[44px] md:min-h-[40px]"
                 />
+                {formData.apiKey && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ✅ Key đã tải: {formData.apiKey.substring(0, 20)}... (độ dài: {formData.apiKey.length})
+                  </p>
+                )}
+                {!formData.apiKey && (
+                  <p className="text-xs text-red-500 mt-1">
+                    ⚠️ Chưa có API key
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center space-x-2">
