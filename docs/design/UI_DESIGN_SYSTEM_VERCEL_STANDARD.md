@@ -668,7 +668,490 @@ button:focus:not(:focus-visible) {
 
 ---
 
-**Version:** 1.0.0
-**Last Updated:** 2025-10-12
+## 🎨 Component Patterns & Best Practices
+
+### Pattern 1: List View with Inline Editing (Email Config Pattern)
+
+**Use Case:** Managing collections of items (configs, providers, resources)
+
+**Structure:**
+```tsx
+// List Container
+<div className="space-y-4">
+  {/* Search & Filters */}
+  <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+    <SearchInput />
+    <FilterButtons />
+  </div>
+
+  {/* Item Cards */}
+  {items.map(item => (
+    <Card
+      key={item.id}
+      className={active ? 'ring-2 ring-blue-500 bg-blue-50/50' : ''}
+    >
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between">
+          <ItemInfo />
+          <ActionButtons />
+        </div>
+      </CardContent>
+    </Card>
+  ))}
+
+  {/* Inline Edit Form */}
+  {editing && (
+    <Card className="border-2 border-blue-500">
+      <EditForm />
+    </Card>
+  )}
+</div>
+```
+
+**Visual Indicators:**
+- **Active Item**: `ring-2 ring-blue-500` + `bg-blue-50/50 dark:bg-blue-950/50`
+- **Edit Form**: `border-2 border-blue-500`
+- **Status Badge**: Green for active, secondary for inactive
+
+**Action Buttons Pattern:**
+```tsx
+<div className="flex items-center gap-2">
+  {!isActive && (
+    <Button size="sm" variant="outline" className="min-h-[40px]">
+      Kích hoạt
+    </Button>
+  )}
+  <Button size="sm" variant="outline" className="min-h-[40px]">
+    <Edit className="h-4 w-4" />
+  </Button>
+  <Button
+    size="sm"
+    variant="destructive"
+    disabled={isActive}
+    className="min-h-[40px]"
+  >
+    <Trash2 className="h-4 w-4" />
+  </Button>
+</div>
+```
+
+**Examples in Codebase:**
+- `src/pages/SystemAdmin.tsx` - Email Configuration section
+- `src/components/AIProviderList.tsx` - AI Provider management
+
+---
+
+### Pattern 2: Search & Filter Controls (Vercel Style)
+
+**Structure:**
+```tsx
+<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+  {/* Search Input - Left side */}
+  <div className="flex-1 w-full sm:max-w-sm">
+    <div className="relative">
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Input
+        placeholder="Search..."
+        className="pl-9 min-h-[44px] md:min-h-[40px]"
+      />
+    </div>
+  </div>
+
+  {/* Filter Buttons - Right side */}
+  <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+    <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px]">
+      All
+    </Button>
+    <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px]">
+      Active
+    </Button>
+    <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px]">
+      Inactive
+    </Button>
+  </div>
+</div>
+```
+
+**Key Features:**
+- Icon inside input (left-aligned with `pl-9`)
+- Responsive layout: vertical on mobile, horizontal on desktop
+- Filter buttons wrap on small screens
+- Consistent touch targets (44px mobile, 40px desktop)
+
+---
+
+### Pattern 3: Status Cards with Quick Actions
+
+**Structure:**
+```tsx
+<div className="p-4 bg-muted rounded-lg">
+  <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+    {/* Info Section */}
+    <div className="flex-1">
+      <div className="flex items-center gap-2 mb-2">
+        <h4 className="font-medium">Current Configuration</h4>
+        <Badge variant={isActive ? "default" : "secondary"}>
+          {isActive ? "Active" : "Inactive"}
+        </Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Provider: <span className="font-medium text-foreground">{value}</span>
+      </p>
+    </div>
+
+    {/* Quick Action */}
+    <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px]">
+      <Settings className="h-4 w-4 mr-2" />
+      Configure
+    </Button>
+  </div>
+</div>
+```
+
+**Visual Hierarchy:**
+- Badge inline with title for compact layout
+- Value highlighting with `font-medium text-foreground`
+- Quick action button on right (moves below on mobile)
+
+---
+
+### Pattern 4: Responsive Dialog & Form Layout
+
+**Dialog Sizing:**
+```tsx
+<Dialog>
+  <DialogContent className="max-w-[95vw] sm:max-w-md lg:max-w-lg max-h-[90vh] overflow-y-auto">
+    {/* Content */}
+  </DialogContent>
+</Dialog>
+```
+
+**Dialog Footer:**
+```tsx
+<DialogFooter className="flex-col sm:flex-row gap-2">
+  <Button
+    variant="outline"
+    className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+  >
+    Cancel
+  </Button>
+  <Button className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
+    Save
+  </Button>
+</DialogFooter>
+```
+
+**Form Grid:**
+```tsx
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div>
+    <Label>Field 1</Label>
+    <Input className="min-h-[44px] md:min-h-[40px]" />
+  </div>
+  <div>
+    <Label>Field 2</Label>
+    <Input className="min-h-[44px] md:min-h-[40px]" />
+  </div>
+</div>
+```
+
+---
+
+### Pattern 5: Table with Clickable Rows
+
+**Structure:**
+```tsx
+<div className="overflow-x-auto">
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead>Name</TableHead>
+        <TableHead>Status</TableHead>
+        <TableHead className="text-right">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {items.map(item => (
+        <TableRow
+          key={item.id}
+          className={`cursor-pointer hover:bg-muted/50 ${
+            isActive ? 'bg-blue-50 dark:bg-blue-950' : ''
+          }`}
+          onClick={() => handleSelect(item.id)}
+        >
+          <TableCell>{item.name}</TableCell>
+          <TableCell>
+            <Badge>{item.status}</Badge>
+          </TableCell>
+          <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+            <ActionButtons />
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</div>
+```
+
+**Key Features:**
+- Entire row clickable for selection
+- Hover state with `hover:bg-muted/50`
+- Active row highlighted with blue background
+- Action buttons prevent row click with `stopPropagation()`
+- Horizontal scroll on mobile with `overflow-x-auto`
+
+---
+
+### Pattern 6: Tab Navigation with Responsive Layout
+
+**Structure:**
+```tsx
+<Tabs defaultValue="basic" className="w-full">
+  <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1">
+    <TabsTrigger
+      value="basic"
+      className="min-h-[44px] md:min-h-[40px] text-xs sm:text-sm"
+    >
+      Basic Info
+    </TabsTrigger>
+    {/* More tabs... */}
+  </TabsList>
+
+  <TabsContent value="basic" className="space-y-4">
+    {/* Content */}
+  </TabsContent>
+</Tabs>
+```
+
+**Responsive Behavior:**
+- 2 columns on mobile, 4 columns on desktop
+- Smaller text on mobile (`text-xs sm:text-sm`)
+- Touch-friendly triggers (44px mobile, 40px desktop)
+
+---
+
+### Pattern 7: Action Button Groups
+
+**Header Action Buttons:**
+```tsx
+<HeaderActionButtonGroup>
+  <HeaderActionButton
+    icon={Plus}
+    onClick={handleAdd}
+  >
+    Add Item
+  </HeaderActionButton>
+  <HeaderActionButton
+    icon={Download}
+    onClick={handleExport}
+  >
+    Export
+  </HeaderActionButton>
+</HeaderActionButtonGroup>
+```
+
+**Component Definition** (`src/components/ui/header-action-button.tsx`):
+- Standardized white background with red text
+- Automatic touch target sizing (44px mobile, 40px desktop)
+- Icon + text layout
+- Flex-wrap container for responsive behavior
+
+---
+
+## 📋 Component Checklist for New Pages
+
+### Layout Structure
+- [ ] Use `ResponsiveContainer` wrapper
+- [ ] Page header with title and description
+- [ ] Search bar with icon (if needed)
+- [ ] Filter buttons (All/Active/Inactive pattern)
+- [ ] Action buttons group in top-right
+
+### List/Table Views
+- [ ] Card-based list for ≤20 items
+- [ ] Table with pagination for >20 items
+- [ ] Active item highlighted with ring-2 ring-blue-500
+- [ ] Hover states on interactive elements
+- [ ] Touch targets ≥44px (mobile), ≥40px (desktop)
+
+### Forms & Editing
+- [ ] Inline editing (not dialog) for single items
+- [ ] Dialog for complex multi-step forms
+- [ ] Grid layout: 1 col (mobile), 2 col (desktop)
+- [ ] Input heights: 44px (mobile), 40px (desktop)
+- [ ] Footer buttons: flex-col (mobile), flex-row (desktop)
+- [ ] Full-width buttons on mobile
+
+### Interactive Elements
+- [ ] Buttons have min-h-[44px] md:min-h-[40px]
+- [ ] Icon buttons have title attribute
+- [ ] Destructive actions have confirmation
+- [ ] Active states clearly visible
+- [ ] Loading states for async actions
+
+### Responsive Behavior
+- [ ] Mobile-first CSS approach
+- [ ] Breakpoints: sm(480px), md(768px), lg(1024px)
+- [ ] Flex direction: column → row at breakpoints
+- [ ] Width: w-full → w-auto at breakpoints
+- [ ] Text size: text-xs → text-sm/text-base
+
+---
+
+## 🎯 Real-World Examples
+
+### Email Configuration Management
+**File:** `src/pages/SystemAdmin.tsx` (lines 533-608)
+
+**Pattern Used:**
+- List view with inline editing
+- Active config highlighted with ring-2 ring-green-500
+- Inline action buttons (Kích hoạt, Sửa, Test, Xóa)
+- Edit form appears when "Sửa" clicked
+
+**Key Code:**
+```tsx
+{emailConfigs.map((config) => (
+  <Card key={config.id} className={config.is_active ? 'ring-2 ring-green-500' : ''}>
+    <CardContent className="p-4">
+      <div className="flex items-center justify-between">
+        <ItemInfo />
+        <ActionButtons />
+      </div>
+    </CardContent>
+  </Card>
+))}
+```
+
+---
+
+### AI Provider Management
+**File:** `src/components/AIProviderList.tsx`
+
+**Pattern Used:**
+- Card list with selection
+- Ring highlight for active provider (ring-2 ring-blue-500)
+- Inline edit form with border-2 border-blue-500
+- Add new button in top-right
+- Quick actions: Kích hoạt, Edit, Delete
+
+**Visual Hierarchy:**
+1. Search & filter controls
+2. Current configuration status card
+3. Provider list cards
+4. Inline edit form (when editing)
+
+---
+
+### Contract Management
+**File:** `src/components/ContractsManager.tsx`
+
+**Pattern Used:**
+- Table with responsive columns
+- Edit/Delete buttons with proper touch targets
+- Responsive dialog (95vw → sm:max-w-3xl → lg:max-w-5xl)
+- Tab navigation (2 cols mobile, 4 cols desktop)
+- Form footer with responsive buttons
+
+---
+
+## 🔧 Component Library Reference
+
+### Core Components
+
+**Button Touch Targets:**
+```tsx
+// Standard button
+<Button className="min-h-[44px] md:min-h-[40px]">Click me</Button>
+
+// Icon button with accessibility
+<Button
+  size="sm"
+  className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+  title="Edit item"
+>
+  <Edit className="h-4 w-4" />
+  <span className="sr-only">Edit</span>
+</Button>
+```
+
+**Responsive Input:**
+```tsx
+<Input
+  className="min-h-[44px] md:min-h-[40px]"
+  placeholder="Enter text..."
+/>
+```
+
+**Responsive Dialog:**
+```tsx
+<DialogContent className="max-w-[95vw] sm:max-w-md lg:max-w-lg">
+  <DialogHeader>...</DialogHeader>
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {/* Form fields */}
+  </div>
+  <DialogFooter className="flex-col sm:flex-row gap-2">
+    <Button className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
+      Save
+    </Button>
+  </DialogFooter>
+</DialogContent>
+```
+
+**Status Badge:**
+```tsx
+// Active/Success
+<Badge variant="default" className="bg-green-600">Active</Badge>
+
+// Inactive/Secondary
+<Badge variant="secondary">Inactive</Badge>
+
+// Error/Destructive
+<Badge variant="destructive">Error</Badge>
+
+// With icon
+<Badge variant="default">
+  <Check className="h-3 w-3 mr-1" />
+  Success
+</Badge>
+```
+
+---
+
+## 📊 Quick Reference Tables
+
+### Touch Target Sizes
+
+| Device | Minimum Size | Recommended | Usage |
+|--------|-------------|-------------|-------|
+| Mobile | 44px × 44px | 48px × 48px | Primary actions |
+| Desktop | 32px × 32px | 40px × 40px | Secondary actions |
+| Icon-only | 40px × 40px | 44px × 44px | Mobile all, Desktop icon buttons |
+
+### Spacing Scale (8px Grid)
+
+| Token | Value | Pixels | Usage |
+|-------|-------|--------|-------|
+| `gap-1` | 0.25rem | 4px | Tight spacing |
+| `gap-2` | 0.5rem | 8px | **Standard gap** |
+| `gap-3` | 0.75rem | 12px | Comfortable gap |
+| `gap-4` | 1rem | 16px | Section spacing |
+| `gap-6` | 1.5rem | 24px | Large spacing |
+| `gap-8` | 2rem | 32px | Major sections |
+
+### Dialog Max Widths
+
+| Size | Class | Mobile | Desktop | Usage |
+|------|-------|--------|---------|-------|
+| Small | `max-w-[95vw] sm:max-w-sm` | 95vw | 384px | Confirmations |
+| Medium | `max-w-[95vw] sm:max-w-md` | 95vw | 448px | Simple forms |
+| Large | `max-w-[95vw] sm:max-w-lg` | 95vw | 512px | Standard forms |
+| XLarge | `max-w-[95vw] sm:max-w-3xl lg:max-w-5xl` | 95vw | 768px→1024px | Complex forms |
+
+---
+
+**Version:** 2.0.0
+**Last Updated:** 2025-10-25
 **Based on:** [Vercel Design Guidelines](https://vercel.com/design/guidelines)
 **Framework:** React + Tailwind CSS + shadcn/ui
+**New in 2.0:** Component patterns, real-world examples, responsive best practices
