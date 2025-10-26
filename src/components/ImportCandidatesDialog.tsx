@@ -823,7 +823,7 @@ export function ImportCandidatesDialog({
               rawText,
               ocrConfidence: ocrConfidence || 0,
               userManualMode: aiMode,
-              fileName: fileResult.fileName,
+              fileName: currentFile.name,
               fileSize: currentFile.size
             };
             
