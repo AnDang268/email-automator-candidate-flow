@@ -53,6 +53,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [filterType, setFilterType] = useState<FilterType>('active'); // Default to 'active'
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Form state
   const [formData, setFormData] = useState<Partial<AIProvider>>({
@@ -227,6 +228,69 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
     });
   };
 
+  // Handle select/deselect
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  // Handle select all
+  const handleSelectAll = () => {
+    if (selectedIds.size === filteredProviders.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredProviders.map(p => p.id)));
+    }
+  };
+
+  // Handle bulk delete
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    // Check if trying to delete active provider
+    if (selectedIds.has(activeProviderId || '')) {
+      toast.error('Không thể xóa provider đang active');
+      return;
+    }
+
+    const count = selectedIds.size;
+    if (!confirm(`Bạn có chắc chắn muốn xóa ${count} provider(s)?`)) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          await AIConfigService.deleteProvider(id);
+          successCount++;
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to delete provider ${id}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast.success(`Đã xóa ${successCount} provider(s)`);
+      }
+      if (errorCount > 0) {
+        toast.error(`Lỗi khi xóa ${errorCount} provider(s)`);
+      }
+
+      setSelectedIds(new Set());
+      await loadProviders();
+      onProviderChange?.();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Lỗi khi xóa hàng loạt');
+    }
+  };
+
   // Filter providers
   const filteredProviders = providers.filter((provider) => {
     // Search filter
@@ -289,15 +353,45 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
           </Button>
         </div>
 
-        <Button
-          onClick={handleAddNew}
-          size="sm"
-          className="min-h-[44px] md:min-h-[40px]"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Thêm Provider
-        </Button>
+        <div className="flex gap-2">
+          {selectedIds.size > 0 && (
+            <Button
+              onClick={handleBulkDelete}
+              variant="destructive"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Xóa {selectedIds.size} mục
+            </Button>
+          )}
+          <Button
+            onClick={handleAddNew}
+            size="sm"
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Thêm Provider
+          </Button>
+        </div>
       </div>
+
+      {/* Bulk selection toolbar */}
+      {filteredProviders.length > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={selectedIds.size === filteredProviders.length && filteredProviders.length > 0}
+            onChange={handleSelectAll}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          <span className="text-muted-foreground">
+            {selectedIds.size > 0
+              ? `Đã chọn ${selectedIds.size} / ${filteredProviders.length}`
+              : 'Chọn tất cả'}
+          </span>
+        </div>
+      )}
 
       {/* Providers List */}
       <div className="space-y-2">
@@ -311,24 +405,34 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
             }`}
           >
             <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h4 className="font-semibold">{provider.name}</h4>
-                    {activeProviderId === provider.id && (
-                      <Badge variant="default" className="bg-blue-600">
-                        <Check className="h-3 w-3 mr-1" />
-                        Đang dùng
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {provider.provider} • {provider.model}
-                  </p>
-                </div>
+              <div className="flex items-center gap-3">
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(provider.id)}
+                  onChange={() => handleSelectToggle(provider.id)}
+                  disabled={activeProviderId === provider.id}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
 
-                {/* Action Buttons */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between flex-1">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="font-semibold">{provider.name}</h4>
+                      {activeProviderId === provider.id && (
+                        <Badge variant="default" className="bg-blue-600">
+                          <Check className="h-3 w-3 mr-1" />
+                          Đang dùng
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {provider.provider} • {provider.model}
+                    </p>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-2">
                   {activeProviderId !== provider.id && (
                     <Button
                       size="sm"
@@ -358,6 +462,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
+                  </div>
                 </div>
               </div>
             </CardContent>

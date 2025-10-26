@@ -24,6 +24,8 @@ import {
   Save,
   Star,
   Activity,
+  CheckCircle,
+  XCircle,
 } from 'lucide-react';
 import { ocrAppConfigService } from '@/services/ocrAppConfigService';
 import type { OCRProvider } from '@/services/ocrAppConfigService';
@@ -41,6 +43,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [editingProvider, setEditingProvider] = useState<OCRProvider | null>(null);
   const [filterType, setFilterType] = useState<FilterType>('active');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Form state
   const [formData, setFormData] = useState({
@@ -147,6 +150,68 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
     });
   };
 
+  // Handle select/deselect
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  // Handle select all
+  const handleSelectAll = () => {
+    if (selectedIds.size === filteredProviders.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredProviders.map(p => p.id)));
+    }
+  };
+
+  // Handle bulk enable
+  const handleBulkEnable = async (enable: boolean) => {
+    if (selectedIds.size === 0) return;
+
+    const count = selectedIds.size;
+    const action = enable ? 'bật' : 'tắt';
+    if (!confirm(`Bạn có chắc chắn muốn ${action} ${count} provider(s)?`)) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const result = await ocrAppConfigService.toggleProvider(id, enable);
+          if (result.success) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to toggle provider ${id}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast.success(`Đã ${action} ${successCount} provider(s)`);
+      }
+      if (errorCount > 0) {
+        toast.error(`Lỗi khi ${action} ${errorCount} provider(s)`);
+      }
+
+      setSelectedIds(new Set());
+      await loadProviders();
+      onProviderChange?.();
+    } catch (error) {
+      console.error('Bulk toggle failed:', error);
+      toast.error('Lỗi khi thao tác hàng loạt');
+    }
+  };
+
   // Filter providers
   const filteredProviders = providers.filter((provider) => {
     if (filterType === 'active') {
@@ -168,33 +233,76 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
 
   return (
     <div className="space-y-4">
-      {/* Filter buttons */}
-      <div className="flex gap-2">
-        <Button
-          variant={filterType === 'all' ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setFilterType('all')}
-          className="min-h-[44px] md:min-h-[40px]"
-        >
-          All ({providers.length})
-        </Button>
-        <Button
-          variant={filterType === 'active' ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setFilterType('active')}
-          className="min-h-[44px] md:min-h-[40px]"
-        >
-          Active ({providers.filter(p => p.enabled).length})
-        </Button>
-        <Button
-          variant={filterType === 'inactive' ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setFilterType('inactive')}
-          className="min-h-[44px] md:min-h-[40px]"
-        >
-          Inactive ({providers.filter(p => !p.enabled).length})
-        </Button>
+      {/* Filter buttons and bulk actions */}
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+        <div className="flex gap-2">
+          <Button
+            variant={filterType === 'all' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('all')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            All ({providers.length})
+          </Button>
+          <Button
+            variant={filterType === 'active' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('active')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Active ({providers.filter(p => p.enabled).length})
+          </Button>
+          <Button
+            variant={filterType === 'inactive' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('inactive')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Inactive ({providers.filter(p => !p.enabled).length})
+          </Button>
+        </div>
+
+        {/* Bulk action buttons */}
+        {selectedIds.size > 0 && (
+          <div className="flex gap-2">
+            <Button
+              onClick={() => handleBulkEnable(true)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Bật {selectedIds.size} mục
+            </Button>
+            <Button
+              onClick={() => handleBulkEnable(false)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <XCircle className="h-4 w-4 mr-2" />
+              Tắt {selectedIds.size} mục
+            </Button>
+          </div>
+        )}
       </div>
+
+      {/* Bulk selection toolbar */}
+      {filteredProviders.length > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={selectedIds.size === filteredProviders.length && filteredProviders.length > 0}
+            onChange={handleSelectAll}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          <span className="text-muted-foreground">
+            {selectedIds.size > 0
+              ? `Đã chọn ${selectedIds.size} / ${filteredProviders.length}`
+              : 'Chọn tất cả'}
+          </span>
+        </div>
+      )}
 
       {/* Providers List */}
       <div className="space-y-2">
@@ -208,41 +316,50 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
             }`}
           >
             <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h4 className="font-semibold">{provider.display_name}</h4>
-                    {provider.is_default && (
-                      <Badge variant="default" className="bg-blue-600">
-                        <Star className="h-3 w-3 mr-1" />
-                        Mặc định
-                      </Badge>
-                    )}
-                    <Badge variant={provider.enabled ? 'default' : 'secondary'}>
-                      {provider.enabled ? 'Bật' : 'Tắt'}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    {provider.description}
-                  </p>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Activity className="h-3 w-3" />
-                      <span>{provider.total_requests || 0} requests</span>
-                    </div>
-                    {provider.success_rate !== undefined && (
-                      <span>Success: {provider.success_rate.toFixed(1)}%</span>
-                    )}
-                    {provider.config.apiKey && (
-                      <Badge variant="outline" className="text-xs">
-                        API Key: {provider.config.apiKey.substring(0, 8)}...
-                      </Badge>
-                    )}
-                  </div>
-                </div>
+              <div className="flex items-center gap-3">
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(provider.id)}
+                  onChange={() => handleSelectToggle(provider.id)}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
 
-                {/* Action Buttons */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between flex-1">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="font-semibold">{provider.display_name}</h4>
+                      {provider.is_default && (
+                        <Badge variant="default" className="bg-blue-600">
+                          <Star className="h-3 w-3 mr-1" />
+                          Mặc định
+                        </Badge>
+                      )}
+                      <Badge variant={provider.enabled ? 'default' : 'secondary'}>
+                        {provider.enabled ? 'Bật' : 'Tắt'}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      {provider.description}
+                    </p>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Activity className="h-3 w-3" />
+                        <span>{provider.total_requests || 0} requests</span>
+                      </div>
+                      {provider.success_rate !== undefined && (
+                        <span>Success: {provider.success_rate.toFixed(1)}%</span>
+                      )}
+                      {provider.config.apiKey && (
+                        <Badge variant="outline" className="text-xs">
+                          API Key: {provider.config.apiKey.substring(0, 8)}...
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-2">
                   <Switch
                     checked={provider.enabled}
                     onCheckedChange={(checked) => handleToggle(provider.id, checked)}
@@ -268,6 +385,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
+                  </div>
                 </div>
               </div>
             </CardContent>

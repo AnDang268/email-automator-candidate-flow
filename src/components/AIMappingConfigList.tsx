@@ -45,6 +45,7 @@ export function AIMappingConfigList({ onConfigChange }: AIMappingConfigListProps
   const [isLoading, setIsLoading] = useState(true);
   const [editingConfig, setEditingConfig] = useState<AIMappingConfig | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   // Form state
   const [formData, setFormData] = useState<Partial<AIMappingConfig>>({
@@ -202,6 +203,73 @@ export function AIMappingConfigList({ onConfigChange }: AIMappingConfigListProps
     });
   };
 
+  // Handle select/deselect
+  const handleSelectToggle = (id: number) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  // Handle select all
+  const handleSelectAll = () => {
+    if (selectedIds.size === configs.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(configs.map(c => c.id)));
+    }
+  };
+
+  // Handle bulk delete
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    // Check if trying to delete active config
+    if (activeConfigId && selectedIds.has(activeConfigId)) {
+      toast.error('Không thể xóa cấu hình đang active');
+      return;
+    }
+
+    const count = selectedIds.size;
+    if (!confirm(`Bạn có chắc chắn muốn xóa ${count} cấu hình?`)) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const result = await aiMappingConfigService.deleteConfig(id);
+          if (result.success) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to delete config ${id}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast.success(`Đã xóa ${successCount} cấu hình`);
+      }
+      if (errorCount > 0) {
+        toast.error(`Lỗi khi xóa ${errorCount} cấu hình`);
+      }
+
+      setSelectedIds(new Set());
+      await loadConfigs();
+      onConfigChange?.();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Lỗi khi xóa hàng loạt');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="text-center py-8">
@@ -213,20 +281,50 @@ export function AIMappingConfigList({ onConfigChange }: AIMappingConfigListProps
 
   return (
     <div className="space-y-4">
-      {/* Header với button Thêm */}
+      {/* Header với button Thêm và Xóa */}
       <div className="flex justify-between items-center">
         <p className="text-sm text-muted-foreground">
           {configs.length} cấu hình
         </p>
-        <Button
-          onClick={handleAddNew}
-          size="sm"
-          className="min-h-[44px] md:min-h-[40px]"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Thêm cấu hình
-        </Button>
+        <div className="flex gap-2">
+          {selectedIds.size > 0 && (
+            <Button
+              onClick={handleBulkDelete}
+              variant="destructive"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Xóa {selectedIds.size} mục
+            </Button>
+          )}
+          <Button
+            onClick={handleAddNew}
+            size="sm"
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Thêm cấu hình
+          </Button>
+        </div>
       </div>
+
+      {/* Bulk selection toolbar */}
+      {configs.length > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={selectedIds.size === configs.length && configs.length > 0}
+            onChange={handleSelectAll}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          <span className="text-muted-foreground">
+            {selectedIds.size > 0
+              ? `Đã chọn ${selectedIds.size} / ${configs.length}`
+              : 'Chọn tất cả'}
+          </span>
+        </div>
+      )}
 
       {/* Configs List */}
       <div className="space-y-2">
@@ -240,29 +338,39 @@ export function AIMappingConfigList({ onConfigChange }: AIMappingConfigListProps
             }`}
           >
             <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h4 className="font-semibold">{config.name}</h4>
-                    {config.enabled && (
-                      <Badge variant="default" className="bg-blue-600">
-                        <Check className="h-3 w-3 mr-1" />
-                        Đang dùng
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {config.description || 'Không có mô tả'}
-                  </p>
-                  <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                    <span>AI: {config.ai_provider} • {config.ai_model}</span>
-                    <span>OCR ≥ {config.min_ocr_confidence}%</span>
-                    <span>Timeout: {config.timeout_seconds}s</span>
-                  </div>
-                </div>
+              <div className="flex items-center gap-3">
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(config.id)}
+                  onChange={() => handleSelectToggle(config.id)}
+                  disabled={config.enabled}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
 
-                {/* Action Buttons */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between flex-1">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="font-semibold">{config.name}</h4>
+                      {config.enabled && (
+                        <Badge variant="default" className="bg-blue-600">
+                          <Check className="h-3 w-3 mr-1" />
+                          Đang dùng
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {config.description || 'Không có mô tả'}
+                    </p>
+                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                      <span>AI: {config.ai_provider} • {config.ai_model}</span>
+                      <span>OCR ≥ {config.min_ocr_confidence}%</span>
+                      <span>Timeout: {config.timeout_seconds}s</span>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center gap-2">
                   {!config.enabled && (
                     <Button
                       size="sm"
@@ -292,6 +400,7 @@ export function AIMappingConfigList({ onConfigChange }: AIMappingConfigListProps
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
+                  </div>
                 </div>
               </div>
             </CardContent>
