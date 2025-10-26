@@ -8,6 +8,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { proxiedAIService } from './proxiedAIService';
+import { AIConfigService } from './aiConfigService';
 
 export interface DocumentClassificationResult {
   category: 'resume' | 'cover_letter' | 'certificate' | 'contract' | 'invoice' | 'manual' | 'other';
@@ -46,12 +47,29 @@ export interface AssetExtractionResult {
 
 export class AIDocumentService {
   private genAI: GoogleGenerativeAI | null = null;
+  private activeProvider: any = null;
   
   constructor() {
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-    if (apiKey) {
-      this.genAI = new GoogleGenerativeAI(apiKey);
+    // Initialize will be called when needed
+  }
+
+  /**
+   * Initialize AI service with provider from app_config
+   */
+  private async initialize(): Promise<void> {
+    if (this.genAI) return; // Already initialized
+
+    const activeProvider = await AIConfigService.getActiveProvider();
+    if (!activeProvider || activeProvider.provider !== 'google') {
+      throw new Error('No Google AI provider configured. Please configure in System Admin.');
     }
+
+    if (!activeProvider.apiKey) {
+      throw new Error('Google AI API key not configured in active provider');
+    }
+
+    this.activeProvider = activeProvider;
+    this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
   }
 
   /**
@@ -61,12 +79,16 @@ export class AIDocumentService {
     content: string, 
     filename?: string
   ): Promise<DocumentClassificationResult> {
-    if (!this.genAI) {
-      throw new Error('AI service not configured');
-    }
+    await this.initialize();
 
     try {
-      const model = this.genAI.getGenerativeModel({ model: "gemini-pro" });
+      if (!this.genAI) {
+        throw new Error('AI service initialization failed');
+      }
+      
+      // Use model from active provider
+      const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
+      const model = this.genAI.getGenerativeModel({ model: modelName });
       
       const prompt = `
 Analyze this document content and classify it. Return a JSON response with:
@@ -115,6 +137,8 @@ Response format:
    * ENHANCED: Uses CORS-free proxy first, fallback to direct API
    */
   async extractCandidateData(content: string): Promise<CandidateExtractionResult> {
+    await this.initialize();
+    
     try {
       // PRIORITY 1: Try CORS-free proxied AI service
       console.log('🔄 Attempting CORS-free candidate extraction...');
@@ -196,7 +220,9 @@ ${content.substring(0, 3000)}
       }
 
       console.log('🔄 Falling back to direct Gemini API...');
-      const model = this.genAI.getGenerativeModel({ model: "gemini-pro" });
+      // Use model from active provider
+      const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
+      const model = this.genAI.getGenerativeModel({ model: modelName });
       
       const prompt = `
 You are a professional CV parser. Extract ONLY the actual information from this resume/CV.
@@ -287,12 +313,16 @@ ${content.substring(0, 3000)}
    * Extract asset information from manuals/specifications
    */
   async extractAssetData(content: string): Promise<AssetExtractionResult> {
+    await this.initialize();
+    
     if (!this.genAI) {
-      throw new Error('AI service not configured');
+      throw new Error('AI service initialization failed');
     }
 
     try {
-      const model = this.genAI.getGenerativeModel({ model: "gemini-pro" });
+      // Use model from active provider
+      const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
+      const model = this.genAI.getGenerativeModel({ model: modelName });
       
       const prompt = `
 Extract asset/equipment information from this document. Return JSON format:

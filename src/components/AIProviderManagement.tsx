@@ -114,11 +114,11 @@ export function AIProviderManagement({
       maxTokens: 8192
     },
     {
-      id: 'gemini-2.0-flash',
-      name: 'Gemini 2.0 Flash (Experimental)',
+      id: 'gemini-1.5-flash-8b',
+      name: 'Gemini 1.5 Flash 8B',
       provider: 'google',
-      model: 'gemini-2.0-flash-exp',
-      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent',
+      model: 'gemini-1.5-flash-8b-latest',
+      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-8b-latest:generateContent',
       temperature: 0.7,
       maxTokens: 8192
     },

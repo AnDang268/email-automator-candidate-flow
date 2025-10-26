@@ -19,6 +19,7 @@ export class AIPromptBasedExtractor {
   private genAI: GoogleGenerativeAI | null = null;
   private prompts: AIExtractionPrompt[] = [];
   private lastExtractionResults: PromptBasedExtractionResult | null = null; // ← CACHE
+  private activeProvider: any = null; // Store active provider config
 
   /**
    * Initialize với API key từ config
@@ -55,6 +56,8 @@ export class AIPromptBasedExtractor {
       throw new Error('Gemini API key not configured in active provider');
     }
 
+    // Store active provider for later use
+    this.activeProvider = activeProvider;
     this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
     
     // Load active prompts
@@ -182,8 +185,10 @@ Return a single JSON object with these exact keys:
 Remember: Return ONLY the JSON object, nothing else!
 `;
 
+    // Use model from active provider instead of hardcoding
+    const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
     const model = this.genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: modelName,
       generationConfig: {
         temperature: 0.1, // Low temperature for consistent extraction
         topP: 0.8,
@@ -322,7 +327,9 @@ Remember: Return ONLY the JSON object, nothing else!
       throw new Error('AI not initialized');
     }
 
-    const model = this.genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+    // Use model from active provider instead of hardcoding
+    const modelName = this.activeProvider?.model || "gemini-1.5-flash-latest";
+    const model = this.genAI.getGenerativeModel({ model: modelName });
 
     // Build prompt với template từ database
     const fullPrompt = `
