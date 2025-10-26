@@ -778,13 +778,16 @@ export class VietnameseCVExtractor {
     console.log(`📝 Looking in text: "${text.substring(0, 200)}..."`);
     
     // STEP 1: Look for emails with possible corruption/concatenation
+    // ✅ ENHANCED: Support Unicode emails (Vietnamese domains, IDN)
     const emailPatterns = [
-      // Standard email pattern
+      // Unicode-aware email pattern (supports Vietnamese and international chars)
+      /[\p{L}0-9._%+-]+@[\p{L}0-9.-]+\.[\p{L}]{2,}/gu,
+      // Standard ASCII email pattern (fallback)
       /[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
       // Email that might be concatenated with other text
-      /([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})[^a-zA-Z0-9@._-]*/g,
+      /([\p{L}0-9._%+-]+@[\p{L}0-9.-]+\.[\p{L}]{2,})[^\p{L}0-9@._-]*/gu,
       // Email within metadata context
-      /mailto:([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g
+      /mailto:([\p{L}0-9._%+-]+@[\p{L}0-9.-]+\.[\p{L}]{2,})/gu
     ];
 
     const foundEmails: Array<{email: string; position: number; priority: number}> = [];

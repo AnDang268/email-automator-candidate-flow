@@ -7,6 +7,7 @@
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AIPromptService } from './aiPromptService';
+import { FuzzyValidator } from './fuzzyValidator';
 import type { AIExtractionPrompt, AIExtractionResult } from '@/types/aiPrompt';
 import { AIConfigService } from './aiConfigService';
 
@@ -219,8 +220,91 @@ Remember: Return ONLY the JSON object, nothing else!
         value = isNaN(num) ? null : num;
       }
 
-      // Validate
-      const validatedResult = AIPromptService.validateResult(value, prompt);
+      // ⭐ NEW: Fuzzy validation against original CV text
+      let fuzzyValidated = value;
+      let fuzzyWarning: string | undefined;
+
+      if (value && typeof value === 'string') {
+        switch (prompt.field_name) {
+          case 'full_name': {
+            const fuzzyResult = FuzzyValidator.validateFullName(value, cvText);
+            if (fuzzyResult.matched && fuzzyResult.correctedValue && fuzzyResult.correctedValue !== value) {
+              console.warn(`🔧 AI extracted name corrected: "${value}" → "${fuzzyResult.correctedValue}" (${fuzzyResult.confidence}% confidence)`);
+              fuzzyValidated = fuzzyResult.correctedValue;
+              fuzzyWarning = `AI corrected by fuzzy match: ${fuzzyResult.reason}`;
+            } else if (!fuzzyResult.matched) {
+              console.error(`❌ Fuzzy validation failed for full_name: ${fuzzyResult.reason}`);
+              fuzzyWarning = `Fuzzy validation failed: ${fuzzyResult.reason}`;
+            } else {
+              console.log(`✅ Fuzzy validation passed for full_name (${fuzzyResult.confidence}% confidence)`);
+            }
+            break;
+          }
+
+          case 'email': {
+            const fuzzyResult = FuzzyValidator.validateEmail(value, cvText);
+            if (fuzzyResult.matched && fuzzyResult.correctedValue && fuzzyResult.correctedValue !== value) {
+              console.warn(`🔧 AI extracted email corrected: "${value}" → "${fuzzyResult.correctedValue}"`);
+              fuzzyValidated = fuzzyResult.correctedValue;
+              fuzzyWarning = `AI corrected: ${fuzzyResult.reason}`;
+            } else if (!fuzzyResult.matched && fuzzyResult.correctedValue) {
+              // AI completely wrong, use corrected value
+              console.error(`❌ AI email wrong: "${value}" → Using found email: "${fuzzyResult.correctedValue}"`);
+              fuzzyValidated = fuzzyResult.correctedValue;
+              fuzzyWarning = `AI replaced with found email: ${fuzzyResult.reason}`;
+            }
+            break;
+          }
+
+          case 'phone': {
+            const fuzzyResult = FuzzyValidator.validatePhone(value, cvText);
+            if (fuzzyResult.matched && fuzzyResult.correctedValue && fuzzyResult.correctedValue !== value) {
+              console.warn(`🔧 AI extracted phone corrected: "${value}" → "${fuzzyResult.correctedValue}"`);
+              fuzzyValidated = fuzzyResult.correctedValue;
+              fuzzyWarning = `AI corrected: ${fuzzyResult.reason}`;
+            } else if (!fuzzyResult.matched && fuzzyResult.correctedValue) {
+              console.error(`❌ AI phone wrong: "${value}" → Using found phone: "${fuzzyResult.correctedValue}"`);
+              fuzzyValidated = fuzzyResult.correctedValue;
+              fuzzyWarning = `AI replaced with found phone: ${fuzzyResult.reason}`;
+            }
+            break;
+          }
+        }
+      }
+
+      // Handle case where AI returned null but fuzzy validator found value
+      if (!value) {
+        switch (prompt.field_name) {
+          case 'email': {
+            const fuzzyResult = FuzzyValidator.validateEmail('', cvText);
+            if (fuzzyResult.correctedValue) {
+              console.warn(`🔧 AI missed email, fuzzy validator found: "${fuzzyResult.correctedValue}"`);
+              fuzzyValidated = fuzzyResult.correctedValue;
+              fuzzyWarning = `AI missed, fuzzy found: ${fuzzyResult.reason}`;
+            }
+            break;
+          }
+
+          case 'phone': {
+            const fuzzyResult = FuzzyValidator.validatePhone('', cvText);
+            if (fuzzyResult.correctedValue) {
+              console.warn(`🔧 AI missed phone, fuzzy validator found: "${fuzzyResult.correctedValue}"`);
+              fuzzyValidated = fuzzyResult.correctedValue;
+              fuzzyWarning = `AI missed, fuzzy found: ${fuzzyResult.reason}`;
+            }
+            break;
+          }
+        }
+      }
+
+      // Validate with corrected value
+      const validatedResult = AIPromptService.validateResult(fuzzyValidated, prompt);
+
+      // Add fuzzy warning to validation result
+      if (fuzzyWarning) {
+        validatedResult.validation_error = fuzzyWarning;
+      }
+
       results[prompt.field_name] = validatedResult;
     }
 
