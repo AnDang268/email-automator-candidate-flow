@@ -62,7 +62,11 @@ export class ClientSidePDFParser {
       }
 
       // Step 3: Check if this is an image-based PDF (only if text extraction produced poor results)
-      const isImageBased = OCRService.isImageBasedPDF(extractedText);
+      const isImageBased =
+        OCRService.isImageBasedPDF(extractedText) ||
+        file.name.toLowerCase().includes('scan') ||
+        file.name.toLowerCase().includes('image') ||
+        file.name.toLowerCase().includes('scanned');
       const ocrThreshold = PDFProcessingConfig.getThreshold('ocrProcessing');
 
       if (isImageBased || extractedText.length < ocrThreshold.minCharacters * 2) {

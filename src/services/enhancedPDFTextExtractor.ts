@@ -92,8 +92,21 @@ export class EnhancedPDFTextExtractor {
     }
     
     if (!bestResult) {
-      console.error("❌ All extraction methods failed to produce valid text");
-      throw new Error("Could not extract readable text from PDF using any method. The PDF may be corrupted, encrypted, or contain only images. Please try converting to a text-based PDF or use OCR processing.");
+      console.warn("⚠️ All extraction methods failed to produce valid text - this may be an image-based PDF");
+      console.log("🔄 Returning empty result to allow OCR fallback processing");
+
+      // Return empty result instead of throwing - allows OCR to process image-based PDFs
+      return {
+        text: "",
+        confidence: 0,
+        method: 'no-text-found (image-based PDF)',
+        metadata: {
+          totalCharacters: 0,
+          vietnameseCharacters: 0,
+          cleanedCharacters: 0,
+          extractionMethods: ['all-text-methods-failed']
+        }
+      };
     }
     
     console.log(`✅ Best extraction result:`, {
