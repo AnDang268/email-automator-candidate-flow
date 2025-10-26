@@ -96,11 +96,19 @@ export class AIConfigService {
         category: data?.category
       });
 
-      // If no data or error, use environment fallback
+      // If no data or error, try service_role access
       if (error || !data || !data.value) {
-        console.warn('⚠️ Database configuration not available, using environment fallback');
+        console.warn('⚠️ Anonymous/authenticated access failed, trying service_role access');
         console.warn('Database error:', error?.message || 'No data found');
-        return await this.getEnvironmentFallbackProviders();
+        
+        try {
+          const { AIAdminService } = await import('./aiAdminService');
+          return await AIAdminService.getProvidersListAdmin();
+        } catch (adminError) {
+          console.warn('⚠️ Service_role access also failed, using environment fallback');
+          console.warn('Admin error:', adminError instanceof Error ? adminError.message : adminError);
+          return await this.getEnvironmentFallbackProviders();
+        }
       }
 
       // Parse value - handle different formats
@@ -146,10 +154,16 @@ export class AIConfigService {
       return value as AIProvider[];
     } catch (err) {
       console.error('❌ Critical error loading AI providers from database:', err);
-      console.warn('⚠️ Falling back to environment variables');
       
-      // Fall back to environment variables for CV import functionality
-      return await this.getEnvironmentFallbackProviders();
+      try {
+        console.log('🔄 Trying service_role access as fallback...');
+        const { AIAdminService } = await import('./aiAdminService');
+        return await AIAdminService.getProvidersListAdmin();
+      } catch (adminError) {
+        console.warn('⚠️ Service_role access failed, using environment variables');
+        console.warn('Admin error:', adminError instanceof Error ? adminError.message : adminError);
+        return await this.getEnvironmentFallbackProviders();
+      }
     }
   }
 
@@ -189,15 +203,21 @@ export class AIConfigService {
              providers.find(p => p.enabled) || 
              providers[0] || null; // Fallback to first provider even if not enabled
     } catch (err) {
-      console.error('❌ Failed to get active AI provider from database, trying environment fallback:', err);
+      console.error('❌ Failed to get active AI provider from database:', err);
       
-      // Try environment fallback
       try {
-        const envProviders = await this.getEnvironmentFallbackProviders();
-        return envProviders.find(p => p.enabled) || envProviders[0] || null;
-      } catch (envErr) {
-        console.error('❌ Environment fallback also failed:', envErr);
-        return null;
+        console.log('🔄 Trying service_role access for active provider...');
+        const { AIAdminService } = await import('./aiAdminService');
+        return await AIAdminService.getActiveProviderAdmin();
+      } catch (adminError) {
+        console.warn('⚠️ Service_role access failed, trying environment fallback');
+        try {
+          const envProviders = await this.getEnvironmentFallbackProviders();
+          return envProviders.find(p => p.enabled) || envProviders[0] || null;
+        } catch (envErr) {
+          console.error('❌ All fallback methods failed:', envErr);
+          return null;
+        }
       }
     }
   }
