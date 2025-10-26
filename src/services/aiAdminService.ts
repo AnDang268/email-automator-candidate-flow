@@ -5,20 +5,58 @@
 
 import { createClient } from '@supabase/supabase-js';
 
+import { supabase } from '@/integrations/supabase/client';
+
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const serviceRoleKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1MjEzNDg3MiwiZXhwIjoyMDY3NzEwODcyfQ.O9w2yjwFr9ClmmjsGQxbd7Nu7D15mxrokZ4iD15dnRw';
 
 if (!supabaseUrl) {
   throw new Error('Missing VITE_SUPABASE_URL environment variable');
 }
 
-// Create service_role client to bypass RLS
-const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false
+// Global admin client - will be initialized when needed
+let supabaseAdmin: any = null;
+
+/**
+ * Initialize admin client with service_role key from app_config
+ */
+async function initializeAdminClient() {
+  if (supabaseAdmin) {
+    return supabaseAdmin;
   }
-});
+
+  try {
+    // Try to get service_role key from app_config using anon client
+    const { data, error } = await supabase
+      .from('app_config')
+      .select('value')
+      .eq('key', 'supabase.service_role_key')
+      .maybeSingle();
+
+    let serviceRoleKey: string;
+
+    if (error || !data || !data.value) {
+      console.warn('⚠️ Could not read service_role key from app_config, using hardcoded fallback');
+      // Fallback to hardcoded key if app_config not accessible
+      serviceRoleKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1MjEzNDg3MiwiZXhwIjoyMDY3NzEwODcyfQ.O9w2yjwFr9ClmmjsGQxbd7Nu7D15mxrokZ4iD15dnRw';
+    } else {
+      serviceRoleKey = data.value;
+      console.log('✅ Service role key loaded from app_config');
+    }
+
+    // Create service_role client to bypass RLS
+    supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    });
+
+    return supabaseAdmin;
+  } catch (err) {
+    console.error('❌ Failed to initialize admin client:', err);
+    throw err;
+  }
+}
 
 export interface AIProvider {
   id: string;
@@ -47,7 +85,8 @@ export class AIAdminService {
     try {
       console.log('🔑 Fetching AI providers with service_role key...');
       
-      const { data, error } = await supabaseAdmin
+      const adminClient = await initializeAdminClient();
+      const { data, error } = await adminClient
         .from('app_config')
         .select('key, value, is_public, category')
         .eq('key', 'ai_providers_list')
@@ -101,7 +140,8 @@ export class AIAdminService {
       console.log('🔑 Fetching active AI provider with service_role key...');
       
       // First get active provider ID
-      const { data: activeData, error: activeError } = await supabaseAdmin
+      const adminClient = await initializeAdminClient();
+      const { data: activeData, error: activeError } = await adminClient
         .from('app_config')
         .select('value')
         .eq('key', 'ai.active_provider')
