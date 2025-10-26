@@ -1118,6 +1118,211 @@ button:focus:not(:focus-visible) {
 
 ---
 
+## Pattern 8: Bulk Operations (Selection & Batch Actions)
+
+**Use Case:** List views requiring bulk delete, enable/disable, or other batch operations
+
+**Structure:**
+```tsx
+<div className="space-y-4">
+  {/* Header with bulk action buttons */}
+  <div className="flex justify-between items-center">
+    <p className="text-sm text-muted-foreground">{total} items</p>
+    <div className="flex gap-2">
+      {selectedIds.size > 0 && (
+        <Button onClick={handleBulkAction} variant="destructive">
+          <Trash2 className="h-4 w-4 mr-2" />
+          Xóa {selectedIds.size} mục
+        </Button>
+      )}
+      <Button onClick={handleAdd}>
+        <Plus className="h-4 w-4 mr-2" />
+        Add Item
+      </Button>
+    </div>
+  </div>
+
+  {/* Select all toolbar */}
+  {items.length > 0 && (
+    <div className="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={selectedIds.size === items.length}
+        onChange={handleSelectAll}
+        className="h-4 w-4 rounded border-gray-300"
+      />
+      <span className="text-muted-foreground">
+        {selectedIds.size > 0
+          ? `Đã chọn ${selectedIds.size} / ${items.length}`
+          : 'Chọn tất cả'}
+      </span>
+    </div>
+  )}
+
+  {/* List with checkboxes */}
+  <div className="space-y-2">
+    {items.map((item) => (
+      <Card key={item.id}>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            {/* Checkbox */}
+            <input
+              type="checkbox"
+              checked={selectedIds.has(item.id)}
+              onChange={() => handleSelectToggle(item.id)}
+              disabled={isProtected(item)}
+              className="h-4 w-4 rounded border-gray-300"
+            />
+
+            {/* Content */}
+            <div className="flex-1">
+              <h4 className="font-semibold">{item.name}</h4>
+              <p className="text-sm text-muted-foreground">{item.description}</p>
+            </div>
+
+            {/* Actions */}
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => handleEdit(item)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    ))}
+  </div>
+</div>
+```
+
+**State Management:**
+```tsx
+const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+// Toggle individual item
+const handleSelectToggle = (id: string) => {
+  const newSelected = new Set(selectedIds);
+  if (newSelected.has(id)) {
+    newSelected.delete(id);
+  } else {
+    newSelected.add(id);
+  }
+  setSelectedIds(newSelected);
+};
+
+// Select all
+const handleSelectAll = () => {
+  if (selectedIds.size === items.length) {
+    setSelectedIds(new Set());
+  } else {
+    setSelectedIds(new Set(items.map(i => i.id)));
+  }
+};
+
+// Bulk operation with error handling
+const handleBulkDelete = async () => {
+  if (selectedIds.size === 0) return;
+
+  // Check protection
+  const hasProtected = Array.from(selectedIds).some(id => isProtected(id));
+  if (hasProtected) {
+    toast.error('Không thể xóa items được bảo vệ');
+    return;
+  }
+
+  const count = selectedIds.size;
+  if (!confirm(`Xóa ${count} item(s)?`)) return;
+
+  try {
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const id of selectedIds) {
+      try {
+        await deleteItem(id);
+        successCount++;
+      } catch (error) {
+        errorCount++;
+        console.error(`Failed to delete ${id}:`, error);
+      }
+    }
+
+    if (successCount > 0) {
+      toast.success(`Đã xóa ${successCount} item(s)`);
+    }
+    if (errorCount > 0) {
+      toast.error(`Lỗi khi xóa ${errorCount} item(s)`);
+    }
+
+    setSelectedIds(new Set());
+    await reloadData();
+  } catch (error) {
+    toast.error('Lỗi khi xóa hàng loạt');
+  }
+};
+```
+
+**Protection Rules:**
+```tsx
+// Disable checkbox for protected items
+disabled={item.isActive || item.isDefault}
+
+// Visual indication
+className={`h-4 w-4 rounded border-gray-300 ${
+  isProtected(item) ? 'opacity-50 cursor-not-allowed' : ''
+}`}
+```
+
+**Variants:**
+
+**1. Bulk Delete (Destructive Action):**
+```tsx
+<Button onClick={handleBulkDelete} variant="destructive" size="sm">
+  <Trash2 className="h-4 w-4 mr-2" />
+  Xóa {selectedIds.size} mục
+</Button>
+```
+
+**2. Bulk Enable/Disable (Toggle Action):**
+```tsx
+{selectedIds.size > 0 && (
+  <>
+    <Button onClick={() => handleBulkToggle(true)} variant="outline" size="sm">
+      <CheckCircle className="h-4 w-4 mr-2" />
+      Bật {selectedIds.size} mục
+    </Button>
+    <Button onClick={() => handleBulkToggle(false)} variant="outline" size="sm">
+      <XCircle className="h-4 w-4 mr-2" />
+      Tắt {selectedIds.size} mục
+    </Button>
+  </>
+)}
+```
+
+**3. Bulk Export/Download:**
+```tsx
+<Button onClick={handleBulkExport} variant="outline" size="sm">
+  <Download className="h-4 w-4 mr-2" />
+  Tải xuống {selectedIds.size} file
+</Button>
+```
+
+**Real-world Examples:**
+- `src/components/AIProviderList.tsx` - Bulk delete with active protection
+- `src/components/AIMappingConfigList.tsx` - Bulk delete with enabled protection
+- `src/components/OCRProviderList.tsx` - Bulk enable/disable
+
+**Best Practices:**
+1. ✅ Always show selection count in button label
+2. ✅ Confirmation dialog for destructive actions
+3. ✅ Disable checkboxes for protected items (active, default, system)
+4. ✅ Clear selection after bulk operation
+5. ✅ Show detailed feedback (success count + error count)
+6. ✅ Hide bulk buttons when no items selected
+7. ✅ Batch processing with individual error handling
+8. ✅ "Select all" respects filters (only visible items)
+
+---
+
 ## 📊 Quick Reference Tables
 
 ### Touch Target Sizes
@@ -1150,8 +1355,9 @@ button:focus:not(:focus-visible) {
 
 ---
 
-**Version:** 2.0.0
-**Last Updated:** 2025-10-25
+**Version:** 2.1.0
+**Last Updated:** 2025-10-26
 **Based on:** [Vercel Design Guidelines](https://vercel.com/design/guidelines)
 **Framework:** React + Tailwind CSS + shadcn/ui
 **New in 2.0:** Component patterns, real-world examples, responsive best practices
+**New in 2.1:** Bulk operations pattern (selection, batch delete/toggle)
