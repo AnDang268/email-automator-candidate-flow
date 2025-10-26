@@ -161,29 +161,45 @@ export class AIErrorHandler {
     const issues: AIErrorInfo[] = [];
     const missingProviders: string[] = [];
     
-    // Check environment variables for placeholder values
-    const geminiKey = import.meta.env.VITE_GEMINI_API_KEY;
-    const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
-    const claudeKey = import.meta.env.VITE_CLAUDE_API_KEY;
-    
-    if (!geminiKey || geminiKey.includes('example') || geminiKey.includes('replace-this')) {
-      missingProviders.push('gemini');
-      issues.push(this.analyzeError({ message: 'example-key-replace-this' }, 'gemini'));
+    try {
+      // Check database configuration instead of environment variables
+      const { AIConfigService } = await import('./aiConfigService');
+      
+      // Try to get providers list and active provider
+      const providers = await AIConfigService.getProvidersList();
+      const activeProvider = await AIConfigService.getActiveProvider();
+      
+      // Check if we have any enabled providers with API keys
+      const enabledProviders = providers.filter(p => p.enabled && p.apiKey && !p.apiKey.includes('example'));
+      
+      if (enabledProviders.length === 0) {
+        // No enabled providers found
+        missingProviders.push('gemini', 'openai', 'claude');
+        issues.push(this.analyzeError({ message: 'no-enabled-providers' }, 'gemini'));
+      } else if (!activeProvider) {
+        // Have providers but no active one
+        missingProviders.push('active_provider');
+        issues.push(this.analyzeError({ message: 'no-active-provider' }, 'gemini'));
+      }
+      
+      return {
+        isConfigured: enabledProviders.length > 0 && !!activeProvider,
+        missingProviders,
+        issues
+      };
+      
+    } catch (error) {
+      // Database not configured properly
+      console.warn('AI configuration check failed:', error);
+      missingProviders.push('database_config');
+      issues.push(this.analyzeError(error, 'gemini'));
+      
+      return {
+        isConfigured: false,
+        missingProviders,
+        issues
+      };
     }
-    
-    if (!openaiKey || openaiKey.includes('example') || openaiKey.includes('replace-this')) {
-      missingProviders.push('openai');
-    }
-    
-    if (!claudeKey || claudeKey.includes('example') || claudeKey.includes('replace-this')) {
-      missingProviders.push('claude');
-    }
-    
-    return {
-      isConfigured: missingProviders.length === 0,
-      missingProviders,
-      issues
-    };
   }
   
   /**

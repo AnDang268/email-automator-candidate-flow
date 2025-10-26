@@ -151,8 +151,23 @@ export function ImportCandidatesDialog({
     if (open) {
       const checkAI = async () => {
         console.log("🔍 Checking AI availability (one-time check)...");
-        const activeProvider = await AIConfigService.getActiveProvider();
-        const available = Boolean(activeProvider?.enabled && activeProvider.apiKey);
+        
+        let available = false;
+        let activeProvider = null;
+        
+        try {
+          activeProvider = await AIConfigService.getActiveProvider();
+          available = Boolean(activeProvider?.enabled && activeProvider.apiKey);
+          console.log("✅ AI provider loaded successfully:", {
+            id: activeProvider?.id,
+            enabled: activeProvider?.enabled,
+            hasApiKey: !!activeProvider?.apiKey
+          });
+        } catch (error) {
+          console.warn("⚠️ AI provider not available:", error instanceof Error ? error.message : error);
+          available = false;
+        }
+        
         setIsAIAvailable(available);
 
         console.log("🔍 AI Config Check:", {
