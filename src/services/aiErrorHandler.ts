@@ -1,0 +1,211 @@
+/**
+ * 🚨 AI Error Handler Service
+ * 
+ * Gracefully handles AI API errors and provides user-friendly guidance
+ */
+
+export interface AIErrorInfo {
+  type: 'missing_key' | 'invalid_key' | 'rate_limit' | 'network_error' | 'model_not_found';
+  provider: 'gemini' | 'openai' | 'claude';
+  message: string;
+  userMessage: string;
+  resolution: string[];
+  severity: 'critical' | 'warning' | 'info';
+}
+
+export class AIErrorHandler {
+  
+  /**
+   * Analyze and categorize AI-related errors
+   */
+  static analyzeError(error: any, provider: string = 'unknown'): AIErrorInfo {
+    const errorStr = error?.message || error?.toString() || '';
+    const status = error?.status || error?.response?.status;
+    
+    // Google AI specific errors
+    if (errorStr.includes('generativelanguage.googleapis.com') || provider === 'gemini') {
+      
+      // 404 - Model not found or invalid endpoint
+      if (status === 404 || errorStr.includes('404')) {
+        return {
+          type: 'model_not_found',
+          provider: 'gemini',
+          message: 'Gemini model or endpoint not found',
+          userMessage: '🤖 Mô hình AI Gemini không tồn tại hoặc API endpoint sai',
+          resolution: [
+            'Kiểm tra tên model trong System Admin → AI/ML tab',
+            'Đảm bảo sử dụng model name hợp lệ (gemini-1.5-flash-latest)',
+            'Kiểm tra API endpoint configuration',
+            'Liên hệ admin để cập nhật cấu hình AI'
+          ],
+          severity: 'critical'
+        };
+      }
+      
+      // 429 - Rate limit exceeded
+      if (status === 429 || errorStr.includes('429') || errorStr.includes('Too Many Requests')) {
+        return {
+          type: 'rate_limit',
+          provider: 'gemini',
+          message: 'Google AI API rate limit exceeded',
+          userMessage: '⏰ Đã vượt quá giới hạn API calls cho Gemini',
+          resolution: [
+            'Chờ vài phút trước khi thử lại',
+            'Nâng cấp Google AI quota nếu cần',
+            'Sử dụng AI provider khác tạm thời',
+            'Kiểm tra System Admin để switch provider'
+          ],
+          severity: 'warning'
+        };
+      }
+      
+      // 401/403 - Invalid API key
+      if (status === 401 || status === 403 || errorStr.includes('API key') || errorStr.includes('unauthorized')) {
+        return {
+          type: 'invalid_key',
+          provider: 'gemini',
+          message: 'Invalid or missing Google AI API key',
+          userMessage: '🔑 API key Google AI không hợp lệ hoặc chưa được cấu hình',
+          resolution: [
+            'Vào System Admin → AI/ML tab để cấu hình API key',
+            'Lấy API key tại: https://makersuite.google.com/app/apikey',
+            'Đảm bảo API key có quyền truy cập Gemini models',
+            'Kiểm tra API key không bị expire'
+          ],
+          severity: 'critical'
+        };
+      }
+    }
+    
+    // Network/CORS errors
+    if (errorStr.includes('CORS') || errorStr.includes('network') || errorStr.includes('fetch')) {
+      return {
+        type: 'network_error',
+        provider: provider as any,
+        message: 'Network or CORS error',
+        userMessage: '🌐 Lỗi kết nối mạng hoặc CORS',
+        resolution: [
+          'Kiểm tra kết nối internet',
+          'Thử refresh trang',
+          'Kiểm tra firewall/proxy settings',
+          'Sử dụng AI provider khác nếu có'
+        ],
+        severity: 'warning'
+      };
+    }
+    
+    // Missing API key (placeholder values)
+    if (errorStr.includes('example-key') || errorStr.includes('replace-this')) {
+      return {
+        type: 'missing_key',
+        provider: provider as any,
+        message: 'API key not configured (using placeholder)',
+        userMessage: '⚙️ AI API key chưa được cấu hình (đang dùng placeholder)',
+        resolution: [
+          'Vào System Admin → AI/ML tab',
+          'Nhập API key thực từ provider tương ứng',
+          'Gemini: https://makersuite.google.com/app/apikey',
+          'OpenAI: https://platform.openai.com/api-keys',
+          'Claude: https://console.anthropic.com/'
+        ],
+        severity: 'critical'
+      };
+    }
+    
+    // Generic error
+    return {
+      type: 'network_error',
+      provider: provider as any,
+      message: errorStr || 'Unknown AI error',
+      userMessage: '❌ Lỗi AI không xác định',
+      resolution: [
+        'Thử lại sau vài phút',
+        'Kiểm tra cấu hình AI trong System Admin',
+        'Liên hệ support nếu lỗi tiếp tục'
+      ],
+      severity: 'warning'
+    };
+  }
+  
+  /**
+   * Format error for user display
+   */
+  static formatUserError(errorInfo: AIErrorInfo): {
+    title: string;
+    message: string;
+    actions: string[];
+    variant: 'destructive' | 'default';
+  } {
+    const severityMap = {
+      critical: 'destructive' as const,
+      warning: 'default' as const,
+      info: 'default' as const
+    };
+    
+    return {
+      title: `AI Error (${errorInfo.provider.toUpperCase()})`,
+      message: errorInfo.userMessage,
+      actions: errorInfo.resolution,
+      variant: severityMap[errorInfo.severity]
+    };
+  }
+  
+  /**
+   * Check if AI is properly configured
+   */
+  static async checkAIConfiguration(): Promise<{
+    isConfigured: boolean;
+    missingProviders: string[];
+    issues: AIErrorInfo[];
+  }> {
+    const issues: AIErrorInfo[] = [];
+    const missingProviders: string[] = [];
+    
+    // Check environment variables for placeholder values
+    const geminiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
+    const claudeKey = import.meta.env.VITE_CLAUDE_API_KEY;
+    
+    if (!geminiKey || geminiKey.includes('example') || geminiKey.includes('replace-this')) {
+      missingProviders.push('gemini');
+      issues.push(this.analyzeError({ message: 'example-key-replace-this' }, 'gemini'));
+    }
+    
+    if (!openaiKey || openaiKey.includes('example') || openaiKey.includes('replace-this')) {
+      missingProviders.push('openai');
+    }
+    
+    if (!claudeKey || claudeKey.includes('example') || claudeKey.includes('replace-this')) {
+      missingProviders.push('claude');
+    }
+    
+    return {
+      isConfigured: missingProviders.length === 0,
+      missingProviders,
+      issues
+    };
+  }
+  
+  /**
+   * Console warning for AI configuration issues
+   */
+  static logConfigurationWarning(): void {
+    console.warn(`
+🚨 AI CONFIGURATION WARNING
+============================
+AI API keys are not properly configured.
+Current keys appear to be placeholder values.
+
+✅ TO FIX:
+1. Go to System Admin → AI/ML tab
+2. Configure proper API keys from:
+   • Gemini: https://makersuite.google.com/app/apikey
+   • OpenAI: https://platform.openai.com/api-keys  
+   • Claude: https://console.anthropic.com/
+
+💡 The system will continue to work but AI features will be disabled.
+    `);
+  }
+}
+
+export const aiErrorHandler = new AIErrorHandler();

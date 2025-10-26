@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import AIConfigAlert from "@/components/AIConfigAlert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
@@ -1694,6 +1695,9 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
+              {/* AI Configuration Status Alert */}
+              <AIConfigAlert showOnlyIfIssues={true} className="mb-3" />
+              
               <div className="flex items-center space-x-2">
                 <Switch
                   id="ai-mode"

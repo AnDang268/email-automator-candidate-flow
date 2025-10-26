@@ -10,6 +10,7 @@ import { AIPromptService } from './aiPromptService';
 import { FuzzyValidator } from './fuzzyValidator';
 import type { AIExtractionPrompt, AIExtractionResult } from '@/types/aiPrompt';
 import { AIConfigService } from './aiConfigService';
+import { AIErrorHandler } from './aiErrorHandler';
 
 export interface PromptBasedExtractionResult {
   [fieldName: string]: AIExtractionResult;
@@ -25,46 +26,71 @@ export class AIPromptBasedExtractor {
    * Initialize với API key từ config
    */
   async initialize(): Promise<void> {
-    // Get active provider configuration with auto-migration
-    let activeProvider = await AIConfigService.getActiveProvider();
-
-    // If no active provider, try auto-migration from legacy configs
-    if (!activeProvider) {
-      console.warn('⚠️ No active provider found, attempting legacy config migration...');
-      
-      try {
-        const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
-        const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
-        
-        if (migrationResult) {
-          activeProvider = await AIConfigService.getActiveProvider();
-        }
-      } catch (migrationError) {
-        console.warn('⚠️ Legacy config migration failed:', migrationError);
+    try {
+      // Check AI configuration first
+      const configCheck = await AIErrorHandler.checkAIConfiguration();
+      if (!configCheck.isConfigured) {
+        console.warn('⚠️ AI not properly configured, logging guidance...');
+        AIErrorHandler.logConfigurationWarning();
       }
-    }
 
-    if (!activeProvider) {
-      throw new Error('No AI provider configured. Please configure AI providers in System Admin.');
-    }
+      // Get active provider configuration with auto-migration
+      let activeProvider = await AIConfigService.getActiveProvider();
 
-    if (activeProvider.provider !== 'google') {
-      throw new Error(`AI Prompt Extractor requires Google provider, but found: ${activeProvider.provider}`);
-    }
+      // If no active provider, try auto-migration from legacy configs
+      if (!activeProvider) {
+        console.warn('⚠️ No active provider found, attempting legacy config migration...');
+        
+        try {
+          const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
+          const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
+          
+          if (migrationResult) {
+            activeProvider = await AIConfigService.getActiveProvider();
+          }
+        } catch (migrationError) {
+          console.warn('⚠️ Legacy config migration failed:', migrationError);
+          const errorInfo = AIErrorHandler.analyzeError(migrationError, 'gemini');
+          console.error('Migration error details:', errorInfo);
+        }
+      }
 
-    if (!activeProvider.apiKey) {
-      throw new Error('Gemini API key not configured in active provider');
-    }
+      if (!activeProvider) {
+        const error = new Error('No AI provider configured. Please configure AI providers in System Admin.');
+        const errorInfo = AIErrorHandler.analyzeError(error, 'gemini');
+        console.error('Provider configuration error:', errorInfo);
+        throw error;
+      }
 
-    // Store active provider for later use
-    this.activeProvider = activeProvider;
-    this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
-    
-    // Load active prompts
-    this.prompts = await AIPromptService.getActivePrompts();
-    
-    if (this.prompts.length === 0) {
-      console.warn('No active prompts found. Using default extraction.');
+      if (activeProvider.provider !== 'google') {
+        throw new Error(`AI Prompt Extractor requires Google provider, but found: ${activeProvider.provider}`);
+      }
+
+      if (!activeProvider.apiKey || activeProvider.apiKey.includes('example') || activeProvider.apiKey.includes('replace-this')) {
+        const error = new Error('Gemini API key not configured or using placeholder value');
+        const errorInfo = AIErrorHandler.analyzeError(error, 'gemini');
+        console.error('API key configuration error:', errorInfo);
+        throw error;
+      }
+
+      // Store active provider for later use
+      this.activeProvider = activeProvider;
+      this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
+      
+      // Store active provider for later use
+      this.activeProvider = activeProvider;
+      this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
+      
+      // Load active prompts
+      this.prompts = await AIPromptService.getActivePrompts();
+      
+      if (this.prompts.length === 0) {
+        console.warn('No active prompts found. Using default extraction.');
+      }
+    } catch (initError) {
+      const errorInfo = AIErrorHandler.analyzeError(initError, 'gemini');
+      console.error('AI initialization failed:', errorInfo);
+      throw initError;
     }
   }
 
