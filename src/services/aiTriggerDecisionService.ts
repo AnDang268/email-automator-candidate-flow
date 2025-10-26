@@ -205,20 +205,105 @@ export class AITriggerDecisionService {
    */
   static async getTriggerSummary(context: AITriggerContext): Promise<string> {
     const result = await this.shouldUseAI(context);
-    
+
     let summary = `🤖 AI Trigger Decision: ${result.shouldUseAI ? '✅ USE AI' : '❌ USE REGEX'}\n`;
     summary += `📋 Reason: ${result.reason}\n`;
-    
+
     if (result.config) {
       summary += `⚙️ Config: ${result.config.name} (${result.config.enabled ? 'enabled' : 'disabled'})\n`;
       summary += `🎯 Auto-trigger: ${result.config.auto_trigger ? 'ON' : 'OFF'}\n`;
     }
-    
+
     if (result.warnings?.length) {
       summary += `⚠️ Warnings: ${result.warnings.join(', ')}\n`;
     }
-    
+
     return summary;
+  }
+
+  /**
+   * ✅ UI HELPER: Get import config status for display
+   * Replacement for ImportConfigChecker.getImportConfigStatus()
+   */
+  static async getImportConfigStatus(): Promise<{
+    ai: {
+      enabled: boolean;
+      provider: string | null;
+      prompts_ready: boolean;
+      prompts_count: number;
+    };
+    ocr: {
+      enabled: boolean;
+      provider: string | null;
+    };
+    mapping: {
+      enabled: boolean;
+      auto_trigger: boolean;
+    };
+  }> {
+    try {
+      // Get AI provider info
+      const { AIConfigService } = await import('@/services/aiConfigService');
+      const activeProvider = await AIConfigService.getActiveProvider();
+
+      // Get prompts info
+      const { AIPromptService } = await import('@/services/aiPromptService');
+      const activePrompts = await AIPromptService.getActivePrompts();
+
+      // Get mapping config
+      const configResult = await aiMappingConfigService.getActiveConfig();
+      const mappingConfig = configResult.data;
+
+      return {
+        ai: {
+          enabled: !!activeProvider?.enabled && !!activeProvider.apiKey,
+          provider: activeProvider?.provider || null,
+          prompts_ready: activePrompts.length > 0,
+          prompts_count: activePrompts.length
+        },
+        ocr: {
+          enabled: false, // TODO: Implement OCR config check if needed
+          provider: null
+        },
+        mapping: {
+          enabled: !!mappingConfig?.enabled,
+          auto_trigger: !!mappingConfig?.auto_trigger
+        }
+      };
+    } catch (error) {
+      console.error('❌ Failed to get import config status:', error);
+      return {
+        ai: { enabled: false, provider: null, prompts_ready: false, prompts_count: 0 },
+        ocr: { enabled: false, provider: null },
+        mapping: { enabled: false, auto_trigger: false }
+      };
+    }
+  }
+
+  /**
+   * ✅ UI HELPER: Get human-readable status message
+   * Replacement for ImportConfigChecker.getStatusMessage()
+   */
+  static async getStatusMessage(): Promise<string> {
+    const status = await this.getImportConfigStatus();
+
+    if (!status.ai.enabled) {
+      return '❌ AI provider chưa được cấu hình hoặc chưa có API key';
+    }
+
+    if (!status.ai.prompts_ready) {
+      return `⚠️ AI provider (${status.ai.provider}) đã sẵn sàng nhưng chưa có prompts`;
+    }
+
+    if (!status.mapping.enabled) {
+      return `⚠️ AI sẵn sàng (${status.ai.provider}, ${status.ai.prompts_count} prompts) nhưng AI Mapping đã tắt`;
+    }
+
+    if (!status.mapping.auto_trigger) {
+      return `✅ AI sẵn sàng (${status.ai.provider}, ${status.ai.prompts_count} prompts) - Chế độ Manual`;
+    }
+
+    return `✅ AI hoàn toàn sẵn sàng (${status.ai.provider}, ${status.ai.prompts_count} prompts, Auto mode)`;
   }
 }
 

@@ -1187,6 +1187,11 @@ export class VietnameseCVExtractor {
     // CRITICAL: Reject names containing common non-name words
     const lowerName = trimmed.toLowerCase();
     const invalidWords = [
+      // CV Header patterns (Vietnamese standard)
+      'công hòa', 'cong hoa', 'xã hội', 'xa hoi', 'chủ nghĩa', 'chu nghia',
+      'việt nam', 'viet nam', 'độc lập', 'doc lap', 'tự do', 'tu do',
+      'hạnh phúc', 'hanh phuc', 'cộng hòa', 'cong hoa',
+
       // Contact info
       'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
       'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',
@@ -1429,6 +1434,11 @@ export class VietnameseCVExtractor {
     // CRITICAL: Reject names containing common non-name words
     const lowerName = trimmed.toLowerCase();
     const invalidWords = [
+      // CV Header patterns (Vietnamese standard)
+      'công hòa', 'cong hoa', 'xã hội', 'xa hoi', 'chủ nghĩa', 'chu nghia',
+      'việt nam', 'viet nam', 'độc lập', 'doc lap', 'tự do', 'tu do',
+      'hạnh phúc', 'hanh phuc', 'cộng hòa', 'cong hoa',
+
       // Contact info
       'email', 'phone', 'tel', 'mobile', 'address', 'street', 'city', 'province',
       'gmail', 'yahoo', 'hotmail', 'outlook', 'company', 'ltd', 'inc', 'corp',

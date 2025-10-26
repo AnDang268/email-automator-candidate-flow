@@ -64,7 +64,7 @@ import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
 import { EnhancedPDFTextExtractor } from "@/services/enhancedPDFTextExtractor"; // Enhanced PDF text extraction
 import { dynamicFieldMapper } from "@/services/dynamicFieldMapper"; // Dynamic field mapper for AI mapping config
-import { ImportConfigChecker } from "@/services/importConfigChecker"; // ✅ NEW: Unified Config Checker
+import { AITriggerDecisionService } from "@/services/aiTriggerDecisionService"; // ✅ Config-Driven AI Trigger Decision
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
 
 // Import new components for enhanced import workflow
@@ -170,9 +170,9 @@ export function ImportCandidatesDialog({
         // ✅ NEW: Load unified config status for UI display
         console.log("🔄 Loading unified config status...");
         try {
-          const status = await ImportConfigChecker.getImportConfigStatus();
-          const statusMessage = await ImportConfigChecker.getStatusMessage();
-          
+          const status = await AITriggerDecisionService.getImportConfigStatus();
+          const statusMessage = await AITriggerDecisionService.getStatusMessage();
+
           setConfigStatus({
             ai_ready: status.ai.enabled && status.ai.prompts_ready,
             ai_reason: statusMessage,
@@ -581,14 +581,17 @@ export function ImportCandidatesDialog({
           }
 
           // ⭐ UNIFIED CONFIG CHECK - Replace hardcoded aiMode && isAIAvailable
-          const configCheck = await ImportConfigChecker.shouldUseAI(extractedText, {
-            ocrConfidence: undefined, // Will be determined during OCR
-            fileName: currentFile.name
+          const configCheck = await AITriggerDecisionService.shouldUseAI({
+            rawText: extractedText,
+            userManualMode: aiMode, // User's toggle switch
+            fileName: currentFile.name,
+            fileSize: currentFile.size,
+            ocrConfidence: undefined // Will be determined during OCR
           });
 
-          console.log(`🎯 Config decision: ${configCheck.shouldUse ? '✅ AI' : '❌ Fallback'} - ${configCheck.reason}`);
+          console.log(`🎯 Config decision: ${configCheck.shouldUseAI ? '✅ AI' : '❌ Fallback'} - ${configCheck.reason}`);
 
-          if (configCheck.shouldUse && currentFile.type === "application/pdf") {
+          if (configCheck.shouldUseAI && currentFile.type === "application/pdf") {
         // ✅ CONFIG-DRIVEN AI PDF processing with enhanced extraction
         // --- ENFORCE STRICT VALIDATION BEFORE AI/DB ---
         console.log("🤖 Using CONFIG-DRIVEN AI mode with enhanced PDF extraction");

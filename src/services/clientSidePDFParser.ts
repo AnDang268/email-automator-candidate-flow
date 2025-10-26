@@ -114,9 +114,64 @@ export class ClientSidePDFParser {
         `📄 Final text extraction (${processingMethod}): ${extractedText.length} characters`,
       );
 
-      // Use Vietnamese CV extractor for better information extraction
-      const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
-      
+      // ⭐ STEP 6: Check if AI extraction should be used (Config-Driven Decision)
+      console.log('🤖 Checking if AI extraction should be used...');
+
+      let candidateInfo;
+
+      try {
+        const { AITriggerDecisionService } = await import('./aiTriggerDecisionService');
+
+        const aiDecision = await AITriggerDecisionService.shouldUseAI({
+          rawText: extractedText,
+          userManualMode: false, // This is fallback/background processing
+          fileName: file.name,
+          fileSize: file.size
+        });
+
+        console.log(`🎯 AI Decision: ${aiDecision.shouldUseAI ? 'USE AI' : 'USE REGEX'}`);
+        console.log(`📝 Reason: ${aiDecision.reason}`);
+
+        if (aiDecision.shouldUseAI) {
+          // Use AI Prompt-Based Extraction
+          console.log('🤖 Using AI Prompt-Based Extraction...');
+          try {
+            const { getAIPromptExtractor } = await import('./aiPromptBasedExtractor');
+            const extractor = getAIPromptExtractor();
+            await extractor.initialize();
+
+            const aiResult = await extractor.extractCandidateDataCompat(extractedText);
+
+            // Convert AI result to VietnameseCVData format
+            candidateInfo = {
+              full_name: aiResult.fullName || '',
+              email: aiResult.email || '',
+              phone: aiResult.phone || '',
+              linkedin_url: undefined,
+              gender: undefined,
+              skills: aiResult.skills?.join(', '),
+              experience: aiResult.experience?.toString(),
+              education: aiResult.education,
+              extractedText: extractedText
+            };
+
+            console.log('✅ AI extraction successful');
+          } catch (aiError) {
+            console.warn('⚠️ AI extraction failed, falling back to regex:', aiError);
+            // Fallback to regex
+            candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+          }
+        } else {
+          // Use Regex-Based Extraction (Fast & Free)
+          console.log('📝 Using Regex-Based Extraction (VietnameseCVExtractor)');
+          candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+        }
+      } catch (decisionError) {
+        console.error('❌ AI decision service failed, defaulting to regex:', decisionError);
+        // Fallback to regex if decision service fails
+        candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+      }
+
       // Check if extraction failed due to poor text quality
       if (!candidateInfo) {
         throw new Error("PDF text extraction quality is too low for reliable candidate information extraction. The document may be image-based or have encoding issues.");
@@ -1061,9 +1116,59 @@ export class ClientSidePDFParser {
 
       console.log(`📄 Legacy text extracted: ${extractedText.length} characters`);
 
-      // Use Vietnamese CV extractor for better information extraction
-      const candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
-      
+      // ⭐ Check if AI extraction should be used (Config-Driven Decision)
+      console.log('🤖 Checking if AI extraction should be used (legacy fallback path)...');
+
+      let candidateInfo;
+
+      try {
+        const { AITriggerDecisionService } = await import('./aiTriggerDecisionService');
+
+        const aiDecision = await AITriggerDecisionService.shouldUseAI({
+          rawText: extractedText,
+          userManualMode: false,
+          fileName: file.name,
+          fileSize: file.size
+        });
+
+        console.log(`🎯 AI Decision: ${aiDecision.shouldUseAI ? 'USE AI' : 'USE REGEX'}`);
+        console.log(`📝 Reason: ${aiDecision.reason}`);
+
+        if (aiDecision.shouldUseAI) {
+          console.log('🤖 Using AI Prompt-Based Extraction...');
+          try {
+            const { getAIPromptExtractor } = await import('./aiPromptBasedExtractor');
+            const extractor = getAIPromptExtractor();
+            await extractor.initialize();
+
+            const aiResult = await extractor.extractCandidateDataCompat(extractedText);
+
+            candidateInfo = {
+              full_name: aiResult.fullName || '',
+              email: aiResult.email || '',
+              phone: aiResult.phone || '',
+              linkedin_url: undefined,
+              gender: undefined,
+              skills: aiResult.skills?.join(', '),
+              experience: aiResult.experience?.toString(),
+              education: aiResult.education,
+              extractedText: extractedText
+            };
+
+            console.log('✅ AI extraction successful (legacy path)');
+          } catch (aiError) {
+            console.warn('⚠️ AI extraction failed, falling back to regex:', aiError);
+            candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+          }
+        } else {
+          console.log('📝 Using Regex-Based Extraction (VietnameseCVExtractor - legacy path)');
+          candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+        }
+      } catch (decisionError) {
+        console.error('❌ AI decision service failed, defaulting to regex:', decisionError);
+        candidateInfo = VietnameseCVExtractor.extractCandidateInfo(extractedText, file.name);
+      }
+
       // Check if extraction failed due to poor text quality
       if (!candidateInfo) {
         throw new Error("PDF text extraction quality is too low for reliable candidate information extraction. The document may be image-based or have encoding issues.");
