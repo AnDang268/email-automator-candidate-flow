@@ -64,6 +64,7 @@ import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
 import { EnhancedPDFTextExtractor } from "@/services/enhancedPDFTextExtractor"; // Enhanced PDF text extraction
 import { dynamicFieldMapper } from "@/services/dynamicFieldMapper"; // Dynamic field mapper for AI mapping config
+import { ImportConfigChecker } from "@/services/importConfigChecker"; // ✅ NEW: Unified Config Checker
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
 
 // Import new components for enhanced import workflow
@@ -76,7 +77,7 @@ import { VietnameseCVData } from "@/services/vietnameseCVExtractor";
 /**
  * SECURITY WARNING FOR DEVELOPERS:
  * This component handles sensitive API keys.
- * NEVER log actual config data to console - always use AIConfigService.getMaskedConfig()
+ * NEVER log actual config data to console - always mask API keys in logs
  * API keys must be masked in all console output to prevent exposure via F12.
  */
 interface ImportCandidatesDialogProps {
@@ -103,6 +104,19 @@ export function ImportCandidatesDialog({
   // FIXED: More conservative AI mode initialization
   const [aiMode, setAiMode] = useState(false); // Start with false, update in useEffect
   const [isAIAvailable, setIsAIAvailable] = useState(false);
+  
+  // ✅ NEW: Unified config status state
+  const [configStatus, setConfigStatus] = useState<{
+    ai_ready: boolean;
+    ai_reason: string;
+    provider_name: string | null;
+    prompts_count: number;
+  }>({
+    ai_ready: false,
+    ai_reason: 'Checking configuration...',
+    provider_name: null,
+    prompts_count: 0
+  });
   // OCR-specific state
   const [ocrProgress, setOcrProgress] = useState(0);
   const [ocrStage, setOcrStage] = useState<string>("");
@@ -134,7 +148,8 @@ export function ImportCandidatesDialog({
     if (open) {
       const checkAI = async () => {
         console.log("🔍 Checking AI availability (one-time check)...");
-        const available = await AIConfigService.isEnabled();
+        const activeProvider = await AIConfigService.getActiveProvider();
+        const available = Boolean(activeProvider?.enabled && activeProvider.apiKey);
         setIsAIAvailable(available);
 
         console.log("🔍 AI Config Check:", {
@@ -150,6 +165,34 @@ export function ImportCandidatesDialog({
           console.log("✅ DynamicFieldMapper initialized successfully");
         } else {
           console.warn("⚠️ DynamicFieldMapper initialization failed - will use fallback mapping");
+        }
+
+        // ✅ NEW: Load unified config status for UI display
+        console.log("🔄 Loading unified config status...");
+        try {
+          const status = await ImportConfigChecker.getImportConfigStatus();
+          const statusMessage = await ImportConfigChecker.getStatusMessage();
+          
+          setConfigStatus({
+            ai_ready: status.ai.enabled && status.ai.prompts_ready,
+            ai_reason: statusMessage,
+            provider_name: status.ai.provider,
+            prompts_count: status.ai.prompts_count
+          });
+          
+          console.log("✅ Config status loaded:", {
+            ai_ready: status.ai.enabled && status.ai.prompts_ready,
+            provider: status.ai.provider,
+            prompts: status.ai.prompts_count
+          });
+        } catch (configError) {
+          console.error("❌ Failed to load config status:", configError);
+          setConfigStatus({
+            ai_ready: false,
+            ai_reason: 'Config check failed',
+            provider_name: null,
+            prompts_count: 0
+          });
         }
 
         // Only update AI mode if this is initialization
@@ -203,7 +246,7 @@ export function ImportCandidatesDialog({
   }, [aiMode]);
 
   // Handle manual AI mode toggle from UI
-  const handleAIModeToggle = (checked: boolean) => {
+  const handleAIModeToggle = async (checked: boolean) => {
     console.log("👆 User clicked AI toggle:", {
       from: aiMode,
       to: checked,
@@ -212,10 +255,10 @@ export function ImportCandidatesDialog({
 
     // Check if trying to enable AI when it's not available
     if (checked && !isAIAvailable) {
-      console.log("❌ AI not available, opening config");
+      console.log("❌ AI not available, redirecting to config");
       toast({
         title: "AI chưa được cấu hình",
-        description: "Vui lòng cấu hình AI trước khi sử dụng.",
+        description: "Vui lòng cấu hình AI Provider trong System Admin → AI/ML Configuration.",
         variant: "destructive",
       });
       return;
@@ -232,47 +275,65 @@ export function ImportCandidatesDialog({
     isManualChangeRef.current = true; // Mark as manual change
     isSavingRef.current = true;
 
-    // Save config with extensive error handling
-    setTimeout(async () => {
-      try {
-        const currentConfig = await AIConfigService.getConfig();
-        const maskedCurrentConfig = await AIConfigService.getMaskedConfig(); // For secure logging
-        console.log("💾 Current config before save:", maskedCurrentConfig);
-
-        if (currentConfig.enabled !== checked) {
-          const updatedConfig = { ...currentConfig, enabled: checked };
-          await AIConfigService.saveConfig(updatedConfig);
-
-          // Verify save with masked data
-          const maskedVerifyConfig = await AIConfigService.getMaskedConfig();
-          console.log("✅ Config saved and verified:", maskedVerifyConfig);
-
-          toast({
-            title: checked ? "Đã bật AI Mode" : "Đã tắt AI Mode",
-            description: checked
-              ? "Các file PDF sẽ được xử lý bằng AI"
-              : "Các file sẽ được xử lý bằng phương pháp thông thường",
-          });
-        } else {
-          console.log("ℹ️ Config already up to date, no save needed");
+    // Save config with extensive error handling using modern provider system
+    try {
+      // Get active provider
+      const activeProvider = await AIConfigService.getActiveProvider();
+      
+      if (checked) {
+        // User wants to enable AI mode
+        if (!activeProvider) {
+          // Try auto-migration first
+          const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
+          const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
+          
+          if (!migrationResult) {
+            // No provider available even after migration
+            setAiMode(false); // Revert state
+            toast({
+              title: "Không có AI Provider",
+              description: "Vui lòng cấu hình AI Provider trong System Admin trước khi bật AI Mode.",
+              variant: "destructive",
+            });
+            return;
+          }
         }
-      } catch (error) {
-        console.error("❌ Failed to save AI config:", error);
-        // Revert state on error
-        setAiMode(!checked);
+        
+        // Save AI mode preference to user config (you can store this in localStorage or user preferences)
+        localStorage.setItem('aiMode.enabled', 'true');
+        console.log("✅ AI Mode enabled and saved to preferences");
+        
         toast({
-          title: "Lỗi lưu cấu hình",
-          description: "Không thể lưu cấu hình AI",
-          variant: "destructive",
+          title: "Đã bật AI Mode",
+          description: "Các file PDF sẽ được xử lý bằng AI",
         });
-      } finally {
-        // Reset saving flag
-        setTimeout(() => {
-          isSavingRef.current = false;
-          console.log("🔓 Save operation completed");
-        }, 200);
+      } else {
+        // User wants to disable AI mode
+        localStorage.setItem('aiMode.enabled', 'false');
+        console.log("✅ AI Mode disabled and saved to preferences");
+        
+        toast({
+          title: "Đã tắt AI Mode", 
+          description: "Các file sẽ được xử lý bằng phương pháp thông thường",
+        });
       }
-    }, 50); // Small delay to ensure state is updated
+      
+    } catch (error) {
+      console.error("❌ Failed to handle AI mode toggle:", error);
+      // Revert state on error
+      setAiMode(!checked);
+      toast({
+        title: "Lỗi cấu hình AI Mode",
+        description: "Không thể thay đổi AI Mode",
+        variant: "destructive",
+      });
+    } finally {
+      // Reset saving flag
+      setTimeout(() => {
+        isSavingRef.current = false;
+        console.log("🔓 AI Mode toggle operation completed");
+      }, 200);
+    }
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -505,10 +566,32 @@ export function ImportCandidatesDialog({
         let result: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
 
         try {
-          if (aiMode && isAIAvailable && currentFile.type === "application/pdf") {
-        // AI PDF processing with enhanced extraction
+          // ✅ NEW: CONFIG-DRIVEN AI DECISION (replacing hardcoded logic)
+          // First extract text to make unified config decision
+          let extractedText = '';
+          if (currentFile.type === "application/pdf") {
+            // Quick text extraction for config decision
+            try {
+              const textExtraction = await EnhancedPDFTextExtractor.extractTextFromPDF(currentFile);
+              extractedText = textExtraction.text || '';
+            } catch (error) {
+              console.warn('Text extraction for config check failed:', error);
+              extractedText = ''; // Will fallback to non-AI methods
+            }
+          }
+
+          // ⭐ UNIFIED CONFIG CHECK - Replace hardcoded aiMode && isAIAvailable
+          const configCheck = await ImportConfigChecker.shouldUseAI(extractedText, {
+            ocrConfidence: undefined, // Will be determined during OCR
+            fileName: currentFile.name
+          });
+
+          console.log(`🎯 Config decision: ${configCheck.shouldUse ? '✅ AI' : '❌ Fallback'} - ${configCheck.reason}`);
+
+          if (configCheck.shouldUse && currentFile.type === "application/pdf") {
+        // ✅ CONFIG-DRIVEN AI PDF processing with enhanced extraction
         // --- ENFORCE STRICT VALIDATION BEFORE AI/DB ---
-        console.log("🤖 Using AI mode with enhanced PDF extraction");
+        console.log("🤖 Using CONFIG-DRIVEN AI mode with enhanced PDF extraction");
 
         // Enhanced progress messages for image-based PDFs
         if (isImageBasedPDF) {
@@ -730,20 +813,41 @@ export function ImportCandidatesDialog({
             let validationReport = null;
             let basicFallbackData = null;
 
-            if (aiMode && isAIAvailable) {
-              // ✨ AI MODE ON - Use AI Prompt-Based Extraction
-              console.log('🤖 AI Mode ON - Using AI Prompt-Based Extractor');
+            // ✨ CONFIG-DRIVEN AI DECISION - Use ai_mapping_config + trigger conditions
+            const { AITriggerDecisionService } = await import('@/services/aiTriggerDecisionService');
+            
+            const triggerContext = {
+              rawText,
+              ocrConfidence: ocrConfidence || 0,
+              userManualMode: aiMode,
+              fileName: fileResult.fileName,
+              fileSize: currentFile.size
+            };
+            
+            const aiDecision = await AITriggerDecisionService.shouldUseAI(triggerContext);
+            const triggerSummary = await AITriggerDecisionService.getTriggerSummary(triggerContext);
+            
+            console.log('🤖 AI Trigger Decision Analysis:');
+            console.log(triggerSummary);
+            
+            if (aiDecision.warnings?.length) {
+              console.warn('⚠️ AI Trigger Warnings:', aiDecision.warnings);
+            }
+
+            if (aiDecision.shouldUseAI) {
+              // ✨ AI MODE ON - Use AI Prompt-Based Extraction (Config-Driven)
+              console.log('🤖 Using AI Extraction - All trigger conditions met');
               
               try {
                 setOcrStage("Đang phân tích CV bằng AI Prompts từ database...");
                 
                 // Check AI configuration first
-                const aiConfig = await AIConfigService.getConfig();
+                const activeProvider = await AIConfigService.getActiveProvider();
                 console.log('🔧 AI Config Status:', {
-                  enabled: aiConfig.enabled,
-                  hasApiKey: !!aiConfig.apiKey && aiConfig.apiKey !== 'development-api-key-replace-me',
-                  model: aiConfig.model,
-                  endpoint: aiConfig.endpoint
+                  enabled: activeProvider?.enabled,
+                  hasApiKey: !!activeProvider?.apiKey && activeProvider.apiKey !== 'development-api-key-replace-me',
+                  model: activeProvider?.model,
+                  endpoint: activeProvider?.endpoint
                 });
                 
                 // Import AIPromptBasedExtractor
@@ -848,9 +952,14 @@ export function ImportCandidatesDialog({
                 }
               }
             } else {
-              // 📝 AI MODE OFF - Use LanguageSpecificCVExtractor (Basic OCR parsing)
-              console.log('📝 AI Mode OFF - Using LanguageSpecificCVExtractor');
-              setOcrStage("Đang phân tích CV bằng OCR cơ bản (không dùng AI)...");
+              // 📝 CONFIG-DRIVEN FALLBACK - Use LanguageSpecificCVExtractor per trigger conditions
+              console.log(`📝 Using Regex Extraction - ${aiDecision.reason}`);
+              
+              if (aiDecision.config) {
+                console.log(`⚙️ Config: ${aiDecision.config.name} (fallback_to_manual: ${aiDecision.config.fallback_to_manual})`);
+              }
+              
+              setOcrStage("Đang phân tích CV bằng OCR cơ bản (theo cấu hình trigger)...");
               
               try {
                 const LanguageSpecificCVExtractor = (await import('@/services/languageSpecificCVExtractor')).LanguageSpecificCVExtractor;
@@ -1570,14 +1679,31 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 </Alert>
               )}
               
-              {/* ✅ NEW: Success badge when AI Prompts are ready */}
-              {aiMode && isAIAvailable && (
+              {/* ✅ NEW: CONFIG-DRIVEN Success badge when AI system is ready */}
+              {aiMode && configStatus.ai_ready && (
                 <Alert variant="default" className="bg-green-50 border-green-200">
                   <CheckCircle className="h-4 w-4 text-green-600" />
-                  <AlertTitle className="text-green-800">AI Prompts Ready</AlertTitle>
+                  <AlertTitle className="text-green-800">AI System Ready</AlertTitle>
                   <AlertDescription className="text-green-700 text-sm">
-                    Sử dụng AI Prompt System từ database để trích xuất <strong>đầy đủ 10 trường</strong>:
-                    Tên, Email, Phone, Địa chỉ, Kinh nghiệm, Học vấn, Mức lương, Mục tiêu, Cấp bậc, Kỹ năng.
+                    <strong>{configStatus.ai_reason}</strong>
+                    <br />
+                    Trích xuất <strong>đầy đủ 20 trường</strong> từ CV:
+                    6 trường candidates + 14 trường candidate_profiles.
+                    <br />
+                    <em>Provider: {configStatus.provider_name} | Prompts: {configStatus.prompts_count}</em>
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              {/* ✅ NEW: Config warning when AI is disabled */}
+              {aiMode && !configStatus.ai_ready && (
+                <Alert variant="destructive" className="bg-yellow-50 border-yellow-200">
+                  <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                  <AlertTitle className="text-yellow-800">AI System Warning</AlertTitle>
+                  <AlertDescription className="text-yellow-700 text-sm">
+                    <strong>{configStatus.ai_reason}</strong>
+                    <br />
+                    Sẽ sử dụng regex extraction thay vì AI. Vào System Admin để cấu hình AI provider.
                   </AlertDescription>
                 </Alert>
               )}
