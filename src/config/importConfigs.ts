@@ -8,7 +8,7 @@ import { ImportConfig } from '@/components/ImportExport/types'
 let laptopCounter = 1
 let mobileCounter = 1
 let printerCounter = 1
-let cameraCounter = 1
+const cameraCounter = 1
 
 // ============================================
 // BASIC ASSETS CONFIGS

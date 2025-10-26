@@ -56,7 +56,7 @@ function cleanPhoneNumber(phone: string): string {
 }
 
 // Helper: Generate asset code
-let assetCounters: Record<string, number> = {
+const assetCounters: Record<string, number> = {
   'LAPTOP': 0,
   'MOBILE': 0,
   'CAMERA': 0,

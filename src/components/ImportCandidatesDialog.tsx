@@ -63,6 +63,8 @@ import { UnicodeSanitizer } from "@/utils/unicodeSanitizer";
 import { PDFImportFixService } from "@/services/pdfImportFix"; // Add PDF import fix
 import { CVDataExtractorUtils } from "@/utils/cvDataExtractorUtils"; // Helper functions for data extraction
 import { EnhancedPDFTextExtractor } from "@/services/enhancedPDFTextExtractor"; // Enhanced PDF text extraction
+import { OCRService } from "@/services/ocrService"; // OCR fallback for image-based PDFs
+import PDFProcessingConfig from "@/utils/pdfProcessingConfig"; // Thresholds for text/OCR
 import { dynamicFieldMapper } from "@/services/dynamicFieldMapper"; // Dynamic field mapper for AI mapping config
 import { AITriggerDecisionService } from "@/services/aiTriggerDecisionService"; // ✅ Config-Driven AI Trigger Decision
 // import { LanguageSpecificCVExtractor } from "@/services/languageSpecificCVExtractor"; // Unused import
@@ -500,13 +502,23 @@ export function ImportCandidatesDialog({
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
+      // Structured data files
       "text/csv": [".csv"],
       "application/vnd.ms-excel": [".xls"],
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [
-        ".xlsx",
-      ],
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
       "application/json": [".json"],
+      
+      // Document files
       "application/pdf": [".pdf"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+      "application/msword": [".doc"],
+      
+      // Image files for OCR
+      "image/jpeg": [".jpg", ".jpeg"],
+      "image/png": [".png"],
+      "image/tiff": [".tiff", ".tif"],
+      "image/bmp": [".bmp"],
+      "image/webp": [".webp"],
     },
     maxSize: 10 * 1024 * 1024, // 10MB
     multiple: true, // ENABLE multiple file selection for batch import
@@ -572,7 +584,7 @@ export function ImportCandidatesDialog({
           if (currentFile.type === "application/pdf") {
             // Quick text extraction for config decision
             try {
-              const textExtraction = await EnhancedPDFTextExtractor.extractTextFromPDF(currentFile);
+              const textExtraction = await EnhancedPDFTextExtractor.extractCleanText(currentFile);
               extractedText = textExtraction.text || '';
             } catch (error) {
               console.warn('Text extraction for config check failed:', error);
@@ -791,22 +803,49 @@ export function ImportCandidatesDialog({
         
         console.log("📄 Using enhanced language-specific PDF extraction for import");
         
-        // Use enhanced PDF text extractor with multiple fallback methods
+        // Use enhanced PDF text extractor with OCR fallback when needed
         if (currentFile.type === "application/pdf") {
           setOcrStage("Đang trích xuất text từ PDF với Enhanced Extractor...");
           
           try {
             // Use Enhanced PDF Text Extractor with multiple methods
             const textExtraction = await EnhancedPDFTextExtractor.extractCleanText(currentFile);
-            
-            const rawText = textExtraction.text;
+            let rawText = textExtraction.text;
+
+            // If no readable text, fallback to OCR automatically
+            const textThreshold = PDFProcessingConfig.getThreshold('textExtraction');
+            if (!rawText || rawText.trim().length < textThreshold.minCharacters) {
+              console.warn(
+                `⚠️ Text extraction produced insufficient text (${rawText?.length || 0} < ${textThreshold.minCharacters}). Falling back to OCR...`
+              );
+              setOcrStage("Text quá ít, đang chuyển sang OCR...");
+              setIsImageBasedPDF(true);
+
+              try {
+                const ocrService = OCRService.getInstance();
+                const ocrResult = await ocrService.processImageBasedPDF(currentFile);
+                if (ocrResult?.text?.trim().length) {
+                  rawText = ocrResult.text;
+                  setOcrConfidence(ocrResult.confidence);
+                  setOcrStage("OCR hoàn tất");
+                  console.log('✅ OCR fallback succeeded:', {
+                    length: rawText.length,
+                    confidence: ocrResult.confidence,
+                  });
+                } else {
+                  console.error('❌ OCR fallback returned no text');
+                }
+              } catch (ocrError) {
+                console.error('❌ OCR fallback failed:', ocrError);
+              }
+            }
             
             console.log('📄 Enhanced PDF Text Extracted:', {
               method: textExtraction.method,
               confidence: textExtraction.confidence,
-              length: rawText.length,
+              length: rawText?.length || 0,
               vietnameseChars: textExtraction.metadata.vietnameseCharacters,
-              preview: rawText.substring(0, 200) + '...'
+              preview: (rawText || '').substring(0, 200) + '...'
             });
 
             // ============================================
@@ -1843,7 +1882,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   : "Kéo thả file hoặc click để chọn"}
               </p>
               <p className="text-sm text-muted-foreground mb-4">
-                Hỗ trợ: CSV, Excel (.xlsx/.xls), JSON, PDF (tối đa 10MB)
+                Hỗ trợ: CSV, Excel, JSON, PDF, Word, Images (JPG, PNG, etc.) • Tối đa 10MB
               </p>
               <p className="text-xs text-blue-600 font-medium mb-2">
                 ✅ Có thể chọn nhiều files cùng lúc (giữ Ctrl/Cmd + Click)

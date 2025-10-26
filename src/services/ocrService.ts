@@ -605,12 +605,13 @@ Please extract these fields manually:
     const issues: string[] = [];
     const suggestions: string[] = [];
 
-    if (result.confidence < 0.5) {
+    // ⭐ FIX: More lenient validation for Vietnamese CVs and image-based PDFs
+    if (result.confidence < 0.3) {  // Lowered from 0.5 to 0.3
       issues.push("Low OCR confidence - results may be inaccurate");
       suggestions.push("Consider providing a higher quality PDF or text-based version");
     }
 
-    if (result.text.length < 100) {
+    if (result.text.length < 20) {  // Lowered from 100 to 20 characters
       issues.push("Very little text extracted from images");
       suggestions.push("Verify the PDF contains readable text and try again");
     }
@@ -630,8 +631,13 @@ Please extract these fields manually:
       }
     }
 
+    // ⭐ FIX: More realistic validation criteria for image-based Vietnamese PDFs
+    const hasMinimalText = Boolean(result.text && result.text.trim().length >= 10);
+    const hasReasonableConfidence = result.confidence >= 0.2; // Lowered from 0.7 to 0.2
+    const hasNoMajorIssues = !issues.some(issue => issue.includes("recognition errors"));
+    
     return {
-      isValid: issues.length === 0 && result.confidence > 0.7,
+      isValid: hasMinimalText && hasReasonableConfidence && hasNoMajorIssues,
       issues,
       suggestions
     };

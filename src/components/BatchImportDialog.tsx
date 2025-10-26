@@ -30,7 +30,7 @@ import {
   BatchImportProgress,
   BatchImportResult,
 } from "@/services/batchImportService";
-import { isPDFFile, getFileExtension } from "@/utils/fileTypeGuards";
+import { getFileExtension } from "@/utils/fileTypeGuards";
 
 interface BatchImportDialogProps {
   open: boolean;
@@ -56,19 +56,27 @@ export function BatchImportDialog({
 
   const onDrop = useCallback(
     (droppedFiles: File[]) => {
-      const allowedExtensions = ["csv", "xls", "xlsx", "json"];
+      // ⭐ ENHANCED: Support for more file types
+      const allowedExtensions = [
+        // Structured data
+        "csv", "xls", "xlsx", "json",
+        // Documents  
+        "pdf", "docx", "doc",
+        // Images for OCR
+        "jpg", "jpeg", "png", "tiff", "tif", "bmp", "webp"
+      ];
 
       const validFiles = droppedFiles.filter(file => {
         const extension = getFileExtension(file);
-        return isPDFFile(file) || allowedExtensions.includes(extension);
+        return allowedExtensions.includes(extension);
       });
 
       const rejectedCount = droppedFiles.length - validFiles.length;
       if (rejectedCount > 0) {
         toast({
           title: "File không hợp lệ",
-          description: `${rejectedCount} file đã bị loại do không đúng định dạng (CSV, Excel, JSON, PDF).`,
-          variant: "warning",
+          description: `${rejectedCount} file đã bị loại do không đúng định dạng. Hỗ trợ: CSV, Excel, JSON, PDF, Word, hình ảnh (JPG, PNG, etc.)`,
+          variant: "destructive",
         });
       }
 
@@ -204,7 +212,7 @@ export function BatchImportDialog({
                     : "Kéo thả files hoặc click để chọn"}
                 </p>
                 <p className="text-sm text-muted-foreground mb-3">
-                  Hỗ trợ: CSV, Excel, JSON, PDF • Tối đa 10 files • Mỗi file ≤
+                  Hỗ trợ: CSV, Excel, JSON, PDF, Word, Images • Tối đa 10 files • Mỗi file ≤
                   10MB
                 </p>
                 <Button variant="outline" type="button">

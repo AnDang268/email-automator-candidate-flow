@@ -15,7 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useState, useEffect, Component, ReactNode } from 'react';
 
 // DEBUG: Capture console logs and errors
-let capturedLogs: string[] = [];
+const capturedLogs: string[] = [];
 
 // Override console methods to capture logs
 const originalError = console.error;

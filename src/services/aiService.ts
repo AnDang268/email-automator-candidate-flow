@@ -401,7 +401,7 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
       }
 
       // Process and clean data like N8N workflow with Unicode sanitization
-      let extractedName = UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.full_name || "").trim();
+      const extractedName = UnicodeSanitizer.sanitizeForJSON(parsedData.candidates.full_name || "").trim();
 
       // ⭐ CRITICAL VALIDATION: Reject job titles extracted as names
       const nameValidation = this.validateCandidateName(extractedName);

@@ -69,6 +69,15 @@ export class ClientSidePDFParser {
         file.name.toLowerCase().includes('scanned');
       const ocrThreshold = PDFProcessingConfig.getThreshold('ocrProcessing');
 
+      console.log(`🔍 OCR Decision Analysis:`, {
+        fileName: file.name,
+        extractedTextLength: extractedText.length,
+        isImageBasedPDF: OCRService.isImageBasedPDF(extractedText),
+        hasImageKeywords: file.name.toLowerCase().includes('scan') || file.name.toLowerCase().includes('image') || file.name.toLowerCase().includes('scanned'),
+        ocrThreshold: ocrThreshold.minCharacters * 2,
+        shouldTriggerOCR: isImageBased || extractedText.length < ocrThreshold.minCharacters * 2
+      });
+
       if (isImageBased || extractedText.length < ocrThreshold.minCharacters * 2) {
         console.log("🖼️ Image-based PDF detected or poor text extraction, attempting OCR...");
         processingMethod = "OCR";
@@ -78,13 +87,14 @@ export class ClientSidePDFParser {
           const ocrService = OCRService.getInstance();
           const ocrResult = await ocrService.processImageBasedPDF(file);
 
-          // Validate OCR results
+          // Validate OCR results - be more lenient for image-based PDFs
           const validation = OCRService.validateOCRResult(ocrResult);
 
-          if (
-            validation.isValid ||
-            ocrResult.text.length > extractedText.length
-          ) {
+          // ⭐ FIX: Use OCR result if it produces ANY meaningful text, even if validation fails
+          const hasUsefulText = ocrResult.text && ocrResult.text.trim().length > 3;
+          const isSignificantlyBetter = ocrResult.text.length > extractedText.length * 1.5;
+          
+          if (validation.isValid || hasUsefulText || isSignificantlyBetter) {
             extractedText = ocrResult.text;
             console.log(
               `✅ OCR successful: ${extractedText.length} characters extracted`,
@@ -93,25 +103,50 @@ export class ClientSidePDFParser {
             if (validation.suggestions.length > 0) {
               console.log("💡 OCR suggestions:", validation.suggestions);
             }
+            
+            if (!validation.isValid && hasUsefulText) {
+              console.log("⚠️ OCR validation failed but extracted some text, using it anyway");
+            }
           } else {
         console.warn("⚠️ OCR quality concerns:", validation.issues);
-        console.log("🔄 Using enhanced extraction result");
+        console.log("🔄 Using text extraction result (if any)");
       }
     } catch (ocrError) {
       console.error("❌ OCR processing failed:", String(ocrError));
       console.log(
-        "🔄 Using text extraction with image-based PDF notice",
+        "🔄 Providing fallback text for image-based PDF",
       );
 
-      if (extractedText.length < 100) {
-        extractedText = `${extractedText}\n\n[IMAGE-BASED PDF NOTICE]\nThis appears to be an image-based PDF. OCR processing failed: ${String(ocrError)}\nFor best results, please provide a text-based PDF or manually enter candidate information.`;
+      // ⭐ FIX: Always provide meaningful fallback text for image-based PDFs
+      if (extractedText.length < 20) {
+        extractedText = `[IMAGE-BASED PDF DETECTED]
+
+File: ${file.name}
+Status: OCR processing attempted but encountered an error
+
+Error Details: ${String(ocrError)}
+
+This PDF appears to contain scanned images rather than extractable text.
+
+Possible Solutions:
+1. Convert the PDF to a text-based format
+2. Try a different PDF processing tool
+3. Manually enter the candidate information
+4. Provide a higher-quality scan
+
+Technical Info: The system detected this as an image-based PDF and attempted OCR (Optical Character Recognition) processing, but the OCR engine could not extract readable text from the images.`;
       }
         }
       }
 
       // Step 5: Extract candidate information from the final text
-      if (!extractedText || extractedText.length < 30) {
-        throw new Error("Could not extract meaningful text from PDF");
+      if (!extractedText || extractedText.length < 10) {
+        // ⭐ FIX: More specific error message for image-based PDFs
+        if (processingMethod === "OCR") {
+          throw new Error("Could not extract readable text from PDF using any method. The PDF may be corrupted, encrypted, or contain only images. Please try converting to a text-based PDF or use OCR processing.");
+        } else {
+          throw new Error("Could not extract meaningful text from PDF - OCR processing was not attempted. This may be an image-based PDF.");
+        }
       }
 
       console.log(

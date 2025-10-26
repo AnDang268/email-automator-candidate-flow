@@ -1716,7 +1716,7 @@ export class VietnameseCVExtractor {
   /**
    * Generate fallback email if none found (Reserved for future use)
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   private static generateFallbackEmail(_name: string, _fileName?: string): string {
     const baseName = _name !== "Unknown Candidate" 
       ? _name.toLowerCase().replace(/\s+/g, '.').replace(/[^\w.]/g, '')

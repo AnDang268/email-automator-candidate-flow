@@ -181,7 +181,7 @@ export class DynamicOCRService {
     console.log('🔍 Using Enhanced Tesseract.js (PDF-to-Image)...');
     
     try {
-      let textResults: string[] = [];
+      const textResults: string[] = [];
       let avgConfidence = 0;
       
       // Check if file is PDF

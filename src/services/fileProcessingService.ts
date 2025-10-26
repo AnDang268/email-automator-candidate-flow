@@ -3,7 +3,7 @@ import Papa from "papaparse";
 import { CandidateFormData } from "@/types/database";
 import { appConfigService } from "./appConfigService";
 import { sanitizeFilename } from "@/utils/fileNameUtils";
-import { isPDFFile, getFileExtension } from "@/utils/fileTypeGuards";
+// File type utilities imported by specific methods as needed
 
 export interface ParsedCandidate {
   full_name: string;
@@ -366,16 +366,37 @@ export class FileProcessingService {
   }
 
   // Validate file type
+  // ⭐ ENHANCED: Validate file with expanded type support
   static validateFile(file: File): { valid: boolean; error?: string } {
     const allowedTypes = [
+      // Structured data
       "text/csv",
       "application/vnd.ms-excel",
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "application/json",
+      
+      // Documents
       "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/msword",
+      
+      // Images
+      "image/jpeg",
+      "image/png", 
+      "image/tiff",
+      "image/bmp",
+      "image/webp"
     ];
 
-    const allowedExtensions = [".csv", ".xlsx", ".xls", ".json", ".pdf"];
+    const allowedExtensions = [
+      // Structured data
+      ".csv", ".xlsx", ".xls", ".json",
+      // Documents  
+      ".pdf", ".docx", ".doc",
+      // Images
+      ".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp", ".webp"
+    ];
+    
     const fileExtension = file.name
       .toLowerCase()
       .substring(file.name.lastIndexOf("."));
@@ -386,8 +407,7 @@ export class FileProcessingService {
     ) {
       return {
         valid: false,
-        error:
-          "File type not supported. Please upload CSV, Excel, JSON, or PDF files.",
+        error: "File type not supported. Please upload CSV, Excel, JSON, PDF, Word, or Image files.",
       };
     }
 
@@ -397,6 +417,27 @@ export class FileProcessingService {
         valid: false,
         error: "File size too large. Maximum size is 10MB.",
       };
+    }
+
+    // Additional validation for specific file types
+    if ([".jpg", ".jpeg", ".png", ".tiff", ".tif", ".bmp", ".webp"].includes(fileExtension)) {
+      // Validate image files
+      if (file.size < 1024) { // Less than 1KB is suspicious for images
+        return {
+          valid: false,
+          error: `Image file ${file.name} appears to be corrupted (too small). Please check the file.`
+        };
+      }
+    }
+
+    if ([".docx", ".doc"].includes(fileExtension)) {
+      // Validate Word documents
+      if (file.size < 1024) { // Less than 1KB is suspicious for Word docs
+        return {
+          valid: false,
+          error: `Word document ${file.name} appears to be corrupted (too small). Please check the file.`
+        };
+      }
     }
 
     return { valid: true };

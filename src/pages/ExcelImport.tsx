@@ -85,7 +85,7 @@ export default function ExcelImport() {
           const row = data[i];
           if (!row || row.every(cell => !cell)) continue;
 
-          let contractData: any = {
+          const contractData: any = {
             contract_type: sheetInfo.type,
             department: 'IT',
             status: 'ACTIVE',
@@ -177,7 +177,7 @@ export default function ExcelImport() {
           const row = data[i];
           if (!row || row.every(cell => !cell)) continue;
 
-          let resourceData: any = {
+          const resourceData: any = {
             resource_type: sheetInfo.type,
             allocated_date: new Date().toISOString().split('T')[0]
           };
@@ -266,7 +266,7 @@ export default function ExcelImport() {
           const row = data[i];
           if (!row || row.every(cell => !cell)) continue;
 
-          let assetData: any = {
+          const assetData: any = {
             category: sheetInfo.category,
             status: 'ACTIVE',
             location: 'Office'
