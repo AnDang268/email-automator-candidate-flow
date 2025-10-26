@@ -204,7 +204,7 @@ export class AIConfigService {
         provider: "google" as const,
         model: "gemini-2.5-flash",
         apiKey: geminiApiKey || "AIzaSyCyVP6aC-laG9g3oGoYZc_oheBP1Dy_tEg", // From CSV data
-        enabled: !!geminiApiKey, // Only enable if we have API key
+        enabled: true, // Enable if we have any API key (database or fallback)
         description: "Google Gemini 2.5 Flash - Fast and cost-effective",
         endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         maxTokens: 8192,
