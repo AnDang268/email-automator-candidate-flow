@@ -65,7 +65,7 @@ export function UniversalAIConfig() {
             name: 'Google Gemini 1.5 Flash (Not Configured)',
             enabled: false,
             status: 'inactive',
-            model: 'gemini-1.5-flash-latest',
+            model: 'gemini-1.5-flash-latest', // TODO: Load from config
             capabilities: ['text_generation', 'json_mode', 'function_calling', 'fast_response'],
             priority: 90
           },

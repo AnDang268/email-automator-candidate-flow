@@ -616,7 +616,12 @@ ${companyInfo.branch_address}
     apiUrl: string;
     logoUrl: string;
   }> {
-    const baseUrl = await this.getConfig('general.base_url', 'http://localhost:8080') || 'http://localhost:8080';
+    // Import NETWORK constant for fallback
+    const { NETWORK } = await import('@/config/constants');
+    const defaultUrl = process.env.NODE_ENV === 'production' 
+      ? NETWORK.PRODUCTION.BASE_URL 
+      : NETWORK.DEVELOPMENT.BASE_URL;
+    const baseUrl = await this.getConfig('general.base_url', defaultUrl) || defaultUrl;
     return {
       baseUrl,
       apiUrl: await this.getConfig('general.api_url', `${baseUrl}/api`) || `${baseUrl}/api`,

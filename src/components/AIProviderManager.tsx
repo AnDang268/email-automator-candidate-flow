@@ -167,12 +167,15 @@ export function AIProviderManager({
     }
   };
 
-  const handleAddProvider = () => {
+  const handleAddProvider = async () => {
+    // Get default model from config instead of hardcoding
+    const defaultModel = await configService.getConfig('ai.default_model', 'gemini-1.5-flash-latest');
+    
     const newProvider: AIProvider = {
       id: `provider-${Date.now()}`,
       name: 'New Provider',
       provider: 'google',
-      model: 'gemini-2.5-flash',
+      model: defaultModel,
       apiKey: '',
       enabled: false,
     };
