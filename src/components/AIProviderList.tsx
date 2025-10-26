@@ -43,12 +43,16 @@ interface AIProviderListProps {
   onProviderChange?: () => void;
 }
 
+type FilterType = 'all' | 'active' | 'inactive';
+
 export function AIProviderList({ onProviderChange }: AIProviderListProps) {
   const [providers, setProviders] = useState<AIProvider[]>([]);
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [editingProvider, setEditingProvider] = useState<AIProvider | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [filterType, setFilterType] = useState<FilterType>('active'); // Default to 'active'
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Form state
   const [formData, setFormData] = useState<Partial<AIProvider>>({
@@ -223,6 +227,28 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
     });
   };
 
+  // Filter providers
+  const filteredProviders = providers.filter((provider) => {
+    // Search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const matchesSearch =
+        provider.name.toLowerCase().includes(query) ||
+        provider.provider.toLowerCase().includes(query) ||
+        provider.model.toLowerCase().includes(query);
+      if (!matchesSearch) return false;
+    }
+
+    // Status filter
+    if (filterType === 'active') {
+      return provider.id === activeProviderId;
+    } else if (filterType === 'inactive') {
+      return provider.id !== activeProviderId;
+    }
+    // 'all' - no filter
+    return true;
+  });
+
   if (isLoading) {
     return (
       <div className="text-center py-8">
@@ -234,11 +260,35 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
   return (
     <div className="space-y-4">
-      {/* Add Provider Button */}
-      <div className="flex justify-between items-center">
-        <p className="text-sm text-muted-foreground">
-          {providers.length} provider{providers.length !== 1 ? 's' : ''} được cấu hình
-        </p>
+      {/* Search & Filter */}
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+        <div className="flex gap-2">
+          <Button
+            variant={filterType === 'all' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('all')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            All ({providers.length})
+          </Button>
+          <Button
+            variant={filterType === 'active' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('active')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Active ({providers.filter(p => p.id === activeProviderId).length})
+          </Button>
+          <Button
+            variant={filterType === 'inactive' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('inactive')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Inactive ({providers.filter(p => p.id !== activeProviderId).length})
+          </Button>
+        </div>
+
         <Button
           onClick={handleAddNew}
           size="sm"
@@ -251,7 +301,7 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
 
       {/* Providers List */}
       <div className="space-y-2">
-        {providers.map((provider) => (
+        {filteredProviders.map((provider) => (
           <Card
             key={provider.id}
             className={`transition-all ${
@@ -316,6 +366,14 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
       </div>
 
       {/* Empty State */}
+      {filteredProviders.length === 0 && providers.length > 0 && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Không tìm thấy provider nào với bộ lọc hiện tại.
+          </AlertDescription>
+        </Alert>
+      )}
       {providers.length === 0 && (
         <Alert>
           <AlertCircle className="h-4 w-4" />
