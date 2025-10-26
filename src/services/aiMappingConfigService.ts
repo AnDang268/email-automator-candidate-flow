@@ -141,7 +141,7 @@ class AIMappingConfigService {
   /**
    * Update existing AI mapping configuration
    */
-  async updateConfig(id: string, formData: Partial<AIMappingConfigFormData>): Promise<{ success: boolean; data?: AIMappingConfig; error?: string }> {
+  async updateConfig(id: string | number, formData: Partial<AIMappingConfigFormData>): Promise<{ success: boolean; data?: AIMappingConfig; error?: string }> {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       
@@ -176,7 +176,7 @@ class AIMappingConfigService {
   /**
    * Delete AI mapping configuration
    */
-  async deleteConfig(id: string): Promise<{ success: boolean; error?: string }> {
+  async deleteConfig(id: string | number): Promise<{ success: boolean; error?: string }> {
     try {
       const { error } = await supabase
         .from('ai_mapping_config')
@@ -200,7 +200,7 @@ class AIMappingConfigService {
   /**
    * Toggle enabled status
    */
-  async toggleEnabled(id: string, enabled: boolean): Promise<{ success: boolean; error?: string }> {
+  async toggleEnabled(id: string | number, enabled: boolean): Promise<{ success: boolean; error?: string }> {
     try {
       // If enabling, disable all others first (only one can be active)
       if (enabled) {
