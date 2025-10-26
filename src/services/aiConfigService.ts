@@ -72,15 +72,17 @@ export class AIConfigService {
 
       console.log('📊 Query result:', { hasError: !!error, hasData: !!data, valueType: typeof data?.value });
 
-      // If no data or error, return defaults
+      // If no data or error, database is not configured properly
       if (error) {
-        console.error('❌ Query error (authenticated user):', error);
-        return await this.getDefaultProviders();
+        console.error('❌ Database query error:', error);
+        console.error('❌ app_config table must contain ai_providers_list key');
+        throw new Error(`Database configuration error: ${error.message}`);
       }
 
       if (!data || !data.value) {
-        console.log('⚠️ No providers in DB, returning defaults');
-        return await this.getDefaultProviders();
+        console.error('❌ ai_providers_list not found in app_config table');
+        console.error('❌ Please run database migration or configure AI providers in System Admin');
+        throw new Error('AI providers not configured in database. Please configure in System Admin.');
       }
 
       // Parse value - handle different formats
@@ -115,20 +117,23 @@ export class AIConfigService {
       console.log('🔍 Parsed value type:', typeof value);
       console.log('🔍 Parsed value is array?', Array.isArray(value));
 
-      // If empty or invalid, return defaults
+      // If empty or invalid, database is misconfigured
       if (!Array.isArray(value) || value.length === 0) {
-        console.log('⚠️ Empty or invalid providers array, returning defaults');
-        console.log('⚠️ Value:', value);
-        return await this.getDefaultProviders();
+        console.error('❌ Invalid ai_providers_list in database:', value);
+        console.error('❌ Expected array of AI provider objects');
+        throw new Error('Invalid AI providers configuration in database. Please reconfigure in System Admin.');
       }
 
       console.log('✅ Loaded', value.length, 'providers successfully');
       console.log('📋 Providers:', value.map((p: AIProvider) => `${p.name} (${p.id})`).join(', '));
       return value as AIProvider[];
     } catch (err) {
-      console.error('❌ Error loading providers:', err);
-      console.error('❌ Error stack:', err instanceof Error ? err.stack : 'No stack');
-      return await this.getDefaultProviders();
+      console.error('❌ Critical error loading AI providers from database:', err);
+      console.error('❌ This indicates database configuration issue');
+      
+      // Re-throw the error instead of falling back to defaults
+      // This forces proper database configuration
+      throw new Error(`Failed to load AI providers from database: ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
   }
 
@@ -168,154 +173,23 @@ export class AIConfigService {
              providers.find(p => p.enabled) || 
              providers[0] || null; // Fallback to first provider even if not enabled
     } catch (err) {
-      console.warn('Failed to get active AI provider:', err);
-      // Return default provider from CSV data
-      const providers = await this.getDefaultProviders();
-      return providers.find(p => p.id === 'gemini-2.5-flash') || providers[0] || null;
+      console.error('❌ Failed to get active AI provider from database:', err);
+      // Re-throw to force proper database configuration
+      throw new Error(`Failed to get active AI provider: ${err instanceof Error ? err.message : 'Unknown error'}`);
     }
   }
 
   /**
-   * Default providers - return full providers list from app_config_rows.csv data
-   * This matches the JSON structure that should be in ai_providers_list
+   * Default providers - REMOVED hardcoded fallback, must read from database only
+   * Database should contain ai_providers_list with all provider configurations
    */
   private static async getDefaultProviders(): Promise<AIProvider[]> {
-    // Try to get API key from database first  
-    let geminiApiKey = '';
-    try {
-      const { data } = await supabase
-        .from('app_config')
-        .select('value, encrypted_value, is_encrypted')
-        .eq('key', 'ai.gemini.api_key')
-        .maybeSingle();
-
-      geminiApiKey = data?.is_encrypted && data?.encrypted_value
-        ? data.encrypted_value
-        : data?.value || '';
-    } catch (error) {
-      console.warn('Could not read Gemini API key from database:', error);
-    }
-
-    // Return the full 9 providers list as per app_config_rows.csv
-    return [
-      {
-        id: "gemini-2.5-flash",
-        name: "Gemini 2.5 Flash", 
-        provider: "google" as const,
-        model: "gemini-2.5-flash",
-        apiKey: geminiApiKey || "AIzaSyCyVP6aC-laG9g3oGoYZc_oheBP1Dy_tEg", // From CSV data
-        enabled: true, // Enable if we have any API key (database or fallback)
-        description: "Google Gemini 2.5 Flash - Fast and cost-effective",
-        endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-        maxTokens: 8192,
-        temperature: 0.7,
-        pricing: { input: 0.075, output: 0.3, per: 1000000 }
-      },
-      {
-        id: "gemini-1.5-pro",
-        name: "Gemini 1.5 Pro",
-        provider: "google" as const,
-        model: "gemini-1.5-pro", 
-        apiKey: "",
-        enabled: false,
-        description: "Google Gemini 1.5 Pro - Advanced reasoning and analysis",
-        endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent",
-        maxTokens: 8192,
-        temperature: 0.7,
-        pricing: { input: 1.25, output: 5, per: 1000000 }
-      },
-      {
-        id: "gemini-1.5-flash",
-        name: "Gemini 1.5 Flash",
-        provider: "google" as const,
-        model: "gemini-1.5-flash",
-        apiKey: "",
-        enabled: false,
-        description: "Google Gemini 1.5 Flash - Balanced speed and capability", 
-        endpoint: "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent",
-        maxTokens: 8192,
-        temperature: 0.7,
-        pricing: { input: 0.075, output: 0.3, per: 1000000 }
-      },
-      {
-        id: "gpt-4o",
-        name: "GPT-4o",
-        provider: "openai" as const,
-        model: "gpt-4o",
-        apiKey: "",
-        enabled: false,
-        description: "OpenAI GPT-4 Omni - Most capable GPT-4 model",
-        endpoint: "https://api.openai.com/v1/chat/completions",
-        maxTokens: 4096,
-        temperature: 0.7,
-        pricing: { input: 2.5, output: 10, per: 1000000 }
-      },
-      {
-        id: "gpt-4o-mini", 
-        name: "GPT-4o Mini",
-        provider: "openai" as const,
-        model: "gpt-4o-mini",
-        apiKey: "",
-        enabled: false,
-        description: "OpenAI GPT-4o Mini - Fast and affordable",
-        endpoint: "https://api.openai.com/v1/chat/completions",
-        maxTokens: 16384,
-        temperature: 0.7,
-        pricing: { input: 0.15, output: 0.6, per: 1000000 }
-      },
-      {
-        id: "gpt-3.5-turbo",
-        name: "GPT-3.5 Turbo", 
-        provider: "openai" as const,
-        model: "gpt-3.5-turbo",
-        apiKey: "",
-        enabled: false,
-        description: "OpenAI GPT-3.5 Turbo - Cost-effective for simple tasks",
-        endpoint: "https://api.openai.com/v1/chat/completions",
-        maxTokens: 4096,
-        temperature: 0.7,
-        pricing: { input: 0.5, output: 1.5, per: 1000000 }
-      },
-      {
-        id: "claude-3-5-sonnet",
-        name: "Claude 3.5 Sonnet",
-        provider: "anthropic" as const,
-        model: "claude-3-5-sonnet-20241022",
-        apiKey: "",
-        enabled: false,
-        description: "Anthropic Claude 3.5 Sonnet - Best for analysis and coding",
-        endpoint: "https://api.anthropic.com/v1/messages",
-        maxTokens: 8192,
-        temperature: 0.7,
-        pricing: { input: 3, output: 15, per: 1000000 }
-      },
-      {
-        id: "claude-3-5-haiku",
-        name: "Claude 3.5 Haiku",
-        provider: "anthropic" as const,
-        model: "claude-3-5-haiku-20241022", 
-        apiKey: "",
-        enabled: false,
-        description: "Anthropic Claude 3.5 Haiku - Fast and affordable",
-        endpoint: "https://api.anthropic.com/v1/messages",
-        maxTokens: 8192,
-        temperature: 0.7,
-        pricing: { input: 0.8, output: 4, per: 1000000 }
-      },
-      {
-        id: "claude-3-opus",
-        name: "Claude 3 Opus",
-        provider: "anthropic" as const,
-        model: "claude-3-opus-20240229",
-        apiKey: "",
-        enabled: false, 
-        description: "Anthropic Claude 3 Opus - Most powerful Claude model",
-        endpoint: "https://api.anthropic.com/v1/messages",
-        maxTokens: 4096,
-        temperature: 0.7,
-        pricing: { input: 15, output: 75, per: 1000000 }
-      }
-    ];
+    console.warn('⚠️ getDefaultProviders called - this should not happen if database is properly configured');
+    console.warn('⚠️ All AI providers should be in app_config.ai_providers_list');
+    
+    // Return empty array to force database-only access
+    // This will make it clear when database is not configured properly
+    return [];
   }
 
   /**
