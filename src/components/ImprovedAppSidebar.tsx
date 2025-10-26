@@ -28,7 +28,7 @@ const menuConfig = [
     group: "Trang chủ",
     items: [
       {
-        title: "Dashboard",
+        title: "HR Management",
         url: "/",
         icon: Home,
         description: "Tổng quan hệ thống",
@@ -66,7 +66,7 @@ const menuConfig = [
     group: "Hệ thống Voting",
     items: [
       {
-        title: "Dashboard Voting",
+        title: "Voting Management",
         url: "/voting",
         icon: Vote,
         description: "Bảng điều khiển voting",

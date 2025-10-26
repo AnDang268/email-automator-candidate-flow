@@ -18,7 +18,7 @@ const menuConfig = [
     group: "Chính",
     items: [
       {
-        title: "Dashboard",
+        title: "HR Management",
         url: "/",
         icon: Home,
         description: "Tổng quan hệ thống",
@@ -60,7 +60,7 @@ const menuConfig = [
     group: "Voting",
     items: [
       {
-        title: "Dashboard",
+        title: "Voting Management",
         url: "/voting",
         icon: Vote,
         description: "Bảng điều khiển voting",

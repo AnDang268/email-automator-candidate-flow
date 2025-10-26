@@ -450,10 +450,10 @@ const Dashboard = () => {
     <ResponsiveContainer className="page-background">
       <div className="space-y-6">
         <PageHeader
-          title="📊 HR Management Dashboard"
+          title="📊 HR Management"
           description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
           breadcrumbs={[
-            { label: "Dashboard", href: "/" }
+            { label: "HR Management", href: "/" }
           ]}
           actions={
             <HeaderActionButtonGroup>

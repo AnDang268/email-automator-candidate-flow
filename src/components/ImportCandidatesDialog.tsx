@@ -1210,9 +1210,26 @@ export function ImportCandidatesDialog({
             
           } catch (extractionError) {
             // Enhanced error handling for PDF extraction failures
-            console.error('❌ Enhanced PDF text extraction failed:', extractionError);
+            console.error('❌ Enhanced PDF text extraction failed:', {
+              fileName: currentFile.name,
+              fileSize: currentFile.size,
+              aiMode,
+              isAIAvailable,
+              error: extractionError,
+              errorMessage: extractionError instanceof Error ? extractionError.message : 'Unknown extraction error',
+              stack: extractionError instanceof Error ? extractionError.stack : undefined
+            });
             
             const errorMsg = extractionError instanceof Error ? extractionError.message : 'Unknown extraction error';
+            
+            // Show detailed error toast
+            toast({
+              title: "❌ Lỗi trích xuất PDF",
+              description: `${currentFile.name}: ${errorMsg}`,
+              variant: "destructive",
+              duration: 8000,
+            });
+            
             throw new Error(`Could not extract text from PDF: ${errorMsg}`);
           }
         } else {
@@ -1237,10 +1254,28 @@ export function ImportCandidatesDialog({
       setUploadProgress(100);
 
         } catch (fileError) {
-          // Handle error for individual file
-          console.error(`Error processing file ${fileIndex + 1}:`, fileError);
+          // Handle error for individual file with enhanced logging
+          console.error(`❌ Error processing file ${fileIndex + 1}/${selectedFiles.length}:`, {
+            fileName: currentFile.name,
+            fileSize: currentFile.size,
+            fileType: currentFile.type,
+            error: fileError,
+            errorMessage: fileError instanceof Error ? fileError.message : 'Unknown error',
+            stack: fileError instanceof Error ? fileError.stack : undefined
+          });
+          
           result.failed++;
-          result.errors.push(`${currentFile.name}: ${fileError instanceof Error ? fileError.message : 'Unknown error'}`);
+          const errorMsg = fileError instanceof Error ? fileError.message : 'Unknown error';
+          result.errors.push(`${currentFile.name}: ${errorMsg}`);
+          
+          // Show detailed error toast
+          toast({
+            title: `❌ Lỗi xử lý file ${fileIndex + 1}`,
+            description: `${currentFile.name}: ${errorMsg}`,
+            variant: "destructive",
+            duration: 8000,
+          });
+          
           clearInterval(progressInterval);
         }
 

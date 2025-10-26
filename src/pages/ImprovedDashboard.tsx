@@ -401,10 +401,10 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
       <PageHeader
-        title="HR Management Dashboard"
+        title="HR Management"
         description="Quản lý ứng viên và quy trình tuyển dụng hiệu quả"
         breadcrumbs={[
-          { label: "Dashboard", href: "/" }
+          { label: "HR Management", href: "/" }
         ]}
         actions={
           <div className="flex flex-col sm:flex-row gap-2">

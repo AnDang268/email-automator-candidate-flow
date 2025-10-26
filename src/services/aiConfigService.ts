@@ -47,10 +47,25 @@ export interface AIConfigValidation {
 export class AIConfigService {
   private static CONFIG_KEY = 'ai_providers_list';
   private static ACTIVE_PROVIDER_KEY = 'ai.active_provider'; // Fixed: use dot notation to match database key
+  
+  // Try multiple possible key formats since database might use different naming
+  private static POSSIBLE_CONFIG_KEYS = [
+    'ai_providers_list',
+    'ai.providers_list', 
+    'ai.provider.list',
+    'aiProvidersList'
+  ];
+  
+  private static POSSIBLE_ACTIVE_KEYS = [
+    'ai.active_provider',
+    'ai_active_provider',
+    'ai.provider.active',
+    'activeProvider'
+  ];
 
   /**
    * Get list of AI providers from app_config
-   * Uses authentication-based access with fallback to defaults
+   * Uses authentication-based access with fallback to environment variables
    */
   static async getProvidersList(): Promise<AIProvider[]> {
     try {
@@ -60,29 +75,32 @@ export class AIConfigService {
       const { data: { user } } = await supabase.auth.getUser();
       
       if (!user) {
-        console.warn('⚠️ User not authenticated, using default providers');
-        return await this.getDefaultProviders();
+        console.warn('⚠️ User not authenticated, using environment fallback providers');
+        return await this.getEnvironmentFallbackProviders();
       }
       
       const { data, error } = await supabase
         .from('app_config')
-        .select('value')
+        .select('key, value, is_public, category')
         .eq('key', this.CONFIG_KEY)
         .maybeSingle();
 
-      console.log('📊 Query result:', { hasError: !!error, hasData: !!data, valueType: typeof data?.value });
+      console.log('📊 AI Config Query Debug:', { 
+        queryKey: this.CONFIG_KEY,
+        hasError: !!error, 
+        hasData: !!data, 
+        error: error?.message,
+        data: data,
+        valueType: typeof data?.value,
+        isPublic: data?.is_public,
+        category: data?.category
+      });
 
-      // If no data or error, database is not configured properly
-      if (error) {
-        console.error('❌ Database query error:', error);
-        console.error('❌ app_config table must contain ai_providers_list key');
-        throw new Error(`Database configuration error: ${error.message}`);
-      }
-
-      if (!data || !data.value) {
-        console.error('❌ ai_providers_list not found in app_config table');
-        console.error('❌ Please run database migration or configure AI providers in System Admin');
-        throw new Error('AI providers not configured in database. Please configure in System Admin.');
+      // If no data or error, use environment fallback
+      if (error || !data || !data.value) {
+        console.warn('⚠️ Database configuration not available, using environment fallback');
+        console.warn('Database error:', error?.message || 'No data found');
+        return await this.getEnvironmentFallbackProviders();
       }
 
       // Parse value - handle different formats
@@ -117,11 +135,10 @@ export class AIConfigService {
       console.log('🔍 Parsed value type:', typeof value);
       console.log('🔍 Parsed value is array?', Array.isArray(value));
 
-      // If empty or invalid, database is misconfigured
+      // If empty or invalid, use environment fallback
       if (!Array.isArray(value) || value.length === 0) {
-        console.error('❌ Invalid ai_providers_list in database:', value);
-        console.error('❌ Expected array of AI provider objects');
-        throw new Error('Invalid AI providers configuration in database. Please reconfigure in System Admin.');
+        console.warn('⚠️ Invalid ai_providers_list in database, using environment fallback');
+        return await this.getEnvironmentFallbackProviders();
       }
 
       console.log('✅ Loaded', value.length, 'providers successfully');
@@ -129,11 +146,10 @@ export class AIConfigService {
       return value as AIProvider[];
     } catch (err) {
       console.error('❌ Critical error loading AI providers from database:', err);
-      console.error('❌ This indicates database configuration issue');
+      console.warn('⚠️ Falling back to environment variables');
       
-      // Re-throw the error instead of falling back to defaults
-      // This forces proper database configuration
-      throw new Error(`Failed to load AI providers from database: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      // Fall back to environment variables for CV import functionality
+      return await this.getEnvironmentFallbackProviders();
     }
   }
 
@@ -173,9 +189,16 @@ export class AIConfigService {
              providers.find(p => p.enabled) || 
              providers[0] || null; // Fallback to first provider even if not enabled
     } catch (err) {
-      console.error('❌ Failed to get active AI provider from database:', err);
-      // Re-throw to force proper database configuration
-      throw new Error(`Failed to get active AI provider: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      console.error('❌ Failed to get active AI provider from database, trying environment fallback:', err);
+      
+      // Try environment fallback
+      try {
+        const envProviders = await this.getEnvironmentFallbackProviders();
+        return envProviders.find(p => p.enabled) || envProviders[0] || null;
+      } catch (envErr) {
+        console.error('❌ Environment fallback also failed:', envErr);
+        return null;
+      }
     }
   }
 
@@ -628,5 +651,68 @@ export class AIConfigService {
     }
   }
 
+  /**
+   * Get environment fallback providers when database is not configured
+   */
+  static async getEnvironmentFallbackProviders(): Promise<AIProvider[]> {
+    console.log('🔄 Creating environment fallback providers...');
+    
+    const providers: AIProvider[] = [];
+    
+    // Check environment variables for available providers
+    const geminiKey = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.VITE_GOOGLE_AI_API_KEY;
+    const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
+    const claudeKey = import.meta.env.VITE_CLAUDE_API_KEY;
+    
+    if (geminiKey && geminiKey !== 'sk-example-gemini-key-replace-this') {
+      providers.push({
+        id: 'gemini-1.5-flash',
+        name: 'Gemini 1.5 Flash (Env)',
+        provider: 'google',
+        model: 'gemini-1.5-flash',
+        apiKey: geminiKey,
+        enabled: true,
+        description: 'Google Gemini from environment variables',
+        endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
+        maxTokens: 8192,
+        temperature: 0.7
+      });
+    }
+    
+    if (openaiKey && openaiKey !== 'sk-example-openai-key-replace-this') {
+      providers.push({
+        id: 'gpt-4o-mini',
+        name: 'GPT-4o Mini (Env)',
+        provider: 'openai',
+        model: 'gpt-4o-mini',
+        apiKey: openaiKey,
+        enabled: true,
+        description: 'OpenAI from environment variables',
+        endpoint: 'https://api.openai.com/v1/chat/completions',
+        maxTokens: 16384,
+        temperature: 0.7
+      });
+    }
+    
+    if (claudeKey && claudeKey !== 'sk-ant-example-claude-key-replace-this') {
+      providers.push({
+        id: 'claude-3-5-sonnet',
+        name: 'Claude 3.5 Sonnet (Env)',
+        provider: 'anthropic',
+        model: 'claude-3-5-sonnet-20241022',
+        apiKey: claudeKey,
+        enabled: true,
+        description: 'Anthropic Claude from environment variables',
+        endpoint: 'https://api.anthropic.com/v1/messages',
+        maxTokens: 8192,
+        temperature: 0.7
+      });
+    }
+    
+    console.log(`✅ Created ${providers.length} environment fallback providers:`, 
+      providers.map(p => p.name).join(', '));
+    
+    return providers;
+  }
 
 }
