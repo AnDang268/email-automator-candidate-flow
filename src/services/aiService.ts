@@ -128,42 +128,48 @@ export class AIService {
     try {
       console.log(`🤖 Calling Gemini AI for structured extraction...`);
 
-      // Get active provider configuration or fallback to legacy
-      const activeProvider = await AIConfigService.getActiveProvider();
+      // Get active provider configuration with auto-migration
+      let activeProvider = await AIConfigService.getActiveProvider();
       let config;
 
+      // If no active provider, try auto-migration from legacy configs
       if (!activeProvider) {
-        console.warn('⚠️ No active provider found, using legacy config...');
-        // Fallback to legacy config
-        const legacyConfig = await AIConfigService.getConfig();
-
-        if (!legacyConfig.enabled) {
-          throw new Error(
-            "AI processing is disabled. Please enable AI in configuration or configure an active provider.",
-          );
+        console.warn('⚠️ No active provider found, attempting legacy config migration...');
+        
+        try {
+          // Import migration utility dynamically to avoid circular dependencies
+          const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
+          const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
+          
+          if (migrationResult) {
+            // Retry getting active provider after migration
+            activeProvider = await AIConfigService.getActiveProvider();
+            if (activeProvider) {
+              console.log('✅ Successfully migrated legacy config to modern provider');
+            }
+          }
+        } catch (migrationError) {
+          console.warn('⚠️ Legacy config migration failed:', migrationError);
         }
+      }
 
-        const validation = AIConfigService.validateConfig(legacyConfig);
-        if (!validation.isValid) {
-          throw new Error(
-            `AI configuration invalid: ${validation.errors.join(", ")}`,
-          );
-        }
+      if (!activeProvider) {
+        throw new Error(
+          "No AI provider configured. Please configure AI providers in System Admin → AI/ML Configuration.",
+        );
+      }
 
-        console.log(`🔄 Using legacy AI config (model: ${legacyConfig.model})`);
-        config = legacyConfig;
-      } else {
-        // Use active provider
-        if (!activeProvider.apiKey) {
-          throw new Error(
-            "AI provider API key not configured. Please add API key in AI Provider Management.",
-          );
-        }
+      // Use active provider
+      if (!activeProvider.apiKey) {
+        throw new Error(
+          "AI provider API key not configured. Please add API key in AI Provider Management.",
+        );
+      }
 
-        console.log(`✅ Using active provider: ${activeProvider.name} (${activeProvider.model})`);
+      console.log(`✅ Using active provider: ${activeProvider.name} (${activeProvider.model})`);
 
-        // Build config from active provider
-        let providerEndpoint = (activeProvider as any).endpoint;
+      // Build config from active provider
+      let providerEndpoint = (activeProvider as any).endpoint;
 
         // Fix: Remove duplicate /v1 or /v1beta if exists
         if (providerEndpoint && typeof providerEndpoint === 'string') {
@@ -206,7 +212,6 @@ export class AIService {
           maxTokens: (activeProvider as any).maxTokens || 8192,
           timeout: 30000
         };
-      }
 
       // Clean text like N8N workflow with Unicode sanitization
       const cleanedText = UnicodeSanitizer.sanitizeForJSON(extractedText)
@@ -613,21 +618,47 @@ Remember: Extract ONLY what exists in CV. DO NOT invent data!`,
     try {
       console.log(`🤖 Processing text with AI...`);
 
-      // Get AI configuration
-      const config = await AIConfigService.getConfig();
+      // Get active provider configuration with auto-migration
+      let activeProvider = await AIConfigService.getActiveProvider();
 
-      if (!config.enabled) {
+      // If no active provider, try auto-migration from legacy configs
+      if (!activeProvider) {
+        console.warn('⚠️ No active provider found, attempting legacy config migration...');
+        
+        try {
+          const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
+          const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
+          
+          if (migrationResult) {
+            activeProvider = await AIConfigService.getActiveProvider();
+          }
+        } catch (migrationError) {
+          console.warn('⚠️ Legacy config migration failed:', migrationError);
+        }
+      }
+
+      if (!activeProvider) {
         throw new Error(
-          "AI processing is disabled. Please enable AI in configuration.",
+          "No AI provider configured. Please configure AI providers in System Admin → AI/ML Configuration.",
         );
       }
 
-      const validation = AIConfigService.validateConfig(config);
-      if (!validation.isValid) {
+      if (!activeProvider.apiKey) {
         throw new Error(
-          `AI configuration invalid: ${validation.errors.join(", ")}`,
+          "AI provider API key not configured. Please add API key in AI Provider Management.",
         );
       }
+
+      // Build config from active provider  
+      const config = {
+        enabled: activeProvider.enabled,
+        apiKey: activeProvider.apiKey,
+        endpoint: activeProvider.endpoint || 'https://generativelanguage.googleapis.com/v1beta/models',
+        model: activeProvider.model,
+        temperature: activeProvider.temperature || 0.1,
+        maxTokens: activeProvider.maxTokens || 2048,
+        timeout: 30000
+      };
 
       // Clean prompt
       const cleanedPrompt = UnicodeSanitizer.sanitizeForJSON(prompt)

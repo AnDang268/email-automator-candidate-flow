@@ -92,7 +92,24 @@ export class GoogleSheetsImportService {
     sheetHeaders: string[],
     targetColumns: { csvHeader: string; dbField: string }[]
   ): Promise<Record<string, string>> {
-    const aiEnabled = await AIConfigService.isEnabled();
+    // Check if AI provider is available with auto-migration
+    let activeProvider = await AIConfigService.getActiveProvider();
+    
+    // If no active provider, try auto-migration from legacy configs
+    if (!activeProvider) {
+      try {
+        const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
+        const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
+        
+        if (migrationResult) {
+          activeProvider = await AIConfigService.getActiveProvider();
+        }
+      } catch (migrationError) {
+        console.warn('⚠️ Legacy config migration failed:', migrationError);
+      }
+    }
+    
+    const aiEnabled = activeProvider && activeProvider.enabled && activeProvider.apiKey;
     
     if (!aiEnabled) {
       // Fallback: Exact match only

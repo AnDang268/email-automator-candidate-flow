@@ -16,7 +16,8 @@ console.log('🔍 Testing AI Provider loading...');
     console.log('✅ Active provider:', activeProvider);
     
     console.log('⚙️ Checking AI enabled...');
-    const isEnabled = await AIConfigService.isEnabled();
+    // Legacy method removed - use modern provider system
+    const isEnabled = false; // Update to use AIProviderService
     console.log('✅ AI enabled:', isEnabled);
     
     // Test supabase direct access

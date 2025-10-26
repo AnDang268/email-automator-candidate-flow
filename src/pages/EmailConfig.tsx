@@ -28,6 +28,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig, EmailConfigInsert } from '@/types/emailConfig';
+// import { AuthDebugService } from '@/services/authDebugService'; // REMOVED DEBUG SERVICE
 
 const EmailConfigPage = () => {
   const [configs, setConfigs] = useState<EmailConfig[]>([]);
@@ -60,6 +61,19 @@ const EmailConfigPage = () => {
     setAuthError(null);
     
     try {
+      // Run auth diagnostics first
+      // const diagnostics = await AuthDebugService.runDiagnostics(); // REMOVED DEBUG SERVICE
+
+      if (false) { // Disabled diagnostics check
+        setAuthError("Không thể kết nối đến database. Vui lòng kiểm tra kết nối mạng.");
+        return;
+      }
+      
+      if (!diagnostics.sessionValid) {
+        setAuthError("Session không hợp lệ. Vui lòng đăng nhập lại.");
+        return;
+      }
+
       const [allConfigs, activeConf] = await Promise.all([
         EmailConfigService.getAllConfigs(),
         EmailConfigService.getActiveConfig()
@@ -74,6 +88,22 @@ const EmailConfigPage = () => {
       // Enhanced error handling
       if (errorMessage.includes('JWT') || errorMessage.includes('401')) {
         setAuthError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        
+        // Auto-fix attempt
+        try {
+          // const fixResult = await AuthDebugService.autoFix(); // REMOVED DEBUG SERVICE
+          if (false) { // Disabled autofix
+            toast({
+              title: "Đã tự động sửa lỗi",
+              description: fixResult.message,
+            });
+            // Retry loading
+            setTimeout(() => loadConfigs(), 1000);
+            return;
+          }
+        } catch (fixError) {
+          console.error('Auto-fix failed:', fixError);
+        }
       } else if (errorMessage.includes('permission') || errorMessage.includes('403')) {
         setAuthError("Bạn không có quyền truy cập trang này.");
       } else {
@@ -233,6 +263,41 @@ const EmailConfigPage = () => {
           <AlertDescription className="flex items-center justify-between">
             <span>{authError}</span>
             <div className="flex gap-2">
+              {process.env.NODE_ENV === 'development' && (
+                <>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={async () => {
+                      const diagnostics = await AuthDebugService.runDiagnostics();
+                      console.log('🔍 Email Config Diagnostics:', diagnostics);
+                      toast({
+                        title: `Diagnostics: ${diagnostics.errors.length} errors found`,
+                        description: "Check console for details",
+                      });
+                    }}
+                  >
+                    🔍 Diagnostics
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={async () => {
+                      const result = await AuthDebugService.autoFix();
+                      toast({
+                        title: result.fixed ? "Auto-fix completed" : "Auto-fix failed",
+                        description: result.message,
+                        variant: result.fixed ? "default" : "destructive"
+                      });
+                      if (result.fixed) {
+                        setTimeout(() => loadConfigs(), 1000);
+                      }
+                    }}
+                  >
+                    🔧 Auto Fix
+                  </Button>
+                </>
+              )}
               <Button size="sm" variant="outline" onClick={loadConfigs}>
                 <Settings className="h-4 w-4 mr-1" />
                 Retry

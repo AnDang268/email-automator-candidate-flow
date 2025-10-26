@@ -151,14 +151,23 @@ const Auth = () => {
 
     try {
       // Standard Supabase sign in
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password
       });
 
       if (error) {
-        setMessage(error.message || "Đăng nhập thất bại");
-      } else if (data.user) {
+        // Translate common errors to Vietnamese
+        const errorMessages: Record<string, string> = {
+          'Invalid login credentials': 'Email hoặc mật khẩu không đúng',
+          'Email not confirmed': 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư',
+          'Too many requests': 'Quá nhiều lần thử. Vui lòng đợi một chút',
+          'User not found': 'Không tìm thấy tài khoản với email này'
+        };
+        
+        const translatedError = errorMessages[error.message] || error.message;
+        setMessage(translatedError);
+      } else {
         toast.success("Đăng nhập thành công!");
         navigate("/");
       }
@@ -477,6 +486,44 @@ const Auth = () => {
               <Alert className="mt-6">
                 <AlertDescription>
                   {message}
+                  {process.env.NODE_ENV === 'development' && (
+                    <div className="mt-3 flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          try {
+                            const { data: session } = await supabase.auth.getSession();
+                            const { data: user } = await supabase.auth.getUser();
+                            console.log('🔍 Auth Diagnostics:', { session: !!session?.session, user: !!user?.user });
+                            toast.info(`Auth status: ${session?.session ? 'Logged in' : 'Not logged in'}`);
+                          } catch (error) {
+                            console.error('Diagnostics error:', error);
+                            toast.error('Failed to run diagnostics');
+                          }
+                        }}
+                      >
+                        🔍 Check Auth
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          try {
+                            await supabase.auth.signOut();
+                            localStorage.clear();
+                            sessionStorage.clear();
+                            toast.info('Cleared session and storage');
+                          } catch (error) {
+                            console.error('Auto fix error:', error);
+                            toast.error('Failed to clear session');
+                          }
+                        }}
+                      >
+                        🔧 Clear Session
+                      </Button>
+                    </div>
+                  )}
                 </AlertDescription>
               </Alert>
             )}

@@ -101,21 +101,21 @@ export class ImportExportService {
       if (fileExtension === ".pdf") {
         filePath = await this.uploadFile(file);
 
-        // Try server-side (Edge Function) first
+        // Try server-side (Edge Function) first with client-side fallback
         let serverSuccess = false;
         try {
-          const pdfResult = await this.processPDFCV(filePath);
+          const pdfResult = await this.processPDFCV(filePath, file);
           if (pdfResult.candidates && pdfResult.candidates.length > 0) {
             candidates = pdfResult.candidates;
             extractedText = pdfResult.extractedText || "";
             serverSuccess = true;
             console.log(
-              `✅ Server-side PDF processing successful for ${file.name}`,
+              `✅ PDF processing successful for ${file.name}`,
             );
           }
         } catch (serverError) {
           console.warn(
-            `⚠️ Server-side PDF processing failed for ${file.name}:`,
+            `⚠️ PDF processing failed for ${file.name}:`,
             serverError,
           );
         }
@@ -369,22 +369,63 @@ export class ImportExportService {
     }
   }
 
-  // Process PDF CV using edge function
+  // Process PDF CV using edge function with fallback to client-side parsing
   static async processPDFCV(
     filePath: string,
+    file?: File,
   ): Promise<{ candidates: ParsedCandidate[]; extractedText: string }> {
     try {
+      console.log(`📝 Processing PDF CV: ${filePath}`);
+
+      // Try Edge Function first
       const { data, error } = await supabase.functions.invoke("parse-cv", {
         body: { filePath },
       });
 
-      if (error) throw error;
+      if (error) {
+        console.warn("⚠️ Edge Function error:", error);
+        throw error;
+      }
+
+      console.log("✅ Edge Function success");
       return {
         candidates: data.candidates || [],
         extractedText: data.extractedText || "",
       };
-    } catch (error) {
-      console.error("Error processing PDF CV:", error);
+    } catch (error: any) {
+      const errorMsg = error?.message || String(error);
+      console.error("❌ Edge Function failed:", errorMsg);
+
+      // Fallback to client-side parsing if file is provided
+      if (file) {
+        console.log("🔄 Falling back to client-side PDF parsing...");
+        try {
+          const { ClientSidePDFParser } = await import("./clientSidePDFParser");
+          const extracted = await ClientSidePDFParser.processEnhancedPDFFile(file);
+
+          // Convert to ParsedCandidate format
+          const candidate: ParsedCandidate = {
+            full_name: extracted.full_name,
+            email: extracted.email,
+            phone: extracted.phone,
+            linkedin_url: extracted.linkedin_url,
+            cv_url: filePath,
+            source: "Imported from PDF (Client-side)",
+            gender: extracted.gender,
+          };
+
+          console.log("✅ Client-side parsing successful");
+          return {
+            candidates: [candidate],
+            extractedText: extracted.extractedText,
+          };
+        } catch (clientError) {
+          console.error("❌ Client-side parsing also failed:", clientError);
+        }
+      }
+
+      // Both methods failed
+      console.error("❌ All parsing methods failed");
       return {
         candidates: [],
         extractedText: "",

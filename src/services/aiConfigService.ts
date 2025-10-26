@@ -382,12 +382,7 @@ export class AIConfigService {
         }
       }
 
-      // PRIORITY 2: Check legacy config (from AIConfigDialog)
-      const legacyConfig = await this.getConfig();
-      if (legacyConfig.enabled && legacyConfig.apiKey) {
-        console.log('✅ AI enabled via legacy config');
-        return true;
-      }
+      // Legacy config check removed - using modern provider system only
 
       // PRIORITY 3: Check new provider system
       const provider = await this.getActiveProvider();
@@ -440,108 +435,15 @@ export class AIConfigService {
     }
   }
 
-  // ============================================
-  // LEGACY METHODS - Now using app_config database (not localStorage!)
-  // ============================================
 
-  private static LEGACY_CONFIG_KEYS = {
-    enabled: 'ai.legacy.enabled',
-    apiKey: 'ai.legacy.apikey',
-    endpoint: 'ai.legacy.endpoint',
-    model: 'ai.legacy.model',
-    temperature: 'ai.legacy.temperature',
-    maxTokens: 'ai.legacy.max_tokens',
-    timeout: 'ai.legacy.timeout'
-  };
+
+
 
   /**
-   * Get legacy config from app_config database
-   */
-  static async getConfig(): Promise<LegacyAIConfig> {
-    try {
-      // Fetch all legacy config keys in one query
-      const { data, error } = await supabase
-        .from('app_config')
-        .select('key, value')
-        .in('key', Object.values(this.LEGACY_CONFIG_KEYS));
-
-      if (error) {
-        console.warn('Failed to load legacy AI config from database:', error);
-        return this.getDefaultLegacyConfig();
-      }
-
-      // Build config object from database values
-      const configMap = new Map(data?.map(row => [row.key, row.value]) || []);
-
-      return {
-        enabled: configMap.get(this.LEGACY_CONFIG_KEYS.enabled) === 'true',
-        apiKey: configMap.get(this.LEGACY_CONFIG_KEYS.apiKey) || import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
-        endpoint: configMap.get(this.LEGACY_CONFIG_KEYS.endpoint) || 'https://generativelanguage.googleapis.com/v1beta/models',
-        model: configMap.get(this.LEGACY_CONFIG_KEYS.model) || 'gemini-1.5-flash-latest',
-        temperature: parseFloat(configMap.get(this.LEGACY_CONFIG_KEYS.temperature) || '0.1'), // ✅ Lowered from 0.7 to 0.1 for consistent extraction
-        maxTokens: parseInt(configMap.get(this.LEGACY_CONFIG_KEYS.maxTokens) || '2048'),
-        timeout: parseInt(configMap.get(this.LEGACY_CONFIG_KEYS.timeout) || '30000')
-      };
-    } catch (err) {
-      console.warn('Failed to load legacy AI config:', err);
-      return this.getDefaultLegacyConfig();
-    }
-  }
-
-  /**
-   * Save legacy config to app_config database
-   */
-  static async saveConfig(config: LegacyAIConfig): Promise<void> {
-    try {
-      // Prepare upsert data
-      const configRows = [
-        { key: this.LEGACY_CONFIG_KEYS.enabled, value: String(config.enabled), category: 'ai', data_type: 'boolean' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.apiKey, value: config.apiKey, category: 'ai', data_type: 'string' as const, is_public: false, is_encrypted: true },
-        { key: this.LEGACY_CONFIG_KEYS.endpoint, value: config.endpoint, category: 'ai', data_type: 'string' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.model, value: config.model, category: 'ai', data_type: 'string' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.temperature, value: String(config.temperature), category: 'ai', data_type: 'number' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.maxTokens, value: String(config.maxTokens), category: 'ai', data_type: 'number' as const, is_public: false },
-        { key: this.LEGACY_CONFIG_KEYS.timeout, value: String(config.timeout), category: 'ai', data_type: 'number' as const, is_public: false }
-      ];
-
-      const { error } = await supabase
-        .from('app_config')
-        .upsert(configRows, { onConflict: 'key' });
-
-      if (error) {
-        console.error('Failed to save legacy AI config to database:', error);
-        throw error;
-      }
-
-      console.log('✅ Legacy AI config saved to database');
-    } catch (err) {
-      console.error('Failed to save legacy AI config:', err);
-      throw err;
-    }
-  }
-
-  /**
-   * Get default legacy config
-   */
-  private static getDefaultLegacyConfig(): LegacyAIConfig {
-    return {
-      enabled: false,
-      apiKey: import.meta.env.VITE_GOOGLE_AI_API_KEY || '',
-      endpoint: 'https://generativelanguage.googleapis.com/v1beta/models',
-      model: 'gemini-1.5-flash-latest',
-      temperature: 0.1, // ✅ Lowered from 0.7 to 0.1 for consistent CV extraction
-      maxTokens: 2048,
-      timeout: 30000
-    };
-  }
-
-  /**
-   * Reset legacy config to defaults
+   * @deprecated Use provider management instead
    */
   static async resetConfig(): Promise<LegacyAIConfig> {
-    const defaults = this.getDefaultLegacyConfig();
-    await this.saveConfig(defaults);
-    return defaults;
+    throw new Error('❌ resetConfig removed. Use provider management instead.');
   }
 
   /**
@@ -583,14 +485,10 @@ export class AIConfigService {
   }
 
   /**
-   * Get masked config (for logging - hide API key)
+   * @deprecated Use provider.apiKey masking instead
    */
   static async getMaskedConfig(): Promise<Partial<LegacyAIConfig>> {
-    const config = await this.getConfig();
-    return {
-      ...config,
-      apiKey: config.apiKey ? `${config.apiKey.substring(0, 8)}...` : ''
-    };
+    throw new Error('❌ getMaskedConfig removed. Use provider system instead.');
   }
 
   /**
@@ -729,79 +627,5 @@ export class AIConfigService {
     }
   }
 
-  /**
-   * Auto-sync API key from legacy config to new provider system
-   * This helps migrate users from old Gemini-only config to multi-provider system
-   */
-  private static async syncLegacyApiKeyToProviders(providers: AIProvider[]): Promise<AIProvider[]> {
-    try {
-      // Check if any Gemini provider has empty API key
-      const geminiProviders = providers.filter(p => p.provider === 'google');
-      const hasEmptyKey = geminiProviders.some(p => !p.apiKey || p.apiKey === '');
 
-      if (!hasEmptyKey) {
-        console.log('✅ All Gemini providers already have API keys');
-        return providers;
-      }
-
-      // Fetch legacy Gemini API key
-      const { data: legacyKeyData } = await supabase
-        .from('app_config')
-        .select('value, encrypted_value, is_encrypted')
-        .eq('key', 'ai.gemini.api_key')
-        .maybeSingle();
-
-      if (!legacyKeyData) {
-        console.log('⚠️ No legacy Gemini API key found');
-        return providers;
-      }
-
-      const legacyApiKey = legacyKeyData.is_encrypted && legacyKeyData.encrypted_value
-        ? legacyKeyData.encrypted_value
-        : legacyKeyData.value;
-
-      if (!legacyApiKey) {
-        console.log('⚠️ Legacy API key is empty');
-        return providers;
-      }
-
-      // Check which provider is active in legacy config
-      const { data: activeModelData } = await supabase
-        .from('app_config')
-        .select('value')
-        .eq('key', 'ai.gemini.model')
-        .maybeSingle();
-
-      const activeModel = activeModelData?.value || 'gemini-2.5-flash';
-
-      console.log(`🔄 Syncing legacy API key to provider: ${activeModel}`);
-
-      // Update providers with legacy API key and enable the active one
-      const updatedProviders = providers.map(p => {
-        if (p.provider === 'google' && (!p.apiKey || p.apiKey === '')) {
-          // Set API key for all Gemini providers
-          const updated = { ...p, apiKey: legacyApiKey };
-
-          // Enable the provider that matches active model
-          if (p.model === activeModel || p.id === activeModel) {
-            updated.enabled = true;
-            console.log(`✅ Enabled provider: ${p.name} (${p.id})`);
-          }
-
-          return updated;
-        }
-        return p;
-      });
-
-      // Don't save here - will cause circular dependency
-      // Just return updated providers, caller will save if needed
-      console.log('✅ Successfully synced legacy API key to new provider system (in memory)');
-
-      return updatedProviders;
-    } catch (error) {
-      console.error('⚠️ Failed to sync legacy API key:', error);
-      // Return original providers if sync fails
-      return providers;
-    }
-  }
 }

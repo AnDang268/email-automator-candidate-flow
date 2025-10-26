@@ -57,11 +57,27 @@ export class AIFieldMappingService {
     console.log('🤖 Starting AI field mapping...');
     console.log(`📄 Raw text length: ${rawDocument.raw_text.length} chars`);
     
-    // Check if AI is available
-    const aiEnabled = await AIConfigService.isEnabled();
+    // Check if AI provider is available with auto-migration
+    let activeProvider = await AIConfigService.getActiveProvider();
+
+    // If no active provider, try auto-migration from legacy configs
+    if (!activeProvider) {
+      console.warn('⚠️ No active provider found, attempting legacy config migration...');
+      
+      try {
+        const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
+        const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
+        
+        if (migrationResult) {
+          activeProvider = await AIConfigService.getActiveProvider();
+        }
+      } catch (migrationError) {
+        console.warn('⚠️ Legacy config migration failed:', migrationError);
+      }
+    }
     
-    if (aiEnabled) {
-      console.log('✅ AI available - using smart mapping');
+    if (activeProvider && activeProvider.enabled && activeProvider.apiKey) {
+      console.log(`✅ AI available - using smart mapping with ${activeProvider.name}`);
       return await this.aiSmartMapping(rawDocument);
     } else {
       console.log('⚠️ AI not available - using regex fallback');
@@ -78,7 +94,7 @@ export class AIFieldMappingService {
     const prompt = this.buildAIMappingPrompt(rawDocument.raw_text);
     
     try {
-      // Call AI provider (OpenAI, Claude, Gemini, etc.)
+      // Get active provider (should be available since we checked earlier)
       const activeProvider = await AIConfigService.getActiveProvider();
       
       if (!activeProvider) {

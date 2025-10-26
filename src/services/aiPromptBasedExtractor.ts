@@ -23,15 +23,38 @@ export class AIPromptBasedExtractor {
    * Initialize với API key từ config
    */
   async initialize(): Promise<void> {
-    // Get API key from config
-    const config = await AIConfigService.getConfig();
-    const apiKey = config.apiKey; // Fix: use correct property name
-    
-    if (!apiKey) {
-      throw new Error('Gemini API key not configured');
+    // Get active provider configuration with auto-migration
+    let activeProvider = await AIConfigService.getActiveProvider();
+
+    // If no active provider, try auto-migration from legacy configs
+    if (!activeProvider) {
+      console.warn('⚠️ No active provider found, attempting legacy config migration...');
+      
+      try {
+        const { LegacyConfigConsolidation } = await import('@/utils/legacyConfigConsolidation');
+        const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
+        
+        if (migrationResult) {
+          activeProvider = await AIConfigService.getActiveProvider();
+        }
+      } catch (migrationError) {
+        console.warn('⚠️ Legacy config migration failed:', migrationError);
+      }
     }
 
-    this.genAI = new GoogleGenerativeAI(apiKey);
+    if (!activeProvider) {
+      throw new Error('No AI provider configured. Please configure AI providers in System Admin.');
+    }
+
+    if (activeProvider.provider !== 'google') {
+      throw new Error(`AI Prompt Extractor requires Google provider, but found: ${activeProvider.provider}`);
+    }
+
+    if (!activeProvider.apiKey) {
+      throw new Error('Gemini API key not configured in active provider');
+    }
+
+    this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
     
     // Load active prompts
     this.prompts = await AIPromptService.getActivePrompts();

@@ -73,7 +73,8 @@ export class SystemAdminService extends BaseService {
         let providerName = 'Not configured';
         
         try {
-          aiConfigured = await AIConfigService.isEnabled();
+          const activeProvider = await AIConfigService.getActiveProvider();
+          aiConfigured = Boolean(activeProvider?.enabled && activeProvider.apiKey);
           if (aiConfigured) {
             providerName = 'Gemini AI'; // Default provider
           }
@@ -250,12 +251,12 @@ export class SystemAdminService extends BaseService {
             hasActiveConfig: !!(await EmailConfigService.getActiveConfig())
           },
           ai: {
-            configured: await AIConfigService.isEnabled(),
+            configured: Boolean((await AIConfigService.getActiveProvider())?.enabled),
             provider: (await AIConfigService.getActiveProvider())?.provider || 'none'
           },
           features: {
             voting: true,
-            smartComposer: await AIConfigService.isEnabled(),
+            smartComposer: Boolean((await AIConfigService.getActiveProvider())?.enabled),
             shareLinkProcessor: true,
             assetManagement: true
           },

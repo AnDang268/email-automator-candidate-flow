@@ -736,7 +736,8 @@ export class ContentStructuringService extends BaseService {
       async () => {
         // Check if AI is available
         console.log('🧠 ContentStructuringService: Checking AI availability...');
-        const aiAvailable = await AIConfigService.isEnabled();
+        const activeProvider = await AIConfigService.getActiveProvider();
+        const aiAvailable = Boolean(activeProvider?.enabled && activeProvider.apiKey);
         console.log('🤖 AI Status:', { available: aiAvailable });
         
         let structured: Record<string, unknown>;
