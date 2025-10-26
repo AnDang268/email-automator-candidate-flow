@@ -33,7 +33,6 @@ import {
   FileText,
   Database,
   Server,
-  Search,
   Plus
 } from 'lucide-react';
 
@@ -642,43 +641,6 @@ const SystemAdministration = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Search and Filter Controls - Vercel Style */}
-              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-                <div className="flex-1 w-full sm:max-w-sm">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Search providers..."
-                      className="pl-9 min-h-[44px] md:min-h-[40px]"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="min-h-[44px] md:min-h-[40px]"
-                  >
-                    All
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="min-h-[44px] md:min-h-[40px]"
-                  >
-                    Active
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="min-h-[44px] md:min-h-[40px]"
-                  >
-                    Inactive
-                  </Button>
-                </div>
-              </div>
-
               {/* Current AI Status with Quick Actions */}
               {aiSystemStatus && (
                 <div className="p-4 bg-muted rounded-lg">
