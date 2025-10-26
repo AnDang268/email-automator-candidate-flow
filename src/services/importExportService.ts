@@ -869,8 +869,15 @@ export class ImportExportService {
 
       const candidateId = candidateResult.data.id;
 
-      // Create candidate profile
-      await this.createCandidateProfile(candidateId, cvData, cvData.extractedText || '');
+      // Create candidate profile with better error handling
+      try {
+        await this.createCandidateProfile(candidateId, cvData, cvData.extractedText || '');
+        console.log('✅ Candidate profile created successfully for:', candidateId);
+      } catch (profileError) {
+        console.warn('⚠️ Profile creation failed but candidate exists:', profileError);
+        // Don't fail the entire import if profile creation fails
+        // The candidate record is already created successfully
+      }
 
       result.success = 1;
       
