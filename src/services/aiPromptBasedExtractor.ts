@@ -55,11 +55,31 @@ export class AIPromptBasedExtractor {
         }
       }
 
+      // FALLBACK: Use environment variables if no database config
       if (!activeProvider) {
-        const error = new Error('No AI provider configured. Please configure AI providers in System Admin.');
-        const errorInfo = AIErrorHandler.analyzeError(error, 'gemini');
-        console.error('Provider configuration error:', errorInfo);
-        throw error;
+        console.warn('⚠️ No AI provider in database, checking environment variables...');
+        
+        const envApiKey = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.VITE_GOOGLE_AI_API_KEY;
+        
+        if (envApiKey && !envApiKey.includes('example') && !envApiKey.includes('replace-this')) {
+          console.log('✅ Using Gemini API key from environment variables');
+          activeProvider = {
+            id: 'gemini-env-fallback',
+            name: 'Gemini (Environment Fallback)',
+            provider: 'google',
+            model: 'gemini-1.5-flash-latest',
+            apiKey: envApiKey,
+            enabled: true,
+            temperature: 0.7,
+            maxTokens: 8192,
+            description: 'Fallback to environment variables'
+          };
+        } else {
+          const error = new Error('No AI provider configured. Please configure AI providers in System Admin or set VITE_GEMINI_API_KEY.');
+          const errorInfo = AIErrorHandler.analyzeError(error, 'gemini');
+          console.error('Provider configuration error:', errorInfo);
+          throw error;
+        }
       }
 
       if (activeProvider.provider !== 'google') {
@@ -73,10 +93,6 @@ export class AIPromptBasedExtractor {
         throw error;
       }
 
-      // Store active provider for later use
-      this.activeProvider = activeProvider;
-      this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
-      
       // Store active provider for later use
       this.activeProvider = activeProvider;
       this.genAI = new GoogleGenerativeAI(activeProvider.apiKey);
