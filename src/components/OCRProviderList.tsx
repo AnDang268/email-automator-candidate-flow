@@ -1,0 +1,390 @@
+/**
+ * OCR Provider List Component
+ *
+ * Inline list view for managing OCR providers
+ * Pattern: Similar to AIProviderList with Vercel UI standards
+ */
+
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Check,
+  X,
+  AlertCircle,
+  RefreshCw,
+  Save,
+  Star,
+  Activity,
+} from 'lucide-react';
+import { ocrAppConfigService } from '@/services/ocrAppConfigService';
+import type { OCRProvider } from '@/services/ocrAppConfigService';
+import { toast } from 'sonner';
+
+type FilterType = 'all' | 'active' | 'inactive';
+
+interface OCRProviderListProps {
+  onProviderChange?: () => void;
+}
+
+export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
+  const [providers, setProviders] = useState<OCRProvider[]>([]);
+  const [defaultProviderId, setDefaultProviderId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [editingProvider, setEditingProvider] = useState<OCRProvider | null>(null);
+  const [filterType, setFilterType] = useState<FilterType>('active');
+
+  // Form state
+  const [formData, setFormData] = useState({
+    apiKey: '',
+  });
+
+  // Load providers
+  const loadProviders = async () => {
+    try {
+      setIsLoading(true);
+      const data = await ocrAppConfigService.getProviders();
+      setProviders(data);
+
+      const defaultProvider = data.find(p => p.is_default);
+      setDefaultProviderId(defaultProvider?.id || null);
+    } catch (error) {
+      console.error('Failed to load OCR providers:', error);
+      toast.error('Lỗi khi tải danh sách OCR providers');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadProviders();
+  }, []);
+
+  // Handle edit
+  const handleEdit = (provider: OCRProvider) => {
+    setEditingProvider(provider);
+    setFormData({
+      apiKey: provider.config.apiKey || '',
+    });
+  };
+
+  // Handle save
+  const handleSave = async () => {
+    if (!editingProvider) return;
+
+    try {
+      const updatedConfig = {
+        ...editingProvider.config,
+        apiKey: formData.apiKey.trim(),
+      };
+
+      const result = await ocrAppConfigService.updateProvider(editingProvider.id, {
+        config: updatedConfig,
+      });
+
+      if (result.success) {
+        toast.success('Đã cập nhật cấu hình OCR provider');
+        await loadProviders();
+        handleCancelEdit();
+        onProviderChange?.();
+      } else {
+        toast.error(result.error || 'Lỗi khi lưu cấu hình');
+      }
+    } catch (error) {
+      console.error('Failed to save provider:', error);
+      toast.error('Lỗi khi lưu cấu hình');
+    }
+  };
+
+  // Handle toggle enabled
+  const handleToggle = async (id: string, enabled: boolean) => {
+    try {
+      const result = await ocrAppConfigService.toggleProvider(id, enabled);
+      if (result.success) {
+        const provider = providers.find(p => p.id === id);
+        toast.success(`Đã ${enabled ? 'bật' : 'tắt'} ${provider?.display_name}`);
+        await loadProviders();
+        onProviderChange?.();
+      } else {
+        toast.error(result.error || 'Lỗi khi thay đổi trạng thái');
+      }
+    } catch (error) {
+      console.error('Failed to toggle provider:', error);
+      toast.error('Lỗi khi thay đổi trạng thái');
+    }
+  };
+
+  // Handle set default
+  const handleSetDefault = async (id: string) => {
+    try {
+      const result = await ocrAppConfigService.setDefaultProvider(id);
+      if (result.success) {
+        toast.success('Đã đặt làm provider mặc định');
+        await loadProviders();
+        onProviderChange?.();
+      } else {
+        toast.error(result.error || 'Lỗi khi đặt mặc định');
+      }
+    } catch (error) {
+      console.error('Failed to set default:', error);
+      toast.error('Lỗi khi đặt mặc định');
+    }
+  };
+
+  // Handle cancel edit
+  const handleCancelEdit = () => {
+    setEditingProvider(null);
+    setFormData({
+      apiKey: '',
+    });
+  };
+
+  // Filter providers
+  const filteredProviders = providers.filter((provider) => {
+    if (filterType === 'active') {
+      return provider.enabled;
+    } else if (filterType === 'inactive') {
+      return !provider.enabled;
+    }
+    return true;
+  });
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-8">
+        <RefreshCw className="h-8 w-8 mx-auto mb-4 animate-spin text-muted-foreground" />
+        <p className="text-muted-foreground">Đang tải danh sách OCR providers...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Filter buttons */}
+      <div className="flex gap-2">
+        <Button
+          variant={filterType === 'all' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setFilterType('all')}
+          className="min-h-[44px] md:min-h-[40px]"
+        >
+          All ({providers.length})
+        </Button>
+        <Button
+          variant={filterType === 'active' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setFilterType('active')}
+          className="min-h-[44px] md:min-h-[40px]"
+        >
+          Active ({providers.filter(p => p.enabled).length})
+        </Button>
+        <Button
+          variant={filterType === 'inactive' ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setFilterType('inactive')}
+          className="min-h-[44px] md:min-h-[40px]"
+        >
+          Inactive ({providers.filter(p => !p.enabled).length})
+        </Button>
+      </div>
+
+      {/* Providers List */}
+      <div className="space-y-2">
+        {filteredProviders.map((provider) => (
+          <Card
+            key={provider.id}
+            className={`transition-all ${
+              provider.is_default
+                ? 'ring-2 ring-blue-500 bg-blue-50/50 dark:bg-blue-950/50'
+                : ''
+            }`}
+          >
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <h4 className="font-semibold">{provider.display_name}</h4>
+                    {provider.is_default && (
+                      <Badge variant="default" className="bg-blue-600">
+                        <Star className="h-3 w-3 mr-1" />
+                        Mặc định
+                      </Badge>
+                    )}
+                    <Badge variant={provider.enabled ? 'default' : 'secondary'}>
+                      {provider.enabled ? 'Bật' : 'Tắt'}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    {provider.description}
+                  </p>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Activity className="h-3 w-3" />
+                      <span>{provider.total_requests || 0} requests</span>
+                    </div>
+                    {provider.success_rate !== undefined && (
+                      <span>Success: {provider.success_rate.toFixed(1)}%</span>
+                    )}
+                    {provider.config.apiKey && (
+                      <Badge variant="outline" className="text-xs">
+                        API Key: {provider.config.apiKey.substring(0, 8)}...
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={provider.enabled}
+                    onCheckedChange={(checked) => handleToggle(provider.id, checked)}
+                  />
+
+                  {!provider.is_default && provider.enabled && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleSetDefault(provider.id)}
+                      className="min-h-[40px] md:min-h-[32px]"
+                    >
+                      <Star className="h-4 w-4 mr-1" />
+                      Đặt mặc định
+                    </Button>
+                  )}
+
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleEdit(provider)}
+                    className="min-h-[40px] md:min-h-[32px]"
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Empty State */}
+      {filteredProviders.length === 0 && providers.length > 0 && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Không tìm thấy provider nào với bộ lọc hiện tại.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {providers.length === 0 && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Chưa có OCR provider nào. Hãy khởi tạo cấu hình mặc định.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Edit Form */}
+      {editingProvider && (
+        <Card className="border-2 border-blue-500">
+          <CardContent className="p-6">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Edit className="h-5 w-5" />
+              Chỉnh sửa: {editingProvider.display_name}
+            </h3>
+
+            <div className="space-y-4">
+              {/* Provider Info (Read-only) */}
+              <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Provider</Label>
+                  <p className="font-medium">{editingProvider.provider_name}</p>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Priority</Label>
+                  <p className="font-medium">{editingProvider.priority}</p>
+                </div>
+              </div>
+
+              {/* API Key (Editable) */}
+              <div>
+                <Label htmlFor="provider-apikey">
+                  API Key {editingProvider.provider_name === 'tesseract' ? '(không cần)' : '*'}
+                </Label>
+                <Input
+                  id="provider-apikey"
+                  type="text"
+                  value={formData.apiKey}
+                  onChange={(e) => setFormData({ apiKey: e.target.value })}
+                  placeholder={
+                    editingProvider.provider_name === 'tesseract'
+                      ? 'Tesseract không cần API key'
+                      : 'Nhập API key'
+                  }
+                  disabled={editingProvider.provider_name === 'tesseract'}
+                  className="min-h-[44px] md:min-h-[40px]"
+                />
+                {editingProvider.provider_name !== 'tesseract' && !formData.apiKey && (
+                  <p className="text-xs text-red-500 mt-1">
+                    Provider này cần API key để hoạt động
+                  </p>
+                )}
+              </div>
+
+              {/* Statistics (Read-only) */}
+              {editingProvider.total_requests > 0 && (
+                <div className="grid grid-cols-3 gap-4 p-4 bg-muted rounded-lg">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Total Requests</Label>
+                    <p className="text-lg font-bold">{editingProvider.total_requests}</p>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Success Rate</Label>
+                    <p className="text-lg font-bold text-green-600">
+                      {editingProvider.success_rate?.toFixed(1)}%
+                    </p>
+                  </div>
+                  {editingProvider.current_month_usage !== undefined && (
+                    <div>
+                      <Label className="text-xs text-muted-foreground">This Month</Label>
+                      <p className="text-lg font-bold">{editingProvider.current_month_usage}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Form Actions */}
+            <div className="flex gap-2 mt-6">
+              <Button
+                onClick={handleSave}
+                className="min-h-[44px] md:min-h-[40px]"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                Lưu thay đổi
+              </Button>
+              <Button
+                onClick={handleCancelEdit}
+                variant="outline"
+                className="min-h-[44px] md:min-h-[40px]"
+              >
+                <X className="h-4 w-4 mr-2" />
+                Hủy
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

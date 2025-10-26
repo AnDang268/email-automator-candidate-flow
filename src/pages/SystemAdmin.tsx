@@ -23,6 +23,7 @@ import {
   Settings,
   Mail,
   Brain,
+  Bot,
   CheckCircle,
   XCircle,
   AlertCircle,
@@ -53,8 +54,8 @@ import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 
 // import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog'; // REMOVED DEBUG COMPONENT
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
-import { OCRConfigManagerSimple } from '@/components/OCRConfigManagerSimple';
-import { AIMappingConfigPanel } from '@/components/AIMappingConfigPanel';
+import { OCRProviderList } from '@/components/OCRProviderList';
+import { AIMappingConfigList } from '@/components/AIMappingConfigList';
 
 // SystemStatus interface moved to service
 
@@ -729,11 +730,37 @@ const SystemAdministration = () => {
 
         {/* OCR Tab */}
         <TabsContent value="ocr" className="space-y-4">
-          {/* AI Mapping Configuration */}
-          <AIMappingConfigPanel />
-          
+          {/* AI Auto-Mapping Configuration */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bot className="h-5 w-5 text-purple-600" />
+                AI Auto-Mapping sau OCR
+              </CardTitle>
+              <CardDescription>
+                Tự động mapping text từ OCR sang form fields bằng AI
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AIMappingConfigList onConfigChange={loadSystemStatus} />
+            </CardContent>
+          </Card>
+
           {/* OCR Provider Management */}
-          <OCRConfigManagerSimple />
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5 text-green-600" />
+                Quản lý cấu hình OCR
+              </CardTitle>
+              <CardDescription>
+                Cấu hình các OCR providers (Tesseract, OCR.space, Google Cloud Vision)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <OCRProviderList onProviderChange={loadSystemStatus} />
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
