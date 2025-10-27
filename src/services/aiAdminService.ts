@@ -25,22 +25,37 @@ async function initializeAdminClient() {
   }
 
   try {
-    // Try to get service_role key from app_config using anon client
-    const { data, error } = await supabase
-      .from('app_config')
-      .select('value')
-      .eq('key', 'supabase.service_role_key')
-      .maybeSingle();
+    // Try multiple possible keys for service_role key
+    const possibleKeys = [
+      'security.service_role_key',
+      'supabase.service_role_key', 
+      'service_role_key'
+    ];
 
-    let serviceRoleKey: string;
+    let serviceRoleKey: string | null = null;
 
-    if (error || !data || !data.value) {
+    for (const key of possibleKeys) {
+      try {
+        const { data, error } = await supabase
+          .from('app_config')
+          .select('value')
+          .eq('config_key', key)
+          .maybeSingle();
+
+        if (!error && data && data.value) {
+          serviceRoleKey = data.value;
+          console.log(`✅ Service role key loaded from app_config key: ${key}`);
+          break;
+        }
+      } catch (keyError) {
+        console.warn(`⚠️ Failed to read key ${key}:`, keyError);
+      }
+    }
+
+    if (!serviceRoleKey) {
       console.warn('⚠️ Could not read service_role key from app_config, using hardcoded fallback');
       // Fallback to hardcoded key if app_config not accessible
       serviceRoleKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdmc29rZHVubGdhaG1qZGFyd2FmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1MjEzNDg3MiwiZXhwIjoyMDY3NzEwODcyfQ.O9w2yjwFr9ClmmjsGQxbd7Nu7D15mxrokZ4iD15dnRw';
-    } else {
-      serviceRoleKey = data.value;
-      console.log('✅ Service role key loaded from app_config');
     }
 
     // Create service_role client to bypass RLS
@@ -88,15 +103,15 @@ export class AIAdminService {
       const adminClient = await initializeAdminClient();
       const { data, error } = await adminClient
         .from('app_config')
-        .select('key, value, is_public, category')
-        .eq('key', 'ai_providers_list')
+        .select('config_key, config_value, is_public, category')
+        .eq('config_key', 'ai_providers_list')
         .maybeSingle();
 
       console.log('📊 Service Role Query Result:', { 
         hasError: !!error, 
         hasData: !!data, 
         error: error?.message,
-        valueType: typeof data?.value,
+        valueType: typeof data?.config_value,
         isPublic: data?.is_public,
         category: data?.category
       });
@@ -106,7 +121,7 @@ export class AIAdminService {
         throw new Error(`Service role query failed: ${error.message}`);
       }
 
-      if (!data || !data.value) {
+      if (!data || !data.config_value) {
         console.warn('⚠️ ai_providers_list not found in database');
         throw new Error('AI providers not configured in database');
       }
@@ -114,10 +129,10 @@ export class AIAdminService {
       // Parse the JSON value
       let providers: AIProvider[];
       
-      if (typeof data.value === 'string') {
-        providers = JSON.parse(data.value);
-      } else if (Array.isArray(data.value)) {
-        providers = data.value;
+      if (typeof data.config_value === 'string') {
+        providers = JSON.parse(data.config_value);
+      } else if (Array.isArray(data.config_value)) {
+        providers = data.config_value;
       } else {
         throw new Error('Invalid AI providers data format');
       }
@@ -143,14 +158,14 @@ export class AIAdminService {
       const adminClient = await initializeAdminClient();
       const { data: activeData, error: activeError } = await adminClient
         .from('app_config')
-        .select('value')
-        .eq('key', 'ai.active_provider')
+        .select('config_value')
+        .eq('config_key', 'ai.active_provider')
         .maybeSingle();
 
       let activeProviderId = 'gemini-2.5-flash'; // Default
       
-      if (!activeError && activeData && activeData.value) {
-        activeProviderId = typeof activeData.value === 'string' ? activeData.value : activeData.value;
+      if (!activeError && activeData && activeData.config_value) {
+        activeProviderId = typeof activeData.config_value === 'string' ? activeData.config_value : activeData.config_value;
       }
 
       console.log('📋 Active provider ID:', activeProviderId);

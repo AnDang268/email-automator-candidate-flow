@@ -897,16 +897,55 @@ export function ImportCandidatesDialog({
               console.log('🤖 Using AI Extraction - All trigger conditions met');
               
               try {
+                setOcrStage("Đang kiểm tra cấu hình AI...");
+                
+                // Verify AI configuration before processing
+                const { AIConfigService } = await import('@/services/aiConfigService');
+                const isAIEnabled = await AIConfigService.isEnabled();
+                
+                if (!isAIEnabled) {
+                  console.warn('⚠️ AI not enabled, falling back to basic extraction');
+                  setOcrStage("AI không khả dụng, sử dụng trích xuất cơ bản...");
+                  throw new Error('AI service not available');
+                }
+                
                 setOcrStage("Đang phân tích CV bằng AI Prompts từ database...");
                 
-                // Check AI configuration first
-                const activeProvider = await AIConfigService.getActiveProvider();
-                console.log('🔧 AI Config Status:', {
-                  enabled: activeProvider?.enabled,
-                  hasApiKey: !!activeProvider?.apiKey && activeProvider.apiKey !== 'development-api-key-replace-me',
-                  model: activeProvider?.model,
-                  endpoint: activeProvider?.endpoint
-                });
+                // Check AI configuration first with detailed error handling
+                let activeProvider;
+                try {
+                  activeProvider = await AIConfigService.getActiveProvider();
+                  console.log('🔧 AI Config Status:', {
+                    enabled: activeProvider?.enabled,
+                    hasApiKey: !!activeProvider?.apiKey && activeProvider.apiKey !== 'development-api-key-replace-me',
+                    model: activeProvider?.model,
+                    endpoint: activeProvider?.endpoint,
+                    provider: activeProvider?.provider
+                  });
+                  
+                  if (!activeProvider) {
+                    throw new Error('Không tìm thấy AI provider nào được kích hoạt');
+                  }
+                  
+                  if (!activeProvider.enabled) {
+                    throw new Error(`AI provider ${activeProvider.name} chưa được kích hoạt`);
+                  }
+                  
+                  if (!activeProvider.apiKey || activeProvider.apiKey === 'development-api-key-replace-me') {
+                    throw new Error(`AI provider ${activeProvider.name} thiếu API key`);
+                  }
+                  
+                } catch (configError) {
+                  console.error('❌ AI configuration error:', configError);
+                  toast({
+                    title: "❌ Lỗi cấu hình AI",
+                    description: `${configError instanceof Error ? configError.message : 'Lỗi không xác định'}. Đang chuyển sang phương pháp cơ bản...`,
+                    variant: "destructive",
+                  });
+                  
+                  // Force fallback to basic extraction
+                  throw configError;
+                }
                 
                 // Import AIPromptBasedExtractor
                 const { getAIPromptExtractor } = await import('@/services/aiPromptBasedExtractor');
@@ -951,62 +990,103 @@ export function ImportCandidatesDialog({
                 console.error('❌ AI prompt-based extraction failed:', aiError);
                 
                 // Show detailed error message to user
+                const errorMsg = aiError instanceof Error ? aiError.message : String(aiError);
+                console.log('🔍 AI Error Details:', {
+                  error: errorMsg,
+                  rawTextLength: rawText.length,
+                  rawTextPreview: rawText.substring(0, 200)
+                });
+                
                 toast({
                   title: "⚠️ AI Extraction Failed",
-                  description: `Error: ${aiError instanceof Error ? aiError.message : String(aiError)}. Đang thử phương pháp fallback...`,
+                  description: `${errorMsg}. Đang thử phương pháp fallback...`,
                   variant: "destructive",
                 });
                   
                 // FALLBACK: Use old AIDocumentService
                 try {
                   console.log('🔄 Trying fallback AIDocumentService...');
+                  setOcrStage("AI chính thất bại, đang thử AI backup...");
+                  
                   const aiDocService = new (await import('@/services/aiDocumentService')).AIDocumentService();
                   aiExtractedData = await aiDocService.extractCandidateData(rawText);
                   console.log('🔄 Fallback AI Extracted Data:', aiExtractedData);
                   
                   toast({
                     title: "✅ Fallback AI Success",
-                    description: "Đã sử dụng AI fallback method thành công",
+                    description: "Đã sử dụng AI backup method thành công",
                   });
                 } catch (fallbackError) {
                   console.error('❌ All AI methods failed:', fallbackError);
                   
+                  setOcrStage("AI hoàn toàn thất bại, đang dùng regex extraction...");
+                  
                   toast({
-                    title: "⚠️ AI Methods Failed", 
-                    description: "Đang sử dụng regex extraction...",
+                    title: "⚠️ Tất cả AI methods thất bại", 
+                    description: "Đang sử dụng regex extraction cơ bản...",
                     variant: "default",
                   });
                   
                   // LAST RESORT: Smart regex extraction from raw text
-                  const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
-                  const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
-                  
-                  // 🎯 SMART NAME DETECTION (same logic as non-AI mode)
-                  const lines = rawText.split('\n').filter(l => l.trim().length > 0);
-                  const nameMatch = lines.find(line => {
-                    const trimmed = line.trim();
-                    const words = trimmed.split(/\s+/);
-                    return words.length >= 2 && 
-                           words.length <= 5 && 
-                           trimmed.length < 50 &&
-                           !trimmed.includes('@') &&
-                           !trimmed.includes('http') &&
-                           words.every(w => w.length > 0 && w[0] === w[0].toUpperCase());
-                  }) || lines[0];
-                  
-                  basicFallbackData = {
-                    fullName: nameMatch?.trim() || 'Unknown',
-                    email: emailMatch?.[0] || null,
-                    phone: phoneMatch?.[0]?.replace(/\s/g, '') || null,
-                  };
-                  
-                  console.log('🔧 Smart Fallback Data:', basicFallbackData);
-                  
-                  toast({
-                    title: "⚠️ AI extraction thất bại",
-                    description: "Chỉ import được thông tin cơ bản (name, email, phone)",
-                    variant: "destructive",
-                  });
+                  try {
+                    const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+                    const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
+                    
+                    // 🎯 SMART NAME DETECTION (enhanced logic)
+                    const lines = rawText.split('\n').filter(l => l.trim().length > 0);
+                    let nameMatch = lines.find(line => {
+                      const trimmed = line.trim();
+                      const words = trimmed.split(/\s+/);
+                      return words.length >= 2 && 
+                             words.length <= 5 && 
+                             trimmed.length >= 5 &&
+                             trimmed.length < 50 &&
+                             !trimmed.includes('@') &&
+                             !trimmed.includes('http') &&
+                             !trimmed.includes('.com') &&
+                             !trimmed.includes('CURRICULUM') &&
+                             !trimmed.includes('VITAE') &&
+                             !/\d/.test(trimmed) &&
+                             words.every(w => w.length > 1 && w[0] === w[0].toUpperCase());
+                    });
+                    
+                    // Fallback to filename if no good name found
+                    if (!nameMatch) {
+                      const fileName = currentFile.name || '';
+                      const cleanFileName = fileName.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ').trim();
+                      const fileWords = cleanFileName.split(' ').filter(w => w.length > 1);
+                      if (fileWords.length >= 2) {
+                        nameMatch = fileWords.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+                      }
+                    }
+                    
+                    basicFallbackData = {
+                      fullName: nameMatch?.trim() || `Unknown_${Date.now()}`,
+                      email: emailMatch?.[0] || null,
+                      phone: phoneMatch?.[0]?.replace(/\s/g, '') || null,
+                    };
+                    
+                    console.log('🔧 Smart Fallback Data:', basicFallbackData);
+                    
+                    // Validate fallback data
+                    if (!basicFallbackData.fullName || basicFallbackData.fullName.startsWith('Unknown_')) {
+                      throw new Error('Không thể trích xuất tên ứng viên từ CV');
+                    }
+                    
+                    if (!basicFallbackData.email && !basicFallbackData.phone) {
+                      throw new Error('Không tìm thấy email hoặc số điện thoại trong CV');
+                    }
+                    
+                    toast({
+                      title: "⚠️ Chỉ trích xuất được thông tin cơ bản",
+                      description: `${basicFallbackData.fullName} - Email: ${basicFallbackData.email || 'Không có'}`,
+                      variant: "default",
+                    });
+                    
+                  } catch (regexError) {
+                    console.error('❌ Even regex fallback failed:', regexError);
+                    throw new Error(`Không thể trích xuất thông tin từ CV: ${regexError instanceof Error ? regexError.message : 'Lỗi không xác định'}`);
+                  }
                 }
               }
             } else {
@@ -1392,12 +1472,36 @@ export function ImportCandidatesDialog({
       duplicates: 0,
     };
 
+    console.log('🔄 Starting AI candidate import:', {
+      name: candidateData.full_name,
+      email: candidateData.email,
+      hasProfileData: !!profileData,
+      hasExtractedText: !!extractedText
+    });
+
+    let candidateId: string | null = null;
+
     try {
       // Enhanced duplicate checking for both email AND phone
-      let duplicateQuery = `email.eq.${candidateData.email}`;
-      if (candidateData.phone && candidateData.phone.trim()) {
-        duplicateQuery += `,phone.eq.${candidateData.phone.trim()}`;
+      if (!candidateData.email && !candidateData.phone) {
+        throw new Error('Cần ít nhất email hoặc số điện thoại để tạo ứng viên');
       }
+
+      // Build dynamic duplicate query
+      const duplicateConditions = [];
+      if (candidateData.email?.trim()) {
+        duplicateConditions.push(`email.eq.${candidateData.email.trim()}`);
+      }
+      if (candidateData.phone?.trim()) {
+        duplicateConditions.push(`phone.eq.${candidateData.phone.trim()}`);
+      }
+
+      if (duplicateConditions.length === 0) {
+        throw new Error('Không có email hoặc phone hợp lệ để kiểm tra trùng lặp');
+      }
+
+      const duplicateQuery = duplicateConditions.join(',');
+      console.log('🔍 Checking duplicates with query:', duplicateQuery);
 
       const { data: existingCandidates, error: checkError } = await supabase
         .from("candidates")
@@ -1405,14 +1509,15 @@ export function ImportCandidatesDialog({
         .or(duplicateQuery);
 
       if (checkError) {
-        throw checkError;
+        console.error('❌ Duplicate check failed:', checkError);
+        throw new Error(`Lỗi kiểm tra trùng lặp: ${checkError.message}`);
       }
 
       // Check for duplicates (prioritize email over phone)
       if (existingCandidates && existingCandidates.length > 0) {
-        const emailMatch = existingCandidates.find(
+        const emailMatch = candidateData.email ? existingCandidates.find(
           (c: any) => c.email === candidateData.email,
-        );
+        ) : null;
         const phoneMatch = candidateData.phone ? existingCandidates.find(
           (c: any) => c.phone === candidateData.phone,
         ) : null;
@@ -1427,8 +1532,15 @@ export function ImportCandidatesDialog({
           
           result.duplicates++;
           result.errors.push(
-            `Email duplicate: "${candidateData.email}" already exists for "${emailMatch.full_name}". New candidate "${candidateData.full_name}" was skipped to avoid overwriting.`,
+            `Email trùng lặp: "${candidateData.email}" đã tồn tại cho "${emailMatch.full_name}". Ứng viên mới "${candidateData.full_name}" đã bị bỏ qua.`,
           );
+          
+          toast({
+            title: "⚠️ Ứng viên trùng lặp",
+            description: `Email ${candidateData.email} đã tồn tại`,
+            variant: "destructive",
+          });
+          
           return result;
         }
 
@@ -1441,8 +1553,15 @@ export function ImportCandidatesDialog({
           
           result.duplicates++;
           result.errors.push(
-            `Phone duplicate: "${candidateData.phone}" already exists for "${phoneMatch.full_name}". New candidate "${candidateData.full_name}" was skipped.`,
+            `Số điện thoại trùng lặp: "${candidateData.phone}" đã tồn tại cho "${phoneMatch.full_name}". Ứng viên mới "${candidateData.full_name}" đã bị bỏ qua.`,
           );
+          
+          toast({
+            title: "⚠️ Ứng viên trùng lặp",
+            description: `Số điện thoại ${candidateData.phone} đã tồn tại`,
+            variant: "destructive",
+          });
+          
           return result;
         }
       }
@@ -1461,35 +1580,64 @@ export function ImportCandidatesDialog({
       
       const newCandidate = await CandidateService.createCandidate({
         full_name: candidateData.full_name,
-        email: candidateData.email,
+        email: candidateData.email || '',
         phone: candidateData.phone || undefined,
         linkedin_url: candidateData.linkedin_url || undefined,
         cv_url: candidateData.cv_url || undefined,
-        source: candidateData.source || await getDefaultImportSource(),
+        source: candidateData.source || (await getDefaultImportSource()),
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
       });
       
+      candidateId = newCandidate.id;
       console.log('✅ Candidate created successfully:', newCandidate);
 
-      // Create candidate profile (always create for AI imports)
-      await createCandidateProfile(newCandidate.id, profileData, extractedText);
+      // Try to create candidate profile - don't fail entire import if this fails
+      try {
+        await createCandidateProfile(candidateId, profileData, extractedText);
+        console.log('✅ Candidate profile created successfully');
+      } catch (profileError) {
+        console.error('⚠️ Profile creation failed but candidate was created:', profileError);
+        // Don't throw - candidate was already created successfully
+        toast({
+          title: "⚠️ Thông tin bổ sung không được lưu",
+          description: "Ứng viên đã được tạo nhưng một số thông tin bổ sung có thể bị thiếu",
+          variant: "default",
+        });
+      }
 
-      // Create document record if we have extracted text
+      // Try to create document record - don't fail entire import if this fails
       if (extractedText) {
-        // CRITICAL FIX: Don't sanitize again! Text was already sanitized in validateAndExtractPDFContent
-        // UnicodeSanitizer.sanitizeExtractedText() is too aggressive and destroys content
-        // Just use the already-sanitized text directly
-        const documentText = extractedText.substring(0, 50000); // Just limit size
-        await createDocumentRecord(newCandidate.id, "AI Import CV", null, documentText);
+        try {
+          const documentText = extractedText.substring(0, 50000); // Limit size
+          await createDocumentRecord(candidateId, "AI Import CV", null, documentText);
+          console.log('✅ Document record created successfully');
+        } catch (docError) {
+          console.error('⚠️ Document creation failed but candidate was created:', docError);
+          // Don't throw - candidate was already created
+        }
       }
 
       result.success++;
-      console.log("✅ AI candidate imported successfully with complete workflow:", newCandidate.id);
+      console.log("✅ AI candidate imported successfully with ID:", candidateId);
+      
+      toast({
+        title: "✅ Import thành công",
+        description: `Đã tạo ứng viên: ${candidateData.full_name}`,
+      });
+
     } catch (error) {
-      console.error("AI candidate import failed:", error);
+      console.error("❌ AI candidate import failed:", error);
       result.failed++;
-      result.errors.push(`Failed to import AI candidate: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      
+      const errorMessage = error instanceof Error ? error.message : 'Lỗi không xác định';
+      result.errors.push(`Lỗi import ứng viên "${candidateData.full_name}": ${errorMessage}`);
+      
+      toast({
+        title: "❌ Import thất bại",
+        description: `Không thể tạo ứng viên ${candidateData.full_name}: ${errorMessage}`,
+        variant: "destructive",
+      });
     }
 
     return result;

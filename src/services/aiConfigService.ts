@@ -75,14 +75,20 @@ export class AIConfigService {
       const { data: { user } } = await supabase.auth.getUser();
       
       if (!user) {
-        console.warn('⚠️ User not authenticated, using environment fallback providers');
-        return await this.getEnvironmentFallbackProviders();
+        console.warn('⚠️ User not authenticated, trying service_role access first');
+        try {
+          const { AIAdminService } = await import('./aiAdminService');
+          return await AIAdminService.getProvidersListAdmin();
+        } catch (adminError) {
+          console.warn('⚠️ Service_role access failed, using environment fallback');
+          return await this.getEnvironmentFallbackProviders();
+        }
       }
       
       const { data, error } = await supabase
         .from('app_config')
-        .select('key, value, is_public, category')
-        .eq('key', this.CONFIG_KEY)
+        .select('config_key, config_value, is_public, category')
+        .eq('config_key', this.CONFIG_KEY)
         .maybeSingle();
 
       console.log('📊 AI Config Query Debug:', { 
@@ -91,13 +97,13 @@ export class AIConfigService {
         hasData: !!data, 
         error: error?.message,
         data: data,
-        valueType: typeof data?.value,
+        valueType: typeof data?.config_value,
         isPublic: data?.is_public,
         category: data?.category
       });
 
       // If no data or error, try service_role access
-      if (error || !data || !data.value) {
+      if (error || !data || !data.config_value) {
         console.warn('⚠️ Anonymous/authenticated access failed, trying service_role access');
         console.warn('Database error:', error?.message || 'No data found');
         
@@ -114,29 +120,29 @@ export class AIConfigService {
       // Parse value - handle different formats
       let value: any;
 
-      console.log('🔍 data.value type:', typeof data.value);
-      console.log('🔍 Is array?', Array.isArray(data.value));
+      console.log('🔍 data.config_value type:', typeof data.config_value);
+      console.log('🔍 Is array?', Array.isArray(data.config_value));
 
-      if (Array.isArray(data.value)) {
+      if (Array.isArray(data.config_value)) {
         // Already an array
-        value = data.value;
+        value = data.config_value;
         console.log('✅ Value is already an array');
-      } else if (typeof data.value === 'string') {
+      } else if (typeof data.config_value === 'string') {
         // String - need to parse
         console.log('🔄 Parsing string value...');
-        value = JSON.parse(data.value);
-      } else if (typeof data.value === 'object') {
+        value = JSON.parse(data.config_value);
+      } else if (typeof data.config_value === 'object') {
         // Object - might be JSONB parsed as object
         console.log('🔄 Value is object, checking structure...');
         // Check if it's an array-like object or actual array
-        if (data.value.length !== undefined && typeof data.value.length === 'number') {
-          value = Array.from(data.value);
+        if (data.config_value.length !== undefined && typeof data.config_value.length === 'number') {
+          value = Array.from(data.config_value);
         } else {
           // Might be wrapped object
-          value = data.value;
+          value = data.config_value;
         }
       } else {
-        console.error('❌ Unknown value type:', typeof data.value);
+        console.error('❌ Unknown value type:', typeof data.config_value);
         return await this.getDefaultProviders();
       }
 
@@ -183,11 +189,11 @@ export class AIConfigService {
         const { data, error } = await supabase
           .from('app_config')
           .select('*')
-          .eq('key', this.ACTIVE_PROVIDER_KEY)
+          .eq('config_key', this.ACTIVE_PROVIDER_KEY)
           .maybeSingle();
 
-        if (!error && data && data.value) {
-          activeId = typeof data.value === 'string' ? data.value : data.value;
+        if (!error && data && data.config_value) {
+          activeId = typeof data.config_value === 'string' ? data.config_value : data.config_value;
         } else {
           console.warn('Active AI provider not found in app_config (authenticated), using default:', activeId);
         }
@@ -543,14 +549,14 @@ export class AIConfigService {
       const { error } = await supabase
         .from('app_config')
         .upsert({
-          key: this.CONFIG_KEY,
-          value: providers as any, // Save as JSONB object, not string
+          config_key: this.CONFIG_KEY,
+          config_value: providers as any, // Save as JSONB object, not string
           category: 'ai',
           data_type: 'json',
           is_public: false,
           is_encrypted: false,
           is_active: true // CRITICAL: Add is_active field
-        }, { onConflict: 'key' });
+        }, { onConflict: 'config_key' });
 
       if (error) {
         console.error('Failed to save providers list:', error);
@@ -572,14 +578,14 @@ export class AIConfigService {
       const { error } = await supabase
         .from('app_config')
         .upsert({
-          key: this.ACTIVE_PROVIDER_KEY,
-          value: providerId,
+          config_key: this.ACTIVE_PROVIDER_KEY,
+          config_value: providerId,
           category: 'ai',
           data_type: 'string',
           is_public: false,
           is_encrypted: false,
           is_active: true // CRITICAL: Add is_active field
-        }, { onConflict: 'key' });
+        }, { onConflict: 'config_key' });
 
       if (error) {
         console.error('Failed to set active provider:', error);
@@ -657,7 +663,7 @@ export class AIConfigService {
         const { error } = await supabase
           .from('app_config')
           .delete()
-          .eq('key', this.ACTIVE_PROVIDER_KEY);
+          .eq('config_key', this.ACTIVE_PROVIDER_KEY);
 
         if (error) {
           console.warn('Failed to clear active provider:', error);
