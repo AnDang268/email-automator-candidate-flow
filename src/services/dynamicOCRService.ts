@@ -10,6 +10,7 @@
 
 import { OCRConfigCompatibilityService } from './ocrConfigCompatibilityService';
 import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
+import { newOCRConfigService, type OCRInstanceConfig } from './newOCRConfigService';
 import { OCRService } from './ocrService';
 import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
 import { PDFToImageService, PDFPageImage } from './pdfToImageService';
@@ -117,11 +118,43 @@ export class DynamicOCRService {
   }
 
   /**
-   * Get enabled OCR providers from database
-   * Returns providers sorted by priority (default first, then others)
+   * Get enabled OCR providers from NEW database tables
+   * Returns instances sorted by priority (default first, then others)
    */
   private static async getEnabledProviders(): Promise<OCRProvider[]> {
     try {
+      console.log('🔍 Loading OCR providers from NEW database tables...');
+      
+      // Try new table-based config first
+      const instancesResult = await newOCRConfigService.getEnabledInstances();
+      
+      if (instancesResult.success && instancesResult.data && instancesResult.data.length > 0) {
+        console.log(`✅ Found ${instancesResult.data.length} instances in new tables`);
+        
+        // Convert new format to old format for compatibility
+        const providers: OCRProvider[] = instancesResult.data.map((instance: OCRInstanceConfig) => ({
+          id: instance.id,
+          provider_name: instance.provider_config?.provider_id as any || 'tesseract',
+          display_name: instance.provider_config?.display_name || instance.instance_name,
+          enabled: instance.enabled,
+          is_default: instance.is_default,
+          priority: instance.priority,
+          config: {
+            ...instance.config_data,
+            ...instance.credentials
+          }
+        }));
+        
+        // Sort by priority (lower number = higher priority)
+        return providers.sort((a, b) => {
+          if (a.is_default && !b.is_default) return -1;
+          if (!a.is_default && b.is_default) return 1;
+          return a.priority - b.priority;
+        });
+      }
+      
+      // Fallback to old compatibility service
+      console.warn('⚠️ New OCR tables empty, falling back to old config...');
       const allProviders = await OCRConfigCompatibilityService.getProviders();
       
       // Filter enabled only
@@ -136,6 +169,7 @@ export class DynamicOCRService {
       
     } catch (error) {
       console.error('❌ Failed to load OCR providers from database:', error);
+      console.warn('⚠️ Using empty provider list - OCR will fall back to Tesseract');
       return [];
     }
   }

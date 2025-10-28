@@ -19,10 +19,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  DynamicOCRConfigService, 
+  newOCRConfigService,
   type OCRProviderConfig, 
-  type OCRInstanceConfig 
-} from '@/services/dynamicOCRConfigService';
+  type OCRInstanceConfig,
+  type OCRProviderWithInstances
+} from '@/services/newOCRConfigService';
 import { OCRConfigCompatibilityService } from '@/services/ocrConfigCompatibilityService';
 import OCRMigrationStatus from './OCRMigrationStatus';
 import { Plus, Settings, TestTube2, Star, Activity, AlertCircle, CheckCircle, Database } from 'lucide-react';
@@ -59,20 +60,34 @@ export default function OCRProviderManagement() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [providers, instances, summary] = await Promise.all([
-        DynamicOCRConfigService.getProviderConfigs(),
-        DynamicOCRConfigService.getUserInstanceConfigs(),
-        DynamicOCRConfigService.getConfigSummary()
+      console.log('🔄 Loading OCR data from NEW database tables...');
+      
+      const [instancesResult, providersResult, statsResult] = await Promise.all([
+        newOCRConfigService.getEnabledInstances(),
+        newOCRConfigService.getProvidersWithInstances(),
+        newOCRConfigService.getOCRStats()
       ]);
       
-      setProviderConfigs(providers);
-      setInstanceConfigs(instances);
-      setConfigSummary(summary);
+      if (instancesResult.success && instancesResult.data) {
+        setInstanceConfigs(instancesResult.data);
+        console.log(`✅ Loaded ${instancesResult.data.length} instances`);
+      }
+      
+      if (providersResult.success && providersResult.data) {
+        setProviderConfigs(providersResult.data);
+        console.log(`✅ Loaded ${providersResult.data.length} providers`);
+      }
+      
+      if (statsResult.success && statsResult.data) {
+        setConfigSummary(statsResult.data);
+        console.log(`✅ Loaded stats:`, statsResult.data);
+      }
+      
     } catch (error) {
-      console.error('Failed to load OCR configuration:', error);
+      console.error('❌ Failed to load OCR configuration:', error);
       toast({
         title: 'Error',
-        description: 'Failed to load OCR configuration',
+        description: 'Failed to load OCR configuration from new database tables',
         variant: 'destructive'
       });
     } finally {
