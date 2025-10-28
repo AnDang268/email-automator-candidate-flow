@@ -8,7 +8,7 @@
 // Base OCR Config (from database)
 export interface OCRConfig {
   id: string;
-  provider_name: 'tesseract' | 'ocr_space' | 'google_vision' | 'azure_ocr' | string;
+  provider_name: 'tesseract' | 'ocr_space' | 'google_vision' | 'azure_ocr' | 'compdf' | string;
   display_name: string;
   description?: string;
   config: OCRProviderConfig;
@@ -38,7 +38,8 @@ export type OCRProviderConfig =
   | TesseractConfig 
   | OCRSpaceConfig 
   | GoogleVisionConfig
-  | AzureOCRConfig;
+  | AzureOCRConfig
+  | CompDFConfig;
 
 // Tesseract.js configuration
 export interface TesseractConfig {
@@ -73,6 +74,14 @@ export interface AzureOCRConfig {
   endpoint: string;
   language: string;
   readingOrder: 'basic' | 'natural';
+}
+
+// CompDF configuration
+export interface CompDFConfig {
+  publicKey: string;
+  secretKey: string;
+  endpoint: string;
+  projectName: string;
 }
 
 // OCR Result

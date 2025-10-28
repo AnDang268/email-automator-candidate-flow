@@ -8,11 +8,15 @@
  * - Google Cloud Vision (paid, highest quality)
  */
 
+import { OCRConfigCompatibilityService } from './ocrConfigCompatibilityService';
 import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
 import { OCRService } from './ocrService';
 import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
 import { PDFToImageService, PDFPageImage } from './pdfToImageService';
 import { createWorker } from 'tesseract.js';
+import { OCRHandlerRegistry } from './core/OCRHandlerRegistry';
+// Import handlers to auto-register them
+import './ocr/handlers/OCRProviderHandlers';
 
 export interface DynamicOCRResult {
   text: string;
@@ -118,7 +122,7 @@ export class DynamicOCRService {
    */
   private static async getEnabledProviders(): Promise<OCRProvider[]> {
     try {
-      const allProviders = await OCRConfigAppService.getProviders();
+      const allProviders = await OCRConfigCompatibilityService.getProviders();
       
       // Filter enabled only
       const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
@@ -137,7 +141,7 @@ export class DynamicOCRService {
   }
   
   /**
-   * Process file with specific provider with timeout
+   * Process file with specific provider with timeout - DYNAMIC EXECUTION (NO HARDCODE!)
    */
   private static async processWithProvider(
     provider: OCRProvider,
@@ -147,23 +151,18 @@ export class DynamicOCRService {
     // Add timeout wrapper to prevent hanging
     const timeoutMs = 60000; // 60 seconds timeout
     
-    const processPromise = (async () => {
-      switch (provider.id) {
-        case 'tesseract':
-          return await this.useTesseract(file);
-          
-        case 'ocrspace':
-        case 'ocr_space':  // Support both formats (database has underscore)
-          return await this.useOCRSpace(file, provider.config?.apiKey);
-          
-        case 'google-vision':
-        case 'google_vision':  // Support both formats (database has underscore)
-          return await this.useGoogleVision(file, provider.config?.apiKey);
-          
-        default:
-          throw new Error(`Unknown provider: ${provider.id}`);
+    const processPromise = async () => {
+      // ✅ DYNAMIC EXECUTION - NO MORE SWITCH CASE!
+      console.log(`🔄 Dynamic execution for provider: ${provider.id}`);
+      
+      // Check if provider is registered
+      if (!OCRHandlerRegistry.isRegistered(provider.id)) {
+        throw new Error(`Provider ${provider.id} is not registered. Available: ${OCRHandlerRegistry.getRegisteredProviders().join(', ')}`);
       }
-    })();
+      
+      // Execute provider dynamically from registry
+      return await OCRHandlerRegistry.execute(provider.id, file, provider.config || {});
+    };
     
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => {
@@ -171,7 +170,7 @@ export class DynamicOCRService {
       }, timeoutMs);
     });
     
-    return Promise.race([processPromise, timeoutPromise]);
+    return Promise.race([processPromise(), timeoutPromise]);
   }
   
   /**
@@ -276,6 +275,57 @@ export class DynamicOCRService {
       console.error('Enhanced Tesseract.js error:', error);
       const errorMsg = error instanceof Error ? error.message : 'Unknown error';
       throw new Error(`Enhanced Tesseract.js failed: ${errorMsg}`);
+    }
+  }
+
+  /**
+   * Extract text using CompDF API
+   * @param file File to extract text from 
+   * @param publicKey Public key for CompDF API
+   * @param secretKey Secret key for CompDF API
+   */
+  private static async useCompDF(file: File, publicKey?: string, secretKey?: string): Promise<{ text: string; confidence: number; method: string }> {
+    console.log('🔍 Using CompDF API...');
+    
+    if (!publicKey || !secretKey) {
+      throw new Error('CompDF API keys are required');
+    }
+
+    try {
+      // Convert file to base64 for CompDF API
+      const base64 = await this.convertPDFToBase64(file);
+      
+      // CompDF API endpoint for text extraction
+      const endpoint = 'https://api-dashboard.compdf.com/api/keys/edit-project/11456';
+      
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${publicKey}:${secretKey}`
+        },
+        body: JSON.stringify({
+          file: base64,
+          output_format: 'text',
+          project_name: 'HR'
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`CompDF API failed: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const text = data.text || data.content || '';
+      
+      return {
+        text,
+        confidence: 0.90, // CompDF is high quality AI-powered OCR
+        method: 'CompDF API'
+      };
+    } catch (error) {
+      console.error('CompDF OCR error:', error);
+      throw new Error(`CompDF processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
   
@@ -546,7 +596,7 @@ export class DynamicOCRService {
     defaultProvider: string | null;
     availableProviders: string[];
   }> {
-    const allProviders = await OCRConfigAppService.getProviders();
+    const allProviders = await OCRConfigCompatibilityService.getProviders();
     const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
     const defaultProvider = enabled.find((p: OCRProvider) => p.is_default);
     

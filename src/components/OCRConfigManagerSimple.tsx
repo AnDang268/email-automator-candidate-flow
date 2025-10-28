@@ -29,7 +29,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { ocrAppConfigService } from '@/services/ocrAppConfigService';
+import { OCRConfigCompatibilityService } from '@/services/ocrConfigCompatibilityService';
 import type { OCRProvider } from '@/services/ocrAppConfigService';
 import {
   Settings,
@@ -47,12 +47,14 @@ export function OCRConfigManagerSimple() {
   const [editDialog, setEditDialog] = useState(false);
   const [editingProvider, setEditingProvider] = useState<OCRProvider | null>(null);
   const [apiKey, setApiKey] = useState('');
+  const [publicKey, setPublicKey] = useState('');
+  const [secretKey, setSecretKey] = useState('');
   const { toast } = useToast();
 
   // Load providers from app_config
   const loadProviders = async () => {
     setLoading(true);
-    const data = await ocrAppConfigService.getProviders();
+    const data = await OCRConfigCompatibilityService.getProviders();
     setProviders(data);
     setLoading(false);
   };
@@ -63,7 +65,7 @@ export function OCRConfigManagerSimple() {
 
   // Toggle enabled
   const handleToggle = async (id: string, enabled: boolean) => {
-    const result = await ocrAppConfigService.toggleProvider(id, enabled);
+    const result = await OCRConfigCompatibilityService.toggleProvider(id, enabled);
     if (result.success) {
       toast({
         title: 'Thành công',
@@ -81,7 +83,7 @@ export function OCRConfigManagerSimple() {
 
   // Set as default
   const handleSetDefault = async (id: string) => {
-    const result = await ocrAppConfigService.setDefaultProvider(id);
+    const result = await OCRConfigCompatibilityService.setDefaultProvider(id);
     if (result.success) {
       toast({
         title: 'Thành công',
@@ -101,6 +103,8 @@ export function OCRConfigManagerSimple() {
   const handleEdit = (provider: OCRProvider) => {
     setEditingProvider(provider);
     setApiKey(provider.config.apiKey || '');
+    setPublicKey(provider.config.publicKey || '');
+    setSecretKey(provider.config.secretKey || '');
     setEditDialog(true);
   };
 
@@ -108,12 +112,24 @@ export function OCRConfigManagerSimple() {
   const handleSave = async () => {
     if (!editingProvider) return;
 
-    const updatedConfig = {
-      ...editingProvider.config,
-      apiKey: apiKey.trim()
-    };
+    let updatedConfig = { ...editingProvider.config };
 
-    const result = await ocrAppConfigService.updateProvider(
+    // Handle CompDF provider (2 keys)
+    if (editingProvider.provider_name === 'compdf') {
+      updatedConfig = {
+        ...updatedConfig,
+        publicKey: publicKey.trim(),
+        secretKey: secretKey.trim()
+      };
+    } else {
+      // Handle regular providers (1 API key)
+      updatedConfig = {
+        ...updatedConfig,
+        apiKey: apiKey.trim()
+      };
+    }
+
+    const result = await OCRConfigCompatibilityService.updateProvider(
       editingProvider.id,
       { config: updatedConfig }
     );
@@ -158,7 +174,7 @@ export function OCRConfigManagerSimple() {
 
   // Initialize if empty
   const handleInit = async () => {
-    await ocrAppConfigService.initializeIfNeeded();
+    await OCRConfigCompatibilityService.initializeIfNeeded();
     loadProviders();
     toast({
       title: 'Đã khởi tạo',
@@ -234,6 +250,11 @@ export function OCRConfigManagerSimple() {
                         {provider.config.apiKey && (
                           <Badge variant="outline" className="mt-1">
                             API Key: {provider.config.apiKey.substring(0, 8)}...
+                          </Badge>
+                        )}
+                        {provider.config.publicKey && (
+                          <Badge variant="outline" className="mt-1">
+                            Public Key: {provider.config.publicKey.substring(0, 8)}...
                           </Badge>
                         )}
                       </div>
@@ -337,7 +358,37 @@ export function OCRConfigManagerSimple() {
           </DialogHeader>
 
           <div className="space-y-4">
-            {editingProvider?.provider_name !== 'tesseract' && (
+            {/* CompDF Provider - 2 keys */}
+            {editingProvider?.provider_name === 'compdf' && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="publicKey">Public Key</Label>
+                  <Input
+                    id="publicKey"
+                    value={publicKey}
+                    onChange={(e) => setPublicKey(e.target.value)}
+                    placeholder="Nhập CompDF Public Key..."
+                    type="password"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="secretKey">Secret Key</Label>
+                  <Input
+                    id="secretKey"
+                    value={secretKey}
+                    onChange={(e) => setSecretKey(e.target.value)}
+                    placeholder="Nhập CompDF Secret Key..."
+                    type="password"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  CompDF API cho phép đọc PDF với AI. Liên hệ CompDF để lấy API keys.
+                </p>
+              </div>
+            )}
+
+            {/* Regular Providers - 1 API key */}
+            {editingProvider?.provider_name !== 'tesseract' && editingProvider?.provider_name !== 'compdf' && (
               <div className="space-y-2">
                 <Label htmlFor="apiKey">API Key</Label>
                 <Input
@@ -356,6 +407,7 @@ export function OCRConfigManagerSimple() {
               </div>
             )}
 
+            {/* Tesseract - No keys needed */}
             {editingProvider?.provider_name === 'tesseract' && (
               <div className="text-sm text-muted-foreground">
                 Tesseract.js chạy hoàn toàn trên trình duyệt, không cần API key.

@@ -24,15 +24,15 @@ async function directDatabaseFix() {
       // Direct insert approach - use whatever columns exist
       const configs = [
         {
-          sql: `INSERT INTO app_config (config_key, config_value, description, is_active, category) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, is_active = EXCLUDED.is_active;`,
+          sql: `INSERT INTO app_config (key, value, description, is_active, category) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, is_active = EXCLUDED.is_active;`,
           params: ['security.service_role_key', serviceKey, 'Service role key for bypassing RLS', true, 'security']
         },
         {
-          sql: `INSERT INTO app_config (config_key, config_value, description, is_active, category) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, is_active = EXCLUDED.is_active;`,
+          sql: `INSERT INTO app_config (key, value, description, is_active, category) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, is_active = EXCLUDED.is_active;`,
           params: ['ai.active_provider', 'gemini-2.5-flash', 'Active AI provider for CV processing', true, 'ai']
         },
         {
-          sql: `INSERT INTO app_config (config_key, config_value, description, is_active, category) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (config_key) DO UPDATE SET config_value = EXCLUDED.config_value, is_active = EXCLUDED.is_active;`,
+          sql: `INSERT INTO app_config (key, value, description, is_active, category) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, is_active = EXCLUDED.is_active;`,
           params: ['ocr.active_provider', 'gemini', 'Active OCR provider', true, 'ocr']
         }
       ];

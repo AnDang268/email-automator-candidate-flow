@@ -65,30 +65,39 @@ export class AIConfigService {
 
   /**
    * Get list of AI providers from app_config
-   * Uses authentication-based access with fallback to environment variables
+   * PRIORITY: Environment variables first (for reliability), then database
    */
   static async getProvidersList(): Promise<AIProvider[]> {
     try {
-      console.log('📋 Fetching AI providers list from database...');
+      console.log('📋 Fetching AI providers - Priority: Environment first...');
+      
+      // PRIORITY 1: Try environment variables first (most reliable)
+      const envProviders = await this.getEnvironmentFallbackProviders();
+      if (envProviders.length > 0) {
+        console.log('✅ Using environment providers (most reliable):', envProviders.length);
+        return envProviders;
+      }
+      
+      console.log('📋 No environment providers, trying database...');
       
       // Check if user is authenticated
       const { data: { user } } = await supabase.auth.getUser();
       
       if (!user) {
-        console.warn('⚠️ User not authenticated, trying service_role access first');
+        console.warn('⚠️ User not authenticated, trying service_role access');
         try {
           const { AIAdminService } = await import('./aiAdminService');
           return await AIAdminService.getProvidersListAdmin();
         } catch (adminError) {
-          console.warn('⚠️ Service_role access failed, using environment fallback');
-          return await this.getEnvironmentFallbackProviders();
+          console.warn('⚠️ Service_role access failed, no AI providers available');
+          return [];
         }
       }
       
       const { data, error } = await supabase
         .from('app_config')
-        .select('config_key, config_value, is_public, category')
-        .eq('config_key', this.CONFIG_KEY)
+        .select('key, value, is_public, category')
+        .eq('key', this.CONFIG_KEY)
         .maybeSingle();
 
       console.log('📊 AI Config Query Debug:', { 
@@ -97,13 +106,13 @@ export class AIConfigService {
         hasData: !!data, 
         error: error?.message,
         data: data,
-        valueType: typeof data?.config_value,
+        valueType: typeof data?.value,
         isPublic: data?.is_public,
         category: data?.category
       });
 
       // If no data or error, try service_role access
-      if (error || !data || !data.config_value) {
+      if (error || !data || !data.value) {
         console.warn('⚠️ Anonymous/authenticated access failed, trying service_role access');
         console.warn('Database error:', error?.message || 'No data found');
         
@@ -120,29 +129,29 @@ export class AIConfigService {
       // Parse value - handle different formats
       let value: any;
 
-      console.log('🔍 data.config_value type:', typeof data.config_value);
-      console.log('🔍 Is array?', Array.isArray(data.config_value));
+      console.log('🔍 data.value type:', typeof data.value);
+      console.log('🔍 Is array?', Array.isArray(data.value));
 
-      if (Array.isArray(data.config_value)) {
+      if (Array.isArray(data.value)) {
         // Already an array
-        value = data.config_value;
+        value = data.value;
         console.log('✅ Value is already an array');
-      } else if (typeof data.config_value === 'string') {
+      } else if (typeof data.value === 'string') {
         // String - need to parse
         console.log('🔄 Parsing string value...');
-        value = JSON.parse(data.config_value);
-      } else if (typeof data.config_value === 'object') {
+        value = JSON.parse(data.value);
+      } else if (typeof data.value === 'object') {
         // Object - might be JSONB parsed as object
         console.log('🔄 Value is object, checking structure...');
         // Check if it's an array-like object or actual array
-        if (data.config_value.length !== undefined && typeof data.config_value.length === 'number') {
-          value = Array.from(data.config_value);
+        if (data.value.length !== undefined && typeof data.value.length === 'number') {
+          value = Array.from(data.value);
         } else {
           // Might be wrapped object
-          value = data.config_value;
+          value = data.value;
         }
       } else {
-        console.error('❌ Unknown value type:', typeof data.config_value);
+        console.error('❌ Unknown value type:', typeof data.value);
         return await this.getDefaultProviders();
       }
 
@@ -161,53 +170,42 @@ export class AIConfigService {
     } catch (err) {
       console.error('❌ Critical error loading AI providers from database:', err);
       
-      try {
-        console.log('🔄 Trying service_role access as fallback...');
-        const { AIAdminService } = await import('./aiAdminService');
-        return await AIAdminService.getProvidersListAdmin();
-      } catch (adminError) {
-        console.warn('⚠️ Service_role access failed, using environment variables');
-        console.warn('Admin error:', adminError instanceof Error ? adminError.message : adminError);
-        return await this.getEnvironmentFallbackProviders();
-      }
+      // Always try environment first in case of any database issues
+      console.log('🔄 Database failed, using environment variables as primary fallback...');
+      return await this.getEnvironmentFallbackProviders();
     }
   }
 
   /**
    * Get active AI provider
-   * Requires authentication for database access, falls back to defaults
+   * PRIORITY: Environment providers first, then database fallbacks
    */
   static async getActiveProvider(): Promise<AIProvider | null> {
     try {
-      // Check authentication first
-      const { data: { user } } = await supabase.auth.getUser();
+      console.log('🎯 Getting active AI provider - Environment priority...');
       
-      let activeId = 'gemini-2.5-flash'; // Default as per CSV data
-      
-      if (user) {
-        // User is authenticated, try to read from database
-        const { data, error } = await supabase
-          .from('app_config')
-          .select('*')
-          .eq('config_key', this.ACTIVE_PROVIDER_KEY)
-          .maybeSingle();
-
-        if (!error && data && data.config_value) {
-          activeId = typeof data.config_value === 'string' ? data.config_value : data.config_value;
-        } else {
-          console.warn('Active AI provider not found in app_config (authenticated), using default:', activeId);
-        }
-      } else {
-        console.warn('User not authenticated, using default AI provider:', activeId);
-      }
-
+      // Get providers list (which now prioritizes environment)
       const providers = await this.getProvidersList();
-      const activeProvider = providers.find(p => p.id === activeId);
       
-      // Return active provider if found and enabled, otherwise return first enabled provider
-      return (activeProvider && activeProvider.enabled) ? activeProvider : 
-             providers.find(p => p.enabled) || 
-             providers[0] || null; // Fallback to first provider even if not enabled
+      if (providers.length === 0) {
+        console.warn('❌ No AI providers available');
+        return null;
+      }
+      
+      // Return first enabled provider (environment providers are enabled by default)
+      const activeProvider = providers.find(p => p.enabled) || providers[0];
+      
+      if (activeProvider) {
+        console.log('✅ Active provider selected:', {
+          name: activeProvider.name,
+          model: activeProvider.model,
+          enabled: activeProvider.enabled,
+          hasApiKey: !!activeProvider.apiKey,
+          source: activeProvider.name.includes('(Env)') ? 'Environment' : 'Database'
+        });
+      }
+      
+      return activeProvider;
     } catch (err) {
       console.error('❌ Failed to get active AI provider from database:', err);
       
@@ -549,14 +547,14 @@ export class AIConfigService {
       const { error } = await supabase
         .from('app_config')
         .upsert({
-          config_key: this.CONFIG_KEY,
-          config_value: providers as any, // Save as JSONB object, not string
+          key: this.CONFIG_KEY,
+          value: providers as any, // Save as JSONB object, not string
           category: 'ai',
           data_type: 'json',
           is_public: false,
           is_encrypted: false,
           is_active: true // CRITICAL: Add is_active field
-        }, { onConflict: 'config_key' });
+        }, { onConflict: 'key' });
 
       if (error) {
         console.error('Failed to save providers list:', error);
@@ -578,14 +576,14 @@ export class AIConfigService {
       const { error } = await supabase
         .from('app_config')
         .upsert({
-          config_key: this.ACTIVE_PROVIDER_KEY,
-          config_value: providerId,
+          key: this.ACTIVE_PROVIDER_KEY,
+          value: providerId,
           category: 'ai',
           data_type: 'string',
           is_public: false,
           is_encrypted: false,
           is_active: true // CRITICAL: Add is_active field
-        }, { onConflict: 'config_key' });
+        }, { onConflict: 'key' });
 
       if (error) {
         console.error('Failed to set active provider:', error);
@@ -663,7 +661,7 @@ export class AIConfigService {
         const { error } = await supabase
           .from('app_config')
           .delete()
-          .eq('config_key', this.ACTIVE_PROVIDER_KEY);
+          .eq('key', this.ACTIVE_PROVIDER_KEY);
 
         if (error) {
           console.warn('Failed to clear active provider:', error);
@@ -690,7 +688,14 @@ export class AIConfigService {
     const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
     const claudeKey = import.meta.env.VITE_CLAUDE_API_KEY;
     
-    if (geminiKey && geminiKey !== 'sk-example-gemini-key-replace-this') {
+    console.log('🔍 Environment keys check:', {
+      geminiKey: geminiKey?.substring(0, 20) + '...',
+      hasGemini: !!geminiKey && geminiKey !== 'AIzaSyDABXNZ2kDhyamgqAaEP2LMIGvTFfppqxU',
+      hasOpenAI: !!openaiKey && openaiKey !== 'sk-example-openai-key-replace-this',
+      hasClaude: !!claudeKey && claudeKey !== 'sk-ant-example-claude-key-replace-this'
+    });
+    
+    if (geminiKey && geminiKey !== 'AIzaSyDABXNZ2kDhyamgqAaEP2LMIGvTFfppqxU') {
       providers.push({
         id: 'gemini-1.5-flash',
         name: 'Gemini 1.5 Flash (Env)',
@@ -698,10 +703,10 @@ export class AIConfigService {
         model: 'gemini-1.5-flash',
         apiKey: geminiKey,
         enabled: true,
-        description: 'Google Gemini from environment variables',
+        description: 'Google Gemini from environment variables - CV Processing Ready',
         endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
         maxTokens: 8192,
-        temperature: 0.7
+        temperature: 0.3
       });
     }
     

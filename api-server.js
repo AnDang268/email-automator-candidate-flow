@@ -29,7 +29,7 @@ console.log('VITE_SUPABASE_URL:', process.env.VITE_SUPABASE_URL ? '***SET***' : 
 console.log('VITE_SUPABASE_ANON_KEY:', process.env.VITE_SUPABASE_ANON_KEY ? '***SET***' : 'MISSING');
 
 const app = express();
-const PORT = process.env.API_PORT || 3002;
+const PORT = process.env.API_PORT || 3001;
 
 // Middleware - Allow all common dev ports
 app.use(cors({

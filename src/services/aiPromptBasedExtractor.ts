@@ -9,7 +9,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { AIPromptService } from './aiPromptService';
 import { FuzzyValidator } from './fuzzyValidator';
 import type { AIExtractionPrompt, AIExtractionResult } from '@/types/aiPrompt';
-import { AIConfigService } from './aiConfigService';
+import { reliableAIConfigService } from './reliableAIConfigService';
 import { AIErrorHandler } from './aiErrorHandler';
 
 export interface PromptBasedExtractionResult {
@@ -34,8 +34,9 @@ export class AIPromptBasedExtractor {
         AIErrorHandler.logConfigurationWarning();
       }
 
-      // Get active provider configuration with auto-migration
-      let activeProvider = await AIConfigService.getActiveProvider();
+      // Get active provider configuration with reliable error handling
+      const activeProviderResult = await reliableAIConfigService.getActiveProvider();
+      let activeProvider = activeProviderResult.success ? activeProviderResult.data : null;
 
       // If no active provider, try auto-migration from legacy configs
       if (!activeProvider) {
@@ -46,7 +47,8 @@ export class AIPromptBasedExtractor {
           const migrationResult = await LegacyConfigConsolidation.autoConsolidateIfNeeded();
           
           if (migrationResult) {
-            activeProvider = await AIConfigService.getActiveProvider();
+            const retryResult = await reliableAIConfigService.getActiveProvider();
+            activeProvider = retryResult.success ? retryResult.data : null;
           }
         } catch (migrationError) {
           console.warn('⚠️ Legacy config migration failed:', migrationError);

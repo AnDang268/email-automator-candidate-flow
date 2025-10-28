@@ -42,6 +42,8 @@ const CompanyInfoMigration = lazy(() => import("./pages/CompanyInfoMigration"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
 const GoogleSheetsConfig = lazy(() => import("./pages/GoogleSheetsConfig"));
+const OCRProviderManagement = lazy(() => import("./components/OCRProviderManagement"));
+const OCRTestComponent = lazy(() => import("./components/OCRTestComponent"));
 
 // Asset Management Pages
 const AssetManagement = lazy(() => import("./pages/AssetManagement"));
@@ -485,6 +487,32 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải System Administration..." />}>
                           <SystemAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/ocr-providers"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải OCR Provider Management..." />}>
+                          <OCRProviderManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/ocr-test"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải OCR Test..." />}>
+                          <OCRTestComponent />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

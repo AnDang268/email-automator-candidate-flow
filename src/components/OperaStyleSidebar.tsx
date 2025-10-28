@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi
+  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -155,6 +155,22 @@ const menuConfig = [
         description: "Quản lý Email, AI, Database",
         adminOnly: true,
         color: "text-blue-600"
+      },
+      {
+        title: "OCR Providers",
+        url: "/ocr-providers",
+        icon: Brain,
+        description: "Quản lý OCR & AI analysis",
+        adminOnly: false,
+        color: "text-purple-600"
+      },
+      {
+        title: "OCR Test",
+        url: "/ocr-test",
+        icon: TestTube2,
+        description: "Test OCR system",
+        adminOnly: false,
+        color: "text-cyan-600"
       },
       {
         title: "Người dùng",

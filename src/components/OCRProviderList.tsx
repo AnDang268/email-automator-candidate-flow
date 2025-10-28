@@ -27,7 +27,7 @@ import {
   CheckCircle,
   XCircle,
 } from 'lucide-react';
-import { ocrAppConfigService } from '@/services/ocrAppConfigService';
+import { OCRConfigCompatibilityService } from '@/services/ocrConfigCompatibilityService';
 import type { OCRProvider } from '@/services/ocrAppConfigService';
 import { toast } from 'sonner';
 
@@ -54,7 +54,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
   const loadProviders = async () => {
     try {
       setIsLoading(true);
-      const data = await ocrAppConfigService.getProviders();
+      const data = await OCRConfigCompatibilityService.getProviders();
       setProviders(data);
 
       const defaultProvider = data.find(p => p.is_default);
@@ -89,7 +89,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
         apiKey: formData.apiKey.trim(),
       };
 
-      const result = await ocrAppConfigService.updateProvider(editingProvider.id, {
+      const result = await OCRConfigCompatibilityService.updateProvider(editingProvider.id, {
         config: updatedConfig,
       });
 
@@ -110,7 +110,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
   // Handle toggle enabled
   const handleToggle = async (id: string, enabled: boolean) => {
     try {
-      const result = await ocrAppConfigService.toggleProvider(id, enabled);
+      const result = await OCRConfigCompatibilityService.toggleProvider(id, enabled);
       if (result.success) {
         const provider = providers.find(p => p.id === id);
         toast.success(`Đã ${enabled ? 'bật' : 'tắt'} ${provider?.display_name}`);
@@ -128,7 +128,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
   // Handle set default
   const handleSetDefault = async (id: string) => {
     try {
-      const result = await ocrAppConfigService.setDefaultProvider(id);
+      const result = await OCRConfigCompatibilityService.setDefaultProvider(id);
       if (result.success) {
         toast.success('Đã đặt làm provider mặc định');
         await loadProviders();
@@ -184,7 +184,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
 
       for (const id of selectedIds) {
         try {
-          const result = await ocrAppConfigService.toggleProvider(id, enable);
+          const result = await OCRConfigCompatibilityService.toggleProvider(id, enable);
           if (result.success) {
             successCount++;
           } else {

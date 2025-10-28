@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export interface OCRProvider {
   id: string;
-  provider_name: 'tesseract' | 'ocr_space' | 'google_vision' | 'azure_ocr';
+  provider_name: 'tesseract' | 'ocr_space' | 'google_vision' | 'azure_ocr' | 'compdf';
   display_name: string;
   description?: string;
   enabled: boolean;
@@ -125,6 +125,27 @@ export class OCRConfigAppService {
           endpoint: 'https://vision.googleapis.com/v1/images:annotate',
           features: ['TEXT_DETECTION'],
           languageHints: ['vi']
+        },
+        total_requests: 0,
+        successful_requests: 0,
+        failed_requests: 0,
+        success_rate: 0,
+        avg_processing_time: 0,
+        current_month_usage: 0
+      },
+      {
+        id: 'compdf',
+        provider_name: 'compdf',
+        display_name: 'CompDF AI OCR',
+        description: 'CompDF AI-powered PDF reading and extraction service',
+        enabled: false,
+        is_default: false,
+        priority: 15, // Between Tesseract (10) and OCR.space (20)
+        config: {
+          publicKey: '',
+          secretKey: '',
+          endpoint: 'https://api-dashboard.compdf.com/api/keys/edit-project/11456',
+          projectName: 'HR'
         },
         total_requests: 0,
         successful_requests: 0,

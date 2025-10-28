@@ -39,7 +39,7 @@ async function initializeAdminClient() {
         const { data, error } = await supabase
           .from('app_config')
           .select('value')
-          .eq('config_key', key)
+          .eq('key', key)
           .maybeSingle();
 
         if (!error && data && data.value) {
@@ -103,15 +103,15 @@ export class AIAdminService {
       const adminClient = await initializeAdminClient();
       const { data, error } = await adminClient
         .from('app_config')
-        .select('config_key, config_value, is_public, category')
-        .eq('config_key', 'ai_providers_list')
+        .select('key, value, is_public, category')
+        .eq('key', 'ai_providers_list')
         .maybeSingle();
 
-      console.log('📊 Service Role Query Result:', { 
+        console.log('📊 Service Role Query Result:', { 
         hasError: !!error, 
         hasData: !!data, 
         error: error?.message,
-        valueType: typeof data?.config_value,
+        valueType: typeof data?.value,
         isPublic: data?.is_public,
         category: data?.category
       });
@@ -121,7 +121,7 @@ export class AIAdminService {
         throw new Error(`Service role query failed: ${error.message}`);
       }
 
-      if (!data || !data.config_value) {
+      if (!data || !data.value) {
         console.warn('⚠️ ai_providers_list not found in database');
         throw new Error('AI providers not configured in database');
       }
@@ -129,15 +129,13 @@ export class AIAdminService {
       // Parse the JSON value
       let providers: AIProvider[];
       
-      if (typeof data.config_value === 'string') {
-        providers = JSON.parse(data.config_value);
-      } else if (Array.isArray(data.config_value)) {
-        providers = data.config_value;
+      if (typeof data.value === 'string') {
+        providers = JSON.parse(data.value);
+      } else if (Array.isArray(data.value)) {
+        providers = data.value;
       } else {
         throw new Error('Invalid AI providers data format');
-      }
-
-      console.log(`✅ Loaded ${providers.length} AI providers via service_role:`, 
+      }      console.log(`✅ Loaded ${providers.length} AI providers via service_role:`, 
         providers.map(p => `${p.name} (${p.enabled ? 'enabled' : 'disabled'})`).join(', '));
 
       return providers;
@@ -158,14 +156,14 @@ export class AIAdminService {
       const adminClient = await initializeAdminClient();
       const { data: activeData, error: activeError } = await adminClient
         .from('app_config')
-        .select('config_value')
-        .eq('config_key', 'ai.active_provider')
+        .select('value')
+        .eq('key', 'ai.active_provider')
         .maybeSingle();
 
       let activeProviderId = 'gemini-2.5-flash'; // Default
       
-      if (!activeError && activeData && activeData.config_value) {
-        activeProviderId = typeof activeData.config_value === 'string' ? activeData.config_value : activeData.config_value;
+      if (!activeError && activeData && activeData.value) {
+        activeProviderId = typeof activeData.value === 'string' ? activeData.value : activeData.value;
       }
 
       console.log('📋 Active provider ID:', activeProviderId);

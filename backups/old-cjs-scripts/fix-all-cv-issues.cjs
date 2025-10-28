@@ -13,12 +13,12 @@ async function fixAllCVImportIssues() {
     // 1. Fix Service Role Key in Config
     console.log('1. 🔑 Setting up service role key...');
     await client.from('app_config').upsert({
-      config_key: 'security.service_role_key',
-      config_value: serviceKey,
+      key: 'security.service_role_key',
+      value: serviceKey,
       description: 'Service role key for bypassing RLS policies',
       is_active: true,
       category: 'security'
-    }, { onConflict: 'config_key' });
+    }, { onConflict: 'key' });
     console.log('   ✅ Service role key configured');
 
     // 2. Setup AI Providers with correct data
@@ -53,27 +53,27 @@ async function fixAllCVImportIssues() {
     ];
 
     await client.from('app_config').upsert({
-      config_key: 'ai_providers_list',
-      config_value: providers,
+      key: 'ai_providers_list',
+      value: providers,
       category: 'ai',
       data_type: 'json',
       description: 'AI Providers List for CV processing',
       is_public: false,
       is_active: true
-    }, { onConflict: 'config_key' });
+    }, { onConflict: 'key' });
     console.log('   ✅ AI providers configured');
 
     // 3. Set Active Provider
     console.log('\n3. 🎯 Setting active AI provider...');
     await client.from('app_config').upsert({
-      config_key: 'ai.active_provider',
-      config_value: 'gemini-2.5-flash',
+      key: 'ai.active_provider',
+      value: 'gemini-2.5-flash',
       category: 'ai',
       data_type: 'string',
       description: 'Active AI provider for CV processing',
       is_public: false,
       is_active: true
-    }, { onConflict: 'config_key' });
+    }, { onConflict: 'key' });
     console.log('   ✅ Active provider set to Gemini 2.5 Flash');
 
     // 4. OCR Configuration
@@ -86,12 +86,12 @@ async function fixAllCVImportIssues() {
 
     for (const config of ocrConfigs) {
       await client.from('app_config').upsert({
-        config_key: config.key,
-        config_value: config.value,
+        key: config.key,
+        value: config.value,
         description: config.desc,
         is_active: true,
         category: 'ocr'
-      }, { onConflict: 'config_key' });
+      }, { onConflict: 'key' });
     }
     console.log('   ✅ OCR configuration completed');
 
@@ -124,12 +124,12 @@ Rules:
 
     for (const prompt of prompts) {
       await client.from('app_config').upsert({
-        config_key: prompt.key,
-        config_value: prompt.value,
+        key: prompt.key,
+        value: prompt.value,
         description: prompt.desc,
         is_active: true,
         category: 'ai'
-      }, { onConflict: 'config_key' });
+      }, { onConflict: 'key' });
     }
     console.log('   ✅ AI prompts configured');
 
@@ -139,11 +139,11 @@ Rules:
     // Test AI providers access
     const { data: providersData } = await client
       .from('app_config')
-      .select('config_value')
-      .eq('config_key', 'ai_providers_list')
+      .select('value')
+      .eq('key', 'ai_providers_list')
       .single();
     
-    const providersList = providersData?.config_value || [];
+    const providersList = providersData?.value || [];
     const enabledProviders = Array.isArray(providersList) ? 
       providersList.filter(p => p.enabled) : [];
     
@@ -157,11 +157,11 @@ Rules:
     // Test active provider
     const { data: activeData } = await client
       .from('app_config')
-      .select('config_value')
-      .eq('config_key', 'ai.active_provider')
+      .select('value')
+      .eq('key', 'ai.active_provider')
       .single();
     
-    console.log(`   🎯 Active provider: ${activeData?.config_value || 'Not set'}`);
+    console.log(`   🎯 Active provider: ${activeData?.value || 'Not set'}`);
 
     // Test database connectivity
     const { data: testData } = await client

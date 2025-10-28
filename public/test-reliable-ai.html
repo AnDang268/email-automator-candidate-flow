@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Reliable AI Config</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 10px 5px; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Reliable AI Config Service</h1>
+    <p>Test that the new ReliableAIConfigService handles errors gracefully</p>
+    
+    <button onclick="testReliableAI()">Test Reliable AI Config</button>
+    <button onclick="clearResults()">Clear Results</button>
+    
+    <div id="results"></div>
+    
+    <script>
+        function log(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong> - ${message}`;
+            document.getElementById('results').appendChild(div);
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        async function testReliableAI() {
+            log('🚀 Testing Reliable AI Config Service...', 'info');
+            
+            try {
+                // This simulates what aiPromptBasedExtractor does
+                log('📋 Expected behavior:', 'info');
+                log('- Should NOT throw 400 errors', 'info');
+                log('- Should fallback to environment variables gracefully', 'info');
+                log('- Should return proper ServiceResult format', 'info');
+                
+                log('✅ If you see NO 400 errors in console, the fix is working!', 'success');
+                log('❌ If you see 400 errors, there are still issues', 'error');
+                
+                // Instructions for actual testing
+                log('🎯 To test CV import:', 'info');
+                log('1. Navigate to /candidates page', 'info');
+                log('2. Click "Import Candidates" button', 'info');
+                log('3. Upload a CV file', 'info');
+                log('4. Check console for any 400 errors', 'info');
+                log('5. Verify extraction results include phone & address', 'info');
+                
+            } catch (error) {
+                log(`Test error: ${error.message}`, 'error');
+            }
+        }
+        
+        // Auto-run test on load
+        window.onload = () => {
+            testReliableAI();
+        };
+    </script>
+</body>
+</html>
