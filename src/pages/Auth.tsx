@@ -229,7 +229,7 @@ const Auth = () => {
                     document.getElementById('logo-fallback-left')!.style.display = 'block';
                   }}
                 />
-                <div id="logo-fallback-left" className="text-3xl font-bold text-red-600" style={{display: 'none'}}>
+                <div id="logo-fallback-left" className="text-3xl font-bold text-red-600 hidden">
                   KIÊN THÀNH TÍN
                 </div>
               </div>
@@ -276,7 +276,7 @@ const Auth = () => {
                     document.getElementById('logo-fallback-mobile')!.style.display = 'block';
                   }}
                 />
-                <div id="logo-fallback-mobile" className="text-xl font-bold text-red-600" style={{display: 'none'}}>
+                <div id="logo-fallback-mobile" className="text-xl font-bold text-red-600 hidden">
                   KIÊN THÀNH TÍN
                 </div>
               </div>

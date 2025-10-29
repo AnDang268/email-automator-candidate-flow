@@ -55,7 +55,6 @@ import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 // import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog'; // REMOVED DEBUG COMPONENT
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import { OCRProviderList } from '@/components/OCRProviderList';
-import { AIMappingConfigList } from '@/components/AIMappingConfigList';
 
 // SystemStatus interface moved to service
 
@@ -730,22 +729,6 @@ const SystemAdministration = () => {
 
         {/* OCR Tab */}
         <TabsContent value="ocr" className="space-y-4">
-          {/* AI Auto-Mapping Configuration */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bot className="h-5 w-5 text-purple-600" />
-                AI Auto-Mapping sau OCR
-              </CardTitle>
-              <CardDescription>
-                Tự động mapping text từ OCR sang form fields bằng AI
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <AIMappingConfigList onConfigChange={loadSystemStatus} />
-            </CardContent>
-          </Card>
-
           {/* OCR Provider Management */}
           <Card>
             <CardHeader>

@@ -5,7 +5,7 @@
  * Pattern: Similar to AIProviderList with Vercel UI standards
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,10 +14,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
-  Plus,
   Edit,
-  Trash2,
-  Check,
   X,
   AlertCircle,
   RefreshCw,
@@ -295,6 +292,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
             checked={selectedIds.size === filteredProviders.length && filteredProviders.length > 0}
             onChange={handleSelectAll}
             className="h-4 w-4 rounded border-gray-300"
+            aria-label="Select all OCR providers"
           />
           <span className="text-muted-foreground">
             {selectedIds.size > 0
@@ -323,6 +321,7 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
                   checked={selectedIds.has(provider.id)}
                   onChange={() => handleSelectToggle(provider.id)}
                   className="h-4 w-4 rounded border-gray-300"
+                  aria-label={`Select ${provider.display_name}`}
                 />
 
                 <div className="flex items-center justify-between flex-1">

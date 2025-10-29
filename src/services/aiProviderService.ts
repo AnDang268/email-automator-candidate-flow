@@ -220,18 +220,10 @@ export class AIProviderService {
    */
   static async getSystemStatus(): Promise<AISystemStatus> {
     try {
-      const [activeProviderResult, featuresResult, allConfigs] = await Promise.all([
-        supabase
-          .from('app_config')
-          .select('value')
-          .eq('key', 'ai.active_provider')
-          .single(),
-        supabase
-          .from('app_config')
-          .select('key, value')
-          .like('key', 'ai.%.enabled')
-          .eq('category', 'ai'),
-        this.getAllProviderConfigs()
+            const [activeProviderResult, , allConfigs] = await Promise.all([
+        this.getActiveProvider(),
+        this.getAvailableFeatures(),
+        this.getAllConfigs()
       ]);
 
       const activeProvider = activeProviderResult.data?.value as AIProvider || null;
@@ -444,3 +436,6 @@ export class AIProviderService {
     };
   }
 }
+
+// Export singleton instance
+export const aiProviderService = new AIProviderService();
