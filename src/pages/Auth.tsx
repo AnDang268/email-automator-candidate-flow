@@ -323,6 +323,7 @@ const Auth = () => {
                             required
                             className="h-12 text-base"
                             placeholder="••••••••"
+                            autoComplete="current-password"
                           />
                         </div>
                       </div>

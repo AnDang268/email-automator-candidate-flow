@@ -3,22 +3,62 @@
 
 import { createClient } from '@supabase/supabase-js';
 
+// Helper function to map provider names
+function mapProviderName(providerName) {
+  const name = providerName.toLowerCase();
+  if (name.includes('gemini') || name.includes('google')) return 'gemini';
+  if (name.includes('openai') || name.includes('gpt')) return 'openai';
+  if (name.includes('claude') || name.includes('anthropic')) return 'claude';
+  return null;
+}
+
 // Dynamic AI Provider loader based on app_config
 async function getAIProviders(supabase) {
   const providers = {};
   
-  // Get all AI provider configs from app_config
+  // Get AI providers list from app_config (new format)
+  const { data: providersListData } = await supabase
+    .from('app_config')
+    .select('value')
+    .eq('key', 'ai_providers_list')
+    .maybeSingle();
+
+  if (providersListData?.value) {
+    // Parse providers list JSON
+    const providersList = Array.isArray(providersListData.value) 
+      ? providersListData.value 
+      : JSON.parse(providersListData.value);
+
+    // Convert to providers object
+    providersList.forEach(provider => {
+      const providerName = mapProviderName(provider.provider || provider.id);
+      if (providerName && provider.enabled) {
+        providers[providerName] = {
+          enabled: provider.enabled,
+          apiKey: provider.apiKey || process.env[`${providerName.toUpperCase()}_API_KEY`] || '',
+          model: provider.model,
+          endpoint: provider.endpoint,
+          temperature: provider.temperature || 0.7,
+          maxTokens: provider.maxTokens || 4096
+        };
+      }
+    });
+
+    return providers;
+  }
+
+  // Fallback to legacy format if new format not available
   const { data: configs } = await supabase
     .from('app_config')
     .select('key, value')
-    .like('key', 'ai.providers.%');
+    .like('key', 'ai.%.%');
 
   // Initialize default configs if not exists
   const defaultConfigs = [
-    { key: 'ai.providers.gemini.enabled', value: 'true' },
-    { key: 'ai.providers.gemini.api_key', value: process.env.GEMINI_API_KEY || '' },
-    { key: 'ai.providers.gemini.model', value: 'gemini-1.5-flash' },
-    { key: 'ai.active_provider', value: 'gemini' }
+    { key: 'ai.gemini.enabled', value: 'true' },
+    { key: 'ai.gemini.api_key', value: process.env.GEMINI_API_KEY || '' },
+    { key: 'ai.gemini.model', value: 'gemini-2.5-flash' },
+    { key: 'ai.active_provider', value: 'gemini-2.5-flash' }
   ];
 
   // Check existing keys to avoid conflicts
@@ -44,25 +84,34 @@ async function getAIProviders(supabase) {
   const { data: allConfigs } = await supabase
     .from('app_config')
     .select('key, value')
-    .like('key', 'ai.providers.%');
+    .like('key', 'ai.%.%');
 
-  // Build provider config object
+  // Build provider config object from legacy format
   const providerConfigs = {};
   allConfigs?.forEach(config => {
     const parts = config.key.split('.');
-    const provider = parts[2]; // ai.providers.{provider}.{setting}
-    const setting = parts[3];
-    
-    if (!providerConfigs[provider]) {
-      providerConfigs[provider] = {};
+    if (parts.length >= 3) {
+      const provider = parts[1]; // ai.{provider}.{setting}
+      const setting = parts[2];
+      
+      if (!providerConfigs[provider]) {
+        providerConfigs[provider] = {};
+      }
+      providerConfigs[provider][setting] = config.value;
     }
-    providerConfigs[provider][setting] = config.value;
   });
 
   // Only load enabled providers with API keys
   for (const [providerName, config] of Object.entries(providerConfigs)) {
     if (config.enabled === 'true' && config.api_key && config.api_key.length > 0) {
-      providers[providerName] = await createProviderFunction(providerName, config);
+      providers[providerName] = {
+        enabled: true,
+        apiKey: config.api_key,
+        model: config.model,
+        endpoint: config.endpoint,
+        temperature: parseFloat(config.temperature) || 0.7,
+        maxTokens: parseInt(config.max_tokens) || 4096
+      };
     }
   }
 
