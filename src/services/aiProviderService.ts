@@ -54,10 +54,58 @@ export class AIProviderService {
   private static readonly SUPPORTED_PROVIDERS: AIProvider[] = ['gemini', 'openai', 'claude'];
   
   /**
+   * Map provider names from database to standard format
+   */
+  private static mapProviderName(providerName: string): AIProvider | null {
+    const name = providerName.toLowerCase();
+    if (name.includes('gemini') || name.includes('google')) return 'gemini';
+    if (name.includes('openai') || name.includes('gpt')) return 'openai';
+    if (name.includes('claude') || name.includes('anthropic')) return 'claude';
+    return null;
+  }
+  
+  /**
    * Get all available AI providers and their configurations
    */
   static async getAllProviderConfigs(): Promise<Record<AIProvider, AIProviderConfig>> {
     try {
+      // First try to get from ai_providers_list (new format)
+      const { data: providersListData, error: providersError } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'ai_providers_list')
+        .maybeSingle();
+
+      if (providersError) throw providersError;
+
+      if (providersListData?.value) {
+        // Parse the providers list JSON
+        const providersList = Array.isArray(providersListData.value) 
+          ? providersListData.value 
+          : JSON.parse(providersListData.value);
+
+        const configs: Record<string, AIProviderConfig> = {};
+        
+        providersList.forEach((provider: any) => {
+          const mappedProvider = this.mapProviderName(provider.provider || provider.id);
+          if (mappedProvider) {
+            configs[mappedProvider] = {
+              provider: mappedProvider,
+              enabled: provider.enabled || false,
+              apiKey: provider.apiKey || '',
+              endpoint: provider.endpoint || '',
+              model: provider.model || '',
+              temperature: provider.temperature || 0.7,
+              maxTokens: provider.maxTokens || 4096,
+              timeoutMs: provider.timeoutMs || 30000,
+            };
+          }
+        });
+
+        return configs as Record<AIProvider, AIProviderConfig>;
+      }
+
+      // Fallback to legacy format ai.%.%
       const { data, error } = await supabase
         .from('app_config')
         .select('key, value, encrypted_value')
@@ -127,26 +175,21 @@ export class AIProviderService {
    */
   static async getActiveProviderConfig(): Promise<AIProviderConfig | null> {
     try {
-      const { data, error } = await supabase
-        .rpc('get_active_ai_provider_config');
+      // First get the active provider name
+      const { data: activeData, error: activeError } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'ai.active_provider')
+        .maybeSingle();
 
-      if (error) throw error;
+      if (activeError) throw activeError;
       
-      if (data && data.length > 0) {
-        const config = data[0];
-        return {
-          provider: config.provider as AIProvider,
-          enabled: config.enabled,
-          apiKey: config.api_key,
-          endpoint: config.endpoint,
-          model: config.model,
-          temperature: config.temperature,
-          maxTokens: config.max_tokens,
-          timeoutMs: config.timeout_ms,
-        };
-      }
-      
-      return null;
+      const activeProvider = activeData?.value as AIProvider;
+      if (!activeProvider) return null;
+
+      // Then get the configuration for that provider
+      const allConfigs = await this.getAllProviderConfigs();
+      return allConfigs[activeProvider] || null;
     } catch (error) {
       console.error('❌ Failed to get active AI provider config:', error);
       return null;
@@ -220,13 +263,12 @@ export class AIProviderService {
    */
   static async getSystemStatus(): Promise<AISystemStatus> {
     try {
-            const [activeProviderResult, , allConfigs] = await Promise.all([
-        this.getActiveProvider(),
-        this.getAvailableFeatures(),
-        this.getAllConfigs()
+      const [activeProviderConfig, allConfigs] = await Promise.all([
+        this.getActiveProviderConfig(),
+        this.getAllProviderConfigs()
       ]);
 
-      const activeProvider = activeProviderResult.data?.value as AIProvider || null;
+      const activeProvider = activeProviderConfig?.provider || null;
       const enabledProviders = this.SUPPORTED_PROVIDERS.filter(provider => 
         allConfigs[provider]?.enabled === true
       );
