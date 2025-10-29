@@ -8,8 +8,8 @@
 // ========================= AI MODELS =========================
 export const AI_MODELS = {
   GEMINI: {
-    DEFAULT: 'gemini-1.5-flash-latest',
-    FLASH: 'gemini-1.5-flash-latest',
+    DEFAULT: 'gemini-2.5-flash',
+    FLASH: 'gemini-2.5-flash',
     FLASH_8B: 'gemini-1.5-flash-8b-latest', 
     PRO: 'gemini-1.5-pro-latest',
     PRO_VISION: 'gemini-1.5-pro-vision-latest'
