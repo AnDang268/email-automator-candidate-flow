@@ -156,22 +156,8 @@ const menuConfig = [
         adminOnly: true,
         color: "text-blue-600"
       },
-      {
-        title: "OCR Providers",
-        url: "/ocr-providers",
-        icon: Brain,
-        description: "Quản lý OCR & AI analysis",
-        adminOnly: false,
-        color: "text-purple-600"
-      },
-      {
-        title: "OCR Test",
-        url: "/ocr-test",
-        icon: TestTube2,
-        description: "Test OCR system",
-        adminOnly: false,
-        color: "text-cyan-600"
-      },
+
+
       {
         title: "Người dùng",
         url: "/users",

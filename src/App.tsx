@@ -55,6 +55,7 @@ const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 
 // Debug Pages
 const AIDebugPage = lazy(() => import("./pages/AIDebugPage"));
+const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
 
 const queryClient = new QueryClient();
 
@@ -527,6 +528,19 @@ const App = () => {
                         <AIDebugPage />
                       </Suspense>
                     </AppLayout>
+                  }
+                />
+
+                <Route
+                  path="/import-error-recovery-demo"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Import Error Recovery Demo..." />}>
+                          <ImportErrorRecoveryDemo />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
                   }
                 />
                 <Route

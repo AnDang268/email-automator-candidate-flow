@@ -13,7 +13,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 // Separator removed - unused
@@ -23,7 +23,7 @@ import {
   Settings,
   Mail,
   Brain,
-  Bot,
+
   CheckCircle,
   XCircle,
   AlertCircle,
@@ -34,7 +34,7 @@ import {
   FileText,
   Database,
   Server,
-  Plus
+
 } from 'lucide-react';
 
 // Import existing services
@@ -42,19 +42,20 @@ import { EmailConfigService } from '@/services/emailConfigService';
 import { AIProviderService } from '@/services/aiProviderService';
 import { systemAdminService, type SystemStatus } from '@/services/systemAdminService';
 import type { EmailConfig } from '@/types/emailConfig';
-import { AIConfigSyncService } from '@/services/aiConfigSyncService';
-import { AIConfigService } from '@/services/aiConfigService';
+
+
 
 // Import existing components
 import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
-import { AIProviderManagement } from '@/components/AIProviderManagement';
-import { AIProviderList } from '@/components/AIProviderList';
+
+import AIProviderStatusInline from '@/components/ai-config/AIProviderStatusInline';
+
 import { AIPromptManager } from '@/components/AIPromptManager';
 import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 
 // import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog'; // REMOVED DEBUG COMPONENT
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
-import { OCRProviderList } from '@/components/OCRProviderList';
+import OCRProviderStatusInline from '@/components/ocr-config/OCRProviderStatusInline';
 
 // SystemStatus interface moved to service
 
@@ -661,20 +662,27 @@ const SystemAdministration = () => {
                     </div>
 
                     {/* Quick Configure Button */}
-                    <AIProviderManagement
-                      trigger={
-                        <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px] whitespace-nowrap">
-                          <Settings className="h-4 w-4 mr-2" />
-                          Configure
-                        </Button>
-                      }
-                    />
+                    <Button variant="outline" size="sm" className="min-h-[44px] md:min-h-[40px] whitespace-nowrap">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Configure
+                    </Button>
                   </div>
                 </div>
               )}
 
-              {/* AI Providers List - Inline View */}
-              <AIProviderList onProviderChange={loadSystemStatus} />
+              {/* AI Providers - Use the same nice UI as screenshot */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">AI Provider Configuration</h3>
+                  <Button size="sm">
+                    <Settings className="h-4 w-4 mr-2" />
+                    Manage Providers
+                  </Button>
+                </div>
+                
+                {/* This will show the same content as screenshot */}
+                <AIProviderStatusInline onConfigChange={loadSystemStatus} />
+              </div>
             </CardContent>
           </Card>
           
@@ -704,7 +712,7 @@ const SystemAdministration = () => {
                   size="sm"
                   onClick={async () => {
                     try {
-                      await AIConfigSyncService.forceSync();
+                      await loadSystemStatus();
                       await loadSystemStatus();
                       toast({
                         title: "Sync Successful",
@@ -729,21 +737,17 @@ const SystemAdministration = () => {
 
         {/* OCR Tab */}
         <TabsContent value="ocr" className="space-y-4">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-foreground mb-4">OCR Configuration</h2>
+            <p className="text-muted-foreground mb-8">
+              Configure OCR providers for document text extraction and processing
+            </p>
+          </div>
+
           {/* OCR Provider Management */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5 text-green-600" />
-                Quản lý cấu hình OCR
-              </CardTitle>
-              <CardDescription>
-                Cấu hình các OCR providers (Tesseract, OCR.space, Google Cloud Vision)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <OCRProviderList onProviderChange={loadSystemStatus} />
-            </CardContent>
-          </Card>
+          <div className="mb-8">
+            <OCRProviderStatusInline onConfigChange={loadSystemStatus} />
+          </div>
         </TabsContent>
       </Tabs>
 

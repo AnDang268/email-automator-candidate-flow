@@ -213,6 +213,29 @@ export class OCRConfigCompatibilityService {
       };
     }
   }
+
+  /**
+   * Get default provider ID
+   */
+  static async getDefaultProvider(): Promise<string | null> {
+    try {
+      // Try new system first
+      const instances = await DynamicOCRConfigService.getUserInstanceConfigs();
+      
+      if (instances && instances.length > 0) {
+        const defaultInstance = instances.find(instance => instance.is_default);
+        return defaultInstance?.provider_config.provider_id || null;
+      }
+      
+      // Fallback to old system
+      const providers = await OCRConfigAppService.getProviders();
+      const defaultProvider = providers.find(p => p.is_default);
+      return defaultProvider?.provider_name || null;
+    } catch (error: any) {
+      console.error('❌ Error getting default provider:', error);
+      return null;
+    }
+  }
 }
 
 // Export singleton instance for compatibility

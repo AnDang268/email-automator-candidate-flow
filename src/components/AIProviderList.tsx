@@ -35,7 +35,8 @@ import {
   Save,
   RefreshCw
 } from 'lucide-react';
-import { AIConfigService, AIProvider } from '@/services/aiConfigService';
+import { AIProviderService } from '@/services/aiProviderService';
+import type { AIProvider, AIProviderConfig } from '@/services/aiProviderService';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -71,10 +72,11 @@ export function AIProviderList({ onProviderChange }: AIProviderListProps) {
       setIsLoading(true);
       console.log('🔄 AIProviderList: Loading providers...');
 
-      // Get providers list from app_config
-      const data = await AIConfigService.getProvidersList();
-      console.log('📋 AIProviderList: Loaded providers:', data.length);
-      setProviders(data);
+      // Get providers list from database using new service
+      const configs = await AIProviderService.getAllProviderConfigs();
+      const providerArray = Object.values(configs);
+      console.log('📋 AIProviderList: Loaded providers:', providerArray.length);
+      setProviders(providerArray);
 
       // Get active provider ID from app_config
       const { data: activeConfig } = await supabase

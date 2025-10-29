@@ -39,14 +39,18 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const { toast } = useToast();
 
-  // Load all AI configurations
+  // Load configurations
   const loadConfigurations = async () => {
+    console.log('🔍 AIProviderManagement.loadConfigurations() - Starting...');
     setIsLoading(true);
     try {
+      console.log('📡 Calling AIProviderService methods...');
       const [status, configs] = await Promise.all([
         AIProviderService.getSystemStatus(),
         AIProviderService.getAllProviderConfigs()
       ]);
+      
+      console.log('📊 Received data:', { status, configs });
       
       setSystemStatus(status);
       setProviderConfigs(configs);
@@ -127,7 +131,7 @@ export const AIProviderManagement: React.FC<AIProviderManagementProps> = ({
   // Load configurations on mount
   useEffect(() => {
     loadConfigurations();
-  }, [loadConfigurations]);
+  }, []); // Empty dependency array to run only once
 
   if (isLoading) {
     return (

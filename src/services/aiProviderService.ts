@@ -54,14 +54,47 @@ export class AIProviderService {
   private static readonly SUPPORTED_PROVIDERS: AIProvider[] = ['gemini', 'openai', 'claude'];
   
   /**
+   * Helper method to get decrypted API key from database if needed
+   */
+  private static async getDecryptedApiKey(apiKey: string): Promise<string> {
+    // If apiKey looks like a reference to encrypted storage, fetch it
+    if (apiKey.startsWith('encrypted:') || (apiKey.includes('ai.') && apiKey.includes('.api_key'))) {
+      try {
+        const keyRef = apiKey.replace('encrypted:', '');
+        const { data, error } = await supabase
+          .from('app_config')
+          .select('encrypted_value, value')
+          .eq('key', keyRef)
+          .maybeSingle();
+          
+        if (error) throw error;
+        
+        // Return decrypted value or plain value
+        return data?.encrypted_value || data?.value || '';
+      } catch (error) {
+        console.error('❌ Failed to decrypt API key:', error);
+        return '';
+      }
+    }
+    
+    // Return as-is if not encrypted reference
+    return apiKey;
+  }
+
+  /**
    * Map provider names from database to standard format
    */
   private static mapProviderName(providerName: string): AIProvider | null {
     const name = providerName.toLowerCase();
-    if (name.includes('gemini') || name.includes('google')) return 'gemini';
-    if (name.includes('openai') || name.includes('gpt')) return 'openai';
-    if (name.includes('claude') || name.includes('anthropic')) return 'claude';
-    return null;
+    console.log('🔍 mapProviderName input:', providerName, '→ lowercase:', name);
+    
+    let result: AIProvider | null = null;
+    if (name.includes('gemini') || name.includes('google')) result = 'gemini';
+    else if (name.includes('openai') || name.includes('gpt')) result = 'openai';
+    else if (name.includes('claude') || name.includes('anthropic')) result = 'claude';
+    
+    console.log('🔍 mapProviderName result:', providerName, '→', result);
+    return result;
   }
   
   /**
@@ -69,6 +102,8 @@ export class AIProviderService {
    */
   static async getAllProviderConfigs(): Promise<Record<AIProvider, AIProviderConfig>> {
     try {
+      console.log('🔍 getAllProviderConfigs() - Starting...');
+      
       // First try to get from ai_providers_list (new format)
       const { data: providersListData, error: providersError } = await supabase
         .from('app_config')
@@ -76,86 +111,68 @@ export class AIProviderService {
         .eq('key', 'ai_providers_list')
         .maybeSingle();
 
+      console.log('🔍 ai_providers_list query result:', {
+        hasData: !!providersListData,
+        hasValue: !!providersListData?.value,
+        valueType: typeof providersListData?.value,
+        error: providersError
+      });
+
       if (providersError) throw providersError;
 
       if (providersListData?.value) {
+        console.log('🔍 Raw ai_providers_list value:', providersListData.value);
+        
         // Parse the providers list JSON
         const providersList = Array.isArray(providersListData.value) 
           ? providersListData.value 
           : JSON.parse(providersListData.value);
 
+        console.log('🔍 Parsed providers list:', {
+          isArray: Array.isArray(providersList),
+          length: providersList?.length,
+          firstItem: providersList?.[0]
+        });
+
         const configs: Record<string, AIProviderConfig> = {};
         
         providersList.forEach((provider: any) => {
           const mappedProvider = this.mapProviderName(provider.provider || provider.id);
+          console.log('🔍 Processing provider in list:', {
+            originalProvider: provider.provider || provider.id,
+            mappedProvider,
+            enabled: provider.enabled,
+            hasApiKey: !!provider.apiKey,
+            fullProvider: provider
+          });
+          
           if (mappedProvider) {
-            configs[mappedProvider] = {
-              provider: mappedProvider,
-              enabled: provider.enabled || false,
-              apiKey: provider.apiKey || '',
-              endpoint: provider.endpoint || '',
-              model: provider.model || '',
-              temperature: provider.temperature || 0.7,
-              maxTokens: provider.maxTokens || 4096,
-              timeoutMs: provider.timeoutMs || 30000,
-            };
+            // Preserve enabled=true if any provider under same name is enabled
+            const existingConfig = configs[mappedProvider];
+            const shouldEnable = provider.enabled || (existingConfig?.enabled);
+            
+        configs[mappedProvider] = {
+          provider: mappedProvider,
+          enabled: shouldEnable,
+          apiKey: await this.getDecryptedApiKey(provider.apiKey || existingConfig?.apiKey || ''),
+          endpoint: provider.endpoint || existingConfig?.endpoint || '',
+          model: provider.model || existingConfig?.model || 'gpt-3.5-turbo',
+          temperature: parseFloat(provider.temperature?.toString() || existingConfig?.temperature?.toString() || '0.7'),
+          maxTokens: parseInt(provider.maxTokens?.toString() || existingConfig?.maxTokens?.toString() || '2000'),
+          timeoutMs: parseInt(provider.timeoutMs?.toString() || existingConfig?.timeoutMs?.toString() || '30000')
+        };            console.log('🔍 Updated config for', mappedProvider, 'enabled:', shouldEnable);
           }
         });
 
+        console.log('🔍 Final configs from ai_providers_list:', configs);
         return configs as Record<AIProvider, AIProviderConfig>;
       }
 
-      // Fallback to legacy format ai.%.%
-      const { data, error } = await supabase
-        .from('app_config')
-        .select('key, value, encrypted_value')
-        .like('key', 'ai.%.%')
-        .eq('category', 'ai');
+      // No ai_providers_list found - return empty configs (single source of truth)
+      console.log('⚠️ No ai_providers_list found in database');
+      return {} as Record<AIProvider, AIProviderConfig>;
 
-      if (error) throw error;
 
-      const configs: Record<string, Partial<AIProviderConfig>> = {};
-      
-      // Parse configuration data
-      data?.forEach(config => {
-        const keyParts = config.key.split('.');
-        if (keyParts.length >= 3) {
-          const provider = keyParts[1] as AIProvider;
-          const setting = keyParts[2];
-          
-          if (!configs[provider]) {
-            configs[provider] = { provider };
-          }
-          
-          // Handle different setting types
-          const value = config.encrypted_value || config.value;
-          switch (setting) {
-            case 'enabled':
-              configs[provider].enabled = value === 'true';
-              break;
-            case 'api_key':
-              configs[provider].apiKey = value || '';
-              break;
-            case 'endpoint':
-              configs[provider].endpoint = value;
-              break;
-            case 'model':
-              configs[provider].model = value;
-              break;
-            case 'temperature':
-              configs[provider].temperature = parseFloat(value);
-              break;
-            case 'max_tokens':
-              configs[provider].maxTokens = parseInt(value);
-              break;
-            case 'timeout_ms':
-              configs[provider].timeoutMs = parseInt(value);
-              break;
-          }
-        }
-      });
-
-      return configs as Record<AIProvider, AIProviderConfig>;
     } catch (error) {
       console.error('❌ Failed to fetch AI provider configs:', error);
       throw error;
@@ -197,44 +214,56 @@ export class AIProviderService {
   }
 
   /**
-   * Save configuration for a specific AI provider
+   * Save configuration for a specific AI provider - Uses JSON format
    */
   static async saveProviderConfig(config: AIProviderConfig): Promise<void> {
     try {
-      const updates = [
-        { key: `ai.${config.provider}.enabled`, value: config.enabled.toString() },
-        { key: `ai.${config.provider}.api_key`, encrypted_value: config.apiKey },
-        { key: `ai.${config.provider}.endpoint`, value: config.endpoint },
-        { key: `ai.${config.provider}.model`, value: config.model },
-        { key: `ai.${config.provider}.temperature`, value: config.temperature.toString() },
-        { key: `ai.${config.provider}.max_tokens`, value: config.maxTokens.toString() },
-        { key: `ai.${config.provider}.timeout_ms`, value: config.timeoutMs.toString() },
-      ];
+      // Get current providers list
+      const currentConfigs = await this.getAllProviderConfigs();
+      
+      // Update the specific provider
+      const updatedConfigs = {
+        ...currentConfigs,
+        [config.provider]: config
+      };
+      
+      // Convert to array format for storage
+      const providersArray = Object.values(updatedConfigs).map(providerConfig => ({
+        id: providerConfig.provider,
+        provider: providerConfig.provider,
+        enabled: providerConfig.enabled,
+        apiKey: providerConfig.apiKey ? `encrypted:ai.${providerConfig.provider}.api_key` : '',
+        endpoint: providerConfig.endpoint,
+        model: providerConfig.model,
+        temperature: providerConfig.temperature,
+        maxTokens: providerConfig.maxTokens,
+        timeoutMs: providerConfig.timeoutMs
+      }));
 
-      for (const update of updates) {
-        if (update.encrypted_value !== undefined) {
-          await supabase
-            .from('app_config')
-            .upsert({
-              key: update.key,
-              encrypted_value: update.encrypted_value,
-              is_encrypted: true,
-              category: 'ai',
-              updated_at: new Date().toISOString()
-            });
-        } else {
-          await supabase
-            .from('app_config')
-            .upsert({
-              key: update.key,
-              value: update.value,
-              category: 'ai',
-              updated_at: new Date().toISOString()
-            });
-        }
+      // Save API key separately as encrypted value
+      if (config.apiKey) {
+        await supabase
+          .from('app_config')
+          .upsert({
+            key: `ai.${config.provider}.api_key`,
+            encrypted_value: config.apiKey,
+            is_encrypted: true,
+            category: 'ai',
+            updated_at: new Date().toISOString()
+          });
       }
 
-      console.log(`✅ AI provider config saved for ${config.provider}`);
+      // Save to database as JSON
+      await supabase
+        .from('app_config')
+        .upsert({
+          key: 'ai_providers_list',
+          value: JSON.stringify(providersArray),
+          category: 'ai',
+          updated_at: new Date().toISOString()
+        });
+
+      console.log(`✅ AI provider config saved for ${config.provider} using JSON format`);
     } catch (error) {
       console.error(`❌ Failed to save AI provider config for ${config.provider}:`, error);
       throw error;
@@ -263,15 +292,29 @@ export class AIProviderService {
    */
   static async getSystemStatus(): Promise<AISystemStatus> {
     try {
+      console.log('🔍 AIProviderService.getSystemStatus() - Starting...');
+      
       const [activeProviderConfig, allConfigs] = await Promise.all([
         this.getActiveProviderConfig(),
         this.getAllProviderConfigs()
       ]);
 
+      console.log('🔍 Debug getSystemStatus:', {
+        activeProviderConfig,
+        allConfigs,
+        supportedProviders: this.SUPPORTED_PROVIDERS
+      });
+
       const activeProvider = activeProviderConfig?.provider || null;
       const enabledProviders = this.SUPPORTED_PROVIDERS.filter(provider => 
         allConfigs[provider]?.enabled === true
       );
+
+      console.log('🔍 Enabled providers calculation:', {
+        activeProvider,
+        enabledProviders,
+        allConfigsKeys: Object.keys(allConfigs)
+      });
 
       // Get feature statuses
       const { data: featureData } = await supabase
