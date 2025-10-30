@@ -8,13 +8,24 @@ import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Bug } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { AIProviderService, AIProvider, AIProviderConfig, AISystemStatus } from '@/services/aiProviderService';
 import { toast } from '@/components/ui/use-toast';
-import { debugAIConfig } from '@/debug-ai-config';
 
 interface AIProviderStatusInlineProps {
   onConfigChange?: () => void;
+}
+
+interface ConfigFormData {
+  provider: AIProvider;
+  apiKey: string;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
 }
 
 export default function AIProviderStatusInline({ onConfigChange }: AIProviderStatusInlineProps) {
@@ -23,22 +34,24 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
   const [isLoading, setIsLoading] = useState(true);
   const [showApiKeys, setShowApiKeys] = useState(false);
   const [editingProvider, setEditingProvider] = useState<AIProvider | null>(null);
+  const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [formData, setFormData] = useState<ConfigFormData>({
+    provider: 'gemini',
+    apiKey: '',
+    model: '',
+    temperature: 0.7,
+    maxTokens: 2000
+  });
 
   const loadData = async () => {
     try {
       setIsLoading(true);
-      
-      // Debug: Check database first
-      console.log('🔍 Starting loadData - checking database...');
-      await debugAIConfig();
-      
+
       const [status, configs] = await Promise.all([
         AIProviderService.getSystemStatus(),
         AIProviderService.getAllProviderConfigs()
       ]);
-      
-      console.log('🔍 LoadData results:', { status, configs });
-      
+
       setSystemStatus(status);
       setProviderConfigs(configs);
     } catch (error) {
@@ -90,21 +103,58 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
   };
 
   const handleConfigureProvider = (provider: AIProvider) => {
+    const config = providerConfigs[provider];
+    setFormData({
+      provider,
+      apiKey: config?.apiKey || '',
+      model: config?.model || '',
+      temperature: config?.temperature || 0.7,
+      maxTokens: config?.maxTokens || 2000
+    });
     setEditingProvider(provider);
+    setConfigDialogOpen(true);
+  };
+
+  const handleSaveConfig = async () => {
+    try {
+      await AIProviderService.saveProviderConfig({
+        provider: formData.provider,
+        apiKey: formData.apiKey,
+        enabled: providerConfigs[formData.provider]?.enabled || true,
+        model: formData.model,
+        temperature: formData.temperature,
+        maxTokens: formData.maxTokens
+      });
+
+      await loadData();
+      onConfigChange?.();
+      setConfigDialogOpen(false);
+
+      toast({
+        title: "Configuration Saved",
+        description: `${formData.provider} provider has been configured`,
+        variant: "default"
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to save configuration",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleTestProvider = async (provider: AIProvider) => {
     try {
-      // Test functionality would go here
       toast({
         title: "Testing Provider",
         description: `Testing ${provider} provider functionality...`,
         variant: "default"
       });
-      
+
       // Simulate test
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       toast({
         title: "Test Complete",
         description: `${provider} provider test completed successfully`,
@@ -176,10 +226,6 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
             <Badge variant={systemStatus?.activeProvider ? "default" : "secondary"} className="px-2 py-1">
               {systemStatus?.activeProvider || 'No Active Provider'}
             </Badge>
-            <Button variant="outline" size="sm" onClick={() => debugAIConfig()}>
-              <Bug className="h-4 w-4 mr-1" />
-              Debug
-            </Button>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4" />
             </Button>
@@ -266,7 +312,77 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         })}
       </div>
 
+      {/* Configuration Dialog */}
+      <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Configure {formData.provider} Provider</DialogTitle>
+            <DialogDescription>
+              Enter your API credentials and configuration for {formData.provider}
+            </DialogDescription>
+          </DialogHeader>
 
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="apiKey">API Key *</Label>
+              <Input
+                id="apiKey"
+                type="password"
+                placeholder="Enter API key"
+                value={formData.apiKey}
+                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="model">Model</Label>
+              <Input
+                id="model"
+                placeholder="e.g., gemini-1.5-pro, gpt-4"
+                value={formData.model || ''}
+                onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="temperature">Temperature</Label>
+                <Input
+                  id="temperature"
+                  type="number"
+                  min="0"
+                  max="2"
+                  step="0.1"
+                  value={formData.temperature || 0.7}
+                  onChange={(e) => setFormData({ ...formData, temperature: parseFloat(e.target.value) })}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="maxTokens">Max Tokens</Label>
+                <Input
+                  id="maxTokens"
+                  type="number"
+                  min="100"
+                  max="10000"
+                  step="100"
+                  value={formData.maxTokens || 2000}
+                  onChange={(e) => setFormData({ ...formData, maxTokens: parseInt(e.target.value) })}
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfigDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveConfig}>
+              Save Configuration
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -8,10 +8,13 @@ import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Bug } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
-import { debugOCRConfig } from '@/debug-ocr-config';
 
 interface OCRProvider {
   id: string;
@@ -27,11 +30,27 @@ interface OCRProviderStatusInlineProps {
   onConfigChange?: () => void;
 }
 
+interface ConfigFormData {
+  instanceName: string;
+  providerId: string;
+  apiKey: string;
+  endpoint?: string;
+  configData?: string;
+}
+
 export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderStatusInlineProps) {
   const [providers, setProviders] = useState<OCRProvider[]>([]);
   const [activeProvider, setActiveProvider] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showApiKeys, setShowApiKeys] = useState(false);
+  const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [formData, setFormData] = useState<ConfigFormData>({
+    instanceName: '',
+    providerId: '',
+    apiKey: '',
+    endpoint: '',
+    configData: ''
+  });
 
   const loadData = async () => {
     try {
@@ -386,12 +405,53 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
   };
 
   const handleConfigureProvider = (provider: OCRProvider) => {
-    // Add configuration logic here
-    toast({
-      title: "Configure Provider",
-      description: `Opening configuration for ${provider.name}`,
-      variant: "default"
+    setFormData({
+      instanceName: `${provider.id}_instance_${Date.now()}`,
+      providerId: provider.id,
+      apiKey: provider.apiKey || '',
+      endpoint: '',
+      configData: ''
     });
+    setConfigDialogOpen(true);
+  };
+
+  const handleSaveConfig = async () => {
+    try {
+      if (!formData.instanceName || !formData.providerId) {
+        throw new Error('Instance name and provider ID are required');
+      }
+
+      // Save to ocr_instance_configs table
+      const { error } = await supabase
+        .from('ocr_instance_configs')
+        .insert({
+          instance_name: formData.instanceName,
+          provider_id: formData.providerId,
+          api_key: formData.apiKey,
+          is_active: true,
+          config_data: formData.configData ? JSON.parse(formData.configData) : {},
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) throw error;
+
+      await loadData();
+      onConfigChange?.();
+      setConfigDialogOpen(false);
+
+      toast({
+        title: "Configuration Saved",
+        description: `OCR instance ${formData.instanceName} has been created`,
+        variant: "default"
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to save configuration",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleTestProvider = async (provider: OCRProvider) => {
@@ -478,10 +538,6 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             <Badge variant={activeProvider ? "default" : "secondary"} className="px-2 py-1">
               {activeProvider || 'No Active Provider'}
             </Badge>
-            <Button variant="outline" size="sm" onClick={() => debugOCRConfig()}>
-              <Bug className="h-4 w-4 mr-1" />
-              Debug
-            </Button>
             <Button variant="outline" size="sm" onClick={handleCreateDefaultConfigs}>
               <Settings className="h-4 w-4 mr-1" />
               Create Defaults
@@ -575,7 +631,80 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         })}
       </div>
 
+      {/* Configuration Dialog */}
+      <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Configure OCR Instance</DialogTitle>
+            <DialogDescription>
+              Create a new OCR instance configuration
+            </DialogDescription>
+          </DialogHeader>
 
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="instanceName">Instance Name *</Label>
+              <Input
+                id="instanceName"
+                placeholder="e.g., compdf_production"
+                value={formData.instanceName}
+                onChange={(e) => setFormData({ ...formData, instanceName: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="providerId">Provider ID (read-only)</Label>
+              <Input
+                id="providerId"
+                value={formData.providerId}
+                disabled
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="apiKey">API Key</Label>
+              <Input
+                id="apiKey"
+                type="password"
+                placeholder="Enter API key"
+                value={formData.apiKey}
+                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="endpoint">Endpoint URL</Label>
+              <Input
+                id="endpoint"
+                placeholder="https://api.example.com/ocr"
+                value={formData.endpoint || ''}
+                onChange={(e) => setFormData({ ...formData, endpoint: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="configData">Additional Config (JSON)</Label>
+              <Textarea
+                id="configData"
+                placeholder='{"language": "eng+vie", "dpi": 300}'
+                value={formData.configData || ''}
+                onChange={(e) => setFormData({ ...formData, configData: e.target.value })}
+                rows={3}
+              />
+              <p className="text-xs text-muted-foreground">Optional: Additional configuration as JSON</p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfigDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveConfig}>
+              Save Configuration
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
