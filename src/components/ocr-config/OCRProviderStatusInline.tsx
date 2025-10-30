@@ -19,6 +19,8 @@ interface OCRProvider {
   description: string;
   enabled: boolean;
   apiKey?: string;
+  lastChecked?: string;
+  instanceCount?: number;
 }
 
 interface OCRProviderStatusInlineProps {
@@ -35,122 +37,131 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
     try {
       setIsLoading(true);
       
-      // Debug: Check existing OCR configs
-      console.log('🔍 Starting OCR config loading...');
-      await debugOCRConfig();
+      console.log('🔍 Loading OCR data from dedicated tables...');
       
-      // Get ALL OCR-related configurations from app_config table
-      const { data: ocrConfigs, error } = await supabase
-        .from('app_config')
-        .select('key, value, encrypted_value, category')
-        .or('key.ilike.%ocr%,key.ilike.%tesseract%,key.ilike.%compdf%,key.ilike.%vision%')
-        .order('key');
+      // Load from ocr_instance_configs and ocr_provider_configs tables
+      const [instancesResult, providersResult] = await Promise.all([
+        supabase
+          .from('ocr_instance_configs')
+          .select(`
+            *,
+            provider_config:ocr_provider_configs(*)
+          `)
+          .order('created_at'),
+        supabase
+          .from('ocr_provider_configs')
+          .select('*')
+          .order('provider_id')
+      ]);
 
-      console.log('🔍 Found OCR configs:', {
-        count: ocrConfigs?.length,
-        configs: ocrConfigs,
-        error
+      console.log('🔍 OCR Tables Results:', {
+        instances: {
+          count: instancesResult.data?.length,
+          data: instancesResult.data,
+          error: instancesResult.error
+        },
+        providers: {
+          count: providersResult.data?.length,
+          data: providersResult.data,
+          error: providersResult.error
+        }
       });
 
-      if (error) {
-        console.error('Error loading OCR configs:', error);
-        // Still try to load existing providers from legacy services
+      // If either query fails, try legacy fallback
+      if (instancesResult.error || providersResult.error) {
+        console.error('Error loading from OCR tables:', {
+          instanceError: instancesResult.error,
+          providerError: providersResult.error
+        });
         await loadFromLegacyServices();
         return;
       }
 
-      // Process the configs to build provider list
-      const providerMap = new Map<string, OCRProvider>();
+      // Transform database results to OCRProvider format
+      const transformedProviders: OCRProvider[] = [];
       let activeProviderKey = null;
+      
+      // If we have provider configs, use them as the source of truth
+      if (providersResult.data && providersResult.data.length > 0) {
+        for (const providerConfig of providersResult.data) {
+          // Find associated instances for this provider
+          const associatedInstances = instancesResult.data?.filter(
+            instance => instance.provider_id === providerConfig.provider_id
+          ) || [];
 
-      ocrConfigs?.forEach(config => {
-        if (config.key === 'ocr.active_provider') {
-          activeProviderKey = config.value;
-        } else if (config.key.includes('.enabled')) {
-          const providerId = config.key.split('.')[1];
-          if (!providerMap.has(providerId)) {
-            providerMap.set(providerId, {
-              id: providerId,
-              name: getProviderDisplayName(providerId),
-              description: getProviderDescription(providerId),
-              enabled: config.value === 'true'
-            });
-          } else {
-            const provider = providerMap.get(providerId)!;
-            provider.enabled = config.value === 'true';
+          // Check if this provider is set as active
+          if (providerConfig.is_default) {
+            activeProviderKey = providerConfig.provider_id;
           }
-        } else if (config.key.includes('.api_key')) {
-          const providerId = config.key.split('.')[1];
-          if (!providerMap.has(providerId)) {
-            providerMap.set(providerId, {
-              id: providerId,
-              name: getProviderDisplayName(providerId),
-              description: getProviderDescription(providerId),
-              enabled: false
-            });
-          }
-          const provider = providerMap.get(providerId)!;
-          provider.apiKey = config.encrypted_value || config.value || '';
+
+          // Determine if provider has credentials (any instance with credentials)
+          const hasCredentials = associatedInstances.some(instance => 
+            instance.api_key || instance.credentials || instance.auth_token
+          );
+
+          // Determine if provider is active (any instance is active)
+          const isActive = associatedInstances.some(instance => instance.is_active === true);
+
+          // Get the most recent instance for last_checked
+          const latestInstance = associatedInstances
+            .sort((a, b) => new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime())[0];
+
+          transformedProviders.push({
+            id: providerConfig.provider_id,
+            name: providerConfig.provider_name,
+            description: providerConfig.description || `${providerConfig.provider_name} OCR service`,
+            enabled: isActive,
+            apiKey: hasCredentials ? '[configured]' : '',
+            lastChecked: latestInstance?.updated_at || latestInstance?.created_at || new Date().toISOString(),
+            instanceCount: associatedInstances.length
+          });
         }
-      });
+      }
 
-      setProviders(Array.from(providerMap.values()));
+      // If no providers found, try to create from instances
+      if (transformedProviders.length === 0 && instancesResult.data && instancesResult.data.length > 0) {
+        // Group instances by provider_id
+        const instancesByProvider = instancesResult.data.reduce((acc, instance) => {
+          if (!acc[instance.provider_id]) {
+            acc[instance.provider_id] = [];
+          }
+          acc[instance.provider_id].push(instance);
+          return acc;
+        }, {} as Record<string, any[]>);
+
+        for (const [providerId, instances] of Object.entries(instancesByProvider)) {
+          const firstInstance = instances[0];
+          const hasCredentials = instances.some(instance => 
+            instance.api_key || instance.credentials || instance.auth_token
+          );
+          const isActive = instances.some(instance => instance.is_active === true);
+
+          transformedProviders.push({
+            id: providerId,
+            name: firstInstance.provider_config?.provider_name || providerId,
+            description: firstInstance.provider_config?.description || `${providerId} OCR service`,
+            enabled: isActive,
+            apiKey: hasCredentials ? '[configured]' : '',
+            lastChecked: firstInstance.updated_at || firstInstance.created_at,
+            instanceCount: instances.length
+          });
+        }
+      }
+
+      console.log('🔍 Transformed providers from OCR tables:', transformedProviders);
+      setProviders(transformedProviders);
       setActiveProvider(activeProviderKey);
       
     } catch (error) {
       console.error('Failed to load OCR provider data:', error);
-      // Fallback to default providers instead of showing error
-      setProviders([
-        {
-          id: 'compdf',
-          name: 'ComPDF',
-          description: 'ComPDF OCR service for document processing',
-          enabled: false
-        },
-        {
-          id: 'ocr_space',
-          name: 'OCR.space',
-          description: 'OCR.space API for text extraction',
-          enabled: false
-        },
-        {
-          id: 'tesseract',
-          name: 'Tesseract',
-          description: 'Open source OCR engine',
-          enabled: false
-        },
-        {
-          id: 'google_vision',
-          name: 'Google Vision',
-          description: 'Google Cloud Vision API',
-          enabled: false
-        }
-      ]);
-      setActiveProvider(null);
+      // Fallback to legacy services
+      await loadFromLegacyServices();
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getProviderDisplayName = (providerId: string): string => {
-    const names: Record<string, string> = {
-      'compdf': 'ComPDF',
-      'ocr_space': 'OCR.space',
-      'tesseract': 'Tesseract',
-      'google_vision': 'Google Vision'
-    };
-    return names[providerId] || providerId.toUpperCase();
-  };
 
-  const getProviderDescription = (providerId: string): string => {
-    const descriptions: Record<string, string> = {
-      'compdf': 'ComPDF OCR service for document processing',
-      'ocr_space': 'OCR.space API for text extraction',
-      'tesseract': 'Open source OCR engine',
-      'google_vision': 'Google Cloud Vision API'
-    };
-    return descriptions[providerId] || `${providerId} OCR provider`;
-  };
 
   const loadFromLegacyServices = async () => {
     try {
@@ -219,17 +230,33 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
   const handleProviderToggle = async (provider: OCRProvider, enabled: boolean) => {
     try {
-      // Update provider enabled status in app_config
+      // Update all instances of this provider
       const { error } = await supabase
-        .from('app_config')
-        .upsert({
-          key: `ocr.${provider.id}.enabled`,
-          value: enabled.toString(),
-          category: 'ocr',
+        .from('ocr_instance_configs')
+        .update({ 
+          is_active: enabled,
           updated_at: new Date().toISOString()
-        });
+        })
+        .eq('provider_id', provider.id);
 
       if (error) throw error;
+
+      // If enabling, also set as default if no default exists
+      if (enabled) {
+        // First, check if there's already a default
+        const { data: currentDefault } = await supabase
+          .from('ocr_provider_configs')
+          .select('provider_id')
+          .eq('is_default', true)
+          .single();
+
+        if (!currentDefault) {
+          await supabase
+            .from('ocr_provider_configs')
+            .update({ is_default: true })
+            .eq('provider_id', provider.id);
+        }
+      }
 
       // Reload data
       await loadData();
@@ -255,32 +282,93 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
   const handleCreateDefaultConfigs = async () => {
     try {
-      console.log('🔧 Creating default OCR configurations...');
+      console.log('🔧 Creating default OCR configurations in proper tables...');
       
-      const defaultConfigs = [
-        { key: 'ocr.compdf.enabled', value: 'false', category: 'ocr' },
-        { key: 'ocr.tesseract.enabled', value: 'false', category: 'ocr' },
-        { key: 'ocr.ocr_space.enabled', value: 'false', category: 'ocr' },
-        { key: 'ocr.google_vision.enabled', value: 'false', category: 'ocr' },
-        { key: 'ocr.active_provider', value: '', category: 'ocr' }
+      // Create default provider configurations
+      const defaultProviders = [
+        {
+          provider_id: 'compdf',
+          provider_name: 'ComPDF OCR',
+          provider_type: 'cloud',
+          description: 'ComPDF OCR API service for document processing',
+          is_default: false
+        },
+        {
+          provider_id: 'tesseract',
+          provider_name: 'Tesseract OCR',
+          provider_type: 'local',
+          description: 'Open source OCR engine',
+          is_default: false
+        },
+        {
+          provider_id: 'ocr_space',
+          provider_name: 'OCR.space',
+          provider_type: 'cloud', 
+          description: 'OCR.space API for text extraction',
+          is_default: false
+        },
+        {
+          provider_id: 'google_vision',
+          provider_name: 'Google Vision API',
+          provider_type: 'cloud',
+          description: 'Google Cloud Vision API',
+          is_default: false
+        }
       ];
 
-      for (const config of defaultConfigs) {
+      // Insert provider configs (using upsert to avoid duplicates)
+      for (const provider of defaultProviders) {
         const { error } = await supabase
-          .from('app_config')
-          .upsert({
-            ...config,
-            updated_at: new Date().toISOString()
-          });
+          .from('ocr_provider_configs')
+          .upsert(provider, { onConflict: 'provider_id' });
         
         if (error) {
-          console.error(`Failed to create config ${config.key}:`, error);
+          console.error(`Failed to create provider ${provider.provider_id}:`, error);
+        }
+      }
+
+      // Create default instance configurations
+      const defaultInstances = [
+        {
+          instance_name: 'compdf_default',
+          provider_id: 'compdf',
+          is_active: false,
+          config_data: { endpoint: 'https://api.compdf.com/ocr' }
+        },
+        {
+          instance_name: 'tesseract_local',
+          provider_id: 'tesseract',
+          is_active: false,
+          config_data: { language: 'eng+vie' }
+        },
+        {
+          instance_name: 'ocr_space_default',
+          provider_id: 'ocr_space',
+          is_active: false,
+          config_data: { endpoint: 'https://api.ocr.space/parse/image' }
+        },
+        {
+          instance_name: 'google_vision_default',
+          provider_id: 'google_vision',
+          is_active: false,
+          config_data: { project_id: '' }
+        }
+      ];
+
+      // Insert instance configs
+      for (const instance of defaultInstances) {
+        const { error } = await supabase
+          .from('ocr_instance_configs')
+          .upsert(instance, { onConflict: 'instance_name' });
+        
+        if (error) {
+          console.error(`Failed to create instance ${instance.instance_name}:`, error);
         }
       }
 
       toast({
         title: "Default OCR Configs Created",
-        description: "Default OCR provider configurations have been created",
+        description: "Default OCR provider and instance configurations have been created in proper database tables",
         variant: "default"
       });
 
@@ -290,7 +378,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
     } catch (error) {
       console.error('Failed to create default configs:', error);
       toast({
-        title: "Failed to Create Configs",
+        title: "Failed to Create Configs", 
         description: "Could not create default OCR configurations",
         variant: "destructive"
       });
@@ -445,7 +533,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                       )}
                     </div>
                     <p className="text-sm text-gray-500">
-                      {getProviderDescription(provider.id)}
+                      {provider.description}
                     </p>
                     {isEnabled && (
                       <div className="flex items-center gap-2 mt-2">
