@@ -8,9 +8,10 @@ import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Bug } from 'lucide-react';
 import { AIProviderService, AIProvider, AIProviderConfig, AISystemStatus } from '@/services/aiProviderService';
 import { toast } from '@/components/ui/use-toast';
+import { debugAIConfig } from '@/debug-ai-config';
 
 interface AIProviderStatusInlineProps {
   onConfigChange?: () => void;
@@ -26,10 +27,17 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
   const loadData = async () => {
     try {
       setIsLoading(true);
+      
+      // Debug: Check database first
+      console.log('🔍 Starting loadData - checking database...');
+      await debugAIConfig();
+      
       const [status, configs] = await Promise.all([
         AIProviderService.getSystemStatus(),
         AIProviderService.getAllProviderConfigs()
       ]);
+      
+      console.log('🔍 LoadData results:', { status, configs });
       
       setSystemStatus(status);
       setProviderConfigs(configs);
@@ -168,6 +176,10 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
             <Badge variant={systemStatus?.activeProvider ? "default" : "secondary"} className="px-2 py-1">
               {systemStatus?.activeProvider || 'No Active Provider'}
             </Badge>
+            <Button variant="outline" size="sm" onClick={() => debugAIConfig()}>
+              <Bug className="h-4 w-4 mr-1" />
+              Debug
+            </Button>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4" />
             </Button>
