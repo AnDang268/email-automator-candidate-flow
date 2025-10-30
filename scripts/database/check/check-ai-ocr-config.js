@@ -4,14 +4,21 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
-const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseKey) {
-  console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY');
+  console.error('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
   process.exit(1);
 }
 
-const supabase = createClient(supabaseUrl, supabaseKey);
+console.log(`🔑 Using ${process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SERVICE ROLE' : 'ANON'} key for database access\n`);
+
+const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false
+  }
+});
 
 async function checkConfigs() {
   console.log('🔍 === CHECKING AI & OCR CONFIGURATIONS ===\n');
@@ -26,15 +33,27 @@ async function checkConfigs() {
 
   if (aiError) {
     console.error('❌ Error fetching ai_providers_list:', aiError);
-  } else if (aiProvidersList) {
-    console.log('✅ ai_providers_list found:');
+  } else if (aiProvidersList && aiProvidersList.value) {
+    console.log('✅ ai_providers_list found');
     try {
       const parsed = typeof aiProvidersList.value === 'string'
         ? JSON.parse(aiProvidersList.value)
         : aiProvidersList.value;
-      console.log(JSON.stringify(parsed, null, 2));
+
+      if (Array.isArray(parsed)) {
+        console.log(`Total providers: ${parsed.length}`);
+        parsed.forEach((p, i) => {
+          console.log(`  ${i+1}. ${p.name} (${p.model}): ${p.enabled ? '✅ Enabled' : '❌ Disabled'}`);
+          if (p.enabled && p.apiKey) {
+            console.log(`     API Key: ${p.apiKey.substring(0, 10)}...`);
+          }
+        });
+      } else {
+        console.log('⚠️ Value is not an array:', typeof parsed);
+      }
     } catch (e) {
-      console.log('Raw value:', aiProvidersList.value);
+      console.log('⚠️ Failed to parse value:', e.message);
+      console.log('Raw value type:', typeof aiProvidersList.value);
     }
   } else {
     console.log('⚠️ No ai_providers_list found');
@@ -105,20 +124,23 @@ async function checkConfigs() {
     console.log('⚠️ No OCR instance configs found');
   }
 
-  // 6. Check if aiProviderService.generateContent exists
-  console.log('\n📊 6. Checking aiProviderService.generateContent method:');
+  // 6. Check UniversalAIManager (correct service for AI generation)
+  console.log('\n📊 6. Checking UniversalAIManager:');
   try {
-    const { aiProviderService } = await import('./src/services/aiProviderService.ts');
-    console.log('✅ aiProviderService imported successfully');
-    console.log('Available methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(aiProviderService)));
+    const { UniversalAIManager } = await import('../../../src/services/ai/UniversalAIManager.ts');
+    console.log('✅ UniversalAIManager imported successfully');
 
-    if (typeof aiProviderService.generateContent === 'function') {
+    const aiManager = UniversalAIManager.getInstance();
+    console.log('✅ getInstance() works');
+    console.log('Available methods:', Object.getOwnPropertyNames(Object.getPrototypeOf(aiManager)));
+
+    if (typeof aiManager.generateContent === 'function') {
       console.log('✅ generateContent method exists');
     } else {
       console.log('❌ generateContent method NOT found');
     }
   } catch (e) {
-    console.error('❌ Error importing aiProviderService:', e.message);
+    console.error('❌ Error:', e.message);
   }
 
   console.log('\n=== END OF CHECK ===');
