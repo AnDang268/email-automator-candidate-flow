@@ -86,6 +86,20 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         }
       });
 
+      // Debug: Log raw data for troubleshooting
+      if (providersResult.data) {
+        console.log('📊 Provider Configs Details:');
+        providersResult.data.forEach(p => {
+          console.log(`  - ${p.provider_name}: enabled=${p.enabled}, is_default=${p.is_default}`);
+        });
+      }
+      if (instancesResult.data) {
+        console.log('📊 Instance Configs Details:');
+        instancesResult.data.forEach(i => {
+          console.log(`  - ${i.instance_name}: provider=${i.provider_id}, is_active=${i.is_active}`);
+        });
+      }
+
       // If either query fails, try legacy fallback
       if (instancesResult.error || providersResult.error) {
         console.error('Error loading from OCR tables:', {
@@ -114,12 +128,15 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           }
 
           // Determine if provider has credentials (any instance with credentials)
-          const hasCredentials = associatedInstances.some(instance => 
+          const hasCredentials = associatedInstances.some(instance =>
             instance.api_key || instance.credentials || instance.auth_token
           );
 
-          // Determine if provider is enabled (at least one instance exists and is enabled)
-          const isActive = providerConfig.enabled && associatedInstances.some(instance => instance.is_active === true);
+          // Determine if provider is enabled (has at least one active instance OR provider config enabled)
+          const hasActiveInstance = associatedInstances.some(instance => instance.is_active === true);
+          const isActive = hasActiveInstance || (providerConfig.enabled && associatedInstances.length > 0);
+
+          console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, hasActiveInstance=${hasActiveInstance}, final=${isActive}`);
 
           // Get the most recent instance for last_checked
           const latestInstance = associatedInstances
