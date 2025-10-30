@@ -1,0 +1,57 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║                    ��� BẬT AUTO MODE - 3 BƯỚC                              ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+��� BƯỚC 1: Mở Supabase SQL Editor
+────────────────────────────────────────────────────────────────────────────
+   URL: https://supabase.com/dashboard/project/YOUR_PROJECT_ID/sql
+   
+��� BƯỚC 2: Copy & Paste SQL này:
+────────────────────────────────────────────────────────────────────────────
+
+UPDATE ai_mapping_config
+SET 
+    auto_trigger = true,
+    min_ocr_confidence = 60,
+    max_text_length = 50000,
+    updated_at = now()
+WHERE enabled = true;
+
+SELECT 
+    name,
+    auto_trigger as "Tự động",
+    min_ocr_confidence as "Ngưỡng OCR %",
+    max_text_length as "Max text"
+FROM ai_mapping_config
+WHERE enabled = true;
+
+────────────────────────────────────────────────────────────────────────────
+��� BƯỚC 3: Refresh Import Dialog
+────────────────────────────────────────────────────────────────────────────
+   1. Vào trang Candidate Management
+   2. Click nút "Import"
+   3. Xem alert box "AI System Ready"
+   
+✅ KẾT QUẢ MONG ĐỢI:
+────────────────────────────────────────────────────────────────────────────
+Alert box sẽ hiển thị:
+
+    ✅ AI System Ready
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    ✅ AI sẵn sàng (google, 12 prompts) - Chế độ Manual
+    
+    ��� Provider: google
+    ��� Prompts: 12
+    ��� Mode: Tự động (Auto)           ← ✨ THAY ĐỔI TỪ "Manual" → "Auto"
+    ��� Min OCR Confidence: 60%         ← ✨ HIỂN THỊ MỚI
+    ��� Max Text Length: 50,000 ký tự   ← ✨ HIỂN THỊ MỚI
+    
+    ��� Để thay đổi chế độ, vào System Admin → AI Mapping Config
+
+────────────────────────────────────────────────────────────────────────────
+��� NẾU MUỐN TẮT LẠI:
+────────────────────────────────────────────────────────────────────────────
+
+UPDATE ai_mapping_config SET auto_trigger = false WHERE enabled = true;
+
+╚══════════════════════════════════════════════════════════════════════════╝
