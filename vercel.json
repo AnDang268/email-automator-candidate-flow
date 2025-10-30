@@ -23,7 +23,7 @@
       "destination": "/api/:path*"
     },
     {
-      "source": "/:path*",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ],
