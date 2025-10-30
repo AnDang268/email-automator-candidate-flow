@@ -8,9 +8,10 @@ import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Bug } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
+import { debugOCRConfig } from '@/debug-ocr-config';
 
 interface OCRProvider {
   id: string;
@@ -34,43 +35,27 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
     try {
       setIsLoading(true);
       
-      // Get OCR configurations from app_config table
+      // Debug: Check existing OCR configs
+      console.log('🔍 Starting OCR config loading...');
+      await debugOCRConfig();
+      
+      // Get ALL OCR-related configurations from app_config table
       const { data: ocrConfigs, error } = await supabase
         .from('app_config')
-        .select('key, value, encrypted_value')
-        .ilike('key', 'ocr%')
+        .select('key, value, encrypted_value, category')
+        .or('key.ilike.%ocr%,key.ilike.%tesseract%,key.ilike.%compdf%,key.ilike.%vision%')
         .order('key');
+
+      console.log('🔍 Found OCR configs:', {
+        count: ocrConfigs?.length,
+        configs: ocrConfigs,
+        error
+      });
 
       if (error) {
         console.error('Error loading OCR configs:', error);
-        // Use fallback data instead of throwing error
-        setProviders([
-          {
-            id: 'compdf',
-            name: 'ComPDF',
-            description: 'ComPDF OCR service for document processing',
-            enabled: false
-          },
-          {
-            id: 'ocr_space',
-            name: 'OCR.space',
-            description: 'OCR.space API for text extraction',
-            enabled: false
-          },
-          {
-            id: 'tesseract',
-            name: 'Tesseract',
-            description: 'Open source OCR engine',
-            enabled: false
-          },
-          {
-            id: 'google_vision',
-            name: 'Google Vision',
-            description: 'Google Cloud Vision API',
-            enabled: false
-          }
-        ]);
-        setActiveProvider(null);
+        // Still try to load existing providers from legacy services
+        await loadFromLegacyServices();
         return;
       }
 
@@ -165,6 +150,67 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       'google_vision': 'Google Cloud Vision API'
     };
     return descriptions[providerId] || `${providerId} OCR provider`;
+  };
+
+  const loadFromLegacyServices = async () => {
+    try {
+      console.log('🔍 Attempting to load from legacy OCR services...');
+      
+      // Try to load from the old OCRConfigCompatibilityService
+      const { OCRConfigCompatibilityService } = await import('@/services/ocrConfigCompatibilityService');
+      
+      const [providersData, defaultProvider] = await Promise.all([
+        OCRConfigCompatibilityService.getProviders(),
+        OCRConfigCompatibilityService.getDefaultProvider()
+      ]);
+      
+      console.log('✅ Loaded from legacy service:', {
+        providers: providersData,
+        defaultProvider
+      });
+      
+      setProviders(providersData.map(p => ({
+        id: p.id,
+        name: p.display_name || p.provider_name,
+        description: p.description,
+        enabled: p.enabled,
+        apiKey: ''
+      })));
+      setActiveProvider(defaultProvider);
+      
+    } catch (legacyError) {
+      console.error('❌ Failed to load from legacy service:', legacyError);
+      
+      // Final fallback - create default providers
+      console.log('🔄 Using default provider fallback...');
+      setProviders([
+        {
+          id: 'compdf',
+          name: 'ComPDF',
+          description: 'ComPDF OCR service for document processing',
+          enabled: false
+        },
+        {
+          id: 'ocr_space',
+          name: 'OCR.space',
+          description: 'OCR.space API for text extraction',
+          enabled: false
+        },
+        {
+          id: 'tesseract',
+          name: 'Tesseract',
+          description: 'Open source OCR engine',
+          enabled: false
+        },
+        {
+          id: 'google_vision',
+          name: 'Google Vision',
+          description: 'Google Cloud Vision API',
+          enabled: false
+        }
+      ]);
+      setActiveProvider(null);
+    }
   };
 
   useEffect(() => {
@@ -300,6 +346,10 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             <Badge variant={activeProvider ? "default" : "secondary"} className="px-2 py-1">
               {activeProvider || 'No Active Provider'}
             </Badge>
+            <Button variant="outline" size="sm" onClick={() => debugOCRConfig()}>
+              <Bug className="h-4 w-4 mr-1" />
+              Debug
+            </Button>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4" />
             </Button>
