@@ -118,8 +118,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             instance.api_key || instance.credentials || instance.auth_token
           );
 
-          // Determine if provider is active (any instance is active)
-          const isActive = associatedInstances.some(instance => instance.is_active === true);
+          // Determine if provider is enabled (at least one instance exists and is enabled)
+          const isActive = providerConfig.enabled && associatedInstances.some(instance => instance.is_active === true);
 
           // Get the most recent instance for last_checked
           const latestInstance = associatedInstances
@@ -127,7 +127,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
           transformedProviders.push({
             id: providerConfig.provider_id,
-            name: providerConfig.provider_name,
+            name: providerConfig.display_name || providerConfig.provider_name,
             description: providerConfig.description || `${providerConfig.provider_name} OCR service`,
             enabled: isActive,
             apiKey: hasCredentials ? '[configured]' : '',

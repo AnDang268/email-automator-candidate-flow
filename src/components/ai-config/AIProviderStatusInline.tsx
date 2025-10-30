@@ -1,6 +1,7 @@
 /**
  * AI Provider Status Inline Component
- * Vercel-style UI for AI provider management
+ * Loads directly from database app_config.ai_providers_list
+ * Supports 9+ providers from database
  */
 
 import React, { useState, useEffect } from 'react';
@@ -11,32 +12,44 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Plus, Trash2 } from 'lucide-react';
-import { AIProviderService, AIProvider, AIProviderConfig, AISystemStatus } from '@/services/aiProviderService';
+import { Settings, TestTube, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
 
 interface AIProviderStatusInlineProps {
   onConfigChange?: () => void;
 }
 
-interface ConfigFormData {
-  provider: AIProvider;
+interface AIProviderFromDB {
+  id: string;
+  name: string;
+  provider: string;
+  model: string;
   apiKey: string;
-  model?: string;
-  temperature?: number;
+  enabled: boolean;
+  description?: string;
+  endpoint?: string;
   maxTokens?: number;
+  temperature?: number;
+}
+
+interface ConfigFormData {
+  providerId: string;
+  name: string;
+  apiKey: string;
+  model: string;
+  temperature: number;
+  maxTokens: number;
 }
 
 export default function AIProviderStatusInline({ onConfigChange }: AIProviderStatusInlineProps) {
-  const [systemStatus, setSystemStatus] = useState<AISystemStatus | null>(null);
-  const [providerConfigs, setProviderConfigs] = useState<Record<AIProvider, AIProviderConfig>>({});
+  const [providers, setProviders] = useState<AIProviderFromDB[]>([]);
+  const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [showApiKeys, setShowApiKeys] = useState(false);
-  const [editingProvider, setEditingProvider] = useState<AIProvider | null>(null);
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
   const [formData, setFormData] = useState<ConfigFormData>({
-    provider: 'gemini',
+    providerId: '',
+    name: '',
     apiKey: '',
     model: '',
     temperature: 0.7,
@@ -47,13 +60,35 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     try {
       setIsLoading(true);
 
-      const [status, configs] = await Promise.all([
-        AIProviderService.getSystemStatus(),
-        AIProviderService.getAllProviderConfigs()
-      ]);
+      // Load ai_providers_list from app_config
+      const { data: configData, error } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'ai_providers_list')
+        .maybeSingle();
 
-      setSystemStatus(status);
-      setProviderConfigs(configs);
+      if (error) throw error;
+
+      if (configData && configData.value) {
+        // Parse JSON string to array
+        const providersList = typeof configData.value === 'string'
+          ? JSON.parse(configData.value)
+          : configData.value;
+
+        setProviders(Array.isArray(providersList) ? providersList : []);
+      }
+
+      // Load active provider
+      const { data: activeData } = await supabase
+        .from('app_config')
+        .select('value')
+        .eq('key', 'ai.active_provider')
+        .maybeSingle();
+
+      if (activeData?.value) {
+        setActiveProviderId(activeData.value as string);
+      }
+
     } catch (error) {
       console.error('Failed to load AI provider data:', error);
       toast({
@@ -70,23 +105,31 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     loadData();
   }, []);
 
-  const handleProviderToggle = async (provider: AIProvider, enabled: boolean) => {
+  const handleProviderToggle = async (providerId: string, enabled: boolean) => {
     try {
-      const config = providerConfigs[provider];
-      if (!config) return;
+      // Update provider in array
+      const updatedProviders = providers.map(p =>
+        p.id === providerId ? { ...p, enabled } : p
+      );
 
-      await AIProviderService.saveProviderConfig({
-        ...config,
-        enabled
-      });
+      // Save back to database
+      const { error } = await supabase
+        .from('app_config')
+        .update({
+          value: JSON.stringify(updatedProviders)
+        })
+        .eq('key', 'ai_providers_list');
 
-      // Reload data
-      await loadData();
+      if (error) throw error;
+
+      // Update local state
+      setProviders(updatedProviders);
       onConfigChange?.();
 
+      const provider = providers.find(p => p.id === providerId);
       toast({
         title: enabled ? "Provider Enabled" : "Provider Disabled",
-        description: `${provider} has been ${enabled ? 'enabled' : 'disabled'}`,
+        description: `${provider?.name} has been ${enabled ? 'enabled' : 'disabled'}`,
         variant: "default"
       });
     } catch (error) {
@@ -102,37 +145,50 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     loadData();
   };
 
-  const handleConfigureProvider = (provider: AIProvider) => {
-    const config = providerConfigs[provider];
+  const handleConfigureProvider = (provider: AIProviderFromDB) => {
     setFormData({
-      provider,
-      apiKey: config?.apiKey || '',
-      model: config?.model || '',
-      temperature: config?.temperature || 0.7,
-      maxTokens: config?.maxTokens || 2000
+      providerId: provider.id,
+      name: provider.name,
+      apiKey: provider.apiKey || '',
+      model: provider.model || '',
+      temperature: provider.temperature || 0.7,
+      maxTokens: provider.maxTokens || 2000
     });
-    setEditingProvider(provider);
     setConfigDialogOpen(true);
   };
 
   const handleSaveConfig = async () => {
     try {
-      await AIProviderService.saveProviderConfig({
-        provider: formData.provider,
-        apiKey: formData.apiKey,
-        enabled: providerConfigs[formData.provider]?.enabled || true,
-        model: formData.model,
-        temperature: formData.temperature,
-        maxTokens: formData.maxTokens
-      });
+      // Update provider in array
+      const updatedProviders = providers.map(p =>
+        p.id === formData.providerId
+          ? {
+              ...p,
+              apiKey: formData.apiKey,
+              model: formData.model,
+              temperature: formData.temperature,
+              maxTokens: formData.maxTokens
+            }
+          : p
+      );
 
-      await loadData();
+      // Save to database
+      const { error } = await supabase
+        .from('app_config')
+        .update({
+          value: JSON.stringify(updatedProviders)
+        })
+        .eq('key', 'ai_providers_list');
+
+      if (error) throw error;
+
+      setProviders(updatedProviders);
       onConfigChange?.();
       setConfigDialogOpen(false);
 
       toast({
         title: "Configuration Saved",
-        description: `${formData.provider} provider has been configured`,
+        description: `${formData.name} has been configured`,
         variant: "default"
       });
     } catch (error) {
@@ -144,53 +200,20 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     }
   };
 
-  const handleTestProvider = async (provider: AIProvider) => {
-    try {
-      toast({
-        title: "Testing Provider",
-        description: `Testing ${provider} provider functionality...`,
-        variant: "default"
-      });
-
-      // Simulate test
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
-      toast({
-        title: "Test Complete",
-        description: `${provider} provider test completed successfully`,
-        variant: "default"
-      });
-    } catch (error) {
-      toast({
-        title: "Test Failed",
-        description: error instanceof Error ? error.message : "Test failed",
-        variant: "destructive"
-      });
-    }
+  const getProviderIcon = (providerType: string) => {
+    const type = providerType.toLowerCase();
+    if (type.includes('gemini') || type.includes('google')) return '🤖';
+    if (type.includes('openai') || type.includes('gpt')) return '🧠';
+    if (type.includes('claude') || type.includes('anthropic')) return '💭';
+    return '🔬';
   };
 
-  const maskApiKey = (apiKey: string) => {
-    if (!apiKey) return '';
-    if (showApiKeys) return apiKey;
-    return '•'.repeat(30);
-  };
-
-  const getProviderIcon = (provider: AIProvider) => {
-    switch (provider) {
-      case 'gemini': return '🤖';
-      case 'openai': return '🧠';
-      case 'claude': return '💭';
-      default: return '🔬';
-    }
-  };
-
-  const getProviderColor = (provider: AIProvider) => {
-    switch (provider) {
-      case 'gemini': return 'text-blue-600';
-      case 'openai': return 'text-green-600';
-      case 'claude': return 'text-purple-600';
-      default: return 'text-gray-600';
-    }
+  const getProviderColor = (providerType: string) => {
+    const type = providerType.toLowerCase();
+    if (type.includes('gemini') || type.includes('google')) return 'bg-blue-100 text-blue-600';
+    if (type.includes('openai') || type.includes('gpt')) return 'bg-green-100 text-green-600';
+    if (type.includes('claude') || type.includes('anthropic')) return 'bg-purple-100 text-purple-600';
+    return 'bg-gray-100 text-gray-600';
   };
 
   if (isLoading) {
@@ -202,11 +225,11 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     );
   }
 
-  const enabledProviders = Object.values(providerConfigs).filter(p => p.enabled);
+  const enabledProviders = providers.filter(p => p.enabled);
 
   return (
     <div className="space-y-4">
-      {/* Vercel-style Header */}
+      {/* Header */}
       <div className="border-b border-gray-200 pb-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
@@ -217,14 +240,14 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
               <div>
                 <h3 className="text-lg font-semibold text-gray-900">AI Providers</h3>
                 <p className="text-sm text-gray-500">
-                  {enabledProviders.length} of {Object.keys(providerConfigs).length} providers enabled
+                  {enabledProviders.length} of {providers.length} providers enabled
                 </p>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant={systemStatus?.activeProvider ? "default" : "secondary"} className="px-2 py-1">
-              {systemStatus?.activeProvider || 'No Active Provider'}
+            <Badge variant={activeProviderId ? "default" : "secondary"} className="px-2 py-1">
+              {activeProviderId || 'No Active Provider'}
             </Badge>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4" />
@@ -233,33 +256,27 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         </div>
       </div>
 
-
-
-      {/* Vercel-style Provider Cards */}
+      {/* Provider Cards */}
       <div className="space-y-3">
-        {Object.entries(providerConfigs).map(([provider, config]) => {
-          const isEnabled = config.enabled;
-          const hasApiKey = !!config.apiKey;
-          
+        {providers.map((provider) => {
+          const isEnabled = provider.enabled;
+          const hasApiKey = !!provider.apiKey;
+
           return (
-            <div key={provider} className={`
+            <div key={provider.id} className={`
               border border-gray-200 rounded-lg p-4 transition-all hover:border-gray-300
               ${isEnabled ? 'bg-gray-50 border-gray-300' : 'bg-white'}
             `}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    provider === 'gemini' ? 'bg-blue-100' :
-                    provider === 'openai' ? 'bg-green-100' :
-                    provider === 'claude' ? 'bg-purple-100' : 'bg-gray-100'
-                  }`}>
-                    <span className={`text-lg ${getProviderColor(provider as AIProvider)}`}>
-                      {getProviderIcon(provider as AIProvider)}
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getProviderColor(provider.provider)}`}>
+                    <span className="text-lg">
+                      {getProviderIcon(provider.provider)}
                     </span>
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-medium text-gray-900 capitalize">{provider}</h4>
+                      <h4 className="font-medium text-gray-900">{provider.name}</h4>
                       {isEnabled && hasApiKey && (
                         <CheckCircle className="w-4 h-4 text-green-500" />
                       )}
@@ -267,11 +284,10 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
                         <AlertCircle className="w-4 h-4 text-amber-500" />
                       )}
                     </div>
-                    <p className="text-sm text-gray-500">
-                      {provider === 'gemini' && "Google's advanced AI model"}
-                      {provider === 'openai' && "OpenAI's GPT models"}
-                      {provider === 'claude' && "Anthropic's Claude AI"}
-                    </p>
+                    <p className="text-sm text-gray-500">{provider.model}</p>
+                    {provider.description && (
+                      <p className="text-xs text-gray-400 mt-1">{provider.description}</p>
+                    )}
                     {isEnabled && (
                       <div className="flex items-center gap-2 mt-2">
                         <Badge variant={hasApiKey ? "default" : "secondary"} className="text-xs">
@@ -281,27 +297,17 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
                     )}
                   </div>
                 </div>
-                
+
                 <div className="flex items-center gap-2">
-                  {isEnabled && hasApiKey && (
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => handleTestProvider(provider as AIProvider)}
-                    >
-                      <TestTube className="h-4 w-4 mr-1" />
-                      Test
-                    </Button>
-                  )}
                   <Switch
                     checked={isEnabled}
-                    onCheckedChange={(checked) => handleProviderToggle(provider as AIProvider, checked)}
+                    onCheckedChange={(checked) => handleProviderToggle(provider.id, checked)}
                   />
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="text-gray-500 hover:text-gray-700"
-                    onClick={() => handleConfigureProvider(provider as AIProvider)}
+                    onClick={() => handleConfigureProvider(provider)}
                   >
                     <Settings className="h-4 w-4" />
                   </Button>
@@ -312,13 +318,19 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         })}
       </div>
 
+      {providers.length === 0 && (
+        <div className="text-center py-8 text-gray-500">
+          <p>No AI providers found. Please initialize providers first.</p>
+        </div>
+      )}
+
       {/* Configuration Dialog */}
       <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Configure {formData.provider} Provider</DialogTitle>
+            <DialogTitle>Configure {formData.name}</DialogTitle>
             <DialogDescription>
-              Enter your API credentials and configuration for {formData.provider}
+              Enter your API credentials and configuration
             </DialogDescription>
           </DialogHeader>
 
@@ -339,7 +351,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
               <Input
                 id="model"
                 placeholder="e.g., gemini-1.5-pro, gpt-4"
-                value={formData.model || ''}
+                value={formData.model}
                 onChange={(e) => setFormData({ ...formData, model: e.target.value })}
               />
             </div>
@@ -353,7 +365,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
                   min="0"
                   max="2"
                   step="0.1"
-                  value={formData.temperature || 0.7}
+                  value={formData.temperature}
                   onChange={(e) => setFormData({ ...formData, temperature: parseFloat(e.target.value) })}
                 />
               </div>
@@ -366,7 +378,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
                   min="100"
                   max="10000"
                   step="100"
-                  value={formData.maxTokens || 2000}
+                  value={formData.maxTokens}
                   onChange={(e) => setFormData({ ...formData, maxTokens: parseInt(e.target.value) })}
                 />
               </div>
