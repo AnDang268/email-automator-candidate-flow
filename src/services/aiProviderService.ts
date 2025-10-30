@@ -136,7 +136,7 @@ export class AIProviderService {
 
         const configs: Record<string, AIProviderConfig> = {};
         
-        providersList.forEach((provider: any) => {
+        for (const provider of providersList) {
           const mappedProvider = this.mapProviderName(provider.provider || provider.id);
           console.log('🔍 Processing provider in list:', {
             originalProvider: provider.provider || provider.id,
@@ -151,18 +151,27 @@ export class AIProviderService {
             const existingConfig = configs[mappedProvider];
             const shouldEnable = provider.enabled || (existingConfig?.enabled);
             
-        configs[mappedProvider] = {
-          provider: mappedProvider,
-          enabled: shouldEnable,
-          apiKey: await this.getDecryptedApiKey(provider.apiKey || existingConfig?.apiKey || ''),
-          endpoint: provider.endpoint || existingConfig?.endpoint || '',
-          model: provider.model || existingConfig?.model || 'gpt-3.5-turbo',
-          temperature: parseFloat(provider.temperature?.toString() || existingConfig?.temperature?.toString() || '0.7'),
-          maxTokens: parseInt(provider.maxTokens?.toString() || existingConfig?.maxTokens?.toString() || '2000'),
-          timeoutMs: parseInt(provider.timeoutMs?.toString() || existingConfig?.timeoutMs?.toString() || '30000')
-        };            console.log('🔍 Updated config for', mappedProvider, 'enabled:', shouldEnable);
+            configs[mappedProvider] = {
+              provider: mappedProvider,
+              enabled: shouldEnable,
+              apiKey: provider.apiKey || existingConfig?.apiKey || '',
+              endpoint: provider.endpoint || existingConfig?.endpoint || '',
+              model: provider.model || existingConfig?.model || 'gpt-3.5-turbo',
+              temperature: parseFloat(provider.temperature?.toString() || existingConfig?.temperature?.toString() || '0.7'),
+              maxTokens: parseInt(provider.maxTokens?.toString() || existingConfig?.maxTokens?.toString() || '2000'),
+              timeoutMs: parseInt(provider.timeoutMs?.toString() || existingConfig?.timeoutMs?.toString() || '30000')
+            };
+            
+            console.log('🔍 Updated config for', mappedProvider, 'enabled:', shouldEnable);
           }
-        });
+        }
+
+        // Decrypt API keys for all configs
+        for (const [provider, config] of Object.entries(configs)) {
+          if (config.apiKey) {
+            config.apiKey = await this.getDecryptedApiKey(config.apiKey);
+          }
+        }
 
         console.log('🔍 Final configs from ai_providers_list:', configs);
         return configs as Record<AIProvider, AIProviderConfig>;
