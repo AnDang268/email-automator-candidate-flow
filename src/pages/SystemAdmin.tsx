@@ -64,9 +64,9 @@ const SystemAdministration = () => {
   const navigate = useNavigate();
   
   // States
-  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai'>(() => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr'>(() => {
     const tabParam = searchParams.get('tab');
-    return (tabParam === 'email' || tabParam === 'ai') 
+    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr') 
       ? tabParam : 'overview';
   });
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
@@ -381,7 +381,7 @@ const SystemAdministration = () => {
 
       {/* Main Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => {
-        const newTab = value as 'overview' | 'email' | 'ai';
+        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr';
         setActiveTab(newTab);
         setSearchParams(newTab === 'overview' ? {} : { tab: newTab });
       }} className="space-y-4">
@@ -396,7 +396,11 @@ const SystemAdministration = () => {
           </TabsTrigger>
           <TabsTrigger value="ai" className="flex items-center gap-2">
             <Brain className="h-4 w-4" />
-            AI/ML & OCR
+            Cấu hình AI
+          </TabsTrigger>
+          <TabsTrigger value="ocr" className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            Cấu hình OCR
           </TabsTrigger>
         </TabsList>
 
@@ -434,7 +438,15 @@ const SystemAdministration = () => {
                       onClick={() => setActiveTab('ai')}
                     >
                       <Brain className="h-4 w-4 mr-2" />
-                      AI/ML & OCR
+                      Cấu hình AI
+                    </Button>
+                    <Button 
+                      className="w-full justify-start" 
+                      variant="outline"
+                      onClick={() => setActiveTab('ocr')}
+                    >
+                      <FileText className="h-4 w-4 mr-2" />
+                      Cấu hình OCR
                     </Button>
                   </CardContent>
                 </Card>
@@ -674,22 +686,6 @@ const SystemAdministration = () => {
             </CardContent>
           </Card>
           
-          {/* OCR Provider Management */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-green-600" />
-                OCR Provider Configuration
-              </CardTitle>
-              <CardDescription>
-                Configure OCR providers for document text extraction and processing
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <OCRProviderStatusInline onConfigChange={loadSystemStatus} />
-            </CardContent>
-          </Card>
-
           {/* Additional AI Settings */}
           <Card>
             <CardHeader>
@@ -739,7 +735,23 @@ const SystemAdministration = () => {
           </Card>
         </TabsContent>
 
-        {/* OCR has been moved to AI tab above */}
+        {/* OCR Tab */}
+        <TabsContent value="ocr" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-green-600" />
+                OCR Provider Configuration
+              </CardTitle>
+              <CardDescription>
+                Configure OCR providers for document text extraction and processing
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <OCRProviderStatusInline onConfigChange={loadSystemStatus} />
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
 
       {/* Dialogs */}
