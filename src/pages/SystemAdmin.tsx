@@ -274,85 +274,6 @@ const SystemAdministration = () => {
         </Button>
       </div>
 
-      {/* System Status Overview Cards */}
-      {systemStatus && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Email System</CardTitle>
-              <Mail className="h-4 w-4 text-blue-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                {getStatusBadge(systemStatus.email?.status || 'error')}
-                <span className="text-sm text-muted-foreground">
-                  {systemStatus.email?.totalConfigs || 0} cấu hình
-                </span>
-              </div>
-              {systemStatus.email?.active && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  Active: {systemStatus.email.active.config_name || 'Unknown'}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">AI System</CardTitle>
-              <Brain className="h-4 w-4 text-purple-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                {aiSystemStatus ? 
-                  getStatusBadge(aiSystemStatus.enabledProviders?.length > 0 ? 'healthy' : 'warning') :
-                  getStatusBadge(systemStatus.ai?.status || 'error')
-                }
-                <span className="text-sm text-muted-foreground">
-                  {aiSystemStatus ? 
-                    `${aiSystemStatus.enabledProviders?.length || 0} provider(s)` :
-                    '1 provider'
-                  }
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Active: {aiSystemStatus?.activeProvider || systemStatus.ai?.provider || 'None'}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Database</CardTitle>
-              <Database className="h-4 w-4 text-green-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                {getStatusBadge(systemStatus.database?.status || 'error')}
-                <span className="text-sm text-muted-foreground">
-                  {systemStatus.database?.tables || 0} bảng
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">System Info</CardTitle>
-              <Server className="h-4 w-4 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                {getStatusBadge(systemStatus.system?.status || 'error')}
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Version: {systemStatus.system?.version || 'Unknown'}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
       {/* Main Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => {
         const newTab = value as 'overview' | 'email' | 'ai' | 'ocr';
@@ -422,30 +343,6 @@ const SystemAdministration = () => {
                       <FileText className="h-4 w-4 mr-2" />
                       Cấu hình OCR
                     </Button>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Tình trạng hiện tại</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    {systemStatus && (
-                      <>
-                        <div className="flex items-center justify-between">
-                          <span>Email System:</span>
-                          {getStatusBadge(systemStatus.email.status)}
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>AI System:</span>
-                          {getStatusBadge(systemStatus.ai.status)}
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>Database:</span>
-                          {getStatusBadge(systemStatus.database.status)}
-                        </div>
-                      </>
-                    )}
                   </CardContent>
                 </Card>
               </div>
