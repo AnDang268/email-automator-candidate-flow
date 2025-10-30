@@ -33,13 +33,21 @@ async function debugOCRConfig() {
       error: allError
     });
 
-    // 3. Check if there are any OCR tables
-    const { data: tables, error: tablesError } = await supabase
-      .rpc('get_table_names_like', { pattern: 'ocr%' });
+    // 3. Check for specific OCR provider entries instead of RPC
+    const { data: providerEntries, error: providerError } = await supabase
+      .from('app_config')
+      .select('*')
+      .in('key', [
+        'ocr.active_provider',
+        'ocr.compdf.enabled',
+        'ocr.tesseract.enabled', 
+        'ocr.ocr_space.enabled',
+        'ocr.google_vision.enabled'
+      ]);
 
-    console.log('🔍 OCR-related tables:', {
-      tables,
-      error: tablesError
+    console.log('🔍 Specific OCR provider entries:', {
+      entries: providerEntries,
+      error: providerError
     });
 
   } catch (error) {

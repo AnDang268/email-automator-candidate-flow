@@ -253,6 +253,50 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
     loadData();
   };
 
+  const handleCreateDefaultConfigs = async () => {
+    try {
+      console.log('🔧 Creating default OCR configurations...');
+      
+      const defaultConfigs = [
+        { key: 'ocr.compdf.enabled', value: 'false', category: 'ocr' },
+        { key: 'ocr.tesseract.enabled', value: 'false', category: 'ocr' },
+        { key: 'ocr.ocr_space.enabled', value: 'false', category: 'ocr' },
+        { key: 'ocr.google_vision.enabled', value: 'false', category: 'ocr' },
+        { key: 'ocr.active_provider', value: '', category: 'ocr' }
+      ];
+
+      for (const config of defaultConfigs) {
+        const { error } = await supabase
+          .from('app_config')
+          .upsert({
+            ...config,
+            updated_at: new Date().toISOString()
+          });
+        
+        if (error) {
+          console.error(`Failed to create config ${config.key}:`, error);
+        }
+      }
+
+      toast({
+        title: "Default OCR Configs Created",
+        description: "Default OCR provider configurations have been created",
+        variant: "default"
+      });
+
+      // Reload data
+      await loadData();
+      
+    } catch (error) {
+      console.error('Failed to create default configs:', error);
+      toast({
+        title: "Failed to Create Configs",
+        description: "Could not create default OCR configurations",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleConfigureProvider = (provider: OCRProvider) => {
     // Add configuration logic here
     toast({
@@ -349,6 +393,10 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             <Button variant="outline" size="sm" onClick={() => debugOCRConfig()}>
               <Bug className="h-4 w-4 mr-1" />
               Debug
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleCreateDefaultConfigs}>
+              <Settings className="h-4 w-4 mr-1" />
+              Create Defaults
             </Button>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4" />
