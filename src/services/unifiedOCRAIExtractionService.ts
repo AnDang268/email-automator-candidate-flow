@@ -6,7 +6,7 @@
  */
 
 import { EnhancedDynamicOCRService, type EnhancedOCRResult } from './enhancedDynamicOCRService';
-import { aiProviderService } from './aiProviderService';
+import { UniversalAIManager } from './ai/UniversalAIManager';
 
 interface CVExtractionResult {
   success: boolean;
@@ -192,10 +192,17 @@ export class UnifiedOCRAIExtractionService {
       const prompt = this.createCVExtractionPrompt(text, fileName, detectedLanguage);
       
       console.log(`🧠 Running AI analysis (${detectedLanguage} language)...`);
-      
-      // Use AI provider service
-      const response = await aiProviderService.generateContent(prompt);
-      
+
+      // Use UniversalAIManager for AI generation
+      const aiManager = UniversalAIManager.getInstance();
+      await aiManager.initialize();
+
+      const response = await aiManager.generateContent({
+        prompt: prompt,
+        systemContext: 'CV data extraction from OCR text',
+        options: {}
+      });
+
       if (!response.success || !response.data) {
         return {
           success: false,

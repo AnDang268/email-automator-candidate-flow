@@ -8,7 +8,7 @@
 import { DynamicOCRConfigService, type OCRInstanceConfig, type OCRProviderConfig } from './dynamicOCRConfigService';
 import { OCRHandlerRegistry } from './core/OCRHandlerRegistry';
 import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
-import { aiProviderService } from '@/services/aiProviderService';
+import { UniversalAIManager } from '@/services/ai/UniversalAIManager';
 // Import handlers to auto-register them
 import './ocr/handlers/OCRProviderHandlers';
 
@@ -226,9 +226,17 @@ export class EnhancedDynamicOCRService {
       
       OCR Text:
       ${text}`;
-      
-      const response = await aiProviderService.generateContent(prompt);
-      
+
+      // Use UniversalAIManager for AI generation
+      const aiManager = UniversalAIManager.getInstance();
+      await aiManager.initialize();
+
+      const response = await aiManager.generateContent({
+        prompt: prompt,
+        systemContext: 'OCR text analysis',
+        options: {}
+      });
+
       if (response.success && response.data) {
         try {
           // Try to parse as JSON

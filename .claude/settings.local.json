@@ -53,7 +53,9 @@
       "Bash(netstat:*)",
       "Bash(findstr:*)",
       "Bash(git rm:*)",
-      "Bash(awk:*)"
+      "Bash(awk:*)",
+      "Bash(ls:*)",
+      "Bash(tree:*)"
     ],
     "deny": [],
     "ask": [],
