@@ -93,12 +93,11 @@ export default defineConfig(({ mode }) => ({
     sourcemap: false, // Disable source maps in all modes to prevent 404 errors
     minify: mode === 'production' ? 'terser' : false,
     chunkSizeWarningLimit: 1000,
+    commonjsOptions: {
+      include: [/node_modules/],
+      transformMixedEsModules: true
+    },
     rollupOptions: {
-      external: [
-        // PDF parsing libraries cause build issues with dynamic import - externalize them
-        'unpdf',
-        'pdf-parse'
-      ],
       output: {
         manualChunks: {
           // Vendor chunks
