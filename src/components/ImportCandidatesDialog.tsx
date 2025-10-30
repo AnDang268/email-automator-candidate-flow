@@ -114,11 +114,17 @@ export function ImportCandidatesDialog({
     ai_reason: string;
     provider_name: string | null;
     prompts_count: number;
+    auto_trigger: boolean;
+    min_ocr_confidence: number | null;
+    max_text_length: number | null;
   }>({
     ai_ready: false,
     ai_reason: 'Checking configuration...',
     provider_name: null,
-    prompts_count: 0
+    prompts_count: 0,
+    auto_trigger: false,
+    min_ocr_confidence: null,
+    max_text_length: null
   });
   // OCR-specific state
   const [ocrProgress, setOcrProgress] = useState(0);
@@ -190,18 +196,29 @@ export function ImportCandidatesDialog({
         try {
           const status = await AITriggerDecisionService.getImportConfigStatus();
           const statusMessage = await AITriggerDecisionService.getStatusMessage();
+          
+          // Fetch full mapping config for detailed settings
+          const { default: aiMappingConfigService } = await import('@/services/aiMappingConfigService');
+          const mappingConfigResult = await aiMappingConfigService.getActiveConfig();
+          const mappingConfig = mappingConfigResult.data;
 
           setConfigStatus({
             ai_ready: status.ai.enabled && status.ai.prompts_ready,
             ai_reason: statusMessage,
             provider_name: status.ai.provider,
-            prompts_count: status.ai.prompts_count
+            prompts_count: status.ai.prompts_count,
+            auto_trigger: status.mapping.auto_trigger,
+            min_ocr_confidence: mappingConfig?.min_ocr_confidence || null,
+            max_text_length: mappingConfig?.max_text_length || null
           });
           
           console.log("✅ Config status loaded:", {
             ai_ready: status.ai.enabled && status.ai.prompts_ready,
             provider: status.ai.provider,
-            prompts: status.ai.prompts_count
+            prompts: status.ai.prompts_count,
+            auto_trigger: status.mapping.auto_trigger,
+            min_ocr_confidence: mappingConfig?.min_ocr_confidence,
+            max_text_length: mappingConfig?.max_text_length
           });
         } catch (configError) {
           console.error("❌ Failed to load config status:", configError);
@@ -209,7 +226,10 @@ export function ImportCandidatesDialog({
             ai_ready: false,
             ai_reason: 'Config check failed',
             provider_name: null,
-            prompts_count: 0
+            prompts_count: 0,
+            auto_trigger: false,
+            min_ocr_confidence: null,
+            max_text_length: null
           });
         }
 
@@ -729,9 +749,14 @@ export function ImportCandidatesDialog({
               warnings: mappedData.warnings.length
             });
 
-            // Use mapped data
+            // Use mapped data with proper typing
             candidateData = {
-              ...mappedData.candidates,
+              full_name: mappedData.candidates.full_name || '',
+              email: mappedData.candidates.email || '',
+              phone: mappedData.candidates.phone || '',
+              linkedin_url: mappedData.candidates.linkedin_url,
+              address: mappedData.candidates.address,
+              gender: mappedData.candidates.gender,
               cv_url: undefined,
               source: await getDefaultImportSource(),
             };
@@ -741,6 +766,46 @@ export function ImportCandidatesDialog({
               job_type: mappedData.candidate_profiles.job_type || "full_time",
               nationality: mappedData.candidate_profiles.nationality || "Vietnamese",
             };
+
+            // 🔥 CRITICAL FIX: Fallback regex extraction if email/phone missing
+            const rawText = enhancedData.extractedText || '';
+            if (!candidateData.email && rawText) {
+              console.warn('⚠️ Email missing from AI extraction, trying regex fallback...');
+              const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+              if (emailMatch) {
+                candidateData.email = emailMatch[0];
+                console.log('✅ Regex fallback found email:', candidateData.email);
+                toast({
+                  title: "Đã bổ sung email",
+                  description: `Email được phát hiện bằng regex: ${candidateData.email}`,
+                  variant: "default",
+                });
+              }
+            }
+
+            if (!candidateData.phone && rawText) {
+              console.warn('⚠️ Phone missing from AI extraction, trying regex fallback...');
+              // Vietnamese phone patterns: 0xxx-xxx-xxx, +84xxx, etc.
+              const phonePatterns = [
+                /[\+]?84[\s\-]?[0-9]{9,10}/g,  // +84 format
+                /0[0-9]{9,10}/g,                // 0xxxxxxxxx format
+                /[\d\s\(\)\+\-]{10,15}/g        // General format
+              ];
+              
+              for (const pattern of phonePatterns) {
+                const phoneMatch = rawText.match(pattern);
+                if (phoneMatch && phoneMatch[0].replace(/\D/g, '').length >= 9) {
+                  candidateData.phone = phoneMatch[0].trim();
+                  console.log('✅ Regex fallback found phone:', candidateData.phone);
+                  toast({
+                    title: "Đã bổ sung số điện thoại",
+                    description: `SĐT được phát hiện bằng regex: ${candidateData.phone}`,
+                    variant: "default",
+                  });
+                  break;
+                }
+              }
+            }
 
             // Track statistics
             const processingTime = Date.now() - startTime;
@@ -778,7 +843,8 @@ export function ImportCandidatesDialog({
             // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
             const experienceYears = CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
             const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
-            const skills = enhancedData.skills || CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
+            // Note: skills extracted but not used in current profileData schema
+            // const skills = enhancedData.skills || CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
             const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
             const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
             const educationLevel = CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
@@ -1249,22 +1315,23 @@ export function ImportCandidatesDialog({
 
             console.log('💾 Final Candidate Data to Import (VALIDATED):', candidateData);
 
-            const profileData = {
-              experience_years: finalData.experience || 0,
-              education: finalData.education ? [{ degree: finalData.education }] : undefined,
-              certs: undefined,
-              language_skills: undefined,
-              salary_expectation_low: finalData.salary ? Math.floor(finalData.salary * 0.8) : undefined,
-              salary_expectation_high: finalData.salary || undefined,
-              career_level: (finalData.experience ?? 0) >= 5 ? 'senior' : ((finalData.experience ?? 0) >= 2 ? 'middle' : 'junior'),
-              job_type: "full_time",
-              preferred_location: finalData.location || undefined,
-              preferred_industries: undefined,
-              career_objectives: finalData.summary || undefined, // Ensure undefined, not null
-              birthday: undefined,
-              marital_status: undefined,
-              nationality: undefined,
-            };
+            // Profile data prepared for future use (currently only used in preview)
+            // const profileData = {
+            //   experience_years: finalData.experience || 0,
+            //   education: finalData.education ? [{ degree: finalData.education }] : undefined,
+            //   certs: undefined,
+            //   language_skills: undefined,
+            //   salary_expectation_low: finalData.salary ? Math.floor(finalData.salary * 0.8) : undefined,
+            //   salary_expectation_high: finalData.salary || undefined,
+            //   career_level: (finalData.experience ?? 0) >= 5 ? 'senior' : ((finalData.experience ?? 0) >= 2 ? 'middle' : 'junior'),
+            //   job_type: "full_time",
+            //   preferred_location: finalData.location || undefined,
+            //   preferred_industries: undefined,
+            //   career_objectives: finalData.summary || undefined,
+            //   birthday: undefined,
+            //   marital_status: undefined,
+            //   nationality: undefined,
+            // };
 
             // Store extracted data for preview dialog
             const vietnameseData: VietnameseCVData = {
@@ -1646,7 +1713,7 @@ export function ImportCandidatesDialog({
   // Helper to create candidate profile from AI data
   const createCandidateProfile = async (
     candidateId: string,
-    profileData?: GeminiProfileData,
+    profileData?: AIProfileData,
     extractedText?: string,
   ) => {
     try {
@@ -1928,13 +1995,35 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 <Alert variant="default" className="bg-green-50 border-green-200">
                   <CheckCircle className="h-4 w-4 text-green-600" />
                   <AlertTitle className="text-green-800">AI System Ready</AlertTitle>
-                  <AlertDescription className="text-green-700 text-sm">
-                    <strong>{configStatus.ai_reason}</strong>
-                    <br />
-                    Trích xuất <strong>đầy đủ 20 trường</strong> từ CV:
-                    6 trường candidates + 14 trường candidate_profiles.
-                    <br />
-                    <em>Provider: {configStatus.provider_name} | Prompts: {configStatus.prompts_count}</em>
+                  <AlertDescription className="text-green-700 text-sm space-y-2">
+                    <div>
+                      <strong>{configStatus.ai_reason}</strong>
+                    </div>
+                    <div>
+                      Trích xuất <strong>đầy đủ 20 trường</strong> từ CV:
+                      6 trường candidates + 14 trường candidate_profiles.
+                    </div>
+                    <div className="text-xs space-y-1 pt-2 border-t border-green-300">
+                      <div>📊 <strong>Provider:</strong> {configStatus.provider_name}</div>
+                      <div>🎯 <strong>Prompts:</strong> {configStatus.prompts_count}</div>
+                      <div>
+                        🔄 <strong>Mode:</strong>{' '}
+                        {configStatus.auto_trigger ? (
+                          <span className="font-semibold text-green-800">Tự động (Auto)</span>
+                        ) : (
+                          <span className="font-semibold text-orange-700">Thủ công (Manual)</span>
+                        )}
+                      </div>
+                      {configStatus.min_ocr_confidence !== null && (
+                        <div>📈 <strong>Min OCR Confidence:</strong> {configStatus.min_ocr_confidence}%</div>
+                      )}
+                      {configStatus.max_text_length !== null && (
+                        <div>📏 <strong>Max Text Length:</strong> {configStatus.max_text_length.toLocaleString()} ký tự</div>
+                      )}
+                      <div className="pt-1 text-xs text-green-600">
+                        💡 Để thay đổi chế độ, vào <strong>System Admin → AI Mapping Config</strong>
+                      </div>
+                    </div>
                   </AlertDescription>
                 </Alert>
               )}
