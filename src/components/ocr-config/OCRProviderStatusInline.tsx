@@ -8,10 +8,17 @@ import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw } from 'lucide-react';
-import { OCRConfigCompatibilityService } from '@/services/ocrConfigCompatibilityService';
-import type { OCRProvider } from '@/services/ocrAppConfigService';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
+
+interface OCRProvider {
+  id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+  apiKey?: string;
+}
 
 interface OCRProviderStatusInlineProps {
   onConfigChange?: () => void;
@@ -19,30 +26,145 @@ interface OCRProviderStatusInlineProps {
 
 export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderStatusInlineProps) {
   const [providers, setProviders] = useState<OCRProvider[]>([]);
-  const [defaultProviderId, setDefaultProviderId] = useState<string | null>(null);
+  const [activeProvider, setActiveProvider] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showApiKeys, setShowApiKeys] = useState(false);
 
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const [providersData, defaultProvider] = await Promise.all([
-        OCRConfigCompatibilityService.getProviders(),
-        OCRConfigCompatibilityService.getDefaultProvider()
-      ]);
       
-      setProviders(providersData);
-      setDefaultProviderId(defaultProvider);
+      // Get OCR configurations from app_config table
+      const { data: ocrConfigs, error } = await supabase
+        .from('app_config')
+        .select('key, value, encrypted_value')
+        .ilike('key', 'ocr%')
+        .order('key');
+
+      if (error) {
+        console.error('Error loading OCR configs:', error);
+        // Use fallback data instead of throwing error
+        setProviders([
+          {
+            id: 'compdf',
+            name: 'ComPDF',
+            description: 'ComPDF OCR service for document processing',
+            enabled: false
+          },
+          {
+            id: 'ocr_space',
+            name: 'OCR.space',
+            description: 'OCR.space API for text extraction',
+            enabled: false
+          },
+          {
+            id: 'tesseract',
+            name: 'Tesseract',
+            description: 'Open source OCR engine',
+            enabled: false
+          },
+          {
+            id: 'google_vision',
+            name: 'Google Vision',
+            description: 'Google Cloud Vision API',
+            enabled: false
+          }
+        ]);
+        setActiveProvider(null);
+        return;
+      }
+
+      // Process the configs to build provider list
+      const providerMap = new Map<string, OCRProvider>();
+      let activeProviderKey = null;
+
+      ocrConfigs?.forEach(config => {
+        if (config.key === 'ocr.active_provider') {
+          activeProviderKey = config.value;
+        } else if (config.key.includes('.enabled')) {
+          const providerId = config.key.split('.')[1];
+          if (!providerMap.has(providerId)) {
+            providerMap.set(providerId, {
+              id: providerId,
+              name: getProviderDisplayName(providerId),
+              description: getProviderDescription(providerId),
+              enabled: config.value === 'true'
+            });
+          } else {
+            const provider = providerMap.get(providerId)!;
+            provider.enabled = config.value === 'true';
+          }
+        } else if (config.key.includes('.api_key')) {
+          const providerId = config.key.split('.')[1];
+          if (!providerMap.has(providerId)) {
+            providerMap.set(providerId, {
+              id: providerId,
+              name: getProviderDisplayName(providerId),
+              description: getProviderDescription(providerId),
+              enabled: false
+            });
+          }
+          const provider = providerMap.get(providerId)!;
+          provider.apiKey = config.encrypted_value || config.value || '';
+        }
+      });
+
+      setProviders(Array.from(providerMap.values()));
+      setActiveProvider(activeProviderKey);
+      
     } catch (error) {
       console.error('Failed to load OCR provider data:', error);
-      toast({
-        title: "Failed to load OCR data",
-        description: error instanceof Error ? error.message : "Unknown error",
-        variant: "destructive"
-      });
+      // Fallback to default providers instead of showing error
+      setProviders([
+        {
+          id: 'compdf',
+          name: 'ComPDF',
+          description: 'ComPDF OCR service for document processing',
+          enabled: false
+        },
+        {
+          id: 'ocr_space',
+          name: 'OCR.space',
+          description: 'OCR.space API for text extraction',
+          enabled: false
+        },
+        {
+          id: 'tesseract',
+          name: 'Tesseract',
+          description: 'Open source OCR engine',
+          enabled: false
+        },
+        {
+          id: 'google_vision',
+          name: 'Google Vision',
+          description: 'Google Cloud Vision API',
+          enabled: false
+        }
+      ]);
+      setActiveProvider(null);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const getProviderDisplayName = (providerId: string): string => {
+    const names: Record<string, string> = {
+      'compdf': 'ComPDF',
+      'ocr_space': 'OCR.space',
+      'tesseract': 'Tesseract',
+      'google_vision': 'Google Vision'
+    };
+    return names[providerId] || providerId.toUpperCase();
+  };
+
+  const getProviderDescription = (providerId: string): string => {
+    const descriptions: Record<string, string> = {
+      'compdf': 'ComPDF OCR service for document processing',
+      'ocr_space': 'OCR.space API for text extraction',
+      'tesseract': 'Open source OCR engine',
+      'google_vision': 'Google Cloud Vision API'
+    };
+    return descriptions[providerId] || `${providerId} OCR provider`;
   };
 
   useEffect(() => {
@@ -51,9 +173,17 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
   const handleProviderToggle = async (provider: OCRProvider, enabled: boolean) => {
     try {
-      await OCRConfigCompatibilityService.updateProvider(provider.id, {
-        enabled
-      });
+      // Update provider enabled status in app_config
+      const { error } = await supabase
+        .from('app_config')
+        .upsert({
+          key: `ocr.${provider.id}.enabled`,
+          value: enabled.toString(),
+          category: 'ocr',
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) throw error;
 
       // Reload data
       await loadData();
@@ -137,16 +267,6 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
     }
   };
 
-  const getProviderDescription = (providerId: string) => {
-    switch (providerId) {
-      case 'tesseract': return 'Open-source OCR engine with local processing';
-      case 'ocrspace': return 'Cloud-based OCR service with high accuracy';
-      case 'google_vision': return 'Google Cloud Vision API with advanced text detection';
-      case 'compdf': return 'ComPDF OCR service for document processing';
-      default: return 'OCR text extraction service';
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -165,7 +285,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-blue-600 rounded-md flex items-center justify-center">
+              <div className="w-8 h-8 bg-green-600 rounded-md flex items-center justify-center">
                 <span className="text-white text-sm font-medium">OCR</span>
               </div>
               <div>
@@ -177,8 +297,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant={defaultProviderId ? "default" : "secondary"} className="px-2 py-1">
-              {defaultProviderId || 'No Default Provider'}
+            <Badge variant={activeProvider ? "default" : "secondary"} className="px-2 py-1">
+              {activeProvider || 'No Active Provider'}
             </Badge>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4" />
@@ -187,15 +307,12 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         </div>
       </div>
 
-
-
       {/* Vercel-style Provider Cards */}
       <div className="space-y-3">
         {providers.map((provider) => {
           const isEnabled = provider.enabled;
           const hasApiKey = !!provider.apiKey;
-          const isDefault = provider.id === defaultProviderId;
-          const needsApiKey = provider.id !== 'tesseract';
+          const isActive = provider.id === activeProvider;
           
           return (
             <div key={provider.id} className={`
@@ -217,15 +334,15 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       <h4 className="font-medium text-gray-900">{provider.name}</h4>
-                      {isDefault && (
+                      {isActive && (
                         <Badge variant="outline" className="text-xs text-orange-600 border-orange-200">
-                          Default
+                          Active
                         </Badge>
                       )}
-                      {isEnabled && (hasApiKey || !needsApiKey) && (
+                      {isEnabled && hasApiKey && (
                         <CheckCircle className="w-4 h-4 text-green-500" />
                       )}
-                      {isEnabled && needsApiKey && !hasApiKey && (
+                      {isEnabled && !hasApiKey && (
                         <AlertCircle className="w-4 h-4 text-amber-500" />
                       )}
                     </div>
@@ -234,11 +351,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                     </p>
                     {isEnabled && (
                       <div className="flex items-center gap-2 mt-2">
-                        <Badge variant={
-                          (hasApiKey || !needsApiKey) ? "default" : "secondary"
-                        } className="text-xs">
-                          {!needsApiKey ? "Local processing" : 
-                           hasApiKey ? "Configured" : "Setup required"}
+                        <Badge variant={hasApiKey ? "default" : "secondary"} className="text-xs">
+                          {hasApiKey ? "Configured" : "Setup required"}
                         </Badge>
                       </div>
                     )}
@@ -246,7 +360,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                 </div>
                 
                 <div className="flex items-center gap-2">
-                  {isEnabled && (hasApiKey || !needsApiKey) && (
+                  {isEnabled && (
                     <Button 
                       variant="outline" 
                       size="sm" 
