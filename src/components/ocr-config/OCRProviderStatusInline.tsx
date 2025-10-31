@@ -3,7 +3,7 @@
  * Beautiful inline view matching the AI Provider UI
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
 
@@ -157,20 +157,20 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       // If no providers found, try to create from instances
       if (transformedProviders.length === 0 && instancesResult.data && instancesResult.data.length > 0) {
         // Group instances by provider_id
-        const instancesByProvider = instancesResult.data.reduce((acc, instance) => {
+        const instancesByProvider = instancesResult.data.reduce((acc: Record<string, any[]>, instance: any) => {
           if (!acc[instance.provider_id]) {
             acc[instance.provider_id] = [];
           }
           acc[instance.provider_id].push(instance);
           return acc;
-        }, {} as Record<string, any[]>);
+        }, {});
 
         for (const [providerId, instances] of Object.entries(instancesByProvider)) {
           const firstInstance = instances[0];
-          const hasCredentials = instances.some(instance => 
+          const hasCredentials = instances.some((instance: any) => 
             instance.api_key || instance.credentials || instance.auth_token
           );
-          const isActive = instances.some(instance => instance.is_active === true);
+          const isActive = instances.some((instance: any) => instance.is_active === true);
 
           transformedProviders.push({
             id: providerId,
@@ -219,7 +219,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       setProviders(providersData.map(p => ({
         id: p.id,
         name: p.display_name || p.provider_name,
-        description: p.description,
+        description: p.description || '',
         enabled: p.enabled,
         apiKey: ''
       })));
@@ -421,15 +421,71 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
     }
   };
 
-  const handleConfigureProvider = (provider: OCRProvider) => {
-    setFormData({
-      instanceName: `${provider.id}_instance_${Date.now()}`,
-      providerId: provider.id,
-      apiKey: provider.apiKey || '',
-      endpoint: '',
-      configData: ''
-    });
-    setConfigDialogOpen(true);
+  const handleConfigureProvider = async (provider: OCRProvider) => {
+    try {
+      // Load existing instances for this provider
+      const { data: instances, error } = await supabase
+        .from('ocr_instance_configs')
+        .select('*')
+        .eq('provider_id', provider.id)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+
+      // If instance exists, load it for editing
+      if (instances && instances.length > 0) {
+        const instance = instances[0];
+        setFormData({
+          instanceName: instance.instance_name,
+          providerId: provider.id,
+          apiKey: instance.api_key || instance.credentials?.apiKey || '',
+          endpoint: instance.config_data?.endpoint || '',
+          configData: JSON.stringify(instance.config_data || {}, null, 2)
+        });
+      } else {
+        // No instance - create new one
+        setFormData({
+          instanceName: `${provider.id}_default`,
+          providerId: provider.id,
+          apiKey: '',
+          endpoint: getDefaultEndpoint(provider.id),
+          configData: JSON.stringify(getDefaultConfig(provider.id), null, 2)
+        });
+      }
+      
+      setConfigDialogOpen(true);
+    } catch (error) {
+      console.error('Failed to load provider config:', error);
+      toast({
+        title: "Failed to Load Config",
+        description: "Could not load provider configuration",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Helper functions for default configs
+  const getDefaultEndpoint = (providerId: string): string => {
+    const endpoints: Record<string, string> = {
+      'compdf': 'https://api.compdf.com/ocr',
+      'ocrspace': 'https://api.ocr.space/parse/image',
+      'ocr_space': 'https://api.ocr.space/parse/image',
+      'google_vision': 'https://vision.googleapis.com/v1/images:annotate',
+      'tesseract': '' // Local, no endpoint
+    };
+    return endpoints[providerId] || '';
+  };
+
+  const getDefaultConfig = (providerId: string): Record<string, any> => {
+    const configs: Record<string, Record<string, any>> = {
+      'compdf': { publicKey: '', secretKey: '', language: 'auto' },
+      'ocrspace': { language: 'eng', isOverlayRequired: false },
+      'ocr_space': { language: 'eng', isOverlayRequired: false },
+      'google_vision': { projectId: '', languageHints: ['en', 'vi'] },
+      'tesseract': { lang: 'eng+vie', psm: 3 }
+    };
+    return configs[providerId] || {};
   };
 
   const handleSaveConfig = async () => {
@@ -438,18 +494,53 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         throw new Error('Instance name and provider ID are required');
       }
 
-      // Save to ocr_instance_configs table
-      const { error } = await supabase
+      // Parse config data
+      let configData = {};
+      if (formData.configData) {
+        try {
+          configData = JSON.parse(formData.configData);
+        } catch (e) {
+          throw new Error('Invalid JSON in config data');
+        }
+      }
+
+      // Check if instance already exists
+      const { data: existingInstances } = await supabase
         .from('ocr_instance_configs')
-        .insert({
-          instance_name: formData.instanceName,
-          provider_id: formData.providerId,
-          api_key: formData.apiKey,
-          is_active: true,
-          config_data: formData.configData ? JSON.parse(formData.configData) : {},
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        });
+        .select('id')
+        .eq('instance_name', formData.instanceName)
+        .limit(1);
+
+      let error;
+      if (existingInstances && existingInstances.length > 0) {
+        // UPDATE existing instance
+        const result = await supabase
+          .from('ocr_instance_configs')
+          .update({
+            api_key: formData.apiKey,
+            credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
+            config_data: configData,
+            is_active: true,
+            updated_at: new Date().toISOString()
+          })
+          .eq('instance_name', formData.instanceName);
+        error = result.error;
+      } else {
+        // INSERT new instance
+        const result = await supabase
+          .from('ocr_instance_configs')
+          .insert({
+            instance_name: formData.instanceName,
+            provider_id: formData.providerId,
+            api_key: formData.apiKey,
+            credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
+            is_active: true,
+            config_data: configData,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+        error = result.error;
+      }
 
       if (error) throw error;
 
@@ -459,7 +550,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
       toast({
         title: "Configuration Saved",
-        description: `OCR instance ${formData.instanceName} has been created`,
+        description: `OCR instance ${formData.instanceName} has been ${existingInstances?.length ? 'updated' : 'created'}`,
         variant: "default"
       });
     } catch (error) {
@@ -494,12 +585,6 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         variant: "destructive"
       });
     }
-  };
-
-  const maskApiKey = (apiKey: string) => {
-    if (!apiKey) return '';
-    if (showApiKeys) return apiKey;
-    return '•'.repeat(30);
   };
 
   const getProviderIcon = (providerId: string) => {
@@ -650,11 +735,15 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
       {/* Configuration Dialog */}
       <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Configure OCR Instance</DialogTitle>
+            <DialogTitle>Configure OCR Provider: {formData.providerId}</DialogTitle>
             <DialogDescription>
-              Create a new OCR instance configuration
+              {formData.providerId === 'compdf' && 'CompDF requires publicKey and secretKey in config JSON'}
+              {formData.providerId === 'ocrspace' && 'OCR.space requires API key from https://ocr.space/ocrapi'}
+              {formData.providerId === 'ocr_space' && 'OCR.space requires API key from https://ocr.space/ocrapi'}
+              {formData.providerId === 'google_vision' && 'Google Vision requires API key and project ID'}
+              {formData.providerId === 'tesseract' && 'Tesseract runs locally, no API key needed'}
             </DialogDescription>
           </DialogHeader>
 
@@ -666,28 +755,51 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                 placeholder="e.g., compdf_production"
                 value={formData.instanceName}
                 onChange={(e) => setFormData({ ...formData, instanceName: e.target.value })}
+                disabled={!!formData.instanceName.endsWith('_default')}
               />
+              <p className="text-xs text-muted-foreground">Unique name for this OCR instance</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="providerId">Provider ID (read-only)</Label>
+              <Label htmlFor="providerId">Provider</Label>
               <Input
                 id="providerId"
                 value={formData.providerId}
                 disabled
+                className="bg-gray-50"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="apiKey">API Key</Label>
-              <Input
-                id="apiKey"
-                type="password"
-                placeholder="Enter API key"
-                value={formData.apiKey}
-                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
-              />
-            </div>
+            {formData.providerId !== 'tesseract' && (
+              <div className="space-y-2">
+                <Label htmlFor="apiKey">
+                  API Key {formData.providerId === 'compdf' ? '(or use publicKey/secretKey in config below)' : '*'}
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="apiKey"
+                    type={showApiKeys ? 'text' : 'password'}
+                    placeholder={formData.providerId === 'compdf' ? 'Optional if using publicKey/secretKey' : 'Enter API key'}
+                    value={formData.apiKey}
+                    onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3"
+                    onClick={() => setShowApiKeys(!showApiKeys)}
+                  >
+                    {showApiKeys ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+                {formData.providerId === 'ocrspace' || formData.providerId === 'ocr_space' ? (
+                  <p className="text-xs text-muted-foreground">Get free API key: https://ocr.space/ocrapi</p>
+                ) : formData.providerId === 'google_vision' ? (
+                  <p className="text-xs text-muted-foreground">Create API key in Google Cloud Console</p>
+                ) : null}
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="endpoint">Endpoint URL</Label>
@@ -697,18 +809,35 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                 value={formData.endpoint || ''}
                 onChange={(e) => setFormData({ ...formData, endpoint: e.target.value })}
               />
+              <p className="text-xs text-muted-foreground">
+                {formData.providerId === 'tesseract' ? 'Not required for local Tesseract' : 'API endpoint URL'}
+              </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="configData">Additional Config (JSON)</Label>
+              <Label htmlFor="configData">Additional Config (JSON) *</Label>
               <Textarea
                 id="configData"
-                placeholder='{"language": "eng+vie", "dpi": 300}'
+                placeholder={
+                  formData.providerId === 'compdf' 
+                    ? '{\n  "publicKey": "your_public_key",\n  "secretKey": "your_secret_key",\n  "language": "auto"\n}'
+                    : formData.providerId === 'tesseract'
+                    ? '{\n  "lang": "eng+vie",\n  "psm": 3\n}'
+                    : formData.providerId === 'google_vision'
+                    ? '{\n  "projectId": "your_project_id",\n  "languageHints": ["en", "vi"]\n}'
+                    : '{\n  "language": "eng",\n  "isOverlayRequired": false\n}'
+                }
                 value={formData.configData || ''}
                 onChange={(e) => setFormData({ ...formData, configData: e.target.value })}
-                rows={3}
+                rows={8}
+                className="font-mono text-xs"
               />
-              <p className="text-xs text-muted-foreground">Optional: Additional configuration as JSON</p>
+              <p className="text-xs text-muted-foreground">
+                {formData.providerId === 'compdf' && '⚠️ CompDF requires both publicKey and secretKey'}
+                {formData.providerId === 'tesseract' && 'Tesseract config: lang (language), psm (page segmentation mode)'}
+                {(formData.providerId === 'ocrspace' || formData.providerId === 'ocr_space') && 'OCR.space config: language, isOverlayRequired, etc.'}
+                {formData.providerId === 'google_vision' && 'Google Vision config: projectId, languageHints'}
+              </p>
             </div>
           </div>
 
@@ -717,6 +846,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
               Cancel
             </Button>
             <Button onClick={handleSaveConfig}>
+              <Settings className="h-4 w-4 mr-2" />
               Save Configuration
             </Button>
           </DialogFooter>
