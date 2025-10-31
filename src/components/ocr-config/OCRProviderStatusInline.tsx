@@ -93,6 +93,19 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         }
       });
 
+      // DEBUG: Log first instance structure to see how join data is nested
+      if (instancesResult.data && instancesResult.data.length > 0) {
+        const firstInstance = instancesResult.data[0];
+        console.log('🔍 FIRST INSTANCE STRUCTURE:', {
+          instance_name: firstInstance.instance_name,
+          provider_config_id: firstInstance.provider_config_id,
+          enabled: firstInstance.enabled,
+          credentials: firstInstance.credentials,
+          ocr_provider_configs: firstInstance.ocr_provider_configs,
+          allKeys: Object.keys(firstInstance)
+        });
+      }
+
       // Debug: Log raw data for troubleshooting
       if (providersResult.data) {
         console.log('📊 Provider Configs Details:');
