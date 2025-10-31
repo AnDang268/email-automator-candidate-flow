@@ -483,28 +483,98 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         console.warn('⚠️ Failed to update provider config:', providerUpdateError);
       }
 
-      // Step 4: If enabling and no instances exist, check if we should set as default
+      // Step 4: If enabling and no instances exist, create a default instance
       if (enabled && (!data || data.length === 0)) {
-        console.warn(`⚠️ No instances found for provider ${provider.id}`);
-        console.warn('💡 You may need to configure an instance first');
+        console.log(`⚠️ No instances found for provider ${provider.id}, creating default instance...`);
+
+        // Create a default instance for this provider
+        const { error: createError } = await supabase
+          .from('ocr_instance_configs')
+          .insert({
+            instance_name: `${provider.id}_default`,
+            provider_config_id: providerConfig.id,
+            enabled: true,
+            is_default: false, // Don't set as default yet
+            config_data: getDefaultConfig(provider.id),
+            credentials: {},
+            priority: provider.priority || 100,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+
+        if (createError) {
+          console.error('❌ Failed to create default instance:', createError);
+        } else {
+          console.log(`✅ Created default instance for ${provider.id}`);
+        }
       }
 
       // Step 5: If enabling, check if we should set as default
       if (enabled) {
+        // Check if there's already a default provider
         const { data: currentDefault } = await supabase
-          .from('ocr_instance_configs')
-          .select('id')
+          .from('ocr_provider_configs')
+          .select('id, provider_id')
           .eq('is_default', true)
-          .limit(1)
-          .single();
+          .maybeSingle();
 
+        // If no default provider exists, set this one as default
         if (!currentDefault) {
-          console.log(`💡 No default instance found, setting ${provider.id} as default`);
+          console.log(`💡 No default provider found, setting ${provider.id} as default...`);
+
           await supabase
-            .from('ocr_instance_configs')
+            .from('ocr_provider_configs')
             .update({ is_default: true })
+            .eq('provider_id', provider.id);
+
+          // Also set the first instance as default
+          const { data: firstInstance } = await supabase
+            .from('ocr_instance_configs')
+            .select('id')
             .eq('provider_config_id', providerConfig.id)
-            .limit(1);
+            .limit(1)
+            .maybeSingle();
+
+          if (firstInstance) {
+            await supabase
+              .from('ocr_instance_configs')
+              .update({ is_default: true })
+              .eq('id', firstInstance.id);
+          }
+        }
+      }
+
+      // Step 6: If disabling the default provider, remove is_default flag
+      if (!enabled && provider.isDefault) {
+        console.log(`🔄 Disabling default provider ${provider.id}, removing is_default flag...`);
+
+        // Remove is_default from provider_configs
+        await supabase
+          .from('ocr_provider_configs')
+          .update({ is_default: false })
+          .eq('provider_id', provider.id);
+
+        // Remove is_default from all instances
+        await supabase
+          .from('ocr_instance_configs')
+          .update({ is_default: false })
+          .eq('provider_config_id', providerConfig.id);
+
+        // Try to set another enabled provider as default
+        const { data: nextProvider } = await supabase
+          .from('ocr_provider_configs')
+          .select('id, provider_id')
+          .eq('enabled', true)
+          .order('priority', { ascending: true })
+          .limit(1)
+          .maybeSingle();
+
+        if (nextProvider) {
+          console.log(`💡 Setting ${nextProvider.provider_id} as new default provider`);
+          await supabase
+            .from('ocr_provider_configs')
+            .update({ is_default: true })
+            .eq('id', nextProvider.id);
         }
       }
 
