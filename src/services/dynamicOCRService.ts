@@ -1,19 +1,23 @@
 /**
  * 🚀 Dynamic OCR Service
  * 
- * Automatically uses OCR providers configured in database (app_config table)
- * Supports multiple providers with fallback chain:
+ * Uses OCR providers configured in NEW database tables:
+ * - ocr_instance_configs: User's configured OCR instances with API keys
+ * - ocr_provider_configs: Available OCR provider definitions
+ * 
+ * Supports multiple providers with automatic fallback:
  * - Tesseract.js (free, client-side) with PDF-to-Image conversion
- * - OCR.space API (free tier, better quality)
+ * - CompDF API (paid, high quality)
+ * - OCR.space API (freemium, good Vietnamese support)
  * - Google Cloud Vision (paid, highest quality)
+ * 
+ * ⚠️ NO LONGER uses app_config table - fully migrated to dedicated OCR tables
  */
 
-import { OCRConfigCompatibilityService } from './ocrConfigCompatibilityService';
-import { OCRConfigAppService, OCRProvider } from './ocrAppConfigService';
+import { OCRProvider } from './ocrAppConfigService'; // Type only
 import { newOCRConfigService, type OCRInstanceConfig } from './newOCRConfigService';
-import { OCRService } from './ocrService';
 import { VietnameseTextNormalizer } from '@/utils/vietnameseTextNormalizer';
-import { PDFToImageService, PDFPageImage } from './pdfToImageService';
+import { PDFToImageService } from './pdfToImageService';
 import { createWorker } from 'tesseract.js';
 import { OCRHandlerRegistry } from './core/OCRHandlerRegistry';
 // Import handlers to auto-register them
@@ -118,58 +122,58 @@ export class DynamicOCRService {
   }
 
   /**
-   * Get enabled OCR providers from NEW database tables
+   * Get enabled OCR providers from NEW database tables ONLY
    * Returns instances sorted by priority (default first, then others)
+   * 
+   * ⚠️ NO FALLBACK to app_config - only uses ocr_instance_configs + ocr_provider_configs tables
    */
   private static async getEnabledProviders(): Promise<OCRProvider[]> {
     try {
-      console.log('🔍 Loading OCR providers from NEW database tables...');
+      console.log('🔍 Loading OCR providers from database tables (ocr_instance_configs + ocr_provider_configs)...');
       
-      // Try new table-based config first
+      // Load from NEW tables ONLY
       const instancesResult = await newOCRConfigService.getEnabledInstances();
       
-      if (instancesResult.success && instancesResult.data && instancesResult.data.length > 0) {
-        console.log(`✅ Found ${instancesResult.data.length} instances in new tables`);
-        
-        // Convert new format to old format for compatibility
-        const providers: OCRProvider[] = instancesResult.data.map((instance: OCRInstanceConfig) => ({
-          id: instance.id,
-          provider_name: instance.provider_config?.provider_id as any || 'tesseract',
-          display_name: instance.provider_config?.display_name || instance.instance_name,
-          enabled: instance.enabled,
-          is_default: instance.is_default,
-          priority: instance.priority,
-          config: {
-            ...instance.config_data,
-            ...instance.credentials
-          }
-        }));
-        
-        // Sort by priority (lower number = higher priority)
-        return providers.sort((a, b) => {
-          if (a.is_default && !b.is_default) return -1;
-          if (!a.is_default && b.is_default) return 1;
-          return a.priority - b.priority;
-        });
+      if (!instancesResult.success || !instancesResult.data) {
+        console.error('❌ Failed to load OCR instances:', instancesResult.error);
+        console.warn('⚠️ No enabled OCR providers found - OCR will use Tesseract fallback');
+        return [];
       }
       
-      // Fallback to old compatibility service
-      console.warn('⚠️ New OCR tables empty, falling back to old config...');
-      const allProviders = await OCRConfigCompatibilityService.getProviders();
+      if (instancesResult.data.length === 0) {
+        console.warn('⚠️ No enabled OCR instances in database');
+        console.warn('💡 Go to System Admin → OCR Config to enable providers');
+        return [];
+      }
       
-      // Filter enabled only
-      const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
+      console.log(`✅ Found ${instancesResult.data.length} enabled instance(s):`, 
+        instancesResult.data.map((i: OCRInstanceConfig) => i.instance_name).join(', ')
+      );
       
-      // Sort: default first, then by priority/name
-      return enabled.sort((a: OCRProvider, b: OCRProvider) => {
-        if (a.is_default) return -1;
-        if (b.is_default) return 1;
-        return a.display_name.localeCompare(b.display_name);
+      // Convert new format to OCRProvider format for compatibility
+      const providers: OCRProvider[] = instancesResult.data.map((instance: OCRInstanceConfig) => ({
+        id: instance.id,
+        provider_name: instance.provider_config?.provider_id as any || 'tesseract',
+        display_name: instance.provider_config?.display_name || instance.instance_name,
+        enabled: instance.enabled,
+        is_default: instance.is_default,
+        priority: instance.priority,
+        config: {
+          ...instance.config_data,
+          ...instance.credentials
+        }
+      }));
+      
+      // Sort by priority (default first, then lower number = higher priority)
+      return providers.sort((a, b) => {
+        if (a.is_default && !b.is_default) return -1;
+        if (!a.is_default && b.is_default) return 1;
+        return a.priority - b.priority;
       });
       
     } catch (error) {
       console.error('❌ Failed to load OCR providers from database:', error);
-      console.warn('⚠️ Using empty provider list - OCR will fall back to Tesseract');
+      console.warn('⚠️ OCR will fall back to Tesseract.js');
       return [];
     }
   }
@@ -622,7 +626,7 @@ export class DynamicOCRService {
   }
   
   /**
-   * Get current OCR configuration summary
+   * Get current OCR configuration summary from NEW database tables
    */
   static async getConfigSummary(): Promise<{
     totalProviders: number;
@@ -630,15 +634,45 @@ export class DynamicOCRService {
     defaultProvider: string | null;
     availableProviders: string[];
   }> {
-    const allProviders = await OCRConfigCompatibilityService.getProviders();
-    const enabled = allProviders.filter((p: OCRProvider) => p.enabled);
-    const defaultProvider = enabled.find((p: OCRProvider) => p.is_default);
-    
-    return {
-      totalProviders: allProviders.length,
-      enabledProviders: enabled.length,
-      defaultProvider: defaultProvider?.display_name || null,
-      availableProviders: enabled.map((p: OCRProvider) => p.display_name)
-    };
+    try {
+      // Get all providers with their instances from new tables
+      const providersResult = await newOCRConfigService.getProvidersWithInstances();
+      
+      if (!providersResult.success || !providersResult.data) {
+        console.warn('⚠️ Failed to load OCR config summary');
+        return {
+          totalProviders: 0,
+          enabledProviders: 0,
+          defaultProvider: null,
+          availableProviders: []
+        };
+      }
+      
+      // Flatten all instances from all providers
+      const allInstances = providersResult.data.flatMap((p: any) => p.instances || []);
+      const enabledInstances = allInstances.filter((i: OCRInstanceConfig) => i.enabled);
+      const defaultInstance = enabledInstances.find((i: OCRInstanceConfig) => i.is_default);
+      
+      return {
+        totalProviders: allInstances.length,
+        enabledProviders: enabledInstances.length,
+        defaultProvider: defaultInstance?.provider_config?.display_name || 
+                        defaultInstance?.instance_name || 
+                        null,
+        availableProviders: Array.from(
+          new Set(allInstances.map((i: OCRInstanceConfig) => 
+            i.provider_config?.display_name || i.provider_config?.provider_id || 'Unknown'
+          ))
+        )
+      };
+    } catch (error) {
+      console.error('❌ Error getting OCR config summary:', error);
+      return {
+        totalProviders: 0,
+        enabledProviders: 0,
+        defaultProvider: null,
+        availableProviders: []
+      };
+    }
   }
 }
