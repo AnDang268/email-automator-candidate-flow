@@ -124,10 +124,13 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       // If we have provider configs, use them as the source of truth
       if (providersResult.data && providersResult.data.length > 0) {
         for (const providerConfig of providersResult.data) {
-          // Find associated instances for this provider
+          // Find associated instances for this provider by matching UUID
+          // Instances have provider_config_id (UUID) not provider_id (string)!
           const associatedInstances = instancesResult.data?.filter(
-            instance => instance.provider_id === providerConfig.provider_id
+            instance => instance.provider_config_id === providerConfig.id
           ) || [];
+          
+          console.log(`🔍 Provider ${providerConfig.provider_id}: Found ${associatedInstances.length} instances for UUID ${providerConfig.id}`);
 
           // Check if this provider is set as active
           if (providerConfig.is_default) {
@@ -178,26 +181,42 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
       // If no providers found, try to create from instances
       if (transformedProviders.length === 0 && instancesResult.data && instancesResult.data.length > 0) {
-        // Group instances by provider_id
-        const instancesByProvider = instancesResult.data.reduce((acc: Record<string, any[]>, instance: any) => {
-          if (!acc[instance.provider_id]) {
-            acc[instance.provider_id] = [];
+        console.log('⚠️ No provider configs found, building from instances...');
+        
+        // Group instances by provider_config_id (UUID)
+        const instancesByProviderUUID = instancesResult.data.reduce((acc: Record<string, any[]>, instance: any) => {
+          const uuid = instance.provider_config_id;
+          if (!uuid) {
+            console.warn('⚠️ Instance without provider_config_id:', instance.instance_name);
+            return acc;
           }
-          acc[instance.provider_id].push(instance);
+          if (!acc[uuid]) {
+            acc[uuid] = [];
+          }
+          acc[uuid].push(instance);
           return acc;
         }, {});
 
-        for (const [providerId, instances] of Object.entries(instancesByProvider)) {
+        for (const [providerUUID, instances] of Object.entries(instancesByProviderUUID)) {
           const firstInstance = instances[0];
-          const hasCredentials = instances.some((instance: any) => 
-            instance.api_key || instance.credentials || instance.auth_token
-          );
+          
+          // Get provider info from joined data
+          const providerInfo = firstInstance.ocr_provider_configs;
+          if (!providerInfo) {
+            console.warn('⚠️ No provider info for instance:', firstInstance.instance_name);
+            continue;
+          }
+          
+          const hasCredentials = instances.some((instance: any) => {
+            const creds = instance.credentials || {};
+            return creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey;
+          });
           const isActive = instances.some((instance: any) => instance.enabled === true);
 
           transformedProviders.push({
-            id: providerId,
-            name: firstInstance.ocr_provider_configs?.provider_name || providerId,
-            description: firstInstance.ocr_provider_configs?.description || `${providerId} OCR service`,
+            id: providerInfo.provider_id,
+            name: providerInfo.display_name || providerInfo.provider_name,
+            description: providerInfo.description || `${providerInfo.provider_name} OCR service`,
             enabled: isActive,
             apiKey: hasCredentials ? '[configured]' : '',
             lastChecked: firstInstance.updated_at || firstInstance.created_at,
