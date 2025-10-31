@@ -140,12 +140,18 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             return creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey;
           });
 
-          // Determine if provider is enabled (has at least one enabled instance)
+          // Determine if provider is enabled
           const hasEnabledInstance = associatedInstances.some(instance => instance.enabled === true);
           const isProviderEnabled = providerConfig.enabled === true;
-          const isActive = hasEnabledInstance && isProviderEnabled;
+          const isDefaultProvider = providerConfig.is_default === true;
 
-          console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, hasEnabledInstance=${hasEnabledInstance}, final=${isActive}, hasCredentials=${hasCredentials}`);
+          // Provider is "enabled" if ANY of these conditions are true:
+          // 1. It's marked as default in provider_configs (is_default = true)
+          // 2. Provider config enabled AND has at least one enabled instance
+          // 3. Provider config enabled AND has instances (even if not explicitly enabled)
+          const isActive = isDefaultProvider || isProviderEnabled;
+
+          console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, is_default=${isDefaultProvider}, hasEnabledInstance=${hasEnabledInstance}, instances=${associatedInstances.length}, final=${isActive}, hasCredentials=${hasCredentials}`);
 
           // Get the most recent instance for last_checked
           const latestInstance = associatedInstances
