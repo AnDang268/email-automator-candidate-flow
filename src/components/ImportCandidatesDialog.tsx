@@ -769,7 +769,16 @@ export function ImportCandidatesDialog({
 
             // 🔥 CRITICAL FIX: Fallback regex extraction if email/phone missing
             const rawText = enhancedData.extractedText || '';
-            if (!candidateData.email && rawText) {
+            
+            console.log('🔍 Checking candidateData before fallback:', {
+              email: candidateData.email,
+              phone: candidateData.phone,
+              rawTextLength: rawText.length,
+              hasRawText: !!rawText
+            });
+            
+            // Check for empty string as well as undefined/null
+            if ((!candidateData.email || candidateData.email.trim() === '') && rawText) {
               console.warn('⚠️ Email missing from AI extraction, trying regex fallback...');
               const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
               if (emailMatch) {
@@ -780,10 +789,12 @@ export function ImportCandidatesDialog({
                   description: `Email được phát hiện bằng regex: ${candidateData.email}`,
                   variant: "default",
                 });
+              } else {
+                console.error('❌ No email found in rawText (first 500 chars):', rawText.substring(0, 500));
               }
             }
 
-            if (!candidateData.phone && rawText) {
+            if ((!candidateData.phone || candidateData.phone.trim() === '') && rawText) {
               console.warn('⚠️ Phone missing from AI extraction, trying regex fallback...');
               // Vietnamese phone patterns: 0xxx-xxx-xxx, +84xxx, etc.
               const phonePatterns = [
@@ -805,7 +816,18 @@ export function ImportCandidatesDialog({
                   break;
                 }
               }
+              
+              if (!candidateData.phone) {
+                console.error('❌ No phone found in rawText (first 500 chars):', rawText.substring(0, 500));
+              }
             }
+            
+            // Final validation
+            console.log('📊 Final candidateData after fallback:', {
+              email: candidateData.email,
+              phone: candidateData.phone,
+              full_name: candidateData.full_name
+            });
 
             // Track statistics
             const processingTime = Date.now() - startTime;
