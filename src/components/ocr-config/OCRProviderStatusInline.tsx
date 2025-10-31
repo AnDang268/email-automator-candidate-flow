@@ -68,7 +68,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           .from('ocr_instance_configs')
           .select(`
             *,
-            provider_config:ocr_provider_configs(*)
+            ocr_provider_configs!provider_config_id(*)
           `)
           .order('created_at'),
         supabase
@@ -178,8 +178,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
           transformedProviders.push({
             id: providerId,
-            name: firstInstance.provider_config?.provider_name || providerId,
-            description: firstInstance.provider_config?.description || `${providerId} OCR service`,
+            name: firstInstance.ocr_provider_configs?.provider_name || providerId,
+            description: firstInstance.ocr_provider_configs?.description || `${providerId} OCR service`,
             enabled: isActive,
             apiKey: hasCredentials ? '[configured]' : '',
             lastChecked: firstInstance.updated_at || firstInstance.created_at,
@@ -433,21 +433,21 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       console.log(`✅ Found provider config UUID: ${providerConfig.id}`);
 
       // Step 2: Update all instances of this provider (using provider_config_id UUID)
-      const { error: updateError, count } = await supabase
+      const { data, error: updateError } = await supabase
         .from('ocr_instance_configs')
         .update({ 
           enabled: enabled,  // ✅ FIX: Use 'enabled' not 'is_active'
           updated_at: new Date().toISOString()
         })
         .eq('provider_config_id', providerConfig.id)
-        .select('*', { count: 'exact' });
+        .select();
 
       if (updateError) {
         console.error('❌ Update error:', updateError);
         throw updateError;
       }
 
-      console.log(`✅ Updated ${count || 0} instance(s) for provider ${provider.id}`);
+      console.log(`✅ Updated ${data?.length || 0} instance(s) for provider ${provider.id}`);
 
       // Step 3: Also update provider_configs.enabled field
       const { error: providerUpdateError } = await supabase
@@ -463,7 +463,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       }
 
       // Step 4: If enabling and no instances exist, check if we should set as default
-      if (enabled && count === 0) {
+      if (enabled && (!data || data.length === 0)) {
         console.warn(`⚠️ No instances found for provider ${provider.id}`);
         console.warn('💡 You may need to configure an instance first');
       }
@@ -616,28 +616,47 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
   const handleConfigureProvider = async (provider: OCRProvider) => {
     try {
-      // Load existing instances for this provider
-      const { data: instances, error } = await supabase
+      // Step 1: Get provider_config UUID from provider_id
+      const { data: providerConfig, error: providerError } = await supabase
+        .from('ocr_provider_configs')
+        .select('id')
+        .eq('provider_id', provider.id)
+        .single();
+
+      if (providerError) throw providerError;
+      if (!providerConfig) throw new Error(`Provider config not found for ${provider.id}`);
+
+      console.log('🔍 Found provider config UUID:', providerConfig.id);
+
+      // Step 2: Query existing instances using provider_config_id (UUID)
+      const { data: instances, error: instanceError } = await supabase
         .from('ocr_instance_configs')
         .select('*')
-        .eq('provider_id', provider.id)
+        .eq('provider_config_id', providerConfig.id)
         .order('created_at', { ascending: false })
         .limit(1);
 
-      if (error) throw error;
+      if (instanceError) throw instanceError;
 
       // If instance exists, load it for editing
       if (instances && instances.length > 0) {
         const instance = instances[0];
+        console.log('📝 Loading existing instance:', instance);
+        
+        // Extract credentials from JSONB
+        const credentials = instance.credentials || {};
+        const configData = instance.config_data || {};
+        
         setFormData({
           instanceName: instance.instance_name,
           providerId: provider.id,
-          apiKey: instance.api_key || instance.credentials?.apiKey || '',
-          endpoint: instance.config_data?.endpoint || '',
-          configData: JSON.stringify(instance.config_data || {}, null, 2)
+          apiKey: credentials.apiKey || credentials.api_key || '',
+          endpoint: configData.endpoint || '',
+          configData: JSON.stringify(configData, null, 2)
         });
       } else {
         // No instance - create new one
+        console.log('➕ Creating new instance for provider:', provider.id);
         setFormData({
           instanceName: `${provider.id}_default`,
           providerId: provider.id,
@@ -652,7 +671,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       console.error('Failed to load provider config:', error);
       toast({
         title: "Failed to Load Config",
-        description: "Could not load provider configuration",
+        description: error instanceof Error ? error.message : "Could not load provider configuration",
         variant: "destructive"
       });
     }
@@ -697,7 +716,19 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         }
       }
 
-      // Check if instance already exists
+      // Step 1: Get provider_config UUID from provider_id
+      const { data: providerConfig, error: providerError } = await supabase
+        .from('ocr_provider_configs')
+        .select('id')
+        .eq('provider_id', formData.providerId)
+        .single();
+
+      if (providerError) throw providerError;
+      if (!providerConfig) throw new Error(`Provider config not found for ${formData.providerId}`);
+
+      console.log('🔍 Saving with provider_config UUID:', providerConfig.id);
+
+      // Step 2: Check if instance already exists
       const { data: existingInstances } = await supabase
         .from('ocr_instance_configs')
         .select('id')
@@ -707,10 +738,10 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       let error;
       if (existingInstances && existingInstances.length > 0) {
         // UPDATE existing instance
+        console.log('📝 Updating existing instance:', formData.instanceName);
         const result = await supabase
           .from('ocr_instance_configs')
           .update({
-            api_key: formData.apiKey,
             credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
             config_data: configData,
             enabled: true,
@@ -719,13 +750,13 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           .eq('instance_name', formData.instanceName);
         error = result.error;
       } else {
-        // INSERT new instance
+        // INSERT new instance with provider_config_id (UUID)
+        console.log('➕ Creating new instance:', formData.instanceName);
         const result = await supabase
           .from('ocr_instance_configs')
           .insert({
             instance_name: formData.instanceName,
-            provider_id: formData.providerId,
-            api_key: formData.apiKey,
+            provider_config_id: providerConfig.id, // Use UUID from provider_configs
             credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
             enabled: true,
             config_data: configData,
@@ -747,6 +778,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         variant: "default"
       });
     } catch (error) {
+      console.error('Failed to save config:', error);
       toast({
         title: "Failed to save configuration",
         description: error instanceof Error ? error.message : "Unknown error",
