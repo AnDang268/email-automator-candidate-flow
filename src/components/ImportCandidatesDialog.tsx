@@ -783,27 +783,41 @@ export function ImportCandidatesDialog({
               }
             }
 
-            if (!candidateData.phone && rawText) {
+            if ((!candidateData.phone || candidateData.phone.trim() === '') && rawText) {
               console.warn('⚠️ Phone missing from AI extraction, trying regex fallback...');
-              // Vietnamese phone patterns: 0xxx-xxx-xxx, +84xxx, etc.
+              // Vietnamese phone patterns: only accept valid formats
               const phonePatterns = [
-                /[\+]?84[\s\-]?[0-9]{9,10}/g,  // +84 format
-                /0[0-9]{9,10}/g,                // 0xxxxxxxxx format
-                /[\d\s\(\)\+\-]{10,15}/g        // General format
+                /(?:^|\s)(0[0-9]{9,10})(?:\s|$)/,  // 0xxxxxxxxx
+                /(?:^|\s)(\+?84[0-9]{9,10})(?:\s|$)/,  // +84xxxxxxxxx
               ];
               
               for (const pattern of phonePatterns) {
                 const phoneMatch = rawText.match(pattern);
-                if (phoneMatch && phoneMatch[0].replace(/\D/g, '').length >= 9) {
-                  candidateData.phone = phoneMatch[0].trim();
-                  console.log('✅ Regex fallback found phone:', candidateData.phone);
-                  toast({
-                    title: "Đã bổ sung số điện thoại",
-                    description: `SĐT được phát hiện bằng regex: ${candidateData.phone}`,
-                    variant: "default",
-                  });
-                  break;
+                if (phoneMatch && phoneMatch[1]) {
+                  const cleanedPhone = phoneMatch[1].replace(/[\s\(\)\-]/g, '');
+                  // Validate: must start with 0 or +84, proper length
+                  const digitsOnly = cleanedPhone.replace(/\D/g, '');
+                  const isValidVNPhone = (cleanedPhone.startsWith('0') && digitsOnly.length >= 10 && digitsOnly.length <= 11) ||
+                                         (cleanedPhone.startsWith('+84') && digitsOnly.length >= 11 && digitsOnly.length <= 12) ||
+                                         (cleanedPhone.startsWith('84') && digitsOnly.length >= 11 && digitsOnly.length <= 12);
+                  
+                  if (isValidVNPhone) {
+                    candidateData.phone = cleanedPhone;
+                    console.log('✅ Regex fallback found valid phone:', candidateData.phone);
+                    toast({
+                      title: "Đã bổ sung số điện thoại",
+                      description: `SĐT được phát hiện bằng regex: ${candidateData.phone}`,
+                      variant: "default",
+                    });
+                    break;
+                  } else {
+                    console.warn(`⚠️ Phone rejected (invalid format): ${cleanedPhone}`);
+                  }
                 }
+              }
+              
+              if (!candidateData.phone) {
+                console.error('❌ No valid phone found in rawText (first 500 chars):', rawText.substring(0, 500));
               }
             }
 
@@ -1222,19 +1236,20 @@ export function ImportCandidatesDialog({
                   // - Not contain special chars, email, CV keywords
                   // - Not all caps (likely title/header)
                   // - Not contain numbers
+                  // - Not contain company/course keywords
+                  const invalidKeywords = [
+                    '@', 'http', '.com', 'CURRICULUM', 'PERSONAL', 'INFORMATION',
+                    'VITAE', 'OBJECTIVE', 'PROFILE', 'RESUME', 'CV',
+                    'Academy', 'Microsoft', 'Office', 'Strategy', 'Hubspot',
+                    'University', 'Institute', 'Company', 'Corporation', 'Inc',
+                    'Education', 'Experience', 'Skills', 'Certificate'
+                  ];
+                  
                   return words.length >= 2 && 
                          words.length <= 4 && 
                          trimmed.length >= 6 &&
                          trimmed.length <= 30 &&
-                         !trimmed.includes('@') &&
-                         !trimmed.includes('http') &&
-                         !trimmed.includes('.com') &&
-                         !trimmed.includes('CURRICULUM') &&
-                         !trimmed.includes('PERSONAL') &&
-                         !trimmed.includes('INFORMATION') &&
-                         !trimmed.includes('VITAE') &&
-                         !trimmed.includes('OBJECTIVE') &&
-                         !trimmed.includes('PROFILE') &&
+                         !invalidKeywords.some(kw => trimmed.toLowerCase().includes(kw.toLowerCase())) &&
                          !/\d/.test(trimmed) && // No numbers
                          trimmed !== trimmed.toUpperCase() && // Not all caps
                          words.every(w => w.length > 1 && w[0] === w[0].toUpperCase() && w.slice(1) === w.slice(1).toLowerCase());
@@ -1335,23 +1350,29 @@ export function ImportCandidatesDialog({
               const phonePatterns = [
                 /(?:^|\s)(0[0-9]{9,10})(?:\s|$)/,  // 0xxxxxxxxx with word boundaries
                 /(?:^|\s)(\+?84[0-9]{9,10})(?:\s|$)/,  // +84xxxxxxxxx
-                /(?:^|\s)([\d\s\(\)\-]{10,15})(?:\s|$)/  // Flexible format
               ];
               
               for (const pattern of phonePatterns) {
                 const phoneMatch = rawText.match(pattern);
                 if (phoneMatch && phoneMatch[1]) {
                   const cleanedPhone = phoneMatch[1].replace(/[\s\(\)\-]/g, '');
-                  // Validate length (9-11 digits for VN numbers)
-                  if (cleanedPhone.replace(/\D/g, '').length >= 9 && cleanedPhone.replace(/\D/g, '').length <= 11) {
+                  // Validate: must start with 0 or +84, length 10-12 digits
+                  const digitsOnly = cleanedPhone.replace(/\D/g, '');
+                  const isValidVNPhone = (cleanedPhone.startsWith('0') && digitsOnly.length >= 10 && digitsOnly.length <= 11) ||
+                                         (cleanedPhone.startsWith('+84') && digitsOnly.length >= 11 && digitsOnly.length <= 12) ||
+                                         (cleanedPhone.startsWith('84') && digitsOnly.length >= 11 && digitsOnly.length <= 12);
+                  
+                  if (isValidVNPhone) {
                     candidateData.phone = cleanedPhone;
-                    console.log('✅ [OCR Mode] Regex found phone:', candidateData.phone);
+                    console.log('✅ [OCR Mode] Regex found valid phone:', candidateData.phone);
                     toast({
                       title: "Đã bổ sung số điện thoại",
                       description: `SĐT: ${candidateData.phone}`,
                       variant: "default",
                     });
                     break;
+                  } else {
+                    console.warn(`⚠️ [OCR Mode] Phone rejected (invalid format): ${cleanedPhone}`);
                   }
                 }
               }
