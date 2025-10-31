@@ -769,16 +769,7 @@ export function ImportCandidatesDialog({
 
             // 🔥 CRITICAL FIX: Fallback regex extraction if email/phone missing
             const rawText = enhancedData.extractedText || '';
-            
-            console.log('🔍 Checking candidateData before fallback:', {
-              email: candidateData.email,
-              phone: candidateData.phone,
-              rawTextLength: rawText.length,
-              hasRawText: !!rawText
-            });
-            
-            // Check for empty string as well as undefined/null
-            if ((!candidateData.email || candidateData.email.trim() === '') && rawText) {
+            if (!candidateData.email && rawText) {
               console.warn('⚠️ Email missing from AI extraction, trying regex fallback...');
               const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
               if (emailMatch) {
@@ -789,12 +780,10 @@ export function ImportCandidatesDialog({
                   description: `Email được phát hiện bằng regex: ${candidateData.email}`,
                   variant: "default",
                 });
-              } else {
-                console.error('❌ No email found in rawText (first 500 chars):', rawText.substring(0, 500));
               }
             }
 
-            if ((!candidateData.phone || candidateData.phone.trim() === '') && rawText) {
+            if (!candidateData.phone && rawText) {
               console.warn('⚠️ Phone missing from AI extraction, trying regex fallback...');
               // Vietnamese phone patterns: 0xxx-xxx-xxx, +84xxx, etc.
               const phonePatterns = [
@@ -816,18 +805,7 @@ export function ImportCandidatesDialog({
                   break;
                 }
               }
-              
-              if (!candidateData.phone) {
-                console.error('❌ No phone found in rawText (first 500 chars):', rawText.substring(0, 500));
-              }
             }
-            
-            // Final validation
-            console.log('📊 Final candidateData after fallback:', {
-              email: candidateData.email,
-              phone: candidateData.phone,
-              full_name: candidateData.full_name
-            });
 
             // Track statistics
             const processingTime = Date.now() - startTime;
@@ -1336,6 +1314,54 @@ export function ImportCandidatesDialog({
             };
 
             console.log('💾 Final Candidate Data to Import (VALIDATED):', candidateData);
+
+            // 🔥 CRITICAL: Apply regex fallback for OCR mode (same as AI mode)
+            if ((!candidateData.email || candidateData.email.trim() === '') && rawText) {
+              console.warn('⚠️ [OCR Mode] Email missing, trying regex fallback...');
+              const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+              if (emailMatch) {
+                candidateData.email = emailMatch[0];
+                console.log('✅ [OCR Mode] Regex found email:', candidateData.email);
+                toast({
+                  title: "Đã bổ sung email",
+                  description: `Email: ${candidateData.email}`,
+                  variant: "default",
+                });
+              }
+            }
+
+            if ((!candidateData.phone || candidateData.phone.trim() === '') && rawText) {
+              console.warn('⚠️ [OCR Mode] Phone missing, trying regex fallback...');
+              const phonePatterns = [
+                /(?:^|\s)(0[0-9]{9,10})(?:\s|$)/,  // 0xxxxxxxxx with word boundaries
+                /(?:^|\s)(\+?84[0-9]{9,10})(?:\s|$)/,  // +84xxxxxxxxx
+                /(?:^|\s)([\d\s\(\)\-]{10,15})(?:\s|$)/  // Flexible format
+              ];
+              
+              for (const pattern of phonePatterns) {
+                const phoneMatch = rawText.match(pattern);
+                if (phoneMatch && phoneMatch[1]) {
+                  const cleanedPhone = phoneMatch[1].replace(/[\s\(\)\-]/g, '');
+                  // Validate length (9-11 digits for VN numbers)
+                  if (cleanedPhone.replace(/\D/g, '').length >= 9 && cleanedPhone.replace(/\D/g, '').length <= 11) {
+                    candidateData.phone = cleanedPhone;
+                    console.log('✅ [OCR Mode] Regex found phone:', candidateData.phone);
+                    toast({
+                      title: "Đã bổ sung số điện thoại",
+                      description: `SĐT: ${candidateData.phone}`,
+                      variant: "default",
+                    });
+                    break;
+                  }
+                }
+              }
+            }
+
+            console.log('📊 [OCR Mode] Final candidateData after regex fallback:', {
+              email: candidateData.email,
+              phone: candidateData.phone,
+              full_name: candidateData.full_name
+            });
 
             // Profile data prepared for future use (currently only used in preview)
             // const profileData = {
