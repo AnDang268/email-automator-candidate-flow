@@ -769,11 +769,21 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         // Extract credentials from JSONB
         const credentials = instance.credentials || {};
         const configData = instance.config_data || {};
+        
+        console.log('🔐 Extracted credentials:', credentials);
+        console.log('⚙️ Extracted config_data:', configData);
+
+        // Merge credentials into configData for display
+        // This ensures publicKey/secretKey are shown in the JSON editor
+        const mergedConfig = {
+          ...configData,
+          ...credentials  // Credentials override config_data if keys conflict
+        };
 
         // For CompDF, credentials might be in the credentials object
         let apiKeyValue = '';
         if (provider.id === 'compdf') {
-          // CompDF uses publicKey/secretKey, don't show in API Key field
+          // CompDF uses publicKey/secretKey in JSON, don't show in API Key field
           apiKeyValue = '';
         } else {
           apiKeyValue = credentials.apiKey || credentials.api_key || '';
@@ -783,8 +793,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           instanceName: instance.instance_name,
           providerId: provider.id,
           apiKey: apiKeyValue,
-          endpoint: configData.endpoint || '',
-          configData: JSON.stringify(configData, null, 2)
+          endpoint: configData.endpoint || mergedConfig.endpoint || '',
+          configData: JSON.stringify(mergedConfig, null, 2)
         });
       } else {
         // No instance - create new one
