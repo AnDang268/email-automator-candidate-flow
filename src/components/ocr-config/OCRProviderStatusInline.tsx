@@ -26,6 +26,9 @@ interface OCRProvider {
   apiKey?: string;
   lastChecked?: string;
   instanceCount?: number;
+  priority?: number;  // For display order
+  isDefault?: boolean; // Is this the active/default provider
+  hasCredentials?: boolean; // Does it have valid credentials
 }
 
 interface OCRProviderStatusInlineProps {
@@ -131,20 +134,26 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             activeProviderKey = providerConfig.provider_id;
           }
 
-          // Determine if provider has credentials (any instance with credentials)
-          const hasCredentials = associatedInstances.some(instance =>
-            instance.api_key || instance.credentials || instance.auth_token
-          );
+          // Determine if provider has credentials (check credentials JSONB field)
+          const hasCredentials = associatedInstances.some(instance => {
+            const creds = instance.credentials || {};
+            return creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey;
+          });
 
-          // Determine if provider is enabled (has at least one enabled instance OR provider config enabled)
+          // Determine if provider is enabled (has at least one enabled instance)
           const hasEnabledInstance = associatedInstances.some(instance => instance.enabled === true);
-          const isActive = hasEnabledInstance || (providerConfig.enabled && associatedInstances.length > 0);
+          const isProviderEnabled = providerConfig.enabled === true;
+          const isActive = hasEnabledInstance && isProviderEnabled;
 
-          console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, hasEnabledInstance=${hasEnabledInstance}, final=${isActive}`);
+          console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, hasEnabledInstance=${hasEnabledInstance}, final=${isActive}, hasCredentials=${hasCredentials}`);
 
           // Get the most recent instance for last_checked
           const latestInstance = associatedInstances
             .sort((a, b) => new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime())[0];
+
+          // Get the default instance priority
+          const defaultInstance = associatedInstances.find(i => i.is_default === true) || latestInstance;
+          const instancePriority = defaultInstance?.priority || providerConfig.priority || 100;
 
           transformedProviders.push({
             id: providerConfig.provider_id,
@@ -153,7 +162,10 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             enabled: isActive,
             apiKey: hasCredentials ? '[configured]' : '',
             lastChecked: latestInstance?.updated_at || latestInstance?.created_at || new Date().toISOString(),
-            instanceCount: associatedInstances.length
+            instanceCount: associatedInstances.length,
+            priority: instancePriority,
+            isDefault: providerConfig.is_default === true,
+            hasCredentials: hasCredentials
           });
         }
       }
@@ -187,6 +199,9 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           });
         }
       }
+
+      // Sort by priority (lower number = higher priority)
+      transformedProviders.sort((a, b) => (a.priority || 100) - (b.priority || 100));
 
       console.log('🔍 Transformed providers from OCR tables:', transformedProviders);
       setProviders(transformedProviders);
@@ -642,15 +657,24 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       if (instances && instances.length > 0) {
         const instance = instances[0];
         console.log('📝 Loading existing instance:', instance);
-        
+
         // Extract credentials from JSONB
         const credentials = instance.credentials || {};
         const configData = instance.config_data || {};
-        
+
+        // For CompDF, credentials might be in the credentials object
+        let apiKeyValue = '';
+        if (provider.id === 'compdf') {
+          // CompDF uses publicKey/secretKey, don't show in API Key field
+          apiKeyValue = '';
+        } else {
+          apiKeyValue = credentials.apiKey || credentials.api_key || '';
+        }
+
         setFormData({
           instanceName: instance.instance_name,
           providerId: provider.id,
-          apiKey: credentials.apiKey || credentials.api_key || '',
+          apiKey: apiKeyValue,
           endpoint: configData.endpoint || '',
           configData: JSON.stringify(configData, null, 2)
         });
@@ -707,13 +731,29 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       }
 
       // Parse config data
-      let configData = {};
+      let configData: any = {};
       if (formData.configData) {
         try {
           configData = JSON.parse(formData.configData);
         } catch (e) {
           throw new Error('Invalid JSON in config data');
         }
+      }
+
+      // Build credentials object based on provider type
+      let credentials: any = {};
+
+      if (formData.providerId === 'compdf') {
+        // CompDF: publicKey and secretKey should be in config_data
+        if (configData.publicKey && configData.secretKey) {
+          credentials = {
+            publicKey: configData.publicKey,
+            secretKey: configData.secretKey
+          };
+        }
+      } else if (formData.apiKey) {
+        // Other providers: use apiKey field
+        credentials = { apiKey: formData.apiKey };
       }
 
       // Step 1: Get provider_config UUID from provider_id
@@ -727,6 +767,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       if (!providerConfig) throw new Error(`Provider config not found for ${formData.providerId}`);
 
       console.log('🔍 Saving with provider_config UUID:', providerConfig.id);
+      console.log('💾 Credentials:', credentials);
+      console.log('💾 Config data:', configData);
 
       // Step 2: Check if instance already exists
       const { data: existingInstances } = await supabase
@@ -742,7 +784,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         const result = await supabase
           .from('ocr_instance_configs')
           .update({
-            credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
+            credentials: credentials,
             config_data: configData,
             enabled: true,
             updated_at: new Date().toISOString()
@@ -757,7 +799,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           .insert({
             instance_name: formData.instanceName,
             provider_config_id: providerConfig.id, // Use UUID from provider_configs
-            credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
+            credentials: credentials,
             enabled: true,
             config_data: configData,
             created_at: new Date().toISOString(),
@@ -960,18 +1002,41 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
       {/* Vercel-style Provider Cards */}
       <div className="space-y-3">
-        {filteredProviders.map((provider) => {
+        {filteredProviders.map((provider, index) => {
           const isEnabled = provider.enabled;
-          const hasApiKey = !!provider.apiKey;
-          const isActive = provider.id === activeProvider;
+          const hasApiKey = provider.hasCredentials || !!provider.apiKey;
+          const isActive = provider.isDefault;
           const isProtected = isActive; // Cannot select active provider for deletion
-          
+
+          // Determine card background and border color based on state
+          let cardClasses = 'border rounded-lg p-4 transition-all hover:border-gray-400';
+          if (isEnabled && hasApiKey) {
+            // Fully configured and enabled - green
+            cardClasses += ' bg-green-50 border-green-300 hover:border-green-400';
+          } else if (isEnabled && !hasApiKey) {
+            // Enabled but missing credentials - yellow/warning
+            cardClasses += ' bg-amber-50 border-amber-300 hover:border-amber-400';
+          } else {
+            // Disabled - gray
+            cardClasses += ' bg-gray-50 border-gray-200';
+          }
+
           return (
-            <div key={provider.id} className={`
-              border border-gray-200 rounded-lg p-4 transition-all hover:border-gray-300
-              ${isEnabled ? 'bg-gray-50 border-gray-300' : 'bg-white'}
-            `}>
+            <div key={provider.id} className={cardClasses}>
               <div className="flex items-center gap-3">
+                {/* Priority Badge */}
+                <div className="flex flex-col items-center gap-1">
+                  <div className={`
+                    w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
+                    ${isEnabled ? (index === 0 ? 'bg-orange-500 text-white' : index === 1 ? 'bg-blue-500 text-white' : 'bg-gray-400 text-white') : 'bg-gray-200 text-gray-500'}
+                  `}>
+                    {index + 1}
+                  </div>
+                  <span className="text-xs text-gray-500">
+                    {isEnabled ? (index === 0 ? '1st' : index === 1 ? '2nd' : index === 2 ? '3rd' : `${index + 1}th`) : '-'}
+                  </span>
+                </div>
+
                 {/* Checkbox */}
                 <input
                   type="checkbox"
@@ -989,7 +1054,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
                       provider.id === 'tesseract' ? 'bg-blue-100' :
-                      provider.id === 'ocrspace' ? 'bg-green-100' :
+                      provider.id === 'ocr_space' ? 'bg-green-100' :
                       provider.id === 'google_vision' ? 'bg-purple-100' :
                       provider.id === 'compdf' ? 'bg-orange-100' : 'bg-gray-100'
                     }`}>
@@ -1001,37 +1066,48 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                       <div className="flex items-center gap-2 mb-1">
                         <h4 className="font-medium text-gray-900">{provider.name}</h4>
                         {isActive && (
-                          <Badge variant="outline" className="text-xs text-orange-600 border-orange-200">
-                            Active
+                          <Badge variant="default" className="text-xs bg-orange-600 text-white border-orange-600">
+                            Active Default
                           </Badge>
                         )}
                         {isEnabled && hasApiKey && (
-                          <CheckCircle className="w-4 h-4 text-green-500" />
+                          <CheckCircle className="w-4 h-4 text-green-600" />
                         )}
                         {isEnabled && !hasApiKey && (
-                          <AlertCircle className="w-4 h-4 text-amber-500" />
+                          <div title="Missing credentials">
+                            <AlertCircle className="w-4 h-4 text-amber-600" />
+                          </div>
                         )}
                       </div>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-gray-600">
                         {provider.description}
                       </p>
-                      {isEnabled && (
-                        <div className="flex items-center gap-2 mt-2">
-                          <Badge variant={hasApiKey ? "default" : "secondary"} className="text-xs">
-                            {hasApiKey ? "Configured" : "Setup required"}
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        {isEnabled && (
+                          <Badge variant={hasApiKey ? "default" : "secondary"} className={`text-xs ${hasApiKey ? 'bg-green-600' : 'bg-amber-500'}`}>
+                            {hasApiKey ? "✓ Configured" : "⚠ Setup required"}
                           </Badge>
-                        </div>
-                      )}
+                        )}
+                        {!isEnabled && (
+                          <Badge variant="outline" className="text-xs text-gray-500 border-gray-300">
+                            Disabled
+                          </Badge>
+                        )}
+                        <span className="text-xs text-gray-500">
+                          Priority: {provider.priority || 100}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
                     {isEnabled && (
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => handleTestProvider(provider)}
+                        className="min-h-[40px]"
                       >
                         <TestTube className="h-4 w-4 mr-1" />
                         Test
@@ -1041,10 +1117,10 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                       checked={isEnabled}
                       onCheckedChange={(checked) => handleProviderToggle(provider, checked)}
                     />
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      className="text-gray-500 hover:text-gray-700"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-gray-500 hover:text-gray-700 min-h-[40px]"
                       onClick={() => handleConfigureProvider(provider)}
                     >
                       <Settings className="h-4 w-4" />
