@@ -12,9 +12,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
+
+type FilterType = 'all' | 'active' | 'inactive';
 
 interface OCRProvider {
   id: string;
@@ -44,6 +46,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
   const [isLoading, setIsLoading] = useState(true);
   const [showApiKeys, setShowApiKeys] = useState(false);
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [filterType, setFilterType] = useState<FilterType>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [formData, setFormData] = useState<ConfigFormData>({
     instanceName: '',
     providerId: '',
@@ -263,6 +267,152 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
   useEffect(() => {
     loadData();
   }, []);
+
+  // Filter providers
+  const filteredProviders = providers.filter(provider => {
+    if (filterType === 'active') return provider.enabled;
+    if (filterType === 'inactive') return !provider.enabled;
+    return true;
+  });
+
+  // Bulk selection handlers
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === filteredProviders.length && filteredProviders.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredProviders.map(p => p.id)));
+    }
+  };
+
+  // Bulk operations
+  const handleBulkEnable = async (enable: boolean) => {
+    if (selectedIds.size === 0) return;
+
+    const count = selectedIds.size;
+    const action = enable ? 'bật' : 'tắt';
+    if (!confirm(`Bạn có chắc chắn muốn ${action} ${count} provider(s)?`)) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const { error } = await supabase
+            .from('ocr_instance_configs')
+            .update({ 
+              is_active: enable,
+              updated_at: new Date().toISOString()
+            })
+            .eq('provider_id', id);
+
+          if (error) throw error;
+          successCount++;
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to ${action} provider ${id}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Bulk Operation Success",
+          description: `Đã ${action} ${successCount} provider(s)`,
+          variant: "default"
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Bulk Operation Warning",
+          description: `Lỗi khi ${action} ${errorCount} provider(s)`,
+          variant: "destructive"
+        });
+      }
+
+      setSelectedIds(new Set());
+      await loadData();
+      onConfigChange?.();
+    } catch (error) {
+      toast({
+        title: "Bulk Operation Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    // Check if trying to delete active provider
+    const hasActive = Array.from(selectedIds).some(id => id === activeProvider);
+    if (hasActive) {
+      toast({
+        title: "Cannot Delete Active Provider",
+        description: "Please deactivate the provider first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const count = selectedIds.size;
+    if (!confirm(`Xóa ${count} provider instance(s)? Hành động này không thể hoàn tác.`)) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const { error } = await supabase
+            .from('ocr_instance_configs')
+            .delete()
+            .eq('provider_id', id);
+
+          if (error) throw error;
+          successCount++;
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to delete provider ${id}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Bulk Delete Success",
+          description: `Đã xóa ${successCount} instance(s)`,
+          variant: "default"
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Bulk Delete Warning",
+          description: `Lỗi khi xóa ${errorCount} instance(s)`,
+          variant: "destructive"
+        });
+      }
+
+      setSelectedIds(new Set());
+      await loadData();
+      onConfigChange?.();
+    } catch (error) {
+      toast({
+        title: "Bulk Delete Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
 
   const handleProviderToggle = async (provider: OCRProvider, enabled: boolean) => {
     try {
@@ -651,87 +801,192 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         </div>
       </div>
 
+      {/* Filter & Bulk Actions */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        {/* Filter Buttons */}
+        <div className="flex gap-2">
+          <Button
+            variant={filterType === 'all' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('all')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            All ({providers.length})
+          </Button>
+          <Button
+            variant={filterType === 'active' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('active')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Active ({providers.filter(p => p.enabled).length})
+          </Button>
+          <Button
+            variant={filterType === 'inactive' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('inactive')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Inactive ({providers.filter(p => !p.enabled).length})
+          </Button>
+        </div>
+
+        {/* Bulk Actions */}
+        {selectedIds.size > 0 && (
+          <div className="flex gap-2">
+            <Button
+              onClick={() => handleBulkEnable(true)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Bật {selectedIds.size} mục
+            </Button>
+            <Button
+              onClick={() => handleBulkEnable(false)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <XCircle className="h-4 w-4 mr-2" />
+              Tắt {selectedIds.size} mục
+            </Button>
+            <Button
+              onClick={handleBulkDelete}
+              variant="destructive"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Xóa {selectedIds.size} mục
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Select All Toolbar */}
+      {filteredProviders.length > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={selectedIds.size === filteredProviders.length && filteredProviders.length > 0}
+            onChange={handleSelectAll}
+            className="h-4 w-4 rounded border-gray-300"
+            aria-label="Chọn tất cả providers"
+          />
+          <span className="text-muted-foreground">
+            {selectedIds.size > 0
+              ? `Đã chọn ${selectedIds.size} / ${filteredProviders.length}`
+              : 'Chọn tất cả'}
+          </span>
+        </div>
+      )}
+
       {/* Vercel-style Provider Cards */}
       <div className="space-y-3">
-        {providers.map((provider) => {
+        {filteredProviders.map((provider) => {
           const isEnabled = provider.enabled;
           const hasApiKey = !!provider.apiKey;
           const isActive = provider.id === activeProvider;
+          const isProtected = isActive; // Cannot select active provider for deletion
           
           return (
             <div key={provider.id} className={`
               border border-gray-200 rounded-lg p-4 transition-all hover:border-gray-300
               ${isEnabled ? 'bg-gray-50 border-gray-300' : 'bg-white'}
             `}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    provider.id === 'tesseract' ? 'bg-blue-100' :
-                    provider.id === 'ocrspace' ? 'bg-green-100' :
-                    provider.id === 'google_vision' ? 'bg-purple-100' :
-                    provider.id === 'compdf' ? 'bg-orange-100' : 'bg-gray-100'
-                  }`}>
-                    <span className={`text-lg ${getProviderColor(provider.id)}`}>
-                      {getProviderIcon(provider.id)}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-medium text-gray-900">{provider.name}</h4>
-                      {isActive && (
-                        <Badge variant="outline" className="text-xs text-orange-600 border-orange-200">
-                          Active
-                        </Badge>
-                      )}
-                      {isEnabled && hasApiKey && (
-                        <CheckCircle className="w-4 h-4 text-green-500" />
-                      )}
-                      {isEnabled && !hasApiKey && (
-                        <AlertCircle className="w-4 h-4 text-amber-500" />
+              <div className="flex items-center gap-3">
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(provider.id)}
+                  onChange={() => handleSelectToggle(provider.id)}
+                  disabled={isProtected}
+                  className={`h-4 w-4 rounded border-gray-300 ${
+                    isProtected ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
+                  aria-label={`Select ${provider.name}`}
+                />
+
+                {/* Content */}
+                <div className="flex items-center justify-between flex-1">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      provider.id === 'tesseract' ? 'bg-blue-100' :
+                      provider.id === 'ocrspace' ? 'bg-green-100' :
+                      provider.id === 'google_vision' ? 'bg-purple-100' :
+                      provider.id === 'compdf' ? 'bg-orange-100' : 'bg-gray-100'
+                    }`}>
+                      <span className={`text-lg ${getProviderColor(provider.id)}`}>
+                        {getProviderIcon(provider.id)}
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h4 className="font-medium text-gray-900">{provider.name}</h4>
+                        {isActive && (
+                          <Badge variant="outline" className="text-xs text-orange-600 border-orange-200">
+                            Active
+                          </Badge>
+                        )}
+                        {isEnabled && hasApiKey && (
+                          <CheckCircle className="w-4 h-4 text-green-500" />
+                        )}
+                        {isEnabled && !hasApiKey && (
+                          <AlertCircle className="w-4 h-4 text-amber-500" />
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-500">
+                        {provider.description}
+                      </p>
+                      {isEnabled && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <Badge variant={hasApiKey ? "default" : "secondary"} className="text-xs">
+                            {hasApiKey ? "Configured" : "Setup required"}
+                          </Badge>
+                        </div>
                       )}
                     </div>
-                    <p className="text-sm text-gray-500">
-                      {provider.description}
-                    </p>
-                    {isEnabled && (
-                      <div className="flex items-center gap-2 mt-2">
-                        <Badge variant={hasApiKey ? "default" : "secondary"} className="text-xs">
-                          {hasApiKey ? "Configured" : "Setup required"}
-                        </Badge>
-                      </div>
-                    )}
                   </div>
-                </div>
-                
-                <div className="flex items-center gap-2">
-                  {isEnabled && (
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
+                    {isEnabled && (
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => handleTestProvider(provider)}
+                      >
+                        <TestTube className="h-4 w-4 mr-1" />
+                        Test
+                      </Button>
+                    )}
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={(checked) => handleProviderToggle(provider, checked)}
+                    />
                     <Button 
-                      variant="outline" 
+                      variant="ghost" 
                       size="sm" 
-                      onClick={() => handleTestProvider(provider)}
+                      className="text-gray-500 hover:text-gray-700"
+                      onClick={() => handleConfigureProvider(provider)}
                     >
-                      <TestTube className="h-4 w-4 mr-1" />
-                      Test
+                      <Settings className="h-4 w-4" />
                     </Button>
-                  )}
-                  <Switch
-                    checked={isEnabled}
-                    onCheckedChange={(checked) => handleProviderToggle(provider, checked)}
-                  />
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="text-gray-500 hover:text-gray-700"
-                    onClick={() => handleConfigureProvider(provider)}
-                  >
-                    <Settings className="h-4 w-4" />
-                  </Button>
+                  </div>
                 </div>
               </div>
             </div>
           );
         })}
       </div>
+
+      {filteredProviders.length === 0 && providers.length > 0 && (
+        <div className="text-center py-8 text-gray-500">
+          <p>Không tìm thấy provider nào phù hợp với bộ lọc</p>
+        </div>
+      )}
 
       {/* Configuration Dialog */}
       <Dialog open={configDialogOpen} onOpenChange={setConfigDialogOpen}>

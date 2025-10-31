@@ -4,7 +4,7 @@
  * Supports 9+ providers from database
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,9 +12,11 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, TestTube, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
+import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
+
+type FilterType = 'all' | 'active' | 'inactive';
 
 interface AIProviderStatusInlineProps {
   onConfigChange?: () => void;
@@ -47,6 +49,8 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [filterType, setFilterType] = useState<FilterType>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [formData, setFormData] = useState<ConfigFormData>({
     providerId: '',
     name: '',
@@ -104,6 +108,115 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
   useEffect(() => {
     loadData();
   }, []);
+
+  // Filter providers
+  const filteredProviders = providers.filter(provider => {
+    if (filterType === 'active') return provider.enabled;
+    if (filterType === 'inactive') return !provider.enabled;
+    return true;
+  });
+
+  // Bulk selection handlers
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === filteredProviders.length && filteredProviders.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredProviders.map(p => p.id)));
+    }
+  };
+
+  // Bulk operations
+  const handleBulkEnable = async (enable: boolean) => {
+    if (selectedIds.size === 0) return;
+
+    const count = selectedIds.size;
+    const action = enable ? 'bật' : 'tắt';
+    if (!confirm(`Bạn có chắc chắn muốn ${action} ${count} provider(s)?`)) return;
+
+    try {
+      const updatedProviders = providers.map(p =>
+        selectedIds.has(p.id) ? { ...p, enabled: enable } : p
+      );
+
+      const { error } = await supabase
+        .from('app_config')
+        .update({ value: JSON.stringify(updatedProviders) })
+        .eq('key', 'ai_providers_list');
+
+      if (error) throw error;
+
+      setProviders(updatedProviders);
+      toast({
+        title: "Bulk Operation Success",
+        description: `Đã ${action} ${count} provider(s)`,
+        variant: "default"
+      });
+
+      setSelectedIds(new Set());
+      onConfigChange?.();
+    } catch (error) {
+      toast({
+        title: "Bulk Operation Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    // Check if trying to delete active provider
+    const hasActive = Array.from(selectedIds).some(id => id === activeProviderId);
+    if (hasActive) {
+      toast({
+        title: "Cannot Delete Active Provider",
+        description: "Please deactivate the provider first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const count = selectedIds.size;
+    if (!confirm(`Xóa ${count} provider(s)? Hành động này không thể hoàn tác.`)) return;
+
+    try {
+      const updatedProviders = providers.filter(p => !selectedIds.has(p.id));
+
+      const { error } = await supabase
+        .from('app_config')
+        .update({ value: JSON.stringify(updatedProviders) })
+        .eq('key', 'ai_providers_list');
+
+      if (error) throw error;
+
+      setProviders(updatedProviders);
+      toast({
+        title: "Bulk Delete Success",
+        description: `Đã xóa ${count} provider(s)`,
+        variant: "default"
+      });
+
+      setSelectedIds(new Set());
+      onConfigChange?.();
+    } catch (error) {
+      toast({
+        title: "Bulk Delete Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
 
   const handleProviderToggle = async (providerId: string, enabled: boolean) => {
     try {
@@ -256,67 +369,178 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         </div>
       </div>
 
+      {/* Filter & Bulk Actions */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        {/* Filter Buttons */}
+        <div className="flex gap-2">
+          <Button
+            variant={filterType === 'all' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('all')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            All ({providers.length})
+          </Button>
+          <Button
+            variant={filterType === 'active' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('active')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Active ({providers.filter(p => p.enabled).length})
+          </Button>
+          <Button
+            variant={filterType === 'inactive' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('inactive')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Inactive ({providers.filter(p => !p.enabled).length})
+          </Button>
+        </div>
+
+        {/* Bulk Actions */}
+        {selectedIds.size > 0 && (
+          <div className="flex gap-2">
+            <Button
+              onClick={() => handleBulkEnable(true)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Bật {selectedIds.size} mục
+            </Button>
+            <Button
+              onClick={() => handleBulkEnable(false)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <XCircle className="h-4 w-4 mr-2" />
+              Tắt {selectedIds.size} mục
+            </Button>
+            <Button
+              onClick={handleBulkDelete}
+              variant="destructive"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Xóa {selectedIds.size} mục
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Select All Toolbar */}
+      {filteredProviders.length > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={selectedIds.size === filteredProviders.length && filteredProviders.length > 0}
+            onChange={handleSelectAll}
+            className="h-4 w-4 rounded border-gray-300"
+            aria-label="Chọn tất cả providers"
+          />
+          <span className="text-muted-foreground">
+            {selectedIds.size > 0
+              ? `Đã chọn ${selectedIds.size} / ${filteredProviders.length}`
+              : 'Chọn tất cả'}
+          </span>
+        </div>
+      )}
+
       {/* Provider Cards */}
       <div className="space-y-3">
-        {providers.map((provider) => {
+        {filteredProviders.map((provider) => {
           const isEnabled = provider.enabled;
           const hasApiKey = !!provider.apiKey;
+          const isActive = provider.id === activeProviderId;
+          const isProtected = isActive; // Cannot select active provider for deletion
 
           return (
             <div key={provider.id} className={`
               border border-gray-200 rounded-lg p-4 transition-all hover:border-gray-300
               ${isEnabled ? 'bg-gray-50 border-gray-300' : 'bg-white'}
             `}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getProviderColor(provider.provider)}`}>
-                    <span className="text-lg">
-                      {getProviderIcon(provider.provider)}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-medium text-gray-900">{provider.name}</h4>
-                      {isEnabled && hasApiKey && (
-                        <CheckCircle className="w-4 h-4 text-green-500" />
+              <div className="flex items-center gap-3">
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(provider.id)}
+                  onChange={() => handleSelectToggle(provider.id)}
+                  disabled={isProtected}
+                  className={`h-4 w-4 rounded border-gray-300 ${
+                    isProtected ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
+                  aria-label={`Select ${provider.name}`}
+                />
+
+                {/* Content */}
+                <div className="flex items-center justify-between flex-1">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getProviderColor(provider.provider)}`}>
+                      <span className="text-lg">
+                        {getProviderIcon(provider.provider)}
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h4 className="font-medium text-gray-900">{provider.name}</h4>
+                        {isActive && (
+                          <Badge variant="outline" className="text-xs text-orange-600 border-orange-200">
+                            Active
+                          </Badge>
+                        )}
+                        {isEnabled && hasApiKey && (
+                          <CheckCircle className="w-4 h-4 text-green-500" />
+                        )}
+                        {isEnabled && !hasApiKey && (
+                          <AlertCircle className="w-4 h-4 text-amber-500" />
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-500">{provider.model}</p>
+                      {provider.description && (
+                        <p className="text-xs text-gray-400 mt-1">{provider.description}</p>
                       )}
-                      {isEnabled && !hasApiKey && (
-                        <AlertCircle className="w-4 h-4 text-amber-500" />
+                      {isEnabled && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <Badge variant={hasApiKey ? "default" : "secondary"} className="text-xs">
+                            {hasApiKey ? "Configured" : "Setup required"}
+                          </Badge>
+                        </div>
                       )}
                     </div>
-                    <p className="text-sm text-gray-500">{provider.model}</p>
-                    {provider.description && (
-                      <p className="text-xs text-gray-400 mt-1">{provider.description}</p>
-                    )}
-                    {isEnabled && (
-                      <div className="flex items-center gap-2 mt-2">
-                        <Badge variant={hasApiKey ? "default" : "secondary"} className="text-xs">
-                          {hasApiKey ? "Configured" : "Setup required"}
-                        </Badge>
-                      </div>
-                    )}
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <Switch
-                    checked={isEnabled}
-                    onCheckedChange={(checked) => handleProviderToggle(provider.id, checked)}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-gray-500 hover:text-gray-700"
-                    onClick={() => handleConfigureProvider(provider)}
-                  >
-                    <Settings className="h-4 w-4" />
-                  </Button>
+                  {/* Actions */}
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={(checked) => handleProviderToggle(provider.id, checked)}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-gray-500 hover:text-gray-700"
+                      onClick={() => handleConfigureProvider(provider)}
+                    >
+                      <Settings className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
           );
         })}
       </div>
+
+      {filteredProviders.length === 0 && providers.length > 0 && (
+        <div className="text-center py-8 text-gray-500">
+          <p>Không tìm thấy provider nào phù hợp với bộ lọc</p>
+        </div>
+      )}
 
       {providers.length === 0 && (
         <div className="text-center py-8 text-gray-500">
