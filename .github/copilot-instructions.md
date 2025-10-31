@@ -97,6 +97,138 @@ const emailHost = 'smtp.gmail.com'; // WRONG
 ✅ Use DOMPurify.sanitize() for ANY user-generated HTML
 ```
 
+### 6. UI Standards - Vercel Design Compliance (MANDATORY)
+```
+❌ NEVER create list views without filter & bulk operations
+❌ NEVER skip protection rules (active/default items cannot be deleted)
+✅ ALWAYS implement Pattern 8 from docs/design/UI_DESIGN_SYSTEM_VERCEL_STANDARD.md
+✅ ALWAYS add: Filters (All/Active/Inactive) + Checkboxes + Bulk Actions
+✅ ALWAYS include confirmation dialogs for destructive operations
+```
+
+**Required UI Components for ALL List Views:**
+
+1. **Filter Buttons** (Top of list):
+   ```tsx
+   // 3-state filter: All / Active / Inactive
+   <Button variant={filterType === 'all' ? 'default' : 'outline'}>
+     All ({totalCount})
+   </Button>
+   <Button variant={filterType === 'active' ? 'default' : 'outline'}>
+     Active ({activeCount})
+   </Button>
+   <Button variant={filterType === 'inactive' ? 'default' : 'outline'}>
+     Inactive ({inactiveCount})
+   </Button>
+   ```
+
+2. **Bulk Selection Toolbar**:
+   ```tsx
+   // Select all checkbox with status
+   <input
+     type="checkbox"
+     checked={selectedIds.size === filteredItems.length}
+     onChange={handleSelectAll}
+     aria-label="Chọn tất cả"
+   />
+   <span>
+     {selectedIds.size > 0
+       ? `Đã chọn ${selectedIds.size} / ${filteredItems.length}`
+       : 'Chọn tất cả'}
+   </span>
+   ```
+
+3. **Bulk Action Buttons** (Only show when items selected):
+   ```tsx
+   {selectedIds.size > 0 && (
+     <>
+       <Button onClick={() => handleBulkEnable(true)}>
+         <CheckCircle className="h-4 w-4 mr-2" />
+         Bật {selectedIds.size} mục
+       </Button>
+       <Button onClick={() => handleBulkEnable(false)}>
+         <XCircle className="h-4 w-4 mr-2" />
+         Tắt {selectedIds.size} mục
+       </Button>
+       <Button onClick={handleBulkDelete} variant="destructive">
+         <Trash2 className="h-4 w-4 mr-2" />
+         Xóa {selectedIds.size} mục
+       </Button>
+     </>
+   )}
+   ```
+
+4. **Individual Item Checkboxes** (Each list item):
+   ```tsx
+   <input
+     type="checkbox"
+     checked={selectedIds.has(item.id)}
+     onChange={() => handleSelectToggle(item.id)}
+     disabled={isProtected(item)} // Active/default items
+     className={isProtected(item) ? 'opacity-50 cursor-not-allowed' : ''}
+     aria-label={`Select ${item.name}`}
+   />
+   ```
+
+5. **Protection Logic** (MANDATORY):
+   ```typescript
+   // Disable checkbox for protected items
+   const isProtected = (item) => item.isActive || item.isDefault;
+   
+   // Block deletion of protected items
+   const handleBulkDelete = async () => {
+     const hasProtected = Array.from(selectedIds).some(id => isProtected(id));
+     if (hasProtected) {
+       toast.error('Không thể xóa items được bảo vệ');
+       return;
+     }
+     // ... proceed with deletion
+   };
+   ```
+
+6. **Batch Error Handling** (REQUIRED):
+   ```typescript
+   let successCount = 0;
+   let errorCount = 0;
+   
+   for (const id of selectedIds) {
+     try {
+       await deleteItem(id);
+       successCount++;
+     } catch (error) {
+       errorCount++;
+       console.error(`Failed to delete ${id}:`, error);
+     }
+   }
+   
+   if (successCount > 0) toast.success(`Đã xóa ${successCount} item(s)`);
+   if (errorCount > 0) toast.error(`Lỗi khi xóa ${errorCount} item(s)`);
+   ```
+
+7. **Touch-Friendly Sizing**:
+   ```tsx
+   // Minimum touch target: 44px mobile / 40px desktop
+   className="min-h-[44px] md:min-h-[40px]"
+   ```
+
+**Examples to Reference:**
+- ✅ `src/components/ai-config/AIProviderStatusInline.tsx` - Full implementation
+- ✅ `src/components/ocr-config/OCRProviderStatusInline.tsx` - Full implementation  
+- ✅ `src/components/OCRProviderList.tsx` - Bulk operations reference
+- 📖 `docs/design/UI_DESIGN_SYSTEM_VERCEL_STANDARD.md` - Complete pattern spec
+
+**Checklist for New List Views:**
+- [ ] Filter buttons (All/Active/Inactive) with counts
+- [ ] Select All checkbox + status text
+- [ ] Individual checkboxes per item
+- [ ] Bulk action buttons (show only when selected)
+- [ ] Protected items disabled (active/default)
+- [ ] Confirmation dialog for destructive actions
+- [ ] Detailed success/error feedback
+- [ ] Clear selection after bulk operation
+- [ ] Empty state for filtered results
+- [ ] Touch-friendly button sizes (44px/40px)
+
 ## 🛠️ Developer Workflows
 
 ### Essential Commands (PowerShell)
