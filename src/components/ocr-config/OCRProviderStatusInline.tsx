@@ -100,7 +100,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       if (instancesResult.data) {
         console.log('📊 Instance Configs Details:');
         instancesResult.data.forEach(i => {
-          console.log(`  - ${i.instance_name}: provider=${i.provider_id}, is_active=${i.is_active}`);
+          console.log(`  - ${i.instance_name}: provider=${i.provider_id}, enabled=${i.enabled}`);
         });
       }
 
@@ -136,11 +136,11 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             instance.api_key || instance.credentials || instance.auth_token
           );
 
-          // Determine if provider is enabled (has at least one active instance OR provider config enabled)
-          const hasActiveInstance = associatedInstances.some(instance => instance.is_active === true);
-          const isActive = hasActiveInstance || (providerConfig.enabled && associatedInstances.length > 0);
+          // Determine if provider is enabled (has at least one enabled instance OR provider config enabled)
+          const hasEnabledInstance = associatedInstances.some(instance => instance.enabled === true);
+          const isActive = hasEnabledInstance || (providerConfig.enabled && associatedInstances.length > 0);
 
-          console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, hasActiveInstance=${hasActiveInstance}, final=${isActive}`);
+          console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, hasEnabledInstance=${hasEnabledInstance}, final=${isActive}`);
 
           // Get the most recent instance for last_checked
           const latestInstance = associatedInstances
@@ -174,7 +174,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           const hasCredentials = instances.some((instance: any) => 
             instance.api_key || instance.credentials || instance.auth_token
           );
-          const isActive = instances.some((instance: any) => instance.is_active === true);
+          const isActive = instances.some((instance: any) => instance.enabled === true);
 
           transformedProviders.push({
             id: providerId,
@@ -311,7 +311,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           const { error } = await supabase
             .from('ocr_instance_configs')
             .update({ 
-              is_active: enable,
+              enabled: enable,
               updated_at: new Date().toISOString()
             })
             .eq('provider_id', id);
@@ -416,31 +416,74 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
   const handleProviderToggle = async (provider: OCRProvider, enabled: boolean) => {
     try {
-      // Update all instances of this provider
-      const { error } = await supabase
+      console.log(`🔄 Toggling provider ${provider.id} to ${enabled ? 'enabled' : 'disabled'}...`);
+      
+      // Step 1: Get provider_config UUID from provider_id
+      const { data: providerConfig, error: providerError } = await supabase
+        .from('ocr_provider_configs')
+        .select('id')
+        .eq('provider_id', provider.id)
+        .single();
+
+      if (providerError || !providerConfig) {
+        console.error('❌ Provider config not found:', providerError);
+        throw new Error(`Provider ${provider.id} not found in database`);
+      }
+
+      console.log(`✅ Found provider config UUID: ${providerConfig.id}`);
+
+      // Step 2: Update all instances of this provider (using provider_config_id UUID)
+      const { error: updateError, count } = await supabase
         .from('ocr_instance_configs')
         .update({ 
-          is_active: enabled,
+          enabled: enabled,  // ✅ FIX: Use 'enabled' not 'is_active'
+          updated_at: new Date().toISOString()
+        })
+        .eq('provider_config_id', providerConfig.id)
+        .select('*', { count: 'exact' });
+
+      if (updateError) {
+        console.error('❌ Update error:', updateError);
+        throw updateError;
+      }
+
+      console.log(`✅ Updated ${count || 0} instance(s) for provider ${provider.id}`);
+
+      // Step 3: Also update provider_configs.enabled field
+      const { error: providerUpdateError } = await supabase
+        .from('ocr_provider_configs')
+        .update({ 
+          enabled: enabled,
           updated_at: new Date().toISOString()
         })
         .eq('provider_id', provider.id);
 
-      if (error) throw error;
+      if (providerUpdateError) {
+        console.warn('⚠️ Failed to update provider config:', providerUpdateError);
+      }
 
-      // If enabling, also set as default if no default exists
+      // Step 4: If enabling and no instances exist, check if we should set as default
+      if (enabled && count === 0) {
+        console.warn(`⚠️ No instances found for provider ${provider.id}`);
+        console.warn('💡 You may need to configure an instance first');
+      }
+
+      // Step 5: If enabling, check if we should set as default
       if (enabled) {
-        // First, check if there's already a default
         const { data: currentDefault } = await supabase
-          .from('ocr_provider_configs')
-          .select('provider_id')
+          .from('ocr_instance_configs')
+          .select('id')
           .eq('is_default', true)
+          .limit(1)
           .single();
 
         if (!currentDefault) {
+          console.log(`💡 No default instance found, setting ${provider.id} as default`);
           await supabase
-            .from('ocr_provider_configs')
+            .from('ocr_instance_configs')
             .update({ is_default: true })
-            .eq('provider_id', provider.id);
+            .eq('provider_config_id', providerConfig.id)
+            .limit(1);
         }
       }
 
@@ -518,25 +561,25 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         {
           instance_name: 'compdf_default',
           provider_id: 'compdf',
-          is_active: false,
+          enabled: false,
           config_data: { endpoint: 'https://api.compdf.com/ocr' }
         },
         {
           instance_name: 'tesseract_local',
           provider_id: 'tesseract',
-          is_active: false,
+          enabled: false,
           config_data: { language: 'eng+vie' }
         },
         {
           instance_name: 'ocr_space_default',
           provider_id: 'ocr_space',
-          is_active: false,
+          enabled: false,
           config_data: { endpoint: 'https://api.ocr.space/parse/image' }
         },
         {
           instance_name: 'google_vision_default',
           provider_id: 'google_vision',
-          is_active: false,
+          enabled: false,
           config_data: { project_id: '' }
         }
       ];
@@ -670,7 +713,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             api_key: formData.apiKey,
             credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
             config_data: configData,
-            is_active: true,
+            enabled: true,
             updated_at: new Date().toISOString()
           })
           .eq('instance_name', formData.instanceName);
@@ -684,7 +727,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             provider_id: formData.providerId,
             api_key: formData.apiKey,
             credentials: formData.apiKey ? { apiKey: formData.apiKey } : {},
-            is_active: true,
+            enabled: true,
             config_data: configData,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
