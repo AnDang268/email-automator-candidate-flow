@@ -107,9 +107,27 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
   // Handle toggle enabled
   const handleToggle = async (id: string, enabled: boolean) => {
     try {
+      const provider = providers.find(p => p.id === id);
+      
+      // Validation: Check if provider requires API key
+      if (enabled && provider) {
+        const requiresApiKey = ['ocr_space', 'google_vision', 'compdf'].includes(provider.provider_name);
+        const hasApiKey = provider.config?.apiKey && provider.config.apiKey.trim() !== '';
+        
+        if (requiresApiKey && !hasApiKey) {
+          toast.error(
+            `Không thể bật ${provider.display_name}`,
+            {
+              description: 'Provider này cần API key. Vui lòng cấu hình API key trước khi bật.',
+              duration: 5000,
+            }
+          );
+          return;
+        }
+      }
+      
       const result = await OCRConfigCompatibilityService.toggleProvider(id, enabled);
       if (result.success) {
-        const provider = providers.find(p => p.id === id);
         toast.success(`Đã ${enabled ? 'bật' : 'tắt'} ${provider?.display_name}`);
         await loadProviders();
         onProviderChange?.();
@@ -337,6 +355,22 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
                       <Badge variant={provider.enabled ? 'default' : 'secondary'}>
                         {provider.enabled ? 'Bật' : 'Tắt'}
                       </Badge>
+                      
+                      {/* API Key Warning Badge */}
+                      {(() => {
+                        const requiresApiKey = ['ocr_space', 'google_vision', 'compdf'].includes(provider.provider_name);
+                        const hasApiKey = provider.config?.apiKey && provider.config.apiKey.trim() !== '';
+                        
+                        if (requiresApiKey && !hasApiKey) {
+                          return (
+                            <Badge variant="destructive" className="bg-orange-600">
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                              ⚠️ Setup required
+                            </Badge>
+                          );
+                        }
+                        return null;
+                      })()}
                     </div>
                     <p className="text-sm text-muted-foreground mb-2">
                       {provider.description}
@@ -359,10 +393,26 @@ export function OCRProviderList({ onProviderChange }: OCRProviderListProps) {
 
                   {/* Action Buttons */}
                   <div className="flex items-center gap-2">
-                  <Switch
-                    checked={provider.enabled}
-                    onCheckedChange={(checked) => handleToggle(provider.id, checked)}
-                  />
+                  {(() => {
+                    const requiresApiKey = ['ocr_space', 'google_vision', 'compdf'].includes(provider.provider_name);
+                    const hasApiKey = provider.config?.apiKey && provider.config.apiKey.trim() !== '';
+                    const isInvalidState = provider.enabled && requiresApiKey && !hasApiKey;
+                    
+                    return (
+                      <div className="flex flex-col items-end gap-1">
+                        <Switch
+                          checked={provider.enabled}
+                          onCheckedChange={(checked) => handleToggle(provider.id, checked)}
+                          disabled={isInvalidState}
+                        />
+                        {isInvalidState && (
+                          <span className="text-xs text-orange-600 font-medium">
+                            Cần API key
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {!provider.is_default && provider.enabled && (
                     <Button
