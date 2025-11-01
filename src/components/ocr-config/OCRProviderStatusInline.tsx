@@ -165,12 +165,31 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           // Check both instances AND provider default_config as fallback
           let hasCredentials = associatedInstances.some(instance => {
             const creds = instance.credentials || {};
+            
+            // DEBUG: Log credentials structure for CompDF
+            if (providerConfig.provider_id === 'compdf') {
+              console.log(`🔍 CompDF instance credentials:`, {
+                raw: instance.credentials,
+                apiKey: creds.apiKey,
+                api_key: creds.api_key,
+                publicKey: creds.publicKey,
+                secretKey: creds.secretKey,
+                hasAny: !!(creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey)
+              });
+            }
+            
             return creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey;
           });
           
           // FALLBACK: If no credentials in instances, check if provider has default_config
           if (!hasCredentials && providerConfig.default_config) {
             const defaultCfg = providerConfig.default_config;
+            
+            // DEBUG: Log default_config for CompDF
+            if (providerConfig.provider_id === 'compdf') {
+              console.log(`🔍 CompDF default_config:`, defaultCfg);
+            }
+            
             hasCredentials = !!(defaultCfg.publicKey || defaultCfg.secretKey || defaultCfg.apiKey);
             if (hasCredentials) {
               console.log(`📌 Provider ${providerConfig.provider_id}: Using credentials from default_config`);
