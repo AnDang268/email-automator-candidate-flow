@@ -87,21 +87,25 @@ export class SimpleAIProviderService extends BaseService {
         const providers: AIProvider[] = [];
 
         for (const [providerId, data] of providerMap) {
-          // Determine provider type and name
+          // Determine provider type - check database first, then fallback to ID
           let provider: 'google' | 'openai' | 'anthropic';
           let name: string;
 
-          if (providerId === 'gemini') {
+          const providerType = data.provider_type?.toLowerCase();
+          
+          if (providerType === 'google' || providerId === 'gemini') {
             provider = 'google';
-            name = `Gemini ${data.model || ''}`.trim();
-          } else if (providerId === 'openai') {
+            name = data.name || `Gemini ${data.model || ''}`.trim();
+          } else if (providerType === 'openai' || providerId === 'openai') {
             provider = 'openai';
-            name = `OpenAI ${data.model || ''}`.trim();
-          } else if (providerId === 'claude') {
+            name = data.name || `OpenAI ${data.model || ''}`.trim();
+          } else if (providerType === 'anthropic' || providerId === 'claude') {
             provider = 'anthropic';
-            name = `Claude ${data.model || ''}`.trim();
+            name = data.name || `Claude ${data.model || ''}`.trim();
           } else {
-            continue; // Unknown provider
+            // Custom provider - use stored provider_type or default to 'google'
+            provider = (providerType as any) || 'google';
+            name = data.name || `${providerId} ${data.model || ''}`.trim();
           }
 
           providers.push({
@@ -114,7 +118,7 @@ export class SimpleAIProviderService extends BaseService {
             endpoint: data.endpoint,
             maxTokens: data.max_tokens,
             temperature: data.temperature,
-            description: this.getProviderDescription(providerId, data.model)
+            description: data.description || this.getProviderDescription(providerId, data.model)
           });
         }
 
@@ -238,6 +242,157 @@ export class SimpleAIProviderService extends BaseService {
       },
       'updateProviderSettings',
       { providerId, settings }
+    );
+  }
+
+  /**
+   * Create new AI provider in database
+   * Inserts all required config keys for the provider
+   */
+  async createProvider(
+    providerId: string,
+    providerData: {
+      name?: string;
+      provider: 'google' | 'openai' | 'anthropic' | 'custom';
+      apiKey: string;
+      model: string;
+      endpoint?: string;
+      maxTokens?: number;
+      temperature?: number;
+      enabled?: boolean;
+    }
+  ): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        // Validate provider ID format (lowercase, alphanumeric, hyphens/underscores)
+        if (!/^[a-z0-9_-]+$/.test(providerId)) {
+          throw new Error('Provider ID must be lowercase alphanumeric with hyphens/underscores only');
+        }
+
+        // Check if provider already exists
+        const { data: existing } = await supabase
+          .from('app_config')
+          .select('key')
+          .like('key', `ai.providers.${providerId}.%`)
+          .limit(1);
+
+        if (existing && existing.length > 0) {
+          throw new Error(`Provider with ID '${providerId}' already exists`);
+        }
+
+        // Prepare config rows to insert
+        const configRows = [
+          {
+            key: `ai.providers.${providerId}.api_key`,
+            value: null,
+            encrypted_value: providerData.apiKey,
+            is_encrypted: true,
+            is_active: true,
+            description: `API key for ${providerId}`
+          },
+          {
+            key: `ai.providers.${providerId}.enabled`,
+            value: (providerData.enabled !== false).toString(), // Default true
+            encrypted_value: null,
+            is_encrypted: false,
+            is_active: true,
+            description: `Enable/disable ${providerId}`
+          },
+          {
+            key: `ai.providers.${providerId}.model`,
+            value: providerData.model,
+            encrypted_value: null,
+            is_encrypted: false,
+            is_active: true,
+            description: `Model name for ${providerId}`
+          },
+          {
+            key: `ai.providers.${providerId}.provider_type`,
+            value: providerData.provider,
+            encrypted_value: null,
+            is_encrypted: false,
+            is_active: true,
+            description: `Provider type for ${providerId}`
+          }
+        ];
+
+        // Add optional settings
+        if (providerData.endpoint) {
+          configRows.push({
+            key: `ai.providers.${providerId}.endpoint`,
+            value: providerData.endpoint,
+            encrypted_value: null,
+            is_encrypted: false,
+            is_active: true,
+            description: `API endpoint for ${providerId}`
+          });
+        }
+
+        if (providerData.maxTokens !== undefined) {
+          configRows.push({
+            key: `ai.providers.${providerId}.max_tokens`,
+            value: providerData.maxTokens.toString(),
+            encrypted_value: null,
+            is_encrypted: false,
+            is_active: true,
+            description: `Max tokens for ${providerId}`
+          });
+        }
+
+        if (providerData.temperature !== undefined) {
+          configRows.push({
+            key: `ai.providers.${providerId}.temperature`,
+            value: providerData.temperature.toString(),
+            encrypted_value: null,
+            is_encrypted: false,
+            is_active: true,
+            description: `Temperature for ${providerId}`
+          });
+        }
+
+        // Insert all rows
+        const { error } = await supabase
+          .from('app_config')
+          .insert(configRows);
+
+        if (error) throw error;
+
+        this.logger.info(`Created new AI provider: ${providerId}`, { 
+          providerId, 
+          provider: providerData.provider,
+          model: providerData.model 
+        });
+      },
+      'createProvider',
+      { providerId, provider: providerData.provider }
+    );
+  }
+
+  /**
+   * Delete AI provider from database
+   * Removes all config keys for the provider
+   */
+  async deleteProvider(providerId: string): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        // Check if provider is currently active
+        const activeResult = await this.getActiveProvider();
+        if (activeResult.success && activeResult.data?.id === providerId) {
+          throw new Error('Cannot delete active provider. Please activate another provider first.');
+        }
+
+        // Delete all config keys for this provider
+        const { error } = await supabase
+          .from('app_config')
+          .delete()
+          .like('key', `ai.providers.${providerId}.%`);
+
+        if (error) throw error;
+
+        this.logger.info(`Deleted AI provider: ${providerId}`, { providerId });
+      },
+      'deleteProvider',
+      { providerId }
     );
   }
 

@@ -12,7 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { simpleAIProviderService, type AIProvider } from '@/services/simpleAIProviderService';
 
@@ -29,6 +30,8 @@ interface ConfigFormData {
   model: string;
   temperature: number;
   maxTokens: number;
+  providerType: 'google' | 'openai' | 'anthropic' | 'custom';
+  endpoint?: string;
 }
 
 export default function AIProviderStatusInline({ onConfigChange }: AIProviderStatusInlineProps) {
@@ -36,6 +39,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [formData, setFormData] = useState<ConfigFormData>({
@@ -44,7 +48,9 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     apiKey: '',
     model: '',
     temperature: 0.7,
-    maxTokens: 2000
+    maxTokens: 2000,
+    providerType: 'google',
+    endpoint: ''
   });
 
   const loadData = async () => {
@@ -186,15 +192,12 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       // Delete each provider individually
       for (const providerId of selectedIds) {
         try {
-          // Delete all configs for this provider
-          // Pattern: ai.providers.{providerId}.*
-          const { error } = await supabase
-            .from('app_config')
-            .delete()
-            .like('key', `ai.providers.${providerId}.%`);
-
-          if (error) throw error;
-          successCount++;
+          const result = await simpleAIProviderService.deleteProvider(providerId);
+          if (result.success) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
         } catch (err) {
           errorCount++;
           console.error(`Failed to delete ${providerId}:`, err);
@@ -272,15 +275,74 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       apiKey: provider.apiKey || '',
       model: provider.model || '',
       temperature: provider.temperature || 0.7,
-      maxTokens: provider.maxTokens || 2000
+      maxTokens: provider.maxTokens || 2000,
+      providerType: provider.provider,
+      endpoint: provider.endpoint || ''
     });
     setConfigDialogOpen(true);
   };
 
-  const handleSaveConfig = async () => {
+  const handleAddProvider = () => {
+    setFormData({
+      providerId: '',
+      name: '',
+      apiKey: '',
+      model: '',
+      temperature: 0.7,
+      maxTokens: 2000,
+      providerType: 'google',
+      endpoint: ''
+    });
+    setAddDialogOpen(true);
+  };
+
+  const handleCreateProvider = async () => {
     try {
-      const provider = providers.find(p => p.id === formData.providerId);
-      if (!provider) return;
+      if (!formData.providerId || !formData.apiKey || !formData.model) {
+        toast({
+          title: "Validation Error",
+          description: "Provider ID, API Key, and Model are required",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const result = await simpleAIProviderService.createProvider(
+        formData.providerId.toLowerCase().replace(/[^a-z0-9_-]/g, '-'),
+        {
+          name: formData.name,
+          provider: formData.providerType,
+          apiKey: formData.apiKey,
+          model: formData.model,
+          endpoint: formData.endpoint,
+          temperature: formData.temperature,
+          maxTokens: formData.maxTokens,
+          enabled: true
+        }
+      );
+
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to create provider');
+      }
+
+      await loadData();
+      onConfigChange?.();
+      setAddDialogOpen(false);
+
+      toast({
+        title: "Provider Created",
+        description: `${formData.name || formData.providerId} has been added`,
+        variant: "default"
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to create provider",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleSaveConfig = async () => {
     try {
       const provider = providers.find(p => p.id === formData.providerId);
@@ -375,6 +437,10 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
             <Badge variant={activeProviderId ? "default" : "secondary"} className="px-2 py-1">
               {activeProviderId || 'No Active Provider'}
             </Badge>
+            <Button variant="default" size="sm" onClick={handleAddProvider}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Provider
+            </Button>
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4" />
             </Button>
@@ -628,6 +694,137 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
             </Button>
             <Button onClick={handleSaveConfig}>
               Save Configuration
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Provider Dialog */}
+      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Add New AI Provider</DialogTitle>
+            <DialogDescription>
+              Create a new AI provider configuration. Provider ID should be lowercase alphanumeric.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="newProviderId">
+                Provider ID <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="newProviderId"
+                placeholder="e.g., gemini-custom, my-openai"
+                value={formData.providerId}
+                onChange={(e) => setFormData({ ...formData, providerId: e.target.value.toLowerCase() })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Lowercase letters, numbers, hyphens, and underscores only
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="newProviderType">
+                Provider Type <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={formData.providerType}
+                onValueChange={(value) => setFormData({ ...formData, providerType: value as any })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select provider type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="google">Google (Gemini)</SelectItem>
+                  <SelectItem value="openai">OpenAI (GPT)</SelectItem>
+                  <SelectItem value="anthropic">Anthropic (Claude)</SelectItem>
+                  <SelectItem value="custom">Custom Provider</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="newName">Display Name (Optional)</Label>
+              <Input
+                id="newName"
+                placeholder="e.g., My Custom Gemini"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="newApiKey">
+                API Key <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="newApiKey"
+                type="password"
+                placeholder="Your API key (will be encrypted)"
+                value={formData.apiKey}
+                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="newModel">
+                Model <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="newModel"
+                placeholder="e.g., gemini-2.0-flash-exp, gpt-4o"
+                value={formData.model}
+                onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="newEndpoint">API Endpoint (Optional)</Label>
+              <Input
+                id="newEndpoint"
+                placeholder="e.g., https://api.example.com/v1"
+                value={formData.endpoint}
+                onChange={(e) => setFormData({ ...formData, endpoint: e.target.value })}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="newTemperature">Temperature</Label>
+                <Input
+                  id="newTemperature"
+                  type="number"
+                  min="0"
+                  max="2"
+                  step="0.1"
+                  value={formData.temperature}
+                  onChange={(e) => setFormData({ ...formData, temperature: parseFloat(e.target.value) })}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="newMaxTokens">Max Tokens</Label>
+                <Input
+                  id="newMaxTokens"
+                  type="number"
+                  min="100"
+                  max="100000"
+                  step="100"
+                  value={formData.maxTokens}
+                  onChange={(e) => setFormData({ ...formData, maxTokens: parseInt(e.target.value) })}
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleCreateProvider}>
+              Create Provider
             </Button>
           </DialogFooter>
         </DialogContent>
