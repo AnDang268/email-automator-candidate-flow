@@ -1403,6 +1403,12 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                     <Switch
                       checked={isEnabled}
                       onCheckedChange={(checked) => handleProviderToggle(provider, checked)}
+                      className={`
+                        ${isEnabled 
+                          ? 'data-[state=checked]:bg-blue-600' 
+                          : 'data-[state=unchecked]:bg-gray-300'
+                        }
+                      `}
                     />
                     <Button
                       variant="ghost"
