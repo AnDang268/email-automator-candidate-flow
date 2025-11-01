@@ -54,7 +54,9 @@ async function getAIProviders(supabase) {
       
       // Only include enabled providers with API keys
       if (providerName && config.enabled === 'true') {
-        const apiKey = config.api_key || process.env[`${providerName.toUpperCase()}_API_KEY`] || '';
+        // CRITICAL: Read API key from database ONLY (no hardcoded env vars)
+        // All config must come from app_config table per project guidelines
+        const apiKey = config.api_key || '';
         
         if (apiKey && apiKey.length > 0) {
           providers[providerName] = {
@@ -65,6 +67,8 @@ async function getAIProviders(supabase) {
             temperature: parseFloat(config.temperature) || 0.7,
             maxTokens: parseInt(config.max_tokens) || 4096
           };
+        } else {
+          console.warn(`⚠️ Provider ${providerName} is enabled but has no API key in database`);
         }
       }
     }
@@ -76,67 +80,42 @@ async function getAIProviders(supabase) {
   }
 
   // ⚠️ FALLBACK: Legacy format (ai.{provider}.{setting})
+  // NO HARDCODED VALUES - all from database per project rules
   console.log('⚠️ Falling back to legacy format: ai.{provider}.{setting}');
   const { data: legacyConfigs } = await supabase
     .from('app_config')
-    .select('key, value')
+    .select('key, value, encrypted_value, is_encrypted')
     .like('key', 'ai.%.%')
-    .not('key', 'like', 'ai.providers.%');
-
-  // Initialize default configs if not exists
-  const defaultConfigs = [
-    { key: 'ai.gemini.enabled', value: 'true' },
-    { key: 'ai.gemini.api_key', value: process.env.GEMINI_API_KEY || '' },
-    { key: 'ai.gemini.model', value: 'gemini-2.5-flash' },
-    { key: 'ai.active_provider', value: 'gemini-2.5-flash' }
-  ];
-
-  // Check existing keys to avoid conflicts
-  const existingKeys = configs?.map(c => c.key) || [];
-  const missingConfigs = defaultConfigs.filter(dc => !existingKeys.includes(dc.key));
-  
-  if (missingConfigs.length > 0) {
-    // Insert missing configs with proper app_config structure
-    const insertData = missingConfigs.map(mc => ({
-      key: mc.key,
-      value: mc.value,
-      description: `AI provider configuration for ${mc.key.split('.').pop()}`,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }));
-
-    await supabase
-      .from('app_config')
-      .insert(insertData);
-  }
-
-  // Re-fetch all configs after potential inserts
-  const { data: allConfigs } = await supabase
-    .from('app_config')
-    .select('key, value')
-    .like('key', 'ai.%.%');
+    .not('key', 'like', 'ai.providers.%')
+    .eq('is_active', true);
 
   // Build provider config object from legacy format
   const providerConfigs = {};
-  allConfigs?.forEach(config => {
+  legacyConfigs?.forEach(config => {
     const parts = config.key.split('.');
-    if (parts.length >= 3) {
+    if (parts.length >= 3 && parts[0] === 'ai') {
       const provider = parts[1]; // ai.{provider}.{setting}
       const setting = parts[2];
       
       if (!providerConfigs[provider]) {
         providerConfigs[provider] = {};
       }
-      providerConfigs[provider][setting] = config.value;
+      
+      // Use encrypted_value if available
+      const actualValue = config.is_encrypted && config.encrypted_value 
+        ? config.encrypted_value 
+        : config.value;
+      
+      providerConfigs[provider][setting] = actualValue;
     }
   });
 
-  // Only load enabled providers with API keys
+  // Only load enabled providers with API keys FROM DATABASE
   for (const [providerName, config] of Object.entries(providerConfigs)) {
     if (config.enabled === 'true' && config.api_key && config.api_key.length > 0) {
       providers[providerName] = {
         enabled: true,
-        apiKey: config.api_key,
+        apiKey: config.api_key,  // ✅ Database only, no env fallback per project rules
         model: config.model,
         endpoint: config.endpoint,
         temperature: parseFloat(config.temperature) || 0.7,
@@ -145,16 +124,24 @@ async function getAIProviders(supabase) {
     }
   }
 
+  if (Object.keys(providers).length === 0) {
+    console.warn('⚠️ No AI providers configured in database. Configure in System Admin → AI/ML tab.');
+  }
+
   return providers;
 }
 
 // Dynamic provider function creator
+// All config from database, no hardcoded values per project rules
 async function createProviderFunction(providerName, config) {
   switch (providerName) {
     case 'gemini':
       const { GoogleGenerativeAI } = await import('@google/generative-ai');
       return async (content, options = {}) => {
-        const genAI = new GoogleGenerativeAI(config.api_key);
+        if (!config.apiKey) {
+          throw new Error('Gemini API key not configured in database');
+        }
+        const genAI = new GoogleGenerativeAI(config.apiKey);
         const model = genAI.getGenerativeModel({ model: config.model });
         
         const result = await model.generateContent(content);
@@ -168,10 +155,12 @@ async function createProviderFunction(providerName, config) {
       };
 
     case 'openai':
-      if (!process.env.OPENAI_API_KEY && !config.api_key) return null;
       const { OpenAI } = await import('openai');
       return async (content, options = {}) => {
-        const openai = new OpenAI({ apiKey: config.api_key });
+        if (!config.apiKey) {
+          throw new Error('OpenAI API key not configured in database');
+        }
+        const openai = new OpenAI({ apiKey: config.apiKey });
         const completion = await openai.chat.completions.create({
           model: config.model,
           messages: [{ role: 'user', content }],
@@ -187,10 +176,12 @@ async function createProviderFunction(providerName, config) {
       };
 
     case 'claude':
-      if (!process.env.CLAUDE_API_KEY && !config.api_key) return null;
       const { Anthropic } = await import('@anthropic-ai/sdk');
       return async (content, options = {}) => {
-        const anthropic = new Anthropic({ apiKey: config.api_key });
+        if (!config.apiKey) {
+          throw new Error('Claude API key not configured in database');
+        }
+        const anthropic = new Anthropic({ apiKey: config.apiKey });
         const message = await anthropic.messages.create({
           model: config.model,
           max_tokens: options.maxTokens || 1000,

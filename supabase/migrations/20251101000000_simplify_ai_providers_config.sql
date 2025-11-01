@@ -187,44 +187,48 @@ $$ LANGUAGE plpgsql;
 -- Step 2: Execute migration
 SELECT migrate_ai_providers_list_to_rows();
 
--- Step 3: Ensure default providers exist with correct API keys from environment
--- Note: This uses placeholders - actual API keys should be set via Vercel environment variables
+-- Step 3: Ensure default providers exist with correct structure
+-- API keys should be configured via System Admin UI, not hardcoded in migrations
 INSERT INTO app_config (key, value, encrypted_value, category, data_type, is_public, is_active, is_encrypted, description)
 VALUES
-  -- Gemini (default enabled) - API key will be loaded from environment
+  -- Gemini (default enabled, API key must be set via UI)
   ('ai.providers.gemini.enabled', 'true', NULL, 'ai', 'boolean', false, true, false, 'Enable/disable Gemini AI provider'),
-  ('ai.providers.gemini.api_key', NULL, 'AIzaSyCyVP6aC-laG9g3oGoYZc_oheBP1Dy_tEg', 'ai', 'string', false, true, true, 'API key for Gemini provider'),
+  ('ai.providers.gemini.api_key', '', NULL, 'ai', 'string', false, true, true, 'API key for Gemini provider - SET VIA SYSTEM ADMIN'),
   ('ai.providers.gemini.model', 'gemini-2.5-flash', NULL, 'ai', 'string', false, true, false, 'Default model for Gemini provider'),
   ('ai.providers.gemini.temperature', '0.7', NULL, 'ai', 'number', false, true, false, 'Temperature setting for Gemini provider'),
   ('ai.providers.gemini.max_tokens', '4096', NULL, 'ai', 'number', false, true, false, 'Max tokens for Gemini provider'),
 
   -- OpenAI (default disabled)
   ('ai.providers.openai.enabled', 'false', NULL, 'ai', 'boolean', false, true, false, 'Enable/disable OpenAI provider'),
-  ('ai.providers.openai.api_key', '', NULL, 'ai', 'string', false, true, true, 'API key for OpenAI provider'),
+  ('ai.providers.openai.api_key', '', NULL, 'ai', 'string', false, true, true, 'API key for OpenAI provider - SET VIA SYSTEM ADMIN'),
   ('ai.providers.openai.model', 'gpt-4o-mini', NULL, 'ai', 'string', false, true, false, 'Default model for OpenAI provider'),
   ('ai.providers.openai.temperature', '0.7', NULL, 'ai', 'number', false, true, false, 'Temperature setting for OpenAI provider'),
   ('ai.providers.openai.max_tokens', '4096', NULL, 'ai', 'number', false, true, false, 'Max tokens for OpenAI provider'),
 
   -- Claude (default disabled)
   ('ai.providers.claude.enabled', 'false', NULL, 'ai', 'boolean', false, true, false, 'Enable/disable Claude provider'),
-  ('ai.providers.claude.api_key', '', NULL, 'ai', 'string', false, true, true, 'API key for Claude provider'),
+  ('ai.providers.claude.api_key', '', NULL, 'ai', 'string', false, true, true, 'API key for Claude provider - SET VIA SYSTEM ADMIN'),
   ('ai.providers.claude.model', 'claude-3-5-sonnet-20241022', NULL, 'ai', 'string', false, true, false, 'Default model for Claude provider'),
   ('ai.providers.claude.temperature', '0.7', NULL, 'ai', 'number', false, true, false, 'Temperature setting for Claude provider'),
   ('ai.providers.claude.max_tokens', '4096', NULL, 'ai', 'number', false, true, false, 'Max tokens for Claude provider')
 ON CONFLICT (key) DO UPDATE SET
-  -- Only update if the new value is not empty/null
+  -- Preserve existing API keys, only update structure fields
   value = CASE 
+    WHEN app_config.key LIKE '%.api_key' THEN app_config.value  -- Keep existing API key
     WHEN EXCLUDED.value IS NOT NULL AND EXCLUDED.value != '' THEN EXCLUDED.value 
     ELSE app_config.value 
   END,
   encrypted_value = CASE
+    WHEN app_config.key LIKE '%.api_key' THEN app_config.encrypted_value  -- Keep existing encrypted key
     WHEN EXCLUDED.encrypted_value IS NOT NULL AND EXCLUDED.encrypted_value != '' THEN EXCLUDED.encrypted_value
     ELSE app_config.encrypted_value
   END,
   is_encrypted = CASE
+    WHEN app_config.key LIKE '%.api_key' THEN app_config.is_encrypted  -- Keep existing encryption status
     WHEN EXCLUDED.encrypted_value IS NOT NULL AND EXCLUDED.encrypted_value != '' THEN true
     ELSE app_config.is_encrypted
   END,
+  description = EXCLUDED.description,  -- Always update description
   updated_at = now();
 
 -- Step 4: Create view for easy querying (optional but helpful)
