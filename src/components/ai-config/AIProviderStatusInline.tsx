@@ -13,9 +13,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain } from 'lucide-react';
+import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain, TestTube } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { simpleAIProviderService, type AIProvider } from '@/services/simpleAIProviderService';
+import { AIProviderService } from '@/services/aiProviderService';
 import { initializeAIProviders, checkAIProvidersInitialized } from '@/utils/initAIProviders';
 
 type FilterType = 'all' | 'active' | 'inactive';
@@ -724,6 +725,43 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
+                    {isEnabled && provider.apiKey && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            toast({
+                              title: "Testing provider...",
+                              description: `Testing ${provider.name} connection`,
+                            });
+                            
+                            // Convert provider type to AIProvider format
+                            let aiProvider: 'gemini' | 'openai' | 'claude' = 'gemini';
+                            if (provider.provider === 'openai') aiProvider = 'openai';
+                            else if (provider.provider === 'anthropic') aiProvider = 'claude';
+                            else if (provider.provider === 'google') aiProvider = 'gemini';
+                            
+                            const result = await AIProviderService.testProvider(aiProvider);
+                            
+                            toast({
+                              title: result.success ? "Test Successful" : "Test Failed",
+                              description: result.message,
+                              variant: result.success ? "default" : "destructive"
+                            });
+                          } catch (error) {
+                            toast({
+                              title: "Test Error",
+                              description: error instanceof Error ? error.message : "Unknown error",
+                              variant: "destructive"
+                            });
+                          }
+                        }}
+                      >
+                        <TestTube className="h-4 w-4 mr-1" />
+                        Kiểm tra kết nối
+                      </Button>
+                    )}
                     <Switch
                       checked={isEnabled}
                       onCheckedChange={(checked) => handleProviderToggle(provider.id, checked)}
