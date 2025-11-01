@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle } from 'lucide-react';
+import { Eye, EyeOff, Settings, TestTube, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Star } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
 
@@ -197,11 +197,11 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           const isProviderEnabled = providerConfig.enabled === true;
           const isDefaultProvider = providerConfig.is_default === true;
 
-          // Provider is "enabled" if ANY of these conditions are true:
-          // 1. It's marked as default in provider_configs (is_default = true)
-          // 2. Provider config enabled AND has at least one enabled instance
-          // 3. Provider config enabled AND has instances (even if not explicitly enabled)
-          const isActive = isDefaultProvider || isProviderEnabled;
+          // Provider is "enabled" based ONLY on the enabled flag in database
+          // Don't confuse "enabled" with "is_default" - they are separate concepts:
+          // - enabled: Whether this provider is active and can be used
+          // - is_default: Whether this is the preferred provider when multiple are enabled
+          const isActive = isProviderEnabled;
 
           console.log(`  Provider ${providerConfig.provider_id}: config.enabled=${providerConfig.enabled}, is_default=${isDefaultProvider}, hasEnabledInstance=${hasEnabledInstance}, instances=${associatedInstances.length}, final=${isActive}, hasCredentials=${hasCredentials}`);
 
@@ -666,6 +666,100 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
   const handleRefresh = () => {
     loadData();
+  };
+
+  const handleSetDefault = async (provider: OCRProvider) => {
+    try {
+      console.log(`🔄 Setting ${provider.id} as default provider...`);
+
+      // Step 1: Remove is_default from all other providers
+      const { error: clearError } = await supabase
+        .from('ocr_provider_configs')
+        .update({ is_default: false })
+        .neq('provider_id', provider.id);
+
+      if (clearError) {
+        console.error('❌ Failed to clear other defaults:', clearError);
+        throw clearError;
+      }
+
+      // Step 2: Set this provider as default
+      const { error: setError } = await supabase
+        .from('ocr_provider_configs')
+        .update({ is_default: true, enabled: true }) // Also enable it
+        .eq('provider_id', provider.id);
+
+      if (setError) {
+        console.error('❌ Failed to set as default:', setError);
+        throw setError;
+      }
+
+      // Step 3: Also enable at least one instance
+      const { data: providerConfig } = await supabase
+        .from('ocr_provider_configs')
+        .select('id')
+        .eq('provider_id', provider.id)
+        .single();
+
+      if (providerConfig) {
+        await supabase
+          .from('ocr_instance_configs')
+          .update({ enabled: true })
+          .eq('provider_config_id', providerConfig.id)
+          .limit(1);
+      }
+
+      // Reload data
+      await loadData();
+      onConfigChange?.();
+
+      toast({
+        title: "Default Provider Set",
+        description: `${provider.name} is now the default OCR provider`,
+        variant: "default"
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to Set Default",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleUpdatePriority = async (provider: OCRProvider, newPriority: number) => {
+    try {
+      console.log(`🔄 Updating priority for ${provider.id} to ${newPriority}...`);
+
+      const { error } = await supabase
+        .from('ocr_provider_configs')
+        .update({ 
+          priority: newPriority,
+          updated_at: new Date().toISOString()
+        })
+        .eq('provider_id', provider.id);
+
+      if (error) {
+        console.error('❌ Failed to update priority:', error);
+        throw error;
+      }
+
+      // Reload data to re-sort
+      await loadData();
+      onConfigChange?.();
+
+      toast({
+        title: "Priority Updated",
+        description: `${provider.name} priority set to ${newPriority}`,
+        variant: "default"
+      });
+    } catch (error) {
+      toast({
+        title: "Failed to Update Priority",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleCreateDefaultConfigs = async () => {
@@ -1247,15 +1341,39 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                             Disabled
                           </Badge>
                         )}
-                        <span className="text-xs text-gray-500">
-                          Priority: {provider.priority || 100}
-                        </span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-xs text-gray-500">Priority:</span>
+                          <input
+                            type="number"
+                            min="1"
+                            max="100"
+                            value={provider.priority || 100}
+                            onChange={(e) => handleUpdatePriority(provider, parseInt(e.target.value) || 100)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-16 px-1 py-0.5 text-xs border rounded text-center"
+                            disabled={!isEnabled}
+                            title="Set priority (1-100, lower = higher priority)"
+                            aria-label={`Priority for ${provider.name}`}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
+                    {isEnabled && !isActive && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleSetDefault(provider)}
+                        className="min-h-[40px] text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                        title="Set as default provider"
+                      >
+                        <Star className="h-4 w-4 mr-1" />
+                        Set Default
+                      </Button>
+                    )}
                     {isEnabled && (
                       <Button
                         variant="outline"

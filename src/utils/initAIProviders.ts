@@ -31,7 +31,7 @@ export async function initializeAIProviders(): Promise<{ success: boolean; messa
         id: 'gemini',
         enabled: true,
         apiKey: '', // User must set via UI
-        model: 'gemini-1.5-flash-latest',
+        model: 'gemini-2.0-flash-exp',
         endpoint: '',
         temperature: 0.7,
         maxTokens: 4096,

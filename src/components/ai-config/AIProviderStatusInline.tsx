@@ -302,7 +302,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
 
       // Use the createProvider method to create default providers
       const defaultProviders = [
-        { id: 'gemini', name: 'Gemini 2.5 Flash', provider: 'google' as const, model: 'gemini-2.5-flash' },
+        { id: 'gemini', name: 'Gemini 2.0 Flash', provider: 'google' as const, model: 'gemini-2.0-flash-exp' },
         { id: 'openai', name: 'GPT-4o Mini', provider: 'openai' as const, model: 'gpt-4o-mini' },
         { id: 'claude', name: 'Claude 3.5 Sonnet', provider: 'anthropic' as const, model: 'claude-3-5-sonnet-20241022' }
       ];
