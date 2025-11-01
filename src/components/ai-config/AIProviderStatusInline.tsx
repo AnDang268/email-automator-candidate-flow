@@ -1,7 +1,7 @@
 /**
  * AI Provider Status Inline Component
- * Loads directly from database app_config.ai_providers_list
- * Supports 9+ providers from database
+ * Loads from NEW format: ai.providers.{provider}.{setting}
+ * After migration from ai_providers_list to individual rows
  */
 
 import { useState, useEffect } from 'react';
@@ -13,26 +13,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/components/ui/use-toast';
+import { simpleAIProviderService, type AIProvider } from '@/services/simpleAIProviderService';
 
 type FilterType = 'all' | 'active' | 'inactive';
 
 interface AIProviderStatusInlineProps {
   onConfigChange?: () => void;
-}
-
-interface AIProviderFromDB {
-  id: string;
-  name: string;
-  provider: string;
-  model: string;
-  apiKey: string;
-  enabled: boolean;
-  description?: string;
-  endpoint?: string;
-  maxTokens?: number;
-  temperature?: number;
 }
 
 interface ConfigFormData {
@@ -45,7 +32,7 @@ interface ConfigFormData {
 }
 
 export default function AIProviderStatusInline({ onConfigChange }: AIProviderStatusInlineProps) {
-  const [providers, setProviders] = useState<AIProviderFromDB[]>([]);
+  const [providers, setProviders] = useState<AIProvider[]>([]);
   const [activeProviderId, setActiveProviderId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [configDialogOpen, setConfigDialogOpen] = useState(false);
@@ -64,33 +51,16 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     try {
       setIsLoading(true);
 
-      // Load ai_providers_list from app_config
-      const { data: configData, error } = await supabase
-        .from('app_config')
-        .select('value')
-        .eq('key', 'ai_providers_list')
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (configData && configData.value) {
-        // Parse JSON string to array
-        const providersList = typeof configData.value === 'string'
-          ? JSON.parse(configData.value)
-          : configData.value;
-
-        setProviders(Array.isArray(providersList) ? providersList : []);
-      }
-
-      // Load active provider
-      const { data: activeData } = await supabase
-        .from('app_config')
-        .select('value')
-        .eq('key', 'ai.active_provider')
-        .maybeSingle();
-
-      if (activeData?.value) {
-        setActiveProviderId(activeData.value as string);
+      // Load providers using simple pattern-based query
+      const result = await simpleAIProviderService.getProviders();
+      if (result.success && result.data) {
+        setProviders(result.data);
+        
+        // Set active provider (first enabled with API key)
+        const active = result.data.find(p => p.enabled && p.apiKey);
+        setActiveProviderId(active?.id || null);
+      } else {
+        throw new Error(result.error || 'Failed to load providers');
       }
 
     } catch (error) {
@@ -144,23 +114,42 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     if (!confirm(`Bạn có chắc chắn muốn ${action} ${count} provider(s)?`)) return;
 
     try {
-      const updatedProviders = providers.map(p =>
-        selectedIds.has(p.id) ? { ...p, enabled: enable } : p
-      );
+      let successCount = 0;
+      let errorCount = 0;
 
-      const { error } = await supabase
-        .from('app_config')
-        .update({ value: JSON.stringify(updatedProviders) })
-        .eq('key', 'ai_providers_list');
+      // Update each provider individually
+      for (const providerId of selectedIds) {
+        try {
+          const result = await simpleAIProviderService.toggleProvider(providerId, enable);
+          if (result.success) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        } catch (err) {
+          errorCount++;
+          console.error(`Failed to update ${providerId}:`, err);
+        }
+      }
 
-      if (error) throw error;
+      // Reload data to reflect changes
+      await loadData();
 
-      setProviders(updatedProviders);
-      toast({
-        title: "Bulk Operation Success",
-        description: `Đã ${action} ${count} provider(s)`,
-        variant: "default"
-      });
+      if (successCount > 0) {
+        toast({
+          title: "Bulk Operation Success",
+          description: `Đã ${action} ${successCount} provider(s)`,
+          variant: "default"
+        });
+      }
+
+      if (errorCount > 0) {
+        toast({
+          title: "Some Operations Failed",
+          description: `Lỗi khi ${action} ${errorCount} provider(s)`,
+          variant: "destructive"
+        });
+      }
 
       setSelectedIds(new Set());
       onConfigChange?.();
@@ -191,21 +180,45 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     if (!confirm(`Xóa ${count} provider(s)? Hành động này không thể hoàn tác.`)) return;
 
     try {
-      const updatedProviders = providers.filter(p => !selectedIds.has(p.id));
+      let successCount = 0;
+      let errorCount = 0;
 
-      const { error } = await supabase
-        .from('app_config')
-        .update({ value: JSON.stringify(updatedProviders) })
-        .eq('key', 'ai_providers_list');
+      // Delete each provider individually
+      for (const providerId of selectedIds) {
+        try {
+          // Delete all configs for this provider
+          // Pattern: ai.providers.{providerId}.*
+          const { error } = await supabase
+            .from('app_config')
+            .delete()
+            .like('key', `ai.providers.${providerId}.%`);
 
-      if (error) throw error;
+          if (error) throw error;
+          successCount++;
+        } catch (err) {
+          errorCount++;
+          console.error(`Failed to delete ${providerId}:`, err);
+        }
+      }
 
-      setProviders(updatedProviders);
-      toast({
-        title: "Bulk Delete Success",
-        description: `Đã xóa ${count} provider(s)`,
-        variant: "default"
-      });
+      // Reload data
+      await loadData();
+
+      if (successCount > 0) {
+        toast({
+          title: "Bulk Delete Success",
+          description: `Đã xóa ${successCount} provider(s)`,
+          variant: "default"
+        });
+      }
+
+      if (errorCount > 0) {
+        toast({
+          title: "Some Deletions Failed",
+          description: `Lỗi khi xóa ${errorCount} provider(s)`,
+          variant: "destructive"
+        });
+      }
 
       setSelectedIds(new Set());
       onConfigChange?.();
@@ -220,29 +233,23 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
 
   const handleProviderToggle = async (providerId: string, enabled: boolean) => {
     try {
-      // Update provider in array
-      const updatedProviders = providers.map(p =>
-        p.id === providerId ? { ...p, enabled } : p
-      );
+      const provider = providers.find(p => p.id === providerId);
+      if (!provider) return;
 
-      // Save back to database
-      const { error } = await supabase
-        .from('app_config')
-        .update({
-          value: JSON.stringify(updatedProviders)
-        })
-        .eq('key', 'ai_providers_list');
+      // Update provider using simpleAIProviderService
+      const result = await simpleAIProviderService.toggleProvider(providerId, enabled);
 
-      if (error) throw error;
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to update provider');
+      }
 
-      // Update local state
-      setProviders(updatedProviders);
+      // Reload data
+      await loadData();
       onConfigChange?.();
 
-      const provider = providers.find(p => p.id === providerId);
       toast({
         title: enabled ? "Provider Enabled" : "Provider Disabled",
-        description: `${provider?.name} has been ${enabled ? 'enabled' : 'disabled'}`,
+        description: `${provider.name} has been ${enabled ? 'enabled' : 'disabled'}`,
         variant: "default"
       });
     } catch (error) {
@@ -258,7 +265,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     loadData();
   };
 
-  const handleConfigureProvider = (provider: AIProviderFromDB) => {
+  const handleConfigureProvider = (provider: AIProvider) => {
     setFormData({
       providerId: provider.id,
       name: provider.name,
@@ -272,30 +279,40 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
 
   const handleSaveConfig = async () => {
     try {
-      // Update provider in array
-      const updatedProviders = providers.map(p =>
-        p.id === formData.providerId
-          ? {
-              ...p,
-              apiKey: formData.apiKey,
-              model: formData.model,
-              temperature: formData.temperature,
-              maxTokens: formData.maxTokens
-            }
-          : p
+      const provider = providers.find(p => p.id === formData.providerId);
+      if (!provider) return;
+  const handleSaveConfig = async () => {
+    try {
+      const provider = providers.find(p => p.id === formData.providerId);
+      if (!provider) return;
+
+      // Update API key if changed
+      if (formData.apiKey !== provider.apiKey) {
+        const apiKeyResult = await simpleAIProviderService.updateApiKey(
+          formData.providerId,
+          formData.apiKey
+        );
+        if (!apiKeyResult.success) {
+          throw new Error(apiKeyResult.error || 'Failed to update API key');
+        }
+      }
+
+      // Update provider settings
+      const settingsResult = await simpleAIProviderService.updateProviderSettings(
+        formData.providerId,
+        {
+          model: formData.model,
+          temperature: formData.temperature,
+          maxTokens: formData.maxTokens
+        }
       );
 
-      // Save to database
-      const { error } = await supabase
-        .from('app_config')
-        .update({
-          value: JSON.stringify(updatedProviders)
-        })
-        .eq('key', 'ai_providers_list');
+      if (!settingsResult.success) {
+        throw new Error(settingsResult.error || 'Failed to update settings');
+      }
 
-      if (error) throw error;
-
-      setProviders(updatedProviders);
+      // Reload data
+      await loadData();
       onConfigChange?.();
       setConfigDialogOpen(false);
 
@@ -311,11 +328,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         variant: "destructive"
       });
     }
-  };
-
-  const getProviderIcon = (providerType: string) => {
-    const type = providerType.toLowerCase();
-    if (type.includes('gemini') || type.includes('google')) return '🤖';
+  };if (type.includes('gemini') || type.includes('google')) return '🤖';
     if (type.includes('openai') || type.includes('gpt')) return '🧠';
     if (type.includes('claude') || type.includes('anthropic')) return '💭';
     return '🔬';
