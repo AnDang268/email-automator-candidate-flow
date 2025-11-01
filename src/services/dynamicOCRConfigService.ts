@@ -124,8 +124,29 @@ export class DynamicOCRConfigService {
   
   /**
    * Get user's OCR instance configurations
+   * Returns ALL instances (enabled and disabled) for management UI
    */
   static async getUserInstanceConfigs(): Promise<(OCRInstanceConfig & { provider_config: OCRProviderConfig })[]> {
+    const { data, error } = await supabase
+      .from('ocr_instance_configs')
+      .select(`
+        *,
+        provider_config:ocr_provider_configs(*)
+      `)
+      .order('priority');
+    
+    if (error) {
+      console.error('Failed to load OCR instance configs:', error);
+      return [];
+    }
+    
+    return data || [];
+  }
+  
+  /**
+   * Get only ENABLED instance configurations for processing
+   */
+  static async getEnabledInstanceConfigs(): Promise<(OCRInstanceConfig & { provider_config: OCRProviderConfig })[]> {
     const { data, error } = await supabase
       .from('ocr_instance_configs')
       .select(`
@@ -136,7 +157,7 @@ export class DynamicOCRConfigService {
       .order('priority');
     
     if (error) {
-      console.error('Failed to load OCR instance configs:', error);
+      console.error('Failed to load enabled OCR instance configs:', error);
       return [];
     }
     
