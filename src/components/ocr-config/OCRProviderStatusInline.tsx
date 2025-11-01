@@ -139,22 +139,50 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         for (const providerConfig of providersResult.data) {
           // Find associated instances for this provider by matching UUID
           // Instances have provider_config_id (UUID) not provider_id (string)!
-          const associatedInstances = instancesResult.data?.filter(
+          let associatedInstances = instancesResult.data?.filter(
             instance => instance.provider_config_id === providerConfig.id
           ) || [];
           
-          console.log(`🔍 Provider ${providerConfig.provider_id}: Found ${associatedInstances.length} instances for UUID ${providerConfig.id}`);
+          // FALLBACK: If no instances found by UUID, try matching by provider_id in nested data
+          if (associatedInstances.length === 0 && instancesResult.data) {
+            console.warn(`⚠️ No instances found for UUID ${providerConfig.id}, trying fallback match...`);
+            associatedInstances = instancesResult.data.filter(instance => {
+              // Check if joined data has provider_id
+              const joinedProvider = instance.ocr_provider_configs;
+              return joinedProvider && joinedProvider.provider_id === providerConfig.provider_id;
+            }) || [];
+            console.log(`🔄 Fallback: Found ${associatedInstances.length} instances for ${providerConfig.provider_id}`);
+          }
+          
+          console.log(`🔍 Provider ${providerConfig.provider_id}: Found ${associatedInstances.length} instances (UUID: ${providerConfig.id})`);
 
           // Check if this provider is set as active
           if (providerConfig.is_default) {
             activeProviderKey = providerConfig.provider_id;
           }
 
-          // Determine if provider has credentials (check credentials JSONB field)
-          const hasCredentials = associatedInstances.some(instance => {
+          // Determine if provider has credentials
+          // Check both instances AND provider default_config as fallback
+          let hasCredentials = associatedInstances.some(instance => {
             const creds = instance.credentials || {};
             return creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey;
           });
+          
+          // FALLBACK: If no credentials in instances, check if provider has default_config
+          if (!hasCredentials && providerConfig.default_config) {
+            const defaultCfg = providerConfig.default_config;
+            hasCredentials = !!(defaultCfg.publicKey || defaultCfg.secretKey || defaultCfg.apiKey);
+            if (hasCredentials) {
+              console.log(`📌 Provider ${providerConfig.provider_id}: Using credentials from default_config`);
+            }
+          }
+          
+          // SPECIAL CASE: Tesseract doesn't need credentials (local OCR)
+          const isTesseract = providerConfig.provider_id === 'tesseract';
+          if (isTesseract) {
+            hasCredentials = true; // Always consider Tesseract as configured
+            console.log(`✅ Provider ${providerConfig.provider_id}: Tesseract doesn't require credentials`);
+          }
 
           // Determine if provider is enabled
           const hasEnabledInstance = associatedInstances.some(instance => instance.enabled === true);
