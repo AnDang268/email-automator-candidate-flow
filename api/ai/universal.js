@@ -16,42 +16,72 @@ function mapProviderName(providerName) {
 async function getAIProviders(supabase) {
   const providers = {};
   
-  // Get AI providers list from app_config (new format)
-  const { data: providersListData } = await supabase
+  // ✅ NEW SIMPLIFIED FORMAT: Query individual rows (ai.providers.{provider}.{setting})
+  // This is easier to query and maintain than JSON arrays
+  const { data: configs } = await supabase
     .from('app_config')
-    .select('value')
-    .eq('key', 'ai_providers_list')
-    .maybeSingle();
+    .select('key, value, encrypted_value, is_encrypted')
+    .like('key', 'ai.providers.%.%')
+    .eq('is_active', true);
 
-  if (providersListData?.value) {
-    // Parse providers list JSON
-    const providersList = Array.isArray(providersListData.value) 
-      ? providersListData.value 
-      : JSON.parse(providersListData.value);
-
-    // Convert to providers object
-    providersList.forEach(provider => {
-      const providerName = mapProviderName(provider.provider || provider.id);
-      if (providerName && provider.enabled) {
-        providers[providerName] = {
-          enabled: provider.enabled,
-          apiKey: provider.apiKey || process.env[`${providerName.toUpperCase()}_API_KEY`] || '',
-          model: provider.model,
-          endpoint: provider.endpoint,
-          temperature: provider.temperature || 0.7,
-          maxTokens: provider.maxTokens || 4096
-        };
+  if (configs && configs.length > 0) {
+    // Group configs by provider
+    const providerConfigs = {};
+    
+    configs.forEach(config => {
+      // Parse key: ai.providers.{provider}.{setting}
+      const parts = config.key.split('.');
+      if (parts.length === 4 && parts[0] === 'ai' && parts[1] === 'providers') {
+        const providerId = parts[2]; // gemini, openai, claude
+        const setting = parts[3];     // enabled, api_key, model, etc.
+        
+        if (!providerConfigs[providerId]) {
+          providerConfigs[providerId] = {};
+        }
+        
+        // Use encrypted_value if available, otherwise use plaintext value
+        const actualValue = config.is_encrypted && config.encrypted_value 
+          ? config.encrypted_value 
+          : config.value;
+        
+        providerConfigs[providerId][setting] = actualValue;
       }
     });
 
-    return providers;
+    // Convert to providers object with proper types
+    for (const [providerId, config] of Object.entries(providerConfigs)) {
+      const providerName = mapProviderName(providerId);
+      
+      // Only include enabled providers with API keys
+      if (providerName && config.enabled === 'true') {
+        const apiKey = config.api_key || process.env[`${providerName.toUpperCase()}_API_KEY`] || '';
+        
+        if (apiKey && apiKey.length > 0) {
+          providers[providerName] = {
+            enabled: true,
+            apiKey: apiKey,
+            model: config.model || 'default',
+            endpoint: config.endpoint,
+            temperature: parseFloat(config.temperature) || 0.7,
+            maxTokens: parseInt(config.max_tokens) || 4096
+          };
+        }
+      }
+    }
+
+    if (Object.keys(providers).length > 0) {
+      console.log('✅ Loaded AI providers from new format:', Object.keys(providers));
+      return providers;
+    }
   }
 
-  // Fallback to legacy format if new format not available
-  const { data: configs } = await supabase
+  // ⚠️ FALLBACK: Legacy format (ai.{provider}.{setting})
+  console.log('⚠️ Falling back to legacy format: ai.{provider}.{setting}');
+  const { data: legacyConfigs } = await supabase
     .from('app_config')
     .select('key, value')
-    .like('key', 'ai.%.%');
+    .like('key', 'ai.%.%')
+    .not('key', 'like', 'ai.providers.%');
 
   // Initialize default configs if not exists
   const defaultConfigs = [
