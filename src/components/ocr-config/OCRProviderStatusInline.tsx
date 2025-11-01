@@ -506,6 +506,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
   const handleProviderToggle = async (provider: OCRProvider, enabled: boolean) => {
     try {
       console.log(`🔄 Toggling provider ${provider.id} to ${enabled ? 'enabled' : 'disabled'}...`);
+      console.log(`📊 Current provider state BEFORE toggle:`, { id: provider.id, enabled: provider.enabled });
       
       // Step 1: Get provider_config UUID from provider_id
       const { data: providerConfig, error: providerError } = await supabase
@@ -646,8 +647,22 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
         }
       }
 
-      // Reload data
+      // Update local state immediately for instant UI feedback
+      setProviders(prevProviders => {
+        const updated = prevProviders.map(p => 
+          p.id === provider.id 
+            ? { ...p, enabled: enabled }
+            : p
+        );
+        console.log(`📊 State updated locally for ${provider.id}:`, updated.find(p => p.id === provider.id));
+        return updated;
+      });
+
+      // Then reload data from database to sync
+      console.log(`🔄 Reloading data from database...`);
       await loadData();
+      console.log(`✅ Data reloaded, providers count:`, providers.length);
+      
       onConfigChange?.();
 
       toast({
