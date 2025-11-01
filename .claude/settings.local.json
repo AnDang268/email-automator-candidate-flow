@@ -55,7 +55,10 @@
       "Bash(git rm:*)",
       "Bash(awk:*)",
       "Bash(ls:*)",
-      "Bash(tree:*)"
+      "Bash(tree:*)",
+      "Bash(.env)",
+      "Bash(dir:*)",
+      "Bash(chmod:*)"
     ],
     "deny": [],
     "ask": [],

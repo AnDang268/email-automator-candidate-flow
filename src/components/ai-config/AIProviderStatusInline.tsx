@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus } from 'lucide-react';
+import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { simpleAIProviderService, type AIProvider } from '@/services/simpleAIProviderService';
 
@@ -268,6 +268,80 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     loadData();
   };
 
+  const handleInitializeProviders = async () => {
+    if (!confirm('Initialize default AI providers (Gemini, OpenAI, Claude)? This will create default configurations.')) {
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+
+      // Use the createProvider method to create default providers
+      const defaultProviders = [
+        { id: 'gemini', name: 'Gemini 2.5 Flash', provider: 'google' as const, model: 'gemini-2.5-flash' },
+        { id: 'openai', name: 'GPT-4o Mini', provider: 'openai' as const, model: 'gpt-4o-mini' },
+        { id: 'claude', name: 'Claude 3.5 Sonnet', provider: 'anthropic' as const, model: 'claude-3-5-sonnet-20241022' }
+      ];
+
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const provider of defaultProviders) {
+        try {
+          const result = await simpleAIProviderService.createProvider(provider.id, {
+            name: provider.name,
+            provider: provider.provider,
+            apiKey: '', // Empty - user must configure
+            model: provider.model,
+            temperature: 0.7,
+            maxTokens: 4096,
+            enabled: provider.id === 'gemini' // Enable Gemini by default
+          });
+
+          if (result.success) {
+            successCount++;
+          } else {
+            // If already exists, that's ok
+            if (result.error?.includes('already exists')) {
+              successCount++;
+            } else {
+              errorCount++;
+            }
+          }
+        } catch (err) {
+          errorCount++;
+          console.error(`Failed to create ${provider.id}:`, err);
+        }
+      }
+
+      await loadData();
+
+      if (successCount > 0) {
+        toast({
+          title: "Initialization Complete",
+          description: `Initialized ${successCount} provider(s). Please configure API keys.`,
+          variant: "default"
+        });
+      }
+
+      if (errorCount > 0) {
+        toast({
+          title: "Some Providers Failed",
+          description: `${errorCount} provider(s) could not be initialized`,
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Initialization Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleConfigureProvider = (provider: AIProvider) => {
     setFormData({
       providerId: provider.id,
@@ -390,7 +464,11 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         variant: "destructive"
       });
     }
-  };if (type.includes('gemini') || type.includes('google')) return '🤖';
+  };
+
+  const getProviderIcon = (providerType: string) => {
+    const type = providerType.toLowerCase();
+    if (type.includes('gemini') || type.includes('google')) return '🤖';
     if (type.includes('openai') || type.includes('gpt')) return '🧠';
     if (type.includes('claude') || type.includes('anthropic')) return '💭';
     return '🔬';
@@ -622,8 +700,22 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       )}
 
       {providers.length === 0 && (
-        <div className="text-center py-8 text-gray-500">
-          <p>No AI providers found. Please initialize providers first.</p>
+        <div className="text-center py-12">
+          <div className="space-y-4">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto">
+              <Brain className="w-8 h-8 text-gray-400" />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">No AI Providers Configured</h3>
+              <p className="text-sm text-gray-500 mb-4">
+                Initialize default AI providers (Gemini, OpenAI, Claude) to get started.
+              </p>
+              <Button onClick={handleInitializeProviders} size="lg">
+                <Plus className="h-4 w-4 mr-2" />
+                Initialize Providers
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
