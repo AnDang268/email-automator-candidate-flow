@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { simpleAIProviderService, type AIProvider } from '@/services/simpleAIProviderService';
+import { initializeAIProviders, checkAIProvidersInitialized } from '@/utils/initAIProviders';
 
 type FilterType = 'all' | 'active' | 'inactive';
 
@@ -57,13 +58,36 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     try {
       setIsLoading(true);
 
+      // Check if providers are initialized
+      const isInitialized = await checkAIProvidersInitialized();
+      
+      if (!isInitialized) {
+        console.log('⚙️ AI providers not initialized, initializing now...');
+        const initResult = await initializeAIProviders();
+        
+        if (initResult.success) {
+          toast({
+            title: "AI Providers Initialized",
+            description: "Default AI provider configurations have been created. Please configure API keys.",
+            duration: 5000
+          });
+        } else {
+          toast({
+            title: "Initialization Warning",
+            description: initResult.message,
+            variant: "destructive",
+            duration: 5000
+          });
+        }
+      }
+
       // Load providers using simple pattern-based query
       const result = await simpleAIProviderService.getProviders();
       if (result.success && result.data) {
         setProviders(result.data);
         
         // Set active provider (first enabled with API key)
-        const active = result.data.find(p => p.enabled && p.apiKey);
+        const active = result.data.find((p: AIProvider) => p.enabled && p.apiKey);
         setActiveProviderId(active?.id || null);
       } else {
         throw new Error(result.error || 'Failed to load providers');
@@ -515,6 +539,33 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
             <Badge variant={activeProviderId ? "default" : "secondary"} className="px-2 py-1">
               {activeProviderId || 'No Active Provider'}
             </Badge>
+            {providers.length === 0 && (
+              <Button 
+                variant="secondary" 
+                size="sm" 
+                onClick={async () => {
+                  const result = await initializeAIProviders();
+                  if (result.success) {
+                    await loadData();
+                    toast({
+                      title: "Success",
+                      description: result.message,
+                      duration: 3000
+                    });
+                  } else {
+                    toast({
+                      title: "Error",
+                      description: result.message,
+                      variant: "destructive",
+                      duration: 5000
+                    });
+                  }
+                }}
+              >
+                <Settings className="h-4 w-4 mr-2" />
+                Initialize Providers
+              </Button>
+            )}
             <Button variant="default" size="sm" onClick={handleAddProvider}>
               <Plus className="h-4 w-4 mr-2" />
               Add Provider

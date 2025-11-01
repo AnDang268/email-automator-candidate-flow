@@ -5,15 +5,15 @@
 -- Drop the restrictive anon read policy
 DROP POLICY IF EXISTS "Allow anon users to read public app_config" ON app_config;
 
--- Create new policy allowing anon to read public, system, AND ai configs
--- This allows the AI Provider Status UI to load provider configs
+-- Create new policy allowing anon to read public, system, ai, AND ocr configs
+-- This allows the AI Provider Status UI and OCR Config UI to load provider configs
 -- Security: ANON can only SELECT, not INSERT/UPDATE/DELETE
 CREATE POLICY "Allow anon users to read public and ai configs"
   ON app_config
   FOR SELECT
   TO anon
   USING (
-    category IN ('public', 'system', 'ai')
+    category IN ('public', 'system', 'ai', 'ocr')
     AND is_active = true
   );
 

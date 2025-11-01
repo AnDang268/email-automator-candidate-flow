@@ -52,34 +52,6 @@ export interface AIUsageLog {
  */
 export class AIProviderService {
   private static readonly SUPPORTED_PROVIDERS: AIProvider[] = ['gemini', 'openai', 'claude'];
-  
-  /**
-   * Helper method to get decrypted API key from database if needed
-   */
-  private static async getDecryptedApiKey(apiKey: string): Promise<string> {
-    // If apiKey looks like a reference to encrypted storage, fetch it
-    if (apiKey.startsWith('encrypted:') || (apiKey.includes('ai.') && apiKey.includes('.api_key'))) {
-      try {
-        const keyRef = apiKey.replace('encrypted:', '');
-        const { data, error } = await supabase
-          .from('app_config')
-          .select('encrypted_value, value')
-          .eq('key', keyRef)
-          .maybeSingle();
-          
-        if (error) throw error;
-        
-        // Return decrypted value or plain value
-        return data?.encrypted_value || data?.value || '';
-      } catch (error) {
-        console.error('❌ Failed to decrypt API key:', error);
-        return '';
-      }
-    }
-    
-    // Return as-is if not encrypted reference
-    return apiKey;
-  }
 
   /**
    * Map provider names from database to standard format
@@ -99,88 +71,87 @@ export class AIProviderService {
   
   /**
    * Get all available AI providers and their configurations
+   * NEW: Query individual rows with pattern ai.providers.{provider}.{setting}
    */
   static async getAllProviderConfigs(): Promise<Record<AIProvider, AIProviderConfig>> {
     try {
-      console.log('🔍 getAllProviderConfigs() - Starting...');
+      console.log('🔍 getAllProviderConfigs() - Querying individual rows...');
       
-      // First try to get from ai_providers_list (new format)
-      const { data: providersListData, error: providersError } = await supabase
+      // Query individual provider settings (NEW FORMAT after migration 20251101000000)
+      const { data, error } = await supabase
         .from('app_config')
-        .select('value')
-        .eq('key', 'ai_providers_list')
-        .maybeSingle();
+        .select('key, value, encrypted_value, is_encrypted')
+        .like('key', 'ai.providers.%')
+        .eq('is_active', true);
 
-      console.log('🔍 ai_providers_list query result:', {
-        hasData: !!providersListData,
-        hasValue: !!providersListData?.value,
-        valueType: typeof providersListData?.value,
-        error: providersError
-      });
-
-      if (providersError) throw providersError;
-
-      if (providersListData?.value) {
-        console.log('🔍 Raw ai_providers_list value:', providersListData.value);
-        
-        // Parse the providers list JSON
-        const providersList = Array.isArray(providersListData.value) 
-          ? providersListData.value 
-          : JSON.parse(providersListData.value);
-
-        console.log('🔍 Parsed providers list:', {
-          isArray: Array.isArray(providersList),
-          length: providersList?.length,
-          firstItem: providersList?.[0]
-        });
-
-        const configs: Record<string, AIProviderConfig> = {};
-        
-        for (const provider of providersList) {
-          const mappedProvider = this.mapProviderName(provider.provider || provider.id);
-          console.log('🔍 Processing provider in list:', {
-            originalProvider: provider.provider || provider.id,
-            mappedProvider,
-            enabled: provider.enabled,
-            hasApiKey: !!provider.apiKey,
-            fullProvider: provider
-          });
-          
-          if (mappedProvider) {
-            // Preserve enabled=true if any provider under same name is enabled
-            const existingConfig = configs[mappedProvider];
-            const shouldEnable = provider.enabled || (existingConfig?.enabled);
-            
-            configs[mappedProvider] = {
-              provider: mappedProvider,
-              enabled: shouldEnable,
-              apiKey: provider.apiKey || existingConfig?.apiKey || '',
-              endpoint: provider.endpoint || existingConfig?.endpoint || '',
-              model: provider.model || existingConfig?.model || 'gpt-3.5-turbo',
-              temperature: parseFloat(provider.temperature?.toString() || existingConfig?.temperature?.toString() || '0.7'),
-              maxTokens: parseInt(provider.maxTokens?.toString() || existingConfig?.maxTokens?.toString() || '2000'),
-              timeoutMs: parseInt(provider.timeoutMs?.toString() || existingConfig?.timeoutMs?.toString() || '30000')
-            };
-            
-            console.log('🔍 Updated config for', mappedProvider, 'enabled:', shouldEnable);
-          }
-        }
-
-        // Decrypt API keys for all configs
-        for (const [provider, config] of Object.entries(configs)) {
-          if (config.apiKey) {
-            config.apiKey = await this.getDecryptedApiKey(config.apiKey);
-          }
-        }
-
-        console.log('🔍 Final configs from ai_providers_list:', configs);
-        return configs as Record<AIProvider, AIProviderConfig>;
+      if (error) {
+        console.error('❌ Failed to fetch AI provider configs:', error);
+        throw error;
       }
 
-      // No ai_providers_list found - return empty configs (single source of truth)
-      console.log('⚠️ No ai_providers_list found in database');
-      return {} as Record<AIProvider, AIProviderConfig>;
+      if (!data || data.length === 0) {
+        console.warn('⚠️ No AI provider configs found in database');
+        console.warn('💡 Run migration 20251101000000_simplify_ai_providers_config.sql to initialize');
+        return {} as Record<AIProvider, AIProviderConfig>;
+      }
 
+      console.log('🔍 Found', data.length, 'config rows');
+
+      // Parse: ai.providers.gemini.enabled → configs.gemini.enabled
+      const configs: Record<string, AIProviderConfig> = {};
+      
+      for (const row of data) {
+        const parts = row.key.split('.'); // ['ai', 'providers', 'gemini', 'enabled']
+        if (parts.length !== 4 || parts[0] !== 'ai' || parts[1] !== 'providers') {
+          continue;
+        }
+        
+        const providerId = parts[2]; // 'gemini', 'openai', 'claude'
+        const setting = parts[3];    // 'enabled', 'api_key', 'model', etc.
+        
+        // Initialize config object if not exists
+        if (!configs[providerId]) {
+          configs[providerId] = {
+            provider: this.mapProviderName(providerId) || providerId as AIProvider,
+            enabled: false,
+            apiKey: '',
+            endpoint: '',
+            model: '',
+            temperature: 0.7,
+            maxTokens: 4096,
+            timeoutMs: 30000
+          };
+        }
+        
+        // Map settings to config
+        if (setting === 'api_key') {
+          // Handle encrypted API keys
+          if (row.is_encrypted && row.encrypted_value) {
+            configs[providerId].apiKey = row.encrypted_value;
+          } else {
+            configs[providerId].apiKey = row.value || '';
+          }
+        } else if (setting === 'enabled') {
+          configs[providerId].enabled = row.value === 'true' || row.value === true;
+        } else if (setting === 'model') {
+          configs[providerId].model = row.value || configs[providerId].model;
+        } else if (setting === 'endpoint') {
+          configs[providerId].endpoint = row.value || configs[providerId].endpoint;
+        } else if (setting === 'temperature') {
+          configs[providerId].temperature = parseFloat(row.value) || configs[providerId].temperature;
+        } else if (setting === 'max_tokens') {
+          configs[providerId].maxTokens = parseInt(row.value) || configs[providerId].maxTokens;
+        } else if (setting === 'timeout_ms') {
+          configs[providerId].timeoutMs = parseInt(row.value) || configs[providerId].timeoutMs;
+        }
+      }
+      
+      console.log('✅ Loaded AI provider configs:', Object.keys(configs));
+      console.log('🔍 Enabled providers:', Object.entries(configs)
+        .filter(([_, c]) => c.enabled)
+        .map(([id, _]) => id));
+      
+      return configs as Record<AIProvider, AIProviderConfig>;
 
     } catch (error) {
       console.error('❌ Failed to fetch AI provider configs:', error);
@@ -223,56 +194,57 @@ export class AIProviderService {
   }
 
   /**
-   * Save configuration for a specific AI provider - Uses JSON format
+   * Save configuration for a specific AI provider
+   * NEW: Uses individual rows format (ai.providers.{provider}.{setting})
    */
   static async saveProviderConfig(config: AIProviderConfig): Promise<void> {
     try {
-      // Get current providers list
-      const currentConfigs = await this.getAllProviderConfigs();
+      const providerId = config.provider;
       
-      // Update the specific provider
-      const updatedConfigs = {
-        ...currentConfigs,
-        [config.provider]: config
-      };
-      
-      // Convert to array format for storage
-      const providersArray = Object.values(updatedConfigs).map(providerConfig => ({
-        id: providerConfig.provider,
-        provider: providerConfig.provider,
-        enabled: providerConfig.enabled,
-        apiKey: providerConfig.apiKey ? `encrypted:ai.${providerConfig.provider}.api_key` : '',
-        endpoint: providerConfig.endpoint,
-        model: providerConfig.model,
-        temperature: providerConfig.temperature,
-        maxTokens: providerConfig.maxTokens,
-        timeoutMs: providerConfig.timeoutMs
-      }));
+      console.log(`💾 Saving AI provider config for ${providerId}...`);
 
-      // Save API key separately as encrypted value
-      if (config.apiKey) {
-        await supabase
-          .from('app_config')
-          .upsert({
-            key: `ai.${config.provider}.api_key`,
-            encrypted_value: config.apiKey,
-            is_encrypted: true,
-            category: 'ai',
-            updated_at: new Date().toISOString()
-          });
+      // Save each setting as individual row
+      const settings = [
+        { key: `ai.providers.${providerId}.enabled`, value: config.enabled.toString(), is_encrypted: false },
+        { key: `ai.providers.${providerId}.model`, value: config.model, is_encrypted: false },
+        { key: `ai.providers.${providerId}.endpoint`, value: config.endpoint || '', is_encrypted: false },
+        { key: `ai.providers.${providerId}.temperature`, value: config.temperature.toString(), is_encrypted: false },
+        { key: `ai.providers.${providerId}.max_tokens`, value: config.maxTokens.toString(), is_encrypted: false },
+        { key: `ai.providers.${providerId}.timeout_ms`, value: config.timeoutMs?.toString() || '30000', is_encrypted: false },
+      ];
+
+      // Save API key separately as encrypted
+      if (config.apiKey && config.apiKey.trim().length > 0) {
+        settings.push({
+          key: `ai.providers.${providerId}.api_key`,
+          value: config.apiKey,
+          is_encrypted: true
+        });
       }
 
-      // Save to database as JSON
-      await supabase
-        .from('app_config')
-        .upsert({
-          key: 'ai_providers_list',
-          value: JSON.stringify(providersArray),
-          category: 'ai',
-          updated_at: new Date().toISOString()
-        });
+      // Batch upsert all settings
+      for (const setting of settings) {
+        const { error } = await supabase
+          .from('app_config')
+          .upsert({
+            key: setting.key,
+            value: setting.is_encrypted ? null : setting.value,
+            encrypted_value: setting.is_encrypted ? setting.value : null,
+            is_encrypted: setting.is_encrypted,
+            category: 'ai',
+            is_active: true,
+            updated_at: new Date().toISOString()
+          }, {
+            onConflict: 'key'
+          });
 
-      console.log(`✅ AI provider config saved for ${config.provider} using JSON format`);
+        if (error) {
+          console.error(`❌ Failed to save ${setting.key}:`, error);
+          throw error;
+        }
+      }
+
+      console.log(`✅ AI provider config saved for ${providerId} (${settings.length} settings)`);
     } catch (error) {
       console.error(`❌ Failed to save AI provider config for ${config.provider}:`, error);
       throw error;
