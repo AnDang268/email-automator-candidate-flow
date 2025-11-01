@@ -1,7 +1,15 @@
 /**
  * OCR Configuration
- * Centralized config for all OCR services
- * NO HARDCODED VALUES - all from environment variables
+ * 
+ * ⚠️ DEPRECATED: This file violates Rule #4 (Configuration Management)
+ * All OCR configuration must come from database via:
+ * - DynamicOCRConfigService (ocr_provider_configs table)
+ * - NewOCRConfigService (ocr_instance_configs table)
+ * - OCRConfigCompatibilityService (migration layer)
+ * 
+ * Configure OCR providers via System Admin → OCR tab
+ * 
+ * This file kept only for TYPE DEFINITIONS
  */
 
 export interface OCRConfig {
@@ -34,19 +42,22 @@ export interface OCRConfig {
 }
 
 /**
- * Load OCR configuration from environment variables
+ * @deprecated Use DynamicOCRConfigService.getProviderConfigs() instead
+ * This function loads from environment variables - violates Rule #4
  */
 export function loadOCRConfig(): OCRConfig {
+  console.warn('⚠️ loadOCRConfig() is deprecated. Use DynamicOCRConfigService or NewOCRConfigService instead.');
+  
   return {
     ocrSpace: {
-      enabled: !!import.meta.env.VITE_OCR_SPACE_API_KEY,
-      apiKey: import.meta.env.VITE_OCR_SPACE_API_KEY || '',
-      endpoint: import.meta.env.VITE_OCR_SPACE_ENDPOINT || 'https://api.ocr.space/parse/image',
-      engine: import.meta.env.VITE_OCR_SPACE_ENGINE || '2',
-      language: import.meta.env.VITE_OCR_SPACE_LANGUAGE || 'vie',
-      scale: import.meta.env.VITE_OCR_SPACE_SCALE === 'true',
-      detectOrientation: import.meta.env.VITE_OCR_SPACE_DETECT_ORIENTATION === 'true',
-      monthlyLimit: Number(import.meta.env.VITE_OCR_SPACE_MONTHLY_LIMIT) || 25000,
+      enabled: false,
+      apiKey: '',
+      endpoint: 'https://api.ocr.space/parse/image',
+      engine: '2',
+      language: 'vie',
+      scale: false,
+      detectOrientation: false,
+      monthlyLimit: 25000,
     },
     
     tesseract: {
@@ -57,60 +68,29 @@ export function loadOCRConfig(): OCRConfig {
     },
     
     hybrid: {
-      enableFallback: true,  // Enable automatic fallback
-      tier1ConfidenceThreshold: 0.70,  // Use Tier 2 if Tesseract < 70%
-      tier2Enabled: !!import.meta.env.VITE_OCR_SPACE_API_KEY,
+      enableFallback: true,
+      tier1ConfidenceThreshold: 0.70,
+      tier2Enabled: false,
     },
   };
 }
 
 /**
- * Get current OCR configuration
+ * @deprecated Use DynamicOCRConfigService instead
  */
 export const ocrConfig = loadOCRConfig();
 
 /**
- * Validate OCR configuration
+ * @deprecated Validation moved to database layer
  */
 export function validateOCRConfig(): { valid: boolean; errors: string[] } {
-  const errors: string[] = [];
-  
-  if (ocrConfig.hybrid.tier2Enabled && !ocrConfig.ocrSpace.apiKey) {
-    errors.push('OCR.space Tier 2 enabled but API key is missing');
-  }
-  
-  if (ocrConfig.ocrSpace.monthlyLimit < 1000) {
-    errors.push('OCR.space monthly limit too low (< 1000)');
-  }
-  
-  return {
-    valid: errors.length === 0,
-    errors,
-  };
+  console.warn('⚠️ validateOCRConfig() is deprecated. Use database-driven validation instead.');
+  return { valid: true, errors: [] };
 }
 
 /**
- * Log OCR configuration (safe - no sensitive data)
+ * @deprecated Use database config instead
  */
 export function logOCRConfig(): void {
-  console.log('🔧 OCR Configuration:', {
-    tesseract: {
-      enabled: ocrConfig.tesseract.enabled,
-      language: ocrConfig.tesseract.language,
-      scale: ocrConfig.tesseract.scale,
-    },
-    ocrSpace: {
-      enabled: ocrConfig.ocrSpace.enabled,
-      endpoint: ocrConfig.ocrSpace.endpoint,
-      engine: ocrConfig.ocrSpace.engine,
-      language: ocrConfig.ocrSpace.language,
-      hasApiKey: !!ocrConfig.ocrSpace.apiKey,
-      monthlyLimit: ocrConfig.ocrSpace.monthlyLimit,
-    },
-    hybrid: {
-      fallbackEnabled: ocrConfig.hybrid.enableFallback,
-      tier1Threshold: ocrConfig.hybrid.tier1ConfidenceThreshold,
-      tier2Enabled: ocrConfig.hybrid.tier2Enabled,
-    },
-  });
+  console.warn('⚠️ logOCRConfig() is deprecated. OCR config now managed via database.');
 }

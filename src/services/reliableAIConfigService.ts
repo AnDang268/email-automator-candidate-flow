@@ -15,52 +15,35 @@ export class ReliableAIConfigService extends BaseService {
   }
 
   /**
-   * Get active AI provider với environment fallback
+   * Get active AI provider from database ONLY
+   * Per project Rule #4: All config must come from database
    * Không throw error, luôn trả về ServiceResult
    */
   async getActiveProvider(): Promise<ServiceResult<AIProvider | null>> {
     return this.execute(
       async () => {
         try {
-          // Try database first
+          // Get provider from database ONLY
           const provider = await AIConfigService.getActiveProvider();
           if (provider?.apiKey && !provider.apiKey.includes('example') && !provider.apiKey.includes('replace-this')) {
             logger.info(`Using AI provider from database: ${provider.name}`);
             return provider;
           }
-        } catch (dbError) {
-          logger.warn(`Database AI config failed, trying environment fallback: ${dbError}`);
-        }
-
-        // Environment fallback
-        const envKey = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.VITE_GOOGLE_AI_API_KEY;
-        if (envKey && !envKey.includes('example') && !envKey.includes('replace-this')) {
-          const fallbackProvider: AIProvider = {
-            id: 'gemini-env-fallback',
-            name: 'Gemini (Environment)',
-            provider: 'google',
-            model: 'gemini-1.5-flash',
-            apiKey: envKey,
-            enabled: true,
-            description: 'Environment variable fallback for CV import',
-            endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
-            maxTokens: 8192,
-            temperature: 0.1
-          };
           
-          logger.info('Using AI provider from environment variables');
-          return fallbackProvider;
+          // No valid provider found - must configure via System Admin UI
+          logger.warn('No valid AI provider configured in database. Please configure via System Admin → AI/ML tab');
+          return null;
+        } catch (dbError) {
+          logger.error(`Database AI config failed: ${dbError}`);
+          return null;
         }
-
-        // No valid provider found
-        return null;
       },
       'getActiveProvider'
     );
   }
 
   /**
-   * Get providers list với error handling
+   * Get providers list from database ONLY
    */
   async getProvidersList(): Promise<ServiceResult<AIProvider[]>> {
     return this.execute(
@@ -69,14 +52,7 @@ export class ReliableAIConfigService extends BaseService {
           const providers = await AIConfigService.getProvidersList();
           return providers;
         } catch (error) {
-          logger.warn(`Database providers list failed, using environment fallback: ${error}`);
-          
-          // Return environment fallback provider
-          const envKey = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.VITE_GOOGLE_AI_API_KEY;
-          if (envKey && !envKey.includes('example') && !envKey.includes('replace-this')) {
-            return await AIConfigService.getEnvironmentFallbackProviders();
-          }
-          
+          logger.error(`Database providers list failed: ${error}`);
           return [];
         }
       },

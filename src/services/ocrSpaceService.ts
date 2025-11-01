@@ -4,6 +4,9 @@
  * Tier 2 OCR fallback using OCR.space API
  * FREE: 25,000 requests/month
  * Engine 2: Best for Vietnamese text
+ * 
+ * ⚠️ DEPRECATED: Use DynamicOCRConfigService or NewOCRConfigService instead
+ * This service has hardcoded values - violates Rule #4
  */
 
 export interface OCRSpaceResult {
@@ -21,8 +24,12 @@ export interface OCRSpaceUsageStats {
   percentage: number;
 }
 
+/**
+ * @deprecated Use DynamicOCRConfigService or NewOCRConfigService for database-driven OCR
+ */
 export class OCRSpaceService {
-  private static readonly API_KEY = import.meta.env.VITE_OCR_SPACE_API_KEY || 'K87989264488957';
+  // ❌ REMOVED: Hardcoded API key violates Rule #4 and Rule #6
+  // Use database-driven config via DynamicOCRConfigService instead
   private static readonly ENDPOINT = 'https://api.ocr.space/parse/image';
   private static readonly ENGINE = '2'; // Engine 2 for Asian languages
   private static readonly LANGUAGE = 'vie'; // Vietnamese
@@ -30,129 +37,24 @@ export class OCRSpaceService {
 
   /**
    * Check if OCR.space is available
+   * @deprecated Use DynamicOCRConfigService.getEnabledProviderConfigs() instead
    */
   static isAvailable(): boolean {
-    if (!this.API_KEY) {
-      console.warn('⚠️ OCR.space API key not configured');
-      return false;
-    }
-
-    // Check if we're within rate limit
-    const usage = this.getUsageStats();
-    if (usage.count >= this.MONTHLY_LIMIT) {
-      console.warn(`⚠️ OCR.space monthly limit reached: ${usage.count}/${this.MONTHLY_LIMIT}`);
-      return false;
-    }
-
-    return true;
+    console.warn('⚠️ OCRSpaceService.isAvailable() is deprecated. Use DynamicOCRConfigService instead.');
+    return false;
   }
 
   /**
    * Perform OCR on image using OCR.space API
+   * @deprecated Use DynamicOCRConfigService with database configuration
    */
   static async performOCR(imageBase64: string): Promise<OCRSpaceResult> {
-    const startTime = Date.now();
-    
-    if (!this.isAvailable()) {
-      throw new Error('OCR.space service not available');
-    }
-
-    console.log('🌐 Starting OCR.space processing...');
-    console.log(`📊 Current usage: ${this.getUsageStats().count}/${this.MONTHLY_LIMIT}`);
-
-    try {
-      // Prepare request body
-      const formData = new URLSearchParams();
-      formData.append('apikey', this.API_KEY);
-      formData.append('base64Image', `data:image/png;base64,${imageBase64}`);
-      formData.append('language', this.LANGUAGE);
-      formData.append('isOverlayRequired', 'false');
-      formData.append('detectOrientation', 'true');
-      formData.append('scale', 'true');
-      formData.append('OCREngine', this.ENGINE);
-      formData.append('filetype', 'PNG');
-
-      console.log('📤 Sending request to OCR.space API...');
-
-      // Make API request
-      const response = await fetch(this.ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body: formData.toString()
-      });
-
-      if (!response.ok) {
-        throw new Error(`OCR.space API error: ${response.status} ${response.statusText}`);
-      }
-
-      const result = await response.json();
-
-      console.log('📥 OCR.space response received:', {
-        isErrored: result.IsErroredOnProcessing,
-        hasResults: !!result.ParsedResults
-      });
-
-      // Check for API errors
-      if (result.IsErroredOnProcessing) {
-        const errorMessage = result.ErrorMessage?.[0] || 'Unknown error';
-        throw new Error(`OCR.space processing error: ${errorMessage}`);
-      }
-
-      if (!result.ParsedResults || result.ParsedResults.length === 0) {
-        throw new Error('OCR.space returned no results');
-      }
-
-      // Extract text from result
-      const parsedText = result.ParsedResults[0].ParsedText || '';
-      const exitCode = result.ParsedResults[0].FileParseExitCode;
-      
-      // Calculate confidence based on exit code
-      // 1 = Parsed Successfully (high confidence)
-      // 2 = Parsed Partially (medium confidence)
-      // 3 = Failed (should throw error)
-      let confidence = 0.5;
-      if (exitCode === 1) {
-        confidence = 0.85; // High confidence
-      } else if (exitCode === 2) {
-        confidence = 0.65; // Medium confidence
-      } else if (exitCode === 3) {
-        throw new Error('OCR.space parsing failed');
-      }
-
-      const processingTime = Date.now() - startTime;
-
-      // Increment usage counter
-      this.incrementUsage();
-
-      const ocrResult: OCRSpaceResult = {
-        text: parsedText.trim(),
-        confidence,
-        method: 'OCR.space API',
-        processingTime,
-        engine: `Engine ${this.ENGINE}`
-      };
-
-      console.log('✅ OCR.space processing completed:', {
-        textLength: ocrResult.text.length,
-        confidence: Math.round(ocrResult.confidence * 100) + '%',
-        processingTime: processingTime + 'ms',
-        usage: this.getUsageStats().count + '/' + this.MONTHLY_LIMIT,
-        textPreview: ocrResult.text.substring(0, 100) + '...'
-      });
-
-      return ocrResult;
-
-    } catch (error) {
-      const processingTime = Date.now() - startTime;
-      console.error('❌ OCR.space processing failed:', error);
-      throw error;
-    }
+    throw new Error('❌ OCRSpaceService.performOCR() is deprecated. Use DynamicOCRConfigService or NewOCRConfigService with database-driven configuration instead. Configure OCR providers via System Admin → OCR tab.');
   }
 
   /**
    * Get current usage statistics
+   * @deprecated Use database-tracked usage stats
    */
   static getUsageStats(): OCRSpaceUsageStats {
     const now = new Date();

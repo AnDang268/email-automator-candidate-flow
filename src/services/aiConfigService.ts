@@ -462,8 +462,10 @@ export class AIConfigService {
     switch (provider.provider) {
       case 'google': {
         const { GoogleGenerativeAI } = await import('@google/generative-ai');
-        const apiKey = provider.apiKey || import.meta.env.VITE_GOOGLE_AI_API_KEY;
-        return new GoogleGenerativeAI(apiKey).getGenerativeModel({
+        if (!provider.apiKey) {
+          throw new Error('Google AI API key not configured in database');
+        }
+        return new GoogleGenerativeAI(provider.apiKey).getGenerativeModel({
           model: provider.model
         });
       }
@@ -676,74 +678,13 @@ export class AIConfigService {
   }
 
   /**
-   * Get environment fallback providers when database is not configured
+   * @deprecated Environment fallback removed per Rule #4
+   * All configuration must come from database only
+   * Use System Admin → AI/ML tab to configure providers
    */
   static async getEnvironmentFallbackProviders(): Promise<AIProvider[]> {
-    console.log('🔄 Creating environment fallback providers...');
-    
-    const providers: AIProvider[] = [];
-    
-    // Check environment variables for available providers
-    const geminiKey = import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.VITE_GOOGLE_AI_API_KEY;
-    const openaiKey = import.meta.env.VITE_OPENAI_API_KEY;
-    const claudeKey = import.meta.env.VITE_CLAUDE_API_KEY;
-    
-    console.log('🔍 Environment keys check:', {
-      geminiKey: geminiKey?.substring(0, 20) + '...',
-      hasGemini: !!geminiKey && geminiKey !== 'AIzaSyDABXNZ2kDhyamgqAaEP2LMIGvTFfppqxU',
-      hasOpenAI: !!openaiKey && openaiKey !== 'sk-example-openai-key-replace-this',
-      hasClaude: !!claudeKey && claudeKey !== 'sk-ant-example-claude-key-replace-this'
-    });
-    
-    if (geminiKey && geminiKey !== 'AIzaSyDABXNZ2kDhyamgqAaEP2LMIGvTFfppqxU') {
-      providers.push({
-        id: 'gemini-1.5-flash',
-        name: 'Gemini 1.5 Flash (Env)',
-        provider: 'google',
-        model: 'gemini-1.5-flash',
-        apiKey: geminiKey,
-        enabled: true,
-        description: 'Google Gemini from environment variables - CV Processing Ready',
-        endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
-        maxTokens: 8192,
-        temperature: 0.3
-      });
-    }
-    
-    if (openaiKey && openaiKey !== 'sk-example-openai-key-replace-this') {
-      providers.push({
-        id: 'gpt-4o-mini',
-        name: 'GPT-4o Mini (Env)',
-        provider: 'openai',
-        model: 'gpt-4o-mini',
-        apiKey: openaiKey,
-        enabled: true,
-        description: 'OpenAI from environment variables',
-        endpoint: 'https://api.openai.com/v1/chat/completions',
-        maxTokens: 16384,
-        temperature: 0.7
-      });
-    }
-    
-    if (claudeKey && claudeKey !== 'sk-ant-example-claude-key-replace-this') {
-      providers.push({
-        id: 'claude-3-5-sonnet',
-        name: 'Claude 3.5 Sonnet (Env)',
-        provider: 'anthropic',
-        model: 'claude-3-5-sonnet-20241022',
-        apiKey: claudeKey,
-        enabled: true,
-        description: 'Anthropic Claude from environment variables',
-        endpoint: 'https://api.anthropic.com/v1/messages',
-        maxTokens: 8192,
-        temperature: 0.7
-      });
-    }
-    
-    console.log(`✅ Created ${providers.length} environment fallback providers:`, 
-      providers.map(p => p.name).join(', '));
-    
-    return providers;
+    console.error('❌ getEnvironmentFallbackProviders() is deprecated. Please configure AI providers via System Admin → AI/ML tab.');
+    return [];
   }
 
 }
