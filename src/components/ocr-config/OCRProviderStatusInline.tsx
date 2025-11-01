@@ -1397,7 +1397,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                         className="min-h-[40px]"
                       >
                         <TestTube className="h-4 w-4 mr-1" />
-                        Test
+                        Kiểm tra kết nối
                       </Button>
                     )}
                     <Switch
