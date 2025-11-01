@@ -166,31 +166,20 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           let hasCredentials = associatedInstances.some(instance => {
             const creds = instance.credentials || {};
             
-            // DEBUG: Log credentials structure for CompDF
-            if (providerConfig.provider_id === 'compdf') {
-              console.log(`🔍 CompDF instance credentials:`, {
-                raw: instance.credentials,
-                apiKey: creds.apiKey,
-                api_key: creds.api_key,
-                publicKey: creds.publicKey,
-                secretKey: creds.secretKey,
-                hasAny: !!(creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey)
-              });
-            }
-            
-            return creds.apiKey || creds.api_key || creds.publicKey || creds.secretKey;
+            // Check both camelCase AND snake_case field names
+            return creds.apiKey || creds.api_key || 
+                   creds.publicKey || creds.public_key || 
+                   creds.secretKey || creds.secret_key;
           });
           
           // FALLBACK: If no credentials in instances, check if provider has default_config
           if (!hasCredentials && providerConfig.default_config) {
             const defaultCfg = providerConfig.default_config;
             
-            // DEBUG: Log default_config for CompDF
-            if (providerConfig.provider_id === 'compdf') {
-              console.log(`🔍 CompDF default_config:`, defaultCfg);
-            }
-            
-            hasCredentials = !!(defaultCfg.publicKey || defaultCfg.secretKey || defaultCfg.apiKey);
+            // Check both camelCase AND snake_case in default_config
+            hasCredentials = !!(defaultCfg.publicKey || defaultCfg.public_key || 
+                               defaultCfg.secretKey || defaultCfg.secret_key || 
+                               defaultCfg.apiKey || defaultCfg.api_key);
             if (hasCredentials) {
               console.log(`📌 Provider ${providerConfig.provider_id}: Using credentials from default_config`);
             }
