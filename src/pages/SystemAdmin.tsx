@@ -540,13 +540,7 @@ const SystemAdministration = () => {
 
               {/* AI Providers - Use the same nice UI as screenshot */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold">AI Provider Configuration</h3>
-                  <Button size="sm">
-                    <Settings className="h-4 w-4 mr-2" />
-                    Manage Providers
-                  </Button>
-                </div>
+                {/* Removed redundant "Manage Providers" button - AIProviderStatusInline has all management UI */}
                 
                 {/* This will show the same content as screenshot */}
                 <AIProviderStatusInline onConfigChange={loadSystemStatus} />
