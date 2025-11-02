@@ -144,11 +144,11 @@ Response format:
       console.log('🔄 Attempting CORS-free candidate extraction...');
       
       const extractionPrompt = `
-You are a professional CV parser. Extract ONLY the actual information from this resume/CV.
+You are a professional Vietnamese CV parser. Extract ONLY the actual information from this resume/CV.
 Return ONLY valid JSON with these fields (use null if not found):
 
 {
-  "fullName": "actual candidate name from CV",
+  "fullName": "FULL candidate name in UPPERCASE exactly as written after 'Họ và tên:' or 'Full Name:' label",
   "email": "actual email from CV or null",
   "phone": "actual phone from CV or null",
   "experience": number of years (extract number only, e.g. 3, 5, 7),
@@ -160,13 +160,28 @@ Return ONLY valid JSON with these fields (use null if not found):
   "summary": "actual professional summary or null"
 }
 
-IMPORTANT RULES:
-- Extract ONLY information that exists in the CV text below
-- DO NOT use placeholder values like "Full name of candidate" or "email@example.com"
-- If information is not found, use null
-- For experience: extract the number of years only (e.g., "3 năm kinh nghiệm" → 3)
-- For salary: extract number only (e.g., "25 triệu/tháng" → 25000000)
-- Return ONLY the JSON object, no explanations
+CRITICAL EXTRACTION RULES FOR VIETNAMESE CVs:
+1. FULL NAME EXTRACTION (MOST IMPORTANT):
+   - Look for section "2. THÔNG TIN CÁ NHÂN" or "Họ và tên:" or "2.1 Họ và tên:"
+   - Extract the COMPLETE name exactly as written (usually in UPPERCASE)
+   - Keep ALL parts of the name (surname + middle names + given name)
+   - Preserve Vietnamese diacritics (À, Á, Ạ, Ả, Ã, Â, Ầ, Ấ, Ậ, Ẩ, Ẫ, Ă, Ằ, Ắ, Ặ, Ẳ, Ẵ, etc.)
+   - Example: "Họ và tên: TRẦN LÂM MINH QUYÊN" → extract "TRẦN LÂM MINH QUYÊN" (NOT "Minh Quyê" or partial names)
+
+2. DO NOT:
+   - Extract headers like "HỒ SƠ ỨNG VIÊN" or "CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM" as name
+   - Use placeholders like "Full name of candidate" or "Candidate Name"
+   - Truncate or shorten the name
+   - Skip middle names
+
+3. OTHER FIELDS:
+   - Email: Look for "Email:" label
+   - Phone: Look for "ĐT di động:" or "ĐT bàn:" or "Phone:"
+   - Experience: Calculate from work history dates (e.g., "Từ: 06/2020 Đến: 03/2024" = 4 years)
+   - Position: Look for "vị trí" or "Tên công việc:" in section 4 or job applications
+
+4. FORMAT:
+   - Return ONLY the JSON object, no markdown, no code blocks, no explanations
 
 Resume/CV content to extract from:
 ${content.substring(0, 3000)}
