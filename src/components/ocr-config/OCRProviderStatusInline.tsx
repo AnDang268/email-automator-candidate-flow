@@ -463,8 +463,9 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
       for (const id of selectedIds) {
         try {
+          // Delete from ocr_provider_configs (not ocr_instance_configs!)
           const { error } = await supabase
-            .from('ocr_instance_configs')
+            .from('ocr_provider_configs')
             .delete()
             .eq('provider_id', id);
 
@@ -1403,7 +1404,9 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                     <Switch
                       checked={isEnabled}
                       onCheckedChange={(checked) => handleProviderToggle(provider, checked)}
-                      className={isEnabled ? '!bg-blue-600' : '!bg-gray-300'}
+                      style={{ 
+                        backgroundColor: isEnabled ? '#2563eb' : '#d1d5db'
+                      }}
                     />
                     <Button
                       variant="ghost"
