@@ -12,120 +12,64 @@ function mapProviderName(providerName) {
   return null;
 }
 
-// Dynamic AI Provider loader based on app_config
+// Dynamic AI Provider loader from ai_providers table
 async function getAIProviders(supabase) {
   const providers = {};
-  
-  // ✅ NEW SIMPLIFIED FORMAT: Query individual rows (ai.providers.{provider}.{setting})
-  // This is easier to query and maintain than JSON arrays
-  const { data: configs } = await supabase
-    .from('app_config')
-    .select('key, value, encrypted_value, is_encrypted')
-    .like('key', 'ai.providers.%.%')
-    .eq('is_active', true);
 
-  if (configs && configs.length > 0) {
-    // Group configs by provider
-    const providerConfigs = {};
-    
-    configs.forEach(config => {
-      // Parse key: ai.providers.{provider}.{setting}
-      const parts = config.key.split('.');
-      if (parts.length === 4 && parts[0] === 'ai' && parts[1] === 'providers') {
-        const providerId = parts[2]; // gemini, openai, claude
-        const setting = parts[3];     // enabled, api_key, model, etc.
-        
-        if (!providerConfigs[providerId]) {
-          providerConfigs[providerId] = {};
-        }
-        
-        // Use encrypted_value if available, otherwise use plaintext value
-        const actualValue = config.is_encrypted && config.encrypted_value 
-          ? config.encrypted_value 
-          : config.value;
-        
-        providerConfigs[providerId][setting] = actualValue;
-      }
-    });
+  console.log('📋 Loading AI providers from ai_providers table...');
 
-    // Convert to providers object with proper types
-    for (const [providerId, config] of Object.entries(providerConfigs)) {
-      const providerName = mapProviderName(providerId);
-      
-      // Only include enabled providers with API keys
-      if (providerName && config.enabled === 'true') {
-        // CRITICAL: Read API key from database ONLY (no hardcoded env vars)
-        // All config must come from app_config table per project guidelines
-        const apiKey = config.api_key || '';
-        
-        if (apiKey && apiKey.length > 0) {
-          providers[providerName] = {
-            enabled: true,
-            apiKey: apiKey,
-            model: config.model || 'default',
-            endpoint: config.endpoint,
-            temperature: parseFloat(config.temperature) || 0.7,
-            maxTokens: parseInt(config.max_tokens) || 4096
-          };
-        } else {
-          console.warn(`⚠️ Provider ${providerName} is enabled but has no API key in database`);
-        }
-      }
-    }
+  // Query ai_providers table (NEW dedicated table)
+  const { data: aiProviders, error } = await supabase
+    .from('ai_providers')
+    .select('*')
+    .eq('enabled', true)
+    .order('priority');
 
-    if (Object.keys(providers).length > 0) {
-      console.log('✅ Loaded AI providers from new format:', Object.keys(providers));
-      return providers;
-    }
+  if (error) {
+    console.error('❌ Failed to load AI providers:', error);
+    return providers;
   }
 
-  // ⚠️ FALLBACK: Legacy format (ai.{provider}.{setting})
-  // NO HARDCODED VALUES - all from database per project rules
-  console.log('⚠️ Falling back to legacy format: ai.{provider}.{setting}');
-  const { data: legacyConfigs } = await supabase
-    .from('app_config')
-    .select('key, value, encrypted_value, is_encrypted')
-    .like('key', 'ai.%.%')
-    .not('key', 'like', 'ai.providers.%')
-    .eq('is_active', true);
+  if (!aiProviders || aiProviders.length === 0) {
+    console.warn('⚠️ No enabled AI providers found in ai_providers table');
+    return providers;
+  }
 
-  // Build provider config object from legacy format
-  const providerConfigs = {};
-  legacyConfigs?.forEach(config => {
-    const parts = config.key.split('.');
-    if (parts.length >= 3 && parts[0] === 'ai') {
-      const provider = parts[1]; // ai.{provider}.{setting}
-      const setting = parts[2];
-      
-      if (!providerConfigs[provider]) {
-        providerConfigs[provider] = {};
-      }
-      
-      // Use encrypted_value if available
-      const actualValue = config.is_encrypted && config.encrypted_value 
-        ? config.encrypted_value 
-        : config.value;
-      
-      providerConfigs[provider][setting] = actualValue;
+  console.log(`✅ Found ${aiProviders.length} enabled AI providers`);
+
+  // Convert database format to provider functions
+  for (const provider of aiProviders) {
+    const providerName = mapProviderName(provider.provider_type);
+
+    if (!providerName) {
+      console.warn(`⚠️ Unknown provider type: ${provider.provider_type}`);
+      continue;
     }
-  });
 
-  // Only load enabled providers with API keys FROM DATABASE
-  for (const [providerName, config] of Object.entries(providerConfigs)) {
-    if (config.enabled === 'true' && config.api_key && config.api_key.length > 0) {
-      providers[providerName] = {
-        enabled: true,
-        apiKey: config.api_key,  // ✅ Database only, no env fallback per project rules
-        model: config.model,
-        endpoint: config.endpoint,
-        temperature: parseFloat(config.temperature) || 0.7,
-        maxTokens: parseInt(config.max_tokens) || 4096
-      };
+    if (!provider.api_key || provider.api_key.length === 0) {
+      console.warn(`⚠️ Provider ${provider.name} (${providerName}) has no API key`);
+      continue;
+    }
+
+    // Create provider function
+    const providerFunc = await createProviderFunction(providerName, {
+      apiKey: provider.api_key,
+      model: provider.model || 'default',
+      endpoint: provider.endpoint,
+      temperature: provider.temperature || 0.7,
+      maxTokens: provider.max_tokens || 4096
+    });
+
+    if (providerFunc) {
+      providers[providerName] = providerFunc;
+      console.log(`✅ Loaded provider: ${provider.name} (${providerName})`);
     }
   }
 
   if (Object.keys(providers).length === 0) {
-    console.warn('⚠️ No AI providers configured in database. Configure in System Admin → AI/ML tab.');
+    console.warn('⚠️ No AI providers could be loaded. Configure in System Admin → AI/ML tab.');
+  } else {
+    console.log(`✅ Total providers loaded: ${Object.keys(providers).length}`);
   }
 
   return providers;
@@ -244,16 +188,21 @@ export default async function handler(req, res) {
       });
     }
 
-    // Get active provider from config
+    // Get active provider from ai_providers table
     let activeProvider = preferredProvider;
     if (!activeProvider) {
-      const { data: configData } = await supabase
-        .from('app_config')
-        .select('value')
-        .eq('key', 'ai.active_provider')
+      const { data: activeProviderData } = await supabase
+        .from('ai_providers')
+        .select('provider_type')
+        .eq('is_active', true)
         .single();
-      
-      activeProvider = configData?.value || Object.keys(AI_PROVIDERS)[0];
+
+      if (activeProviderData) {
+        activeProvider = mapProviderName(activeProviderData.provider_type);
+      } else {
+        // Fallback to first available provider
+        activeProvider = Object.keys(AI_PROVIDERS)[0];
+      }
     }
 
     // Try providers in order: preferred -> active -> all available
