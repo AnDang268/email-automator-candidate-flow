@@ -737,6 +737,9 @@ export function ImportCandidatesDialog({
             // ⭐ Use rich aiExtractionResults if available (from aiPromptBasedExtractor)
             const extractionData = (enhancedData as any).aiExtractionResults || enhancedData;
 
+            // 🐛 DEBUG: Log extraction data to see what AI extracted
+            console.log('🤖 AI Extraction Results:', JSON.stringify(extractionData, null, 2));
+
             const mappingContext = {
               cvText: enhancedData.extractedText || '',
               fileName: currentFile.name,
@@ -751,6 +754,12 @@ export function ImportCandidatesDialog({
               confidence: mappedData.confidence,
               warnings: mappedData.warnings.length
             });
+
+            // 🐛 DEBUG: Log full mapped data to see what fields are extracted
+            console.log('📊 Full mappedData.candidates:', JSON.stringify(mappedData.candidates, null, 2));
+            console.log('📊 Full mappedData.candidate_profiles:', JSON.stringify(mappedData.candidate_profiles, null, 2));
+            console.log('📊 Mapped fields list:', mappedData.mappedFields);
+            console.log('📊 Missing fields list:', mappedData.missingFields);
 
             // Use mapped data with proper typing
             candidateData = {

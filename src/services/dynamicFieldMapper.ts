@@ -260,21 +260,31 @@ export class DynamicFieldMapper {
 
     // Priority 1: Use AI extracted data if available
     if (context.extractedData) {
+      // ✅ HELPER: Extract value from AIExtractionResult format if needed
+      const getValue = (data: any): any => {
+        // If it's an AIExtractionResult object with .value property
+        if (data && typeof data === 'object' && 'value' in data && 'field_name' in data) {
+          return data.value;
+        }
+        // Otherwise return as is
+        return data;
+      };
+
       // Try mapped field name first
       if (context.extractedData[mappedFieldName] !== undefined) {
-        return context.extractedData[mappedFieldName];
+        return getValue(context.extractedData[mappedFieldName]);
       }
 
       // Try direct field name match
       if (context.extractedData[fieldName] !== undefined) {
-        return context.extractedData[fieldName];
+        return getValue(context.extractedData[fieldName]);
       }
 
       // Try common aliases
       const aliases = this.getFieldAliases(fieldName);
       for (const alias of aliases) {
         if (context.extractedData[alias] !== undefined) {
-          return context.extractedData[alias];
+          return getValue(context.extractedData[alias]);
         }
       }
 
@@ -283,7 +293,7 @@ export class DynamicFieldMapper {
         const mappedAliases = this.getFieldAliases(mappedFieldName);
         for (const alias of mappedAliases) {
           if (context.extractedData[alias] !== undefined) {
-            return context.extractedData[alias];
+            return getValue(context.extractedData[alias]);
           }
         }
       }
