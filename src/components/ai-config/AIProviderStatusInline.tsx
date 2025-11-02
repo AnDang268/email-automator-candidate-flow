@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain, TestTube, Eye, EyeOff } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
-import { simpleAIProviderService, type AIProvider } from '@/services/simpleAIProviderService';
+import { aiProvidersTableService, type AIProvider } from '@/services/aiProvidersTableService';
 import { AIProviderService } from '@/services/aiProviderService';
 import { initializeAIProviders, checkAIProvidersInitialized } from '@/utils/initAIProviders';
 
@@ -83,13 +83,13 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         }
       }
 
-      // Load providers using simple pattern-based query
-      const result = await simpleAIProviderService.getProviders();
+      // Load providers from dedicated table
+      const result = await aiProvidersTableService.getProviders();
       if (result.success && result.data) {
         setProviders(result.data);
         
-        // Set active provider (first enabled with API key)
-        const active = result.data.find((p: AIProvider) => p.enabled && p.apiKey);
+        // Get active provider from is_active flag
+        const active = result.data.find((p: AIProvider) => p.is_active);
         setActiveProviderId(active?.id || null);
       } else {
         throw new Error(result.error || 'Failed to load providers');
@@ -152,7 +152,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       // Update each provider individually
       for (const providerId of selectedIds) {
         try {
-          const result = await simpleAIProviderService.toggleProvider(providerId, enable);
+          const result = await aiProvidersTableService.toggleProvider(providerId, enable);
           if (result.success) {
             successCount++;
           } else {
@@ -219,7 +219,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       for (const providerId of selectedIds) {
         try {
           console.log(`🗑️ Attempting to delete provider: ${providerId}`);
-          const result = await simpleAIProviderService.deleteProvider(providerId);
+          const result = await aiProvidersTableService.deleteProvider(providerId);
           console.log(`📊 Delete result for ${providerId}:`, result);
           
           if (result.success) {
@@ -269,8 +269,8 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       const provider = providers.find(p => p.id === providerId);
       if (!provider) return;
 
-      // Update provider using simpleAIProviderService
-      const result = await simpleAIProviderService.toggleProvider(providerId, enabled);
+      // Update provider using new table service
+      const result = await aiProvidersTableService.toggleProvider(providerId, enabled);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to update provider');
@@ -318,13 +318,14 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
 
       for (const provider of defaultProviders) {
         try {
-          const result = await simpleAIProviderService.createProvider(provider.id, {
+          const result = await aiProvidersTableService.createProvider({
+            id: provider.id,
+            provider_type: provider.provider,
             name: provider.name,
-            provider: provider.provider,
-            apiKey: '', // Empty - user must configure
+            api_key: '', // Empty - user must configure
             model: provider.model,
             temperature: 0.7,
-            maxTokens: 4096,
+            max_tokens: 4096,
             enabled: provider.id === 'gemini' // Enable Gemini by default
           });
 
@@ -376,11 +377,11 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
     setFormData({
       providerId: provider.id,
       name: provider.name,
-      apiKey: provider.apiKey || '',
+      apiKey: provider.api_key || '',
       model: provider.model || '',
       temperature: provider.temperature || 0.7,
-      maxTokens: provider.maxTokens || 2000,
-      providerType: provider.provider,
+      maxTokens: provider.max_tokens || 2000,
+      providerType: provider.provider_type,
       endpoint: provider.endpoint || ''
     });
     setShowApiKey(false); // Reset to hidden for security
@@ -430,19 +431,17 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         return;
       }
 
-      const result = await simpleAIProviderService.createProvider(
-        sanitizedId,
-        {
-          name: formData.name,
-          provider: formData.providerType,
-          apiKey: formData.apiKey,
-          model: formData.model,
-          endpoint: formData.endpoint,
-          temperature: formData.temperature,
-          maxTokens: formData.maxTokens,
-          enabled: true
-        }
-      );
+      const result = await aiProvidersTableService.createProvider({
+        id: sanitizedId,
+        provider_type: formData.providerType,
+        name: formData.name || sanitizedId,
+        api_key: formData.apiKey,
+        model: formData.model,
+        endpoint: formData.endpoint,
+        temperature: formData.temperature,
+        max_tokens: formData.maxTokens,
+        enabled: true
+      });
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to create provider');
@@ -471,29 +470,20 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       const provider = providers.find(p => p.id === formData.providerId);
       if (!provider) return;
 
-      // Update API key if changed
-      if (formData.apiKey !== provider.apiKey) {
-        const apiKeyResult = await simpleAIProviderService.updateApiKey(
-          formData.providerId,
-          formData.apiKey
-        );
-        if (!apiKeyResult.success) {
-          throw new Error(apiKeyResult.error || 'Failed to update API key');
-        }
-      }
-
-      // Update provider settings
-      const settingsResult = await simpleAIProviderService.updateProviderSettings(
+      // Update provider using single update call
+      const result = await aiProvidersTableService.updateProvider(
         formData.providerId,
         {
+          api_key: formData.apiKey,
           model: formData.model,
           temperature: formData.temperature,
-          maxTokens: formData.maxTokens
+          max_tokens: formData.maxTokens,
+          endpoint: formData.endpoint
         }
       );
 
-      if (!settingsResult.success) {
-        throw new Error(settingsResult.error || 'Failed to update settings');
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to update provider');
       }
 
       // Reload data
@@ -688,7 +678,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       <div className="space-y-3">
         {filteredProviders.map((provider) => {
           const isEnabled = provider.enabled;
-          const hasApiKey = !!provider.apiKey;
+          const hasApiKey = !!provider.api_key;
           const isActive = provider.id === activeProviderId;
           const isProtected = isActive; // Cannot select active provider for deletion
 
@@ -713,9 +703,9 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
                 {/* Content */}
                 <div className="flex items-center justify-between flex-1">
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getProviderColor(provider.provider)}`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getProviderColor(provider.provider_type)}`}>
                       <span className="text-lg">
-                        {getProviderIcon(provider.provider)}
+                        {getProviderIcon(provider.provider_type)}
                       </span>
                     </div>
                     <div className="flex-1">
@@ -749,7 +739,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
 
                   {/* Actions */}
                   <div className="flex items-center gap-2">
-                    {isEnabled && provider.apiKey && (
+                    {isEnabled && provider.api_key && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -760,11 +750,11 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
                               description: `Testing ${provider.name} connection`,
                             });
                             
-                            // Convert provider type to AIProvider format
+                            // Convert provider_type to AIProvider format
                             let aiProvider: 'gemini' | 'openai' | 'claude' = 'gemini';
-                            if (provider.provider === 'openai') aiProvider = 'openai';
-                            else if (provider.provider === 'anthropic') aiProvider = 'claude';
-                            else if (provider.provider === 'google') aiProvider = 'gemini';
+                            if (provider.provider_type === 'openai') aiProvider = 'openai';
+                            else if (provider.provider_type === 'anthropic') aiProvider = 'claude';
+                            else if (provider.provider_type === 'google') aiProvider = 'gemini';
                             
                             const result = await AIProviderService.testProvider(aiProvider);
                             
