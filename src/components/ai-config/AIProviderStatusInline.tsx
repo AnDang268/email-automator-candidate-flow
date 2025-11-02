@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain, TestTube } from 'lucide-react';
+import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain, TestTube, Eye, EyeOff } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { simpleAIProviderService, type AIProvider } from '@/services/simpleAIProviderService';
 import { AIProviderService } from '@/services/aiProviderService';
@@ -44,6 +44,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showApiKey, setShowApiKey] = useState(false);
   const [formData, setFormData] = useState<ConfigFormData>({
     providerId: '',
     name: '',
@@ -382,6 +383,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       providerType: provider.provider,
       endpoint: provider.endpoint || ''
     });
+    setShowApiKey(false); // Reset to hidden for security
     setConfigDialogOpen(true);
   };
 
@@ -396,6 +398,7 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       providerType: 'google',
       endpoint: ''
     });
+    setShowApiKey(false); // Reset to hidden for security
     setAddDialogOpen(true);
   };
 
@@ -842,13 +845,24 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="apiKey">API Key *</Label>
-              <Input
-                id="apiKey"
-                type="password"
-                placeholder="Enter API key"
-                value={formData.apiKey}
-                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
-              />
+              <div className="relative">
+                <Input
+                  id="apiKey"
+                  type={showApiKey ? "text" : "password"}
+                  placeholder="Enter API key"
+                  value={formData.apiKey}
+                  onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey(!showApiKey)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  aria-label={showApiKey ? "Hide API key" : "Show API key"}
+                >
+                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -961,13 +975,24 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
               <Label htmlFor="newApiKey">
                 API Key <span className="text-red-500">*</span>
               </Label>
-              <Input
-                id="newApiKey"
-                type="password"
-                placeholder="Your API key (will be encrypted)"
-                value={formData.apiKey}
-                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
-              />
+              <div className="relative">
+                <Input
+                  id="newApiKey"
+                  type={showApiKey ? "text" : "password"}
+                  placeholder="Your API key (will be encrypted)"
+                  value={formData.apiKey}
+                  onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey(!showApiKey)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  aria-label={showApiKey ? "Hide API key" : "Show API key"}
+                >
+                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2">
