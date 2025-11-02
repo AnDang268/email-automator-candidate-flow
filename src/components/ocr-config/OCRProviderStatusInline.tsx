@@ -461,19 +461,36 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       let successCount = 0;
       let errorCount = 0;
 
-      for (const id of selectedIds) {
+      for (const providerId of selectedIds) {
         try {
-          // Delete from ocr_instance_configs using UUID id (not provider_id!)
-          const { error } = await supabase
+          // FIX: selectedIds contains provider_id (string like "tesseract")
+          // We need to find the provider_config UUID first, then delete all instances
+
+          // Step 1: Get provider config UUID
+          const { data: providerConfig, error: providerError } = await supabase
+            .from('ocr_provider_configs')
+            .select('id')
+            .eq('provider_id', providerId)
+            .single();
+
+          if (providerError) throw providerError;
+          if (!providerConfig) {
+            console.warn(`Provider config not found for ${providerId}`);
+            errorCount++;
+            continue;
+          }
+
+          // Step 2: Delete all instances for this provider
+          const { error: deleteError } = await supabase
             .from('ocr_instance_configs')
             .delete()
-            .eq('id', id);
+            .eq('provider_config_id', providerConfig.id);
 
-          if (error) throw error;
+          if (deleteError) throw deleteError;
           successCount++;
         } catch (error) {
           errorCount++;
-          console.error(`Failed to delete instance ${id}:`, error);
+          console.error(`Failed to delete instances for provider ${providerId}:`, error);
         }
       }
 
