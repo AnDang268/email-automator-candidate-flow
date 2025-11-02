@@ -243,7 +243,7 @@ export class PDFImportFixService {
             // Extract data using prompts from ai_extraction_prompts table
             const extractionResults = await extractor.extractFromCV(extractionResult.text);
 
-            // Convert to VietnameseCVData format
+            // Convert to VietnameseCVData format + attach raw extraction results
             console.log("✅ AI extraction successful (database-driven prompts), converting to VietnameseCVData format");
             candidateInfo = {
               full_name: extractionResults.full_name?.value || "",
@@ -260,8 +260,10 @@ export class PDFImportFixService {
               experience: extractionResults.experience_years?.value ?
                 `${extractionResults.experience_years.value} năm` : "",
               education: extractionResults.education?.value || "",
-              extractedText: extractionResult.text
-            };
+              extractedText: extractionResult.text,
+              // ⭐ ATTACH RAW EXTRACTION RESULTS for dynamicFieldMapper
+              aiExtractionResults: extractionResults
+            } as any;
 
             console.log(`✅ AI CV extraction completed (database prompts):`, {
               name: candidateInfo.full_name,

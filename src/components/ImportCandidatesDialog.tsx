@@ -734,10 +734,13 @@ export function ImportCandidatesDialog({
           const startTime = Date.now();
 
           try {
+            // ⭐ Use rich aiExtractionResults if available (from aiPromptBasedExtractor)
+            const extractionData = (enhancedData as any).aiExtractionResults || enhancedData;
+
             const mappingContext = {
               cvText: enhancedData.extractedText || '',
               fileName: currentFile.name,
-              extractedData: enhancedData
+              extractedData: extractionData
             };
 
             const mappedData = await dynamicFieldMapper.mapCVToDatabase(mappingContext);
