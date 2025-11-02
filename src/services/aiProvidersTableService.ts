@@ -317,7 +317,7 @@ export class AIProvidersTableService extends BaseService {
   }
 
   /**
-   * Test provider connection (placeholder - implement based on provider type)
+   * Test provider connection with actual API calls
    */
   async testConnection(providerId: string): Promise<ServiceResult<{ success: boolean; message: string }>> {
     return this.execute(
@@ -331,15 +331,155 @@ export class AIProvidersTableService extends BaseService {
         if (!provider) throw new Error(`Provider '${providerId}' not found`);
         if (!provider.api_key) throw new Error('API key not configured');
 
-        // TODO: Implement actual API test calls based on provider_type
-        return {
-          success: true,
-          message: 'Connection test not implemented yet'
-        };
+        // Test actual API connection based on provider type
+        let testResult: { success: boolean; message: string };
+
+        switch (provider.provider_type) {
+          case 'google': // Gemini
+            testResult = await this.testGeminiConnection(provider);
+            break;
+          case 'openai': // OpenAI
+            testResult = await this.testOpenAIConnection(provider);
+            break;
+          case 'anthropic': // Claude
+            testResult = await this.testClaudeConnection(provider);
+            break;
+          default:
+            testResult = {
+              success: false,
+              message: `Unsupported provider type: ${provider.provider_type}`
+            };
+        }
+
+        return testResult;
       },
       'testConnection',
       { providerId }
     );
+  }
+
+  /**
+   * Test Gemini (Google AI) connection
+   */
+  private async testGeminiConnection(provider: AIProvider): Promise<{ success: boolean; message: string }> {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${provider.model}:generateContent?key=${provider.api_key}`;
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Hi' }] }],
+          generationConfig: {
+            temperature: provider.temperature,
+            maxOutputTokens: 10
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`API Error (${response.status}): ${error}`);
+      }
+
+      const data = await response.json();
+      const hasContent = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      return {
+        success: true,
+        message: `✅ Gemini connected successfully! Model: ${provider.model}${hasContent ? ', Response: ' + hasContent.substring(0, 50) : ''}`
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `❌ Gemini connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
+  }
+
+  /**
+   * Test OpenAI connection
+   */
+  private async testOpenAIConnection(provider: AIProvider): Promise<{ success: boolean; message: string }> {
+    try {
+      const endpoint = provider.endpoint || 'https://api.openai.com/v1';
+      const url = `${endpoint}/chat/completions`;
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${provider.api_key}`
+        },
+        body: JSON.stringify({
+          model: provider.model,
+          messages: [{ role: 'user', content: 'Hi' }],
+          temperature: provider.temperature,
+          max_tokens: 10
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(`API Error (${response.status}): ${error.error?.message || 'Unknown error'}`);
+      }
+
+      const data = await response.json();
+      const hasContent = data.choices?.[0]?.message?.content;
+
+      return {
+        success: true,
+        message: `✅ OpenAI connected successfully! Model: ${provider.model}${hasContent ? ', Response: ' + hasContent.substring(0, 50) : ''}`
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `❌ OpenAI connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
+  }
+
+  /**
+   * Test Claude (Anthropic) connection
+   */
+  private async testClaudeConnection(provider: AIProvider): Promise<{ success: boolean; message: string }> {
+    try {
+      const endpoint = provider.endpoint || 'https://api.anthropic.com/v1';
+      const url = `${endpoint}/messages`;
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': provider.api_key,
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: provider.model,
+          messages: [{ role: 'user', content: 'Hi' }],
+          temperature: provider.temperature,
+          max_tokens: 10
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(`API Error (${response.status}): ${error.error?.message || 'Unknown error'}`);
+      }
+
+      const data = await response.json();
+      const hasContent = data.content?.[0]?.text;
+
+      return {
+        success: true,
+        message: `✅ Claude connected successfully! Model: ${provider.model}${hasContent ? ', Response: ' + hasContent.substring(0, 50) : ''}`
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `❌ Claude connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
   }
 }
 
