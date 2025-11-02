@@ -463,6 +463,8 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
       for (const providerId of selectedIds) {
         try {
+          console.log(`🗑️ Attempting to delete provider: ${providerId}`);
+
           // FIX: selectedIds contains provider_id (string like "tesseract")
           // We need to find the provider_config UUID first, then delete all instances
 
@@ -473,24 +475,39 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             .eq('provider_id', providerId)
             .single();
 
-          if (providerError) throw providerError;
+          console.log(`🔍 Provider config lookup:`, { providerId, providerConfig, providerError });
+
+          if (providerError) {
+            console.error(`❌ Provider config error:`, providerError);
+            throw providerError;
+          }
           if (!providerConfig) {
-            console.warn(`Provider config not found for ${providerId}`);
+            console.warn(`⚠️ Provider config not found for ${providerId}`);
             errorCount++;
             continue;
           }
 
+          console.log(`🎯 Found provider config UUID: ${providerConfig.id}, deleting instances...`);
+
           // Step 2: Delete all instances for this provider
-          const { error: deleteError } = await supabase
+          const { error: deleteError, count } = await supabase
             .from('ocr_instance_configs')
             .delete()
-            .eq('provider_config_id', providerConfig.id);
+            .eq('provider_config_id', providerConfig.id)
+            .select();
 
-          if (deleteError) throw deleteError;
+          console.log(`📊 Delete result:`, { deleteError, count });
+
+          if (deleteError) {
+            console.error(`❌ Delete error:`, deleteError);
+            throw deleteError;
+          }
+
+          console.log(`✅ Successfully deleted instances for ${providerId}`);
           successCount++;
         } catch (error) {
           errorCount++;
-          console.error(`Failed to delete instances for provider ${providerId}:`, error);
+          console.error(`❌ Failed to delete instances for provider ${providerId}:`, error);
         }
       }
 
