@@ -160,18 +160,25 @@ export class AIErrorHandler {
   }> {
     const issues: AIErrorInfo[] = [];
     const missingProviders: string[] = [];
-    
+
     try {
-      // Check database configuration instead of environment variables
-      const { AIConfigService } = await import('./aiConfigService');
-      
+      // Use NEW aiProvidersTableService instead of OLD aiConfigService
+      const { aiProvidersTableService } = await import('./aiProvidersTableService');
+
       // Try to get providers list and active provider
-      const providers = await AIConfigService.getProvidersList();
-      const activeProvider = await AIConfigService.getActiveProvider();
-      
+      const providersResult = await aiProvidersTableService.getProviders();
+      const activeProviderResult = await aiProvidersTableService.getActiveProvider();
+
+      if (!providersResult.success) {
+        throw new Error(providersResult.error || 'Failed to fetch AI providers');
+      }
+
+      const providers = providersResult.data || [];
+      const activeProvider = activeProviderResult.success ? activeProviderResult.data : null;
+
       // Check if we have any enabled providers with API keys
-      const enabledProviders = providers.filter(p => p.enabled && p.apiKey && !p.apiKey.includes('example'));
-      
+      const enabledProviders = providers.filter(p => p.enabled && p.api_key && !p.api_key.includes('example'));
+
       if (enabledProviders.length === 0) {
         // No enabled providers found
         missingProviders.push('gemini', 'openai', 'claude');
@@ -181,19 +188,19 @@ export class AIErrorHandler {
         missingProviders.push('active_provider');
         issues.push(this.analyzeError({ message: 'no-active-provider' }, 'gemini'));
       }
-      
+
       return {
         isConfigured: enabledProviders.length > 0 && !!activeProvider,
         missingProviders,
         issues
       };
-      
+
     } catch (error) {
       // Database not configured properly
       console.warn('AI configuration check failed:', error);
       missingProviders.push('database_config');
       issues.push(this.analyzeError(error, 'gemini'));
-      
+
       return {
         isConfigured: false,
         missingProviders,

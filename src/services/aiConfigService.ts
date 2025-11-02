@@ -64,165 +64,56 @@ export class AIConfigService {
   ];
 
   /**
-   * Get list of AI providers from app_config
-   * PRIORITY: Environment variables first (for reliability), then database
+   * Get list of AI providers from ai_providers table (NEW)
+   * Delegates to AIProviderAdapter for backward compatibility
    */
   static async getProvidersList(): Promise<AIProvider[]> {
     try {
-      console.log('📋 Fetching AI providers - Priority: Environment first...');
-      
-      // PRIORITY 1: Try environment variables first (most reliable)
-      const envProviders = await this.getEnvironmentFallbackProviders();
-      if (envProviders.length > 0) {
-        console.log('✅ Using environment providers (most reliable):', envProviders.length);
-        return envProviders;
-      }
-      
-      console.log('📋 No environment providers, trying database...');
-      
-      // Check if user is authenticated
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) {
-        console.warn('⚠️ User not authenticated, trying service_role access');
-        try {
-          const { AIAdminService } = await import('./aiAdminService');
-          return await AIAdminService.getProvidersListAdmin();
-        } catch (adminError) {
-          console.warn('⚠️ Service_role access failed, no AI providers available');
-          return [];
-        }
-      }
-      
-      const { data, error } = await supabase
-        .from('app_config')
-        .select('key, value, is_public, category')
-        .eq('key', this.CONFIG_KEY)
-        .maybeSingle();
+      console.log('📋 Fetching AI providers from ai_providers table...');
 
-      console.log('📊 AI Config Query Debug:', { 
-        queryKey: this.CONFIG_KEY,
-        hasError: !!error, 
-        hasData: !!data, 
-        error: error?.message,
-        data: data,
-        valueType: typeof data?.value,
-        isPublic: data?.is_public,
-        category: data?.category
-      });
+      // Use new adapter service
+      const { AIProviderAdapter } = await import('./aiProviderAdapter');
+      const providers = await AIProviderAdapter.getProvidersList();
 
-      // If no data or error, try service_role access
-      if (error || !data || !data.value) {
-        console.warn('⚠️ Anonymous/authenticated access failed, trying service_role access');
-        console.warn('Database error:', error?.message || 'No data found');
-        
-        try {
-          const { AIAdminService } = await import('./aiAdminService');
-          return await AIAdminService.getProvidersListAdmin();
-        } catch (adminError) {
-          console.warn('⚠️ Service_role access also failed, using environment fallback');
-          console.warn('Admin error:', adminError instanceof Error ? adminError.message : adminError);
-          return await this.getEnvironmentFallbackProviders();
-        }
+      console.log('✅ Loaded', providers.length, 'providers from ai_providers table');
+      if (providers.length > 0) {
+        console.log('📋 Providers:', providers.map((p: AIProvider) => `${p.name} (${p.id})`).join(', '));
       }
 
-      // Parse value - handle different formats
-      let value: any;
-
-      console.log('🔍 data.value type:', typeof data.value);
-      console.log('🔍 Is array?', Array.isArray(data.value));
-
-      if (Array.isArray(data.value)) {
-        // Already an array
-        value = data.value;
-        console.log('✅ Value is already an array');
-      } else if (typeof data.value === 'string') {
-        // String - need to parse
-        console.log('🔄 Parsing string value...');
-        value = JSON.parse(data.value);
-      } else if (typeof data.value === 'object') {
-        // Object - might be JSONB parsed as object
-        console.log('🔄 Value is object, checking structure...');
-        // Check if it's an array-like object or actual array
-        if (data.value.length !== undefined && typeof data.value.length === 'number') {
-          value = Array.from(data.value);
-        } else {
-          // Might be wrapped object
-          value = data.value;
-        }
-      } else {
-        console.error('❌ Unknown value type:', typeof data.value);
-        return await this.getDefaultProviders();
-      }
-
-      console.log('🔍 Parsed value type:', typeof value);
-      console.log('🔍 Parsed value is array?', Array.isArray(value));
-
-      // If empty or invalid, use environment fallback
-      if (!Array.isArray(value) || value.length === 0) {
-        console.warn('⚠️ Invalid ai_providers_list in database, using environment fallback');
-        return await this.getEnvironmentFallbackProviders();
-      }
-
-      console.log('✅ Loaded', value.length, 'providers successfully');
-      console.log('📋 Providers:', value.map((p: AIProvider) => `${p.name} (${p.id})`).join(', '));
-      return value as AIProvider[];
+      return providers;
     } catch (err) {
-      console.error('❌ Critical error loading AI providers from database:', err);
-      
-      // Always try environment first in case of any database issues
-      console.log('🔄 Database failed, using environment variables as primary fallback...');
-      return await this.getEnvironmentFallbackProviders();
+      console.error('❌ Critical error loading AI providers:', err);
+      return [];
     }
   }
 
   /**
-   * Get active AI provider
-   * PRIORITY: Environment providers first, then database fallbacks
+   * Get active AI provider from ai_providers table (NEW)
+   * Delegates to AIProviderAdapter for backward compatibility
    */
   static async getActiveProvider(): Promise<AIProvider | null> {
     try {
-      console.log('🎯 Getting active AI provider - Environment priority...');
-      
-      // Get providers list (which now prioritizes environment)
-      const providers = await this.getProvidersList();
-      
-      if (providers.length === 0) {
-        console.warn('❌ No AI providers available');
-        return null;
-      }
-      
-      // Return first enabled provider (environment providers are enabled by default)
-      const activeProvider = providers.find(p => p.enabled) || providers[0];
-      
+      console.log('🎯 Getting active AI provider from ai_providers table...');
+
+      // Use new adapter service
+      const { AIProviderAdapter } = await import('./aiProviderAdapter');
+      const activeProvider = await AIProviderAdapter.getActiveProvider();
+
       if (activeProvider) {
         console.log('✅ Active provider selected:', {
           name: activeProvider.name,
           model: activeProvider.model,
           enabled: activeProvider.enabled,
-          hasApiKey: !!activeProvider.apiKey,
-          source: activeProvider.name.includes('(Env)') ? 'Environment' : 'Database'
+          hasApiKey: !!activeProvider.apiKey
         });
+      } else {
+        console.warn('❌ No active AI provider found');
       }
-      
+
       return activeProvider;
     } catch (err) {
-      console.error('❌ Failed to get active AI provider from database:', err);
-      
-      try {
-        console.log('🔄 Trying service_role access for active provider...');
-        const { AIAdminService } = await import('./aiAdminService');
-        return await AIAdminService.getActiveProviderAdmin();
-      } catch (adminError) {
-        console.warn('⚠️ Service_role access failed, trying environment fallback');
-        try {
-          const envProviders = await this.getEnvironmentFallbackProviders();
-          return envProviders.find(p => p.enabled) || envProviders[0] || null;
-        } catch (envErr) {
-          console.error('❌ All fallback methods failed:', envErr);
-          return null;
-        }
-      }
+      console.error('❌ Failed to get active AI provider:', err);
+      return null;
     }
   }
 
@@ -398,51 +289,21 @@ export class AIConfigService {
   }
 
   /**
-   * Check if AI is enabled
-   * PRIORITY: Check Gemini config first, then legacy, then provider system
+   * Check if AI is enabled (using ai_providers table)
    */
   static async isEnabled(): Promise<boolean> {
     try {
-      // PRIORITY 1: Check direct Gemini config (ai.gemini.enabled)
-      const { data: geminiEnabledRow, error: geminiError } = await supabase
-        .from('app_config')
-        .select('value, encrypted_value, is_encrypted')
-        .eq('key', 'ai.gemini.enabled')
-        .single();
+      // Use new adapter service
+      const { AIProviderAdapter } = await import('./aiProviderAdapter');
+      const isEnabled = await AIProviderAdapter.isEnabled();
 
-      if (!geminiError && geminiEnabledRow) {
-        const geminiEnabled = geminiEnabledRow.value === 'true';
-        
-        // Also check if API key exists
-        const { data: apiKeyRow } = await supabase
-          .from('app_config')
-          .select('value, encrypted_value, is_encrypted')
-          .eq('key', 'ai.gemini.api_key')
-          .single();
-
-        const apiKey = apiKeyRow?.is_encrypted && apiKeyRow.encrypted_value
-          ? apiKeyRow.encrypted_value
-          : apiKeyRow?.value;
-
-        if (geminiEnabled && apiKey) {
-          console.log('✅ AI enabled via Gemini config (ai.gemini.enabled = true)');
-          return true;
-        }
-      }
-
-      // Legacy config check removed - using modern provider system only
-
-      // PRIORITY 3: Check new provider system
-      const provider = await this.getActiveProvider();
-      const isProviderEnabled = provider !== null && provider.enabled;
-
-      if (isProviderEnabled) {
-        console.log('✅ AI enabled via new provider system');
+      if (isEnabled) {
+        console.log('✅ AI enabled (active provider with API key found)');
       } else {
-        console.log('❌ AI not enabled in any system');
+        console.log('❌ AI not enabled (no active provider or missing API key)');
       }
 
-      return isProviderEnabled;
+      return isEnabled;
     } catch (error) {
       console.warn('Failed to check AI enabled status:', error);
       return false;
@@ -450,39 +311,12 @@ export class AIConfigService {
   }
 
   /**
-   * Get AI provider instance for use
+   * Get AI provider instance for use (using ai_providers table)
    */
   static async getProvider() {
-    const provider = await this.getActiveProvider();
-
-    if (!provider || !provider.enabled) {
-      return null;
-    }
-
-    switch (provider.provider) {
-      case 'google': {
-        const { GoogleGenerativeAI } = await import('@google/generative-ai');
-        if (!provider.apiKey) {
-          throw new Error('Google AI API key not configured in database');
-        }
-        return new GoogleGenerativeAI(provider.apiKey).getGenerativeModel({
-          model: provider.model
-        });
-      }
-
-      case 'openai':
-        // TODO: Implement OpenAI when needed
-        console.warn('OpenAI provider not yet implemented');
-        return null;
-
-      case 'anthropic':
-        // TODO: Implement Claude API when needed
-        console.warn('Anthropic provider not yet implemented');
-        return null;
-
-      default:
-        return null;
-    }
+    // Use new adapter service
+    const { AIProviderAdapter } = await import('./aiProviderAdapter');
+    return await AIProviderAdapter.getProvider();
   }
 
 
