@@ -213,24 +213,19 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           const defaultInstance = associatedInstances.find(i => i.is_default === true) || latestInstance;
           const instancePriority = defaultInstance?.priority || providerConfig.priority || 100;
 
-          // Only show providers that have at least one instance configured
-          // This prevents showing empty providers after instances are deleted
-          if (associatedInstances.length > 0) {
-            transformedProviders.push({
-              id: providerConfig.provider_id,
-              name: providerConfig.display_name || providerConfig.provider_name,
-              description: providerConfig.description || `${providerConfig.provider_name} OCR service`,
-              enabled: isActive,
-              apiKey: hasCredentials ? '[configured]' : '',
-              lastChecked: latestInstance?.updated_at || latestInstance?.created_at || new Date().toISOString(),
-              instanceCount: associatedInstances.length,
-              priority: instancePriority,
-              isDefault: providerConfig.is_default === true,
-              hasCredentials: hasCredentials
-            });
-          } else {
-            console.log(`⏭️ Skipping provider ${providerConfig.provider_id} - no instances configured`);
-          }
+          // Show all providers (even without instances) since delete removes provider config
+          transformedProviders.push({
+            id: providerConfig.provider_id,
+            name: providerConfig.display_name || providerConfig.provider_name,
+            description: providerConfig.description || `${providerConfig.provider_name} OCR service`,
+            enabled: isActive,
+            apiKey: hasCredentials ? '[configured]' : '',
+            lastChecked: latestInstance?.updated_at || latestInstance?.created_at || new Date().toISOString(),
+            instanceCount: associatedInstances.length,
+            priority: instancePriority,
+            isDefault: providerConfig.is_default === true,
+            hasCredentials: hasCredentials
+          });
         }
       }
 
@@ -461,7 +456,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
     }
 
     const count = selectedIds.size;
-    if (!confirm(`Xóa ${count} provider instance(s)? Hành động này không thể hoàn tác.`)) return;
+    if (!confirm(`Xóa ${count} OCR provider(s) và tất cả instances liên quan? Hành động này không thể hoàn tác.`)) return;
 
     try {
       let successCount = 0;
@@ -493,23 +488,23 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
             continue;
           }
 
-          console.log(`🎯 Found provider config UUID: ${providerConfig.id}, deleting instances...`);
+          console.log(`🎯 Found provider config UUID: ${providerConfig.id}, deleting provider config...`);
+          console.log(`📝 Note: ON DELETE CASCADE will automatically delete related instances`);
 
-          // Step 2: Delete all instances for this provider
-          const { error: deleteError, count } = await supabase
-            .from('ocr_instance_configs')
+          // Step 2: Delete provider config (CASCADE will delete instances automatically)
+          const { error: deleteError } = await supabase
+            .from('ocr_provider_configs')
             .delete()
-            .eq('provider_config_id', providerConfig.id)
-            .select();
+            .eq('id', providerConfig.id);
 
-          console.log(`📊 Delete result:`, { deleteError, count });
+          console.log(`📊 Delete result:`, { deleteError });
 
           if (deleteError) {
             console.error(`❌ Delete error:`, deleteError);
             throw deleteError;
           }
 
-          console.log(`✅ Successfully deleted instances for ${providerId}`);
+          console.log(`✅ Successfully deleted provider config for ${providerId} (and all related instances via CASCADE)`);
           successCount++;
         } catch (error) {
           errorCount++;
@@ -520,14 +515,14 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
       if (successCount > 0) {
         toast({
           title: "Bulk Delete Success",
-          description: `Đã xóa ${successCount} instance(s)`,
+          description: `Đã xóa ${successCount} OCR provider(s) và tất cả instances liên quan`,
           variant: "default"
         });
       }
       if (errorCount > 0) {
         toast({
           title: "Bulk Delete Warning",
-          description: `Lỗi khi xóa ${errorCount} instance(s)`,
+          description: `Lỗi khi xóa ${errorCount} provider(s)`,
           variant: "destructive"
         });
       }
