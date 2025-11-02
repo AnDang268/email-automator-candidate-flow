@@ -1271,14 +1271,6 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           const isActive = provider.isDefault;
           const isProtected = isActive; // Cannot select active provider for deletion
 
-          // Debug: Log provider state
-          console.log(`🔍 Rendering ${provider.id}:`, { 
-            enabled: provider.enabled, 
-            isEnabled,
-            checked: isEnabled,
-            backgroundColor: isEnabled ? '#2563eb' : '#d1d5db'
-          });
-
           // Determine card background and border color based on state
           let cardClasses = 'border rounded-lg p-4 transition-all hover:border-gray-400';
           if (isEnabled && hasApiKey) {
@@ -1293,7 +1285,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           }
 
           return (
-            <div key={`${provider.id}-${provider.enabled}-${Date.now()}`} className={cardClasses}>
+            <div key={`${provider.id}-${provider.enabled}`} className={cardClasses}>
               <div className="flex items-center gap-3">
                 {/* Priority Badge */}
                 <div className="flex flex-col items-center gap-1">
@@ -1411,9 +1403,7 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
                     <Switch
                       checked={isEnabled}
                       onCheckedChange={(checked) => handleProviderToggle(provider, checked)}
-                      style={{
-                        backgroundColor: isEnabled ? '#2563eb' : '#d1d5db',
-                      }}
+                      className={isEnabled ? '!bg-blue-600' : '!bg-gray-300'}
                     />
                     <Button
                       variant="ghost"
