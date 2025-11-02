@@ -1,4 +1,4 @@
--- CLEANUP: Delete old AI provider configs from app_config
+--- CLEANUP: Delete old AI provider configs from app_config
 -- Run this in Supabase SQL Editor AFTER verifying ai_providers table works correctly
 
 -- =====================================================

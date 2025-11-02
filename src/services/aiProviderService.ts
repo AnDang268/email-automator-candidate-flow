@@ -335,18 +335,27 @@ export class AIProviderService {
    */
   static async testProvider(provider: AIProvider): Promise<{ success: boolean; message: string }> {
     try {
-      const config = await this.getProviderConfig(provider);
+      // Query ai_providers table directly (NEW - no longer using app_config)
+      const { data: providerData, error } = await supabase
+        .from('ai_providers')
+        .select('id, name, api_key, enabled, model')
+        .eq('id', provider)
+        .single();
       
-      if (!config || !config.enabled) {
+      if (error || !providerData) {
+        return { success: false, message: `Provider ${provider} not found in database` };
+      }
+
+      if (!providerData.enabled) {
         return { success: false, message: `Provider ${provider} is not enabled` };
       }
 
-      if (!config.apiKey) {
+      if (!providerData.api_key) {
         return { success: false, message: `API key is required for ${provider}` };
       }
 
       // Basic validation - in real implementation, you'd make a test API call
-      return { success: true, message: `${provider} configuration appears valid` };
+      return { success: true, message: `${providerData.name} configuration appears valid (model: ${providerData.model})` };
     } catch (error) {
       return { 
         success: false, 
