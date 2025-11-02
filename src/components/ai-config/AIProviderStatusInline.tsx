@@ -397,7 +397,14 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
 
   const handleCreateProvider = async () => {
     try {
-      if (!formData.providerId || !formData.apiKey || !formData.model) {
+      // Sanitize provider ID: lowercase, alphanumeric, hyphens/underscores only
+      const sanitizedId = formData.providerId
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '-')  // Replace invalid chars with dash
+        .replace(/^[-_]+|[-_]+$/g, '') // Remove leading/trailing dashes
+        .replace(/[-_]{2,}/g, '-');    // Replace multiple dashes with single
+
+      if (!sanitizedId || !formData.apiKey || !formData.model) {
         toast({
           title: "Validation Error",
           description: "Provider ID, API Key, and Model are required",
@@ -406,8 +413,18 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
         return;
       }
 
+      // Validate sanitized ID format
+      if (!/^[a-z0-9][a-z0-9_-]*[a-z0-9]$/.test(sanitizedId) && sanitizedId.length < 2) {
+        toast({
+          title: "Invalid Provider ID",
+          description: "Provider ID must be at least 2 characters, start/end with alphanumeric, use only lowercase letters, numbers, hyphens, underscores",
+          variant: "destructive"
+        });
+        return;
+      }
+
       const result = await simpleAIProviderService.createProvider(
-        formData.providerId.toLowerCase().replace(/[^a-z0-9_-]/g, '-'),
+        sanitizedId,
         {
           name: formData.name,
           provider: formData.providerType,

@@ -12,7 +12,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { BaseService } from './core/BaseService';
-import type { ServiceResult } from './core/BaseService';
+import type { ServiceResult } from './core/interfaces';
 
 export interface AIProvider {
   id: string;
@@ -139,7 +139,7 @@ export class SimpleAIProviderService extends BaseService {
           return null;
         }
 
-        const activeProvider = result.data.find(p => p.enabled && p.apiKey);
+        const activeProvider = result.data.find((p: AIProvider) => p.enabled && p.apiKey);
         return activeProvider || null;
       },
       'getActiveProvider'
@@ -149,7 +149,7 @@ export class SimpleAIProviderService extends BaseService {
   /**
    * Toggle provider enabled status
    */
-  async toggleProvider(providerId: string, enabled: boolean): Promise<ServiceResult<void>> {
+  async toggleProvider(providerId: string, enabled: boolean): Promise<ServiceResult<unknown>> {
     return this.execute(
       async () => {
         const key = `ai.providers.${providerId}.enabled`;
@@ -160,6 +160,9 @@ export class SimpleAIProviderService extends BaseService {
           .eq('key', key);
 
         if (error) throw error;
+
+        // Return success indicator
+        return { providerId, enabled, updated: true };
       },
       'toggleProvider',
       { providerId, enabled }
@@ -169,7 +172,7 @@ export class SimpleAIProviderService extends BaseService {
   /**
    * Update provider API key
    */
-  async updateApiKey(providerId: string, apiKey: string): Promise<ServiceResult<void>> {
+  async updateApiKey(providerId: string, apiKey: string): Promise<ServiceResult<unknown>> {
     return this.execute(
       async () => {
         const key = `ai.providers.${providerId}.api_key`;
@@ -183,6 +186,9 @@ export class SimpleAIProviderService extends BaseService {
           .eq('key', key);
 
         if (error) throw error;
+
+        // Return success indicator
+        return { providerId, updated: true };
       },
       'updateApiKey',
       { providerId }
@@ -200,7 +206,7 @@ export class SimpleAIProviderService extends BaseService {
       maxTokens?: number;
       temperature?: number;
     }
-  ): Promise<ServiceResult<void>> {
+  ): Promise<ServiceResult<unknown>> {
     return this.execute(
       async () => {
         const updates: Array<{ key: string; value: string }> = [];
@@ -239,6 +245,9 @@ export class SimpleAIProviderService extends BaseService {
 
           if (error) throw error;
         }
+
+        // Return success indicator
+        return { providerId, updated: true };
       },
       'updateProviderSettings',
       { providerId, settings }
@@ -261,7 +270,7 @@ export class SimpleAIProviderService extends BaseService {
       temperature?: number;
       enabled?: boolean;
     }
-  ): Promise<ServiceResult<void>> {
+  ): Promise<ServiceResult<unknown>> {
     return this.execute(
       async () => {
         // Validate provider ID format (lowercase, alphanumeric, hyphens/underscores)
@@ -357,11 +366,8 @@ export class SimpleAIProviderService extends BaseService {
 
         if (error) throw error;
 
-        this.logger.info(`Created new AI provider: ${providerId}`, { 
-          providerId, 
-          provider: providerData.provider,
-          model: providerData.model 
-        });
+        // Return providerId to indicate success
+        return { providerId, success: true };
       },
       'createProvider',
       { providerId, provider: providerData.provider }
@@ -372,7 +378,7 @@ export class SimpleAIProviderService extends BaseService {
    * Delete AI provider from database
    * Removes all config keys for the provider
    */
-  async deleteProvider(providerId: string): Promise<ServiceResult<void>> {
+  async deleteProvider(providerId: string): Promise<ServiceResult<unknown>> {
     return this.execute(
       async () => {
         // Check if provider is currently active
@@ -389,7 +395,8 @@ export class SimpleAIProviderService extends BaseService {
 
         if (error) throw error;
 
-        this.logger.info(`Deleted AI provider: ${providerId}`, { providerId });
+        // Return success indicator
+        return { providerId, deleted: true };
       },
       'deleteProvider',
       { providerId }
