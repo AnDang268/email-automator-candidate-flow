@@ -213,18 +213,24 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
           const defaultInstance = associatedInstances.find(i => i.is_default === true) || latestInstance;
           const instancePriority = defaultInstance?.priority || providerConfig.priority || 100;
 
-          transformedProviders.push({
-            id: providerConfig.provider_id,
-            name: providerConfig.display_name || providerConfig.provider_name,
-            description: providerConfig.description || `${providerConfig.provider_name} OCR service`,
-            enabled: isActive,
-            apiKey: hasCredentials ? '[configured]' : '',
-            lastChecked: latestInstance?.updated_at || latestInstance?.created_at || new Date().toISOString(),
-            instanceCount: associatedInstances.length,
-            priority: instancePriority,
-            isDefault: providerConfig.is_default === true,
-            hasCredentials: hasCredentials
-          });
+          // Only show providers that have at least one instance configured
+          // This prevents showing empty providers after instances are deleted
+          if (associatedInstances.length > 0) {
+            transformedProviders.push({
+              id: providerConfig.provider_id,
+              name: providerConfig.display_name || providerConfig.provider_name,
+              description: providerConfig.description || `${providerConfig.provider_name} OCR service`,
+              enabled: isActive,
+              apiKey: hasCredentials ? '[configured]' : '',
+              lastChecked: latestInstance?.updated_at || latestInstance?.created_at || new Date().toISOString(),
+              instanceCount: associatedInstances.length,
+              priority: instancePriority,
+              isDefault: providerConfig.is_default === true,
+              hasCredentials: hasCredentials
+            });
+          } else {
+            console.log(`⏭️ Skipping provider ${providerConfig.provider_id} - no instances configured`);
+          }
         }
       }
 
