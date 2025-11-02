@@ -231,36 +231,44 @@ export class PDFImportFixService {
       let candidateInfo;
       try {
         if (useAIMode) {
-          // ⭐ AI MODE: Use AIService for intelligent extraction
-          console.log("🤖 Using AIService for intelligent CV extraction (AI Mode enabled)");
+          // ⭐ AI MODE: Use AI Prompt-Based Extractor with database-driven prompts
+          console.log("🤖 Using AI Prompt-Based Extractor for intelligent CV extraction (AI Mode enabled)");
 
           try {
-            const { AIService } = await import('./aiService');
-            const aiResult = await AIService.processPDFWithAI(file, {
-              enhancedText: extractionResult.text // Pass pre-extracted text
-            });
+            // Import and use AI Prompt-Based Extractor directly
+            const { getAIPromptExtractor } = await import('./aiPromptBasedExtractor');
+            const extractor = getAIPromptExtractor();
+            await extractor.initialize();
 
-            // Convert AI result to VietnameseCVData format
-            console.log("✅ AI extraction successful, converting to VietnameseCVData format");
+            // Extract data using prompts from ai_extraction_prompts table
+            const extractionResults = await extractor.extractFromCV(extractionResult.text);
+
+            // Convert to VietnameseCVData format
+            console.log("✅ AI extraction successful (database-driven prompts), converting to VietnameseCVData format");
             candidateInfo = {
-              full_name: aiResult.candidates.full_name,
-              email: aiResult.candidates.email || "",
-              phone: aiResult.candidates.phone || "",
-              address: aiResult.candidates.address,
-              linkedin_url: aiResult.candidates.linkedin_url,
-              gender: aiResult.candidates.gender,
-              skills: aiResult.candidate_profiles?.skills,
-              experience: aiResult.candidate_profiles?.experience_years?.toString(),
-              education: aiResult.candidate_profiles?.education?.map((e: any) => e.title).join(', '),
-              extractedText: aiResult.extractedText || extractionResult.text
+              full_name: extractionResults.full_name?.value || "",
+              email: extractionResults.email?.value || "",
+              phone: extractionResults.phone?.value || "",
+              address: extractionResults.address?.value || "",
+              linkedin_url: extractionResults.linkedin_url?.value || "",
+              gender: "", // Not in prompts yet
+              skills: extractionResults.skills?.value ?
+                (Array.isArray(extractionResults.skills.value) ?
+                  extractionResults.skills.value.join(', ') :
+                  String(extractionResults.skills.value)
+                ) : "",
+              experience: extractionResults.experience_years?.value ?
+                `${extractionResults.experience_years.value} năm` : "",
+              education: extractionResults.education?.value || "",
+              extractedText: extractionResult.text
             };
 
-            console.log(`✅ AI CV extraction completed:`, {
+            console.log(`✅ AI CV extraction completed (database prompts):`, {
               name: candidateInfo.full_name,
               email: candidateInfo.email,
               phone: candidateInfo.phone,
-              confidence: aiResult.ai_confidence,
-              processingMethod: aiResult.processingMethod
+              validated: extractionResults.full_name?.validated,
+              validationError: extractionResults.full_name?.validation_error
             });
           } catch (aiError) {
             console.error("❌ AI extraction failed:", aiError);
