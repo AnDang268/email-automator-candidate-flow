@@ -16,7 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Settings, RefreshCw, CheckCircle, AlertCircle, Trash2, XCircle, Plus, Brain, TestTube, Eye, EyeOff } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { aiProvidersTableService, type AIProvider } from '@/services/aiProvidersTableService';
-import { AIProviderService } from '@/services/aiProviderService';
 import { initializeAIProviders, checkAIProvidersInitialized } from '@/utils/initAIProviders';
 
 type FilterType = 'all' | 'active' | 'inactive';
@@ -750,18 +749,17 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
                               description: `Testing ${provider.name} connection`,
                             });
                             
-                            // Convert provider_type to AIProvider format
-                            let aiProvider: 'gemini' | 'openai' | 'claude' = 'gemini';
-                            if (provider.provider_type === 'openai') aiProvider = 'openai';
-                            else if (provider.provider_type === 'anthropic') aiProvider = 'claude';
-                            else if (provider.provider_type === 'google') aiProvider = 'gemini';
+                            // Use provider.id directly (supports custom providers like 'gemini-2.0')
+                            const result = await aiProvidersTableService.testConnection(provider.id);
                             
-                            const result = await AIProviderService.testProvider(aiProvider);
+                            if (!result.success) {
+                              throw new Error(result.error || 'Test failed');
+                            }
                             
                             toast({
-                              title: result.success ? "Test Successful" : "Test Failed",
-                              description: result.message,
-                              variant: result.success ? "default" : "destructive"
+                              title: result.data?.success ? "Test Successful" : "Test Failed",
+                              description: result.data?.message || 'Connection test completed',
+                              variant: result.data?.success ? "default" : "destructive"
                             });
                           } catch (error) {
                             toast({
