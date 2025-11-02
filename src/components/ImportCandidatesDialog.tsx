@@ -72,6 +72,7 @@ import { AITriggerDecisionService } from "@/services/aiTriggerDecisionService"; 
 
 // Import new components for enhanced import workflow
 import CVImportPreviewDialog from "./CVImportPreviewDialog";
+import { CandidateProfileOverviewDialog } from "./CandidateProfileOverviewDialog";
 import RealTimeUploadValidator, { UploadValidationResult } from "./RealTimeUploadValidator";
 import CVTemplateGuidance from "./CVTemplateGuidance";
 import { cvImportEmailNotificationService } from "@/services/cvImportEmailNotificationService";
@@ -98,7 +99,12 @@ export function ImportCandidatesDialog({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  
+
+  // ✅ Profile overview dialog state (show after successful import)
+  const [showProfileOverview, setShowProfileOverview] = useState(false);
+  const [lastImportedCandidateId, setLastImportedCandidateId] = useState<string | null>(null);
+  const [lastImportedCandidateName, setLastImportedCandidateName] = useState<string>('');
+
   // ✅ Batch processing state for multiple files
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
@@ -894,6 +900,12 @@ export function ImportCandidatesDialog({
           // Import with enhanced data
           result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
 
+          // ✅ Store last imported candidate for profile overview
+          if (result.candidateId && result.candidateName) {
+            setLastImportedCandidateId(result.candidateId);
+            setLastImportedCandidateName(result.candidateName);
+          }
+
           toast({
             title: "Enhanced extraction thành công",
             description: `Đã trích xuất: ${enhancedData.full_name} - ${enhancedData.email || 'Không có email'}`,
@@ -1567,11 +1579,18 @@ export function ImportCandidatesDialog({
         console.log('🔄 Calling onImportComplete to refresh dashboard data...');
         onImportComplete();
         
-        // Auto-close dialog after successful import with slight delay for user feedback
+        // ✅ Show profile overview dialog after successful import (if single file)
         setTimeout(() => {
           console.log('🚪 Auto-closing import dialog after successful import');
+
+          // If we imported a single candidate, show profile overview
+          if (lastImportedCandidateId && selectedFiles.length === 1) {
+            console.log('📊 Opening profile overview for:', lastImportedCandidateId);
+            setShowProfileOverview(true);
+          }
+
           onOpenChange(false);
-          
+
           // Reset form state
           setSelectedFiles([]);
           setFileResults([]);
@@ -1612,8 +1631,8 @@ export function ImportCandidatesDialog({
     candidateData: AICandidateData,
     profileData?: AIProfileData,
     extractedText?: string,
-  ): Promise<ImportResult> => {
-    const result: ImportResult = {
+  ): Promise<ImportResult & { candidateId?: string; candidateName?: string }> => {
+    const result: ImportResult & { candidateId?: string; candidateName?: string } = {
       success: 0,
       failed: 0,
       errors: [],
@@ -1767,8 +1786,10 @@ export function ImportCandidatesDialog({
       }
 
       result.success++;
+      result.candidateId = candidateId;
+      result.candidateName = candidateData.full_name;
       console.log("✅ AI candidate imported successfully with ID:", candidateId);
-      
+
       toast({
         title: "✅ Import thành công",
         description: `Đã tạo ứng viên: ${candidateData.full_name}`,
@@ -1958,6 +1979,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
   };
 
   return (
+    <>
     <Dialog
       open={open}
       onOpenChange={(open: boolean) => {
@@ -2747,8 +2769,23 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           suggestions={[]}
         />
       )}
-      
+
 
     </Dialog>
+
+    {/* ✅ Profile Overview Dialog - Show after successful import */}
+    {lastImportedCandidateId && (
+      <CandidateProfileOverviewDialog
+        open={showProfileOverview}
+        onOpenChange={setShowProfileOverview}
+        candidateId={lastImportedCandidateId}
+        onEdit={() => {
+          // Close overview and optionally open edit dialog
+          setShowProfileOverview(false);
+          toast.info("Chức năng chỉnh sửa sẽ được thêm sau");
+        }}
+      />
+    )}
+  </>
   );
 }
