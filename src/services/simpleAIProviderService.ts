@@ -381,22 +381,32 @@ export class SimpleAIProviderService extends BaseService {
   async deleteProvider(providerId: string): Promise<ServiceResult<unknown>> {
     return this.execute(
       async () => {
+        console.log(`🔍 deleteProvider called with: ${providerId}`);
+        
         // Check if provider is currently active
         const activeResult = await this.getActiveProvider();
+        console.log(`🔍 Active provider check:`, activeResult);
+        
         if (activeResult.success && activeResult.data?.id === providerId) {
           throw new Error('Cannot delete active provider. Please activate another provider first.');
         }
 
         // Delete all config keys for this provider
-        const { error } = await supabase
+        const pattern = `ai.providers.${providerId}.%`;
+        console.log(`🗑️ Deleting with pattern: ${pattern}`);
+        
+        const { data, error } = await supabase
           .from('app_config')
           .delete()
-          .like('key', `ai.providers.${providerId}.%`);
+          .like('key', pattern)
+          .select(); // Add select to see what was deleted
+
+        console.log(`📊 Delete query result:`, { data, error, deletedCount: data?.length || 0 });
 
         if (error) throw error;
 
         // Return success indicator
-        return { providerId, deleted: true };
+        return { providerId, deleted: true, deletedRows: data?.length || 0 };
       },
       'deleteProvider',
       { providerId }

@@ -217,15 +217,19 @@ export default function AIProviderStatusInline({ onConfigChange }: AIProviderSta
       // Delete each provider individually
       for (const providerId of selectedIds) {
         try {
+          console.log(`🗑️ Attempting to delete provider: ${providerId}`);
           const result = await simpleAIProviderService.deleteProvider(providerId);
+          console.log(`📊 Delete result for ${providerId}:`, result);
+          
           if (result.success) {
             successCount++;
           } else {
             errorCount++;
+            console.error(`❌ Delete failed for ${providerId}:`, result.error);
           }
         } catch (err) {
           errorCount++;
-          console.error(`Failed to delete ${providerId}:`, err);
+          console.error(`💥 Exception deleting ${providerId}:`, err);
         }
       }
 
