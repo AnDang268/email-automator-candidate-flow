@@ -596,13 +596,20 @@ export const OCRConfigPanel = () => {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleToggleEnabled(instance.id, instance.enabled)}
+                          className={instance.enabled ? 'text-green-600 hover:text-green-700 hover:bg-green-50' : 'text-gray-400 hover:text-gray-500 hover:bg-gray-50'}
+                          title={instance.enabled ? 'Click to disable' : 'Click to enable'}
                         >
-                          <RefreshCw className="h-4 w-4" />
+                          {instance.enabled ? (
+                            <CheckCircle className="h-4 w-4" />
+                          ) : (
+                            <XCircle className="h-4 w-4" />
+                          )}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => openEditDialog(instance)}
+                          title="Edit instance"
                         >
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -611,6 +618,7 @@ export const OCRConfigPanel = () => {
                           size="sm"
                           onClick={() => handleDelete(instance.id)}
                           className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          title="Delete instance"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
