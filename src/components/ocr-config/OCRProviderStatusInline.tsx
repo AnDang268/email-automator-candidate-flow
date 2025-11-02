@@ -463,17 +463,17 @@ export default function OCRProviderStatusInline({ onConfigChange }: OCRProviderS
 
       for (const id of selectedIds) {
         try {
-          // Delete from ocr_provider_configs (not ocr_instance_configs!)
+          // Delete from ocr_instance_configs using UUID id (not provider_id!)
           const { error } = await supabase
-            .from('ocr_provider_configs')
+            .from('ocr_instance_configs')
             .delete()
-            .eq('provider_id', id);
+            .eq('id', id);
 
           if (error) throw error;
           successCount++;
         } catch (error) {
           errorCount++;
-          console.error(`Failed to delete provider ${id}:`, error);
+          console.error(`Failed to delete instance ${id}:`, error);
         }
       }
 
