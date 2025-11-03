@@ -76,9 +76,11 @@ export class EnhancedPDFTextExtractor {
               bestResult = result;
             }
             
-            // Only break early for extremely high confidence to allow content-rich methods to compete
-            if (result.confidence > 0.95 && result.text.length > 1000) {
-              console.log(`🎯 Extremely high confidence result found (${result.confidence}), using it`);
+            // Only break early for extremely high confidence AND good quality text
+            // Check alphanumeric ratio to avoid template/design text
+            const alphaRatio = (result.text.match(/[a-zA-ZÀ-ỹĐđ]/g) || []).length / result.text.length;
+            if (result.confidence > 0.95 && result.text.length > 1000 && alphaRatio > 0.6) {
+              console.log(`🎯 Extremely high confidence result found (${result.confidence}) with good alpha ratio (${alphaRatio.toFixed(2)}), using it`);
               break;
             }
           } else {
