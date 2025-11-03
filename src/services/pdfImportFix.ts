@@ -375,19 +375,48 @@ export class PDFImportFixService {
       // Step 10: Filter out PDF metadata from content
       let cleanContent = this.filterPDFMetadata(sanitizedText);
 
-      // Step 10.5: Detect and reorder multi-column layout
-      const isMultiColumn = this.detectMultiColumnLayout(cleanContent);
-      if (isMultiColumn) {
-        console.log(`📋 Multi-column CV detected, applying text reordering...`);
-        cleanContent = this.reorderMultiColumnText(cleanContent);
-        warnings.push('CV có layout 2 cột - đã tối ưu hóa text cho AI extraction');
+      // Step 10.5: Intelligent layout detection and processing
+      const { CVLayoutDetector } = await import('./cvLayoutDetector');
+      const { CVTableParser } = await import('./cvTableParser');
+
+      const layoutDetection = CVLayoutDetector.detectLayout(cleanContent);
+      console.log(`🔍 CV Layout detected: ${layoutDetection.layoutType} (${(layoutDetection.confidence * 100).toFixed(0)}% confidence)`);
+      console.log(`📋 Indicators: ${layoutDetection.indicators.join(', ')}`);
+
+      if (layoutDetection.confidence > 0.5) {
+        warnings.push(`Phát hiện CV loại: ${layoutDetection.layoutType}`);
+
+        // Apply layout-specific processing
+        const strategy = CVLayoutDetector.getProcessingStrategy(layoutDetection.layoutType);
+
+        // 1. Table-based CV → Parse table structure
+        if (strategy.useTableParser) {
+          console.log('📊 Applying table parser...');
+          const parsedTable = CVTableParser.parse(cleanContent);
+          cleanContent = parsedTable.structuredText;
+          warnings.push('CV dạng bảng - đã chuyển thành format key-value');
+        }
+
+        // 2. Two-column CV → Reorder text
+        if (strategy.useMultiColumnReorder) {
+          console.log('📋 Applying multi-column reordering...');
+          cleanContent = this.reorderMultiColumnText(cleanContent);
+          warnings.push('CV 2 cột - đã tối ưu hóa text cho AI extraction');
+        }
+
+        // 3. Image-based CV → Recommend OCR
+        if (strategy.useOCR && !extractionResult.method?.includes('OCR')) {
+          warnings.push('CV dạng scan/hình ảnh - khuyến nghị dùng OCR');
+          // Note: OCR fallback will be triggered automatically if extraction fails
+        }
       }
 
       console.log(`🧹 Content processing:`, {
         originalLength: extractedTextToSanitize.length,
         sanitizedLength: sanitizedText.length,
         cleanedLength: cleanContent.length,
-        isMultiColumn
+        layoutType: layoutDetection.layoutType,
+        layoutConfidence: layoutDetection.confidence
       });
       
       // CRITICAL: More flexible validation for OCR-processed PDFs
