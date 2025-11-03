@@ -702,18 +702,45 @@ export function ImportCandidatesDialog({
           const enhancedData = enhancedValidation.extractedData;
 
           // ⭐ CRITICAL VALIDATION: Check if extracted name is PDF metadata/garbage
+          console.log(`🔍 Validating extracted name: "${enhancedData.full_name}"`);
           const isGarbageName = PDFImportFixService.isObviousPDFMetadata(enhancedData.full_name);
 
           if (isGarbageName) {
             console.error(`❌ REJECTED - Name appears to be PDF metadata: "${enhancedData.full_name}"`);
-            toast({
-              title: "Lỗi trích xuất CV",
-              description: `Tên ứng viên không hợp lệ: "${enhancedData.full_name}". Có thể file PDF bị lỗi hoặc chứa metadata.`,
-              variant: "destructive",
-            });
-            setIsUploading(false);
-            setUploadProgress(0);
-            return;
+            
+            // ✅ FIX: Try to get name from raw text as fallback
+            console.log(`🔄 Attempting fallback name extraction from raw text...`);
+            const rawText = enhancedData.extractedText || '';
+            
+            // Simple regex to find Vietnamese name (2-5 words, capitalized)
+            const namePatterns = [
+              /(?:Họ (?:và )?tên|Full Name|Name):\s*([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđA-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ\s]{4,50})/i,
+              /^([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+){1,4})/m
+            ];
+            
+            let fallbackName = null;
+            for (const pattern of namePatterns) {
+              const match = rawText.match(pattern);
+              if (match && match[1]) {
+                fallbackName = match[1].trim();
+                console.log(`✅ Found fallback name: "${fallbackName}"`);
+                break;
+              }
+            }
+            
+            if (fallbackName && !PDFImportFixService.isObviousPDFMetadata(fallbackName)) {
+              console.log(`✅ Using fallback name: "${fallbackName}"`);
+              enhancedData.full_name = fallbackName;
+            } else {
+              toast({
+                title: "Lỗi trích xuất CV",
+                description: `Tên ứng viên không hợp lệ: "${enhancedData.full_name}". Có thể file PDF bị lỗi hoặc chứa metadata.`,
+                variant: "destructive",
+              });
+              setIsUploading(false);
+              setUploadProgress(0);
+              return;
+            }
           }
 
           // ⭐ ADDITIONAL VALIDATION: Check if name is reasonable

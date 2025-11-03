@@ -195,19 +195,17 @@ ${cvText.length > 15000 ? `\n⚠️ [CV truncated. Total length: ${cvText.length
 ---
 
 🎯 **OUTPUT FORMAT:**
-Return a single JSON object with these exact keys:
+Return a single JSON object with ALL fields specified above.
+Required keys (use exact field_name from instructions):
+${this.prompts.map(p => `  "${p.field_name}": ${p.field_type === 'number' ? '...' : '"..."'}`).join(',\n')}
+
+Example structure:
 {
-  "full_name": "...",
-  "email": "...",
-  "phone": "...",
-  "dob": "...",
-  "address": "...",
-  "experience_years": ...,
-  "education": "...",
-  "skills": "..."
+${this.prompts.slice(0, 5).map(p => `  "${p.field_name}": ${p.field_type === 'number' ? '0' : '"example"'}`).join(',\n')},
+  ... (include all ${this.prompts.length} fields)
 }
 
-Remember: Return ONLY the JSON object, nothing else!
+Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, nothing else!
 `;
 
     // Use model from active provider instead of hardcoding

@@ -186,6 +186,16 @@ export class ValidationUtils {
       return false;
     }
 
+    // ⭐ EARLY RETURN: Accept valid Vietnamese/English names FIRST
+    // Pattern: 2-5 capitalized words (e.g., "Nguyễn Văn A", "John Smith")
+    const looksLikeRealName = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđa-zA-Z]*(\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđa-zA-Z]*){1,4}$/.test(cleanName);
+    const wordCount = cleanName.split(/\s+/).length;
+    
+    if (looksLikeRealName && wordCount >= 2 && wordCount <= 5 && cleanName.length >= 5) {
+      console.log(`✅ Name validation passed - looks like real person name: ${cleanName}`);
+      return true; // Accept immediately
+    }
+
     // ENHANCED: Check for garbled patterns common in PDF extraction errors
     // Pattern 1: Mixed case without proper capitalization (e.g., "miMGy", "xAqD")
     const hasGarbagePattern = /^[a-z]+[A-Z]+[a-z]*$/.test(cleanName) && 
@@ -196,13 +206,16 @@ export class ValidationUtils {
     const hasAlphaNumericGarbage = /^[A-Z]+[a-z]*[0-9]+$/.test(cleanName) &&
                                   cleanName.length <= 8;
     
-    // Pattern 3: Very short mixed case without normal name patterns
+    // Pattern 3: ALL CAPS short words (likely acronyms/garbage) - NEW FIX
+    const isAllCapsShort = /^[A-Z]{2,6}$/.test(cleanName) && cleanName.length <= 6;
+    
+    // Pattern 4: Very short mixed case without normal name patterns
     const isShortMixedCase = cleanName.length <= 6 &&
                             /[a-z]/.test(cleanName) && /[A-Z]/.test(cleanName) &&
                             !/^[A-Z][a-z]+$/.test(cleanName) && // Not normal capitalization
                             !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(cleanName);
 
-    if (hasGarbagePattern || hasAlphaNumericGarbage || isShortMixedCase) {
+    if (hasGarbagePattern || hasAlphaNumericGarbage || isAllCapsShort || isShortMixedCase) {
       console.warn(`❌ Name validation failed - garbled pattern detected: ${cleanName}`);
       return false;
     }
