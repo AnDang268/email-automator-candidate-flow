@@ -1866,45 +1866,42 @@ export function ImportCandidatesDialog({
     extractedText?: string,
   ) => {
     try {
-      const profileInsertData = {
+      // ✅ NEW: Use ALL fields from profileData (from 33 AI prompts)
+      // Instead of hardcoding, spread all profileData fields
+      const profileInsertData: any = {
         candidate_id: candidateId,
-        birthday: profileData?.birthday || null,
-        marital_status: profileData?.marital_status || null,
+        raw_text: extractedText || null, // ⭐ CRITICAL: Store raw text for future AI re-extraction
+        ...profileData, // ⭐ Spread ALL fields from DynamicFieldMapper (33 AI prompts)
+        // Override/fallback for specific fields
         nationality: profileData?.nationality || "Vietnamese",
-        salary_expectation_low: profileData?.salary_expectation_low || null,
-        salary_expectation_high: profileData?.salary_expectation_high || null,
-        experience_years: profileData?.experience_years || 0,
-        career_level: profileData?.career_level || null,
         job_type: profileData?.job_type || "full_time",
-        preferred_location: profileData?.preferred_location || null,
-        preferred_industries: profileData?.preferred_industries || null,
-        career_objectives: profileData?.career_objectives || null,
-        language_skills: profileData?.language_skills || null,
-        certs: profileData?.certs || null,
-        education: profileData?.education || null,
-        skills: null, // Will be populated from extracted text analysis
-        cv_summary: extractedText ? UnicodeSanitizer.sanitizeForJSON(extractedText).substring(0, 2000) : null,
-        current_position: null, // Not available in AIProfileData
-        current_company: null, // Not available in AIProfileData
-        availability_date: null, // Not available in AIProfileData
-        work_history: null,
-        technical_skills: null,
-        soft_skills: null,
-        achievements: null,
-        professional_references: null,
-        // Note: created_at and updated_at are auto-managed by database
+        experience_years: profileData?.experience_years || 0,
       };
+
+      console.log('📊 Inserting candidate_profiles with fields:', Object.keys(profileInsertData));
+      console.log('📝 Profile data sample:', {
+        full_name: profileInsertData.full_name,
+        email: profileInsertData.email,
+        phone: profileInsertData.phone,
+        current_position: profileInsertData.current_position,
+        current_company: profileInsertData.current_company,
+        work_experience: profileInsertData.work_experience ? 'EXISTS' : 'MISSING',
+        skills: profileInsertData.skills ? 'EXISTS' : 'MISSING',
+        education: profileInsertData.education ? 'EXISTS' : 'MISSING',
+        raw_text_length: profileInsertData.raw_text?.length || 0
+      });
 
       const { error } = await supabase
         .from("candidate_profiles")
         .insert(profileInsertData);
 
       if (error) {
-        console.error("Error creating candidate profile:", error);
+        console.error("❌ Error creating candidate profile:", error);
+        console.error("❌ Failed profileInsertData:", JSON.stringify(profileInsertData, null, 2));
         throw error;
       }
 
-      console.log(`✅ Created candidate profile for ${candidateId}`);
+      console.log(`✅ Created candidate profile for ${candidateId} with ${Object.keys(profileInsertData).length} fields`);
     } catch (error) {
       console.error("Error in createCandidateProfile:", error);
       throw error;
