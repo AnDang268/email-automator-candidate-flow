@@ -222,8 +222,8 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
     // ⭐ RETRY LOGIC: Handle 429 rate limit with exponential backoff
     let result;
     let text = '';
-    const maxRetries = 3;
-    
+    const maxRetries = 5; // Increased from 3 to 5
+
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         result = await model.generateContent(combinedPrompt);
@@ -231,22 +231,32 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
         text = response.text().trim();
         break; // Success, exit retry loop
       } catch (error: any) {
-        const isRateLimitError = error?.message?.includes('429') || 
+        const isRateLimitError = error?.message?.includes('429') ||
                                  error?.message?.includes('Resource exhausted') ||
                                  error?.message?.includes('Too Many Requests');
-        
+
         if (isRateLimitError && attempt < maxRetries) {
-          const waitTime = Math.pow(2, attempt) * 1000; // 2s, 4s, 8s
-          console.warn(`⏳ Rate limit hit (429), retrying in ${waitTime/1000}s... (attempt ${attempt}/${maxRetries})`);
+          // Exponential backoff with longer delays: 3s, 6s, 12s, 24s, 48s
+          const waitTime = Math.pow(2, attempt) * 1500;
+          console.warn(`⏳ Gemini API rate limit hit (429). Waiting ${waitTime/1000}s before retry... (attempt ${attempt}/${maxRetries})`);
+          console.warn(`💡 TIP: If this persists, wait 1-2 minutes before importing again.`);
           await new Promise(resolve => setTimeout(resolve, waitTime));
+        } else if (isRateLimitError && attempt === maxRetries) {
+          // Max retries reached with rate limit error
+          console.error(`❌ Rate limit exceeded after ${maxRetries} attempts. Please wait 1-2 minutes before trying again.`);
+          const rateLimitError = new Error(
+            `Gemini API rate limit exceeded. Please wait 1-2 minutes before importing CVs again. ` +
+            `(Free tier: 15 requests/minute, 1500 requests/day)`
+          );
+          throw rateLimitError;
         } else {
-          // Not rate limit error or max retries reached
+          // Not rate limit error
           console.error(`❌ AI extraction failed after ${attempt} attempts:`, error?.message);
           throw error;
         }
       }
     }
-    
+
     if (!text) {
       throw new Error('AI extraction failed: No response after retries');
     }

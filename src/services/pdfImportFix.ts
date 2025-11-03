@@ -1258,6 +1258,15 @@ export class PDFImportFixService {
     
     const lowerName = name.toLowerCase().trim();
     
+    // ✅ EARLY RETURN: If name looks like a valid Vietnamese/English name, accept it
+    const looksLikeRealName = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]+){1,4}$/.test(name);
+    const wordCount = name.trim().split(/\s+/).length;
+    
+    if (looksLikeRealName && wordCount >= 2 && wordCount <= 5) {
+      console.log(`✅ Name "${name}" looks like a real person name - accepting`);
+      return false; // Not metadata
+    }
+    
     // Font names and PDF technical terms that sometimes get extracted as "names"
     const metadataTerms = [
       'arial', 'times', 'calibri', 'courier', 'helvetica', 'verdana', 'tahoma',
@@ -1277,9 +1286,9 @@ export class PDFImportFixService {
       return true;
     }
     
-    // Check if name contains multiple metadata terms
+    // ✅ RELAXED: Only reject if name contains MOST metadata terms (was 2, now 3)
     const containedTerms = metadataTerms.filter(term => lowerName.includes(term));
-    if (containedTerms.length >= 2) {
+    if (containedTerms.length >= 3) {
       console.log(`❌ Name "${name}" contains multiple metadata terms: ${containedTerms.join(', ')}`);
       return true;
     }
@@ -1297,9 +1306,9 @@ export class PDFImportFixService {
       return true;
     }
     
-    // Check for garbled patterns like "miMGy" or "xAqD" - mixed case without Vietnamese chars
-    const hasGarbagePattern = /^[a-z]+[A-Z]+[a-z]*$/.test(name) && 
-                             name.length <= 8 &&
+    // ✅ RELAXED: Only check garbage pattern for very short names (≤5 chars)
+    const hasGarbagePattern = name.length <= 5 &&
+                             /^[a-z]+[A-Z]+[a-z]*$/.test(name) && 
                              !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
     
     // ENHANCED: Also check for weird mixed alphanumeric patterns like "TINj4"
@@ -1307,14 +1316,10 @@ export class PDFImportFixService {
                                 name.length <= 8 &&
                                 !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
     
-    // Check for very short mixed case without common name patterns
-    const isShortMixedCase = name.length <= 6 &&
-                            /[a-z]/.test(name) && /[A-Z]/.test(name) &&
-                            !/^[A-Z][a-z]+$/.test(name) && // Not normal capitalization
-                            !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/.test(name);
+    // ✅ REMOVED: Short mixed case check - too aggressive
     
-    if (hasGarbagePattern || hasWeirdAlphaNumeric || isShortMixedCase) {
-      console.log(`❌ Name "${name}" matches garbage pattern (${hasGarbagePattern ? 'mixed-case' : hasWeirdAlphaNumeric ? 'alphanumeric' : 'short-mixed'})`);
+    if (hasGarbagePattern || hasWeirdAlphaNumeric) {
+      console.log(`❌ Name "${name}" matches garbage pattern (${hasGarbagePattern ? 'mixed-case' : 'alphanumeric'})`);
       return true;
     }
     

@@ -1635,22 +1635,38 @@ export function ImportCandidatesDialog({
       }
     } catch (error) {
       console.error("Import error:", error);
-      
-      // Enhanced error handling with recovery attempt
-      const recovered = await PDFImportFixService.recoverFromImportError(error, "dialog import");
-      
-      if (recovered) {
+
+      // ⭐ NEW: Check for Gemini rate limit error
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const isRateLimitError = errorMessage.includes('rate limit') ||
+                               errorMessage.includes('429') ||
+                               errorMessage.includes('Too Many Requests');
+
+      if (isRateLimitError) {
         toast({
-          title: "Đang thử khôi phục",
-          description: "Đã phát hiện và khắc phục lỗi. Vui lòng thử lại.",
-          variant: "default",
-        });
-      } else {
-        toast({
-          title: "Lỗi import",
-          description: error instanceof Error ? error.message : "Không thể import file. Vui lòng thử lại.",
+          title: "⏳ Gemini API Rate Limit",
+          description: "Đã vượt giới hạn API của Gemini. Vui lòng đợi 1-2 phút trước khi import tiếp.",
           variant: "destructive",
+          duration: 8000,
         });
+        setOcrStage("Vượt giới hạn API - đợi 1-2 phút");
+      } else {
+        // Enhanced error handling with recovery attempt
+        const recovered = await PDFImportFixService.recoverFromImportError(error, "dialog import");
+
+        if (recovered) {
+          toast({
+            title: "Đang thử khôi phục",
+            description: "Đã phát hiện và khắc phục lỗi. Vui lòng thử lại.",
+            variant: "default",
+          });
+        } else {
+          toast({
+            title: "Lỗi import",
+            description: errorMessage,
+            variant: "destructive",
+          });
+        }
       }
     } finally {
       setIsUploading(false);
