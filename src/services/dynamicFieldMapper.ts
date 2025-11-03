@@ -115,6 +115,7 @@ export class DynamicFieldMapper {
 
     // Map candidate_profiles table fields
     if (fieldMappings.candidate_profiles) {
+      console.log('🔄 Mapping candidate_profiles fields...');
       const profilesMapping = await this.mapTableFields(
         'candidate_profiles',
         fieldMappings.candidate_profiles,
@@ -124,6 +125,9 @@ export class DynamicFieldMapper {
       result.mappedFields.push(...profilesMapping.mappedFields);
       result.missingFields.push(...profilesMapping.missingFields);
       result.warnings.push(...profilesMapping.warnings);
+      
+      console.log('✅ candidate_profiles mapped fields:', profilesMapping.mappedFields.length);
+      console.log('📊 candidate_profiles data keys:', Object.keys(result.candidate_profiles));
 
       // ✅ FIX: linkedin_url belongs to candidates table, not candidate_profiles
       if (profilesMapping.data.linkedin_url) {

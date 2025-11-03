@@ -812,6 +812,10 @@ export function ImportCandidatesDialog({
               nationality: mappedData.candidate_profiles.nationality || "Vietnamese",
             };
 
+            // 🐛 DEBUG: Log profileData to check if candidate_profiles is populated
+            console.log('📊 profileData keys count:', Object.keys(profileData).length);
+            console.log('📊 profileData preview:', JSON.stringify(profileData, null, 2).substring(0, 500));
+
             // 🔥 CRITICAL FIX: Fallback regex extraction if email/phone missing
             const rawText = enhancedData.extractedText || '';
             if (!candidateData.email && rawText) {
