@@ -115,7 +115,7 @@ export class ValidationUtils {
     const vnPatterns = [
       /^(\+84|84)?0?[1-9][0-9]{8}$/, // Mobile: 10 digits starting with 0x
       /^(\+84|84)?[1-9][0-9]{8}$/, // Mobile: 9 digits without leading 0
-      /^(\+84|84)?0?2[0-9]{8}$/, // Landline: starts with 02
+      /^(\+84|84)?0?2[0-9]{8,9}$/, // Landline: starts with 02, 10-11 digits
       /^(\+84|84)?0?[3-9][0-9]{8}$/ // Mobile: starts with 03-09
     ];
 
