@@ -81,14 +81,33 @@ export class EnhancedPDFTextExtractor {
             // Penalize low alpha ratio (template/garbage text)
             const alphaRatioPenalty = alphaRatio < 0.7 ? -3.0 : 0; // Heavy penalty for template text
 
-            const weightedScore = result.confidence + lengthScore + massiveContentBonus + substantialContentBonus + alphaRatioPenalty;
+            // Bonus for Vietnamese name/content detection (indicates real CV vs template)
+            const vietnameseNamePattern = /[ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]{2,}/i;
+            const vietnamesePhonePattern = /(0|\+84)[1-9][0-9]{8,9}/;
+            const vietnameseEmailPattern = /@(gmail|yahoo|outlook|hotmail)\.com/;
+            const hasVietnameseName = vietnameseNamePattern.test(result.text.substring(0, 500)); // Check first 500 chars
+            const hasVietnamesePhone = vietnamesePhonePattern.test(result.text.substring(0, 500));
+            const hasVietnameseEmail = vietnameseEmailPattern.test(result.text.substring(0, 500));
+            const vietnameseContentBonus = (hasVietnameseName ? 1.0 : 0) + (hasVietnamesePhone ? 0.5 : 0) + (hasVietnameseEmail ? 0.5 : 0);
 
-            const currentBestScore = bestResult ?
-              bestResult.confidence + Math.log10(Math.max(bestResult.text.length, 1)) / 10 +
-              (bestResult.text.length > 10000 ? 5.0 : 0) + (bestResult.text.length > 1000 ? 2.0 : 0) +
-              (((bestResult.text.match(/[a-zA-ZÀ-ỹĐđ]/g) || []).length / bestResult.text.length) < 0.7 ? -3.0 : 0) : 0;
+            const weightedScore = result.confidence + lengthScore + massiveContentBonus + substantialContentBonus + alphaRatioPenalty + vietnameseContentBonus;
 
-            console.log(`⚖️ Scoring: Method ${index + 1} weighted=${weightedScore.toFixed(2)} (penalty=${alphaRatioPenalty}) vs current best=${currentBestScore.toFixed(2)}`);
+            const currentBestScore = bestResult ? (() => {
+              const bestAlphaRatio = (bestResult.text.match(/[a-zA-ZÀ-ỹĐđ]/g) || []).length / bestResult.text.length;
+              const bestAlphaRatioPenalty = bestAlphaRatio < 0.7 ? -3.0 : 0;
+              const bestVietnameseNamePattern = /[ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]{2,}/i;
+              const bestVietnamesePhonePattern = /(0|\+84)[1-9][0-9]{8,9}/;
+              const bestVietnameseEmailPattern = /@(gmail|yahoo|outlook|hotmail)\.com/;
+              const bestHasVietnameseName = bestVietnameseNamePattern.test(bestResult.text.substring(0, 500));
+              const bestHasVietnamesePhone = bestVietnamesePhonePattern.test(bestResult.text.substring(0, 500));
+              const bestHasVietnameseEmail = bestVietnameseEmailPattern.test(bestResult.text.substring(0, 500));
+              const bestVietnameseContentBonus = (bestHasVietnameseName ? 1.0 : 0) + (bestHasVietnamesePhone ? 0.5 : 0) + (bestHasVietnameseEmail ? 0.5 : 0);
+              return bestResult.confidence + Math.log10(Math.max(bestResult.text.length, 1)) / 10 +
+                (bestResult.text.length > 10000 ? 5.0 : 0) + (bestResult.text.length > 1000 ? 2.0 : 0) +
+                bestAlphaRatioPenalty + bestVietnameseContentBonus;
+            })() : 0;
+
+            console.log(`⚖️ Scoring: Method ${index + 1} weighted=${weightedScore.toFixed(2)} (penalty=${alphaRatioPenalty}, VN bonus=${vietnameseContentBonus.toFixed(1)}) vs current best=${currentBestScore.toFixed(2)}`);
 
             if (!bestResult || weightedScore > currentBestScore) {
               console.log(`🎯 New best result: Method ${index + 1} (confidence: ${result.confidence.toFixed(2)}, length: ${result.text.length}, weighted: ${weightedScore.toFixed(2)})`);
