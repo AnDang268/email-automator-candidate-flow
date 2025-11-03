@@ -401,14 +401,10 @@ class CVImportEmailNotificationService extends BaseService {
           template_code: data.importSuccess ? 'TEMPLATE_CV_IMPORT_SUCCESS' : 'TEMPLATE_CV_IMPORT_FAILED',
           recipient_email: data.candidateEmail,
           subject: `CV Import ${data.importSuccess ? 'Success' : 'Failed'} - ${data.candidateName}`,
-          status: status,
-          metadata: {
-            type: 'cv_import_notification',
-            fileName: data.fileName,
-            qualityScore: data.qualityScore,
-            importSuccess: data.importSuccess
-          },
-          sent_at: status === 'sent' ? new Date().toISOString() : null
+          content: `CV import notification for ${data.candidateName} (${data.fileName})`, // Required field
+          status: status.toUpperCase(), // Must be SENT/FAILED/PENDING
+          sent_at: status === 'sent' ? new Date().toISOString() : null,
+          application_id: null // No application for CV import notifications
         });
 
       if (error) {
