@@ -248,13 +248,12 @@ export class UnifiedEmailService {
         try {
           await supabase.from('email_logs').insert({
             application_id: null, // Bulk emails don't have application_id
-            candidate_email: payload.to,
+            recipient_email: payload.to,
             subject,
-            email_body: htmlContent,
-            status: 'SENT_UNIFIED',
+            content: htmlContent,
+            status: 'SENT',
             sent_at: new Date().toISOString(),
-            template_used: payload.templateCode,
-            template_variables_complete: true
+            template_code: payload.templateCode
           });
         } catch (logError) {
           console.warn('⚠️ Email sent successfully but logging failed:', logError);
@@ -278,13 +277,12 @@ export class UnifiedEmailService {
       try {
         await supabase.from('email_logs').insert({
           application_id: null, // Bulk emails don't have application_id
-          candidate_email: payload.to,
+          recipient_email: payload.to,
           subject: `Failed: ${payload.templateCode}`,
-          email_body: '',
-          status: 'FAILED_UNIFIED',
+          content: error instanceof Error ? error.message : 'Unknown error',
+          status: 'FAILED',
           sent_at: new Date().toISOString(),
-          template_used: payload.templateCode,
-          template_variables_complete: false,
+          template_code: payload.templateCode,
           error_message: error instanceof Error ? error.message : 'Unknown error'
         });
       } catch (logError) {
