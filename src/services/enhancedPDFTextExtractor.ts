@@ -57,29 +57,46 @@ export class EnhancedPDFTextExtractor {
           if (isQualityGood) {
             console.log(`✅ Method ${index + 1} produced good quality text`);
             console.log(`📝 Sample: "${result.text.substring(0, 100)}..."`);
-            
+
+            // Calculate alpha ratio to detect template/garbage text
+            const alphaRatio = (result.text.match(/[a-zA-ZÀ-ỹĐđ]/g) || []).length / result.text.length;
+            console.log(`🔤 Alpha ratio: ${alphaRatio.toFixed(2)}`);
+
+            // Check for template keywords that indicate garbage text
+            const templateKeywords = ['Resume', 'Professional', 'College', 'Template', 'Elegant', 'Modern', 'Creative', 'Download'];
+            const templateKeywordCount = templateKeywords.filter(k => result.text.includes(k)).length;
+            const hasMultipleTemplateKeywords = templateKeywordCount >= 3;
+
+            if (hasMultipleTemplateKeywords) {
+              console.log(`⚠️ Method ${index + 1} contains ${templateKeywordCount} template keywords, likely garbage - REJECTING`);
+              continue; // Skip this method entirely
+            }
+
             // Calculate weighted score: HEAVILY favor substantial content
             // For large content differences (like 47K vs 41 chars), content length is king
             const lengthScore = Math.log10(Math.max(result.text.length, 1)) / 10; // Logarithmic length score
             const massiveContentBonus = result.text.length > 10000 ? 5.0 : 0; // Huge bonus for substantial content
             const substantialContentBonus = result.text.length > 1000 ? 2.0 : 0; // Good bonus for decent content
-            const weightedScore = result.confidence + lengthScore + massiveContentBonus + substantialContentBonus;
-            
-            const currentBestScore = bestResult ? 
-              bestResult.confidence + Math.log10(Math.max(bestResult.text.length, 1)) / 10 + 
-              (bestResult.text.length > 10000 ? 5.0 : 0) + (bestResult.text.length > 1000 ? 2.0 : 0) : 0;
-            
-            console.log(`⚖️ Scoring: Method ${index + 1} weighted=${weightedScore.toFixed(2)} vs current best=${currentBestScore.toFixed(2)}`);
-            
+
+            // Penalize low alpha ratio (template/garbage text)
+            const alphaRatioPenalty = alphaRatio < 0.7 ? -3.0 : 0; // Heavy penalty for template text
+
+            const weightedScore = result.confidence + lengthScore + massiveContentBonus + substantialContentBonus + alphaRatioPenalty;
+
+            const currentBestScore = bestResult ?
+              bestResult.confidence + Math.log10(Math.max(bestResult.text.length, 1)) / 10 +
+              (bestResult.text.length > 10000 ? 5.0 : 0) + (bestResult.text.length > 1000 ? 2.0 : 0) +
+              (((bestResult.text.match(/[a-zA-ZÀ-ỹĐđ]/g) || []).length / bestResult.text.length) < 0.7 ? -3.0 : 0) : 0;
+
+            console.log(`⚖️ Scoring: Method ${index + 1} weighted=${weightedScore.toFixed(2)} (penalty=${alphaRatioPenalty}) vs current best=${currentBestScore.toFixed(2)}`);
+
             if (!bestResult || weightedScore > currentBestScore) {
               console.log(`🎯 New best result: Method ${index + 1} (confidence: ${result.confidence.toFixed(2)}, length: ${result.text.length}, weighted: ${weightedScore.toFixed(2)})`);
               bestResult = result;
             }
-            
+
             // Only break early for extremely high confidence AND good quality text
-            // Check alphanumeric ratio to avoid template/design text
-            const alphaRatio = (result.text.match(/[a-zA-ZÀ-ỹĐđ]/g) || []).length / result.text.length;
-            if (result.confidence > 0.95 && result.text.length > 1000 && alphaRatio > 0.6) {
+            if (result.confidence > 0.95 && result.text.length > 1000 && alphaRatio > 0.7 && !hasMultipleTemplateKeywords) {
               console.log(`🎯 Extremely high confidence result found (${result.confidence}) with good alpha ratio (${alphaRatio.toFixed(2)}), using it`);
               break;
             }
