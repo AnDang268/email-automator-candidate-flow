@@ -187,12 +187,28 @@ export class ValidationUtils {
     }
 
     // ⭐ EARLY RETURN: Accept valid Vietnamese/English names FIRST
-    // Pattern: 2-5 capitalized words (e.g., "Nguyễn Văn A", "John Smith")
-    const looksLikeRealName = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđa-zA-Z]*(\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđa-zA-Z]*){1,4}$/.test(cleanName);
+    // Pattern 1: Capitalized words (e.g., "Nguyễn Văn A", "John Smith")
+    const looksLikeTitleCase = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđa-zA-Z]*(\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ][a-zàáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđa-zA-Z]*){1,4}$/.test(cleanName);
+
+    // Pattern 2: ALL CAPS (common in CV headers, e.g., "BẠCH THỊ TÚ VÂN")
+    const looksLikeAllCaps = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]+(\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]+){1,4}$/.test(cleanName);
+
     const wordCount = cleanName.split(/\s+/).length;
-    
-    if (looksLikeRealName && wordCount >= 2 && wordCount <= 5 && cleanName.length >= 5) {
-      console.log(`✅ Name validation passed - looks like real person name: ${cleanName}`);
+
+    // CRITICAL: Reject obvious non-names even if pattern matches
+    const nonNameKeywords = [
+      'CONTENT', 'MARKETING', 'MANAGER', 'DIRECTOR', 'ENGINEER', 'DEVELOPER',
+      'CÔNG TY', 'COMPANY', 'CORPORATION', 'TRUYỀN THÔNG', 'MEDIA',
+      'ĐẠI HỌC', 'UNIVERSITY', 'COLLEGE', 'SCHOOL', 'TRƯỜNG',
+      'KINH NGHIỆM', 'EXPERIENCE', 'EDUCATION', 'HỌC VẤN'
+    ];
+
+    const hasNonNameKeyword = nonNameKeywords.some(keyword =>
+      cleanName.toUpperCase().includes(keyword)
+    );
+
+    if ((looksLikeTitleCase || looksLikeAllCaps) && wordCount >= 2 && wordCount <= 5 && cleanName.length >= 5 && !hasNonNameKeyword) {
+      console.log(`✅ Name validation passed - looks like real person name: ${cleanName} (${looksLikeTitleCase ? 'Title Case' : 'ALL CAPS'})`);
       return true; // Accept immediately
     }
 
