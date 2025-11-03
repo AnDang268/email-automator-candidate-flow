@@ -219,9 +219,37 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
       }
     });
 
-    const result = await model.generateContent(combinedPrompt);
-    const response = await result.response;
-    let text = response.text().trim();
+    // ⭐ RETRY LOGIC: Handle 429 rate limit with exponential backoff
+    let result;
+    let text = '';
+    const maxRetries = 3;
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        result = await model.generateContent(combinedPrompt);
+        const response = await result.response;
+        text = response.text().trim();
+        break; // Success, exit retry loop
+      } catch (error: any) {
+        const isRateLimitError = error?.message?.includes('429') || 
+                                 error?.message?.includes('Resource exhausted') ||
+                                 error?.message?.includes('Too Many Requests');
+        
+        if (isRateLimitError && attempt < maxRetries) {
+          const waitTime = Math.pow(2, attempt) * 1000; // 2s, 4s, 8s
+          console.warn(`⏳ Rate limit hit (429), retrying in ${waitTime/1000}s... (attempt ${attempt}/${maxRetries})`);
+          await new Promise(resolve => setTimeout(resolve, waitTime));
+        } else {
+          // Not rate limit error or max retries reached
+          console.error(`❌ AI extraction failed after ${attempt} attempts:`, error?.message);
+          throw error;
+        }
+      }
+    }
+    
+    if (!text) {
+      throw new Error('AI extraction failed: No response after retries');
+    }
 
     // Clean up response
     text = text.replace(/^```json?\s*/i, '').replace(/```\s*$/i, '');
