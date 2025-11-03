@@ -203,11 +203,12 @@ export function BulkEmailDialog({
 
     try {
       // 🎯 Use UnifiedEmailService.sendBulkEmails for consistent formatting
+      // Signature: (candidates, templateCode, customContent?, customSubject?)
       const bulkResult = await UnifiedEmailService.sendBulkEmails(
         candidates,
         selectedTemplate,
-        subject,
-        emailContent
+        emailContent,  // Pass email body as customContent
+        subject        // Pass subject as customSubject
       );
 
       if (bulkResult.success) {

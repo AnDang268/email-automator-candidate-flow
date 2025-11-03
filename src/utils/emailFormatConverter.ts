@@ -184,6 +184,13 @@ export class EmailFormatConverter {
       logoSignature
     );
 
+    // Pattern 6: NEW - Signature without company name (after fix to remove duplicate)
+    // Matches: Trân trọng,\n\nPhòng Nhân sự\nBộ phận Hành chính – Nhân sự
+    html = html.replace(
+      /(Trân trọng,<br><br>Phòng Nhân sự<br>Bộ phận Hành chính – Nhân sự)$/,
+      logoSignature
+    );
+
     // Pattern 6: Any signature ending with contact footer
     html = html.replace(
       /(Trân trọng,<br><br>[\s\S]*?CÔNG TY TNHH KIÊN THÀNH TÍN[\s\S]*?email:\s*[^<]*@kienthanhtin\.com[\s\S]*?Website:\s*[^<]*kienthanhtin\.com)/gi,

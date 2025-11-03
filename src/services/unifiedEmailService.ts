@@ -50,6 +50,7 @@ export interface UnifiedEmailPayload {
   templateCode: string;
   variables: Record<string, string>;
   customContent?: string;
+  customSubject?: string;  // Allow custom subject override
 }
 
 export interface EmailResult {
@@ -81,7 +82,8 @@ export class UnifiedEmailService {
   static async processEmailContent(
     templateCode: string,
     variables: Record<string, string>,
-    customContent?: string
+    customContent?: string,
+    customSubject?: string
   ): Promise<{
     success: boolean;
     data?: {
@@ -110,8 +112,8 @@ export class UnifiedEmailService {
         throw new Error(`Template not found: ${templateCode}`);
       }
 
-      // 2. Use custom content or template content
-      const rawSubject = template.subject_template;
+      // 2. Use custom content/subject or template content/subject
+      const rawSubject = customSubject || template.subject_template;
       const rawContent = customContent || template.body_template;
 
       if (!rawContent || !rawSubject) {
@@ -221,7 +223,8 @@ export class UnifiedEmailService {
       const processResult = await this.processEmailContent(
         payload.templateCode,
         payload.variables,
-        payload.customContent
+        payload.customContent,
+        payload.customSubject
       );
 
       if (!processResult.success || !processResult.data) {
@@ -673,7 +676,8 @@ export class UnifiedEmailService {
   static async sendBulkEmails(
     candidates: Array<{ email: string; full_name: string; application?: import("../types/database").Application }>,
     templateCode: string,
-    customContent?: string
+    customContent?: string,
+    customSubject?: string
   ): Promise<{
     success: boolean;
     results: Array<{
@@ -716,7 +720,8 @@ export class UnifiedEmailService {
           candidateName: candidate.full_name,
           templateCode,
           variables,
-          customContent
+          customContent,
+          customSubject
         });
 
         results.push({
