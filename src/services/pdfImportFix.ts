@@ -373,12 +373,21 @@ export class PDFImportFixService {
       }
       
       // Step 10: Filter out PDF metadata from content
-      const cleanContent = this.filterPDFMetadata(sanitizedText);
-      
+      let cleanContent = this.filterPDFMetadata(sanitizedText);
+
+      // Step 10.5: Detect and reorder multi-column layout
+      const isMultiColumn = this.detectMultiColumnLayout(cleanContent);
+      if (isMultiColumn) {
+        console.log(`📋 Multi-column CV detected, applying text reordering...`);
+        cleanContent = this.reorderMultiColumnText(cleanContent);
+        warnings.push('CV có layout 2 cột - đã tối ưu hóa text cho AI extraction');
+      }
+
       console.log(`🧹 Content processing:`, {
         originalLength: extractedTextToSanitize.length,
         sanitizedLength: sanitizedText.length,
-        cleanedLength: cleanContent.length
+        cleanedLength: cleanContent.length,
+        isMultiColumn
       });
       
       // CRITICAL: More flexible validation for OCR-processed PDFs
@@ -1324,5 +1333,119 @@ export class PDFImportFixService {
     }
     
     return false;
+  }
+
+  /**
+   * Detect if CV has multi-column layout (2+ columns)
+   * This helps improve AI extraction for complex layouts
+   */
+  static detectMultiColumnLayout(text: string): boolean {
+    if (!text || text.length < 100) return false;
+
+    console.log(`🔍 Detecting multi-column layout...`);
+
+    // Check for common patterns in 2-column CVs
+    const hasContactInfo = /\b(email|phone|điện thoại|số điện thoại)\b/i.test(text);
+    const hasSkillSection = /\b(kỹ năng|skills|chứng chỉ|certificates)\b/i.test(text);
+    const hasWorkExp = /\b(kinh nghiệm|công ty|experience|work history)\b/i.test(text);
+
+    if (!hasContactInfo || !hasSkillSection || !hasWorkExp) {
+      console.log(`📋 Missing key sections, likely not multi-column CV`);
+      return false;
+    }
+
+    // Find positions of major sections
+    const contactIndex = text.search(/\b(email|phone|điện thoại)\b/i);
+    const skillIndex = text.search(/\b(kỹ năng|skills|chứng chỉ)\b/i);
+    const workIndex = text.search(/\b(kinh nghiệm|experience)\b/i);
+    const educationIndex = text.search(/\b(học vấn|education|đại học)\b/i);
+
+    // Normal single-column CV order: Contact → Work/Education → Skills
+    // Multi-column CV: Skills might appear BEFORE work (left column extracted first)
+
+    // Pattern 1: Skills appear before work experience (unusual order)
+    if (skillIndex > 0 && workIndex > 0 && skillIndex < workIndex) {
+      const distance = workIndex - skillIndex;
+      // If sections very close → likely interleaved text from 2 columns
+      if (distance < 500) {
+        console.log(`🎨 Multi-column pattern detected: Skills before Work (distance: ${distance})`);
+        return true;
+      }
+    }
+
+    // Pattern 2: Education appears before work (left sidebar pattern)
+    if (educationIndex > 0 && workIndex > 0 && educationIndex < workIndex) {
+      const distance = workIndex - educationIndex;
+      if (distance < 800) {
+        console.log(`🎨 Multi-column pattern detected: Education before Work (distance: ${distance})`);
+        return true;
+      }
+    }
+
+    // Pattern 3: Contact info appears in middle of text (sidebar pattern)
+    const textLength = text.length;
+    if (contactIndex > textLength * 0.2 && contactIndex < textLength * 0.8) {
+      console.log(`🎨 Multi-column pattern detected: Contact info in middle of text`);
+      return true;
+    }
+
+    console.log(`📋 Single-column CV detected`);
+    return false;
+  }
+
+  /**
+   * Post-process extracted text for multi-column CVs
+   * Adds line breaks before sections to help AI parse better
+   */
+  static reorderMultiColumnText(text: string): string {
+    console.log(`📝 Reordering multi-column text for better AI parsing...`);
+
+    // Common section headers in Vietnamese CVs
+    const sectionHeaders = [
+      'MỤC TIÊU NGHỀ NGHIỆP',
+      'KINH NGHIỆM LÀM VIỆC',
+      'KINH NGHIỆM',
+      'HỌC VẤN',
+      'KỸ NĂNG',
+      'CHỨNG CHỈ',
+      'THÔNG TIN CÁ NHÂN',
+      'LIÊN HỆ',
+      'DỰ ÁN',
+      'HOẠT ĐỘNG',
+      'SỞ THÍCH',
+      // English equivalents
+      'CAREER OBJECTIVE',
+      'WORK EXPERIENCE',
+      'EXPERIENCE',
+      'EDUCATION',
+      'SKILLS',
+      'CERTIFICATES',
+      'CONTACT',
+      'PROJECTS',
+      'ACTIVITIES',
+      'HOBBIES'
+    ];
+
+    let reordered = text;
+
+    // Add double line breaks before major sections for better AI parsing
+    sectionHeaders.forEach(header => {
+      // Case-insensitive replacement
+      const regex = new RegExp(`([^\\n])(${header})`, 'gi');
+      reordered = reordered.replace(regex, '$1\n\n$2\n');
+    });
+
+    // Add line break before company names (pattern: CÔNG TY...)
+    reordered = reordered.replace(/([^\n])(CÔNG TY [A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ])/g, '$1\n\n$2');
+
+    // Add line break before date ranges (pattern: mm/yyyy - mm/yyyy)
+    reordered = reordered.replace(/([^\n])(\d{1,2}\/\d{4}\s*-\s*\d{1,2}\/\d{4})/g, '$1\n$2');
+
+    // Clean up excessive line breaks (max 2)
+    reordered = reordered.replace(/\n{3,}/g, '\n\n');
+
+    console.log(`✅ Reordering completed: ${text.length} → ${reordered.length} chars`);
+
+    return reordered.trim();
   }
 }
