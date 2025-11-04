@@ -243,6 +243,19 @@ export class PDFImportFixService {
             // Extract data using prompts from ai_extraction_prompts table
             const extractionResults = await extractor.extractFromCV(extractionResult.text);
 
+            // ⭐ DEBUG: Log AI extraction results
+            console.log('🔍 AI EXTRACTION DEBUG:', {
+              totalFields: Object.keys(extractionResults).length,
+              fieldNames: Object.keys(extractionResults),
+              sample: {
+                full_name: extractionResults.full_name?.value,
+                email: extractionResults.email?.value,
+                current_position: extractionResults.current_position?.value,
+                work_experience: extractionResults.work_experience?.value ? 'EXISTS' : 'MISSING',
+                skills: extractionResults.skills?.value ? 'EXISTS' : 'MISSING'
+              }
+            });
+
             // Convert to VietnameseCVData format + attach raw extraction results
             console.log("✅ AI extraction successful (database-driven prompts), converting to VietnameseCVData format");
             candidateInfo = {
