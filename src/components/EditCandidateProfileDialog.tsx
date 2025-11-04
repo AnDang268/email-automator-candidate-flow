@@ -126,7 +126,17 @@ export function EditCandidateProfileDialog({
                 const parsed = JSON.parse(profile.education);
                 educationData = Array.isArray(parsed) ? parsed : [];
               } catch (e) {
-                console.log("Could not parse education string");
+                // ⭐ FIX: If parse fails, treat as plain education level text (e.g., "Đại học")
+                // Create a single education entry with the text as degree
+                console.log("Education is plain text (not JSON), creating default entry:", profile.education);
+                educationData = [{
+                  school: "Chưa cập nhật",
+                  degree: profile.education, // Use the text as degree (e.g., "Đại học")
+                  field: "",
+                  startDate: "",
+                  endDate: "",
+                  description: ""
+                }];
               }
             }
           }

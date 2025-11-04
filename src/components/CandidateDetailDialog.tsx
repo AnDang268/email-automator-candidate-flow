@@ -121,16 +121,54 @@ export function CandidateDetailDialog({
       if (data) {
         const profileData = { ...data };
 
-        // Parse JSON fields safely
-        const jsonFields = ["education", "certs", "language_skills"] as const;
+        // ⭐ ENHANCED: Parse ALL JSONB fields safely
+        // Some fields may be stored as JSON strings, others as native JSONB
+        const jsonFields = [
+          "education",           // Can be string or array
+          "certs",              // JSONB array
+          "language_skills",    // JSONB array
+          "technical_skills",   // JSONB array  
+          "soft_skills",        // JSONB array
+          "work_history",       // JSONB array
+          "professional_references", // JSONB array
+          "skills"              // Can be JSONB array or TEXT
+        ] as const;
+
         for (const field of jsonFields) {
-          if (typeof data[field] === "string") {
+          const value = data[field];
+          
+          // Skip if null/undefined
+          if (value === null || value === undefined) {
+            continue;
+          }
+          
+          // If it's already an array/object, keep it
+          if (typeof value === 'object') {
+            profileData[field] = value;
+            continue;
+          }
+          
+          // If it's a string, try to parse it
+          if (typeof value === 'string') {
             try {
-              profileData[field] = JSON.parse(data[field]);
+              // Try JSON parse
+              const parsed = JSON.parse(value);
+              profileData[field] = parsed;
             } catch (parseError) {
-              console.warn(`Error parsing ${field} JSON field:`, parseError);
-              // Keep original string value if parsing fails
-              profileData[field] = data[field];
+              // ⭐ SPECIAL CASE: If parse fails and it's education, treat as plain string (e.g., "Đại học")
+              if (field === 'education') {
+                // Keep as string - UI will handle it
+                profileData[field] = value;
+              }
+              // ⚠️ For other fields, if JSON parse fails but looks like JSON, log warning
+              else if (value.trim().startsWith('[') || value.trim().startsWith('{')) {
+                console.error(`Error parsing ${field} JSON field:`, parseError);
+                profileData[field] = value; // Keep original
+              }
+              // Otherwise keep as string (valid plain text)
+              else {
+                profileData[field] = value;
+              }
             }
           }
         }
