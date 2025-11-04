@@ -66,7 +66,7 @@ export class CandidateService {
 
       if (!candidates || candidates.length === 0) {
         console.log('⚠️ CandidateService: No candidates found');
-        return [];
+        return { success: true, data: [] };
       }
 
       // Fetch applications for all candidates
@@ -683,6 +683,40 @@ export class CandidateService {
     } catch (error) {
       console.error("Error filtering candidates by status:", error);
       throw error;
+    }
+  }
+
+  // Get Talent Pool candidates (candidates WITHOUT applications)
+  static async getTalentPoolCandidates(): Promise<{
+    success: boolean;
+    data?: CandidateWithApplication[];
+    error?: any;
+  }> {
+    try {
+      console.log('🔍 CandidateService: Fetching Talent Pool candidates...');
+      
+      // Get all candidates with applications
+      const result = await this.getCandidatesWithApplications();
+      
+      if (!result.success || !result.data) {
+        console.error('❌ CandidateService: Failed to fetch candidates for Talent Pool');
+        return { success: false, error: result.error };
+      }
+
+      // Filter candidates WITHOUT any application record
+      // Talent Pool = candidates who have NOT created any application yet
+      // Dashboard = candidates who HAVE created application (any status: PENDING/INTERVIEW/ACCEPT/REJECT)
+      const talentPoolCandidates = result.data.filter(
+        (candidate) => candidate.application === null || candidate.application === undefined
+      );
+
+      console.log('✅ CandidateService: Talent Pool candidates:', talentPoolCandidates.length);
+      console.log('📊 CandidateService: Total candidates:', result.data.length, '| Talent Pool:', talentPoolCandidates.length, '| With applications:', result.data.length - talentPoolCandidates.length);
+
+      return { success: true, data: talentPoolCandidates };
+    } catch (error) {
+      console.error("❌ CandidateService: Error fetching Talent Pool candidates:", error);
+      return { success: false, error };
     }
   }
 

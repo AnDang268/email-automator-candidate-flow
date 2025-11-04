@@ -130,15 +130,13 @@ export function EditCandidateProfileDialog({
                 // Create a single education entry with the text as degree
                 console.log("Education is plain text (not JSON), creating default entry:", profile.education);
                 educationData = [{
-                  school: "Chưa cập nhật",
-                  degree: profile.education, // Use the text as degree (e.g., "Đại học")
-                  field: "",
-                  startDate: "",
-                  endDate: "",
-                  description: ""
+                  university: "Chưa cập nhật",
+                  degree: profile.education,
+                  major: "",
+                  completion_date: ""
                 }];
               }
-            }
+            } else if (typeof profile.education === "object") {
           }
           setEducation(educationData);
 

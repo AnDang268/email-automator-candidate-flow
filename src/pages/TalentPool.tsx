@@ -48,23 +48,35 @@ export default function TalentPool() {
     try {
       setLoading(true);
 
-      // Get candidates without applications (talent pool)
-      const allCandidates =
-        await CandidateService.getCandidatesWithApplications();
+      // Get Talent Pool candidates (candidates WITHOUT any application record)
+      // Talent Pool = candidates who haven't created application yet
+      // Dashboard "Chờ xử lý" = candidates WITH application.status='PENDING'
+      const result = await CandidateService.getTalentPoolCandidates();
 
-      // Filter candidates who don't have any application
-      const talentPoolCandidates = allCandidates.filter(
-        (candidate) => !candidate.application,
-      );
-
-      setCandidates(talentPoolCandidates);
+      if (result.success && result.data) {
+        setCandidates(result.data);
+        console.log('✅ TalentPool: Loaded candidates:', result.data.length);
+      } else {
+        console.error("❌ TalentPool: Failed to fetch:", result.error);
+        setCandidates([]);
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: "Không thể tải danh sách Talent Pool",
+          variant: "destructive",
+        });
+      }
     } catch (candidatesError) {
       console.error("Error fetching talent pool:", candidatesError);
-      throw candidatesError;
+      setCandidates([]);
+      toast({
+        title: "Lỗi tải dữ liệu",
+        description: "Không thể tải danh sách Talent Pool",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     fetchTalentPool();

@@ -77,6 +77,17 @@ interface CandidateProfile {
   education?: Education[];
   certs?: Certificate[];
   language_skills?: Record<string, string> | LanguageSkill[];
+  skills?: any; // Added for TypeScript compatibility
+  technical_skills?: any;
+  soft_skills?: any;
+  work_history?: any;
+  work_experience?: any;
+  achievements?: any;
+  projects?: any;
+  awards?: any;
+  professional_references?: any;
+  hobbies?: any;
+  cv_summary?: any;
 }
 
 const statusConfig = {

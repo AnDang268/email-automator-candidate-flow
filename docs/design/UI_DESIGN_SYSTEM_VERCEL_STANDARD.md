@@ -1355,9 +1355,616 @@ className={`h-4 w-4 rounded border-gray-300 ${
 
 ---
 
-**Version:** 2.1.0
-**Last Updated:** 2025-10-26
+## 🗂️ Pattern 9: Pagination & Sorting (Large Lists)
+
+### Overview
+
+**Use Case:** Candidate lists, asset tables, any dataset > 50 items
+**Problem:** Loading all records causes performance issues, long scrolls, poor UX
+**Solution:** Server-side pagination + client sorting with Vercel-style controls
+
+**Current System Status:** ❌ NOT IMPLEMENTED
+- Dashboard & TalentPool load ALL candidates into memory
+- No `.limit()` or `.range()` in CandidateService queries
+- Risk: 500+ candidates → browser lag/crash
+
+---
+
+### 9.1 Pagination Controls (MANDATORY)
+
+**Standard Configuration:**
+```typescript
+// Default pagination settings
+const PAGINATION_DEFAULTS = {
+  pageSize: 20,           // Items per page (default)
+  pageSizeOptions: [10, 20, 50, 100],
+  maxPaginationButtons: 5 // Show max 5 page numbers
+};
+```
+
+**UI Layout (Vercel Dashboard Style):**
+```
+┌─────────────────────────────────────────────────────┐
+│ List Items (20 per page)                            │
+└─────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────┐
+│ Showing 21-40 of 247 results  [◀ 1 2 [3] 4 5 ▶]  📄 20/page │
+└─────────────────────────────────────────────────────┘
+```
+
+**Implementation:**
+```tsx
+import { 
+  Pagination, 
+  PaginationContent, 
+  PaginationItem, 
+  PaginationLink, 
+  PaginationNext, 
+  PaginationPrevious,
+  PaginationEllipsis 
+} from "@/components/ui/pagination";
+
+// State management
+const [page, setPage] = useState(1);
+const [pageSize, setPageSize] = useState(20);
+const [totalCount, setTotalCount] = useState(0);
+const totalPages = Math.ceil(totalCount / pageSize);
+
+// Display info
+const startItem = (page - 1) * pageSize + 1;
+const endItem = Math.min(page * pageSize, totalCount);
+
+// Pagination controls
+<div className="flex items-center justify-between mt-6">
+  {/* Left: Result count */}
+  <div className="text-sm text-muted-foreground">
+    Hiển thị {startItem}-{endItem} trong tổng số {totalCount} kết quả
+  </div>
+
+  {/* Center: Page navigation */}
+  <Pagination>
+    <PaginationContent>
+      <PaginationItem>
+        <PaginationPrevious
+          onClick={() => setPage(p => Math.max(1, p - 1))}
+          className={page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+        />
+      </PaginationItem>
+
+      {/* Generate page numbers */}
+      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+        const pageNum = i + 1;
+        return (
+          <PaginationItem key={pageNum}>
+            <PaginationLink
+              onClick={() => setPage(pageNum)}
+              isActive={page === pageNum}
+              className="cursor-pointer"
+            >
+              {pageNum}
+            </PaginationLink>
+          </PaginationItem>
+        );
+      })}
+
+      {totalPages > 5 && <PaginationEllipsis />}
+
+      <PaginationItem>
+        <PaginationNext
+          onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+          className={page === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+        />
+      </PaginationItem>
+    </PaginationContent>
+  </Pagination>
+
+  {/* Right: Page size selector */}
+  <Select value={pageSize.toString()} onValueChange={(val) => {
+    setPageSize(Number(val));
+    setPage(1); // Reset to first page
+  }}>
+    <SelectTrigger className="w-[130px]">
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      <SelectItem value="10">10 / trang</SelectItem>
+      <SelectItem value="20">20 / trang</SelectItem>
+      <SelectItem value="50">50 / trang</SelectItem>
+      <SelectItem value="100">100 / trang</SelectItem>
+    </SelectContent>
+  </Select>
+</div>
+```
+
+**Touch-Friendly Pagination (Mobile):**
+```tsx
+// Larger buttons for mobile
+<Pagination className="sm:gap-1">
+  <PaginationContent className="gap-1">
+    <PaginationItem>
+      <PaginationPrevious className="h-10 px-4 sm:h-9 sm:px-3" />
+    </PaginationItem>
+    {/* Page numbers */}
+    <PaginationItem>
+      <PaginationNext className="h-10 px-4 sm:h-9 sm:px-3" />
+    </PaginationItem>
+  </PaginationContent>
+</Pagination>
+```
+
+**Advanced: Smart Page Numbers (GitHub Style):**
+```tsx
+// Show: [1] ... [5] [6] [7] ... [20] when on page 6
+const getPageNumbers = (current: number, total: number): (number | 'ellipsis')[] => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  
+  if (current <= 4) return [1, 2, 3, 4, 5, 'ellipsis', total];
+  if (current >= total - 3) return [1, 'ellipsis', total - 4, total - 3, total - 2, total - 1, total];
+  
+  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total];
+};
+
+{getPageNumbers(page, totalPages).map((pageNum, idx) => (
+  pageNum === 'ellipsis' ? (
+    <PaginationEllipsis key={`ellipsis-${idx}`} />
+  ) : (
+    <PaginationItem key={pageNum}>
+      <PaginationLink
+        onClick={() => setPage(pageNum as number)}
+        isActive={page === pageNum}
+      >
+        {pageNum}
+      </PaginationLink>
+    </PaginationItem>
+  )
+))}
+```
+
+---
+
+### 9.2 Sorting Controls
+
+**Standard Sort Options:**
+```typescript
+// Sort configuration
+interface SortOption {
+  value: string;
+  label: string;
+  column: string;
+  order: 'asc' | 'desc';
+}
+
+const SORT_OPTIONS: SortOption[] = [
+  { value: 'date-desc', label: '🔽 Mới nhất', column: 'created_at', order: 'desc' },
+  { value: 'date-asc', label: '🔼 Cũ nhất', column: 'created_at', order: 'asc' },
+  { value: 'name-asc', label: '🔼 Tên (A → Z)', column: 'full_name', order: 'asc' },
+  { value: 'name-desc', label: '🔽 Tên (Z → A)', column: 'full_name', order: 'desc' },
+  { value: 'status-asc', label: '🔼 Trạng thái', column: 'status', order: 'asc' },
+];
+```
+
+**UI Implementation:**
+```tsx
+// State
+const [sortBy, setSortBy] = useState('created_at');
+const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+
+// Sort dropdown
+<Select
+  value={`${sortBy}-${sortOrder}`}
+  onValueChange={(val) => {
+    const [column, order] = val.split('-');
+    setSortBy(column);
+    setSortOrder(order as 'asc' | 'desc');
+    setPage(1); // Reset to first page on sort change
+  }}
+>
+  <SelectTrigger className="w-[200px]">
+    <ArrowUpDown className="mr-2 h-4 w-4" />
+    <SelectValue placeholder="Sắp xếp..." />
+  </SelectTrigger>
+  <SelectContent>
+    {SORT_OPTIONS.map(opt => (
+      <SelectItem key={opt.value} value={opt.value}>
+        {opt.label}
+      </SelectItem>
+    ))}
+  </SelectContent>
+</Select>
+```
+
+**Table Header Sorting (Alternative Pattern):**
+```tsx
+// Clickable table headers
+<TableHead
+  className="cursor-pointer select-none hover:bg-muted/50"
+  onClick={() => handleSort('full_name')}
+>
+  <div className="flex items-center gap-1">
+    Họ tên
+    {sortBy === 'full_name' && (
+      sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+    )}
+  </div>
+</TableHead>
+
+// Sort handler
+const handleSort = (column: string) => {
+  if (sortBy === column) {
+    setSortOrder(order => order === 'asc' ? 'desc' : 'asc');
+  } else {
+    setSortBy(column);
+    setSortOrder('asc');
+  }
+  setPage(1);
+};
+```
+
+---
+
+### 9.3 Service Layer Integration
+
+**Updated Service Method:**
+```typescript
+// src/services/candidateService.ts
+
+interface PaginationParams {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  search?: string;
+  statusFilter?: string;
+  sourceFilter?: string;
+}
+
+interface PaginatedResult<T> {
+  success: boolean;
+  data?: T[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  totalPages?: number;
+  error?: any;
+}
+
+static async getCandidatesWithApplications(
+  params: PaginationParams = {}
+): Promise<PaginatedResult<CandidateWithApplication>> {
+  try {
+    const {
+      page = 1,
+      pageSize = 20,
+      sortBy = 'created_at',
+      sortOrder = 'desc',
+      search,
+      statusFilter,
+      sourceFilter
+    } = params;
+
+    // Calculate range for pagination
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    console.log('🔍 Fetching candidates:', { page, pageSize, sortBy, sortOrder, from, to });
+
+    // Build query with count
+    let query = supabase
+      .from("candidates")
+      .select("*", { count: 'exact' })
+      .order(sortBy, { ascending: sortOrder === 'asc' })
+      .range(from, to);
+
+    // Apply filters
+    if (search) {
+      query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%`);
+    }
+
+    const { data: candidates, count, error } = await query;
+
+    if (error) throw error;
+
+    // Fetch applications for paginated candidates
+    if (candidates && candidates.length > 0) {
+      const candidateIds = candidates.map(c => c.id);
+      const { data: applications } = await supabase
+        .from("applications")
+        .select("*")
+        .in("candidate_id", candidateIds)
+        .order("created_at", { ascending: false });
+
+      // Combine candidates with applications
+      const candidatesWithApplications = candidates.map(candidate => ({
+        ...candidate,
+        application: applications?.find(app => app.candidate_id === candidate.id) || null
+      }));
+
+      return {
+        success: true,
+        data: candidatesWithApplications,
+        total: count || 0,
+        page,
+        pageSize,
+        totalPages: Math.ceil((count || 0) / pageSize)
+      };
+    }
+
+    return {
+      success: true,
+      data: [],
+      total: 0,
+      page,
+      pageSize,
+      totalPages: 0
+    };
+  } catch (error) {
+    console.error('❌ Error fetching candidates:', error);
+    return { success: false, error };
+  }
+}
+```
+
+**Component Integration:**
+```typescript
+// Dashboard.tsx or TalentPool.tsx
+
+const fetchCandidates = useCallback(async () => {
+  try {
+    setLoading(true);
+    
+    const result = await CandidateService.getCandidatesWithApplications({
+      page,
+      pageSize,
+      sortBy,
+      sortOrder,
+      search: searchTerm,
+      statusFilter,
+      sourceFilter
+    });
+
+    if (result.success && result.data) {
+      setCandidates(result.data);
+      setTotalCount(result.total || 0);
+      setTotalPages(result.totalPages || 0);
+    }
+  } catch (error) {
+    toast({ title: "Lỗi", description: "Không thể tải dữ liệu" });
+  } finally {
+    setLoading(false);
+  }
+}, [page, pageSize, sortBy, sortOrder, searchTerm, statusFilter, sourceFilter]);
+
+// Re-fetch when dependencies change
+useEffect(() => {
+  fetchCandidates();
+}, [fetchCandidates]);
+```
+
+---
+
+### 9.4 URL State Persistence (Optional)
+
+**Benefits:**
+- Shareable URLs with pagination state
+- Browser back/forward works correctly
+- Refresh preserves user's view
+
+**Implementation:**
+```typescript
+import { useSearchParams } from 'react-router-dom';
+
+const [searchParams, setSearchParams] = useSearchParams();
+
+// Initialize from URL on mount
+useEffect(() => {
+  const pageParam = searchParams.get('page');
+  const pageSizeParam = searchParams.get('pageSize');
+  const sortByParam = searchParams.get('sortBy');
+  const sortOrderParam = searchParams.get('sortOrder');
+
+  if (pageParam) setPage(Number(pageParam));
+  if (pageSizeParam) setPageSize(Number(pageSizeParam));
+  if (sortByParam) setSortBy(sortByParam);
+  if (sortOrderParam) setSortOrder(sortOrderParam as 'asc' | 'desc');
+}, []);
+
+// Sync to URL when state changes
+useEffect(() => {
+  const params = new URLSearchParams(searchParams);
+  params.set('page', page.toString());
+  params.set('pageSize', pageSize.toString());
+  params.set('sortBy', sortBy);
+  params.set('sortOrder', sortOrder);
+  setSearchParams(params, { replace: true });
+}, [page, pageSize, sortBy, sortOrder]);
+```
+
+---
+
+### 9.5 Performance Standards
+
+**Target Metrics:**
+
+| Metric | Target | Critical | Notes |
+|--------|--------|----------|-------|
+| **Initial Load (20 items)** | < 500ms | < 1s | First page load |
+| **Page Change** | < 200ms | < 500ms | Navigate to next/prev page |
+| **Sort Change** | < 300ms | < 700ms | Change sort order |
+| **Search + Filter** | < 400ms | < 1s | Combined operations |
+| **Memory Usage (500 total)** | < 50MB | < 100MB | Only 20 items in memory |
+
+**Measurement:**
+```typescript
+// Performance monitoring
+const startTime = performance.now();
+
+await fetchCandidates();
+
+const loadTime = performance.now() - startTime;
+console.log(`⏱️ Load time: ${loadTime.toFixed(2)}ms`);
+
+// Memory usage (Chrome DevTools)
+if (performance.memory) {
+  console.log(`💾 Memory: ${(performance.memory.usedJSHeapSize / 1024 / 1024).toFixed(2)} MB`);
+}
+```
+
+---
+
+### 9.6 Loading States & Skeletons
+
+**Pagination Loading:**
+```tsx
+{loading ? (
+  <div className="space-y-2">
+    {Array.from({ length: pageSize }).map((_, i) => (
+      <div key={i} className="h-20 bg-muted animate-pulse rounded" />
+    ))}
+  </div>
+) : (
+  <div className="space-y-2">
+    {candidates.map(candidate => (
+      <CandidateCard key={candidate.id} candidate={candidate} />
+    ))}
+  </div>
+)}
+```
+
+**Smooth Transitions:**
+```tsx
+// Disable controls during loading
+<Button
+  onClick={() => setPage(p => p + 1)}
+  disabled={loading || page >= totalPages}
+>
+  Next
+</Button>
+
+// Visual feedback
+{loading && (
+  <div className="absolute inset-0 bg-background/50 flex items-center justify-center">
+    <Loader2 className="h-6 w-6 animate-spin" />
+  </div>
+)}
+```
+
+---
+
+### 9.7 Empty States & Edge Cases
+
+**No Results:**
+```tsx
+{!loading && candidates.length === 0 && (
+  <div className="text-center py-12">
+    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+    <h3 className="text-lg font-semibold mb-2">Không tìm thấy ứng viên</h3>
+    <p className="text-muted-foreground mb-4">
+      {searchTerm ? 'Thử tìm kiếm với từ khóa khác' : 'Chưa có ứng viên nào trong hệ thống'}
+    </p>
+    <Button onClick={() => setShowAddDialog(true)}>
+      <Plus className="mr-2 h-4 w-4" />
+      Thêm ứng viên đầu tiên
+    </Button>
+  </div>
+)}
+```
+
+**Last Page Partial Results:**
+```tsx
+// Handle when last page has fewer items than pageSize
+const itemsOnPage = candidates.length;
+const expectedItems = page === totalPages 
+  ? totalCount - (page - 1) * pageSize 
+  : pageSize;
+
+// Display: "Showing 41-47 of 47 results" (7 items on last page)
+```
+
+**Invalid Page Numbers:**
+```tsx
+// Validate page parameter from URL
+useEffect(() => {
+  if (page < 1) setPage(1);
+  if (totalPages > 0 && page > totalPages) setPage(totalPages);
+}, [page, totalPages]);
+```
+
+---
+
+### 9.8 Real-World Examples
+
+**Files to Update:**
+- ✅ `src/services/candidateService.ts` - Add pagination params
+- ✅ `src/pages/Dashboard.tsx` - Implement pagination UI
+- ✅ `src/pages/TalentPool.tsx` - Implement pagination UI
+- ⚠️ `src/pages/ImprovedDashboard.tsx` - If used instead of Dashboard
+
+**Reference Implementations:**
+- Vercel Dashboard: https://vercel.com/dashboard
+- GitHub PR List: Pagination + Filters + Sort
+- Linear Issues: Clean pagination controls
+
+---
+
+### 9.9 Best Practices
+
+**✅ DO:**
+1. Always paginate lists > 50 items
+2. Use server-side pagination (`.range()` in Supabase)
+3. Reset to page 1 when changing filters/search/sort
+4. Show "Showing X-Y of Z results"
+5. Disable navigation buttons at boundaries
+6. Provide page size options (10/20/50/100)
+7. Default to 20 items per page
+8. Use loading skeletons during transitions
+9. Persist state in URL for shareability
+10. Measure and optimize performance
+
+**❌ DON'T:**
+1. Load all records without pagination (> 50 items)
+2. Use infinite scroll for data that needs jumping
+3. Show pagination if total items < pageSize
+4. Allow page > totalPages
+5. Forget to clear selection on page change
+6. Use client-side pagination for large datasets
+7. Skip loading states (causes layout shift)
+8. Hardcode page sizes (make configurable)
+
+---
+
+### 9.10 Testing Checklist
+
+**Functional Tests:**
+- [ ] Navigate to next/previous page
+- [ ] Jump to specific page number
+- [ ] Change page size (triggers refetch)
+- [ ] Sort by different columns
+- [ ] Filter + Sort + Pagination combined
+- [ ] Search resets to page 1
+- [ ] Last page shows partial results correctly
+- [ ] Empty state when no results
+- [ ] URL state persistence (refresh, back/forward)
+
+**Performance Tests:**
+- [ ] Load time < 500ms for 20 items
+- [ ] Page change < 200ms
+- [ ] Memory usage acceptable with 500+ total records
+- [ ] No memory leaks on repeated navigation
+
+**Edge Cases:**
+- [ ] Page 1 when total = 0
+- [ ] Single page when total < pageSize
+- [ ] Navigate beyond totalPages (blocked)
+- [ ] Invalid URL params (reset to defaults)
+- [ ] Concurrent filter changes
+- [ ] Rapid page changes (debouncing)
+
+---
+
+**Version:** 2.2.0
+**Last Updated:** 2025-11-04
 **Based on:** [Vercel Design Guidelines](https://vercel.com/design/guidelines)
 **Framework:** React + Tailwind CSS + shadcn/ui
 **New in 2.0:** Component patterns, real-world examples, responsive best practices
 **New in 2.1:** Bulk operations pattern (selection, batch delete/toggle)
+**New in 2.2:** ✨ **Pagination & Sorting pattern (large lists, performance optimization)**

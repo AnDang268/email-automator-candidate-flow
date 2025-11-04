@@ -1,6 +1,10 @@
 -- Create RPC function for updating AI mapping statistics
 -- This function is called by dynamicFieldMapper.ts after each mapping operation
 
+-- ⚠️ DROP existing function first (may have different signature)
+DROP FUNCTION IF EXISTS update_ai_mapping_stats(UUID, BOOLEAN, NUMERIC, INTEGER);
+DROP FUNCTION IF EXISTS update_ai_mapping_stats; -- Drop all overloads
+
 CREATE OR REPLACE FUNCTION update_ai_mapping_stats(
   config_id UUID,
   success BOOLEAN,
