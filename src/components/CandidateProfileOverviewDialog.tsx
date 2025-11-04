@@ -21,8 +21,6 @@ import {
   Phone,
   MapPin,
   Calendar,
-  DollarSign,
-  Globe,
   Printer,
   Download,
   Edit
@@ -151,7 +149,7 @@ export function CandidateProfileOverviewDialog({
   const certsList = Array.isArray(certsData) ? certsData : [];
 
   const languageData = safeJsonParse(profile?.language_skills, {});
-  const languageSkills = typeof languageData === 'object' && !Array.isArray(languageData) ? languageData : {};
+  // languageSkills variable removed - not used
 
   if (!open) return null;
 
@@ -290,33 +288,8 @@ export function CandidateProfileOverviewDialog({
             </section>
           )}
 
-          {/* Kỹ năng chuyên môn */}
-          {(profile?.technical_skills || profile?.skills) && (
-            <section className="space-y-3">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <Award className="h-5 w-5 text-blue-600" />
-                Kỹ năng chuyên môn
-              </h2>
-              <Separator />
-              <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                {(profile as any).technical_skills || (profile as any).skills}
-              </div>
-            </section>
-          )}
-
-          {/* Kỹ năng mềm */}
-          {profile?.soft_skills && (
-            <section className="space-y-3">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <User className="h-5 w-5 text-blue-600" />
-                Kỹ năng mềm
-              </h2>
-              <Separator />
-              <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                {(profile as any).soft_skills}
-              </div>
-            </section>
-          )}
+          {/* Kỹ năng - Temporarily disabled (fields not in current schema) */}
+          {/* TODO: Add technical_skills and soft_skills fields to CandidateProfile table */}
 
           {/* Chứng chỉ */}
           {certsList.length > 0 && (
@@ -364,17 +337,19 @@ export function CandidateProfileOverviewDialog({
             </h2>
             <Separator />
             <div className="grid grid-cols-2 gap-4 text-sm">
-              {candidate.nationality && (
+              {profile?.nationality && (
                 <div>
                   <span className="font-medium text-gray-600">Quốc tịch:</span>
-                  <span className="ml-2 text-gray-900">{candidate.nationality}</span>
+                  <span className="ml-2 text-gray-900">{profile.nationality}</span>
                 </div>
               )}
-              {profile?.expected_salary && (
+              {profile?.salary_expectation_low && profile?.salary_expectation_high && (
                 <div>
                   <span className="font-medium text-gray-600">Mức lương mong muốn:</span>
                   <span className="ml-2 text-gray-900">
-                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(profile.expected_salary)}
+                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(profile.salary_expectation_low)}
+                    {' - '}
+                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(profile.salary_expectation_high)}
                   </span>
                 </div>
               )}
