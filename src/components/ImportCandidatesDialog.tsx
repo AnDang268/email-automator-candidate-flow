@@ -103,7 +103,7 @@ export function ImportCandidatesDialog({
   // ✅ Profile overview dialog state (show after successful import)
   const [showProfileOverview, setShowProfileOverview] = useState(false);
   const [lastImportedCandidateId, setLastImportedCandidateId] = useState<string | null>(null);
-  const [lastImportedCandidateName, setLastImportedCandidateName] = useState<string>('');
+  // Note: lastImportedCandidateName removed - not used in current implementation
 
   // ✅ Batch processing state for multiple files
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -889,264 +889,53 @@ export function ImportCandidatesDialog({
             }
 
           } catch (mapperError) {
-            console.error('❌ DynamicFieldMapper failed, using fallback with AI extraction results:', mapperError);
+            console.error('❌ DynamicFieldMapper failed, using fallback mapping:', mapperError);
 
-            // ⭐ CRITICAL FIX: Use extractionData which has ALL 34 AI-extracted fields!
-            const extractionData = (enhancedData as any).aiExtractionResults || enhancedData;
-
-            console.log('🔄 Fallback: Using AI extraction results directly');
-            console.log('🔄 Extraction data keys:', Object.keys(extractionData));
-
-            // ✅ Extract values from AI extraction results (34 fields)
-            const getValue = (field: string) => {
-              const result = extractionData[field];
-              if (!result) return null;
-              if (typeof result === 'object' && result.value !== undefined) {
-                return result.value;
-              }
-              return result;
-            };
-
-            // ✅ Map gender to valid gender_options codes
-            const mapGender = (rawGender: any): string | null => {
-              if (!rawGender) return null;
-              const gender = String(rawGender).toLowerCase().trim();
-
-              // Vietnamese mappings
-              if (gender.includes('nam') || gender === 'male' || gender === 'm') return 'male';
-              if (gender.includes('nữ') || gender.includes('nu') || gender === 'female' || gender === 'f') return 'female';
-
-              return 'other'; // Default to 'other' for any non-standard value
-            };
-
-            // ✅ Convert JSONB arrays to TEXT format (handles JSON strings from AI)
-            const convertWorkHistoryToText = (workHistory: any): string | null => {
-              if (!workHistory) return null;
-
-              // Parse JSON string to array if needed
-              let data = workHistory;
-              if (typeof workHistory === 'string') {
-                try {
-                  data = JSON.parse(workHistory);
-                  if (!Array.isArray(data) || data.length === 0) return null;
-                } catch {
-                  return workHistory; // Return as-is if already formatted text
-                }
-              }
-
-              if (!Array.isArray(data) || data.length === 0) return null;
-
-              return data.map((job, i) => {
-                const parts = [
-                  `${i + 1}. ${job.company || 'N/A'} - ${job.position || 'N/A'}`,
-                  `   Thời gian: ${job.from_date || 'N/A'} đến ${job.to_date || 'Hiện tại'}`,
-                  job.responsibilities ? `   Trách nhiệm: ${job.responsibilities}` : ''
-                ].filter(Boolean);
-                return parts.join('\n');
-              }).join('\n\n');
-            };
-
-            const convertLanguageSkillsToText = (skills: any): string | null => {
-              if (!skills) return null;
-
-              // Parse JSON string to array if needed
-              let data = skills;
-              if (typeof skills === 'string') {
-                try {
-                  data = JSON.parse(skills);
-                  if (!Array.isArray(data) || data.length === 0) return null;
-                } catch {
-                  return skills; // Return as-is if already formatted text
-                }
-              }
-
-              if (!Array.isArray(data) || data.length === 0) return null;
-
-              return data.map(s => `${s.language || 'N/A'}: ${s.level || 'N/A'}`).join(', ');
-            };
-
-            const convertCertsToText = (certs: any): string | null => {
-              if (!certs) return null;
-
-              // Parse JSON string to array if needed
-              let data = certs;
-              if (typeof certs === 'string') {
-                try {
-                  data = JSON.parse(certs);
-                  if (!Array.isArray(data) || data.length === 0) return null;
-                } catch {
-                  return certs; // Return as-is if already formatted text
-                }
-              }
-
-              if (!Array.isArray(data) || data.length === 0) return null;
-
-              return data.map(c => {
-                const parts = [c.name];
-                if (c.issued_by) parts.push(`(${c.issued_by}`);
-                if (c.year) parts.push(`, ${c.year})`);
-                else if (c.issued_by) parts.push(')');
-                return parts.join('');
-              }).join(', ');
-            };
-
-            const convertArrayToText = (arr: any): string | null => {
-              if (!arr) return null;
-
-              // Parse JSON string to array if needed
-              let data = arr;
-              if (typeof arr === 'string') {
-                try {
-                  data = JSON.parse(arr);
-                  if (!Array.isArray(data) || data.length === 0) return null;
-                } catch {
-                  return arr; // Return as-is if already text
-                }
-              }
-
-              if (!Array.isArray(data)) return String(data);
-              if (data.length === 0) return null;
-
-              return data.join(', ');
-            };
-
-            // Map candidates table fields (ALL 17 columns from actual schema)
+            // Fallback to hardcoded mapping
             candidateData = {
-              // Core identity (required)
-              full_name: getValue('full_name') || enhancedData.full_name || '',
-              email: getValue('email') || enhancedData.email || '',
-              phone: getValue('phone') || enhancedData.phone || '',
-
-              // Additional info
-              linkedin_url: getValue('linkedin_url'),
-              gender: mapGender(getValue('gender')), // Maps to gender_options.code (male/female)
-              address: getValue('address'), // ✅ EXISTS in candidates table!
-              date_of_birth: getValue('date_of_birth'), // ✅ Also in candidates, not just profiles
-              career_objectives: getValue('career_objectives') || getValue('career_objective'),
-
-              // Position & career
-              suggested_position: getValue('current_position') || getValue('suggested_position'),
-              career_level: getValue('career_level'),
-              department: getValue('department'),
-
-              // AI metadata
-              ai_confidence_score: null, // Will be calculated by system
-              processing_metadata: null, // Will be set by import service
-
-              // System fields
+              full_name: enhancedData.full_name,
+              email: enhancedData.email,
+              phone: enhancedData.phone,
+              linkedin_url: enhancedData.linkedin_url,
+              address: enhancedData.address,
+              gender: enhancedData.gender,
               cv_url: undefined,
               source: await getDefaultImportSource(),
             };
 
-            // Map candidate_profiles table fields (ALL fields from schema)
+            // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
+            const experienceYears = CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
+            const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
+            // Note: skills extracted but not used in current profileData schema
+            // const skills = enhancedData.skills || CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
+            const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
+            const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
+            const educationLevel = CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
+
             profileData = {
-              // ✅ Duplicate core identity (columns 28-30 from migration 20251104000001)
-              full_name: getValue('full_name') || enhancedData.full_name || '',
-              email: getValue('email') || enhancedData.email || '',
-              phone: getValue('phone') || enhancedData.phone || '',
-
-              // Core identity
-              date_of_birth: getValue('date_of_birth'),
-              gender: getValue('gender'), // Also in candidate_profiles (column 32)
-
-              // Location
-              address: getValue('address'), // ⚠️ MOVED HERE from candidates (column 33)
-              city: getValue('city'),
-              district: getValue('district'),
-
-              // Social links
-              linkedin_url: getValue('linkedin_url'), // Duplicate from candidates (column 36)
-              facebook_url: getValue('facebook_url'),
-              portfolio_url: getValue('portfolio_url'),
-
-              // Work experience
-              years_of_experience: getValue('years_of_experience') || getValue('experience_years'),
-              career_objective: getValue('career_objective'),
-              work_experience: convertWorkHistoryToText(getValue('work_history')) || getValue('work_experience'),
-              current_position: getValue('current_position'),
-              current_company: getValue('current_company'),
-
-              // Education
-              education: getValue('education'),
-              education_level: getValue('education_level'),
-              major: getValue('major'),
-
-              // Skills & certifications
-              skills: convertArrayToText(getValue('technical_skills')) || convertArrayToText(getValue('skills')) || getValue('skills'),
-              languages: convertLanguageSkillsToText(getValue('language_skills')) || getValue('languages'),
-              certifications: convertCertsToText(getValue('certs')) || getValue('certifications'),
-
-              // Projects & achievements
-              projects: getValue('projects'),
-              awards: getValue('awards'),
-              achievements: getValue('achievements'),
-
-              // Additional info
-              hobbies: getValue('hobbies'),
-              references: convertArrayToText(getValue('professional_references')) || getValue('references'),
-              notes: getValue('notes'),
-
-              // Salary & availability
-              salary_expectation_low: getValue('salary_expectation_low') || getValue('expected_salary'),
-              salary_expectation_high: getValue('salary_expectation_high'),
-              availability_date: getValue('availability_date'),
-
-              // Career preferences
-              preferred_location: getValue('preferred_location'),
-              preferred_industries: getValue('preferred_industries'),
-              career_level: getValue('career_level'), // Also in profiles, not just candidates
-              career_objectives: getValue('career_objectives') || getValue('career_objective'), // Note: 's' vs no 's'
-
-              // Personal info
-              birthday: getValue('birthday') || getValue('date_of_birth'), // birthday is separate column from date_of_birth!
-              marital_status: getValue('marital_status'),
-
-              // Experience (legacy column)
-              experience_years: getValue('experience_years') || getValue('years_of_experience'),
-
-              // CV summary
-              cv_summary: getValue('cv_summary'),
-
-              // JSONB fields (nullable - data saved in TEXT fields instead)
-              language_skills: null, // Data saved in 'languages' TEXT field
-              certs: null, // Data saved in 'certifications' TEXT field
-              work_history: null, // Data saved in 'work_experience' TEXT field
-              technical_skills: null, // Data saved in 'skills' TEXT field
-              soft_skills: null, // Data saved in 'skills' TEXT field
-              professional_references: null, // Data saved in 'references' TEXT field
-
-              // System metadata
-              data_classification: 'PERSONAL',
-              access_log: [],
-
-              // ⭐ CRITICAL: Raw text for future AI re-extraction
-              raw_text: enhancedData.extractedText || '',
-
-              // Defaults
-              job_type: getValue('job_type') || "full_time",
-              nationality: getValue('nationality') || "Vietnamese",
+              experience_years: experienceYears,
+              education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
+              salary_expectation_low: salaryLow,
+              salary_expectation_high: salaryHigh,
+              career_level: careerLevel,
+              job_type: "full_time",
+              preferred_location: enhancedData.address,
+              preferred_industries: undefined,
+              career_objectives: careerObjectives,
+              birthday: undefined,
+              marital_status: undefined,
+              nationality: "Vietnamese",
             };
-
-            console.log('✅ Fallback mapping complete:', {
-              candidateFields: Object.keys(candidateData).length,
-              profileFields: Object.keys(profileData).filter(k => profileData[k as keyof typeof profileData] !== undefined && profileData[k as keyof typeof profileData] !== null).length,
-              convertedFields: {
-                work_experience: profileData.work_experience ? 'CONVERTED' : 'null',
-                languages: profileData.languages ? 'CONVERTED' : 'null',
-                certifications: profileData.certifications ? 'CONVERTED' : 'null',
-                skills: profileData.skills ? 'CONVERTED' : 'null',
-                references: profileData.references ? 'CONVERTED' : 'null'
-              }
-            });
           }
 
           // Import with enhanced data
           result = await importAICandidate(candidateData, profileData, enhancedValidation.sanitizedText);
 
-          // ✅ Store last imported candidate for profile overview
-          if (result.candidateId && result.candidateName) {
+          // ✅ Store last imported candidate ID for profile overview (if available)
+          // @ts-ignore - candidateId is optional extended property from importAICandidate
+          if (result.candidateId) {
+            // @ts-ignore
             setLastImportedCandidateId(result.candidateId);
-            setLastImportedCandidateName(result.candidateName);
           }
 
           toast({
@@ -1847,38 +1636,22 @@ export function ImportCandidatesDialog({
       }
     } catch (error) {
       console.error("Import error:", error);
-
-      // ⭐ NEW: Check for Gemini rate limit error
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      const isRateLimitError = errorMessage.includes('rate limit') ||
-                               errorMessage.includes('429') ||
-                               errorMessage.includes('Too Many Requests');
-
-      if (isRateLimitError) {
+      
+      // Enhanced error handling with recovery attempt
+      const recovered = await PDFImportFixService.recoverFromImportError(error, "dialog import");
+      
+      if (recovered) {
         toast({
-          title: "⏳ Gemini API Rate Limit",
-          description: "Đã vượt giới hạn API của Gemini. Vui lòng đợi 1-2 phút trước khi import tiếp.",
-          variant: "destructive",
-          duration: 8000,
+          title: "Đang thử khôi phục",
+          description: "Đã phát hiện và khắc phục lỗi. Vui lòng thử lại.",
+          variant: "default",
         });
-        setOcrStage("Vượt giới hạn API - đợi 1-2 phút");
       } else {
-        // Enhanced error handling with recovery attempt
-        const recovered = await PDFImportFixService.recoverFromImportError(error, "dialog import");
-
-        if (recovered) {
-          toast({
-            title: "Đang thử khôi phục",
-            description: "Đã phát hiện và khắc phục lỗi. Vui lòng thử lại.",
-            variant: "default",
-          });
-        } else {
-          toast({
-            title: "Lỗi import",
-            description: errorMessage,
-            variant: "destructive",
-          });
-        }
+        toast({
+          title: "Lỗi import",
+          description: error instanceof Error ? error.message : "Không thể import file. Vui lòng thử lại.",
+          variant: "destructive",
+        });
       }
     } finally {
       setIsUploading(false);
@@ -2078,42 +1851,45 @@ export function ImportCandidatesDialog({
     extractedText?: string,
   ) => {
     try {
-      // ✅ NEW: Use ALL fields from profileData (from 33 AI prompts)
-      // Instead of hardcoding, spread all profileData fields
-      const profileInsertData: any = {
+      const profileInsertData = {
         candidate_id: candidateId,
-        raw_text: extractedText || null, // ⭐ CRITICAL: Store raw text for future AI re-extraction
-        ...profileData, // ⭐ Spread ALL fields from DynamicFieldMapper (33 AI prompts)
-        // Override/fallback for specific fields
+        birthday: profileData?.birthday || null,
+        marital_status: profileData?.marital_status || null,
         nationality: profileData?.nationality || "Vietnamese",
-        job_type: profileData?.job_type || "full_time",
+        salary_expectation_low: profileData?.salary_expectation_low || null,
+        salary_expectation_high: profileData?.salary_expectation_high || null,
         experience_years: profileData?.experience_years || 0,
+        career_level: profileData?.career_level || null,
+        job_type: profileData?.job_type || "full_time",
+        preferred_location: profileData?.preferred_location || null,
+        preferred_industries: profileData?.preferred_industries || null,
+        career_objectives: profileData?.career_objectives || null,
+        language_skills: profileData?.language_skills || null,
+        certs: profileData?.certs || null,
+        education: profileData?.education || null,
+        skills: null, // Will be populated from extracted text analysis
+        cv_summary: extractedText ? UnicodeSanitizer.sanitizeForJSON(extractedText).substring(0, 2000) : null,
+        current_position: null, // Not available in AIProfileData
+        current_company: null, // Not available in AIProfileData
+        availability_date: null, // Not available in AIProfileData
+        work_history: null,
+        technical_skills: null,
+        soft_skills: null,
+        achievements: null,
+        professional_references: null,
+        // Note: created_at and updated_at are auto-managed by database
       };
-
-      console.log('📊 Inserting candidate_profiles with fields:', Object.keys(profileInsertData));
-      console.log('📝 Profile data sample:', {
-        full_name: profileInsertData.full_name,
-        email: profileInsertData.email,
-        phone: profileInsertData.phone,
-        current_position: profileInsertData.current_position,
-        current_company: profileInsertData.current_company,
-        work_experience: profileInsertData.work_experience ? 'EXISTS' : 'MISSING',
-        skills: profileInsertData.skills ? 'EXISTS' : 'MISSING',
-        education: profileInsertData.education ? 'EXISTS' : 'MISSING',
-        raw_text_length: profileInsertData.raw_text?.length || 0
-      });
 
       const { error } = await supabase
         .from("candidate_profiles")
         .insert(profileInsertData);
 
       if (error) {
-        console.error("❌ Error creating candidate profile:", error);
-        console.error("❌ Failed profileInsertData:", JSON.stringify(profileInsertData, null, 2));
+        console.error("Error creating candidate profile:", error);
         throw error;
       }
 
-      console.log(`✅ Created candidate profile for ${candidateId} with ${Object.keys(profileInsertData).length} fields`);
+      console.log(`✅ Created candidate profile for ${candidateId}`);
     } catch (error) {
       console.error("Error in createCandidateProfile:", error);
       throw error;
@@ -3038,7 +2814,10 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
         onEdit={() => {
           // Close overview and optionally open edit dialog
           setShowProfileOverview(false);
-          toast.info("Chức năng chỉnh sửa sẽ được thêm sau");
+          toast({
+            title: "Thông báo",
+            description: "Chức năng chỉnh sửa sẽ được thêm sau",
+          });
         }}
       />
     )}

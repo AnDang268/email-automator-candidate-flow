@@ -472,6 +472,7 @@ export const CandidatesManager = () => {
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="px-3 py-2 border rounded-md bg-background"
+                aria-label="Lọc theo trạng thái"
               >
                 <option value="all">Tất cả trạng thái</option>
                 {statusOptions.map(status => (
@@ -697,6 +698,7 @@ export const CandidatesManager = () => {
                       value={formData.source_id}
                       onChange={(e) => setFormData(prev => ({ ...prev, source_id: e.target.value }))}
                       className="w-full px-3 py-2 border rounded-md"
+                      aria-label="Chọn nguồn ứng viên"
                     >
                       <option value="">Chọn nguồn...</option>
                       {sources.map(source => (
@@ -733,6 +735,7 @@ export const CandidatesManager = () => {
                       value={formData.education_level}
                       onChange={(e) => setFormData(prev => ({ ...prev, education_level: e.target.value }))}
                       className="w-full px-3 py-2 border rounded-md"
+                      aria-label="Chọn trình độ học vấn"
                     >
                       <option value="">Chọn trình độ...</option>
                       {educationLevels.map(level => (
