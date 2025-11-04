@@ -30,12 +30,14 @@ import {
   Languages,
   Star,
   Eye,
+  FileText,
 } from "lucide-react";
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
 import { EditCandidateProfileDialog } from "./EditCandidateProfileDialog";
 import { StatusUpdateDialog } from "./StatusUpdateDialog";
 import { CandidateProfileOverviewDialog } from "./CandidateProfileOverviewDialog";
+import { CVViewerDialog } from "./CVViewerDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 
 interface CandidateDetailDialogProps {
@@ -110,7 +112,8 @@ export function CandidateDetailDialog({
   const [loading, setLoading] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
-  const [showFullProfile, setShowFullProfile] = useState(false); // ⭐ NEW
+  const [showFullProfile, setShowFullProfile] = useState(false);
+  const [showCVViewer, setShowCVViewer] = useState(false); // ⭐ NEW: CV Viewer state
 
   // Create a reusable profile fetching function with proper error handling
   const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
@@ -316,6 +319,15 @@ export function CandidateDetailDialog({
             >
               <Eye className="h-4 w-4" />
               Xem hồ sơ
+            </Button>
+            <Button
+              onClick={() => setShowCVViewer(true)}
+              size="sm"
+              variant="outline"
+              className="flex items-center gap-2 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-700"
+            >
+              <FileText className="h-4 w-4" />
+              Xem CV gốc
             </Button>
             {can.changeStatus() && (
               <Button
@@ -912,6 +924,16 @@ export function CandidateDetailDialog({
             setShowFullProfile(false);
             setEditDialogOpen(true);
           }}
+        />
+      )}
+
+      {/* ⭐ CV Viewer Dialog */}
+      {candidate && (
+        <CVViewerDialog
+          candidateId={candidate.id}
+          candidateName={candidate.full_name}
+          open={showCVViewer}
+          onOpenChange={setShowCVViewer}
         />
       )}
     </Dialog>
