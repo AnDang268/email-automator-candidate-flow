@@ -25,24 +25,26 @@ WHERE config_name = 'default_cv_import_mapping';
 -- 3. List all candidates table mappings
 SELECT 
   config_name,
-  jsonb_object_keys(field_mappings->'candidates') as field_name,
-  (field_mappings->'candidates'->jsonb_object_keys(field_mappings->'candidates'))->>'source_field' as source,
-  (field_mappings->'candidates'->jsonb_object_keys(field_mappings->'candidates'))->>'required' as required,
-  (field_mappings->'candidates'->jsonb_object_keys(field_mappings->'candidates'))->>'priority' as priority
-FROM ai_mapping_config
+  keys as field_name,
+  (field_mappings->'candidates'->keys)->>'source_field' as source,
+  (field_mappings->'candidates'->keys)->>'required' as required,
+  (field_mappings->'candidates'->keys)->>'priority' as priority
+FROM ai_mapping_config,
+     jsonb_object_keys(field_mappings->'candidates') as keys
 WHERE config_name = 'default_cv_import_mapping'
-ORDER BY priority::int, field_name;
+ORDER BY ((field_mappings->'candidates'->keys)->>'priority')::int, keys;
 
 -- 4. List all candidate_profiles table mappings
 SELECT 
   config_name,
-  jsonb_object_keys(field_mappings->'candidate_profiles') as field_name,
-  (field_mappings->'candidate_profiles'->jsonb_object_keys(field_mappings->'candidate_profiles'))->>'source_field' as source,
-  (field_mappings->'candidate_profiles'->jsonb_object_keys(field_mappings->'candidate_profiles'))->>'required' as required,
-  (field_mappings->'candidate_profiles'->jsonb_object_keys(field_mappings->'candidate_profiles'))->>'priority' as priority
-FROM ai_mapping_config
+  keys as field_name,
+  (field_mappings->'candidate_profiles'->keys)->>'source_field' as source,
+  (field_mappings->'candidate_profiles'->keys)->>'required' as required,
+  (field_mappings->'candidate_profiles'->keys)->>'priority' as priority
+FROM ai_mapping_config,
+     jsonb_object_keys(field_mappings->'candidate_profiles') as keys
 WHERE config_name = 'default_cv_import_mapping'
-ORDER BY priority::int, field_name;
+ORDER BY ((field_mappings->'candidate_profiles'->keys)->>'priority')::int, keys;
 
 -- 5. Check for missing critical fields (should map to 34 AI extraction prompts)
 WITH ai_prompts AS (
