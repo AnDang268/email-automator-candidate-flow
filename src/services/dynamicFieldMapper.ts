@@ -100,6 +100,22 @@ export class DynamicFieldMapper {
 
     const fieldMappings = this.config.field_mappings as any;
 
+    // ⚠️ CRITICAL: Check if field_mappings exists
+    if (!fieldMappings) {
+      console.warn('⚠️ field_mappings is null/undefined in config, cannot map. Use fallback extraction instead.');
+      throw new Error('field_mappings not configured in ai_mapping_config. System will use fallback extraction.');
+    }
+
+    // ⚠️ CRITICAL: Validate field_mappings structure
+    if (!fieldMappings.candidates || !fieldMappings.candidate_profiles) {
+      console.error('❌ Invalid field_mappings structure:', {
+        hasCandidates: !!fieldMappings.candidates,
+        hasProfiles: !!fieldMappings.candidate_profiles,
+        actualKeys: Object.keys(fieldMappings)
+      });
+      throw new Error('field_mappings missing required tables (candidates/candidate_profiles). Use fallback extraction.');
+    }
+
     // Map candidates table fields
     if (fieldMappings.candidates) {
       const candidatesMapping = await this.mapTableFields(

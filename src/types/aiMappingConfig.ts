@@ -23,6 +23,56 @@ export interface AIMappingConfig {
   // Field mapping
   fields_to_map: MappingField[];
   
+  // ⭐ NEW: Field mappings for database columns (JSONB structure)
+  field_mappings?: {
+    candidates: Record<string, {
+      source_field: string;
+      target_column?: string;
+      required: boolean;
+      priority: number;
+      validation?: string;
+    }>;
+    candidate_profiles: Record<string, {
+      source_field: string;
+      target_column?: string;
+      required: boolean;
+      priority: number;
+      validation?: string;
+    }>;
+  };
+  
+  // Trigger conditions (JSONB)
+  trigger_conditions?: {
+    auto_trigger?: boolean;
+    trigger_on_import?: boolean;
+    min_ocr_confidence?: number;
+    skip_if_fields_exist?: boolean;
+    trigger_on_email_attachment?: boolean;
+  };
+  
+  // Validation rules (JSONB)
+  validation_rules?: {
+    [field: string]: {
+      pattern?: string;
+      required?: boolean;
+      format?: string;
+      min?: number;
+      max?: number;
+      min_age?: number;
+      max_age?: number;
+      currency?: string;
+    };
+  };
+  
+  // Fallback strategy (JSONB)
+  fallback_strategy?: {
+    retry_count?: number;
+    on_ai_failure?: string;
+    timeout_seconds?: number;
+    on_partial_extraction?: string;
+    on_validation_failure?: string;
+  };
+  
   // Prompts
   system_prompt?: string;
   user_prompt_template?: string;
