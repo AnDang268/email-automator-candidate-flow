@@ -90,19 +90,22 @@ const Dashboard = () => {
       setLoading(true);
       console.log("🔍 Dashboard: Starting data fetch...");
 
-      // 🗂️ Fetch candidates with PAGINATION (Pattern 9)
+      // 🗂️ Fetch candidates with PAGINATION + FILTERS (Pattern 9)
       const candidatesResult = await CandidateService.getCandidatesWithApplicationsPaginated({
         page,
         pageSize,
         sortBy: 'created_at',
-        sortOrder: 'desc'
+        sortOrder: 'desc',
+        statusFilter, // ⭐ Pass filters to server
+        searchTerm,
+        sourceFilter
       });
       console.log("📊 Dashboard: Paginated candidates result:", candidatesResult);
 
       if (candidatesResult.success && Array.isArray(candidatesResult.data)) {
         setCandidates(candidatesResult.data);
         setTotalCount(candidatesResult.total || 0);
-        console.log(`✅ Dashboard: Loaded ${candidatesResult.data.length} candidates (page ${page}/${candidatesResult.totalPages})`);
+        console.log(`✅ Dashboard: Loaded ${candidatesResult.data.length} candidates (page ${page}/${candidatesResult.totalPages}, total: ${candidatesResult.total})`);
       } else {
         console.warn("⚠️ Dashboard: Candidates fetch failed, using fallback:", candidatesResult);
         setCandidates([]);
@@ -145,7 +148,7 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast, page, pageSize]); // ⭐ Add page, pageSize dependencies
+  }, [toast, page, pageSize, statusFilter, searchTerm, sourceFilter]); // ⭐ Add filter dependencies
 
   useEffect(() => {
     fetchCandidates();
@@ -213,56 +216,29 @@ const Dashboard = () => {
     return { total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 };
   }, [candidates, dashboardStats]);
 
-  // Filtered candidates
+  // Filtered candidates - NO CLIENT-SIDE FILTERING (already filtered by server)
   const filteredCandidates = useMemo(() => {
     if (!candidates || !Array.isArray(candidates)) {
       console.log("📊 No candidates array:", { candidates: candidates?.length, type: typeof candidates });
       return [];
     }
 
-    const filtered = candidates.filter(candidate => {
-      if (!candidate) return false;
-
-      const matchesSearch = searchTerm === "" ||
-        (candidate.full_name && candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (candidate.email && candidate.email.toLowerCase().includes(searchTerm.toLowerCase()));
-
-      const matchesStatus = statusFilter === "all" ||
-        candidate.application?.status === statusFilter;
-
-      const matchesSource = sourceFilter === "all" ||
-        candidate.source === sourceFilter;
-
-      // Debug filter matches
-      if (process.env.NODE_ENV === "development") {
-        console.log("🔍 Filter check:", {
-          candidate: candidate.full_name,
-          status: candidate.application?.status,
-          statusFilter,
-          matchesStatus,
-          matchesSearch,
-          matchesSource,
-          passes: matchesSearch && matchesStatus && matchesSource
-        });
-      }
-
-      return matchesSearch && matchesStatus && matchesSource;
-    });
-
-    console.log("📊 Filter result:", {
-      total: candidates.length,
-      filtered: filtered.length,
+    // ⭐ Server already filtered - just return as-is
+    console.log("📊 Using server-filtered candidates:", {
+      count: candidates.length,
+      totalCount,
       statusFilter,
       searchTerm,
       sourceFilter
     });
 
-    return filtered;
-  }, [candidates, searchTerm, statusFilter, sourceFilter]);
+    return candidates;
+  }, [candidates, totalCount, statusFilter, searchTerm, sourceFilter]);
 
   // Event handlers
   const handleStatClick = (status: string) => {
     setStatusFilter(status === 'total' ? 'all' : status.toUpperCase());
+    setPage(1); // ⭐ Reset to page 1 when filter changes
   };
 
   // Removed unused handleRefresh function
@@ -354,6 +330,7 @@ const Dashboard = () => {
     setSearchTerm("");
     setStatusFilter("all");
     setSourceFilter("all");
+    setPage(1); // ⭐ Reset to page 1 when clearing filters
   };
 
   // Render candidate item for list view
@@ -452,7 +429,10 @@ const Dashboard = () => {
         />
       </div>
       <div className="flex gap-2">
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <Select value={statusFilter} onValueChange={(value) => {
+          setStatusFilter(value);
+          setPage(1); // ⭐ Reset to page 1 when filter changes
+        }}>
           <SelectTrigger className="w-40">
             <SelectValue placeholder="Trạng thái" />
           </SelectTrigger>

@@ -15,6 +15,9 @@ export interface PaginationParams {
   pageSize: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  statusFilter?: string; // ⭐ NEW: Filter by application status
+  searchTerm?: string;   // ⭐ NEW: Search by name/email
+  sourceFilter?: string; // ⭐ NEW: Filter by source
 }
 
 export interface PaginatedResult<T> {
@@ -189,19 +192,46 @@ export class CandidateService {
     params: PaginationParams
   ): Promise<PaginatedResult<CandidateWithApplication>> {
     try {
-      const { page = 1, pageSize = 20, sortBy = 'created_at', sortOrder = 'desc' } = params;
+      const { 
+        page = 1, 
+        pageSize = 20, 
+        sortBy = 'created_at', 
+        sortOrder = 'desc',
+        statusFilter,
+        searchTerm,
+        sourceFilter
+      } = params;
       
-      console.log(`🔍 CandidateService: Fetching paginated candidates (page ${page}, size ${pageSize})`);
+      console.log(`🔍 CandidateService: Fetching paginated candidates (page ${page}, size ${pageSize}, filters:`, {
+        statusFilter,
+        searchTerm,
+        sourceFilter
+      });
       
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      // Fetch candidates with count
-      const { data: candidates, error: candidatesError, count } = await supabase
+      // Build query with filters
+      let query = supabase
         .from("candidates")
-        .select("*", { count: 'exact' })
+        .select("*", { count: 'exact' });
+
+      // ⭐ Apply source filter
+      if (sourceFilter && sourceFilter !== 'all') {
+        query = query.eq('source', sourceFilter);
+      }
+
+      // ⭐ Apply search filter
+      if (searchTerm && searchTerm.trim() !== '') {
+        query = query.or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`);
+      }
+
+      // Apply sorting and pagination
+      query = query
         .order(sortBy, { ascending: sortOrder === 'asc' })
         .range(from, to);
+
+      const { data: candidates, error: candidatesError, count } = await query;
 
       if (candidatesError) {
         console.error('❌ CandidateService: Error fetching paginated candidates:', candidatesError);
@@ -238,7 +268,7 @@ export class CandidateService {
       }
 
       // Combine candidates with their most recent application
-      const candidatesWithApplications: CandidateWithApplication[] =
+      let candidatesWithApplications: CandidateWithApplication[] =
         candidates.map((candidate) => {
           const candidateApplications =
             applications?.filter((app) => app.candidate_id === candidate.id) ||
@@ -251,13 +281,29 @@ export class CandidateService {
           };
         });
 
+      // ⭐ Apply status filter AFTER joining with applications
+      if (statusFilter && statusFilter !== 'all' && statusFilter !== 'INTERVIEW') {
+        candidatesWithApplications = candidatesWithApplications.filter(c => 
+          c.application?.status === statusFilter
+        );
+      } else if (statusFilter === 'INTERVIEW') {
+        // Default filter: show INTERVIEW status
+        candidatesWithApplications = candidatesWithApplications.filter(c => 
+          c.application?.status === 'INTERVIEW'
+        );
+      }
+
+      // Recalculate total after status filter
+      const filteredTotal = candidatesWithApplications.length;
+      const filteredTotalPages = Math.ceil(filteredTotal / pageSize);
+
       return {
         success: true,
         data: candidatesWithApplications,
-        total,
+        total: filteredTotal, // ⭐ Use filtered count
         page,
         pageSize,
-        totalPages
+        totalPages: filteredTotalPages // ⭐ Use filtered pages
       };
     } catch (error) {
       console.error("❌ CandidateService: Error fetching paginated candidates:", error);
