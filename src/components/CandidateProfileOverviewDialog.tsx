@@ -106,7 +106,7 @@ export function CandidateProfileOverviewDialog({
 
   const { candidate, profile } = data;
 
-  // Parse education data
+  // Parse education data (JSONB education or TEXT education_level + major)
   let educationList: any[] = [];
   if (profile?.education) {
     if (Array.isArray(profile.education)) {
@@ -121,7 +121,16 @@ export function CandidateProfileOverviewDialog({
     }
   }
 
-  // Parse certificates
+  // Fallback to TEXT fields if JSONB empty
+  if (educationList.length === 0 && (profile?.education_level || profile?.major)) {
+    educationList = [{
+      degree: profile.education_level,
+      major: profile.major,
+      level: profile.education_level
+    }];
+  }
+
+  // Parse certificates (JSONB certs or TEXT certifications)
   let certsList: string[] = [];
   if (profile?.certs) {
     if (Array.isArray(profile.certs)) {
@@ -136,7 +145,13 @@ export function CandidateProfileOverviewDialog({
     }
   }
 
-  // Parse language skills
+  // Fallback to TEXT certifications field
+  if (certsList.length === 0 && profile?.certifications) {
+    // Parse TEXT: "Content Marketing(Hubspot Academy), Digital Marketing(Hubspot)"
+    certsList = profile.certifications.split(',').map((c: string) => c.trim()).filter(Boolean);
+  }
+
+  // Parse language skills (JSONB language_skills or TEXT languages)
   let languageSkills: Record<string, string> = {};
   if (profile?.language_skills) {
     if (typeof profile.language_skills === 'object' && !Array.isArray(profile.language_skills)) {
@@ -151,6 +166,18 @@ export function CandidateProfileOverviewDialog({
         console.log('Could not parse language_skills');
       }
     }
+  }
+
+  // Fallback to TEXT languages field
+  if (Object.keys(languageSkills).length === 0 && profile?.languages) {
+    // Parse TEXT: "Tiếng Anh: Giao tiếp, Tiếng Việt: Bản ngữ"
+    const langs = profile.languages.split(',').map((l: string) => l.trim());
+    langs.forEach((lang: string) => {
+      const [language, level] = lang.split(':').map((s: string) => s.trim());
+      if (language && level) {
+        languageSkills[language] = level;
+      }
+    });
   }
 
   return (
@@ -304,6 +331,15 @@ export function CandidateProfileOverviewDialog({
                     </span>
                   </div>
                 )}
+
+                {profile?.work_experience && (
+                  <div className="pt-4 border-t mt-4">
+                    <p className="font-semibold text-sm mb-2">Kinh nghiệm làm việc:</p>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                      {profile.work_experience}
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -385,13 +421,13 @@ export function CandidateProfileOverviewDialog({
               </CardContent>
             </Card>
 
-            {profile?.technical_skills && (
+            {(profile?.technical_skills || profile?.skills) && (
               <Card>
                 <CardHeader>
                   <CardTitle>Kỹ năng chuyên môn</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm whitespace-pre-wrap">{profile.technical_skills}</p>
+                  <p className="text-sm whitespace-pre-wrap">{profile.technical_skills || profile.skills}</p>
                 </CardContent>
               </Card>
             )}
