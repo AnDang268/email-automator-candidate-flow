@@ -58,28 +58,47 @@ export function CandidateProfileOverviewDialog({
       if (!candidateId || !open) return;
 
       setIsLoading(true);
+      console.log('🔍 Fetching profile for candidate:', candidateId);
+      
       try {
+        // Fetch candidate data
         const { data: candidateData, error: candidateError } = await supabase
           .from('candidates')
           .select('*')
           .eq('id', candidateId)
           .single();
 
-        if (candidateError) throw candidateError;
-        if (!candidateData) throw new Error('Không tìm thấy ứng viên');
+        if (candidateError) {
+          console.error('❌ Candidate fetch error:', candidateError);
+          throw candidateError;
+        }
+        if (!candidateData) {
+          console.error('❌ No candidate data found');
+          throw new Error('Không tìm thấy ứng viên');
+        }
 
-        const profile = await CandidateProfileService.getCandidateProfile(candidateId);
-        setData({ candidate: candidateData, profile });
+        console.log('✅ Candidate data loaded:', candidateData.full_name);
+
+        // Fetch profile data (may not exist)
+        console.log('🔍 Fetching candidate profile...');
+        const profileResult = await CandidateProfileService.getCandidateProfile(candidateId);
+        console.log('✅ Profile result:', profileResult ? 'Found' : 'Not found');
+        
+        setData({ candidate: candidateData, profile: profileResult });
       } catch (error) {
-        console.error("Error fetching profile data:", error);
-        toast.error("Không thể tải thông tin hồ sơ");
+        console.error("❌ Error fetching profile data:", error);
+        toast.error("Không thể tải thông tin hồ sơ", {
+          description: error instanceof Error ? error.message : 'Lỗi không xác định'
+        });
+        // Still close dialog on error
+        setTimeout(() => onOpenChange(false), 1500);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchData();
-  }, [candidateId, open]);
+  }, [candidateId, open, onOpenChange]);
 
   const handlePrint = () => {
     window.print();
