@@ -34,6 +34,7 @@ import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
 import { EditCandidateProfileDialog } from "./EditCandidateProfileDialog";
 import { StatusUpdateDialog } from "./StatusUpdateDialog";
+import { CandidateProfileOverviewDialog } from "./CandidateProfileOverviewDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 
 interface CandidateDetailDialogProps {
@@ -108,6 +109,7 @@ export function CandidateDetailDialog({
   const [loading, setLoading] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
+  const [showFullProfile, setShowFullProfile] = useState(false); // ⭐ NEW
 
   // Create a reusable profile fetching function with proper error handling
   const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
@@ -295,6 +297,15 @@ export function CandidateDetailDialog({
             Chi tiết thông tin ứng viên
           </div>
           <div className="flex gap-2">
+            <Button
+              onClick={() => setShowFullProfile(true)}
+              size="sm"
+              variant="outline"
+              className="flex items-center gap-2"
+            >
+              <Globe className="h-4 w-4" />
+              Xem toàn màn hình
+            </Button>
             {can.changeStatus() && (
               <Button
                 onClick={() => setStatusUpdateDialogOpen(true)}
@@ -879,6 +890,19 @@ export function CandidateDetailDialog({
           }}
         />
       </DialogContent>
+
+      {/* ⭐ Full Profile Overview Dialog */}
+      {candidate && (
+        <CandidateProfileOverviewDialog
+          open={showFullProfile}
+          onOpenChange={setShowFullProfile}
+          candidateId={candidate.id}
+          onEdit={() => {
+            setShowFullProfile(false);
+            setEditDialogOpen(true);
+          }}
+        />
+      )}
     </Dialog>
   );
 }
