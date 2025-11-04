@@ -720,44 +720,82 @@ const Dashboard = () => {
             </TabsContent>
             
             <TabsContent value="talent-pool" className="mt-6">
-              <ListView
-                title="Talent Pool"
-                description="Kho tài năng và ứng viên tiềm năng"
-                items={talentPoolCandidates}
-                renderItem={(candidate: unknown) => (
-                  <MobileCard
-                    key={(candidate as CandidateWithApplication).id}
-                    title={(candidate as CandidateWithApplication).full_name}
-                    subtitle={(candidate as CandidateWithApplication).email}
-                    metadata={[
-                      { label: "Nguồn", value: (candidate as CandidateWithApplication).source || "N/A" },
-                      { label: "Ngày tạo", value: new Date((candidate as CandidateWithApplication).created_at).toLocaleDateString('vi-VN') }
-                    ]}
-                    actions={
-                      <div className="flex gap-1">
-                        <Button size="sm" onClick={() => handleViewCandidate(candidate as CandidateWithApplication)}>
-                          <Eye className="h-4 w-4 mr-1" />
-                          Xem
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleCreateApplication((candidate as CandidateWithApplication).id)}>
-                          <Plus className="h-4 w-4 mr-1" />
-                          Tạo hồ sơ
-                        </Button>
+              {/* Empty state */}
+              {talentPoolCandidates.length === 0 && !loading && (
+                <div className="text-center py-12">
+                  <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                  <h3 className="text-lg font-semibold">Talent Pool trống</h3>
+                  <p className="text-muted-foreground">
+                    Chưa có ứng viên tiềm năng nào trong kho tài năng
+                  </p>
+                </div>
+              )}
+
+              {/* Talent Pool List */}
+              {talentPoolCandidates.length > 0 && (
+                <div className="space-y-3">
+                  {talentPoolCandidates.map((candidate) => (
+                    <div
+                      key={candidate.id}
+                      className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-start justify-between">
+                        {/* Left: Candidate Info */}
+                        <div className="flex-1">
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            {candidate.full_name}
+                          </h3>
+                          <p className="text-sm text-gray-600 mt-1">
+                            {candidate.email}
+                          </p>
+                          <div className="flex gap-4 mt-2 text-sm text-gray-500">
+                            {candidate.phone && (
+                              <div className="flex items-center gap-1">
+                                <Phone className="h-3.5 w-3.5" />
+                                <span>{candidate.phone}</span>
+                              </div>
+                            )}
+                            {candidate.source && (
+                              <div className="flex items-center gap-1">
+                                <Globe className="h-3.5 w-3.5" />
+                                <span>Nguồn: {candidate.source}</span>
+                              </div>
+                            )}
+                            <div className="flex items-center gap-1">
+                              <Calendar className="h-3.5 w-3.5" />
+                              <span>
+                                {new Date(candidate.created_at).toLocaleDateString('vi-VN')}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Right: Actions */}
+                        <div className="flex gap-2 ml-4">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleViewCandidate(candidate)}
+                            className="hover:bg-blue-50 hover:border-blue-300"
+                          >
+                            <Eye className="h-4 w-4 mr-1.5" />
+                            Xem
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => handleCreateApplication(candidate.id)}
+                            className="bg-red-600 hover:bg-red-700"
+                          >
+                            <Plus className="h-4 w-4 mr-1.5" />
+                            Tạo hồ sơ
+                          </Button>
+                        </div>
                       </div>
-                    }
-                  />
-                )}
-                loading={loading}
-                emptyState={
-                  <div className="text-center py-12">
-                    <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Talent Pool trống</h3>
-                    <p className="text-muted-foreground">
-                      Chưa có ứng viên tiềm năng nào trong kho tài năng
-                    </p>
-                  </div>
-                }
-              />
+                    </div>
+                  ))}
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </div>

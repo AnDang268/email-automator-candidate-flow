@@ -29,6 +29,7 @@ import {
   Award,
   Languages,
   Star,
+  Eye,
 } from "lucide-react";
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
@@ -301,9 +302,9 @@ export function CandidateDetailDialog({
               onClick={() => setShowFullProfile(true)}
               size="sm"
               variant="outline"
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 hover:bg-red-50 hover:border-red-300 hover:text-red-700"
             >
-              <Globe className="h-4 w-4" />
+              <Eye className="h-4 w-4" />
               Xem hồ sơ
             </Button>
             {can.changeStatus() && (
