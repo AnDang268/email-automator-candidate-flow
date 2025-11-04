@@ -919,28 +919,36 @@ export function ImportCandidatesDialog({
               return 'other'; // Default to 'other' for any non-standard value
             };
 
-            // Map candidates table fields (6 fields)
+            // Map candidates table fields (from candidates table schema)
             candidateData = {
               full_name: getValue('full_name') || enhancedData.full_name || '',
               email: getValue('email') || enhancedData.email || '',
               phone: getValue('phone') || enhancedData.phone || '',
               linkedin_url: getValue('linkedin_url'),
-              address: getValue('address'),
               gender: mapGender(getValue('gender')), // Map to 'male'/'female'/'other' to match gender_options.code
               cv_url: undefined,
               source: await getDefaultImportSource(),
+              // Note: 'address' moved to candidate_profiles table (not in candidates schema)
             };
 
-            // Map candidate_profiles table fields (27 fields from AI extraction)
+            // Map candidate_profiles table fields (ALL fields from schema)
             profileData = {
+              // ✅ Duplicate core identity (columns 28-30 from migration 20251104000001)
+              full_name: getValue('full_name') || enhancedData.full_name || '',
+              email: getValue('email') || enhancedData.email || '',
+              phone: getValue('phone') || enhancedData.phone || '',
+
               // Core identity
               date_of_birth: getValue('date_of_birth'),
+              gender: getValue('gender'), // Also in candidate_profiles (column 32)
 
               // Location
+              address: getValue('address'), // ⚠️ MOVED HERE from candidates (column 33)
               city: getValue('city'),
               district: getValue('district'),
 
               // Social links
+              linkedin_url: getValue('linkedin_url'), // Duplicate from candidates (column 36)
               facebook_url: getValue('facebook_url'),
               portfolio_url: getValue('portfolio_url'),
 
@@ -977,6 +985,9 @@ export function ImportCandidatesDialog({
 
               // CV summary
               cv_summary: getValue('cv_summary'),
+
+              // ⭐ CRITICAL: Raw text for future AI re-extraction (column 49)
+              raw_text: enhancedData.extractedText || '',
 
               // Defaults
               job_type: getValue('job_type') || "full_time",
