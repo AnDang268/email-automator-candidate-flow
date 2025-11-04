@@ -59,8 +59,8 @@ DECLARE
   total_count INTEGER;
 BEGIN
   SELECT 
-    COALESCE(jsonb_object_length(field_mappings->'candidates'), 0),
-    COALESCE(jsonb_object_length(field_mappings->'candidate_profiles'), 0)
+    (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidates')),
+    (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidate_profiles'))
   INTO candidates_count, profiles_count
   FROM ai_mapping_config
   WHERE config_name = 'default_cv_import_mapping';

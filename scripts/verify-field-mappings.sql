@@ -15,10 +15,10 @@ WHERE config_name = 'default_cv_import_mapping';
 -- 2. Count mappings per table
 SELECT 
   config_name,
-  jsonb_object_length(field_mappings->'candidates') as candidates_count,
-  jsonb_object_length(field_mappings->'candidate_profiles') as profiles_count,
-  jsonb_object_length(field_mappings->'candidates') + 
-  jsonb_object_length(field_mappings->'candidate_profiles') as total_count
+  (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidates')) as candidates_count,
+  (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidate_profiles')) as profiles_count,
+  (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidates')) + 
+  (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidate_profiles')) as total_count
 FROM ai_mapping_config
 WHERE config_name = 'default_cv_import_mapping';
 
@@ -72,8 +72,8 @@ SELECT
   (SELECT COUNT(*) FROM ai_extraction_prompts WHERE is_active = true) as total_ai_prompts,
   (
     SELECT 
-      jsonb_object_length(field_mappings->'candidates') + 
-      jsonb_object_length(field_mappings->'candidate_profiles')
+      (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidates')) + 
+      (SELECT COUNT(*) FROM jsonb_object_keys(field_mappings->'candidate_profiles'))
     FROM ai_mapping_config
     WHERE config_name = 'default_cv_import_mapping'
   ) as total_mapped_fields,
