@@ -919,6 +919,51 @@ export function ImportCandidatesDialog({
               return 'other'; // Default to 'other' for any non-standard value
             };
 
+            // ✅ Convert JSONB arrays to TEXT format
+            const convertWorkHistoryToText = (workHistory: any): string | null => {
+              if (!workHistory) return null;
+              if (typeof workHistory === 'string') return workHistory;
+              if (!Array.isArray(workHistory)) return null;
+
+              return workHistory.map((job, i) => {
+                const parts = [
+                  `${i + 1}. ${job.company || 'N/A'} - ${job.position || 'N/A'}`,
+                  `   Thời gian: ${job.from_date || 'N/A'} đến ${job.to_date || 'Hiện tại'}`,
+                  job.responsibilities ? `   Trách nhiệm: ${job.responsibilities}` : ''
+                ].filter(Boolean);
+                return parts.join('\n');
+              }).join('\n\n');
+            };
+
+            const convertLanguageSkillsToText = (skills: any): string | null => {
+              if (!skills) return null;
+              if (typeof skills === 'string') return skills;
+              if (!Array.isArray(skills)) return null;
+
+              return skills.map(s => `${s.language || 'N/A'}: ${s.level || 'N/A'}`).join(', ');
+            };
+
+            const convertCertsToText = (certs: any): string | null => {
+              if (!certs) return null;
+              if (typeof certs === 'string') return certs;
+              if (!Array.isArray(certs)) return null;
+
+              return certs.map(c => {
+                const parts = [c.name];
+                if (c.issued_by) parts.push(`(${c.issued_by}`);
+                if (c.year) parts.push(`, ${c.year})`);
+                else if (c.issued_by) parts.push(')');
+                return parts.join('');
+              }).join(', ');
+            };
+
+            const convertArrayToText = (arr: any): string | null => {
+              if (!arr) return null;
+              if (typeof arr === 'string') return arr;
+              if (Array.isArray(arr)) return arr.join(', ');
+              return String(arr);
+            };
+
             // Map candidates table fields (ALL 17 columns from actual schema)
             candidateData = {
               // Core identity (required)
@@ -971,7 +1016,7 @@ export function ImportCandidatesDialog({
               // Work experience
               years_of_experience: getValue('years_of_experience') || getValue('experience_years'),
               career_objective: getValue('career_objective'),
-              work_experience: getValue('work_experience'),
+              work_experience: convertWorkHistoryToText(getValue('work_history')) || getValue('work_experience'),
               current_position: getValue('current_position'),
               current_company: getValue('current_company'),
 
@@ -981,9 +1026,9 @@ export function ImportCandidatesDialog({
               major: getValue('major'),
 
               // Skills & certifications
-              skills: getValue('skills'),
-              languages: getValue('languages'),
-              certifications: getValue('certifications'),
+              skills: convertArrayToText(getValue('technical_skills')) || convertArrayToText(getValue('skills')) || getValue('skills'),
+              languages: convertLanguageSkillsToText(getValue('language_skills')) || getValue('languages'),
+              certifications: convertCertsToText(getValue('certs')) || getValue('certifications'),
 
               // Projects & achievements
               projects: getValue('projects'),
@@ -992,7 +1037,7 @@ export function ImportCandidatesDialog({
 
               // Additional info
               hobbies: getValue('hobbies'),
-              references: getValue('references'),
+              references: convertArrayToText(getValue('professional_references')) || getValue('references'),
               notes: getValue('notes'),
 
               // Salary & availability
@@ -1016,13 +1061,13 @@ export function ImportCandidatesDialog({
               // CV summary
               cv_summary: getValue('cv_summary'),
 
-              // JSONB fields (convert string to JSON if needed)
-              language_skills: null, // TODO: Convert from 'languages' text to JSONB
-              certs: null, // TODO: Convert from 'certifications' text to JSONB
-              work_history: null, // TODO: Convert from 'work_experience' text to JSONB
-              technical_skills: null, // TODO: Extract from 'skills'
-              soft_skills: null, // TODO: Extract from 'skills'
-              professional_references: null, // TODO: Convert from 'references' text to JSONB
+              // JSONB fields (nullable - data saved in TEXT fields instead)
+              language_skills: null, // Data saved in 'languages' TEXT field
+              certs: null, // Data saved in 'certifications' TEXT field
+              work_history: null, // Data saved in 'work_experience' TEXT field
+              technical_skills: null, // Data saved in 'skills' TEXT field
+              soft_skills: null, // Data saved in 'skills' TEXT field
+              professional_references: null, // Data saved in 'references' TEXT field
 
               // System metadata
               data_classification: 'PERSONAL',
@@ -1038,7 +1083,14 @@ export function ImportCandidatesDialog({
 
             console.log('✅ Fallback mapping complete:', {
               candidateFields: Object.keys(candidateData).length,
-              profileFields: Object.keys(profileData).filter(k => profileData[k as keyof typeof profileData] !== undefined && profileData[k as keyof typeof profileData] !== null).length
+              profileFields: Object.keys(profileData).filter(k => profileData[k as keyof typeof profileData] !== undefined && profileData[k as keyof typeof profileData] !== null).length,
+              convertedFields: {
+                work_experience: profileData.work_experience ? 'CONVERTED' : 'null',
+                languages: profileData.languages ? 'CONVERTED' : 'null',
+                certifications: profileData.certifications ? 'CONVERTED' : 'null',
+                skills: profileData.skills ? 'CONVERTED' : 'null',
+                references: profileData.references ? 'CONVERTED' : 'null'
+              }
             });
           }
 
