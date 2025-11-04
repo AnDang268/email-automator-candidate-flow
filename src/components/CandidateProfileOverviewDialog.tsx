@@ -127,20 +127,34 @@ export function CandidateProfileOverviewDialog({
 
   const { candidate, profile } = data;
 
-  // Parse JSONB fields
-  const educationData = profile?.education ? 
-    (typeof profile.education === 'string' ? JSON.parse(profile.education) : profile.education) 
-    : null;
+  // Safe JSON parse helper
+  const safeJsonParse = (value: any, fallback: any = null) => {
+    if (!value) return fallback;
+    if (typeof value !== 'string') return value;
+    
+    // Check if it's valid JSON (starts with [ or {)
+    const trimmed = value.trim();
+    if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) {
+      return fallback;
+    }
+    
+    try {
+      return JSON.parse(value);
+    } catch (e) {
+      console.warn('JSON parse failed:', e);
+      return fallback;
+    }
+  };
+
+  // Parse JSONB fields safely
+  const educationData = safeJsonParse(profile?.education, null);
   const educationList = Array.isArray(educationData) ? educationData : [];
 
-  const certsData = profile?.certs ?
-    (typeof profile.certs === 'string' ? JSON.parse(profile.certs) : profile.certs)
-    : null;
+  const certsData = safeJsonParse(profile?.certs, null);
   const certsList = Array.isArray(certsData) ? certsData : [];
 
-  const languageData = profile?.language_skills ?
-    (typeof profile.language_skills === 'string' ? JSON.parse(profile.language_skills) : profile.language_skills)
-    : {};
+  const languageData = safeJsonParse(profile?.language_skills, {});
+  const languageSkills = typeof languageData === 'object' && !Array.isArray(languageData) ? languageData : {};
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
