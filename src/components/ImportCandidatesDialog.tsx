@@ -889,43 +889,92 @@ export function ImportCandidatesDialog({
             }
 
           } catch (mapperError) {
-            console.error('❌ DynamicFieldMapper failed, using fallback mapping:', mapperError);
+            console.error('❌ DynamicFieldMapper failed, using fallback with AI extraction results:', mapperError);
 
-            // Fallback to hardcoded mapping
+            // ⭐ CRITICAL FIX: Use extractionData which has ALL 34 AI-extracted fields!
+            const extractionData = (enhancedData as any).aiExtractionResults || enhancedData;
+
+            console.log('🔄 Fallback: Using AI extraction results directly');
+            console.log('🔄 Extraction data keys:', Object.keys(extractionData));
+
+            // ✅ Extract values from AI extraction results (34 fields)
+            const getValue = (field: string) => {
+              const result = extractionData[field];
+              if (!result) return null;
+              if (typeof result === 'object' && result.value !== undefined) {
+                return result.value;
+              }
+              return result;
+            };
+
+            // Map candidates table fields (6 fields)
             candidateData = {
-              full_name: enhancedData.full_name,
-              email: enhancedData.email,
-              phone: enhancedData.phone,
-              linkedin_url: enhancedData.linkedin_url,
-              address: enhancedData.address,
-              gender: enhancedData.gender,
+              full_name: getValue('full_name') || enhancedData.full_name || '',
+              email: getValue('email') || enhancedData.email || '',
+              phone: getValue('phone') || enhancedData.phone || '',
+              linkedin_url: getValue('linkedin_url'),
+              address: getValue('address'),
+              gender: getValue('gender'),
               cv_url: undefined,
               source: await getDefaultImportSource(),
             };
 
-            // ✅ IMPROVED: Extract đầy đủ thông tin từ enhancedData + extractedText
-            const experienceYears = CVDataExtractorUtils.extractExperienceYears(enhancedData.experience || enhancedData.extractedText || '');
-            const { salaryLow, salaryHigh } = CVDataExtractorUtils.extractSalaryRange(enhancedData.extractedText || '');
-            // Note: skills extracted but not used in current profileData schema
-            // const skills = enhancedData.skills || CVDataExtractorUtils.extractSkills(enhancedData.extractedText || '');
-            const careerLevel = CVDataExtractorUtils.calculateCareerLevel(experienceYears);
-            const careerObjectives = CVDataExtractorUtils.extractCareerObjectives(enhancedData.extractedText || '');
-            const educationLevel = CVDataExtractorUtils.extractEducationLevel(enhancedData.education || '');
-
+            // Map candidate_profiles table fields (27 fields from AI extraction)
             profileData = {
-              experience_years: experienceYears,
-              education: enhancedData.education ? [{ title: enhancedData.education, level: educationLevel }] : undefined,
-              salary_expectation_low: salaryLow,
-              salary_expectation_high: salaryHigh,
-              career_level: careerLevel,
-              job_type: "full_time",
-              preferred_location: enhancedData.address,
-              preferred_industries: undefined,
-              career_objectives: careerObjectives,
-              birthday: undefined,
-              marital_status: undefined,
-              nationality: "Vietnamese",
+              // Core identity
+              date_of_birth: getValue('date_of_birth'),
+
+              // Location
+              city: getValue('city'),
+              district: getValue('district'),
+
+              // Social links
+              facebook_url: getValue('facebook_url'),
+              portfolio_url: getValue('portfolio_url'),
+
+              // Work experience
+              years_of_experience: getValue('years_of_experience') || getValue('experience_years'),
+              career_objective: getValue('career_objective'),
+              work_experience: getValue('work_experience'),
+              current_position: getValue('current_position'),
+              current_company: getValue('current_company'),
+
+              // Education
+              education: getValue('education'),
+              education_level: getValue('education_level'),
+              major: getValue('major'),
+
+              // Skills & certifications
+              skills: getValue('skills'),
+              languages: getValue('languages'),
+              certifications: getValue('certifications'),
+
+              // Projects & achievements
+              projects: getValue('projects'),
+              awards: getValue('awards'),
+              achievements: getValue('achievements'),
+
+              // Additional info
+              hobbies: getValue('hobbies'),
+              references: getValue('references'),
+              notes: getValue('notes'),
+
+              // Salary & availability
+              expected_salary: getValue('expected_salary'),
+              availability_date: getValue('availability_date'),
+
+              // CV summary
+              cv_summary: getValue('cv_summary'),
+
+              // Defaults
+              job_type: getValue('job_type') || "full_time",
+              nationality: getValue('nationality') || "Vietnamese",
             };
+
+            console.log('✅ Fallback mapping complete:', {
+              candidateFields: Object.keys(candidateData).length,
+              profileFields: Object.keys(profileData).filter(k => profileData[k as keyof typeof profileData] !== undefined && profileData[k as keyof typeof profileData] !== null).length
+            });
           }
 
           // Import with enhanced data
