@@ -907,6 +907,18 @@ export function ImportCandidatesDialog({
               return result;
             };
 
+            // ✅ Map gender to valid gender_options codes
+            const mapGender = (rawGender: any): string | null => {
+              if (!rawGender) return null;
+              const gender = String(rawGender).toLowerCase().trim();
+
+              // Vietnamese mappings
+              if (gender.includes('nam') || gender === 'male' || gender === 'm') return 'male';
+              if (gender.includes('nữ') || gender.includes('nu') || gender === 'female' || gender === 'f') return 'female';
+
+              return 'other'; // Default to 'other' for any non-standard value
+            };
+
             // Map candidates table fields (6 fields)
             candidateData = {
               full_name: getValue('full_name') || enhancedData.full_name || '',
@@ -914,7 +926,7 @@ export function ImportCandidatesDialog({
               phone: getValue('phone') || enhancedData.phone || '',
               linkedin_url: getValue('linkedin_url'),
               address: getValue('address'),
-              gender: getValue('gender'),
+              gender: mapGender(getValue('gender')), // Map to 'male'/'female'/'other' to match gender_options.code
               cv_url: undefined,
               source: await getDefaultImportSource(),
             };
