@@ -114,6 +114,7 @@ export function CandidateDetailDialog({
 
   // Create a reusable profile fetching function with proper error handling
   const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
+    console.log('🔍 [CandidateDetailDialog] Starting fetchProfile for:', candidateId);
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -123,11 +124,17 @@ export function CandidateDetailDialog({
         .abortSignal(signal!)
         .maybeSingle();
 
+      console.log('📦 [CandidateDetailDialog] Fetch result:', { data: !!data, error: error?.message || null });
+
       // Check if request was aborted
-      if (signal?.aborted) return;
+      if (signal?.aborted) {
+        console.log('⏹️ [CandidateDetailDialog] Request was aborted');
+        return;
+      }
 
       if (error && error.code !== "PGRST116") {
-        console.error("Error fetching profile:", error);
+        console.error("❌ [CandidateDetailDialog] Error fetching profile:", error);
+        setLoading(false); // 🔥 FIX: Set loading to false on error
         return;
       }
 
@@ -188,16 +195,19 @@ export function CandidateDetailDialog({
         }
 
         setProfile(profileData);
+        console.log('✅ [CandidateDetailDialog] Profile set successfully with', Object.keys(profileData).length, 'fields');
       } else {
         setProfile(data);
+        console.log('✅ [CandidateDetailDialog] Profile set successfully (no data)');
       }
     } catch (error) {
       if (!signal?.aborted) {
-        console.error("Error in fetchProfile:", error);
+        console.error("❌ [CandidateDetailDialog] Error in fetchProfile:", error);
       }
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
+        console.log('🏁 [CandidateDetailDialog] Loading complete');
       }
     }
   };
