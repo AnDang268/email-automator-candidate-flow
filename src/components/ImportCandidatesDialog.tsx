@@ -919,13 +919,24 @@ export function ImportCandidatesDialog({
               return 'other'; // Default to 'other' for any non-standard value
             };
 
-            // ✅ Convert JSONB arrays to TEXT format
+            // ✅ Convert JSONB arrays to TEXT format (handles JSON strings from AI)
             const convertWorkHistoryToText = (workHistory: any): string | null => {
               if (!workHistory) return null;
-              if (typeof workHistory === 'string') return workHistory;
-              if (!Array.isArray(workHistory)) return null;
 
-              return workHistory.map((job, i) => {
+              // Parse JSON string to array if needed
+              let data = workHistory;
+              if (typeof workHistory === 'string') {
+                try {
+                  data = JSON.parse(workHistory);
+                  if (!Array.isArray(data) || data.length === 0) return null;
+                } catch {
+                  return workHistory; // Return as-is if already formatted text
+                }
+              }
+
+              if (!Array.isArray(data) || data.length === 0) return null;
+
+              return data.map((job, i) => {
                 const parts = [
                   `${i + 1}. ${job.company || 'N/A'} - ${job.position || 'N/A'}`,
                   `   Thời gian: ${job.from_date || 'N/A'} đến ${job.to_date || 'Hiện tại'}`,
@@ -937,18 +948,40 @@ export function ImportCandidatesDialog({
 
             const convertLanguageSkillsToText = (skills: any): string | null => {
               if (!skills) return null;
-              if (typeof skills === 'string') return skills;
-              if (!Array.isArray(skills)) return null;
 
-              return skills.map(s => `${s.language || 'N/A'}: ${s.level || 'N/A'}`).join(', ');
+              // Parse JSON string to array if needed
+              let data = skills;
+              if (typeof skills === 'string') {
+                try {
+                  data = JSON.parse(skills);
+                  if (!Array.isArray(data) || data.length === 0) return null;
+                } catch {
+                  return skills; // Return as-is if already formatted text
+                }
+              }
+
+              if (!Array.isArray(data) || data.length === 0) return null;
+
+              return data.map(s => `${s.language || 'N/A'}: ${s.level || 'N/A'}`).join(', ');
             };
 
             const convertCertsToText = (certs: any): string | null => {
               if (!certs) return null;
-              if (typeof certs === 'string') return certs;
-              if (!Array.isArray(certs)) return null;
 
-              return certs.map(c => {
+              // Parse JSON string to array if needed
+              let data = certs;
+              if (typeof certs === 'string') {
+                try {
+                  data = JSON.parse(certs);
+                  if (!Array.isArray(data) || data.length === 0) return null;
+                } catch {
+                  return certs; // Return as-is if already formatted text
+                }
+              }
+
+              if (!Array.isArray(data) || data.length === 0) return null;
+
+              return data.map(c => {
                 const parts = [c.name];
                 if (c.issued_by) parts.push(`(${c.issued_by}`);
                 if (c.year) parts.push(`, ${c.year})`);
@@ -959,9 +992,22 @@ export function ImportCandidatesDialog({
 
             const convertArrayToText = (arr: any): string | null => {
               if (!arr) return null;
-              if (typeof arr === 'string') return arr;
-              if (Array.isArray(arr)) return arr.join(', ');
-              return String(arr);
+
+              // Parse JSON string to array if needed
+              let data = arr;
+              if (typeof arr === 'string') {
+                try {
+                  data = JSON.parse(arr);
+                  if (!Array.isArray(data) || data.length === 0) return null;
+                } catch {
+                  return arr; // Return as-is if already text
+                }
+              }
+
+              if (!Array.isArray(data)) return String(data);
+              if (data.length === 0) return null;
+
+              return data.join(', ');
             };
 
             // Map candidates table fields (ALL 17 columns from actual schema)
