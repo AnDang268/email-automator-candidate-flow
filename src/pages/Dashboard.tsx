@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
-  Plus, UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
-  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail,
-  Phone, Globe, Calendar
+  UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
+  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,15 +58,11 @@ const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("INTERVIEW"); // ⭐ Default to INTERVIEW
   const [sourceFilter, setSourceFilter] = useState<string>("all");
-  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
 
   // 🗂️ Pagination state (Pattern 9)
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
-  const [talentPoolPage, setTalentPoolPage] = useState(1);
-  const [talentPoolPageSize, setTalentPoolPageSize] = useState(20);
-  const [talentPoolTotalCount, setTalentPoolTotalCount] = useState(0);
 
   // Bulk selection state
   const [selectedCandidates, setSelectedCandidates] = useState<CandidateWithApplication[]>([]);
@@ -118,15 +113,12 @@ const Dashboard = () => {
         const talentPoolResult = await CandidateService.getTalentPoolCandidates?.();
         if (talentPoolResult?.success && Array.isArray(talentPoolResult.data)) {
           setTalentPoolCandidates(talentPoolResult.data);
-          setTalentPoolTotalCount(talentPoolResult.data.length); // TODO: Add paginated endpoint
         } else {
           setTalentPoolCandidates([]);
-          setTalentPoolTotalCount(0);
         }
       } catch (talentError) {
         console.log("⚠️ Dashboard: Talent pool not available:", talentError);
         setTalentPoolCandidates([]);
-        setTalentPoolTotalCount(0);
       }
 
       // Get dashboard stats
@@ -220,7 +212,7 @@ const Dashboard = () => {
   // Filtered candidates - NO CLIENT-SIDE FILTERING (already filtered by server)
   const filteredCandidates = useMemo(() => {
     if (!candidates || !Array.isArray(candidates)) {
-      console.log("📊 No candidates array:", { candidates: candidates?.length, type: typeof candidates });
+      console.log("📊 No candidates array:", { type: typeof candidates });
       return [];
     }
 
@@ -254,21 +246,6 @@ const Dashboard = () => {
 
   const handleDeleteCandidate = (candidate: CandidateWithApplication) => {
     setCandidateToDelete(candidate);
-  };
-
-  const handleCreateApplication = async (candidateId: string) => {
-    if (!Array.isArray(talentPoolCandidates)) return;
-    
-    const candidate = talentPoolCandidates.find(c => c.id === candidateId);
-    if (candidate) {
-      // Open status update dialog to create application
-      setApplicationCandidate(candidate);
-      
-      toast({
-        title: "Tạo hồ sơ ứng tuyển",
-        description: `Mở form tạo hồ sơ ứng tuyển cho ${candidate.full_name}`,
-      });
-    }
   };
 
   // Bulk selection handlers
@@ -721,82 +698,27 @@ const Dashboard = () => {
             </TabsContent>
             
             <TabsContent value="talent-pool" className="mt-6">
-              {/* Empty state */}
-              {talentPoolCandidates.length === 0 && !loading && (
-                <div className="text-center py-12">
-                  <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold">Talent Pool trống</h3>
-                  <p className="text-muted-foreground">
-                    Chưa có ứng viên tiềm năng nào trong kho tài năng
-                  </p>
-                </div>
-              )}
-
-              {/* Talent Pool List */}
-              {talentPoolCandidates.length > 0 && (
-                <div className="space-y-3">
-                  {talentPoolCandidates.map((candidate) => (
-                    <div
-                      key={candidate.id}
-                      className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
-                    >
-                      <div className="flex items-start justify-between">
-                        {/* Left: Candidate Info */}
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            {candidate.full_name}
-                          </h3>
-                          <p className="text-sm text-gray-600 mt-1">
-                            {candidate.email}
-                          </p>
-                          <div className="flex gap-4 mt-2 text-sm text-gray-500">
-                            {candidate.phone && (
-                              <div className="flex items-center gap-1">
-                                <Phone className="h-3.5 w-3.5" />
-                                <span>{candidate.phone}</span>
-                              </div>
-                            )}
-                            {candidate.source && (
-                              <div className="flex items-center gap-1">
-                                <Globe className="h-3.5 w-3.5" />
-                                <span>Nguồn: {candidate.source}</span>
-                              </div>
-                            )}
-                            <div className="flex items-center gap-1">
-                              <Calendar className="h-3.5 w-3.5" />
-                              <span>
-                                {new Date(candidate.created_at).toLocaleDateString('vi-VN')}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Right: Actions */}
-                        <div className="flex gap-2 ml-4">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleViewCandidate(candidate)}
-                            className="hover:bg-blue-50 hover:border-blue-300"
-                          >
-                            <Eye className="h-4 w-4 mr-1.5" />
-                            Xem
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="default"
-                            onClick={() => handleCreateApplication(candidate.id)}
-                            className="bg-red-600 hover:bg-red-700"
-                          >
-                            <Plus className="h-4 w-4 mr-1.5" />
-                            Tạo hồ sơ
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <ListView
+                title="Talent Pool"
+                description="Quản lý ứng viên tiềm năng trong kho tài năng"
+                items={talentPoolCandidates}
+                renderItem={(candidate: unknown) => renderCandidateItem(candidate as CandidateWithApplication)}
+                filters={filterControls}
+                loading={loading}
+                emptyState={
+                  <div className="text-center py-12">
+                    <Target className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Talent Pool trống</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Chưa có ứng viên tiềm năng nào trong kho tài năng
+                    </p>
+                    <Button onClick={() => setShowAddDialog(true)}>
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Thêm ứng viên vào Talent Pool
+                    </Button>
+                  </div>
+                }
+              />
             </TabsContent>
           </Tabs>
         </div>
