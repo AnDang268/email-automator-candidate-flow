@@ -919,16 +919,32 @@ export function ImportCandidatesDialog({
               return 'other'; // Default to 'other' for any non-standard value
             };
 
-            // Map candidates table fields (from candidates table schema)
+            // Map candidates table fields (ALL 17 columns from actual schema)
             candidateData = {
+              // Core identity (required)
               full_name: getValue('full_name') || enhancedData.full_name || '',
               email: getValue('email') || enhancedData.email || '',
               phone: getValue('phone') || enhancedData.phone || '',
+
+              // Additional info
               linkedin_url: getValue('linkedin_url'),
-              gender: mapGender(getValue('gender')), // Map to 'male'/'female'/'other' to match gender_options.code
+              gender: mapGender(getValue('gender')), // Maps to gender_options.code (male/female)
+              address: getValue('address'), // ✅ EXISTS in candidates table!
+              date_of_birth: getValue('date_of_birth'), // ✅ Also in candidates, not just profiles
+              career_objectives: getValue('career_objectives') || getValue('career_objective'),
+
+              // Position & career
+              suggested_position: getValue('current_position') || getValue('suggested_position'),
+              career_level: getValue('career_level'),
+              department: getValue('department'),
+
+              // AI metadata
+              ai_confidence_score: null, // Will be calculated by system
+              processing_metadata: null, // Will be set by import service
+
+              // System fields
               cv_url: undefined,
               source: await getDefaultImportSource(),
-              // Note: 'address' moved to candidate_profiles table (not in candidates schema)
             };
 
             // Map candidate_profiles table fields (ALL fields from schema)
