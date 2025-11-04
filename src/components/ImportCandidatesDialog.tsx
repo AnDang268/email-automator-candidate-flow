@@ -996,13 +996,39 @@ export function ImportCandidatesDialog({
               notes: getValue('notes'),
 
               // Salary & availability
-              expected_salary: getValue('expected_salary'),
+              salary_expectation_low: getValue('salary_expectation_low') || getValue('expected_salary'),
+              salary_expectation_high: getValue('salary_expectation_high'),
               availability_date: getValue('availability_date'),
+
+              // Career preferences
+              preferred_location: getValue('preferred_location'),
+              preferred_industries: getValue('preferred_industries'),
+              career_level: getValue('career_level'), // Also in profiles, not just candidates
+              career_objectives: getValue('career_objectives') || getValue('career_objective'), // Note: 's' vs no 's'
+
+              // Personal info
+              birthday: getValue('birthday') || getValue('date_of_birth'), // birthday is separate column from date_of_birth!
+              marital_status: getValue('marital_status'),
+
+              // Experience (legacy column)
+              experience_years: getValue('experience_years') || getValue('years_of_experience'),
 
               // CV summary
               cv_summary: getValue('cv_summary'),
 
-              // ⭐ CRITICAL: Raw text for future AI re-extraction (column 49)
+              // JSONB fields (convert string to JSON if needed)
+              language_skills: null, // TODO: Convert from 'languages' text to JSONB
+              certs: null, // TODO: Convert from 'certifications' text to JSONB
+              work_history: null, // TODO: Convert from 'work_experience' text to JSONB
+              technical_skills: null, // TODO: Extract from 'skills'
+              soft_skills: null, // TODO: Extract from 'skills'
+              professional_references: null, // TODO: Convert from 'references' text to JSONB
+
+              // System metadata
+              data_classification: 'PERSONAL',
+              access_log: [],
+
+              // ⭐ CRITICAL: Raw text for future AI re-extraction
               raw_text: enhancedData.extractedText || '',
 
               // Defaults
