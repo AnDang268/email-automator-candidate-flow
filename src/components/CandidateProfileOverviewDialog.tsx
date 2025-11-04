@@ -31,7 +31,7 @@ import {
   Globe
 } from "lucide-react";
 import { CandidateProfileService } from "@/services/candidateProfileService";
-import { CandidateService } from "@/services/candidateService";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Candidate } from "@/types/database";
 import type { CandidateProfile } from "@/types/database";
@@ -65,15 +65,28 @@ export function CandidateProfileOverviewDialog({
       try {
         console.log('📊 Fetching candidate profile overview for:', candidateId);
 
-        // Fetch candidate basic info
-        const candidate = await CandidateService.getCandidateById(candidateId);
+        // ⭐ Fetch candidate basic info directly from Supabase
+        const { data: candidateData, error: candidateError } = await supabase
+          .from('candidates')
+          .select('*')
+          .eq('id', candidateId)
+          .single();
+
+        if (candidateError) {
+          console.error('❌ Error fetching candidate:', candidateError);
+          throw candidateError;
+        }
+
+        if (!candidateData) {
+          throw new Error('Không tìm thấy ứng viên');
+        }
 
         // Fetch candidate profile
         const profile = await CandidateProfileService.getCandidateProfile(candidateId);
 
-        console.log('✅ Profile data loaded:', { candidate, profile });
+        console.log('✅ Profile data loaded:', { candidate: candidateData, profile });
 
-        setData({ candidate, profile });
+        setData({ candidate: candidateData, profile });
       } catch (error) {
         console.error("Error fetching profile data:", error);
         toast.error("Không thể tải thông tin hồ sơ");

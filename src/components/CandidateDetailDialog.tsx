@@ -304,7 +304,7 @@ export function CandidateDetailDialog({
               className="flex items-center gap-2"
             >
               <Globe className="h-4 w-4" />
-              Xem toàn màn hình
+              Xem hồ sơ
             </Button>
             {can.changeStatus() && (
               <Button
