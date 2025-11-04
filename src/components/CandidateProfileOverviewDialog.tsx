@@ -194,11 +194,11 @@ export function CandidateProfileOverviewDialog({
             <div className="flex items-start justify-between">
               <div className="space-y-2">
                 <h1 className="text-3xl font-bold">{candidate.full_name}</h1>
-                {profile?.current_position && (
-                  <p className="text-xl opacity-90">{(profile as any).current_position}</p>
+                {profile?.career_level && (
+                  <p className="text-xl opacity-90">{profile.career_level}</p>
                 )}
-                {profile?.current_company && (
-                  <p className="text-sm opacity-80">{(profile as any).current_company}</p>
+                {profile?.job_type && (
+                  <p className="text-sm opacity-80">{profile.job_type}</p>
                 )}
               </div>
               <div className="text-right space-y-1 text-sm">
@@ -223,10 +223,10 @@ export function CandidateProfileOverviewDialog({
 
             {/* Quick Info */}
             <div className="flex gap-6 mt-4 pt-4 border-t border-white/20 text-sm">
-              {candidate.date_of_birth && (
+              {profile?.birthday && (
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
-                  <span>{new Date(candidate.date_of_birth).toLocaleDateString('vi-VN')}</span>
+                  <span>{new Date(profile.birthday).toLocaleDateString('vi-VN')}</span>
                 </div>
               )}
               {candidate.gender && (
@@ -235,17 +235,17 @@ export function CandidateProfileOverviewDialog({
                   <span>{candidate.gender === 'male' ? 'Nam' : candidate.gender === 'female' ? 'Nữ' : candidate.gender}</span>
                 </div>
               )}
-              {profile?.years_of_experience && (
+              {profile?.experience_years && (
                 <div className="flex items-center gap-2">
                   <Briefcase className="h-4 w-4" />
-                  <span>{profile.years_of_experience} năm kinh nghiệm</span>
+                  <span>{profile.experience_years} năm kinh nghiệm</span>
                 </div>
               )}
             </div>
           </div>
 
           {/* Mục tiêu nghề nghiệp */}
-          {profile?.career_objective && (
+          {profile?.career_objectives && (
             <section className="space-y-3">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <Target className="h-5 w-5 text-blue-600" />
@@ -253,24 +253,13 @@ export function CandidateProfileOverviewDialog({
               </h2>
               <Separator />
               <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                {profile.career_objective}
+                {profile.career_objectives}
               </p>
             </section>
           )}
 
-          {/* Kinh nghiệm làm việc */}
-          {profile?.work_experience && (
-            <section className="space-y-3">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <Briefcase className="h-5 w-5 text-blue-600" />
-                Kinh nghiệm làm việc
-              </h2>
-              <Separator />
-              <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
-                {(profile as any).work_experience}
-              </div>
-            </section>
-          )}
+          {/* Kinh nghiệm làm việc - No field in current schema */}
+          {/* Work experience is usually in JSONB, will show in Education/Certs sections */}
 
           {/* Học vấn */}
           {educationList.length > 0 && (
