@@ -137,6 +137,8 @@ export function EditCandidateProfileDialog({
                 }];
               }
             } else if (typeof profile.education === "object") {
+              educationData = Array.isArray(profile.education) ? profile.education : [];
+            }
           }
           setEducation(educationData);
 

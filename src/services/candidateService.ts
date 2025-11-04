@@ -9,6 +9,24 @@ import {
   ApplicationFormData,
 } from "@/types/database";
 
+// Pagination types
+export interface PaginationParams {
+  page: number;
+  pageSize: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface PaginatedResult<T> {
+  success: boolean;
+  data: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  error?: any;
+}
+
 export class CandidateService {
   // Helper function to log HR actions
   static async logHRAction(
@@ -163,6 +181,95 @@ export class CandidateService {
       // If all else fails, return empty array instead of throwing
       console.warn('⚠️ CandidateService: Returning empty array due to errors');
       return { success: false, data: [], error: 'All fallback methods failed' };
+    }
+  }
+
+  // Fetch candidates with pagination support
+  static async getCandidatesWithApplicationsPaginated(
+    params: PaginationParams
+  ): Promise<PaginatedResult<CandidateWithApplication>> {
+    try {
+      const { page = 1, pageSize = 20, sortBy = 'created_at', sortOrder = 'desc' } = params;
+      
+      console.log(`🔍 CandidateService: Fetching paginated candidates (page ${page}, size ${pageSize})`);
+      
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      // Fetch candidates with count
+      const { data: candidates, error: candidatesError, count } = await supabase
+        .from("candidates")
+        .select("*", { count: 'exact' })
+        .order(sortBy, { ascending: sortOrder === 'asc' })
+        .range(from, to);
+
+      if (candidatesError) {
+        console.error('❌ CandidateService: Error fetching paginated candidates:', candidatesError);
+        throw candidatesError;
+      }
+
+      const total = count || 0;
+      const totalPages = Math.ceil(total / pageSize);
+
+      console.log(`✅ CandidateService: Fetched ${candidates?.length || 0} candidates (total: ${total})`);
+
+      if (!candidates || candidates.length === 0) {
+        return {
+          success: true,
+          data: [],
+          total,
+          page,
+          pageSize,
+          totalPages
+        };
+      }
+
+      // Fetch applications for these candidates
+      const candidateIds = candidates.map((c) => c.id);
+      const { data: applications, error: applicationsError } = await supabase
+        .from("applications")
+        .select("*")
+        .in("candidate_id", candidateIds)
+        .order("created_at", { ascending: false });
+
+      if (applicationsError) {
+        console.error('❌ CandidateService: Error fetching applications:', applicationsError);
+        throw applicationsError;
+      }
+
+      // Combine candidates with their most recent application
+      const candidatesWithApplications: CandidateWithApplication[] =
+        candidates.map((candidate) => {
+          const candidateApplications =
+            applications?.filter((app) => app.candidate_id === candidate.id) ||
+            [];
+          const latestApplication = candidateApplications[0];
+
+          return {
+            ...candidate,
+            application: latestApplication,
+          };
+        });
+
+      return {
+        success: true,
+        data: candidatesWithApplications,
+        total,
+        page,
+        pageSize,
+        totalPages
+      };
+    } catch (error) {
+      console.error("❌ CandidateService: Error fetching paginated candidates:", error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        page: params.page,
+        pageSize: params.pageSize,
+        totalPages: 0,
+        error
+      };
     }
   }
 
@@ -717,6 +824,75 @@ export class CandidateService {
     } catch (error) {
       console.error("❌ CandidateService: Error fetching Talent Pool candidates:", error);
       return { success: false, error };
+    }
+  }
+
+  // Get Talent Pool candidates with pagination
+  static async getTalentPoolCandidatesPaginated(
+    params: PaginationParams
+  ): Promise<PaginatedResult<CandidateWithApplication>> {
+    try {
+      const { page = 1, pageSize = 20, sortBy = 'created_at', sortOrder = 'desc' } = params;
+      
+      console.log(`🔍 CandidateService: Fetching paginated Talent Pool (page ${page}, size ${pageSize})`);
+
+      // Get all talent pool candidates first (filter logic)
+      const allResult = await this.getTalentPoolCandidates();
+      
+      if (!allResult.success || !allResult.data) {
+        return {
+          success: false,
+          data: [],
+          total: 0,
+          page,
+          pageSize,
+          totalPages: 0,
+          error: allResult.error
+        };
+      }
+
+      const allCandidates = allResult.data;
+      const total = allCandidates.length;
+      const totalPages = Math.ceil(total / pageSize);
+
+      // Apply sorting
+      const sortedCandidates = [...allCandidates].sort((a, b) => {
+        const aValue = (a as any)[sortBy];
+        const bValue = (b as any)[sortBy];
+        
+        if (sortOrder === 'asc') {
+          return aValue > bValue ? 1 : -1;
+        } else {
+          return aValue < bValue ? 1 : -1;
+        }
+      });
+
+      // Apply pagination
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize;
+      const paginatedCandidates = sortedCandidates.slice(from, to);
+
+      console.log(`✅ CandidateService: Returning ${paginatedCandidates.length}/${total} Talent Pool candidates`);
+
+      return {
+        success: true,
+        data: paginatedCandidates,
+        total,
+        page,
+        pageSize,
+        totalPages
+      };
+    } catch (error) {
+      console.error("❌ CandidateService: Error fetching paginated Talent Pool:", error);
+      return {
+        success: false,
+        data: [],
+        total: 0,
+        page: params.page,
+        pageSize: params.pageSize,
+        totalPages: 0,
+        error
+      };
     }
   }
 
