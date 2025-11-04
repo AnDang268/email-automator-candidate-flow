@@ -71,7 +71,7 @@ ALTER TABLE public.candidate_profiles
 ADD COLUMN IF NOT EXISTS hobbies TEXT;
 
 ALTER TABLE public.candidate_profiles
-ADD COLUMN IF NOT EXISTS references TEXT;
+ADD COLUMN IF NOT EXISTS "references" TEXT;
 
 ALTER TABLE public.candidate_profiles
 ADD COLUMN IF NOT EXISTS notes TEXT;
@@ -100,7 +100,7 @@ COMMENT ON COLUMN public.candidate_profiles.certifications IS 'Professional cert
 COMMENT ON COLUMN public.candidate_profiles.projects IS 'Notable projects';
 COMMENT ON COLUMN public.candidate_profiles.awards IS 'Awards and recognitions';
 COMMENT ON COLUMN public.candidate_profiles.hobbies IS 'Hobbies and interests';
-COMMENT ON COLUMN public.candidate_profiles.references IS 'Professional references';
+COMMENT ON COLUMN public.candidate_profiles."references" IS 'Professional references';
 COMMENT ON COLUMN public.candidate_profiles.notes IS 'Additional notes or miscellaneous info';
 COMMENT ON COLUMN public.candidate_profiles.raw_text IS 'Full raw text extracted from CV PDF for AI re-extraction';
 

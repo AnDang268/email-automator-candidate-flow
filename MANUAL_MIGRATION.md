@@ -47,7 +47,7 @@ ALTER TABLE public.candidate_profiles ADD COLUMN IF NOT EXISTS certifications TE
 ALTER TABLE public.candidate_profiles ADD COLUMN IF NOT EXISTS projects TEXT;
 ALTER TABLE public.candidate_profiles ADD COLUMN IF NOT EXISTS awards TEXT;
 ALTER TABLE public.candidate_profiles ADD COLUMN IF NOT EXISTS hobbies TEXT;
-ALTER TABLE public.candidate_profiles ADD COLUMN IF NOT EXISTS references TEXT;
+ALTER TABLE public.candidate_profiles ADD COLUMN IF NOT EXISTS "references" TEXT;
 ALTER TABLE public.candidate_profiles ADD COLUMN IF NOT EXISTS notes TEXT;
 
 -- Raw text for AI re-extraction
