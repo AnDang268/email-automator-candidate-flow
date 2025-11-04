@@ -12,7 +12,7 @@
  * - Track statistics and confidence scores
  */
 
-import type { AIMappingConfig, MappingField } from '@/types/aiMappingConfig';
+import type { AIMappingConfig } from '@/types/aiMappingConfig';
 import { aiMappingConfigService } from './aiMappingConfigService';
 import { ValidationUtils } from '@/utils/validationUtils';
 
@@ -218,7 +218,7 @@ export class DynamicFieldMapper {
       }
 
       // Try to extract value
-      const extractedValue = this.extractFieldValue(
+      let extractedValue = this.extractFieldValue(
         fieldName,
         fieldConfig,
         context
@@ -228,6 +228,26 @@ export class DynamicFieldMapper {
       if (extractedValue !== null && extractedValue !== undefined) {
         // ✅ Map field name to database column
         const dbFieldName = this.mapAIConfigFieldToDBColumn(fieldName);
+
+        // SPECIAL NORMALIZATION: Normalize gender values to canonical codes used in gender_options.code
+        // AI extractors may return localized labels like 'Nữ' or 'Nam' which would violate FK (expects codes like 'female'/'male')
+        if (dbFieldName === 'gender') {
+          try {
+            const normalized = this.normalizeGender(extractedValue);
+            if (normalized) {
+              // overwrite extractedValue with canonical code
+              // keep original value in warnings if different
+              if (String(normalized) !== String(extractedValue)) {
+                warnings.push(`${tableName}.gender: normalized '${extractedValue}' -> '${normalized}'`);
+              }
+              // assign normalized value for validation/insert
+              // eslint-disable-next-line @typescript-eslint/no-unused-vars
+              extractedValue = normalized;
+            }
+          } catch (normErr) {
+            console.warn('⚠️ Gender normalization failed:', normErr);
+          }
+        }
 
         const validationResult = this.validateField(
           dbFieldName,
@@ -597,6 +617,35 @@ export class DynamicFieldMapper {
   private extractURL(text: string): string | null {
     const match = text.match(/https?:\/\/[^\s]+/);
     return match ? match[0] : null;
+  }
+
+  /**
+   * Normalize gender values to canonical codes used by gender_options.code
+   * Accepts localized labels (e.g. 'Nữ', 'Nam') and short forms ('f', 'm')
+   * Returns 'male' | 'female' | 'other' or null when not resolvable
+   */
+  private normalizeGender(value: any): string | null {
+    if (value === null || value === undefined) return null;
+    let val = String(value).trim().toLowerCase();
+
+    // Remove diacritics for robust matching
+    val = this.removeDiacritics(val);
+
+    // Common mappings
+    if (val === 'male' || val === 'nam' || val === 'm') return 'male';
+    if (val === 'female' || val === 'nu' || val === 'nA' || val === 'nữ' || val === 'f') return 'female';
+
+    // Attempt contains checks
+    if (val.includes('nam') || val.includes('male')) return 'male';
+    if (val.includes('nu') || val.includes('nu')) return 'female';
+
+    // Fallback: if it looks like a label other than male/female, map to 'other'
+    return 'other';
+  }
+
+  /** Remove diacritics from unicode string (normalize NFD and strip marks) */
+  private removeDiacritics(text: string): string {
+    return text.normalize('NFD').replace(/\p{Diacritic}/gu, '');
   }
 
   private extractNameFromFilename(filename: string): string | null {
