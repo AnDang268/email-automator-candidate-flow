@@ -34,6 +34,15 @@ import { BulkDeleteDialog } from "@/components/BulkDeleteDialog";
 import { EmailSendDialog } from "@/components/EmailSendDialog";
 import { BulkEmailDialog } from "@/components/BulkEmailDialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+  PaginationEllipsis
+} from "@/components/ui/pagination";
 
 const Dashboard = () => {
   const { can } = usePermissions();
@@ -50,6 +59,14 @@ const Dashboard = () => {
   const [statusFilter, setStatusFilter] = useState<string>("INTERVIEW"); // ⭐ Default to INTERVIEW
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+
+  // 🗂️ Pagination state (Pattern 9)
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
+  const [talentPoolPage, setTalentPoolPage] = useState(1);
+  const [talentPoolPageSize, setTalentPoolPageSize] = useState(20);
+  const [talentPoolTotalCount, setTalentPoolTotalCount] = useState(0);
 
   // Bulk selection state
   const [selectedCandidates, setSelectedCandidates] = useState<CandidateWithApplication[]>([]);
@@ -73,16 +90,23 @@ const Dashboard = () => {
       setLoading(true);
       console.log("🔍 Dashboard: Starting data fetch...");
 
-      // Fetch candidates with new API format
-      const candidatesResult = await CandidateService.getCandidatesWithApplications();
-      console.log("📊 Dashboard: Candidates result:", candidatesResult);
+      // 🗂️ Fetch candidates with PAGINATION (Pattern 9)
+      const candidatesResult = await CandidateService.getCandidatesWithApplicationsPaginated({
+        page,
+        pageSize,
+        sortBy: 'created_at',
+        sortOrder: 'desc'
+      });
+      console.log("📊 Dashboard: Paginated candidates result:", candidatesResult);
 
       if (candidatesResult.success && Array.isArray(candidatesResult.data)) {
         setCandidates(candidatesResult.data);
-        console.log("✅ Dashboard: Loaded candidates:", candidatesResult.data.length);
+        setTotalCount(candidatesResult.total || 0);
+        console.log(`✅ Dashboard: Loaded ${candidatesResult.data.length} candidates (page ${page}/${candidatesResult.totalPages})`);
       } else {
         console.warn("⚠️ Dashboard: Candidates fetch failed, using fallback:", candidatesResult);
         setCandidates([]);
+        setTotalCount(0);
       }
 
       // Try to fetch talent pool (may not exist in current implementation)
@@ -90,12 +114,15 @@ const Dashboard = () => {
         const talentPoolResult = await CandidateService.getTalentPoolCandidates?.();
         if (talentPoolResult?.success && Array.isArray(talentPoolResult.data)) {
           setTalentPoolCandidates(talentPoolResult.data);
+          setTalentPoolTotalCount(talentPoolResult.data.length); // TODO: Add paginated endpoint
         } else {
           setTalentPoolCandidates([]);
+          setTalentPoolTotalCount(0);
         }
       } catch (talentError) {
         console.log("⚠️ Dashboard: Talent pool not available:", talentError);
         setTalentPoolCandidates([]);
+        setTalentPoolTotalCount(0);
       }
 
       // Get dashboard stats
@@ -118,7 +145,7 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, page, pageSize]); // ⭐ Add page, pageSize dependencies
 
   useEffect(() => {
     fetchCandidates();
@@ -647,6 +674,69 @@ const Dashboard = () => {
                   </div>
                 }
               />
+
+              {/* 🗂️ Pagination Controls (Pattern 9) */}
+              {filteredCandidates.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4">
+                  {/* Left: Result count */}
+                  <div className="text-sm text-muted-foreground">
+                    Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} kết quả
+                  </div>
+
+                  {/* Center: Page navigation */}
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          onClick={() => setPage(p => Math.max(1, p - 1))}
+                          className={page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                        />
+                      </PaginationItem>
+
+                      {/* Generate page numbers */}
+                      {Array.from({ length: Math.min(5, Math.ceil(totalCount / pageSize)) }, (_, i) => {
+                        const pageNum = i + 1;
+                        return (
+                          <PaginationItem key={pageNum}>
+                            <PaginationLink
+                              onClick={() => setPage(pageNum)}
+                              isActive={page === pageNum}
+                              className="cursor-pointer"
+                            >
+                              {pageNum}
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                      })}
+
+                      {Math.ceil(totalCount / pageSize) > 5 && <PaginationEllipsis />}
+
+                      <PaginationItem>
+                        <PaginationNext
+                          onClick={() => setPage(p => Math.min(Math.ceil(totalCount / pageSize), p + 1))}
+                          className={page === Math.ceil(totalCount / pageSize) ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+
+                  {/* Right: Page size selector */}
+                  <Select value={pageSize.toString()} onValueChange={(val) => {
+                    setPageSize(Number(val));
+                    setPage(1); // Reset to first page
+                  }}>
+                    <SelectTrigger className="w-[130px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 / trang</SelectItem>
+                      <SelectItem value="20">20 / trang</SelectItem>
+                      <SelectItem value="50">50 / trang</SelectItem>
+                      <SelectItem value="100">100 / trang</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </TabsContent>
             
             <TabsContent value="talent-pool" className="mt-6">
