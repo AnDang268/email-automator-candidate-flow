@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, UserPlus, Eye, Plus, Trash2 } from "lucide-react";
+import { Search, UserPlus, Eye, Plus, Trash2, Mail } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 // supabase import removed as it's not used directly in this component
@@ -19,6 +19,7 @@ import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
 import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 import { BulkDeleteDialog } from "@/components/BulkDeleteDialog";
+import { BulkEmailDialog } from "@/components/BulkEmailDialog";
 import { TalentPoolCandidate } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { useAuth } from "@/hooks/useAuth";
@@ -36,6 +37,7 @@ export default function TalentPool() {
   // Bulk selection state
   const [selectedCandidates, setSelectedCandidates] = useState<TalentPoolCandidate[]>([]);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false); // ⭐ Add bulk email state
   
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -145,6 +147,10 @@ export default function TalentPool() {
 
   const handleBulkDelete = () => {
     setShowBulkDeleteDialog(true);
+  };
+
+  const handleBulkEmail = () => {
+    setShowBulkEmailDialog(true);
   };
 
   const confirmBulkDelete = async () => {
@@ -279,15 +285,28 @@ export default function TalentPool() {
                   </span>
                 </div>
 
-                {selectedCandidates.length > 0 && canDelete && (
-                  <Button
-                    onClick={handleBulkDelete}
-                    variant="ghost"
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
-                  </Button>
+                {selectedCandidates.length > 0 && (
+                  <>
+                    <Button
+                      onClick={handleBulkEmail}
+                      variant="ghost"
+                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                    >
+                      <Mail className="mr-2 h-4 w-4" />
+                      📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                    </Button>
+                    
+                    {canDelete && (
+                      <Button
+                        onClick={handleBulkDelete}
+                        variant="ghost"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                      </Button>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -450,6 +469,24 @@ export default function TalentPool() {
         open={showBulkDeleteDialog}
         onOpenChange={setShowBulkDeleteDialog}
         onConfirm={confirmBulkDelete}
+      />
+
+      {/* Bulk Email Dialog */}
+      <BulkEmailDialog
+        candidates={selectedCandidates.map(c => ({
+          ...c,
+          application: undefined
+        }))}
+        open={showBulkEmailDialog}
+        onOpenChange={setShowBulkEmailDialog}
+        onComplete={() => {
+          setSelectedCandidates([]);
+          setShowBulkEmailDialog(false);
+          toast({
+            title: "Hoàn tất gửi email",
+            description: `Đã xử lý ${selectedCandidates.length} ứng viên`,
+          });
+        }}
       />
     </div>
   );

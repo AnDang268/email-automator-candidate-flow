@@ -47,7 +47,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState({ candidates: 0, applications: 0, voting: 0 });
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("INTERVIEW"); // ⭐ Default to INTERVIEW
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
 
