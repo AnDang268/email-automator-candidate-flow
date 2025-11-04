@@ -123,8 +123,21 @@ export function EditCandidateProfileDialog({
               educationData = profile.education as unknown as Education[];
             } else if (typeof profile.education === "string") {
               try {
-                const parsed = JSON.parse(profile.education);
-                educationData = Array.isArray(parsed) ? parsed : [];
+                const trimmed = (profile.education as string).trim();
+                // Only parse if it looks like JSON
+                if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+                  const parsed = JSON.parse(profile.education as string);
+                  educationData = Array.isArray(parsed) ? parsed : [];
+                } else {
+                  // Plain text like "Đại học"
+                  console.log("Education is plain text (not JSON), creating default entry:", profile.education);
+                  educationData = [{
+                    university: "Chưa cập nhật",
+                    degree: profile.education,
+                    major: "",
+                    completion_date: ""
+                  }];
+                }
               } catch (e) {
                 // ⭐ FIX: If parse fails, treat as plain education level text (e.g., "Đại học")
                 // Create a single education entry with the text as degree
@@ -149,8 +162,14 @@ export function EditCandidateProfileDialog({
               certsData = profile.certs as string[];
             } else if (typeof profile.certs === "string") {
               try {
-                const parsed = JSON.parse(profile.certs);
-                certsData = Array.isArray(parsed) ? parsed : [];
+                const trimmed = (profile.certs as string).trim();
+                // Only parse if it looks like JSON
+                if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+                  const parsed = JSON.parse(profile.certs as string);
+                  certsData = Array.isArray(parsed) ? parsed : [];
+                } else {
+                  console.log("Certs is plain text, skipping parse");
+                }
               } catch (e) {
                 console.log("Could not parse certs string");
               }
@@ -175,9 +194,15 @@ export function EditCandidateProfileDialog({
               languageData = profile.language_skills as Record<string, string>;
             } else if (typeof profile.language_skills === "string") {
               try {
-                const parsed = JSON.parse(profile.language_skills);
-                if (typeof parsed === "object" && !Array.isArray(parsed)) {
-                  languageData = parsed;
+                const trimmed = (profile.language_skills as string).trim();
+                // Only parse if it looks like JSON
+                if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+                  const parsed = JSON.parse(profile.language_skills as string);
+                  if (typeof parsed === "object" && !Array.isArray(parsed)) {
+                    languageData = parsed;
+                  }
+                } else {
+                  console.log("Language skills is plain text, skipping parse");
                 }
               } catch (e) {
                 console.log("Could not parse language_skills string");
