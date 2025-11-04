@@ -1,17 +1,13 @@
 /**
- * 🎯 Candidate Profile Overview Dialog - Single Page View
+ * 🎯 Candidate Profile Overview - Fullscreen View
  * 
  * Professional CV-style view with all information on one page
  * Print-ready layout with export to PDF functionality
+ * Uses portal to avoid nested dialog issues
  */
 
 import { useState, useEffect, useRef } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -99,29 +95,30 @@ export function CandidateProfileOverviewDialog({
   };
 
   if (isLoading) {
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl max-h-[90vh]">
-          <div className="flex items-center justify-center py-12">
-            <div className="text-center space-y-2">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-              <p className="text-sm text-muted-foreground">Đang tải hồ sơ...</p>
-            </div>
+    return createPortal(
+      <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center">
+        <div className="bg-white rounded-lg p-12 shadow-2xl">
+          <div className="text-center space-y-4">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="text-sm text-muted-foreground">Đang tải hồ sơ...</p>
           </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </div>,
+      document.body
     );
   }
 
   if (!data) {
-    return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-4xl">
-          <div className="text-center py-12">
+    return createPortal(
+      <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center" onClick={() => onOpenChange(false)}>
+        <div className="bg-white rounded-lg p-12 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="text-center">
             <p className="text-muted-foreground">Không tìm thấy thông tin hồ sơ</p>
+            <Button onClick={() => onOpenChange(false)} className="mt-4">Đóng</Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </div>
+      </div>,
+      document.body
     );
   }
 
@@ -156,33 +153,42 @@ export function CandidateProfileOverviewDialog({
   const languageData = safeJsonParse(profile?.language_skills, {});
   const languageSkills = typeof languageData === 'object' && !Array.isArray(languageData) ? languageData : {};
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto print:max-w-full print:max-h-full">
-        <DialogHeader className="print:hidden">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-2xl font-bold">Hồ sơ ứng viên</DialogTitle>
-            <div className="flex gap-2">
-              {onEdit && (
-                <Button onClick={onEdit} variant="outline" size="sm">
-                  <Edit className="h-4 w-4 mr-2" />
-                  Chỉnh sửa
-                </Button>
-              )}
-              <Button onClick={handleSavePDF} variant="outline" size="sm">
-                <Download className="h-4 w-4 mr-2" />
-                Lưu PDF
-              </Button>
-              <Button onClick={handlePrint} variant="default" size="sm">
-                <Printer className="h-4 w-4 mr-2" />
-                In
-              </Button>
-            </div>
-          </div>
-        </DialogHeader>
+  if (!open) return null;
 
+  return createPortal(
+    <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4" onClick={() => onOpenChange(false)}>
+      <div 
+        className="bg-white rounded-lg w-full max-w-5xl max-h-[95vh] overflow-hidden flex flex-col print:max-w-full print:max-h-full print:rounded-none" 
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header with Actions - Hidden when printing */}
+        <div className="flex items-center justify-between p-6 border-b print:hidden">
+          <h2 className="text-2xl font-bold">Hồ sơ ứng viên</h2>
+          <div className="flex gap-2">
+            {onEdit && (
+              <Button onClick={onEdit} variant="outline" size="sm">
+                <Edit className="h-4 w-4 mr-2" />
+                Chỉnh sửa
+              </Button>
+            )}
+            <Button onClick={handleSavePDF} variant="outline" size="sm">
+              <Download className="h-4 w-4 mr-2" />
+              Lưu PDF
+            </Button>
+            <Button onClick={handlePrint} variant="default" size="sm">
+              <Printer className="h-4 w-4 mr-2" />
+              In
+            </Button>
+            <Button onClick={() => onOpenChange(false)} variant="ghost" size="sm">
+              ✕
+            </Button>
+          </div>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto">
         {/* Printable Content */}
-        <div ref={printRef} className="space-y-6 print:p-8">
+        <div ref={printRef} className="space-y-6 p-6 print:p-8">
           {/* Header Section - Professional CV Style */}
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8 rounded-lg print:rounded-none">
             <div className="flex items-start justify-between">
@@ -429,8 +435,10 @@ export function CandidateProfileOverviewDialog({
             }
           }
         `}</style>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }
 

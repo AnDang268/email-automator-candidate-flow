@@ -1,0 +1,399 @@
+/**
+ * 📄 CV Storage Service
+ * 
+ * Hybrid storage system with 2 modes:
+ * - EXTERNAL_URL: Store CV links from external sources (fast, no storage cost)
+ * - SUPABASE_STORAGE: Upload and store CVs in Supabase Storage (secure, controlled)
+ * 
+ * Mode can be toggled via app_config table
+ */
+
+import { supabase } from '@/integrations/supabase/client';
+import { BaseService } from './core/BaseService';
+import type { ServiceResult } from './core/BaseService';
+
+export type CVStorageMode = 'EXTERNAL_URL' | 'SUPABASE_STORAGE';
+
+interface CVStorageConfig {
+  mode: CVStorageMode;
+  bucket_name: string;
+  max_file_size_mb: number;
+  allowed_extensions: string[];
+}
+
+interface CVUploadResult {
+  url: string;
+  storage_path?: string;
+  file_size?: number;
+  uploaded_at?: string;
+}
+
+export class CVStorageService extends BaseService {
+  private static instance: CVStorageService;
+  private readonly BUCKET_NAME = 'candidates-cvs';
+  private readonly DEFAULT_CONFIG: CVStorageConfig = {
+    mode: 'EXTERNAL_URL', // Default to external URLs (no setup required)
+    bucket_name: 'candidates-cvs',
+    max_file_size_mb: 10,
+    allowed_extensions: ['.pdf', '.doc', '.docx']
+  };
+
+  constructor() {
+    super('CVStorageService');
+  }
+
+  static getInstance(): CVStorageService {
+    if (!CVStorageService.instance) {
+      CVStorageService.instance = new CVStorageService();
+    }
+    return CVStorageService.instance;
+  }
+
+  /**
+   * Get current storage mode from app_config
+   */
+  async getStorageMode(): Promise<ServiceResult<CVStorageMode>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('app_config')
+          .select('config_value')
+          .eq('config_key', 'cv_storage.mode')
+          .single();
+
+        if (error && error.code !== 'PGRST116') {
+          throw error;
+        }
+
+        const mode = (data?.config_value as CVStorageMode) || this.DEFAULT_CONFIG.mode;
+        
+        this.logger.info('Storage mode retrieved', { mode });
+        return mode;
+      },
+      'getStorageMode'
+    );
+  }
+
+  /**
+   * Set storage mode in app_config
+   */
+  async setStorageMode(mode: CVStorageMode): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        const { error } = await supabase
+          .from('app_config')
+          .upsert({
+            config_key: 'cv_storage.mode',
+            config_value: mode,
+            description: 'CV storage mode: EXTERNAL_URL or SUPABASE_STORAGE',
+            updated_at: new Date().toISOString()
+          });
+
+        if (error) throw error;
+
+        this.logger.info('Storage mode updated', { mode });
+      },
+      'setStorageMode',
+      { mode }
+    );
+  }
+
+  /**
+   * Upload CV file - routes to appropriate handler based on mode
+   */
+  async uploadCV(
+    candidateId: string,
+    file: File,
+    forceMode?: CVStorageMode
+  ): Promise<ServiceResult<CVUploadResult>> {
+    return this.execute(
+      async () => {
+        // Validate file
+        const validation = this.validateFile(file);
+        if (!validation.valid) {
+          throw new Error(validation.error);
+        }
+
+        // Get storage mode
+        const modeResult = await this.getStorageMode();
+        const mode = forceMode || modeResult.data || this.DEFAULT_CONFIG.mode;
+
+        this.logger.info('Uploading CV', { candidateId, fileName: file.name, mode });
+
+        if (mode === 'SUPABASE_STORAGE') {
+          return await this.uploadToSupabaseStorage(candidateId, file);
+        } else {
+          // For EXTERNAL_URL mode, we can't actually upload
+          // This should be called with a URL instead
+          throw new Error('EXTERNAL_URL mode requires a URL, not a file upload');
+        }
+      },
+      'uploadCV',
+      { candidateId, fileName: file.name }
+    );
+  }
+
+  /**
+   * Save CV URL (for EXTERNAL_URL mode)
+   */
+  async saveCVUrl(
+    candidateId: string,
+    url: string
+  ): Promise<ServiceResult<CVUploadResult>> {
+    return this.execute(
+      async () => {
+        // Validate URL
+        if (!this.isValidUrl(url)) {
+          throw new Error('Invalid URL format');
+        }
+
+        // Update candidate resume_url
+        const { error } = await supabase
+          .from('candidates')
+          .update({ 
+            resume_url: url,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', candidateId);
+
+        if (error) throw error;
+
+        this.logger.info('CV URL saved', { candidateId, url });
+
+        return {
+          url
+        };
+      },
+      'saveCVUrl',
+      { candidateId, url }
+    );
+  }
+
+  /**
+   * Upload to Supabase Storage (SUPABASE_STORAGE mode)
+   */
+  private async uploadToSupabaseStorage(
+    candidateId: string,
+    file: File
+  ): Promise<CVUploadResult> {
+    const fileName = `${candidateId}/original-cv-${Date.now()}.pdf`;
+    
+    // Upload to Supabase Storage
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from(this.BUCKET_NAME)
+      .upload(fileName, file, {
+        cacheControl: '3600',
+        upsert: true
+      });
+
+    if (uploadError) {
+      throw new Error(`Upload failed: ${uploadError.message}`);
+    }
+
+    // Get public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from(this.BUCKET_NAME)
+      .getPublicUrl(fileName);
+
+    // Update candidate resume_url
+    const { error: updateError } = await supabase
+      .from('candidates')
+      .update({ 
+        resume_url: publicUrl,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', candidateId);
+
+    if (updateError) {
+      throw new Error(`Failed to update candidate: ${updateError.message}`);
+    }
+
+    this.logger.info('CV uploaded to Supabase Storage', { 
+      candidateId, 
+      fileName,
+      publicUrl 
+    });
+
+    return {
+      url: publicUrl,
+      storage_path: fileName,
+      file_size: file.size,
+      uploaded_at: new Date().toISOString()
+    };
+  }
+
+  /**
+   * Get CV URL for a candidate
+   */
+  async getCVUrl(candidateId: string): Promise<ServiceResult<string | null>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('candidates')
+          .select('resume_url')
+          .eq('id', candidateId)
+          .single();
+
+        if (error && error.code !== 'PGRST116') {
+          throw error;
+        }
+
+        return data?.resume_url || null;
+      },
+      'getCVUrl',
+      { candidateId }
+    );
+  }
+
+  /**
+   * Delete CV from storage (SUPABASE_STORAGE mode only)
+   */
+  async deleteCV(candidateId: string): Promise<ServiceResult<void>> {
+    return this.execute(
+      async () => {
+        // Get current URL
+        const urlResult = await this.getCVUrl(candidateId);
+        const currentUrl = urlResult.data;
+
+        if (!currentUrl) {
+          this.logger.info('No CV to delete', { candidateId });
+          return;
+        }
+
+        // Check storage mode
+        const modeResult = await this.getStorageMode();
+        const mode = modeResult.data || this.DEFAULT_CONFIG.mode;
+
+        if (mode === 'SUPABASE_STORAGE' && currentUrl.includes(this.BUCKET_NAME)) {
+          // Extract file path from URL
+          const urlObj = new URL(currentUrl);
+          const pathParts = urlObj.pathname.split(`/${this.BUCKET_NAME}/`);
+          
+          if (pathParts.length > 1) {
+            const filePath = pathParts[1];
+            
+            const { error } = await supabase.storage
+              .from(this.BUCKET_NAME)
+              .remove([filePath]);
+
+            if (error) {
+              this.logger.warn('Failed to delete from storage', { error, filePath });
+            } else {
+              this.logger.info('CV deleted from storage', { candidateId, filePath });
+            }
+          }
+        }
+
+        // Clear resume_url in database
+        const { error: updateError } = await supabase
+          .from('candidates')
+          .update({ 
+            resume_url: null,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', candidateId);
+
+        if (updateError) {
+          throw updateError;
+        }
+
+        this.logger.info('CV URL cleared', { candidateId });
+      },
+      'deleteCV',
+      { candidateId }
+    );
+  }
+
+  /**
+   * Check if Supabase Storage bucket exists
+   */
+  async checkStorageBucketExists(): Promise<ServiceResult<boolean>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase.storage
+          .from(this.BUCKET_NAME)
+          .list('', { limit: 1 });
+
+        if (error) {
+          if (error.message.includes('not found')) {
+            return false;
+          }
+          throw error;
+        }
+
+        return true;
+      },
+      'checkStorageBucketExists'
+    );
+  }
+
+  /**
+   * Validate file before upload
+   */
+  private validateFile(file: File): { valid: boolean; error?: string } {
+    const maxSize = this.DEFAULT_CONFIG.max_file_size_mb * 1024 * 1024;
+    
+    if (file.size > maxSize) {
+      return {
+        valid: false,
+        error: `File size exceeds ${this.DEFAULT_CONFIG.max_file_size_mb}MB limit`
+      };
+    }
+
+    const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+    if (!this.DEFAULT_CONFIG.allowed_extensions.includes(fileExtension)) {
+      return {
+        valid: false,
+        error: `File type not allowed. Allowed: ${this.DEFAULT_CONFIG.allowed_extensions.join(', ')}`
+      };
+    }
+
+    return { valid: true };
+  }
+
+  /**
+   * Validate URL format
+   */
+  private isValidUrl(url: string): boolean {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Get storage statistics (for admin dashboard)
+   */
+  async getStorageStats(): Promise<ServiceResult<{
+    total_cvs: number;
+    storage_mode: CVStorageMode;
+    bucket_exists: boolean;
+  }>> {
+    return this.execute(
+      async () => {
+        // Count candidates with CVs
+        const { count, error } = await supabase
+          .from('candidates')
+          .select('*', { count: 'exact', head: true })
+          .not('resume_url', 'is', null);
+
+        if (error) throw error;
+
+        const modeResult = await this.getStorageMode();
+        const bucketResult = await this.checkStorageBucketExists();
+
+        return {
+          total_cvs: count || 0,
+          storage_mode: modeResult.data || this.DEFAULT_CONFIG.mode,
+          bucket_exists: bucketResult.data || false
+        };
+      },
+      'getStorageStats'
+    );
+  }
+}
+
+// Export singleton instance
+export const cvStorageService = CVStorageService.getInstance();
