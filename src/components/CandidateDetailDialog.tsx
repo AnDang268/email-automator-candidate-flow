@@ -490,6 +490,19 @@ export function CandidateDetailDialog({
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
+            {(() => {
+              console.log('🎬 [CandidateDetailDialog] RENDERING PROFILE TAB:', { 
+                loading, 
+                hasProfile: !!profile,
+                profileKeys: profile ? Object.keys(profile).length : 0,
+                profileSample: profile ? { 
+                  birthday: profile.birthday,
+                  nationality: profile.nationality,
+                  marital_status: profile.marital_status 
+                } : null
+              });
+              return null;
+            })()}
             {loading ? (
               <Card>
                 <CardContent className="pt-6">
@@ -783,14 +796,14 @@ export function CandidateDetailDialog({
                       {Array.isArray(profile.language_skills) ? (
                         profile.language_skills.map(
                           (skill: LanguageSkill, index: number) => (
-                            <Badge key={index} variant="secondary">
+                            <Badge key={index} variant="secondary" className="mr-2 mb-2">
                               {typeof skill === "object" &&
                               skill?.language &&
                               skill?.level
                                 ? `${String(skill.language)}: ${String(skill.level)}`
                                 : typeof skill === "string"
                                   ? skill
-                                  : String(skill || "Kỹ năng")}
+                                  : "Kỹ năng"}
                             </Badge>
                           ),
                         )
@@ -798,14 +811,14 @@ export function CandidateDetailDialog({
                         profile.language_skills ? (
                         Object.entries(profile.language_skills).map(
                           ([language, level]) => (
-                            <Badge key={language} variant="secondary">
+                            <Badge key={language} variant="secondary" className="mr-2 mb-2">
                               {String(language)}: {String(level)}
                             </Badge>
                           ),
                         )
                       ) : (
                         <p className="text-sm text-muted-foreground">
-                          {String(profile.language_skills || "Chưa cập nhật")}
+                          Chưa cập nhật
                         </p>
                       )}
                     </CardContent>
@@ -850,6 +863,8 @@ export function CandidateDetailDialog({
             )}
           </TabsContent>
         </Tabs>
+
+        {console.log('🔚 [CandidateDetailDialog] END OF RENDER - Final state:', { loading, hasProfile: !!profile })}
 
         {/* Edit Profile Dialog */}
         {candidate && (
