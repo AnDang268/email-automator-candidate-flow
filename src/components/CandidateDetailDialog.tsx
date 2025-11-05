@@ -221,8 +221,13 @@ export function CandidateDetailDialog({
   };
 
   useEffect(() => {
+    console.log('🔄 [CandidateDetailDialog] useEffect triggered', { 
+      candidateId: candidate?.id, 
+      open
+    });
+    
     if (!candidate?.id || !open) {
-      setProfile(null);
+      // Don't clear profile here - causes infinite loop
       return;
     }
 
@@ -233,6 +238,7 @@ export function CandidateDetailDialog({
 
     // Cleanup function
     return () => {
+      console.log('🧹 [CandidateDetailDialog] Cleanup - aborting fetch');
       abortController.abort();
     };
   }, [candidate?.id, open]);
