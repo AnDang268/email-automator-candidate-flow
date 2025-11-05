@@ -120,17 +120,12 @@ export function CandidateDetailDialog({
     console.log('🔍 [CandidateDetailDialog] Starting fetchProfile for:', candidateId);
     setLoading(true);
     try {
-      // Build query - only add abortSignal if signal exists
-      let query = supabase
+      // Simple query without abort signal for debugging
+      const { data, error } = await supabase
         .from("candidate_profiles")
         .select("*")
-        .eq("candidate_id", candidateId);
-      
-      if (signal) {
-        query = query.abortSignal(signal);
-      }
-      
-      const { data, error } = await query.maybeSingle();
+        .eq("candidate_id", candidateId)
+        .maybeSingle();
 
       console.log('📦 [CandidateDetailDialog] Fetch result:', { data: !!data, error: error?.message || null });
 
@@ -142,7 +137,7 @@ export function CandidateDetailDialog({
 
       if (error && error.code !== "PGRST116") {
         console.error("❌ [CandidateDetailDialog] Error fetching profile:", error);
-        setLoading(false); // 🔥 FIX: Set loading to false on error
+        setLoading(false);
         return;
       }
 
