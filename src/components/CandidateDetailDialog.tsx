@@ -315,7 +315,7 @@ export function CandidateDetailDialog({
           </div>
         </div>
 
-        <Tabs defaultValue="basic" className="w-full">
+        <Tabs defaultValue="profile" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
             <TabsTrigger value="profile">Hồ sơ chi tiết</TabsTrigger>
