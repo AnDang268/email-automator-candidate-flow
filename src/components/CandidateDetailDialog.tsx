@@ -116,12 +116,12 @@ export function CandidateDetailDialog({
   const [showCVViewer, setShowCVViewer] = useState(false); // ⭐ NEW: CV Viewer state
 
   // 🐛 DEBUG: Log render cycle
-  console.log('🎨 [CandidateDetailDialog] RENDER:', { 
-    open, 
-    candidateId: candidate?.id, 
-    loading, 
-    hasProfile: !!profile 
-  });
+  // console.log('🎨 [CandidateDetailDialog] RENDER:', { 
+  //   open, 
+  //   candidateId: candidate?.id, 
+  //   loading, 
+  //   hasProfile: !!profile 
+  // });
 
   // Create a reusable profile fetching function with proper error handling
   const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
@@ -490,19 +490,6 @@ export function CandidateDetailDialog({
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
-            {(() => {
-              console.log('🎬 [CandidateDetailDialog] RENDERING PROFILE TAB:', { 
-                loading, 
-                hasProfile: !!profile,
-                profileKeys: profile ? Object.keys(profile).length : 0,
-                profileSample: profile ? { 
-                  birthday: profile.birthday,
-                  nationality: profile.nationality,
-                  marital_status: profile.marital_status 
-                } : null
-              });
-              return null;
-            })()}
             {loading ? (
               <Card>
                 <CardContent className="pt-6">
@@ -863,8 +850,6 @@ export function CandidateDetailDialog({
             )}
           </TabsContent>
         </Tabs>
-
-        {console.log('🔚 [CandidateDetailDialog] END OF RENDER - Final state:', { loading, hasProfile: !!profile })}
 
         {/* Edit Profile Dialog */}
         {candidate && (
