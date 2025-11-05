@@ -120,12 +120,17 @@ export function CandidateDetailDialog({
     console.log('🔍 [CandidateDetailDialog] Starting fetchProfile for:', candidateId);
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      // Build query - only add abortSignal if signal exists
+      let query = supabase
         .from("candidate_profiles")
         .select("*")
-        .eq("candidate_id", candidateId)
-        .abortSignal(signal!)
-        .maybeSingle();
+        .eq("candidate_id", candidateId);
+      
+      if (signal) {
+        query = query.abortSignal(signal);
+      }
+      
+      const { data, error } = await query.maybeSingle();
 
       console.log('📦 [CandidateDetailDialog] Fetch result:', { data: !!data, error: error?.message || null });
 
