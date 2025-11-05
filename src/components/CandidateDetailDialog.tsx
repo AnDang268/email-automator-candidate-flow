@@ -119,98 +119,47 @@ export function CandidateDetailDialog({
   const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
     console.log('🔍 [CandidateDetailDialog] Starting fetchProfile for:', candidateId);
     setLoading(true);
+    
     try {
       // Simple query without abort signal for debugging
+      console.log('📡 [CandidateDetailDialog] Querying database...');
       const { data, error } = await supabase
         .from("candidate_profiles")
         .select("*")
         .eq("candidate_id", candidateId)
         .maybeSingle();
 
-      console.log('📦 [CandidateDetailDialog] Fetch result:', { data: !!data, error: error?.message || null });
+      console.log('📦 [CandidateDetailDialog] Query complete:', { 
+        hasData: !!data, 
+        errorCode: error?.code,
+        errorMsg: error?.message 
+      });
 
       // Check if request was aborted
       if (signal?.aborted) {
-        console.log('⏹️ [CandidateDetailDialog] Request was aborted');
+        console.log('⏹️ [CandidateDetailDialog] Aborted');
+        setLoading(false);
         return;
       }
 
+      // Handle errors (except PGRST116 = no rows)
       if (error && error.code !== "PGRST116") {
-        console.error("❌ [CandidateDetailDialog] Error fetching profile:", error);
+        console.error("❌ [CandidateDetailDialog] Database error:", error);
         setLoading(false);
         return;
       }
 
-      // Parse JSON strings if they exist
-      if (data) {
-        const profileData = { ...data };
-
-        // ⭐ ENHANCED: Parse ALL JSONB fields safely
-        // Some fields may be stored as JSON strings, others as native JSONB
-        const jsonFields = [
-          "education",           // Can be string or array
-          "certs",              // JSONB array
-          "language_skills",    // JSONB array
-          "technical_skills",   // JSONB array  
-          "soft_skills",        // JSONB array
-          "work_history",       // JSONB array
-          "professional_references", // JSONB array
-          "skills"              // Can be JSONB array or TEXT
-        ] as const;
-
-        for (const field of jsonFields) {
-          const value = data[field];
-          
-          // Skip if null/undefined
-          if (value === null || value === undefined) {
-            continue;
-          }
-          
-          // If it's already an array/object, keep it
-          if (typeof value === 'object') {
-            profileData[field] = value;
-            continue;
-          }
-          
-          // If it's a string, try to parse it
-          if (typeof value === 'string') {
-            try {
-              // Try JSON parse
-              const parsed = JSON.parse(value);
-              profileData[field] = parsed;
-            } catch (parseError) {
-              // ⭐ SPECIAL CASE: If parse fails and it's education, treat as plain string (e.g., "Đại học")
-              if (field === 'education') {
-                // Keep as string - UI will handle it
-                profileData[field] = value;
-              }
-              // ⚠️ For other fields, if JSON parse fails but looks like JSON, log warning
-              else if (value.trim().startsWith('[') || value.trim().startsWith('{')) {
-                console.error(`Error parsing ${field} JSON field:`, parseError);
-                profileData[field] = value; // Keep original
-              }
-              // Otherwise keep as string (valid plain text)
-              else {
-                profileData[field] = value;
-              }
-            }
-          }
-        }
-
-        setProfile(profileData);
-        console.log('✅ [CandidateDetailDialog] Profile set successfully with', Object.keys(profileData).length, 'fields');
-      } else {
-        setProfile(data);
-        console.log('✅ [CandidateDetailDialog] Profile set successfully (no data)');
-      }
+      // Set profile data directly - NO JSON PARSING
+      console.log('💾 [CandidateDetailDialog] Setting profile data...');
+      setProfile(data);
+      console.log('✅ [CandidateDetailDialog] Profile set successfully');
+      
     } catch (error) {
-      if (!signal?.aborted) {
-        console.error("❌ [CandidateDetailDialog] Error in fetchProfile:", error);
-      }
+      console.error("❌ [CandidateDetailDialog] Unexpected error:", error);
     } finally {
+      console.log('🏁 [CandidateDetailDialog] Setting loading = false');
       if (!signal?.aborted) {
         setLoading(false);
-        console.log('🏁 [CandidateDetailDialog] Loading complete');
       }
     }
   };
