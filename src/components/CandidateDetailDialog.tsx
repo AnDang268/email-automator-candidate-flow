@@ -115,6 +115,14 @@ export function CandidateDetailDialog({
   const [showFullProfile, setShowFullProfile] = useState(false);
   const [showCVViewer, setShowCVViewer] = useState(false); // ⭐ NEW: CV Viewer state
 
+  // 🐛 DEBUG: Log render cycle
+  console.log('🎨 [CandidateDetailDialog] RENDER:', { 
+    open, 
+    candidateId: candidate?.id, 
+    loading, 
+    hasProfile: !!profile 
+  });
+
   // Create a reusable profile fetching function with proper error handling
   const fetchProfile = async (candidateId: string, signal?: AbortSignal) => {
     console.log('🔍 [CandidateDetailDialog] Starting fetchProfile for:', candidateId);
