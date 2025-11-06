@@ -503,18 +503,18 @@ export function CandidateDetailDialog({
                       <p className="text-sm text-muted-foreground">Vị trí</p>
                       <p className="font-medium">
                         {String(
-                          candidate.application.position || "Chưa xác định",
+                          candidate.application?.position || "Chưa xác định",
                         )}
                       </p>
                     </div>
-                    {candidate.application.department && (
+                    {candidate.application?.department && (
                       <div>
                         <p className="text-sm text-muted-foreground">
                           Phòng ban
                         </p>
                         <p className="font-medium">
                           {String(
-                            candidate.application.department || "Chưa xác định",
+                            candidate.application?.department || "Chưa xác định",
                           )}
                         </p>
                       </div>
@@ -524,7 +524,7 @@ export function CandidateDetailDialog({
                         Ngày ứng tuyển
                       </p>
                       <p className="font-medium">
-                        {String(formatDate(candidate.application.applied_date))}
+                        {String(formatDate(candidate.application?.applied_date))}
                       </p>
                     </div>
                     <div>
@@ -533,7 +533,7 @@ export function CandidateDetailDialog({
                       </p>
                       <p className="font-medium">
                         {String(
-                          formatDate(candidate.application.last_action_date),
+                          formatDate(candidate.application?.last_action_date),
                         )}
                       </p>
                     </div>
