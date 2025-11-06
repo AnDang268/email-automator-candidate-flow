@@ -55,6 +55,8 @@ const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 // Debug Pages
 const AIDebugPage = lazy(() => import("./pages/AIDebugPage"));
 const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecoveryDemo"));
+const CVStorageDemo = lazy(() => import("./components/CVStorageDemo"));
+const CVImportDemo = lazy(() => import("./components/CVImportDemo"));
 
 const queryClient = new QueryClient();
 
@@ -513,6 +515,30 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Import Error Recovery Demo..." />}>
                           <ImportErrorRecoveryDemo />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/cv-storage-demo"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải CV Storage Demo..." />}>
+                          <CVStorageDemo />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/cv-import-demo"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải CV Import Demo..." />}>
+                          <CVImportDemo />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

@@ -10,7 +10,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { BaseService } from './core/BaseService';
-import type { ServiceResult } from './core/BaseService';
+import type { ServiceResult } from './core/interfaces';
 
 export type CVStorageMode = 'EXTERNAL_URL' | 'SUPABASE_STORAGE';
 
@@ -57,15 +57,15 @@ export class CVStorageService extends BaseService {
       async () => {
         const { data, error } = await supabase
           .from('app_config')
-          .select('config_value')
-          .eq('config_key', 'cv_storage.mode')
+          .select('value')
+          .eq('key', 'cv_storage.mode')
           .single();
 
         if (error && error.code !== 'PGRST116') {
           throw error;
         }
 
-        const mode = (data?.config_value as CVStorageMode) || this.DEFAULT_CONFIG.mode;
+        const mode = (data?.value as CVStorageMode) || this.DEFAULT_CONFIG.mode;
         
         this.logger.info('Storage mode retrieved', { mode });
         return mode;
@@ -83,9 +83,13 @@ export class CVStorageService extends BaseService {
         const { error } = await supabase
           .from('app_config')
           .upsert({
-            config_key: 'cv_storage.mode',
-            config_value: mode,
+            key: 'cv_storage.mode',
+            value: mode,
             description: 'CV storage mode: EXTERNAL_URL or SUPABASE_STORAGE',
+            category: 'cv_storage',
+            data_type: 'string',
+            is_public: true,
+            is_active: true,
             updated_at: new Date().toISOString()
           });
 
@@ -147,11 +151,11 @@ export class CVStorageService extends BaseService {
           throw new Error('Invalid URL format');
         }
 
-        // Update candidate resume_url
+        // Update candidate cv_url
         const { error } = await supabase
           .from('candidates')
           .update({ 
-            resume_url: url,
+            cv_url: url,
             updated_at: new Date().toISOString()
           })
           .eq('id', candidateId);
@@ -195,11 +199,11 @@ export class CVStorageService extends BaseService {
       .from(this.BUCKET_NAME)
       .getPublicUrl(fileName);
 
-    // Update candidate resume_url
+    // Update candidate cv_url
     const { error: updateError } = await supabase
       .from('candidates')
       .update({ 
-        resume_url: publicUrl,
+        cv_url: publicUrl,
         updated_at: new Date().toISOString()
       })
       .eq('id', candidateId);
@@ -230,7 +234,7 @@ export class CVStorageService extends BaseService {
       async () => {
         const { data, error } = await supabase
           .from('candidates')
-          .select('resume_url')
+          .select('cv_url')
           .eq('id', candidateId)
           .single();
 
@@ -238,7 +242,7 @@ export class CVStorageService extends BaseService {
           throw error;
         }
 
-        return data?.resume_url || null;
+        return data?.cv_url || null;
       },
       'getCVUrl',
       { candidateId }
@@ -284,11 +288,11 @@ export class CVStorageService extends BaseService {
           }
         }
 
-        // Clear resume_url in database
+        // Clear cv_url in database
         const { error: updateError } = await supabase
           .from('candidates')
           .update({ 
-            resume_url: null,
+            cv_url: null,
             updated_at: new Date().toISOString()
           })
           .eq('id', candidateId);
@@ -377,7 +381,7 @@ export class CVStorageService extends BaseService {
         const { count, error } = await supabase
           .from('candidates')
           .select('*', { count: 'exact', head: true })
-          .not('resume_url', 'is', null);
+          .not('cv_url', 'is', null);
 
         if (error) throw error;
 

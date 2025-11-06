@@ -41,7 +41,7 @@ export function CVViewerDialog({
     try {
       const { data, error } = await supabase
         .from('candidates')
-        .select('resume_url')
+        .select('cv_url')
         .eq('id', candidateId)
         .single();
       
@@ -50,8 +50,8 @@ export function CVViewerDialog({
         throw error;
       }
       
-      console.log('📦 [CVViewerDialog] CV URL:', data?.resume_url || 'null');
-      setCvUrl(data?.resume_url || null);
+      console.log('📦 [CVViewerDialog] CV URL:', data?.cv_url || 'null');
+      setCvUrl(data?.cv_url || null);
     } catch (error) {
       console.error('Failed to fetch CV:', error);
       toast({

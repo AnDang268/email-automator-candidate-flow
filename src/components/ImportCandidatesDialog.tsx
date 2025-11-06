@@ -38,6 +38,8 @@ import {
   CheckCircle,
   XCircle,
   AlertTriangle,
+  Cloud,
+  Link as LinkIcon,
   AlertCircle,
   Download,
   Users,
@@ -77,6 +79,7 @@ import RealTimeUploadValidator, { UploadValidationResult } from "./RealTimeUploa
 import CVTemplateGuidance from "./CVTemplateGuidance";
 import { cvImportEmailNotificationService } from "@/services/cvImportEmailNotificationService";
 import { VietnameseCVData } from "@/services/vietnameseCVExtractor";
+import { cvStorageService } from "@/services/cvStorageService";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -150,6 +153,10 @@ export function ImportCandidatesDialog({
   const [extractionWarnings, setExtractionWarnings] = useState<string[]>([]);
   const [uploadValidation, setUploadValidation] = useState<UploadValidationResult | null>(null);
   const [useRealTimeValidation, setUseRealTimeValidation] = useState(true);
+  
+  // CV Storage options
+  const [cvStorageOption, setCvStorageOption] = useState<'none' | 'auto_upload' | 'external_url'>('auto_upload');
+  const [externalCvUrl, setExternalCvUrl] = useState('');
   
   const { toast } = useToast();
 
@@ -1791,6 +1798,86 @@ export function ImportCandidatesDialog({
       candidateId = newCandidate.id;
       console.log('✅ Candidate created successfully:', newCandidate);
 
+      // 🚀 CV Storage handling based on user choice
+      if (cvStorageOption === 'auto_upload' && selectedFile && 
+          (selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf') || 
+           selectedFile.type.includes('word') || selectedFile.name.toLowerCase().endsWith('.docx'))) {
+        try {
+          console.log('📄 Auto-uploading CV file to Supabase Storage for candidate:', candidateId);
+          const cvUploadResult = await cvStorageService.uploadCV(candidateId, selectedFile);
+          
+          if (cvUploadResult.success && cvUploadResult.data?.url) {
+            console.log('✅ CV uploaded successfully:', cvUploadResult.data.url);
+            toast({
+              title: "✅ CV đã được lưu",
+              description: "File CV gốc đã được upload lên Supabase Storage",
+              variant: "default",
+            });
+          } else {
+            console.warn('⚠️ CV upload failed:', cvUploadResult.error);
+            toast({
+              title: "⚠️ Không thể lưu CV",
+              description: "Ứng viên đã được import nhưng CV gốc chưa được lưu trữ",
+              variant: "default",
+            });
+          }
+        } catch (cvError) {
+          console.error('❌ CV upload error:', cvError);
+          
+          // Provide specific error messages for common issues
+          let errorMessage = "Ứng viên đã được import nhưng có lỗi khi lưu CV gốc";
+          if (cvError?.message?.includes('not found')) {
+            errorMessage = "Bucket 'candidates-cvs' chưa được tạo. Vui lòng tạo bucket trong Supabase Dashboard trước.";
+          } else if (cvError?.message?.includes('timeout')) {
+            errorMessage = "Upload timeout. File quá lớn hoặc kết nối chậm.";
+          } else if (cvError?.message?.includes('permission')) {
+            errorMessage = "Không có quyền truy cập storage. Kiểm tra RLS policies.";
+          }
+          
+          toast({
+            title: "⚠️ Lỗi lưu CV",
+            description: errorMessage,
+            variant: "destructive",
+          });
+        }
+      } else if (cvStorageOption === 'external_url' && externalCvUrl.trim()) {
+        try {
+          console.log('🔗 Saving external CV URL for candidate:', candidateId);
+          const urlSaveResult = await cvStorageService.saveCVUrl(candidateId, externalCvUrl.trim());
+          
+          if (urlSaveResult.success) {
+            console.log('✅ External CV URL saved successfully');
+            toast({
+              title: "✅ CV URL đã được lưu",
+              description: "Link CV đã được lưu thành công",
+              variant: "default",
+            });
+          } else {
+            console.warn('⚠️ CV URL save failed:', urlSaveResult.error);
+            toast({
+              title: "⚠️ Không thể lưu CV URL",
+              description: "Ứng viên đã được import nhưng CV URL chưa được lưu",
+              variant: "default",
+            });
+          }
+        } catch (urlError) {
+          console.error('❌ CV URL save error:', urlError);
+          
+          let errorMessage = "Ứng viên đã được import nhưng có lỗi khi lưu CV URL";
+          if (urlError?.message?.includes('Invalid URL')) {
+            errorMessage = "URL không hợp lệ. Vui lòng kiểm tra định dạng URL.";
+          } else if (urlError?.message?.includes('timeout')) {
+            errorMessage = "Lưu URL timeout. Vui lòng thử lại.";
+          }
+          
+          toast({
+            title: "⚠️ Lỗi lưu CV URL",
+            description: errorMessage,
+            variant: "destructive",
+          });
+        }
+      }
+
       // Try to create candidate profile - don't fail entire import if this fails
       try {
         await createCandidateProfile(candidateId, profileData, extractedText);
@@ -2283,6 +2370,124 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   <AlertDescription className="text-sm">
                     📄 Sử dụng phương pháp regex để trích xuất dữ liệu. Miễn phí
                     nhưng độ chính xác thấp hơn.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* CV Storage Options */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                Lưu trữ CV
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Chọn cách thức lưu trữ file CV gốc sau khi import
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3">
+                {/* Auto Upload Option */}
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    id="auto_upload"
+                    name="cvStorage"
+                    value="auto_upload"
+                    checked={cvStorageOption === 'auto_upload'}
+                    onChange={(e) => setCvStorageOption(e.target.value as 'auto_upload')}
+                    className="mt-1"
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="auto_upload" className="text-sm font-medium cursor-pointer">
+                      🚀 Tự động upload lên Supabase Storage
+                    </Label>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      File CV sẽ được upload và lưu trữ an toàn. Không lo link hết hạn.
+                    </p>
+                  </div>
+                </div>
+
+                {/* External URL Option */}
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    id="external_url"
+                    name="cvStorage"
+                    value="external_url"
+                    checked={cvStorageOption === 'external_url'}
+                    onChange={(e) => setCvStorageOption(e.target.value as 'external_url')}
+                    className="mt-1"
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="external_url" className="text-sm font-medium cursor-pointer">
+                      🔗 Lưu link CV từ nguồn ngoài
+                    </Label>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Nhập URL đến CV từ Google Drive, Dropbox, hoặc website
+                    </p>
+                    {cvStorageOption === 'external_url' && (
+                      <div className="mt-2">
+                        <Input
+                          placeholder="https://drive.google.com/file/d/... hoặc https://dropbox.com/..."
+                          value={externalCvUrl}
+                          onChange={(e) => setExternalCvUrl(e.target.value)}
+                          className="text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* No Storage Option */}
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    id="none"
+                    name="cvStorage"
+                    value="none"
+                    checked={cvStorageOption === 'none'}
+                    onChange={(e) => setCvStorageOption(e.target.value as 'none')}
+                    className="mt-1"
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="none" className="text-sm font-medium cursor-pointer">
+                      ❌ Không lưu CV gốc
+                    </Label>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Chỉ trích xuất thông tin, không lưu file CV gốc
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Storage Mode Info */}
+              {cvStorageOption === 'auto_upload' && (
+                <Alert>
+                  <Cloud className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    ✅ <strong>Supabase Storage:</strong> File được bảo mật với RLS policies, tốc độ nhanh qua CDN.
+                    Free tier: 1GB (~1000 CVs).
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {cvStorageOption === 'external_url' && (
+                <Alert>
+                  <LinkIcon className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    ⚠️ <strong>External URL:</strong> Tiết kiệm storage nhưng link có thể hết hạn nếu file bị xóa/thay đổi permission.
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {cvStorageOption === 'none' && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    ⚠️ <strong>Không lưu CV:</strong> Bạn sẽ không thể xem lại file CV gốc sau khi import.
                   </AlertDescription>
                 </Alert>
               )}

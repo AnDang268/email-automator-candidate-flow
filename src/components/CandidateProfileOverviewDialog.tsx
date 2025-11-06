@@ -117,9 +117,6 @@ export function CandidateProfileOverviewDialog({
     fetchData().finally(() => {
       clearTimeout(timeoutId);
     });
-    };
-
-    fetchData();
   }, [candidateId, open, onOpenChange]);
 
   const handlePrint = () => {
