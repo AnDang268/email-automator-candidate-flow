@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -113,7 +113,8 @@ export function CandidateDetailDialog({
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
   const [showFullProfile, setShowFullProfile] = useState(false);
-  const [showCVViewer, setShowCVViewer] = useState(false); // ⭐ NEW: CV Viewer state
+  const [showCVViewer, setShowCVViewer] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>('profile'); // ⭐ Force control tab state
 
   // 🐛 DEBUG: Log render cycle
   // console.log('🎨 [CandidateDetailDialog] RENDER:', { 
@@ -159,19 +160,67 @@ export function CandidateDetailDialog({
 
       // Set profile data directly - NO JSON PARSING
       console.log('💾 [CandidateDetailDialog] Setting profile data...');
-      setProfile(data);
-      console.log('✅ [CandidateDetailDialog] Profile set successfully');
+      
+      // ⭐ ATOMIC UPDATE: Set profile and loading in single batch
+      React.startTransition(() => {
+        setProfile(data);
+        setLoading(false);
+      });
+      
+      console.log('✅ [CandidateDetailDialog] Profile and loading state updated atomically');
+      
+      // ⭐ DEBUG: Log profile fields to check if data is complete
+      if (data) {
+        console.log('📊 [CandidateDetailDialog] Profile fields:', {
+          birthday: !!data.birthday,
+          nationality: !!data.nationality,
+          phone_number: !!data.phone_number,
+          experience_years: !!data.experience_years,
+          career_objectives: !!data.career_objectives,
+          education: !!data.education,
+          certifications: !!data.certifications,
+          language_skills: !!data.language_skills
+        });
+      }
+      
+      return; // ⭐ Early return to skip finally block setLoading
       
     } catch (error) {
       console.error("❌ [CandidateDetailDialog] Unexpected error:", error);
     } finally {
-      console.log('🏁 [CandidateDetailDialog] Setting loading = false');
+      // ⭐ Only set loading=false if we didn't already do it in success case
       if (!signal?.aborted) {
-        setLoading(false);
+        console.log('🏁 [CandidateDetailDialog] Finally block - checking if loading needs to be set to false');
+        
+        // Use setTimeout to ensure this runs after success case atomic update
+        setTimeout(() => {
+          setLoading(false);
+          console.log('🎯 [CandidateDetailDialog] FINAL loading set to false in finally block');
+        }, 0);
       }
     }
   };
 
+  // ⭐ Separate useEffect for tab control (no cleanup needed)
+  useEffect(() => {
+    if (open) {
+      console.log('📑 [CandidateDetailDialog] Setting active tab to profile');
+      setActiveTab('profile');
+    }
+  }, [open]);
+
+  // ⭐ DEBUG: Track state changes
+  useEffect(() => {
+    console.log('🔄 [CandidateDetailDialog] STATE CHANGE:', {
+      loading,
+      hasProfile: !!profile,
+      profileIsNull: profile === null,
+      activeTab,
+      candidateId: candidate?.id
+    });
+  }, [loading, profile, activeTab, candidate?.id]);
+
+  // ⭐ Separate useEffect for profile fetching (with cleanup)
   useEffect(() => {
     console.log('🔄 [CandidateDetailDialog] useEffect triggered', { 
       candidateId: candidate?.id, 
@@ -179,7 +228,7 @@ export function CandidateDetailDialog({
     });
     
     if (!candidate?.id || !open) {
-      // Don't clear profile here - causes infinite loop
+      console.log('⏸️ [CandidateDetailDialog] No candidate or dialog closed');
       return;
     }
 
@@ -315,7 +364,7 @@ export function CandidateDetailDialog({
           </div>
         </div>
 
-        <Tabs defaultValue="profile" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
             <TabsTrigger value="profile">Hồ sơ chi tiết</TabsTrigger>

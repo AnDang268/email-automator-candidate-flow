@@ -1,55 +1,37 @@
--- Check full profile data for the imported candidate
+-- Check candidate profile data for the candidate in logs
 SELECT 
-  -- Cá nhân
-  full_name,
-  email,
-  phone,
-  birthday,
-  date_of_birth,
-  gender,
-  marital_status,
-  nationality,
-  address,
-  
-  -- Nghề nghiệp  
-  current_position,
-  current_company,
-  career_level,
-  experience_years,
-  job_type,
-  salary_expectation_low,
-  salary_expectation_high,
-  availability_date,
-  preferred_location,
-  preferred_industries,
-  career_objectives,
-  
-  -- Học vấn
-  education,
-  education_level,
-  major,
-  
-  -- Kỹ năng
-  skills,
-  language_skills,
-  technical_skills,
-  soft_skills,
-  certs,
-  
-  -- Kinh nghiệm
-  work_history,
-  work_experience,
-  achievements,
-  projects,
-  awards,
-  
-  -- Khác
-  cv_summary,
-  portfolio_url,
-  linkedin_url,
-  facebook_url,
-  professional_references,
-  hobbies,
-  notes
-FROM candidate_profiles
-WHERE candidate_id = '45eea3da-c29a-4f86-ac6f-370cf5a6298b';
+  cp.id,
+  cp.candidate_id,
+  c.full_name,
+  cp.birthday,
+  cp.nationality,
+  cp.gender,
+  cp.phone_number,
+  cp.current_address,
+  cp.experience_years,
+  cp.career_objectives,
+  CASE 
+    WHEN cp.education IS NULL THEN 'NULL'
+    WHEN cp.education::text = '[]' THEN 'EMPTY ARRAY'
+    WHEN cp.education::text = '{}' THEN 'EMPTY OBJECT'
+    ELSE 'HAS DATA: ' || LEFT(cp.education::text, 100)
+  END as education_status,
+  CASE 
+    WHEN cp.certifications IS NULL THEN 'NULL'
+    WHEN cp.certifications::text = '[]' THEN 'EMPTY ARRAY'
+    WHEN cp.certifications::text = '{}' THEN 'EMPTY OBJECT'
+    ELSE 'HAS DATA: ' || LEFT(cp.certifications::text, 100)
+  END as certifications_status,
+  CASE 
+    WHEN cp.language_skills IS NULL THEN 'NULL'
+    WHEN cp.language_skills::text = '[]' THEN 'EMPTY ARRAY'
+    WHEN cp.language_skills::text = '{}' THEN 'EMPTY OBJECT'
+    ELSE 'HAS DATA: ' || LEFT(cp.language_skills::text, 100)
+  END as language_skills_status
+FROM candidate_profiles cp
+LEFT JOIN candidates c ON c.id = cp.candidate_id
+WHERE cp.candidate_id IN (
+  '438b088d-40c5-47cc-b96d-f31a3a5fb208',
+  '822649cc-98dc-4087-831d-b55e34102d9c'
+)
+ORDER BY cp.created_at DESC;
