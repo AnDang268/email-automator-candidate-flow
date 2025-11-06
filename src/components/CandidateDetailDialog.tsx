@@ -204,6 +204,15 @@ export function CandidateDetailDialog({
       activeTab,
       candidateId: candidate?.id
     });
+    
+    // ⭐ EXPLICIT RENDER STATE LOG
+    if (!loading && profile) {
+      console.log('✅ SHOULD RENDER PROFILE NOW!', { profileKeys: Object.keys(profile || {}) });
+    } else if (loading) {
+      console.log('⏳ SHOULD RENDER LOADING...');
+    } else {
+      console.log('❌ SHOULD RENDER NO PROFILE...');
+    }
   }, [loading, profile, activeTab, candidate?.id]);
 
   // ⭐ Separate useEffect for profile fetching (with cleanup)
@@ -525,25 +534,16 @@ export function CandidateDetailDialog({
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
-            {(() => {
-              console.log('🎯 RENDER DECISION:', { loading, hasProfile: !!profile, profileData: profile ? 'HAS DATA' : 'NULL' });
-              
-              if (loading) {
-                console.log('➡️ Rendering LOADING state');
-                return (
-                  <Card>
-                    <CardContent className="pt-6">
-                      <p className="text-center text-muted-foreground">
-                        Đang tải thông tin...
-                      </p>
-                    </CardContent>
-                  </Card>
-                );
-              }
-              
-              if (profile) {
-                console.log('➡️ Rendering PROFILE CONTENT');
-                return (
+            {/* ⭐ CACHE BUSTER DEBUG */}
+            {console.log('🔥 PROFILE TAB RENDER [v26ac9ef-' + Date.now() + ']:', { 
+              loading, 
+              hasProfile: !!profile, 
+              candidateId: candidate?.id,
+              condition: !loading && profile 
+            })}
+            
+            {/* ⭐ SIMPLE FORCE RENDER - Skip complex conditions */}
+            {!loading && profile && (
               <>
                 <Card>
                   <CardHeader>
@@ -874,30 +874,39 @@ export function CandidateDetailDialog({
                   </Card>
                 )}
               </>
-                );
-              }
-              
-              console.log('➡️ Rendering NO PROFILE state');
-              return (
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="text-center">
-                      <p className="text-muted-foreground mb-4">
-                        Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
-                      </p>
-                      <Button
-                        onClick={() => setEditDialogOpen(true)}
-                        size="sm"
-                        className="flex items-center gap-2 mx-auto"
-                      >
-                        <Edit className="h-4 w-4" />
-                        Tạo hồ sơ chi tiết
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })()}
+            )}
+            
+            {/* ⭐ LOADING STATE */}
+            {loading && (
+              <Card>
+                <CardContent className="pt-6">
+                  <p className="text-center text-muted-foreground">
+                    Đang tải thông tin... [DEBUG v26ac9ef]
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* ⭐ NO PROFILE STATE */}
+            {!loading && !profile && (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="text-center">
+                    <p className="text-muted-foreground mb-4">
+                      Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
+                    </p>
+                    <Button
+                      onClick={() => setEditDialogOpen(true)}
+                      size="sm"
+                      className="flex items-center gap-2 mx-auto"
+                    >
+                      <Edit className="h-4 w-4" />
+                      Tạo hồ sơ chi tiết
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
         </Tabs>
 
