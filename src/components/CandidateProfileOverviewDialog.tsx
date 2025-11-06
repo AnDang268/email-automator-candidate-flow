@@ -79,10 +79,20 @@ export function CandidateProfileOverviewDialog({
 
         console.log('✅ Candidate data loaded:', candidateData.full_name);
 
-        // Fetch profile data (may not exist)
+        // Fetch profile data (may not exist) - Direct query for reliability
         console.log('🔍 Fetching candidate profile...');
-        const profileResult = await CandidateProfileService.getCandidateProfile(candidateId);
-        console.log('✅ Profile result:', profileResult ? 'Found' : 'Not found');
+        const { data: profileData, error: profileError } = await supabase
+          .from("candidate_profiles")
+          .select("*")
+          .eq("candidate_id", candidateId)
+          .maybeSingle();
+
+        if (profileError) {
+          console.warn('⚠️ Profile fetch error (not critical):', profileError);
+        }
+        
+        console.log('✅ Profile result:', profileData ? 'Found' : 'Not found');
+        const profileResult = profileData;
         
         setData({ candidate: candidateData, profile: profileResult });
       } catch (error) {
@@ -93,6 +103,7 @@ export function CandidateProfileOverviewDialog({
         // Still close dialog on error
         setTimeout(() => onOpenChange(false), 1500);
       } finally {
+        console.log('🏁 [CandidateProfileOverviewDialog] Setting loading = false');
         setIsLoading(false);
       }
     };
@@ -112,12 +123,13 @@ export function CandidateProfileOverviewDialog({
   };
 
   if (isLoading) {
+    console.log('🔄 [CandidateProfileOverviewDialog] Rendering loading state');
     return createPortal(
       <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center">
         <div className="bg-white rounded-lg p-12 shadow-2xl">
           <div className="text-center space-y-4">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="text-sm text-muted-foreground">Đang tải hồ sơ...</p>
+            <p className="text-sm text-muted-foreground">Đang tải hồ sơ... [DEBUG v2]</p>
           </div>
         </div>
       </div>,

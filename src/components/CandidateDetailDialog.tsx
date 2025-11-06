@@ -207,11 +207,21 @@ export function CandidateDetailDialog({
     
     // ⭐ EXPLICIT RENDER STATE LOG
     if (!loading && profile) {
-      console.log('✅ SHOULD RENDER PROFILE NOW!', { profileKeys: Object.keys(profile || {}) });
+      console.log('✅ SHOULD RENDER PROFILE NOW!', { 
+        profileKeys: Object.keys(profile || {}),
+        profileType: typeof profile,
+        profileValue: profile
+      });
     } else if (loading) {
       console.log('⏳ SHOULD RENDER LOADING...');
     } else {
-      console.log('❌ SHOULD RENDER NO PROFILE...');
+      console.log('❌ SHOULD RENDER NO PROFILE...', { 
+        loading, 
+        profile, 
+        profileType: typeof profile,
+        profileNull: profile === null,
+        profileUndefined: profile === undefined
+      });
     }
   }, [loading, profile, activeTab, candidate?.id]);
 
@@ -876,8 +886,8 @@ export function CandidateDetailDialog({
               </>
             )}
             
-            {/* ⭐ LOADING STATE */}
-            {loading && (
+            {/* ⭐ LOADING STATE - Only show if NOT showing profile */}
+            {loading && !profile && (
               <Card>
                 <CardContent className="pt-6">
                   <p className="text-center text-muted-foreground">
