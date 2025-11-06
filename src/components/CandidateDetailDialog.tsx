@@ -891,7 +891,10 @@ export function CandidateDetailDialog({
               <Card>
                 <CardContent className="pt-6">
                   <p className="text-center text-muted-foreground">
-                    Đang tải thông tin... [DEBUG v26ac9ef]
+                    Đang tải hồ sơ... [DEBUG v3 - {Date.now()}]
+                  </p>
+                  <p className="text-xs text-center text-muted-foreground mt-2">
+                    Candidate ID: {candidate?.id}
                   </p>
                 </CardContent>
               </Card>
