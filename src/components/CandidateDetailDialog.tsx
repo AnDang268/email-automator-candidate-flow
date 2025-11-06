@@ -160,14 +160,8 @@ export function CandidateDetailDialog({
 
       // Set profile data directly - NO JSON PARSING
       console.log('💾 [CandidateDetailDialog] Setting profile data...');
-      
-      // ⭐ ATOMIC UPDATE: Set profile and loading in single batch
-      React.startTransition(() => {
-        setProfile(data);
-        setLoading(false);
-      });
-      
-      console.log('✅ [CandidateDetailDialog] Profile and loading state updated atomically');
+      setProfile(data);
+      console.log('✅ [CandidateDetailDialog] Profile set successfully');
       
       // ⭐ DEBUG: Log profile fields to check if data is complete
       if (data) {
@@ -183,20 +177,12 @@ export function CandidateDetailDialog({
         });
       }
       
-      return; // ⭐ Early return to skip finally block setLoading
-      
     } catch (error) {
       console.error("❌ [CandidateDetailDialog] Unexpected error:", error);
     } finally {
-      // ⭐ Only set loading=false if we didn't already do it in success case
+      console.log('🏁 [CandidateDetailDialog] Setting loading = false');
       if (!signal?.aborted) {
-        console.log('🏁 [CandidateDetailDialog] Finally block - checking if loading needs to be set to false');
-        
-        // Use setTimeout to ensure this runs after success case atomic update
-        setTimeout(() => {
-          setLoading(false);
-          console.log('🎯 [CandidateDetailDialog] FINAL loading set to false in finally block');
-        }, 0);
+        setLoading(false);
       }
     }
   };
@@ -539,15 +525,25 @@ export function CandidateDetailDialog({
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
-            {loading ? (
-              <Card>
-                <CardContent className="pt-6">
-                  <p className="text-center text-muted-foreground">
-                    Đang tải thông tin...
-                  </p>
-                </CardContent>
-              </Card>
-            ) : profile ? (
+            {(() => {
+              console.log('🎯 RENDER DECISION:', { loading, hasProfile: !!profile, profileData: profile ? 'HAS DATA' : 'NULL' });
+              
+              if (loading) {
+                console.log('➡️ Rendering LOADING state');
+                return (
+                  <Card>
+                    <CardContent className="pt-6">
+                      <p className="text-center text-muted-foreground">
+                        Đang tải thông tin...
+                      </p>
+                    </CardContent>
+                  </Card>
+                );
+              }
+              
+              if (profile) {
+                console.log('➡️ Rendering PROFILE CONTENT');
+                return (
               <>
                 <Card>
                   <CardHeader>
@@ -878,25 +874,30 @@ export function CandidateDetailDialog({
                   </Card>
                 )}
               </>
-            ) : (
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="text-center">
-                    <p className="text-muted-foreground mb-4">
-                      Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
-                    </p>
-                    <Button
-                      onClick={() => setEditDialogOpen(true)}
-                      size="sm"
-                      className="flex items-center gap-2 mx-auto"
-                    >
-                      <Edit className="h-4 w-4" />
-                      Tạo hồ sơ chi tiết
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+                );
+              }
+              
+              console.log('➡️ Rendering NO PROFILE state');
+              return (
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="text-center">
+                      <p className="text-muted-foreground mb-4">
+                        Chưa có thông tin hồ sơ chi tiết cho ứng viên này.
+                      </p>
+                      <Button
+                        onClick={() => setEditDialogOpen(true)}
+                        size="sm"
+                        className="flex items-center gap-2 mx-auto"
+                      >
+                        <Edit className="h-4 w-4" />
+                        Tạo hồ sơ chi tiết
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })()}
           </TabsContent>
         </Tabs>
 
