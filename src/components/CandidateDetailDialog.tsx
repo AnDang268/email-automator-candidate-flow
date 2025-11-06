@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { getCVStatus, getCVButtonText } from "@/utils/cvHelpers";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -187,53 +188,16 @@ export function CandidateDetailDialog({
     }
   };
 
-  // ⭐ Separate useEffect for tab control (no cleanup needed)
+  // Set default tab when dialog opens
   useEffect(() => {
     if (open) {
-      console.log('📑 [CandidateDetailDialog] Setting active tab to profile');
       setActiveTab('profile');
     }
   }, [open]);
 
-  // ⭐ DEBUG: Track state changes
+  // Fetch profile when dialog opens or candidate changes
   useEffect(() => {
-    console.log('🔄 [CandidateDetailDialog] STATE CHANGE:', {
-      loading,
-      hasProfile: !!profile,
-      profileIsNull: profile === null,
-      activeTab,
-      candidateId: candidate?.id
-    });
-    
-    // ⭐ EXPLICIT RENDER STATE LOG
-    if (!loading && profile) {
-      console.log('✅ SHOULD RENDER PROFILE NOW!', { 
-        profileKeys: Object.keys(profile || {}),
-        profileType: typeof profile,
-        profileValue: profile
-      });
-    } else if (loading) {
-      console.log('⏳ SHOULD RENDER LOADING...');
-    } else {
-      console.log('❌ SHOULD RENDER NO PROFILE...', { 
-        loading, 
-        profile, 
-        profileType: typeof profile,
-        profileNull: profile === null,
-        profileUndefined: profile === undefined
-      });
-    }
-  }, [loading, profile, activeTab, candidate?.id]);
-
-  // ⭐ Separate useEffect for profile fetching (with cleanup)
-  useEffect(() => {
-    console.log('🔄 [CandidateDetailDialog] useEffect triggered', { 
-      candidateId: candidate?.id, 
-      open
-    });
-    
     if (!candidate?.id || !open) {
-      console.log('⏸️ [CandidateDetailDialog] No candidate or dialog closed');
       return;
     }
 
@@ -341,10 +305,19 @@ export function CandidateDetailDialog({
               onClick={() => setShowCVViewer(true)}
               size="sm"
               variant="outline"
-              className="flex items-center gap-2 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-700"
+              className={`flex items-center gap-2 ${
+                getCVStatus(candidate.cv_url).hasCV
+                  ? "hover:bg-purple-50 hover:border-purple-300 hover:text-purple-700" 
+                  : "hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 border-orange-200"
+              }`}
             >
               <FileText className="h-4 w-4" />
-              Xem CV gốc
+              {getCVButtonText(candidate.cv_url)}
+              {!getCVStatus(candidate.cv_url).hasCV && (
+                <span className="ml-1 px-1.5 py-0.5 text-xs bg-orange-100 text-orange-600 rounded">
+                  !
+                </span>
+              )}
             </Button>
             {can.changeStatus() && (
               <Button
@@ -454,37 +427,75 @@ export function CandidateDetailDialog({
                   </div>
                 </div>
 
+                <Separator />
+                
+                {/* CV Status Section */}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Trạng thái CV
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {(() => {
+                      const cvStatus = getCVStatus(candidate.cv_url);
+                      return cvStatus.hasCV ? (
+                        <>
+                          <Badge variant={cvStatus.badgeVariant} className={cvStatus.badgeColor}>
+                            <FileText className="h-3 w-3 mr-1" />
+                            {cvStatus.displayText}
+                          </Badge>
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="p-0 h-auto text-xs text-primary hover:underline"
+                            onClick={() => setShowCVViewer(true)}
+                          >
+                            Xem ngay
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Badge variant={cvStatus.badgeVariant} className={cvStatus.badgeColor}>
+                            <FileText className="h-3 w-3 mr-1" />
+                            {cvStatus.displayText}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            Ứng viên cũ chưa upload CV
+                          </span>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                {/* Links Section */}
                 {(candidate.linkedin_url || candidate.cv_url) && (
-                  <>
-                    <Separator />
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium text-muted-foreground">
-                        Liên kết
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {candidate.linkedin_url && (
-                          <a
-                            href={candidate.linkedin_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm text-primary hover:underline"
-                          >
-                            LinkedIn Profile
-                          </a>
-                        )}
-                        {candidate.cv_url && (
-                          <a
-                            href={candidate.cv_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm text-primary hover:underline"
-                          >
-                            CV/Resume
-                          </a>
-                        )}
-                      </div>
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Liên kết
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {candidate.linkedin_url && (
+                        <a
+                          href={candidate.linkedin_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-primary hover:underline"
+                        >
+                          LinkedIn Profile
+                        </a>
+                      )}
+                      {candidate.cv_url && (
+                        <a
+                          href={candidate.cv_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-primary hover:underline"
+                        >
+                          CV/Resume
+                        </a>
+                      )}
                     </div>
-                  </>
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -544,16 +555,8 @@ export function CandidateDetailDialog({
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-4">
-            {/* ⭐ CACHE BUSTER DEBUG */}
-            {console.log('🔥 PROFILE TAB RENDER [v26ac9ef-' + Date.now() + ']:', { 
-              loading, 
-              hasProfile: !!profile, 
-              candidateId: candidate?.id,
-              condition: !loading && profile 
-            })}
-            
-            {/* ⭐ SIMPLE FORCE RENDER - Skip complex conditions */}
-            {!loading && profile && (
+            {/* Profile Content - Show when profile exists */}
+            {profile && (
               <>
                 <Card>
                   <CardHeader>
@@ -886,16 +889,14 @@ export function CandidateDetailDialog({
               </>
             )}
             
-            {/* ⭐ LOADING STATE - Only show if NOT showing profile */}
-            {loading && !profile && (
+            {/* Loading State - Show when loading and no profile */}
+            {loading && (
               <Card>
                 <CardContent className="pt-6">
-                  <p className="text-center text-muted-foreground">
-                    Đang tải hồ sơ... [DEBUG v3 - {Date.now()}]
-                  </p>
-                  <p className="text-xs text-center text-muted-foreground mt-2">
-                    Candidate ID: {candidate?.id}
-                  </p>
+                  <div className="flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mr-2"></div>
+                    <p className="text-muted-foreground">Đang tải hồ sơ...</p>
+                  </div>
                 </CardContent>
               </Card>
             )}
@@ -949,7 +950,7 @@ export function CandidateDetailDialog({
         />
       </DialogContent>
 
-      {/* ⭐ Full Profile Overview Dialog - RE-ENABLED with timeout fix */}
+      {/* ⭐ Full Profile Overview Dialog - RE-ENABLED with improved timeout */}
       {candidate && (
         <CandidateProfileOverviewDialog
           open={showFullProfile}

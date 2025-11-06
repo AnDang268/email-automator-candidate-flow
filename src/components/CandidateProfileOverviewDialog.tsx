@@ -23,9 +23,10 @@ import {
   Calendar,
   Printer,
   Download,
-  Edit
+  Edit,
+  AlertTriangle
 } from "lucide-react";
-import { CandidateProfileService } from "@/services/candidateProfileService";
+// import { CandidateProfileService } from "@/services/candidateProfileService";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Candidate } from "@/types/database";
@@ -52,6 +53,21 @@ export function CandidateProfileOverviewDialog({
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<ProfileData | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
+
+  // ⚠️ Emergency fallback: Auto-close if stuck loading for too long
+  useEffect(() => {
+    if (!open) return;
+    
+    const emergencyTimeout = setTimeout(() => {
+      if (isLoading) {
+        console.warn('🚨 Emergency timeout: Force closing stuck dialog');
+        setIsLoading(false);
+        onOpenChange(false);
+      }
+    }, 8000); // 8 second emergency timeout
+    
+    return () => clearTimeout(emergencyTimeout);
+  }, [open, isLoading, onOpenChange]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -108,15 +124,21 @@ export function CandidateProfileOverviewDialog({
       }
     };
 
-    // ⭐ Add timeout fallback to prevent infinite loading
+    // ⭐ Execute with timeout protection
     const timeoutId = setTimeout(() => {
-      console.warn('⚠️ [CandidateProfileOverviewDialog] Fetch timeout, force closing loading');
+      console.warn('⚠️ [CandidateProfileOverviewDialog] Fetch timeout (5s), force closing loading');
       setIsLoading(false);
-    }, 10000); // 10 second timeout
+    }, 5000); // Reduced to 5 second timeout
 
-    fetchData().finally(() => {
-      clearTimeout(timeoutId);
-    });
+    fetchData()
+      .catch((error) => {
+        console.error('❌ [CandidateProfileOverviewDialog] Fetch failed:', error);
+        setIsLoading(false);
+      })
+      .finally(() => {
+        clearTimeout(timeoutId);
+        console.log('🏁 [CandidateProfileOverviewDialog] Fetch completed, cleared timeout');
+      });
   }, [candidateId, open, onOpenChange]);
 
   const handlePrint = () => {
@@ -134,10 +156,23 @@ export function CandidateProfileOverviewDialog({
     console.log('🔄 [CandidateProfileOverviewDialog] Rendering loading state');
     return createPortal(
       <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center">
-        <div className="bg-white rounded-lg p-12 shadow-2xl">
+        <div className="bg-white rounded-lg p-8 shadow-2xl max-w-sm">
           <div className="text-center space-y-4">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="text-sm text-muted-foreground">Đang tải hồ sơ... [DEBUG v2]</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+            <div className="space-y-2">
+              <p className="font-medium">Đang tải hồ sơ chi tiết</p>
+              <p className="text-xs text-muted-foreground">Vui lòng đợi trong giây lát...</p>
+            </div>
+            <button
+              onClick={() => {
+                console.log('🚫 User cancelled loading');
+                setIsLoading(false);
+                onOpenChange(false);
+              }}
+              className="text-xs text-muted-foreground hover:text-foreground underline"
+            >
+              Hủy
+            </button>
           </div>
         </div>
       </div>,
@@ -148,10 +183,25 @@ export function CandidateProfileOverviewDialog({
   if (!data) {
     return createPortal(
       <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center" onClick={() => onOpenChange(false)}>
-        <div className="bg-white rounded-lg p-12 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-          <div className="text-center">
-            <p className="text-muted-foreground">Không tìm thấy thông tin hồ sơ</p>
-            <Button onClick={() => onOpenChange(false)} className="mt-4">Đóng</Button>
+        <div className="bg-white rounded-lg p-8 shadow-2xl max-w-md" onClick={(e) => e.stopPropagation()}>
+          <div className="text-center space-y-4">
+            <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6 text-red-600" />
+            </div>
+            <div className="space-y-2">
+              <h3 className="font-semibold">Không tải được hồ sơ</h3>
+              <p className="text-sm text-muted-foreground">
+                Không thể tải thông tin chi tiết của ứng viên. Có thể do lỗi kết nối hoặc dữ liệu không tồn tại.
+              </p>
+            </div>
+            <div className="flex gap-2 justify-center">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                Đóng
+              </Button>
+              <Button onClick={() => window.location.reload()}>
+                Tải lại trang
+              </Button>
+            </div>
           </div>
         </div>
       </div>,

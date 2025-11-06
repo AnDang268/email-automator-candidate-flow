@@ -95,17 +95,34 @@ export function CVViewerDialog({
     window.open(cvUrl, '_blank', 'noopener,noreferrer');
   };
 
-  // Check if URL is a PDF or needs Google Docs viewer
+  // Enhanced viewer URL logic for different file formats
   const getViewerUrl = (url: string) => {
     if (!url) return '';
     
-    // If it's already a PDF, use it directly
-    if (url.toLowerCase().endsWith('.pdf')) {
+    const lowerUrl = url.toLowerCase();
+    
+    // Direct PDF viewing
+    if (lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf')) {
       return url;
     }
     
-    // For other formats (DOCX, etc.), use Google Docs viewer
-    return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+    // Google Drive special handling
+    if (url.includes('drive.google.com')) {
+      // Convert Google Drive sharing URL to embedded viewer
+      const fileIdMatch = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      if (fileIdMatch) {
+        return `https://drive.google.com/file/d/${fileIdMatch[1]}/preview`;
+      }
+    }
+    
+    // Microsoft Office formats via Google Docs viewer
+    if (lowerUrl.endsWith('.docx') || lowerUrl.endsWith('.doc') || 
+        lowerUrl.endsWith('.xlsx') || lowerUrl.endsWith('.pptx')) {
+      return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
+    }
+    
+    // Fallback: try direct access first, then Google Docs viewer
+    return url;
   };
 
   return (
@@ -159,16 +176,47 @@ export function CVViewerDialog({
               loading="lazy"
             />
           ) : (
-            <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-4">
-              <FileText className="h-16 w-16 opacity-30" />
-              <div className="text-center space-y-2">
-                <p className="font-medium">Không tìm thấy CV</p>
-                <p className="text-sm">
-                  Ứng viên chưa upload CV hoặc link đã hết hạn
-                </p>
-                <p className="text-xs text-muted-foreground/60">
-                  Vui lòng yêu cầu ứng viên gửi lại CV hoặc upload CV thủ công
-                </p>
+            <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-6">
+              <FileText className="h-20 w-20 opacity-20" />
+              <div className="text-center space-y-4 max-w-md">
+                <h3 className="font-semibold text-lg">Chưa có CV lưu trữ</h3>
+                <div className="space-y-2 text-sm">
+                  <p>Ứng viên <strong>{candidateName}</strong> chưa có CV trong hệ thống.</p>
+                  <p className="text-muted-foreground/70">
+                    Đây có thể là ứng viên cũ từ trước khi có tính năng lưu trữ CV.
+                  </p>
+                </div>
+                
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-left">
+                  <h4 className="font-medium text-blue-900 mb-2">💡 Gợi ý giải quyết:</h4>
+                  <ul className="text-sm text-blue-800 space-y-1">
+                    <li>• Liên hệ ứng viên để gửi lại CV</li>
+                    <li>• Upload CV thủ công qua form "Sửa ứng viên"</li>
+                    <li>• Sử dụng tính năng "Import CV" nếu có file</li>
+                  </ul>
+                </div>
+
+                <div className="flex gap-2 justify-center pt-2">
+                  <Button
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => onOpenChange(false)}
+                  >
+                    Đóng
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      onOpenChange(false);
+                      toast({
+                        title: "Hướng dẫn",
+                        description: "Vào 'Sửa ứng viên' để thêm link CV hoặc upload file mới"
+                      });
+                    }}
+                  >
+                    Hướng dẫn thêm CV
+                  </Button>
+                </div>
               </div>
             </div>
           )}

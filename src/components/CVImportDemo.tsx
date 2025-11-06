@@ -4,7 +4,7 @@
  * Standalone demo để test ImportCandidatesDialog với các options lưu trữ CV
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ImportCandidatesDialog } from './ImportCandidatesDialog';
@@ -13,8 +13,8 @@ import { FileText, Upload, Info } from 'lucide-react';
 export default function CVImportDemo() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
 
-  const handleImportComplete = (result: any) => {
-    console.log('Import completed:', result);
+  const handleImportComplete = () => {
+    console.log('Import completed');
     // Callback khi import xong
   };
 

@@ -53,10 +53,10 @@ export default function CVStorageDemo() {
       } else {
         throw new Error(result.error);
       }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Lỗi thay đổi chế độ",
-        description: error.message,
+        description: error?.message || "Có lỗi xảy ra",
         variant: "destructive"
       });
     } finally {
@@ -86,10 +86,10 @@ export default function CVStorageDemo() {
       } else {
         throw new Error(result.error);
       }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Lỗi lưu URL",
-        description: error.message,
+        description: error?.message || "Có lỗi xảy ra",
         variant: "destructive"
       });
     } finally {
@@ -119,10 +119,10 @@ export default function CVStorageDemo() {
       } else {
         throw new Error(result.error);
       }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Lỗi upload",
-        description: error.message,
+        description: error?.message || "Có lỗi xảy ra",
         variant: "destructive"
       });
     } finally {

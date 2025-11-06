@@ -12,6 +12,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CandidateService } from "@/services/candidateService";
 import { DashboardStatsService } from "@/services/dashboardStatsService";
+import { positionsService } from "@/services/positionsService";
 import { CandidateWithApplication } from "@/types/database";
 import {
   PageHeader,
@@ -58,6 +59,7 @@ const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("INTERVIEW"); // ⭐ Default to INTERVIEW
   const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const [positionFilter, setPositionFilter] = useState<string>("all");
 
   // 🗂️ Pagination state (Pattern 9)
   const [page, setPage] = useState(1);
@@ -68,6 +70,9 @@ const Dashboard = () => {
   const [selectedCandidates, setSelectedCandidates] = useState<CandidateWithApplication[]>([]);
   const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+
+  // Positions state
+  const [positions, setPositions] = useState([]);
 
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -94,7 +99,8 @@ const Dashboard = () => {
         sortOrder: 'desc',
         statusFilter, // ⭐ Pass filters to server
         searchTerm,
-        sourceFilter
+        sourceFilter,
+        positionFilter
       });
       console.log("📊 Dashboard: Paginated candidates result:", candidatesResult);
 
@@ -141,11 +147,26 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast, page, pageSize, statusFilter, searchTerm, sourceFilter]); // ⭐ Add filter dependencies
+  }, [toast, page, pageSize, statusFilter, searchTerm, sourceFilter, positionFilter]); // ⭐ Add filter dependencies
 
   useEffect(() => {
     fetchCandidates();
   }, [fetchCandidates]);
+
+  // Load positions for dropdown
+  useEffect(() => {
+    const loadPositions = async () => {
+      try {
+        const result = await positionsService.getActivePositions();
+        if (result.success) {
+          setPositions(result.data || []);
+        }
+      } catch (error) {
+        console.error('Failed to load positions:', error);
+      }
+    };
+    loadPositions();
+  }, []);
 
   // Handle URL parameters for deep linking
   useEffect(() => {
@@ -308,6 +329,7 @@ const Dashboard = () => {
     setSearchTerm("");
     setStatusFilter("all");
     setSourceFilter("all");
+    setPositionFilter("all");
     setPage(1); // ⭐ Reset to page 1 when clearing filters
   };
 
@@ -420,6 +442,23 @@ const Dashboard = () => {
             <SelectItem value="INTERVIEW">Phỏng vấn</SelectItem>
             <SelectItem value="ACCEPT">Chấp nhận</SelectItem>
             <SelectItem value="REJECT">Từ chối</SelectItem>
+          </SelectContent>
+        </Select>
+        
+        <Select value={positionFilter} onValueChange={(value) => {
+          setPositionFilter(value);
+          setPage(1); // ⭐ Reset to page 1 when filter changes
+        }}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Vị trí" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả vị trí</SelectItem>
+            {positions.map((position) => (
+              <SelectItem key={position.id} value={position.name}>
+                {position.name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Button variant="outline" onClick={clearFilters}>

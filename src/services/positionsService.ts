@@ -21,9 +21,10 @@ export interface PositionOption {
   id: string;
   position_code: string;
   position_name: string;
-  department_name: string;
+  department_name?: string;
   status: string;
   priority: number;
+  name?: string; // Alias for position_name to support existing code
 }
 
 export interface PositionEmailData {
@@ -53,43 +54,32 @@ export class PositionsService extends BaseService {
   async getActivePositions(): Promise<ServiceResult<PositionOption[]>> {
     return this.execute(
       async () => {
-        // Try to use the function first, fallback to direct query
-        try {
-          const { data, error } = await supabase
-            .rpc('get_active_positions');
-
-          if (error) throw error;
-          return data || [];
-        } catch (rpcError) {
-          console.log('RPC function not available, trying direct query...');
-
-          // Fallback: Try direct query from positions table
-          const { data, error } = await supabase
-            .from('positions')
-            .select(`
-              id,
-              position_code,
-              position_name,
-              departments!inner(name),
-              status,
-              priority
+        // Direct query from positions table
+        const { data, error } = await supabase
+          .from('positions')
+          .select(`
+            id,
+            position_code,
+            position_name,
+            status,
+            priority
             `)
-            .in('status', ['active', 'paused'])
-            .order('priority', { ascending: false })
-            .order('position_name');
+          .in('status', ['active', 'paused'])
+          .order('priority', { ascending: false })
+          .order('position_name');
 
-          if (error) throw error;
+        if (error) throw error;
 
-          // Transform to expected format
-          return (data || []).map(pos => ({
-            id: pos.id,
-            position_code: pos.position_code,
-            position_name: pos.position_name,
-            department_name: pos.departments?.name || 'Unknown',
-            status: pos.status,
-            priority: pos.priority
-          }));
-        }
+        // Transform to expected format
+        return (data || []).map(pos => ({
+          id: pos.id,
+          position_code: pos.position_code,
+          position_name: pos.position_name,
+          name: pos.position_name, // Alias for existing code compatibility
+          department_name: 'General', // Default since we don't have departments table yet
+          status: pos.status,
+          priority: pos.priority
+        }));
       },
       'getActivePositions'
     );

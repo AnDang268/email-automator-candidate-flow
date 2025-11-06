@@ -19,11 +19,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
   Select,
@@ -48,6 +50,7 @@ import {
   Info,
   Globe,
   Languages,
+  Target,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -80,6 +83,7 @@ import CVTemplateGuidance from "./CVTemplateGuidance";
 import { cvImportEmailNotificationService } from "@/services/cvImportEmailNotificationService";
 import { VietnameseCVData } from "@/services/vietnameseCVExtractor";
 import { cvStorageService } from "@/services/cvStorageService";
+import { positionsService } from "@/services/positionsService";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -157,6 +161,9 @@ export function ImportCandidatesDialog({
   // CV Storage options
   const [cvStorageOption, setCvStorageOption] = useState<'none' | 'auto_upload' | 'external_url'>('auto_upload');
   const [externalCvUrl, setExternalCvUrl] = useState('');
+  // Position selection for bulk import
+  const [selectedPosition, setSelectedPosition] = useState<string>('');
+  const [positions, setPositions] = useState<any[]>([]);
   
   const { toast } = useToast();
 
@@ -275,6 +282,22 @@ export function ImportCandidatesDialog({
       };
     }
   }, [open]); // FIXED: Only depend on 'open', not 'aiMode' to prevent infinite loop
+
+  // Load positions when dialog opens
+  useEffect(() => {
+    if (!open) return;
+    const loadPositions = async () => {
+      try {
+        const result = await positionsService.getActivePositions();
+        if (result.success) {
+          setPositions(result.data || []);
+        }
+      } catch (error) {
+        console.error('Failed to load positions for import dialog:', error);
+      }
+    };
+    loadPositions();
+  }, [open]);
 
   // COMPLETELY DISABLED: Auto-save to prevent any loops
   useEffect(() => {
@@ -501,8 +524,12 @@ export function ImportCandidatesDialog({
     setShowPreviewDialog(false);
     
     try {
+      // Attach selected position to data if provided
+      const dataToImport = selectedPosition ? { ...correctedData, position: selectedPosition } : correctedData;
+      console.log('📋 Importing candidate with position:', selectedPosition || 'none');
+
       // Import the corrected data
-      const result = await ImportExportService.importCandidateFromData(correctedData);
+      const result = await ImportExportService.importCandidateFromData(dataToImport);
       
       if (result.success > 0) {
         toast({
@@ -1823,21 +1850,10 @@ export function ImportCandidatesDialog({
           }
         } catch (cvError) {
           console.error('❌ CV upload error:', cvError);
-          
-          // Provide specific error messages for common issues
-          let errorMessage = "Ứng viên đã được import nhưng có lỗi khi lưu CV gốc";
-          if (cvError?.message?.includes('not found')) {
-            errorMessage = "Bucket 'candidates-cvs' chưa được tạo. Vui lòng tạo bucket trong Supabase Dashboard trước.";
-          } else if (cvError?.message?.includes('timeout')) {
-            errorMessage = "Upload timeout. File quá lớn hoặc kết nối chậm.";
-          } else if (cvError?.message?.includes('permission')) {
-            errorMessage = "Không có quyền truy cập storage. Kiểm tra RLS policies.";
-          }
-          
           toast({
             title: "⚠️ Lỗi lưu CV",
-            description: errorMessage,
-            variant: "destructive",
+            description: "Ứng viên đã được import nhưng có lỗi khi lưu CV gốc",
+            variant: "default",
           });
         }
       } else if (cvStorageOption === 'external_url' && externalCvUrl.trim()) {
@@ -1862,18 +1878,10 @@ export function ImportCandidatesDialog({
           }
         } catch (urlError) {
           console.error('❌ CV URL save error:', urlError);
-          
-          let errorMessage = "Ứng viên đã được import nhưng có lỗi khi lưu CV URL";
-          if (urlError?.message?.includes('Invalid URL')) {
-            errorMessage = "URL không hợp lệ. Vui lòng kiểm tra định dạng URL.";
-          } else if (urlError?.message?.includes('timeout')) {
-            errorMessage = "Lưu URL timeout. Vui lòng thử lại.";
-          }
-          
           toast({
             title: "⚠️ Lỗi lưu CV URL",
-            description: errorMessage,
-            variant: "destructive",
+            description: "Ứng viên đã được import nhưng có lỗi khi lưu CV URL",
+            variant: "default",
           });
         }
       }
@@ -2376,6 +2384,43 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             </CardContent>
           </Card>
 
+          {/* Position Selection */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                <Target className="w-4 h-4" />
+                Vị trí ứng tuyển
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Chọn vị trí ứng tuyển cho tất cả CV được import (tùy chọn)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Select value={selectedPosition} onValueChange={(val) => setSelectedPosition(val)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Chọn vị trí ứng tuyển (không bắt buộc)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Không chọn vị trí cụ thể</SelectItem>
+                  {positions.map((position: any) => (
+                    <SelectItem key={position.id} value={position.position_name || position.name || position.position_code}>
+                      {position.position_name || position.name || position.position_code}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedPosition && (
+                <div className="mt-2 p-2 bg-blue-50 rounded-lg border">
+                  <p className="text-xs text-blue-700">
+                    <strong>Đã chọn:</strong> {selectedPosition}
+                    <br />
+                    Tất cả CV được import sẽ được gắn vị trí này.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* CV Storage Options */}
           <Card>
             <CardHeader className="pb-3">
@@ -2399,6 +2444,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                     checked={cvStorageOption === 'auto_upload'}
                     onChange={(e) => setCvStorageOption(e.target.value as 'auto_upload')}
                     className="mt-1"
+                    aria-label="Tự động upload lên Supabase Storage"
                   />
                   <div className="flex-1">
                     <Label htmlFor="auto_upload" className="text-sm font-medium cursor-pointer">
@@ -2420,6 +2466,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                     checked={cvStorageOption === 'external_url'}
                     onChange={(e) => setCvStorageOption(e.target.value as 'external_url')}
                     className="mt-1"
+                    aria-label="Lưu link CV từ nguồn ngoài"
                   />
                   <div className="flex-1">
                     <Label htmlFor="external_url" className="text-sm font-medium cursor-pointer">
@@ -2429,13 +2476,23 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                       Nhập URL đến CV từ Google Drive, Dropbox, hoặc website
                     </p>
                     {cvStorageOption === 'external_url' && (
-                      <div className="mt-2">
+                      <div className="mt-2 space-y-2">
                         <Input
                           placeholder="https://drive.google.com/file/d/... hoặc https://dropbox.com/..."
                           value={externalCvUrl}
-                          onChange={(e) => setExternalCvUrl(e.target.value)}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExternalCvUrl(e.target.value)}
                           className="text-xs"
                         />
+                        {externalCvUrl && !externalCvUrl.startsWith('http') && (
+                          <p className="text-xs text-orange-600">
+                            ⚠️ URL phải bắt đầu bằng http:// hoặc https://
+                          </p>
+                        )}
+                        {externalCvUrl && externalCvUrl.startsWith('http') && (
+                          <p className="text-xs text-green-600">
+                            ✅ URL hợp lệ
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2451,6 +2508,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                     checked={cvStorageOption === 'none'}
                     onChange={(e) => setCvStorageOption(e.target.value as 'none')}
                     className="mt-1"
+                    aria-label="Không lưu CV gốc"
                   />
                   <div className="flex-1">
                     <Label htmlFor="none" className="text-sm font-medium cursor-pointer">

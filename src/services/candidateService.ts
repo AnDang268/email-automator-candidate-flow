@@ -18,6 +18,7 @@ export interface PaginationParams {
   statusFilter?: string; // ⭐ NEW: Filter by application status
   searchTerm?: string;   // ⭐ NEW: Search by name/email
   sourceFilter?: string; // ⭐ NEW: Filter by source
+  positionFilter?: string; // ⭐ NEW: Filter by position
 }
 
 export interface PaginatedResult<T> {
@@ -604,7 +605,7 @@ export class CandidateService {
               candidateTitle: 'Anh/Chị',
               position: applicationData.position || 'Vị trí ứng tuyển',
               interviewDate: applicationData.interview_date || '',
-              interviewTime: applicationData.interview_time || '10:00 AM',
+              interviewTime: '10:00 AM', // Fixed: interview_time doesn't exist in ApplicationFormData
               interviewLocation: applicationData.interview_location || 'Văn phòng công ty',
               interviewer: applicationData.interviewer || 'Ban phỏng vấn',
               contactPerson: 'Phòng Nhân sự',
@@ -630,7 +631,7 @@ export class CandidateService {
               to: candidateData.email,
               candidateName: emailVariables.candidateName,
               templateCode: templateCode,
-              variables: emailVariables
+              variables: emailVariables as Record<string, string>
             });
 
             if (result.success) {

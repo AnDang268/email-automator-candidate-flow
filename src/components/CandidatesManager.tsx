@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +45,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Tabs,
   TabsContent,
   TabsList,
@@ -57,14 +71,11 @@ import {
   Trash2,
   Save,
   X,
-  Users,
   Search,
   RefreshCw,
   Mail,
   Phone,
-  Calendar,
   MapPin,
-  FileText,
   Star,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,6 +83,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { StatusUpdateDialog } from "@/components/StatusUpdateDialog";
 import { CandidateWithApplication } from "@/types/database";
+import { CandidateService } from "@/services/candidateService";
+import { positionsService, PositionOption } from "@/services/positionsService";
 
 interface Candidate {
   id: string;
@@ -148,17 +161,24 @@ export const CandidatesManager = () => {
   const { toast } = useToast();
   
   // State
-  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
   const [sources, setSources] = useState<{ id: string; name: string; }[]>([]);
+  const [positions, setPositions] = useState<PositionOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [positionFilter, setPositionFilter] = useState('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCandidate, setEditingCandidate] = useState<Candidate | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
   const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
   const [selectedCandidateForStatus, setSelectedCandidateForStatus] = useState<Candidate | null>(null);
+
+  // 🗂️ Pagination state (Pattern 9)
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
 
   // Handle status update
   const handleStatusUpdate = (candidate: Candidate) => {
@@ -171,23 +191,44 @@ export const CandidatesManager = () => {
     setStatusUpdateDialogOpen(true);
   };
 
-  // Load candidates
+  // 🗂️ Load candidates with server-side pagination (Pattern 9)
   const loadCandidates = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('candidates')
-        .select(`
-          *,
-          candidate_sources!left(id, name),
-          applications!left(*)
-        `)
-        .order('created_at', { ascending: false });
+      console.log("🔍 CandidatesManager: Starting data fetch...");
 
-      if (error) throw error;
-      setCandidates(data || []);
+      // 🗂️ Fetch candidates with PAGINATION + FILTERS (Pattern 9)
+      const candidatesResult = await CandidateService.getCandidatesWithApplicationsPaginated({
+        page,
+        pageSize,
+        sortBy: 'created_at',
+        sortOrder: 'desc',
+        statusFilter: statusFilter === 'all' ? undefined : statusFilter,
+        searchTerm: searchTerm.trim() || undefined,
+        sourceFilter: undefined // Not implementing source filter yet
+      });
+      
+      console.log("📊 CandidatesManager: Paginated candidates result:", candidatesResult);
+
+      if (candidatesResult.success && Array.isArray(candidatesResult.data)) {
+        setCandidates(candidatesResult.data);
+        setTotalCount(candidatesResult.total || 0);
+        console.log(`✅ CandidatesManager: Loaded ${candidatesResult.data.length} candidates (page ${page}/${candidatesResult.totalPages}, total: ${candidatesResult.total})`);
+      } else {
+        console.warn("⚠️ CandidatesManager: Candidates fetch failed:", candidatesResult);
+        // Fallback to empty list with error handling
+        setCandidates([]);
+        setTotalCount(0);
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: candidatesResult.error || "Không thể tải danh sách ứng viên",
+          variant: "destructive"
+        });
+      }
     } catch (error) {
-      console.error('Error loading candidates:', error);
+      console.error('❌ CandidatesManager: Error loading candidates:', error);
+      setCandidates([]);
+      setTotalCount(0);
       toast({
         title: "Lỗi tải dữ liệu",
         description: "Không thể tải danh sách ứng viên",
@@ -196,7 +237,7 @@ export const CandidatesManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [page, pageSize, statusFilter, searchTerm, toast]);
 
   // Load candidate sources
   const loadSources = useCallback(async () => {
@@ -214,10 +255,30 @@ export const CandidatesManager = () => {
     }
   }, []);
 
+  // Load positions for filter dropdown
+  const loadPositions = useCallback(async () => {
+    try {
+      console.log("🔍 CandidatesManager: Loading positions for filter...");
+      const result = await positionsService.getActivePositions();
+      
+      if (result.success && result.data) {
+        setPositions(result.data);
+        console.log("✅ CandidatesManager: Loaded positions for filter:", result.data.length);
+      } else {
+        console.warn("⚠️ CandidatesManager: Failed to load positions:", result.error);
+        setPositions([]);
+      }
+    } catch (error) {
+      console.error('❌ CandidatesManager: Error loading positions:', error);
+      setPositions([]);
+    }
+  }, []);
+
   useEffect(() => {
     loadCandidates();
     loadSources();
-  }, [loadCandidates, loadSources]);
+    loadPositions();
+  }, [loadCandidates, loadSources, loadPositions]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -340,40 +401,48 @@ export const CandidatesManager = () => {
     setFormData(defaultFormData);
   };
 
-  // Get candidate status from latest application
-  const getCandidateStatus = (candidate: Candidate): string => {
-    if (!candidate.applications || candidate.applications.length === 0) {
+  // Get candidate status from latest application (for individual candidate display)
+  const getCandidateStatus = (candidate: CandidateWithApplication): string => {
+    if (!candidate.application) {
       return 'PENDING';
     }
-    // Get the latest application status
-    return candidate.applications[0]?.status || 'PENDING';
+    return candidate.application.status || 'PENDING';
   };
 
-  // Filter candidates
-  const filteredCandidates = candidates.filter(candidate => {
-    const matchesSearch =
-      candidate.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      candidate.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      candidate.position_applied?.toLowerCase().includes(searchTerm.toLowerCase());
+  // 🗂️ Server-side filtering removes need for client-side filteredCandidates
+  // candidates array now contains pre-filtered, paginated results
 
-    const candidateStatus = getCandidateStatus(candidate);
-    const matchesStatus = statusFilter === 'all' || candidateStatus === statusFilter;
-
-    return matchesSearch && matchesStatus;
-  });
-
-  // Get status info
+  // Get status info helper
   const getStatusInfo = (status: string) => {
     return statusOptions.find(opt => opt.value === status) || statusOptions[0];
   };
 
-  // Get statistics
+  // 📊 Statistics - using totalCount for server-side accuracy
   const stats = {
-    total: candidates.length,
+    total: totalCount, // Use server-side total count
     pending: candidates.filter(c => getCandidateStatus(c) === 'PENDING').length,
     interview: candidates.filter(c => getCandidateStatus(c) === 'INTERVIEW').length,
     accepted: candidates.filter(c => getCandidateStatus(c) === 'ACCEPT').length,
     rejected: candidates.filter(c => getCandidateStatus(c) === 'REJECT').length,
+  };
+
+  // 🗂️ Calculate total pages for pagination
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  // 🔍 Filter change handlers (reset to page 1 when filters change)
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setPage(1); // Reset to first page
+  };
+
+  const handleStatusFilterChange = (value: string) => {
+    setStatusFilter(value);
+    setPage(1); // Reset to first page
+  };
+
+  const handlePositionFilterChange = (value: string) => {
+    setPositionFilter(value);
+    setPage(1); // Reset to first page
   };
 
   if (loading) {
@@ -457,30 +526,50 @@ export const CandidatesManager = () => {
       {/* Search and Filter */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex flex-col lg:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Tìm kiếm ứng viên..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-10"
               />
             </div>
-            <div>
-              <select
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border rounded-md bg-background"
-                aria-label="Lọc theo trạng thái"
+                onValueChange={handleStatusFilterChange}
               >
-                <option value="all">Tất cả trạng thái</option>
-                {statusOptions.map(status => (
-                  <option key={status.value} value={status.value}>
-                    {status.icon} {status.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Lọc theo trạng thái" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                  {statusOptions.map(status => (
+                    <SelectItem key={status.value} value={status.value}>
+                      {status.icon} {status.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={positionFilter}
+                onValueChange={handlePositionFilterChange}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Lọc theo vị trí" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tất cả vị trí</SelectItem>
+                  {positions.map(position => (
+                    <SelectItem key={position.id} value={position.position_name}>
+                      {position.position_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </CardContent>
@@ -491,7 +580,7 @@ export const CandidatesManager = () => {
         <CardHeader>
           <CardTitle>Danh Sách Ứng Viên</CardTitle>
           <CardDescription>
-            {filteredCandidates.length} ứng viên được tìm thấy
+            Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} ứng viên
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -509,7 +598,7 @@ export const CandidatesManager = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredCandidates.map((candidate) => {
+                {candidates.map((candidate) => {
                   const candidateStatus = getCandidateStatus(candidate);
                   const statusInfo = getStatusInfo(candidateStatus);
                   return (
@@ -618,7 +707,60 @@ export const CandidatesManager = () => {
               </TableBody>
             </Table>
             
-            {filteredCandidates.length === 0 && (
+            {/* 🗂️ Pagination Controls (Pattern 9) */}
+            {candidates.length > 0 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4 px-4">
+                {/* Left: Result count */}
+                <div className="text-sm text-muted-foreground">
+                  Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} ứng viên
+                </div>
+
+                {/* Center: Page navigation */}
+                <Pagination>
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                        className={page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                      />
+                    </PaginationItem>
+
+                    {/* Generate page numbers */}
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      const startPage = Math.max(1, page - 2);
+                      const pageNum = startPage + i;
+                      if (pageNum > totalPages) return null;
+                      
+                      return (
+                        <PaginationItem key={pageNum}>
+                          <PaginationLink
+                            onClick={() => setPage(pageNum)}
+                            isActive={pageNum === page}
+                            className="cursor-pointer"
+                          >
+                            {pageNum}
+                          </PaginationLink>
+                        </PaginationItem>
+                      );
+                    })}
+
+                    <PaginationItem>
+                      <PaginationNext
+                        onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                        className={page === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+
+                {/* Right: Page size info */}
+                <div className="text-sm text-muted-foreground">
+                  {pageSize} / trang
+                </div>
+              </div>
+            )}
+            
+            {candidates.length === 0 && !loading && (
               <div className="text-center py-8">
                 <p className="text-muted-foreground">Không tìm thấy ứng viên nào</p>
               </div>

@@ -183,7 +183,7 @@ export class CVStorageService extends BaseService {
     const fileName = `${candidateId}/original-cv-${Date.now()}.pdf`;
     
     // Upload to Supabase Storage
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from(this.BUCKET_NAME)
       .upload(fileName, file, {
         cacheControl: '3600',
@@ -314,7 +314,7 @@ export class CVStorageService extends BaseService {
   async checkStorageBucketExists(): Promise<ServiceResult<boolean>> {
     return this.execute(
       async () => {
-        const { data, error } = await supabase.storage
+        const { error } = await supabase.storage
           .from(this.BUCKET_NAME)
           .list('', { limit: 1 });
 

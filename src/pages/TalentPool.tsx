@@ -8,12 +8,23 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search, UserPlus, Eye, Plus, Trash2, Mail } from "lucide-react";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { Search, UserPlus, Eye, Plus, Trash2, Mail, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
+import { positionsService } from "@/services/positionsService";
+import { getCVStatus } from "@/utils/cvHelpers";
 // supabase import removed as it's not used directly in this component
 import { CandidateDetailDialog } from "@/components/CandidateDetailDialog";
 import { AddCandidateDialog } from "@/components/AddCandidateDialog";
@@ -28,6 +39,8 @@ export default function TalentPool() {
   const [candidates, setCandidates] = useState<TalentPoolCandidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [positionFilter, setPositionFilter] = useState<string>("all");
+  const [positions, setPositions] = useState<any[]>([]);
   const [selectedCandidate, setSelectedCandidate] =
     useState<TalentPoolCandidate | null>(null);
   const [showDetailDialog, setShowDetailDialog] = useState(false);
@@ -39,6 +52,11 @@ export default function TalentPool() {
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false); // ⭐ Add bulk email state
   
+  // 🗂️ Pagination state (Pattern 9)
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
+  
   const { toast } = useToast();
   const navigate = useNavigate();
   const { profile } = useAuth();
@@ -46,30 +64,42 @@ export default function TalentPool() {
   // Check if user has permission to delete candidates
   const canDelete = profile?.role === "admin" || profile?.role === "hr_admin";
 
+  // 🗂️ Fetch Talent Pool with server-side pagination (Pattern 9)
   const fetchTalentPool = useCallback(async () => {
     try {
       setLoading(true);
+      console.log("🔍 TalentPool: Starting paginated data fetch...");
 
-      // Get Talent Pool candidates (candidates WITHOUT any application record)
-      // Talent Pool = candidates who haven't created application yet
-      // Dashboard "Chờ xử lý" = candidates WITH application.status='PENDING'
-      const result = await CandidateService.getTalentPoolCandidates();
+      // 🗂️ Fetch Talent Pool with PAGINATION + FILTERS (Pattern 9)
+      const result = await CandidateService.getTalentPoolCandidatesPaginated({
+        page,
+        pageSize,
+        sortBy: 'created_at',
+        sortOrder: 'desc',
+        searchTerm: searchTerm.trim() || undefined,
+        positionFilter: positionFilter !== "all" ? positionFilter : undefined
+      });
+      
+      console.log("📊 TalentPool: Paginated result:", result);
 
-      if (result.success && result.data) {
+      if (result.success && Array.isArray(result.data)) {
         setCandidates(result.data);
-        console.log('✅ TalentPool: Loaded candidates:', result.data.length);
+        setTotalCount(result.total || 0);
+        console.log(`✅ TalentPool: Loaded ${result.data.length} candidates (page ${page}/${result.totalPages}, total: ${result.total})`);
       } else {
-        console.error("❌ TalentPool: Failed to fetch:", result.error);
+        console.warn("⚠️ TalentPool: Fetch failed:", result);
         setCandidates([]);
+        setTotalCount(0);
         toast({
           title: "Lỗi tải dữ liệu",
-          description: "Không thể tải danh sách Talent Pool",
+          description: result.error || "Không thể tải danh sách Talent Pool",
           variant: "destructive",
         });
       }
     } catch (candidatesError) {
-      console.error("Error fetching talent pool:", candidatesError);
+      console.error("❌ TalentPool: Error fetching:", candidatesError);
       setCandidates([]);
+      setTotalCount(0);
       toast({
         title: "Lỗi tải dữ liệu",
         description: "Không thể tải danh sách Talent Pool",
@@ -78,17 +108,39 @@ export default function TalentPool() {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [page, pageSize, searchTerm, positionFilter, toast]);
+
+  // Load positions for dropdown
+  useEffect(() => {
+    const loadPositions = async () => {
+      try {
+        const result = await positionsService.getActivePositions();
+        if (result.success) {
+          setPositions(result.data || []);
+        }
+      } catch (error) {
+        console.error('Failed to load positions:', error);
+      }
+    };
+    loadPositions();
+  }, []);
 
   useEffect(() => {
     fetchTalentPool();
   }, [fetchTalentPool]);
 
-  const filteredCandidates = (candidates || []).filter(
-    (candidate) =>
-      candidate?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      candidate?.email?.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  // 🗂️ Server-side filtering removes need for client-side filteredCandidates
+  // candidates array now contains pre-filtered, paginated results
+  const filteredCandidates = candidates || [];
+
+  // 🔍 Search change handler (reset to page 1 when search changes)
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setPage(1); // Reset to first page
+  };
+
+  // 🗂️ Calculate total pages for pagination
+  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleViewCandidate = (candidate: TalentPoolCandidate) => {
     setSelectedCandidate(candidate);
@@ -203,17 +255,34 @@ export default function TalentPool() {
         </Button>
       </div>
 
-      {/* Search */}
+      {/* Search & Filters */}
       <div className="flex gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
             placeholder="Tìm kiếm theo tên hoặc email..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="pl-10"
           />
         </div>
+        
+        <Select value={positionFilter} onValueChange={(value) => {
+          setPositionFilter(value);
+          setPage(1); // Reset to page 1 when filter changes
+        }}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Vị trí" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả vị trí</SelectItem>
+            {positions.map((position) => (
+              <SelectItem key={position.id} value={position.name}>
+                {position.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Stats */}
@@ -221,7 +290,7 @@ export default function TalentPool() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Tổng ứng viên</CardDescription>
-            <CardTitle className="text-2xl">{candidates?.length || 0}</CardTitle>
+            <CardTitle className="text-2xl">{totalCount || 0}</CardTitle>
           </CardHeader>
         </Card>
         <Card>
@@ -366,6 +435,15 @@ export default function TalentPool() {
                           ) : (
                             <Badge variant="outline">Chưa có profile</Badge>
                           )}
+                          {(() => {
+                            const cvStatus = getCVStatus(candidate.cv_url);
+                            return (
+                              <Badge variant={cvStatus.badgeVariant} className={cvStatus.badgeColor}>
+                                <FileText className="h-3 w-3 mr-1" />
+                                {cvStatus.displayText}
+                              </Badge>
+                            );
+                          })()}
                         </div>
 
                         {candidate.candidate_profiles && (
@@ -406,6 +484,24 @@ export default function TalentPool() {
                     <UserPlus className="h-4 w-4 mr-1" />
                     Tạo đơn
                   </Button>
+                  {!candidate.cv_url && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        // TODO: Open quick CV upload dialog or redirect to edit
+                        toast({
+                          title: "Thêm CV",
+                          description: `Mở form sửa ứng viên ${candidate.full_name} để thêm CV`,
+                        });
+                        handleViewCandidate(candidate); // For now, open detail dialog
+                      }}
+                      className="text-orange-600 hover:text-orange-700 hover:bg-orange-50 border-orange-200"
+                    >
+                      <FileText className="h-4 w-4 mr-1" />
+                      Thêm CV
+                    </Button>
+                  )}
                   {canDelete && (
                     <Button
                       variant="ghost"
@@ -422,6 +518,59 @@ export default function TalentPool() {
               );
             })}
           </div>
+
+          {/* 🗂️ Pagination Controls (Pattern 9) */}
+          {filteredCandidates.length > 0 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between mt-6 gap-4">
+              {/* Left: Result count */}
+              <div className="text-sm text-muted-foreground">
+                Hiển thị {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, totalCount)} trong tổng số {totalCount} ứng viên
+              </div>
+
+              {/* Center: Page navigation */}
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      className={page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                    />
+                  </PaginationItem>
+
+                  {/* Generate page numbers */}
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    const startPage = Math.max(1, page - 2);
+                    const pageNum = startPage + i;
+                    if (pageNum > totalPages) return null;
+                    
+                    return (
+                      <PaginationItem key={pageNum}>
+                        <PaginationLink
+                          onClick={() => setPage(pageNum)}
+                          isActive={pageNum === page}
+                          className="cursor-pointer"
+                        >
+                          {pageNum}
+                        </PaginationLink>
+                      </PaginationItem>
+                    );
+                  })}
+
+                  <PaginationItem>
+                    <PaginationNext
+                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                      className={page === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+
+              {/* Right: Page size selector */}
+              <div className="text-sm text-muted-foreground">
+                {pageSize} / trang
+              </div>
+            </div>
+          )}
         </>
       )}
 
