@@ -949,8 +949,8 @@ export function CandidateDetailDialog({
         />
       </DialogContent>
 
-      {/* ⭐ Full Profile Overview Dialog */}
-      {candidate && (
+      {/* ⭐ Full Profile Overview Dialog - DISABLED to prevent conflict */}
+      {false && candidate && (
         <CandidateProfileOverviewDialog
           open={showFullProfile}
           onOpenChange={setShowFullProfile}
