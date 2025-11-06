@@ -108,6 +108,17 @@ export function CandidateProfileOverviewDialog({
       }
     };
 
+    // ⭐ Add timeout fallback to prevent infinite loading
+    const timeoutId = setTimeout(() => {
+      console.warn('⚠️ [CandidateProfileOverviewDialog] Fetch timeout, force closing loading');
+      setIsLoading(false);
+    }, 10000); // 10 second timeout
+
+    fetchData().finally(() => {
+      clearTimeout(timeoutId);
+    });
+    };
+
     fetchData();
   }, [candidateId, open, onOpenChange]);
 
