@@ -30,14 +30,13 @@ import {
   Award,
   Languages,
   Star,
-  Eye,
   FileText,
 } from "lucide-react";
 import { CandidateWithApplication } from "@/types/database";
 import { supabase } from "@/integrations/supabase/client";
 import { EditCandidateProfileDialog } from "./EditCandidateProfileDialog";
 import { StatusUpdateDialog } from "./StatusUpdateDialog";
-import { CandidateProfileOverviewDialog } from "./CandidateProfileOverviewDialog";
+
 import { CVViewerDialog } from "./CVViewerDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 
@@ -58,7 +57,9 @@ interface Education {
 interface Certificate {
   name?: string;
   issuer?: string;
+  issued_by?: string;  // Added for database compatibility
   date?: string;
+  year?: string;       // Added for database compatibility
   description?: string;
 }
 
@@ -113,7 +114,7 @@ export function CandidateDetailDialog({
   const [loading, setLoading] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [statusUpdateDialogOpen, setStatusUpdateDialogOpen] = useState(false);
-  const [showFullProfile, setShowFullProfile] = useState(false);
+
   const [showCVViewer, setShowCVViewer] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('profile'); // ⭐ Force control tab state
 
@@ -292,15 +293,6 @@ export function CandidateDetailDialog({
             Chi tiết thông tin ứng viên
           </div>
           <div className="flex gap-2">
-            <Button
-              onClick={() => setShowFullProfile(true)}
-              size="sm"
-              variant="outline"
-              className="flex items-center gap-2 hover:bg-red-50 hover:border-red-300 hover:text-red-700"
-            >
-              <Eye className="h-4 w-4" />
-              Xem hồ sơ
-            </Button>
             <Button
               onClick={() => setShowCVViewer(true)}
               size="sm"
@@ -799,9 +791,9 @@ export function CandidateDetailDialog({
                                         ? cert
                                         : "Chứng chỉ"}
                                   </p>
-                                  {typeof cert === "object" && cert?.issuer && (
+                                  {typeof cert === "object" && (cert?.issuer || cert?.issued_by) && (
                                     <p className="text-sm text-muted-foreground">
-                                      {String(cert.issuer)}
+                                      {String(cert.issuer || cert.issued_by)}
                                     </p>
                                   )}
                                   {typeof cert === "object" &&
@@ -810,9 +802,9 @@ export function CandidateDetailDialog({
                                         {String(cert.description)}
                                       </p>
                                     )}
-                                  {typeof cert === "object" && cert?.date && (
+                                  {typeof cert === "object" && (cert?.date || cert?.year) && (
                                     <p className="text-sm text-muted-foreground">
-                                      {String(cert.date)}
+                                      {String(cert.date || cert.year)}
                                     </p>
                                   )}
                                 </div>
@@ -950,18 +942,7 @@ export function CandidateDetailDialog({
         />
       </DialogContent>
 
-      {/* ⭐ Full Profile Overview Dialog - RE-ENABLED with improved timeout */}
-      {candidate && (
-        <CandidateProfileOverviewDialog
-          open={showFullProfile}
-          onOpenChange={setShowFullProfile}
-          candidateId={candidate.id}
-          onEdit={() => {
-            setShowFullProfile(false);
-            setEditDialogOpen(true);
-          }}
-        />
-      )}
+
 
       {/* ⭐ CV Viewer Dialog */}
       {candidate && (

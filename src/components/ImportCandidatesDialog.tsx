@@ -2396,12 +2396,12 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Select value={selectedPosition} onValueChange={(val) => setSelectedPosition(val)}>
+              <Select value={selectedPosition} onValueChange={(val) => setSelectedPosition(val === "none" ? "" : val)}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Chọn vị trí ứng tuyển (không bắt buộc)" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Không chọn vị trí cụ thể</SelectItem>
+                  <SelectItem value="none">Không chọn vị trí cụ thể</SelectItem>
                   {positions.map((position: any) => (
                     <SelectItem key={position.id} value={position.position_name || position.name || position.position_code}>
                       {position.position_name || position.name || position.position_code}

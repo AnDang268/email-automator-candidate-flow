@@ -389,10 +389,20 @@ export function CandidateProfileOverviewDialog({
               </h2>
               <Separator />
               <div className="grid grid-cols-2 gap-3">
-                {certsList.map((cert: string, index: number) => (
+                {certsList.map((cert: any, index: number) => (
                   <div key={index} className="flex items-start gap-2">
                     <div className="h-2 w-2 rounded-full bg-blue-600 mt-2"></div>
-                    <span className="text-gray-700">{cert}</span>
+                    <div className="text-gray-700">
+                      {typeof cert === 'object' && cert?.name ? (
+                        <div>
+                          <div className="font-medium">{cert.name}</div>
+                          {cert.issued_by && <div className="text-sm text-gray-500">{cert.issued_by}</div>}
+                          {cert.year && <div className="text-sm text-gray-500">{cert.year}</div>}
+                        </div>
+                      ) : (
+                        <span>{String(cert)}</span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>

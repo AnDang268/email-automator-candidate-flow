@@ -879,9 +879,19 @@ export class CandidateService {
     params: PaginationParams
   ): Promise<PaginatedResult<CandidateWithApplication>> {
     try {
-      const { page = 1, pageSize = 20, sortBy = 'created_at', sortOrder = 'desc' } = params;
+      const { 
+        page = 1, 
+        pageSize = 20, 
+        sortBy = 'created_at', 
+        sortOrder = 'desc',
+        searchTerm,
+        positionFilter
+      } = params;
       
-      console.log(`🔍 CandidateService: Fetching paginated Talent Pool (page ${page}, size ${pageSize})`);
+      console.log(`🔍 CandidateService: Fetching paginated Talent Pool (page ${page}, size ${pageSize}, filters:`, {
+        searchTerm,
+        positionFilter
+      });
 
       // Get all talent pool candidates first (filter logic)
       const allResult = await this.getTalentPoolCandidates();
@@ -898,12 +908,37 @@ export class CandidateService {
         };
       }
 
-      const allCandidates = allResult.data;
-      const total = allCandidates.length;
+      let filteredCandidates = allResult.data;
+
+      // ⭐ Apply search filter
+      if (searchTerm && searchTerm.trim() !== '') {
+        const searchLower = searchTerm.toLowerCase().trim();
+        filteredCandidates = filteredCandidates.filter(candidate =>
+          candidate.full_name?.toLowerCase().includes(searchLower) ||
+          candidate.email?.toLowerCase().includes(searchLower)
+        );
+      }
+
+      // ⭐ Apply position filter
+      if (positionFilter && positionFilter !== 'all') {
+        filteredCandidates = filteredCandidates.filter(candidate => {
+          // Check if candidate has applications with this position
+          const hasMatchingPosition = candidate.application?.position === positionFilter;
+          
+          // Also check candidate profile preferred location/industries (TalentPoolCandidate uses candidate_profiles)
+          const profile = (candidate as any).candidate_profiles || candidate.profile;
+          const profileMatch = profile?.preferred_industries?.includes(positionFilter) ||
+                               profile?.preferred_location?.includes(positionFilter);
+          
+          return hasMatchingPosition || profileMatch;
+        });
+      }
+
+      const total = filteredCandidates.length;
       const totalPages = Math.ceil(total / pageSize);
 
       // Apply sorting
-      const sortedCandidates = [...allCandidates].sort((a, b) => {
+      const sortedCandidates = [...filteredCandidates].sort((a, b) => {
         const aValue = (a as any)[sortBy];
         const bValue = (b as any)[sortBy];
         
@@ -919,7 +954,7 @@ export class CandidateService {
       const to = from + pageSize;
       const paginatedCandidates = sortedCandidates.slice(from, to);
 
-      console.log(`✅ CandidateService: Returning ${paginatedCandidates.length}/${total} Talent Pool candidates`);
+      console.log(`✅ CandidateService: Returning ${paginatedCandidates.length}/${total} Talent Pool candidates (filtered from ${allResult.data.length})`);
 
       return {
         success: true,
