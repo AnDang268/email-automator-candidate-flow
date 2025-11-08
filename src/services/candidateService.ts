@@ -76,7 +76,17 @@ export class CandidateService {
       
       const { data: candidates, error: candidatesError } = await supabase
         .from("candidates")
-        .select("*")
+        .select(`
+          *,
+          candidate_profiles (
+            preferred_industries,
+            career_objectives,
+            current_position,
+            preferred_location,
+            career_level,
+            skills
+          )
+        `)
         .order("created_at", { ascending: false });
 
       if (candidatesError) {
@@ -919,44 +929,61 @@ export class CandidateService {
         );
       }
 
-      // ⭐ Apply position filter
+      // ⭐ POSITION FILTER - Primary source: candidates.position (from CV import)
       if (positionFilter && positionFilter !== 'all') {
-        console.log(`🔍 Applying position filter: "${positionFilter}"`);
+        console.log(`🎯 Applying position filter: "${positionFilter}"`);
         
         filteredCandidates = filteredCandidates.filter(candidate => {
-          // TalentPool candidates don't have applications by definition
-          // Filter by profile data if available
-          const profile = (candidate as any).candidate_profiles || candidate.profile;
+          const positionLower = positionFilter.toLowerCase();
+          let matches = false;
+          let matchSource = '';
           
-          if (!profile) {
-            // Include candidates without profiles (they might be suitable for any position)
-            return true;
+          // SOURCE 1 (PRIMARY): candidates.position - Set during CV import
+          if ((candidate as any).position) {
+            const candidatePosition = (candidate as any).position.toLowerCase();
+            if (candidatePosition.includes(positionLower)) {
+              matches = true;
+              matchSource = 'candidates.position';
+            }
           }
           
-          // Create a searchable text from all profile fields
-          const profileText = [
-            profile.preferred_industries,
-            profile.career_objectives,
-            profile.preferred_location,
-            profile.career_level,
-            profile.current_position,
-            profile.current_company,
-            profile.skills
-          ].filter(Boolean).join(' ').toLowerCase();
+          // SOURCE 2 (FALLBACK): applications.position - Override from applications if needed
+          if (!matches && (candidate as any).applications && (candidate as any).applications.length > 0) {
+            const hasMatchingApplication = (candidate as any).applications.some((app: any) => 
+              app.position && app.position.toLowerCase().includes(positionLower)
+            );
+            if (hasMatchingApplication) {
+              matches = true;
+              matchSource = 'applications.position';
+            }
+          }
           
-          // Check if position name matches any profile field
-          const positionMatch = profileText.includes(positionFilter.toLowerCase());
+          // SOURCE 3 (FALLBACK): candidates.suggested_position - AI suggested
+          if (!matches && (candidate as any).suggested_position) {
+            const suggestedPos = (candidate as any).suggested_position.toLowerCase();
+            if (suggestedPos.includes(positionLower)) {
+              matches = true;
+              matchSource = 'candidates.suggested_position';
+            }
+          }
           
-          // Also check for partial matches (e.g., "Marketing" matches "Content Marketing")
-          const positionWords = positionFilter.toLowerCase().split(' ');
-          const hasWordMatch = positionWords.some(word => 
-            word.length > 3 && profileText.includes(word)
-          );
+          // SOURCE 4 (LAST RESORT): Profile data matching
+          if (!matches) {
+            const profile = (candidate as any).candidate_profiles || candidate.profile;
+            if (profile && profile.preferred_industries) {
+              const industries = profile.preferred_industries.toLowerCase();
+              if (industries.includes(positionLower)) {
+                matches = true;
+                matchSource = 'profile.preferred_industries';
+              }
+            }
+          }
           
-          const matches = positionMatch || hasWordMatch;
-          
+          // Log result with clear reasoning
           if (matches) {
-            console.log(`✅ ${candidate.full_name}: Position "${positionFilter}" matches profile`);
+            console.log(`✅ ${candidate.full_name}: "${positionFilter}" matched via ${matchSource}`);
+          } else {
+            console.log(`❌ ${candidate.full_name}: No position data matches "${positionFilter}" - EXCLUDED`);
           }
           
           return matches;
