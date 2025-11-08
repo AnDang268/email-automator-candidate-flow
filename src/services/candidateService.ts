@@ -921,17 +921,48 @@ export class CandidateService {
 
       // ⭐ Apply position filter
       if (positionFilter && positionFilter !== 'all') {
+        console.log(`🔍 Applying position filter: "${positionFilter}"`);
+        
         filteredCandidates = filteredCandidates.filter(candidate => {
-          // Check if candidate has applications with this position
-          const hasMatchingPosition = candidate.application?.position === positionFilter;
-          
-          // Also check candidate profile preferred location/industries (TalentPoolCandidate uses candidate_profiles)
+          // TalentPool candidates don't have applications by definition
+          // Filter by profile data if available
           const profile = (candidate as any).candidate_profiles || candidate.profile;
-          const profileMatch = profile?.preferred_industries?.includes(positionFilter) ||
-                               profile?.preferred_location?.includes(positionFilter);
           
-          return hasMatchingPosition || profileMatch;
+          if (!profile) {
+            // Include candidates without profiles (they might be suitable for any position)
+            return true;
+          }
+          
+          // Create a searchable text from all profile fields
+          const profileText = [
+            profile.preferred_industries,
+            profile.career_objectives,
+            profile.preferred_location,
+            profile.career_level,
+            profile.current_position,
+            profile.current_company,
+            profile.skills
+          ].filter(Boolean).join(' ').toLowerCase();
+          
+          // Check if position name matches any profile field
+          const positionMatch = profileText.includes(positionFilter.toLowerCase());
+          
+          // Also check for partial matches (e.g., "Marketing" matches "Content Marketing")
+          const positionWords = positionFilter.toLowerCase().split(' ');
+          const hasWordMatch = positionWords.some(word => 
+            word.length > 3 && profileText.includes(word)
+          );
+          
+          const matches = positionMatch || hasWordMatch;
+          
+          if (matches) {
+            console.log(`✅ ${candidate.full_name}: Position "${positionFilter}" matches profile`);
+          }
+          
+          return matches;
         });
+        
+        console.log(`🔍 After position filter: ${filteredCandidates.length}/${allResult.data.length} candidates match "${positionFilter}"`);
       }
 
       const total = filteredCandidates.length;

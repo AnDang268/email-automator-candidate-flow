@@ -114,12 +114,16 @@ export default function TalentPool() {
   useEffect(() => {
     const loadPositions = async () => {
       try {
+        console.log('🔍 TalentPool: Loading positions for dropdown...');
         const result = await positionsService.getActivePositions();
         if (result.success) {
           setPositions(result.data || []);
+          console.log('✅ TalentPool: Loaded positions:', result.data?.map(p => ({id: p.id, name: p.name, position_name: p.position_name})));
+        } else {
+          console.error('❌ TalentPool: Failed to load positions:', result.error);
         }
       } catch (error) {
-        console.error('Failed to load positions:', error);
+        console.error('❌ TalentPool: Error loading positions:', error);
       }
     };
     loadPositions();
@@ -268,6 +272,7 @@ export default function TalentPool() {
         </div>
         
         <Select value={positionFilter} onValueChange={(value) => {
+          console.log(`🎯 TalentPool: Position filter changed to: "${value}"`);
           setPositionFilter(value);
           setPage(1); // Reset to page 1 when filter changes
         }}>
