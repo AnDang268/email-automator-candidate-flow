@@ -718,14 +718,14 @@ export default function EvaluationReport() {
                       </TableHead>
                       <TableHead className="py-2">
                         <Select
-                          value={filters.stageFilter}
-                          onValueChange={(value) => setFilters({ ...filters, stageFilter: value })}
+                          value={filters.stageFilter || "all"}
+                          onValueChange={(value) => setFilters({ ...filters, stageFilter: value === "all" ? '' : value })}
                         >
                           <SelectTrigger className="h-8 text-xs">
                             <SelectValue placeholder="Tất cả" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">Tất cả</SelectItem>
+                            <SelectItem value="all">Tất cả</SelectItem>
                             <SelectItem value="screening">Screening</SelectItem>
                             <SelectItem value="interview_r1">R1</SelectItem>
                             <SelectItem value="interview_r2">R2</SelectItem>
@@ -735,14 +735,14 @@ export default function EvaluationReport() {
                       </TableHead>
                       <TableHead className="py-2">
                         <Select
-                          value={filters.decisionFilter}
-                          onValueChange={(value) => setFilters({ ...filters, decisionFilter: value })}
+                          value={filters.decisionFilter || "all"}
+                          onValueChange={(value) => setFilters({ ...filters, decisionFilter: value === "all" ? '' : value })}
                         >
                           <SelectTrigger className="h-8 text-xs">
                             <SelectValue placeholder="Tất cả" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">Tất cả</SelectItem>
+                            <SelectItem value="all">Tất cả</SelectItem>
                             <SelectItem value="accept">Chấp nhận</SelectItem>
                             <SelectItem value="reject">Từ chối</SelectItem>
                             <SelectItem value="hold">Tạm giữ</SelectItem>

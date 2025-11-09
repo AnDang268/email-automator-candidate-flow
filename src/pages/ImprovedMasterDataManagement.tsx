@@ -2474,7 +2474,7 @@ const ImprovedMasterDataManagement = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
                         <Checkbox
-                          checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active).every(l => selectedLocations.has(l.id))}
+                          checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined).every(l => selectedLocations.has(l.id!))}
                           onCheckedChange={(checked) => {
                             const activeIds = paginatedLocationOptions.items.filter(l => l.is_active).map(l => l.id as string | number);
                             if (checked) setSelectedLocations(new Set([...Array.from(selectedLocations), ...activeIds]));
@@ -2610,7 +2610,15 @@ const ImprovedMasterDataManagement = () => {
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
-                        <Checkbox checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active).every(d => selectedDepartments.has(d.id))} onCheckedChange={(checked) => { const activeIds = paginatedDepartments.items.filter(d => d.is_active).map(d => d.id as string | number); if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả phòng ban" />
+                        <Checkbox 
+                          checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
+                          onCheckedChange={(checked) => { 
+                            const activeIds = paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).map(d => d.id as string | number); 
+                            if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); 
+                            else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                          }} 
+                          aria-label="Chọn tất cả phòng ban" 
+                        />
                         <span className="text-sm font-medium">{selectedDepartments.size > 0 ? `Đã chọn ${selectedDepartments.size} / ${paginatedDepartments.totalItems}` : 'Chọn tất cả trang này'}</span>
                       </div>
                     </div>
@@ -2629,7 +2637,17 @@ const ImprovedMasterDataManagement = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-12"><Checkbox checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active).every(d => selectedDepartments.has(d.id))} onCheckedChange={(checked) => { const activeIds = paginatedDepartments.items.filter(d => d.is_active).map(d => d.id as string | number); if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả phòng ban" /></TableHead>
+                        <TableHead className="w-12">
+                          <Checkbox 
+                            checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
+                            onCheckedChange={(checked) => { 
+                              const activeIds = paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).map(d => d.id as string | number); 
+                              if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); 
+                              else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                            }} 
+                            aria-label="Chọn tất cả phòng ban" 
+                          />
+                        </TableHead>
                         <TableHead>Mã</TableHead>
                         <TableHead>Tên</TableHead>
                         <TableHead>Thứ tự</TableHead>
@@ -2641,7 +2659,20 @@ const ImprovedMasterDataManagement = () => {
                       {paginatedDepartments.items.map((dept) => (
                         <TableRow key={dept.id}>
                           <TableCell>
-                            <Checkbox checked={selectedDepartments.has(dept.id)} onCheckedChange={() => setSelectedDepartments(prev => { const s = new Set(prev); if (s.has(dept.id)) s.delete(dept.id); else s.add(dept.id); return s; })} disabled={!dept.is_active} className={!dept.is_active ? 'opacity-50 cursor-not-allowed' : ''} aria-label={`Chọn ${dept.name}`} />
+                            <Checkbox 
+                              checked={dept.id !== undefined && selectedDepartments.has(dept.id)} 
+                              onCheckedChange={() => {
+                                if (dept.id === undefined) return;
+                                setSelectedDepartments(prev => { 
+                                  const s = new Set(prev); 
+                                  if (s.has(dept.id!)) s.delete(dept.id!); else s.add(dept.id!); 
+                                  return s; 
+                                });
+                              }} 
+                              disabled={!dept.is_active} 
+                              className={!dept.is_active ? 'opacity-50 cursor-not-allowed' : ''} 
+                              aria-label={`Chọn ${dept.name}`} 
+                            />
                           </TableCell>
                           <TableCell className="font-mono text-sm">{dept.code}</TableCell>
                           <TableCell className="font-medium">{dept.name}</TableCell>
