@@ -228,10 +228,10 @@ export function CandidateEvaluationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Star className="h-5 w-5 text-yellow-500" />
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="sticky top-0 bg-white z-10 pb-4">
+          <DialogTitle className="flex items-center gap-2 text-xl">
+            <Star className="h-6 w-6 text-yellow-500" />
             Đánh giá ứng viên: {candidateName}
           </DialogTitle>
         </DialogHeader>
@@ -241,21 +241,21 @@ export function CandidateEvaluationDialog({
           <div className="space-y-2">
             <Label className="text-sm font-medium">Giai đoạn đánh giá</Label>
             <RadioGroup value={evaluationStage} onValueChange={(value) => setEvaluationStage(value as EvaluationStage)}>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-3">
                 <RadioGroupItem value="screening" id="screening" />
-                <Label htmlFor="screening" className="cursor-pointer">Screening (CV Review)</Label>
+                <Label htmlFor="screening" className="cursor-pointer font-normal">Screening (CV Review)</Label>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-3">
                 <RadioGroupItem value="interview_r1" id="interview_r1" />
-                <Label htmlFor="interview_r1" className="cursor-pointer">Interview Round 1</Label>
+                <Label htmlFor="interview_r1" className="cursor-pointer font-normal">Interview Round 1</Label>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-3">
                 <RadioGroupItem value="interview_r2" id="interview_r2" />
-                <Label htmlFor="interview_r2" className="cursor-pointer">Interview Round 2</Label>
+                <Label htmlFor="interview_r2" className="cursor-pointer font-normal">Interview Round 2</Label>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-3">
                 <RadioGroupItem value="final_decision" id="final_decision" />
-                <Label htmlFor="final_decision" className="cursor-pointer">Final Decision</Label>
+                <Label htmlFor="final_decision" className="cursor-pointer font-normal">Final Decision</Label>
               </div>
             </RadioGroup>
           </div>
