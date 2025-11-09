@@ -146,10 +146,10 @@ export default function EvaluationReport() {
         throw evalError;
       }
 
-      // Fetch all candidates (note: candidates table doesn't have 'status' column)
+      // Fetch all candidates (note: candidates table doesn't have status columns)
       const { data: candidatesData, error: candidatesError } = await supabase
         .from('candidates')
-        .select('id, full_name, email, phone, application_status');
+        .select('id, full_name, email, phone');
 
       console.log('📊 [EvaluationReport] Candidates query result:', {
         count: candidatesData?.length,
@@ -187,7 +187,7 @@ export default function EvaluationReport() {
             candidate_name: candidate.full_name,
             candidate_email: candidate.email,
             candidate_phone: candidate.phone,
-            candidate_status: candidate.application_status || 'N/A',
+            candidate_status: 'Active', // Default status since candidates table doesn't have status column
             evaluation_stage: item.evaluation_stage,
             evaluation_type: item.evaluation_type,
             overall_rating: item.overall_rating,
