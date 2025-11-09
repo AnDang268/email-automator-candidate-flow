@@ -245,7 +245,7 @@ export function CandidateDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-3">
             <Avatar className="h-12 w-12 ring-2 ring-primary/20">

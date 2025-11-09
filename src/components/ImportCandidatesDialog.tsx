@@ -78,7 +78,7 @@ import { AITriggerDecisionService } from "@/services/aiTriggerDecisionService"; 
 
 // Import new components for enhanced import workflow
 import CVImportPreviewDialog from "./CVImportPreviewDialog";
-import { CandidateProfileOverviewDialog } from "./CandidateProfileOverviewDialog";
+// import { CandidateProfileOverviewDialog } from "./CandidateProfileOverviewDialog"; // Temporarily disabled
 import RealTimeUploadValidator, { UploadValidationResult } from "./RealTimeUploadValidator";
 import CVTemplateGuidance from "./CVTemplateGuidance";
 import { cvImportEmailNotificationService } from "@/services/cvImportEmailNotificationService";
@@ -3202,22 +3202,10 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
 
     </Dialog>
 
-    {/* ✅ Profile Overview Dialog - Show after successful import */}
-    {lastImportedCandidateId && showProfileOverview && (
-      <CandidateProfileOverviewDialog
-        open={showProfileOverview}
-        onOpenChange={setShowProfileOverview}
-        candidateId={lastImportedCandidateId}
-        onEdit={() => {
-          // Close overview and optionally open edit dialog
-          setShowProfileOverview(false);
-          toast({
-            title: "Thông báo",
-            description: "Chức năng chỉnh sửa sẽ được thêm sau",
-          });
-        }}
-      />
+    {/* Profile Overview Dialog - Temporarily disabled */}
+    {false && lastImportedCandidateId && showProfileOverview && (
+      <div>CandidateProfileOverviewDialog temporarily disabled</div>
     )}
-  </>
+    </>
   );
 }

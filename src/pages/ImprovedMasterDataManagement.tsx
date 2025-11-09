@@ -9,11 +9,11 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SelectContent, SelectItem } from "@/components/ui/select";
 import {
   EnhancedDialog,
   FormContainer,
-  FormSection,
+  FormSection,  
   FormField,
   EnhancedInput,
   EnhancedSelect,
@@ -54,11 +54,9 @@ import { CandidateSource } from "@/services/candidateSourceService";
 import { CandidateSourceInitializer } from "@/services/candidateSourceInitializer";
 import { MasterDataInitializer } from "@/utils/initializeMasterData";
 import { DatabaseHealth } from "@/utils/databaseHealth";
-import { migrateCompanyInfo, verifyCompanyInfoSeparation } from "@/utils/migrateCompanyInfo";
 import { createCompanyInfoTable, verifyCompanyInfoTable } from "@/utils/createCompanyInfoTable";
-import { safeUpsert, safeDelete } from "@/utils/safeSupabaseOperations";
+import { safeUpsert } from "@/utils/safeSupabaseOperations";
 import {
-  Database,
   Plus,
   Edit,
   Trash2,
@@ -81,10 +79,8 @@ import {
   ResponsiveGrid, 
   StatsCard, 
   ActionButtonGroup,
-  ListView,
   MobileCard
 } from "@/components/ui/responsive-layout";
-import BulkMasterDataList from "@/components/master-data/BulkMasterDataList";
 import CandidateSourcesList from "@/components/CandidateSourcesList";
 
 interface GenderOption {
@@ -256,46 +252,7 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
-  // Bulk operations for Candidate Sources
-  const handleSourceBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
-    try {
-      for (const id of ids) {
-        const { error } = await supabase
-          .from('candidate_sources')
-          .update({ is_active: enabled })
-          .eq('id', id);
-        
-        if (error) {
-          console.error(`Error updating candidate source ${id}:`, error);
-          throw error;
-        }
-      }
-      await fetchCandidateSources();
-    } catch (error) {
-      console.error('Bulk source enable error:', error);
-      throw error;
-    }
-  };
 
-  const handleSourceBulkDelete = async (ids: (string | number)[]) => {
-    try {
-      for (const id of ids) {
-        const { error } = await supabase
-          .from('candidate_sources')
-          .delete()
-          .eq('id', id);
-        
-        if (error) {
-          console.error(`Error deleting candidate source ${id}:`, error);
-          throw error;
-        }
-      }
-      await fetchCandidateSources();
-    } catch (error) {
-      console.error('Bulk source delete error:', error);
-      throw error;
-    }
-  };
 
   // Bulk operations for Departments
   const handleDepartmentBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
@@ -394,6 +351,40 @@ const ImprovedMasterDataManagement = () => {
       setDepartments([]);
     }
   };
+
+  // Individual fetch function for company contacts
+  const fetchCompanyContacts = async () => {
+    try {
+      console.log('🔍 Fetching company contacts (interviewers)...');
+
+      const { data, error } = await supabase
+        .from("company_contacts")
+        .select(`
+          *,
+          departments:department_id(
+            name
+          )
+        `)
+        .limit(50);
+
+      if (error) {
+        console.error('❌ company_contacts table error:', error);
+        setCompanyContacts([]);
+        return;
+      }
+
+      const processedData = (data || []).map(item => ({
+        ...item,
+        department_name: item.departments?.name || item.department_name
+      }));
+
+      console.log('✅ Loaded', processedData.length, 'company contacts');
+      setCompanyContacts(processedData);
+    } catch (error) {
+      console.error('💥 Exception fetching company_contacts:', error);
+      setCompanyContacts([]);
+    }
+  };
   
   // Gender Options State
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
@@ -426,15 +417,10 @@ const ImprovedMasterDataManagement = () => {
   const [selectedLocations, setSelectedLocations] = useState<Set<string | number>>(new Set());
   const [selectedDepartments, setSelectedDepartments] = useState<Set<string | number>>(new Set());
   const [selectedInterviewers, setSelectedInterviewers] = useState<Set<string | number>>(new Set());
-  const [showGenderBulkDeleteDialog, setShowGenderBulkDeleteDialog] = useState(false);
-  const [showLocationBulkDeleteDialog, setShowLocationBulkDeleteDialog] = useState(false);
-  const [showDepartmentBulkDeleteDialog, setShowDepartmentBulkDeleteDialog] = useState(false);
-  const [showInterviewerBulkDeleteDialog, setShowInterviewerBulkDeleteDialog] = useState(false);
 
   // Pagination State
   const [genderPage, setGenderPage] = useState(1);
   const [locationPage, setLocationPage] = useState(1);
-  const [sourcePage, setSourcePage] = useState(1);
   const [departmentPage, setDepartmentPage] = useState(1);
   const [interviewerPage, setInterviewerPage] = useState(1);
   const itemsPerPage = 10;
@@ -710,7 +696,7 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult, companyInfoResult] = await Promise.all([
+      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult] = await Promise.all([
         fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
         fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
         fetchCandidateSources(),
@@ -807,7 +793,6 @@ const ImprovedMasterDataManagement = () => {
   // Paginated data
   const paginatedGenderOptions = paginateData(genderOptions, genderPage);
   const paginatedLocationOptions = paginateData(locationOptions, locationPage);
-  const paginatedCandidateSources = paginateData(candidateSources, sourcePage);
   const paginatedDepartments = paginateData(departments, departmentPage);
   const paginatedInterviewers = paginateData(companyContacts, interviewerPage);
 

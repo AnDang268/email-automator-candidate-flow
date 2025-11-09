@@ -303,7 +303,7 @@ export function EditCandidateProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[800px]">
         <DialogHeader>
           <DialogTitle>Chỉnh sửa hồ sơ ứng viên</DialogTitle>
           <DialogDescription>
