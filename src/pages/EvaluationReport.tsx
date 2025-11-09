@@ -116,11 +116,13 @@ export default function EvaluationReport() {
   const fetchEvaluations = async () => {
     setIsLoading(true);
     try {
+      console.log('📊 [EvaluationReport] Fetching evaluations...');
+
       const { data: evaluationsData, error: evalError } = await supabase
         .from('candidate_evaluations')
         .select(`
           *,
-          candidates!inner (
+          candidates (
             id,
             full_name,
             email,
@@ -130,28 +132,51 @@ export default function EvaluationReport() {
         `)
         .order('evaluated_at', { ascending: false });
 
-      if (evalError) throw evalError;
+      console.log('📊 [EvaluationReport] Query result:', {
+        data: evaluationsData,
+        error: evalError,
+        count: evaluationsData?.length
+      });
+
+      if (evalError) {
+        console.error('❌ [EvaluationReport] Query error:', evalError);
+        throw evalError;
+      }
 
       // Transform data
-      const transformed: EvaluationWithCandidate[] = (evaluationsData || []).map((item: any) => ({
-        id: item.id,
-        candidate_id: item.candidate_id,
-        candidate_name: item.candidates.full_name,
-        candidate_email: item.candidates.email,
-        candidate_phone: item.candidates.phone,
-        candidate_status: item.candidates.status,
-        evaluation_stage: item.evaluation_stage,
-        evaluation_type: item.evaluation_type,
-        overall_rating: item.overall_rating,
-        technical_rating: item.technical_rating,
-        cultural_fit_rating: item.cultural_fit_rating,
-        communication_rating: item.communication_rating,
-        evaluator_name: item.evaluator_name,
-        evaluator_role: item.evaluator_role,
-        evaluated_at: item.evaluated_at,
-        next_interview_date: item.next_interview_date,
-        decision_reason: item.decision_reason
-      }));
+      const transformed: EvaluationWithCandidate[] = (evaluationsData || [])
+        .filter((item: any) => {
+          // Filter out items where candidates is null (shouldn't happen with FK, but be safe)
+          if (!item.candidates) {
+            console.warn('⚠️ [EvaluationReport] Evaluation missing candidate:', item.id);
+            return false;
+          }
+          return true;
+        })
+        .map((item: any) => ({
+          id: item.id,
+          candidate_id: item.candidate_id,
+          candidate_name: item.candidates.full_name,
+          candidate_email: item.candidates.email,
+          candidate_phone: item.candidates.phone,
+          candidate_status: item.candidates.status,
+          evaluation_stage: item.evaluation_stage,
+          evaluation_type: item.evaluation_type,
+          overall_rating: item.overall_rating,
+          technical_rating: item.technical_rating,
+          cultural_fit_rating: item.cultural_fit_rating,
+          communication_rating: item.communication_rating,
+          evaluator_name: item.evaluator_name,
+          evaluator_role: item.evaluator_role,
+          evaluated_at: item.evaluated_at,
+          next_interview_date: item.next_interview_date,
+          decision_reason: item.decision_reason
+        }));
+
+      console.log('✅ [EvaluationReport] Transformed data:', {
+        count: transformed.length,
+        sample: transformed[0]
+      });
 
       setEvaluations(transformed);
     } catch (error) {

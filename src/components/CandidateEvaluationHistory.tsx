@@ -96,17 +96,29 @@ export function CandidateEvaluationHistory({
   const fetchEvaluations = async () => {
     setIsLoading(true);
     try {
+      console.log('📊 [EvaluationHistory] Fetching evaluations for candidate:', candidateId);
+
       const { data, error } = await supabase
         .from('candidate_evaluations')
         .select('*')
         .eq('candidate_id', candidateId)
         .order('evaluated_at', { ascending: true });
 
-      if (error) throw error;
+      console.log('📊 [EvaluationHistory] Query result:', {
+        data,
+        error,
+        count: data?.length
+      });
 
+      if (error) {
+        console.error('❌ [EvaluationHistory] Query error:', error);
+        throw error;
+      }
+
+      console.log('✅ [EvaluationHistory] Loaded evaluations:', data?.length || 0);
       setEvaluations(data || []);
     } catch (error) {
-      console.error('Error fetching evaluations:', error);
+      console.error('❌ [EvaluationHistory] Error fetching evaluations:', error);
       toast.error('Không thể tải lịch sử đánh giá');
     } finally {
       setIsLoading(false);
