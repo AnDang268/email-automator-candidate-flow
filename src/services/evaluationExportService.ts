@@ -156,19 +156,19 @@ export class EvaluationExportService {
       const rows = evaluations.map((evaluation, index) => {
         return [
           (index + 1).toString(),
-          `"${STAGE_LABELS[eval.evaluation_stage]}"`,
-          `"${TYPE_LABELS[eval.evaluation_type]}"`,
-          eval.overall_rating.toString(),
-          eval.technical_rating.toString(),
-          eval.cultural_fit_rating.toString(),
-          eval.communication_rating.toString(),
-          `"${eval.strengths && eval.strengths.length > 0 ? eval.strengths.join('; ') : '-'}"`,
-          `"${eval.weaknesses && eval.weaknesses.length > 0 ? eval.weaknesses.join('; ') : '-'}"`,
-          `"${eval.notes || '-'}"`,
-          `"${eval.decision_reason || '-'}"`,
-          `"${eval.evaluator_name} (${eval.evaluator_role})"`,
-          new Date(eval.evaluated_at).toLocaleString('vi-VN'),
-          eval.next_interview_date ? new Date(eval.next_interview_date).toLocaleDateString('vi-VN') : '-'
+          `"${STAGE_LABELS[evaluation.evaluation_stage]}"`,
+          `"${TYPE_LABELS[evaluation.evaluation_type]}"`,
+          evaluation.overall_rating.toString(),
+          evaluation.technical_rating.toString(),
+          evaluation.cultural_fit_rating.toString(),
+          evaluation.communication_rating.toString(),
+          `"${evaluation.strengths && evaluation.strengths.length > 0 ? evaluation.strengths.join('; ') : '-'}"`,
+          `"${evaluation.weaknesses && evaluation.weaknesses.length > 0 ? evaluation.weaknesses.join('; ') : '-'}"`,
+          `"${evaluation.notes || '-'}"`,
+          `"${evaluation.decision_reason || '-'}"`,
+          `"${evaluation.evaluator_name} (${evaluation.evaluator_role})"`,
+          new Date(evaluation.evaluated_at).toLocaleString('vi-VN'),
+          evaluation.next_interview_date ? new Date(evaluation.next_interview_date).toLocaleDateString('vi-VN') : '-'
         ];
       });
 
@@ -268,12 +268,12 @@ export class EvaluationExportService {
       }
 
       // Group by evaluator
-      const byEvaluator = evaluations.reduce((acc, eval) => {
-        const key = eval.evaluator_name;
+      const byEvaluator = evaluations.reduce((acc, evaluation) => {
+        const key = evaluation.evaluator_name;
         if (!acc[key]) {
           acc[key] = [];
         }
-        acc[key].push(eval);
+        acc[key].push(evaluation);
         return acc;
       }, {} as Record<string, EvaluationWithCandidate[]>);
 
