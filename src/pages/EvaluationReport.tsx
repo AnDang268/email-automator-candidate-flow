@@ -466,11 +466,9 @@ export default function EvaluationReport() {
         EvaluationExportService.exportOverviewToCSV(filteredEvaluations);
       } else if (activeTab === 'detail' && selectedCandidate) {
         // Export detailed candidate report
-        const candidateEvals = detailEvaluations;
         EvaluationExportService.exportCandidateDetailToCSV(
           selectedCandidate.name,
-          selectedCandidate.email,
-          candidateEvals
+          detailEvaluations
         );
       }
       toast.success('Xuất báo cáo thành công');
