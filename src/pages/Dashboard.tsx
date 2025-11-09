@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
-  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail
+  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail, Award
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,7 @@ import { DeleteCandidateDialog } from "@/components/DeleteCandidateDialog";
 import { BulkDeleteDialog } from "@/components/BulkDeleteDialog";
 import { EmailSendDialog } from "@/components/EmailSendDialog";
 import { BulkEmailDialog } from "@/components/BulkEmailDialog";
+import { CandidateEvaluationDialog } from "@/components/CandidateEvaluationDialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Pagination,
@@ -84,6 +85,10 @@ const Dashboard = () => {
   const [candidateToDelete, setCandidateToDelete] = useState<CandidateWithApplication | null>(null);
   const [applicationCandidate, setApplicationCandidate] = useState<CandidateWithApplication | null>(null);
   const [emailCandidate, setEmailCandidate] = useState<CandidateWithApplication | null>(null);
+
+  // 📊 Evaluation dialog state (optional feature - non-intrusive)
+  const [evaluationCandidate, setEvaluationCandidate] = useState<CandidateWithApplication | null>(null);
+  const [showEvaluationDialog, setShowEvaluationDialog] = useState(false);
 
   // Fetch candidates data and dashboard stats with improved error handling
   const fetchCandidates = useCallback(async () => {
@@ -391,6 +396,19 @@ const Dashboard = () => {
             >
               <Mail className="h-4 w-4 mr-1" />
               Email
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setEvaluationCandidate(candidate);
+                setShowEvaluationDialog(true);
+              }}
+              title="Đánh giá ứng viên"
+              className="text-purple-600 hover:text-purple-800"
+            >
+              <Award className="h-4 w-4 mr-1" />
+              Đánh giá
             </Button>
             {can.editCandidate() && (
               <Button size="sm" variant="ghost" onClick={() => handleEditCandidate(candidate)}>
@@ -862,6 +880,22 @@ const Dashboard = () => {
         onOpenChange={setShowBulkDeleteDialog}
         onConfirm={confirmBulkDelete}
       />
+
+      {/* 📊 Evaluation Dialog - Optional Feature (non-intrusive) */}
+      {evaluationCandidate && (
+        <CandidateEvaluationDialog
+          open={showEvaluationDialog}
+          onOpenChange={setShowEvaluationDialog}
+          candidateId={evaluationCandidate.id}
+          candidateName={evaluationCandidate.full_name}
+          applicationId={evaluationCandidate.application?.id || null}
+          defaultStage={
+            evaluationCandidate.application?.status === 'INTERVIEW'
+              ? 'interview_r1'
+              : 'screening'
+          }
+        />
+      )}
     </>
   );
 };
