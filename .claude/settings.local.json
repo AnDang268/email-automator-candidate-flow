@@ -59,7 +59,8 @@
       "Bash(.env)",
       "Bash(dir:*)",
       "Bash(chmod:*)",
-      "Bash(start cmd /k \"npm run dev\")"
+      "Bash(start cmd /k \"npm run dev\")",
+      "Bash(echo:*)"
     ],
     "deny": [],
     "ask": [],

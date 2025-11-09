@@ -36,6 +36,7 @@ import {
   Code,
   Eye,
   FileText,
+  Search,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { sanitizeEmailHTML } from "@/utils/htmlSanitizer";
@@ -205,6 +206,13 @@ export function EmailTemplateManager() {
   const [editingInline, setEditingInline] = useState<EditingState | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
+  
+  // Search and pagination states
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 8;
+  
   const { toast } = useToast();
 
   const [createFormData, setCreateFormData] = useState({
@@ -243,6 +251,11 @@ export function EmailTemplateManager() {
   useEffect(() => {
     fetchTemplates();
   }, [fetchTemplates]);
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
 
   const resetCreateForm = useCallback(() => {
     setCreateFormData({
@@ -692,6 +705,41 @@ export function EmailTemplateManager() {
     </Dialog>
   );
 
+  // Filter logic
+  const filteredTemplates = templates.filter((template) => {
+    // Search filter
+    const matchesSearch = !searchTerm || 
+      template.template_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      template.template_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      template.subject?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    // Status filter
+    const matchesStatus = statusFilter === 'all' || 
+      (statusFilter === 'active' && template.is_active) ||
+      (statusFilter === 'inactive' && !template.is_active);
+    
+    return matchesSearch && matchesStatus;
+  });
+
+  // Pagination logic
+  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+    const startIndex = (page - 1) * perPage;
+    const endIndex = startIndex + perPage;
+    const paginatedItems = data.slice(startIndex, endIndex);
+    const totalPages = Math.ceil(data.length / perPage);
+    
+    return {
+      items: paginatedItems,
+      currentPage: page,
+      totalPages,
+      totalItems: data.length,
+      hasNext: page < totalPages,
+      hasPrev: page > 1
+    };
+  };
+
+  const paginatedTemplates = paginateData(filteredTemplates, currentPage);
+
   return (
     <>
       {/* HTML Preview Dialog */}
@@ -751,15 +799,59 @@ export function EmailTemplateManager() {
         </CardHeader>
 
         <CardContent>
+          {/* Search and Filters */}
+          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+            <div className="flex-1">
+              <div className="relative">
+                <Input
+                  placeholder="Tìm kiếm template code, tên mẫu..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={statusFilter === 'all' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setStatusFilter('all')}
+                className="min-h-[40px]"
+              >
+                Tất cả ({templates.length})
+              </Button>
+              <Button
+                variant={statusFilter === 'active' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setStatusFilter('active')}
+                className="min-h-[40px]"
+              >
+                Hoạt động ({templates.filter(t => t.is_active).length})
+              </Button>
+              <Button
+                variant={statusFilter === 'inactive' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setStatusFilter('inactive')}
+                className="min-h-[40px]"
+              >
+                Không hoạt động ({templates.filter(t => !t.is_active).length})
+              </Button>
+            </div>
+          </div>
+
           {loading ? (
             <div className="text-center py-8">Đang tải...</div>
-          ) : templates.length === 0 ? (
+          ) : filteredTemplates.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              Chưa có mẫu email nào. Tạo mẫu đầu tiên!
+              {searchTerm || statusFilter !== 'all' 
+                ? 'Không tìm thấy mẫu email nào phù hợp với bộ lọc'
+                : 'Chưa có mẫu email nào. Tạo mẫu đầu tiên!'
+              }
             </div>
           ) : (
             <div className="space-y-4">
-              {templates.map((template) => {
+              {paginatedTemplates.items.map((template) => {
                 const isEditing = editingInline?.id === template.id;
 
                 return (
@@ -968,6 +1060,67 @@ export function EmailTemplateManager() {
                   </Card>
                 );
               })}
+              
+              {/* Pagination Controls */}
+              {paginatedTemplates.totalPages > 1 && (
+                <div className="flex items-center justify-between mt-6 p-4 border-t">
+                  <div className="text-sm text-muted-foreground">
+                    Hiển thị {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, paginatedTemplates.totalItems)} 
+                    trong tổng số {paginatedTemplates.totalItems} mẫu email
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={!paginatedTemplates.hasPrev}
+                      className="min-h-[40px]"
+                    >
+                      Trước
+                    </Button>
+                    
+                    <div className="flex items-center space-x-1">
+                      {Array.from({ length: Math.min(5, paginatedTemplates.totalPages) }, (_, i) => {
+                        const pageNum = i + 1;
+                        return (
+                          <Button
+                            key={pageNum}
+                            variant={currentPage === pageNum ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setCurrentPage(pageNum)}
+                            className="min-h-[40px] min-w-[40px]"
+                          >
+                            {pageNum}
+                          </Button>
+                        );
+                      })}
+                      {paginatedTemplates.totalPages > 5 && (
+                        <>
+                          <span className="px-2 text-muted-foreground">...</span>
+                          <Button
+                            variant={currentPage === paginatedTemplates.totalPages ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setCurrentPage(paginatedTemplates.totalPages)}
+                            className="min-h-[40px] min-w-[40px]"
+                          >
+                            {paginatedTemplates.totalPages}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.min(paginatedTemplates.totalPages, prev + 1))}
+                      disabled={!paginatedTemplates.hasNext}
+                      className="min-h-[40px]"
+                    >
+                      Sau
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </CardContent>

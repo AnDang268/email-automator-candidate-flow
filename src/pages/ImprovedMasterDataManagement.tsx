@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
-import { AppConfigManager } from "@/components/AppConfigManager";
+import EnhancedAppConfigManager from "@/components/EnhancedAppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -84,6 +84,7 @@ import {
   MobileCard
 } from "@/components/ui/responsive-layout";
 import BulkMasterDataList from "@/components/master-data/BulkMasterDataList";
+import CandidateSourcesList from "@/components/CandidateSourcesList";
 
 interface GenderOption {
   id?: number;
@@ -2104,48 +2105,7 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Sources Tab */}
             <TabsContent value="sources" className="mt-6">
-              <BulkMasterDataList
-                title="Nguồn ứng viên"
-                description="Quản lý các nguồn tuyển dụng ứng viên"
-                items={paginatedCandidateSources.items}
-                loading={loading}
-                currentPage={paginatedCandidateSources.currentPage}
-                totalPages={paginatedCandidateSources.totalPages}
-                onPageChange={setSourcePage}
-                onAdd={handleSourceAdd}
-                onEdit={(item) => handleSourceEdit(item)}
-                onDelete={async (id) => {
-                  const { error } = await supabase
-                    .from('candidate_sources')
-                    .delete()
-                    .eq('id', id);
-                  
-                  if (error) throw error;
-                  await fetchCandidateSources();
-                }}
-                onBulkEnable={handleSourceBulkEnable}
-                onBulkDelete={handleSourceBulkDelete}
-                addButtonText="Thêm nguồn ứng viên"
-                emptyState={
-                  <div className="text-center py-12">
-                    <Database className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có nguồn ứng viên nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Khởi tạo dữ liệu mặc định để bắt đầu sử dụng
-                    </p>
-                    <div className="flex gap-2 justify-center">
-                      <Button onClick={handleInitializeSources}>
-                        <Database className="mr-2 h-4 w-4" />
-                        Khởi tạo nguồn mặc định
-                      </Button>
-                      <Button onClick={handleSourceAdd} variant="outline">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Thêm thủ công
-                      </Button>
-                    </div>
-                  </div>
-                }
-              />
+              <CandidateSourcesList />
             </TabsContent>
 
             {/* Departments Tab */}
@@ -2237,56 +2197,6 @@ const ImprovedMasterDataManagement = () => {
                 onBulkEnable={handleInterviewerBulkEnable}
                 onBulkDelete={handleInterviewerBulkDelete}
                 addButtonText="Thêm người phỏng vấn"
-                renderItem={(item) => {
-                  const interviewer = companyContacts.find(c => c.id === item.id);
-                  if (!interviewer) return null;
-                  
-                  return (
-                    <Card key={item.id} className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium">{item.label}</span>
-                              {interviewer.employee_code && (
-                                <Badge variant="outline" className="text-xs">
-                                  {interviewer.employee_code}
-                                </Badge>
-                              )}
-                              <Badge variant={item.is_active ? "default" : "secondary"}>
-                                {item.is_active ? 'Hoạt động' : 'Không hoạt động'}
-                              </Badge>
-                            </div>
-                            <div className="text-sm text-muted-foreground space-y-1">
-                              <p>Email: {interviewer.email || 'Chưa có email'}</p>
-                              <p>Phòng ban: {interviewer.department_name || 'Chưa phân bổ'}</p>
-                              <p>Chức vụ: {interviewer.position_title || 'Chưa cập nhật'}</p>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleContactEdit(interviewer)}
-                            className="min-h-[40px]"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleContactDelete(interviewer)}
-                            className="min-h-[40px] text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  );
-                }}
                 emptyState={
                   <div className="text-center py-12">
                     <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -2455,7 +2365,7 @@ const ImprovedMasterDataManagement = () => {
 
             {/* App Configuration Tab */}
             <TabsContent value="configs" className="mt-6">
-              <AppConfigManager />
+              <EnhancedAppConfigManager />
             </TabsContent>
 
           </Tabs>

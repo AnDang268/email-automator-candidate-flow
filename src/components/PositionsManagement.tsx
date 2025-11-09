@@ -107,6 +107,10 @@ const PositionsManagement = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+  
   // Bulk selection state
   const [selectedPositions, setSelectedPositions] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
@@ -235,6 +239,11 @@ const PositionsManagement = () => {
       fetchData();
     }
   }, [can, fetchData]);
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, departmentFilter]);
 
   // Update interviewers when department changes in form
   useEffect(() => {
@@ -446,10 +455,17 @@ const PositionsManagement = () => {
   // Bulk operation handlers
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      const allIds = positions.map(p => p.id);
-      setSelectedPositions(new Set(allIds));
+      // Select only items on current page that are not protected
+      const pageIds = paginatedPositions.items
+        .filter(p => !isPositionProtected(p))
+        .map(p => p.id);
+      const newSelection = new Set([...selectedPositions, ...pageIds]);
+      setSelectedPositions(newSelection);
     } else {
-      setSelectedPositions(new Set());
+      // Unselect only items on current page
+      const pageIds = new Set(paginatedPositions.items.map(p => p.id));
+      const newSelection = new Set([...selectedPositions].filter(id => !pageIds.has(id)));
+      setSelectedPositions(newSelection);
     }
   };
 
@@ -526,6 +542,25 @@ const PositionsManagement = () => {
   };
 
   const filteredPositions = getFilteredPositions();
+
+  // Pagination helper function
+  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+    const startIndex = (page - 1) * perPage;
+    const endIndex = startIndex + perPage;
+    const paginatedItems = data.slice(startIndex, endIndex);
+    const totalPages = Math.ceil(data.length / perPage);
+    
+    return {
+      items: paginatedItems,
+      currentPage: page,
+      totalPages,
+      totalItems: data.length,
+      hasNext: page < totalPages,
+      hasPrev: page > 1
+    };
+  };
+
+  const paginatedPositions = paginateData(filteredPositions, currentPage);
 
   // Check permissions
   if (!can.accessAdminFeatures()) {
@@ -860,13 +895,15 @@ const PositionsManagement = () => {
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <Checkbox
-                  checked={selectedPositions.size === filteredPositions.length && filteredPositions.length > 0}
+                  checked={paginatedPositions.items.length > 0 && 
+                    paginatedPositions.items.filter(p => !isPositionProtected(p))
+                      .every(p => selectedPositions.has(p.id))}
                   onCheckedChange={handleSelectAll}
                 />
                 <span className="text-sm font-medium">
                   {selectedPositions.size > 0
-                    ? `Đã chọn ${selectedPositions.size} / ${filteredPositions.length}`
-                    : 'Chọn tất cả'}
+                    ? `Đã chọn ${selectedPositions.size} / ${paginatedPositions.totalItems}`
+                    : 'Chọn tất cả trang này'}
                 </span>
               </div>
             </div>
@@ -899,7 +936,9 @@ const PositionsManagement = () => {
                 <TableRow>
                   <TableHead className="w-12">
                     <Checkbox
-                      checked={selectedPositions.size === filteredPositions.length && filteredPositions.length > 0}
+                      checked={paginatedPositions.items.length > 0 && 
+                        paginatedPositions.items.filter(p => !isPositionProtected(p))
+                          .every(p => selectedPositions.has(p.id))}
                       onCheckedChange={handleSelectAll}
                       aria-label="Chọn tất cả"
                     />
@@ -914,7 +953,7 @@ const PositionsManagement = () => {
                 </TableRow>
               </TableHeader>
             <TableBody>
-              {filteredPositions.map((position) => (
+              {paginatedPositions.items.map((position) => (
                 <TableRow key={position.id}>
                   <TableCell>
                     <Checkbox
@@ -963,6 +1002,67 @@ const PositionsManagement = () => {
         {!loading && positions.length === 0 && (
           <div className="text-center py-6">
             <p className="text-muted-foreground">Chưa có vị trí nào</p>
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {!loading && paginatedPositions.totalPages > 1 && (
+          <div className="flex items-center justify-between mt-6 p-4 border-t">
+            <div className="text-sm text-muted-foreground">
+              Hiển thị {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, paginatedPositions.totalItems)} 
+              trong tổng số {paginatedPositions.totalItems} vị trí
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                disabled={!paginatedPositions.hasPrev}
+                className="min-h-[40px]"
+              >
+                Trước
+              </Button>
+              
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: Math.min(5, paginatedPositions.totalPages) }, (_, i) => {
+                  const pageNum = i + 1;
+                  return (
+                    <Button
+                      key={pageNum}
+                      variant={currentPage === pageNum ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(pageNum)}
+                      className="min-h-[40px] min-w-[40px]"
+                    >
+                      {pageNum}
+                    </Button>
+                  );
+                })}
+                {paginatedPositions.totalPages > 5 && (
+                  <>
+                    <span className="px-2 text-muted-foreground">...</span>
+                    <Button
+                      variant={currentPage === paginatedPositions.totalPages ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(paginatedPositions.totalPages)}
+                      className="min-h-[40px] min-w-[40px]"
+                    >
+                      {paginatedPositions.totalPages}
+                    </Button>
+                  </>
+                )}
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(prev => Math.min(paginatedPositions.totalPages, prev + 1))}
+                disabled={!paginatedPositions.hasNext}
+                className="min-h-[40px]"
+              >
+                Sau
+              </Button>
+            </div>
           </div>
         )}
       </CardContent>

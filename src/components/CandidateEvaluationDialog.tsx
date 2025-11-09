@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Star, ThumbsUp, ThumbsDown, Clock, Send } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Star, ThumbsUp, ThumbsDown, Clock, Send, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -47,6 +48,12 @@ export function CandidateEvaluationDialog({
   const [notes, setNotes] = useState<string>('');
   const [decisionReason, setDecisionReason] = useState<string>('');
 
+  // Dates
+  const [evaluationDate, setEvaluationDate] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  );
+  const [nextInterviewDate, setNextInterviewDate] = useState<string>('');
+
   // Reset form when dialog opens
   useEffect(() => {
     if (open) {
@@ -60,6 +67,8 @@ export function CandidateEvaluationDialog({
       setWeaknesses('');
       setNotes('');
       setDecisionReason('');
+      setEvaluationDate(new Date().toISOString().split('T')[0]);
+      setNextInterviewDate('');
     }
   }, [open, defaultStage]);
 
@@ -82,6 +91,31 @@ export function CandidateEvaluationDialog({
         .eq('id', user.id)
         .single();
 
+      // Map profile role to valid evaluator_role
+      // Valid values: 'hr', 'interviewer', 'manager', 'director'
+      const mapToEvaluatorRole = (profileRole: string | null | undefined): 'hr' | 'interviewer' | 'manager' | 'director' => {
+        if (!profileRole) return 'hr';
+
+        const normalizedRole = profileRole.toLowerCase().trim();
+
+        // Map common role names to valid evaluator roles
+        if (normalizedRole === 'admin' || normalizedRole === 'hr' || normalizedRole === 'recruiter') {
+          return 'hr';
+        }
+        if (normalizedRole === 'interviewer' || normalizedRole === 'technical_interviewer') {
+          return 'interviewer';
+        }
+        if (normalizedRole === 'manager' || normalizedRole === 'hiring_manager') {
+          return 'manager';
+        }
+        if (normalizedRole === 'director' || normalizedRole === 'ceo' || normalizedRole === 'cto') {
+          return 'director';
+        }
+
+        // Default fallback
+        return 'hr';
+      };
+
       // Parse strengths/weaknesses (split by newline or comma)
       const strengthsArray = strengths
         .split(/[\n,]/)
@@ -92,6 +126,16 @@ export function CandidateEvaluationDialog({
         .split(/[\n,]/)
         .map(s => s.trim())
         .filter(s => s.length > 0);
+
+      // Parse evaluation date (user-selected, not current time)
+      const evaluatedAtTimestamp = evaluationDate
+        ? new Date(evaluationDate).toISOString()
+        : new Date().toISOString();
+
+      // Parse next interview date (optional)
+      const nextInterviewTimestamp = nextInterviewDate
+        ? new Date(nextInterviewDate).toISOString()
+        : null;
 
       // Create evaluation record
       const evaluationData = {
@@ -109,8 +153,9 @@ export function CandidateEvaluationDialog({
         decision_reason: decisionReason.trim() || null,
         evaluator_id: user.id,
         evaluator_name: profile?.full_name || user.email || 'Unknown',
-        evaluator_role: profile?.role || 'hr',
-        evaluated_at: new Date().toISOString(),
+        evaluator_role: mapToEvaluatorRole(profile?.role),
+        evaluated_at: evaluatedAtTimestamp,
+        next_interview_date: nextInterviewTimestamp,
         is_final: evaluationStage === 'final_decision'
       };
 
@@ -248,6 +293,42 @@ export function CandidateEvaluationDialog({
                 </Label>
               </div>
             </RadioGroup>
+          </div>
+
+          {/* Dates */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-medium text-sm flex items-center gap-2">
+              <Calendar className="h-4 w-4" />
+              Thông tin thời gian
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="evaluation_date">Ngày đánh giá</Label>
+                <Input
+                  id="evaluation_date"
+                  type="date"
+                  value={evaluationDate}
+                  onChange={(e) => setEvaluationDate(e.target.value)}
+                  className="w-full"
+                  required
+                />
+                <p className="text-xs text-muted-foreground">Ngày thực hiện đánh giá này</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="next_interview_date">Ngày phỏng vấn tiếp theo (nếu có)</Label>
+                <Input
+                  id="next_interview_date"
+                  type="date"
+                  value={nextInterviewDate}
+                  onChange={(e) => setNextInterviewDate(e.target.value)}
+                  className="w-full"
+                  min={evaluationDate}
+                />
+                <p className="text-xs text-muted-foreground">Lịch phỏng vấn vòng kế tiếp (nếu accept)</p>
+              </div>
+            </div>
           </div>
 
           {/* Ratings */}
