@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -46,7 +47,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
+  ChevronsRight,
+  ArrowLeft,
+  FileText
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -105,6 +108,14 @@ export default function EvaluationReport() {
   const [filteredEvaluations, setFilteredEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Tab and detail view state
+  const [activeTab, setActiveTab] = useState<'overview' | 'detail'>('overview');
+  const [selectedCandidate, setSelectedCandidate] = useState<{
+    id: string;
+    name: string;
+    email: string;
+  } | null>(null);
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -134,6 +145,19 @@ export default function EvaluationReport() {
     stageFilter: '',
     decisionFilter: ''
   });
+
+  // Detail view filters and sorting
+  const [detailFilters, setDetailFilters] = useState({
+    stageFilter: '',
+    decisionFilter: '',
+    evaluatorFilter: '',
+    ratingFilter: ''
+  });
+
+  const [detailSortField, setDetailSortField] = useState<'date' | 'stage' | 'rating'>('date');
+  const [detailSortOrder, setDetailSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [detailPage, setDetailPage] = useState(1);
+  const [detailPageSize, setDetailPageSize] = useState(20);
 
   useEffect(() => {
     fetchEvaluations();
@@ -373,6 +397,64 @@ export default function EvaluationReport() {
   const goToNextPage = () => setCurrentPage(prev => Math.min(prev + 1, totalPages));
   const goToPrevPage = () => setCurrentPage(prev => Math.max(prev - 1, 1));
 
+  // Handle double-click to view candidate details
+  const handleRowDoubleClick = (evaluation: EvaluationWithCandidate) => {
+    setSelectedCandidate({
+      id: evaluation.candidate_id,
+      name: evaluation.candidate_name,
+      email: evaluation.candidate_email
+    });
+    setActiveTab('detail');
+  };
+
+  // Get filtered and sorted evaluations for detail view
+  const getDetailEvaluations = () => {
+    if (!selectedCandidate) return [];
+
+    let detailed = evaluations.filter(e => e.candidate_id === selectedCandidate.id);
+
+    // Apply filters
+    if (detailFilters.stageFilter) {
+      detailed = detailed.filter(e => e.evaluation_stage === detailFilters.stageFilter);
+    }
+    if (detailFilters.decisionFilter) {
+      detailed = detailed.filter(e => e.evaluation_type === detailFilters.decisionFilter);
+    }
+    if (detailFilters.evaluatorFilter) {
+      detailed = detailed.filter(e =>
+        e.evaluator_name.toLowerCase().includes(detailFilters.evaluatorFilter.toLowerCase())
+      );
+    }
+    if (detailFilters.ratingFilter) {
+      const rating = Number(detailFilters.ratingFilter);
+      detailed = detailed.filter(e => e.overall_rating >= rating);
+    }
+
+    // Apply sorting
+    detailed.sort((a, b) => {
+      let comparison = 0;
+
+      if (detailSortField === 'date') {
+        comparison = new Date(a.evaluated_at).getTime() - new Date(b.evaluated_at).getTime();
+      } else if (detailSortField === 'stage') {
+        const stageOrder = { screening: 1, interview_r1: 2, interview_r2: 3, final_decision: 4 };
+        comparison = stageOrder[a.evaluation_stage] - stageOrder[b.evaluation_stage];
+      } else if (detailSortField === 'rating') {
+        comparison = a.overall_rating - b.overall_rating;
+      }
+
+      return detailSortOrder === 'asc' ? comparison : -comparison;
+    });
+
+    return detailed;
+  };
+
+  const detailEvaluations = getDetailEvaluations();
+  const detailTotalPages = Math.ceil(detailEvaluations.length / detailPageSize);
+  const detailStartIndex = (detailPage - 1) * detailPageSize;
+  const detailEndIndex = detailStartIndex + detailPageSize;
+  const paginatedDetailEvaluations = detailEvaluations.slice(detailStartIndex, detailEndIndex);
+
   const exportToCSV = () => {
     const headers = [
       'Candidate Name',
@@ -444,17 +526,36 @@ export default function EvaluationReport() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Báo cáo đánh giá ứng viên</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Tổng hợp kết quả đánh giá theo tháng và tiêu chí
+            {activeTab === 'overview'
+              ? 'Tổng hợp kết quả đánh giá theo tháng và tiêu chí'
+              : `Chi tiết đánh giá: ${selectedCandidate?.name || ''}`}
           </p>
         </div>
-        <Button onClick={exportToCSV} className="bg-green-600 hover:bg-green-700">
-          <Download className="h-4 w-4 mr-2" />
-          Xuất CSV
-        </Button>
+        <div className="flex items-center gap-2">
+          {activeTab === 'detail' && (
+            <Button onClick={() => setActiveTab('overview')} variant="outline">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Quay lại
+            </Button>
+          )}
+          <Button onClick={exportToCSV} className="bg-green-600 hover:bg-green-700">
+            <Download className="h-4 w-4 mr-2" />
+            Xuất CSV
+          </Button>
+        </div>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'overview' | 'detail')}>
+        <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsTrigger value="overview">Tổng quan</TabsTrigger>
+          <TabsTrigger value="detail" disabled={!selectedCandidate}>
+            Chi tiết ứng viên
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          {/* Statistics Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Tổng đánh giá</CardDescription>
@@ -777,7 +878,11 @@ export default function EvaluationReport() {
                       const latestStage = getLatestStageForCandidate(evaluation.candidate_id);
 
                       return (
-                        <TableRow key={evaluation.id}>
+                        <TableRow
+                          key={evaluation.id}
+                          onDoubleClick={() => handleRowDoubleClick(evaluation)}
+                          className="cursor-pointer hover:bg-gray-50"
+                        >
                           <TableCell className="font-medium">
                             {evaluation.candidate_name}
                           </TableCell>
@@ -873,6 +978,309 @@ export default function EvaluationReport() {
           )}
         </CardContent>
       </Card>
+    </TabsContent>
+
+    {/* Detail Tab */}
+    <TabsContent value="detail" className="space-y-6">
+      {selectedCandidate && (
+        <>
+          {/* Candidate Info Card */}
+          <Card className="bg-gradient-to-r from-purple-50 to-blue-50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <User className="h-5 w-5" />
+                {selectedCandidate.name}
+              </CardTitle>
+              <CardDescription>{selectedCandidate.email}</CardDescription>
+              <div className="flex items-center gap-4 mt-2 text-sm">
+                <Badge variant="outline" className="bg-white">
+                  {detailEvaluations.length} đánh giá tổng cộng
+                </Badge>
+                <Badge variant="outline" className="bg-white">
+                  {getLatestStageForCandidate(selectedCandidate.id)}
+                </Badge>
+              </div>
+            </CardHeader>
+          </Card>
+
+          {/* Filters and Sort */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Filter className="h-5 w-5" />
+                Lọc và sắp xếp
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                {/* Stage Filter */}
+                <div className="space-y-2">
+                  <Label>Giai đoạn</Label>
+                  <Select
+                    value={detailFilters.stageFilter || "all"}
+                    onValueChange={(value) => setDetailFilters({ ...detailFilters, stageFilter: value === "all" ? '' : value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Tất cả" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả</SelectItem>
+                      <SelectItem value="screening">Screening</SelectItem>
+                      <SelectItem value="interview_r1">Interview R1</SelectItem>
+                      <SelectItem value="interview_r2">Interview R2</SelectItem>
+                      <SelectItem value="final_decision">Final Decision</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Decision Filter */}
+                <div className="space-y-2">
+                  <Label>Quyết định</Label>
+                  <Select
+                    value={detailFilters.decisionFilter || "all"}
+                    onValueChange={(value) => setDetailFilters({ ...detailFilters, decisionFilter: value === "all" ? '' : value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Tất cả" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả</SelectItem>
+                      <SelectItem value="accept">Chấp nhận</SelectItem>
+                      <SelectItem value="reject">Từ chối</SelectItem>
+                      <SelectItem value="hold">Tạm giữ</SelectItem>
+                      <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Evaluator Filter */}
+                <div className="space-y-2">
+                  <Label>Người đánh giá</Label>
+                  <Input
+                    placeholder="Tìm theo tên..."
+                    value={detailFilters.evaluatorFilter}
+                    onChange={(e) => setDetailFilters({ ...detailFilters, evaluatorFilter: e.target.value })}
+                  />
+                </div>
+
+                {/* Sort Field */}
+                <div className="space-y-2">
+                  <Label>Sắp xếp theo</Label>
+                  <Select
+                    value={detailSortField}
+                    onValueChange={(value) => setDetailSortField(value as 'date' | 'stage' | 'rating')}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="date">Ngày đánh giá</SelectItem>
+                      <SelectItem value="stage">Giai đoạn</SelectItem>
+                      <SelectItem value="rating">Rating</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Sort Order */}
+                <div className="space-y-2">
+                  <Label>Thứ tự</Label>
+                  <Select
+                    value={detailSortOrder}
+                    onValueChange={(value) => setDetailSortOrder(value as 'asc' | 'desc')}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="asc">Tăng dần</SelectItem>
+                      <SelectItem value="desc">Giảm dần</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Detail Table */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>
+                  Chi tiết đánh giá ({detailEvaluations.length} kết quả)
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Label className="text-sm text-muted-foreground">Hiển thị:</Label>
+                  <Select
+                    value={detailPageSize.toString()}
+                    onValueChange={(value) => {
+                      setDetailPageSize(Number(value));
+                      setDetailPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="w-20">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {detailEvaluations.length === 0 ? (
+                <div className="text-center py-8">
+                  <FileText className="h-12 w-12 text-gray-300 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">Không tìm thấy đánh giá nào</p>
+                </div>
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Giai đoạn</TableHead>
+                          <TableHead>Quyết định</TableHead>
+                          <TableHead>Rating tổng thể</TableHead>
+                          <TableHead>Kỹ thuật</TableHead>
+                          <TableHead>Văn hóa</TableHead>
+                          <TableHead>Giao tiếp</TableHead>
+                          <TableHead>Điểm mạnh</TableHead>
+                          <TableHead>Điểm yếu</TableHead>
+                          <TableHead>Ghi chú</TableHead>
+                          <TableHead>Lý do quyết định</TableHead>
+                          <TableHead>Người đánh giá</TableHead>
+                          <TableHead>Ngày đánh giá</TableHead>
+                          <TableHead>PV tiếp theo</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedDetailEvaluations.map((evaluation) => {
+                          const typeConfig = TYPE_LABELS[evaluation.evaluation_type];
+                          const TypeIcon = typeConfig.icon;
+
+                          return (
+                            <TableRow key={evaluation.id}>
+                              <TableCell>
+                                <Badge variant="secondary">
+                                  {STAGE_LABELS[evaluation.evaluation_stage]}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Badge className={typeConfig.color}>
+                                  <TypeIcon className="h-3 w-3 mr-1" />
+                                  {typeConfig.label}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>{renderStarRating(evaluation.overall_rating)}</TableCell>
+                              <TableCell>{renderStarRating(evaluation.technical_rating)}</TableCell>
+                              <TableCell>{renderStarRating(evaluation.cultural_fit_rating)}</TableCell>
+                              <TableCell>{renderStarRating(evaluation.communication_rating)}</TableCell>
+                              <TableCell className="max-w-xs">
+                                {evaluation.strengths && evaluation.strengths.length > 0 ? (
+                                  <ul className="text-xs list-disc list-inside">
+                                    {evaluation.strengths.map((s, i) => (
+                                      <li key={i}>{s}</li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="max-w-xs">
+                                {evaluation.weaknesses && evaluation.weaknesses.length > 0 ? (
+                                  <ul className="text-xs list-disc list-inside">
+                                    {evaluation.weaknesses.map((w, i) => (
+                                      <li key={i}>{w}</li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <span className="text-gray-400">-</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="max-w-xs text-xs">
+                                {evaluation.notes || <span className="text-gray-400">-</span>}
+                              </TableCell>
+                              <TableCell className="max-w-xs text-xs">
+                                {evaluation.decision_reason || <span className="text-gray-400">-</span>}
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                {evaluation.evaluator_name}
+                                <span className="text-xs text-muted-foreground block">
+                                  ({evaluation.evaluator_role})
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                                {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                                {evaluation.next_interview_date
+                                  ? new Date(evaluation.next_interview_date).toLocaleDateString('vi-VN')
+                                  : <span className="text-gray-400">-</span>}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  {detailTotalPages > 1 && (
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t">
+                      <div className="text-sm text-muted-foreground">
+                        Hiển thị {detailStartIndex + 1}-{Math.min(detailEndIndex, detailEvaluations.length)} trong tổng số {detailEvaluations.length} đánh giá
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDetailPage(1)}
+                          disabled={detailPage === 1}
+                        >
+                          <ChevronsLeft className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDetailPage(prev => Math.max(prev - 1, 1))}
+                          disabled={detailPage === 1}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        <div className="text-sm font-medium">
+                          Trang {detailPage} / {detailTotalPages}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDetailPage(prev => Math.min(prev + 1, detailTotalPages))}
+                          disabled={detailPage === detailTotalPages}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDetailPage(detailTotalPages)}
+                          disabled={detailPage === detailTotalPages}
+                        >
+                          <ChevronsRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </TabsContent>
+  </Tabs>
     </div>
   );
 }

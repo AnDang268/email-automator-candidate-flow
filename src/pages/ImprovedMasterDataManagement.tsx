@@ -2755,7 +2755,15 @@ const ImprovedMasterDataManagement = () => {
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
-                        <Checkbox checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active).every(i => selectedInterviewers.has(i.id))} onCheckedChange={(checked) => { const activeIds = paginatedInterviewers.items.filter(i => i.is_active).map(i => i.id as string | number); if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả người phỏng vấn" />
+                        <Checkbox 
+                          checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
+                          onCheckedChange={(checked) => { 
+                            const activeIds = paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).map(i => i.id as string | number); 
+                            if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); 
+                            else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                          }} 
+                          aria-label="Chọn tất cả người phỏng vấn" 
+                        />
                         <span className="text-sm font-medium">{selectedInterviewers.size > 0 ? `Đã chọn ${selectedInterviewers.size} / ${paginatedInterviewers.totalItems}` : 'Chọn tất cả trang này'}</span>
                       </div>
                     </div>
@@ -2774,7 +2782,17 @@ const ImprovedMasterDataManagement = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-12"><Checkbox checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active).every(i => selectedInterviewers.has(i.id))} onCheckedChange={(checked) => { const activeIds = paginatedInterviewers.items.filter(i => i.is_active).map(i => i.id as string | number); if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả người phỏng vấn" /></TableHead>
+                        <TableHead className="w-12">
+                          <Checkbox 
+                            checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
+                            onCheckedChange={(checked) => { 
+                              const activeIds = paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).map(i => i.id as string | number); 
+                              if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); 
+                              else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                            }} 
+                            aria-label="Chọn tất cả người phỏng vấn" 
+                          />
+                        </TableHead>
                         <TableHead>Mã</TableHead>
                         <TableHead>Họ tên</TableHead>
                         <TableHead>Phòng ban</TableHead>
@@ -2786,7 +2804,20 @@ const ImprovedMasterDataManagement = () => {
                       {paginatedInterviewers.items.map((iv) => (
                         <TableRow key={iv.id}>
                           <TableCell>
-                            <Checkbox checked={selectedInterviewers.has(iv.id)} onCheckedChange={() => setSelectedInterviewers(prev => { const s = new Set(prev); if (s.has(iv.id)) s.delete(iv.id); else s.add(iv.id); return s; })} disabled={!iv.is_active} className={!iv.is_active ? 'opacity-50 cursor-not-allowed' : ''} aria-label={`Chọn ${iv.full_name || iv.name}`} />
+                            <Checkbox 
+                              checked={iv.id !== undefined && selectedInterviewers.has(iv.id)} 
+                              onCheckedChange={() => {
+                                if (iv.id === undefined) return;
+                                setSelectedInterviewers(prev => { 
+                                  const s = new Set(prev); 
+                                  if (s.has(iv.id!)) s.delete(iv.id!); else s.add(iv.id!); 
+                                  return s; 
+                                });
+                              }} 
+                              disabled={!iv.is_active} 
+                              className={!iv.is_active ? 'opacity-50 cursor-not-allowed' : ''} 
+                              aria-label={`Chọn ${iv.full_name || iv.name}`} 
+                            />
                           </TableCell>
                           <TableCell className="font-mono text-sm">{iv.employee_code || '—'}</TableCell>
                           <TableCell className="font-medium">{iv.full_name || iv.name || 'Chưa có tên'}</TableCell>
