@@ -166,6 +166,8 @@ export function ImportCandidatesDialog({
   // Position selection for bulk import
   const [selectedPosition, setSelectedPosition] = useState<string>('');
   const [positions, setPositions] = useState<any[]>([]);
+  // Option to show profile overview after import - Default to false for faster workflow
+  const [showProfileAfterImport, setShowProfileAfterImport] = useState(false);
   
   const { toast } = useToast();
 
@@ -1657,22 +1659,27 @@ export function ImportCandidatesDialog({
       if (totalResult.success > 0) {
         console.log('✅ Import completed successfully, calling onImportComplete and closing dialog');
         console.log('📊 Total import results:', totalResult);
-        
-        // Wait a moment for database transactions to complete
-        await new Promise(resolve => setTimeout(resolve, 500));
+
+        // ⚡ Minimal wait for database transactions to complete (reduced from 500ms to 200ms)
+        await new Promise(resolve => setTimeout(resolve, 200));
         
         // Call the completion callback to refresh data
         console.log('🔄 Calling onImportComplete to refresh dashboard data...');
         onImportComplete();
         
-        // ✅ Show profile overview dialog after successful import (if single file)
+        // ✅ Show profile overview dialog after successful import (if single file AND user enabled it)
+        // ⚡ OPTIMIZED: Fast close (300ms) when not showing profile, normal delay (1500ms) when showing profile
+        const closeDelay = showProfileAfterImport ? 1500 : 300; // Fast close when user wants speed!
+
         setTimeout(() => {
           console.log('🚪 Auto-closing import dialog after successful import');
 
-          // If we imported a single candidate, show profile overview
-          if (lastImportedCandidateId && selectedFiles.length === 1) {
+          // If we imported a single candidate AND user wants to see profile overview
+          if (lastImportedCandidateId && selectedFiles.length === 1 && showProfileAfterImport) {
             console.log('📊 Opening profile overview for:', lastImportedCandidateId);
             setShowProfileOverview(true);
+          } else if (!showProfileAfterImport) {
+            console.log('⚡ Fast closing (user disabled profile overview)');
           }
 
           onOpenChange(false);
@@ -1686,7 +1693,7 @@ export function ImportCandidatesDialog({
           setUploadProgress(0);
           setOcrProgress(0);
           setOcrStage("");
-        }, 2000); // 2 second delay to show success message
+        }, closeDelay);
       }
     } catch (error) {
       console.error("Import error:", error);
@@ -2653,6 +2660,29 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   </AlertDescription>
                 </Alert>
               )}
+
+              {/* Profile Overview Option */}
+              <div className="mt-4 pt-4 border-t">
+                <div className="flex items-start space-x-3">
+                  <input
+                    type="checkbox"
+                    id="showProfileAfterImport"
+                    checked={showProfileAfterImport}
+                    onChange={(e) => setShowProfileAfterImport(e.target.checked)}
+                    className="mt-1"
+                    aria-label="Hiển thị hồ sơ sau khi import"
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="showProfileAfterImport" className="text-sm font-medium cursor-pointer">
+                      📊 Hiển thị hồ sơ ứng viên sau khi import
+                    </Label>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Tự động mở dialog xem hồ sơ chi tiết sau khi import thành công (chỉ áp dụng cho import 1 file).
+                      Bỏ tích để đóng form nhanh hơn.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -3173,7 +3203,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
     </Dialog>
 
     {/* ✅ Profile Overview Dialog - Show after successful import */}
-    {lastImportedCandidateId && (
+    {lastImportedCandidateId && showProfileOverview && (
       <CandidateProfileOverviewDialog
         open={showProfileOverview}
         onOpenChange={setShowProfileOverview}

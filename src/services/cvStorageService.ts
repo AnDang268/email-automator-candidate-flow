@@ -238,7 +238,7 @@ export class CVStorageService extends BaseService {
       throw new Error(`Upload failed: ${uploadError.message}`);
     }
 
-    // Get public URL
+    // Get public URL (bucket is configured as PUBLIC in Supabase Dashboard)
     const { data: { publicUrl } } = supabase.storage
       .from(bucketName)
       .getPublicUrl(fileName);
@@ -246,7 +246,7 @@ export class CVStorageService extends BaseService {
     // Update candidate cv_url
     const { error: updateError } = await supabase
       .from('candidates')
-      .update({ 
+      .update({
         cv_url: publicUrl,
         updated_at: new Date().toISOString()
       })
@@ -256,10 +256,10 @@ export class CVStorageService extends BaseService {
       throw new Error(`Failed to update candidate: ${updateError.message}`);
     }
 
-    logger.info('CV uploaded to Supabase Storage', { 
-      candidateId, 
+    logger.info('CV uploaded to Supabase Storage', {
+      candidateId,
       fileName,
-      publicUrl 
+      publicUrl
     });
 
     return {

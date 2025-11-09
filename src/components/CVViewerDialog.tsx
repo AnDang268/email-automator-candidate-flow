@@ -98,12 +98,13 @@ export function CVViewerDialog({
   // Enhanced viewer URL logic for different file formats
   const getViewerUrl = (url: string) => {
     if (!url) return '';
-    
+
     const lowerUrl = url.toLowerCase();
-    
-    // Direct PDF viewing
+
+    // ⚡ PDF viewing via Google Docs Viewer (fixes Supabase CORS/iframe issues)
     if (lowerUrl.endsWith('.pdf') || lowerUrl.includes('.pdf')) {
-      return url;
+      // Use Google Docs Viewer for reliable iframe embedding
+      return `https://docs.google.com/viewer?url=${encodeURIComponent(url)}&embedded=true`;
     }
     
     // Google Drive special handling
