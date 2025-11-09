@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
-import { CandidateSourcesManager } from "@/components/CandidateSourcesManager";
+
 import { AppConfigManager } from "@/components/AppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,7 @@ import {
   ListView,
   MobileCard
 } from "@/components/ui/responsive-layout";
+import BulkMasterDataList from "@/components/master-data/BulkMasterDataList";
 
 interface GenderOption {
   id?: number;
@@ -124,6 +125,232 @@ const ImprovedMasterDataManagement = () => {
       console.log('Sample sources:', candidateSources.slice(0, 2).map(s => ({ code: s.code, label: s.label })));
     }
   }, [candidateSources]);
+
+  // Individual fetch functions
+  const fetchGenderOptions = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('gender_options')
+        .select('*')
+        .order('sort_order');
+      
+      if (error) throw error;
+      setGenderOptions(data || []);
+    } catch (error) {
+      console.error('Error fetching gender options:', error);
+      setGenderOptions([]);
+    }
+  };
+
+  const fetchLocationOptions = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('location_options')
+        .select('*')
+        .order('sort_order');
+      
+      if (error) throw error;
+      setLocationOptions(data || []);
+    } catch (error) {
+      console.error('Error fetching location options:', error);
+      setLocationOptions([]);
+    }
+  };
+
+  const fetchCandidateSources = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('candidate_sources')
+        .select('*')
+        .order('sort_order');
+      
+      if (error) throw error;
+      setCandidateSources(data || []);
+    } catch (error) {
+      console.error('Error fetching candidate sources:', error);
+      setCandidateSources([]);
+    }
+  };
+
+  // Bulk operations for Gender Options
+  const handleGenderBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('gender_options')
+          .update({ is_active: enabled })
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error updating gender option ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchGenderOptions();
+    } catch (error) {
+      console.error('Bulk gender enable error:', error);
+      throw error;
+    }
+  };
+
+  const handleGenderBulkDelete = async (ids: (string | number)[]) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('gender_options')
+          .delete()
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error deleting gender option ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchGenderOptions();
+    } catch (error) {
+      console.error('Bulk gender delete error:', error);
+      throw error;
+    }
+  };
+
+  // Bulk operations for Location Options
+  const handleLocationBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('location_options')
+          .update({ is_active: enabled })
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error updating location option ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchLocationOptions();
+    } catch (error) {
+      console.error('Bulk location enable error:', error);
+      throw error;
+    }
+  };
+
+  const handleLocationBulkDelete = async (ids: (string | number)[]) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('location_options')
+          .delete()
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error deleting location option ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchLocationOptions();
+    } catch (error) {
+      console.error('Bulk location delete error:', error);
+      throw error;
+    }
+  };
+
+  // Bulk operations for Candidate Sources
+  const handleSourceBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('candidate_sources')
+          .update({ is_active: enabled })
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error updating candidate source ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchCandidateSources();
+    } catch (error) {
+      console.error('Bulk source enable error:', error);
+      throw error;
+    }
+  };
+
+  const handleSourceBulkDelete = async (ids: (string | number)[]) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('candidate_sources')
+          .delete()
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error deleting candidate source ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchCandidateSources();
+    } catch (error) {
+      console.error('Bulk source delete error:', error);
+      throw error;
+    }
+  };
+
+  // Bulk operations for Departments
+  const handleDepartmentBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('departments')
+          .update({ is_active: enabled })
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error updating department ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchDepartments();
+    } catch (error) {
+      console.error('Bulk department enable error:', error);
+      throw error;
+    }
+  };
+
+  const handleDepartmentBulkDelete = async (ids: (string | number)[]) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('departments')
+          .delete()
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error deleting department ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchDepartments();
+    } catch (error) {
+      console.error('Bulk department delete error:', error);
+      throw error;
+    }
+  };
+
+  // Individual fetch function for departments
+  const fetchDepartments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('*')
+        .order('sort_order');
+      
+      if (error) throw error;
+      setDepartments(data || []);
+    } catch (error) {
+      console.error('Error fetching departments:', error);
+      setDepartments([]);
+    }
+  };
   
   // Gender Options State
   const [genderOptions, setGenderOptions] = useState<GenderOption[]>([]);
@@ -1533,45 +1760,47 @@ const ImprovedMasterDataManagement = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-red-50">
       <PageHeader
-        title="Quản lý Danh mục"
-        description="Quản lý các dữ liệu danh mục chính: nguồn ứng viên, giới tính, địa điểm, email templates, app configs"
+        title="Danh mục"
+        description="Quản lý dữ liệu danh mục hệ thống"
         badge="ADMIN"
         breadcrumbs={[
           { label: "Dashboard", href: "/" },
           { label: "Danh mục", href: "/master-data" }
         ]}
         actions={
-          <ActionButtonGroup 
-            actions={[
-              {
-                label: "Khởi tạo dữ liệu",
-                icon: <Zap className="w-4 h-4" />,
-                onClick: handleInitializeAllMasterData,
-                variant: "secondary" as const,
-                loading: isInitializing,
-                disabled: isInitializing
-              },
-              {
-                label: "Chẩn đoán DB",
-                icon: <Activity className="w-4 h-4" />,
-                onClick: handleDatabaseDiagnostic,
-                variant: "outline" as const,
-                disabled: loading
-              },
-              {
-                label: "Làm mới",
-                icon: <RefreshCw className="w-4 h-4" />,
-                onClick: fetchAllMasterData,
-                variant: "outline" as const
-              }
-            ]}
-            context="header"
-          />
+          <div className="master-data-header">
+            <ActionButtonGroup 
+              actions={[
+                {
+                  label: "Khởi tạo",
+                  icon: <Zap className="w-4 h-4" />,
+                  onClick: handleInitializeAllMasterData,
+                  variant: "secondary" as const,
+                  loading: isInitializing,
+                  disabled: isInitializing
+                },
+                {
+                  label: "Chẩn đoán",
+                  icon: <Activity className="w-4 h-4" />,
+                  onClick: handleDatabaseDiagnostic,
+                  variant: "outline" as const,
+                  disabled: loading
+                },
+                {
+                  label: "Làm mới",
+                  icon: <RefreshCw className="w-4 h-4" />,
+                  onClick: fetchAllMasterData,
+                  variant: "outline" as const
+                }
+              ]}
+              context="header"
+            />
+          </div>
         }
       />
 
       <ResponsiveContainer>
-        <div className="space-y-8 py-8 w-full max-w-full">
+        <div className="space-y-8 py-8 w-full max-w-full overflow-hidden">
           {/* Statistics */}
           <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 4 }}>
             <StatsCard
@@ -1622,42 +1851,61 @@ const ImprovedMasterDataManagement = () => {
           </ResponsiveGrid>
 
           {/* Main Content Tabs - Data Categories Only */}
-          <Tabs defaultValue="sources" className="w-full max-w-full">
-            <div className="relative w-full">
+          <Tabs defaultValue="sources" className="w-full max-w-full overflow-hidden master-data-tabs">
+            <div className="relative w-full overflow-hidden">
               {/* Debug tab data */}
-              {console.log('🔍 Tab data:', {
-                genderOptions: genderOptions?.length,
-                locationOptions: locationOptions?.length,
-                candidateSources: candidateSources?.length,
-                companyContacts: companyContacts?.length
-              })}
-              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit">
-                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit">Nguồn ứng viên</TabsTrigger>
-                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit">Vị trí tuyển dụng</TabsTrigger>
-                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit">Phòng ban</TabsTrigger>
-                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit">Người phỏng vấn</TabsTrigger>
-                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit">🏢 Company Info</TabsTrigger>
-                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit">📧 Email Templates</TabsTrigger>
-                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit">⚙️ App Configs</TabsTrigger>
+              {(() => {
+                console.log('🔍 Tab data:', {
+                  genderOptions: genderOptions?.length,
+                  locationOptions: locationOptions?.length,
+                  candidateSources: candidateSources?.length,
+                  companyContacts: companyContacts?.length
+                });
+                return null;
+              })()}
+              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit bg-gray-100 p-1 rounded-lg">
+                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Nguồn UV</TabsTrigger>
+                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Vị trí</TabsTrigger>
+                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Phòng ban</TabsTrigger>
+                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">PV viên</TabsTrigger>
+                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🏢 Company</TabsTrigger>
+                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">📧 Email</TabsTrigger>
+                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">⚙️ Config</TabsTrigger>
               </TabsList>
             </div>
 
             {/* Gender Options Tab */}
             <TabsContent value="genders" className="mt-6">
-              <ListView
+              <BulkMasterDataList
                 title="Tùy chọn giới tính"
                 description="Quản lý các tùy chọn giới tính cho ứng viên"
                 items={genderOptions}
-                renderItem={(item: unknown) => renderGenderItem(item as GenderOption)}
                 loading={loading}
-                actions={
-                  <Button onClick={handleGenderAdd}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Thêm giới tính
-                  </Button>
-                }
+                onAdd={handleGenderAdd}
+                onEdit={(item) => {
+                  setSelectedGender(item);
+                  setGenderFormData({
+                    code: item.code,
+                    label: item.label,
+                    is_active: item.is_active,
+                    sort_order: item.sort_order
+                  });
+                  setIsGenderDialogOpen(true);
+                }}
+                onDelete={async (id) => {
+                  const { error } = await supabase
+                    .from('gender_options')
+                    .delete()
+                    .eq('id', id);
+                  
+                  if (error) throw error;
+                  await fetchGenderOptions();
+                }}
+                onBulkEnable={handleGenderBulkEnable}
+                onBulkDelete={handleGenderBulkDelete}
+                addButtonText="Thêm giới tính"
                 emptyState={
                   <div className="text-center py-12">
                     <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -1687,10 +1935,10 @@ const ImprovedMasterDataManagement = () => {
             {/* Positions Management Tab */}
             <TabsContent value="positions" className="mt-6">
               <div className="space-y-4">
-                <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <Building className="h-8 w-8 mx-auto mb-2 text-blue-600" />
-                  <h3 className="font-medium text-blue-900">Quản lý Vị trí Tuyển dụng</h3>
-                  <p className="text-sm text-blue-700 mt-1">
+                <div className="text-center p-4 bg-blue-50 rounded-lg border border-blue-200 overflow-hidden">
+                  <Building className="h-8 w-8 mx-auto mb-2 text-blue-600 shrink-0" />
+                  <h3 className="font-medium text-blue-900 break-words">Quản lý Vị trí Tuyển dụng</h3>
+                  <p className="text-sm text-blue-700 mt-1 break-words line-clamp-2 max-w-full">
                     21 vị trí từ Marketing đến IT với email integration
                   </p>
                 </div>
@@ -1700,27 +1948,43 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Location Options Tab */}
             <TabsContent value="locations" className="mt-6">
-              <ListView
+              <BulkMasterDataList
                 title="Tùy chọn địa điểm"
                 description="Quản lý các địa điểm cho ứng viên"
                 items={locationOptions}
-                renderItem={(item: unknown) => renderLocationItem(item as LocationOption)}
                 loading={loading}
-                actions={
-                  <Button onClick={() => {
-                    setSelectedLocation(null);
-                    setLocationFormData({
-                      code: '',
-                      label: '',
-                      is_active: true,
-                      sort_order: (locationOptions?.length || 0) + 1
-                    });
-                    setIsLocationDialogOpen(true);
-                  }}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Thêm địa điểm
-                  </Button>
-                }
+                onAdd={() => {
+                  setSelectedLocation(null);
+                  setLocationFormData({
+                    code: '',
+                    label: '',
+                    is_active: true,
+                    sort_order: (locationOptions?.length || 0) + 1
+                  });
+                  setIsLocationDialogOpen(true);
+                }}
+                onEdit={(item) => {
+                  setSelectedLocation(item);
+                  setLocationFormData({
+                    code: item.code,
+                    label: item.label,
+                    is_active: item.is_active,
+                    sort_order: item.sort_order
+                  });
+                  setIsLocationDialogOpen(true);
+                }}
+                onDelete={async (id) => {
+                  const { error } = await supabase
+                    .from('location_options')
+                    .delete()
+                    .eq('id', id);
+                  
+                  if (error) throw error;
+                  await fetchLocationOptions();
+                }}
+                onBulkEnable={handleLocationBulkEnable}
+                onBulkDelete={handleLocationBulkDelete}
+                addButtonText="Thêm địa điểm"
                 emptyState={
                   <div className="text-center py-12">
                     <MapPin className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -1761,66 +2025,25 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Sources Tab */}
             <TabsContent value="sources" className="mt-6">
-              <ListView
+              <BulkMasterDataList
                 title="Nguồn ứng viên"
                 description="Quản lý các nguồn tuyển dụng ứng viên"
                 items={Array.isArray(candidateSources) ? candidateSources : []}
-                renderItem={(item: unknown, index: number) => {
-                  const source = item as CandidateSource;
-                  return (
-                    <MobileCard
-                      key={source?.id || index}
-                      title={source?.label || source?.name || 'N/A'}
-                      subtitle={source?.description || `Mã: ${source?.code || 'N/A'}`}
-                      status={source?.is_active ? 
-                        { label: "Hoạt động", variant: "default" } : 
-                        { label: "Tạm dừng", variant: "secondary" }
-                      }
-                      metadata={[
-                        { label: "Mã", value: source?.code || 'N/A' },
-                        { label: "Thứ tự", value: source?.sort_order?.toString() || "0" }
-                      ]}
-                      actions={
-                        <div className="flex gap-1">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleSourceEdit(source)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setItemToDelete({ type: 'source', item: source as unknown as Record<string, unknown> })}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      }
-                    />
-                  );
-                }}
                 loading={loading}
-                actions={
-                  <div className="flex gap-2">
-                    <Button onClick={handleSourceAdd}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Thêm nguồn ứng viên
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        console.log('🔄 Manual refresh triggered');
-                        fetchAllMasterData();
-                      }}
-                      variant="outline"
-                      size="sm"
-                    >
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Làm mới dữ liệu
-                    </Button>
-                  </div>
-                }
+                onAdd={handleSourceAdd}
+                onEdit={(item) => handleSourceEdit(item)}
+                onDelete={async (id) => {
+                  const { error } = await supabase
+                    .from('candidate_sources')
+                    .delete()
+                    .eq('id', id);
+                  
+                  if (error) throw error;
+                  await fetchCandidateSources();
+                }}
+                onBulkEnable={handleSourceBulkEnable}
+                onBulkDelete={handleSourceBulkDelete}
+                addButtonText="Thêm nguồn ứng viên"
                 emptyState={
                   <div className="text-center py-12">
                     <Database className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -1845,107 +2068,60 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Departments Tab */}
             <TabsContent value="departments" className="mt-6">
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <h3 className="text-lg font-semibold">Quản lý phòng ban</h3>
-                      <p className="text-sm text-muted-foreground">Quản lý các phòng ban trong công ty</p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button onClick={handleDepartmentAdd}>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Thêm phòng ban
-                      </Button>
-                      <Button
-                        onClick={fetchAllMasterData}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <RefreshCw className="w-4 h-4 mr-2" />
-                        Làm mới
-                      </Button>
-                    </div>
+              <BulkMasterDataList
+                title="Quản lý phòng ban"
+                description="Quản lý các phòng ban trong công ty"
+                items={departments.map(dept => ({
+                  id: dept.id,
+                  code: dept.code,
+                  label: dept.name,
+                  name: dept.name,
+                  is_active: dept.is_active,
+                  sort_order: dept.sort_order
+                }))}
+                loading={loading}
+                onAdd={handleDepartmentAdd}
+                onEdit={(item) => {
+                  const dept = departments.find(d => d.id === item.id);
+                  if (dept) {
+                    handleDepartmentEdit(dept);
+                  }
+                }}
+                onDelete={async (id) => {
+                  const { error } = await supabase
+                    .from('departments')
+                    .delete()
+                    .eq('id', id);
+                  
+                  if (error) throw error;
+                  await fetchDepartments();
+                }}
+                onBulkEnable={handleDepartmentBulkEnable}
+                onBulkDelete={handleDepartmentBulkDelete}
+                addButtonText="Thêm phòng ban"
+                emptyState={
+                  <div className="text-center py-12">
+                    <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Thêm phòng ban đầu tiên để bắt đầu quản lý
+                    </p>
+                    <Button onClick={handleDepartmentAdd}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Thêm phòng ban
+                    </Button>
                   </div>
-
-                  {loading ? (
-                    <div className="flex items-center justify-center py-8">
-                      <RefreshCw className="h-6 w-6 animate-spin" />
-                      <span className="ml-2">Đang tải...</span>
-                    </div>
-                  ) : departments.length === 0 ? (
-                    <div className="text-center py-12">
-                      <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                      <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
-                      <p className="text-muted-foreground mb-4">
-                        Thêm phòng ban đầu tiên để bắt đầu quản lý
-                      </p>
-                      <Button onClick={handleDepartmentAdd}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Thêm phòng ban
-                      </Button>
-                    </div>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-[60px]">ID</TableHead>
-                          <TableHead>Tên phòng ban</TableHead>
-                          <TableHead className="w-[100px]">Mã</TableHead>
-                          <TableHead className="w-[100px]">Trạng thái</TableHead>
-                          <TableHead className="w-[80px]">Thứ tự</TableHead>
-                          <TableHead className="w-[120px] text-right">Thao tác</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {departments.map((dept) => (
-                          <TableRow key={dept.id}>
-                            <TableCell className="font-medium">{dept.id}</TableCell>
-                            <TableCell>{dept.name}</TableCell>
-                            <TableCell>{dept.code || 'N/A'}</TableCell>
-                            <TableCell>
-                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                                dept.is_active
-                                  ? 'bg-green-100 text-green-800'
-                                  : 'bg-gray-100 text-gray-800'
-                              }`}>
-                                {dept.is_active ? 'Hoạt động' : 'Tạm dừng'}
-                              </span>
-                            </TableCell>
-                            <TableCell>{dept.sort_order || 0}</TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex justify-end gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleDepartmentEdit(dept)}
-                                  className="h-8 w-8 p-0"
-                                >
-                                  <Edit className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleDepartmentDelete(dept)}
-                                  className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </CardContent>
-              </Card>
+                }
+              />
             </TabsContent>
 
             {/* Interviewers Tab */}
             <TabsContent value="interviewers" className="mt-6">
               {/* Debug info */}
-              {console.log('🔍 companyContacts data:', companyContacts)}
+              {(() => {
+                console.log('🔍 companyContacts data:', companyContacts);
+                return null;
+              })()}
               <ListView
                 title="Quản lý người phỏng vấn"
                 description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"

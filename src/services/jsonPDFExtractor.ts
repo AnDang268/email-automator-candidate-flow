@@ -6,7 +6,7 @@
  */
 
 import * as pdfjsLib from 'pdfjs-dist';
-// import { VietnameseCVExtractor, VietnameseCVData } from './vietnameseCVExtractor'; // Reserved for future use
+import type { VietnameseCVData } from './vietnameseCVExtractor';
 // import { FixedVietnameseCVExtractor } from './fixedVietnameseCVExtractor'; // Reserved for future use
 import { UniversalCVExtractor } from './universalCVExtractor';
 

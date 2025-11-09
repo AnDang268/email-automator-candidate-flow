@@ -282,8 +282,8 @@ export default function TalentPool() {
           <SelectContent>
             <SelectItem value="all">Tất cả vị trí</SelectItem>
             {positions.map((position) => (
-              <SelectItem key={position.id} value={position.name}>
-                {position.name}
+              <SelectItem key={position.id} value={position.position_name || position.name}>
+                {position.position_name || position.name}
               </SelectItem>
             ))}
           </SelectContent>

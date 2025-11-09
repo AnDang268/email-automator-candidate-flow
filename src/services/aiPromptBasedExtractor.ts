@@ -450,22 +450,52 @@ Trả về CHÍNH XÁC giá trị của "${prompt.display_name}" (${prompt.field
   }> {
     const results = await this.extractFromCV(cvText);
 
-    return {
-      fullName: results.full_name?.value,
-      email: results.email?.value,
-      phone: results.phone?.value,
-      experience: results.experience_years?.value,
-      education: results.education?.value,
-      position: results.position?.value,
-      salary: results.salary_expectation?.value,
-      location: results.location?.value,
-      summary: results.career_objectives?.value,
+    // 🔧 Enhanced extraction with fallbacks
+    const extractedData = {
+      fullName: results.full_name?.value || results.name?.value || results.candidate_name?.value,
+      email: results.email?.value || results.contact_email?.value,
+      phone: results.phone?.value || results.phone_number?.value || results.contact_phone?.value,
+      experience: results.experience_years?.value || results.work_experience_years?.value,
+      education: results.education?.value || results.education_level?.value,
+      position: results.position?.value || results.desired_position?.value || results.job_title?.value,
+      salary: results.salary_expectation?.value || results.expected_salary?.value,
+      location: results.location?.value || results.preferred_location?.value,
+      summary: results.career_objectives?.value || results.summary?.value,
       skills: results.skills?.value ? (
         Array.isArray(results.skills.value) 
           ? results.skills.value 
           : String(results.skills.value).split(',').map(s => s.trim())
       ) : undefined,
     };
+
+    // 🔧 If still no name, try to extract from CV text directly
+    if (!extractedData.fullName) {
+      // Try multiple extraction patterns
+      const patterns = [
+        // Pattern 1: After labels
+        /(?:Tên|Họ tên|Name|Full Name)[:\s]*([A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ\s]{2,50})/i,
+        // Pattern 2: Start of text (first line name)
+        /^([A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ]+(?:\s+[A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ]+){1,4})/m,
+        // Pattern 3: Common CV headers  
+        /(?:^|\n)([A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ]+\s+[A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ]+(?:\s+[A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ]+){0,3})(?:\s|$)/m
+      ];
+
+      for (const pattern of patterns) {
+        const nameMatch = cvText.match(pattern);
+        if (nameMatch) {
+          const name = nameMatch[1].trim();
+          // Quick validation: 2-5 words, reasonable length
+          const words = name.split(/\s+/);
+          if (words.length >= 2 && words.length <= 5 && name.length >= 5 && name.length <= 50) {
+            extractedData.fullName = name;
+            console.log(`🔧 Fallback name extraction (pattern ${patterns.indexOf(pattern) + 1}): "${extractedData.fullName}"`);
+            break;
+          }
+        }
+      }
+    }
+
+    return extractedData;
   }
 
   /**

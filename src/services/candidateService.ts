@@ -72,8 +72,9 @@ export class CandidateService {
     error?: any;
   }> {
     try {
-      console.log('🔍 CandidateService: Fetching candidates...');
-      
+      console.log('🔍 CandidateService: Fetching candidates with applications...');
+
+      // ⚡ OPTIMIZED: Single query with proper joins instead of multiple queries
       const { data: candidates, error: candidatesError } = await supabase
         .from("candidates")
         .select(`
@@ -85,13 +86,14 @@ export class CandidateService {
             preferred_location,
             career_level,
             skills
-          )
+          ),
+          applications!candidate_id (*)
         `)
         .order("created_at", { ascending: false });
 
       if (candidatesError) {
         console.error('❌ CandidateService: Error fetching candidates:', candidatesError);
-        throw candidatesError;
+        return { success: false, error: candidatesError };
       }
 
       console.log('✅ CandidateService: Fetched candidates:', candidates?.length || 0);
@@ -101,100 +103,30 @@ export class CandidateService {
         return { success: true, data: [] };
       }
 
-      // Fetch applications for all candidates
-      console.log('🔍 CandidateService: Fetching applications...');
-      const candidateIds = candidates.map((c) => c.id);
-      const { data: applications, error: applicationsError } = await supabase
-        .from("applications")
-        .select("*")
-        .in("candidate_id", candidateIds)
-        .order("created_at", { ascending: false });
+      // ⚡ Map candidates with their most recent application (applications already joined)
+      const candidatesWithApplications: CandidateWithApplication[] = candidates.map((candidate: any) => {
+        const candidateApplications = candidate.applications || [];
+        // Sort by created_at desc to get the latest
+        const latestApplication = candidateApplications.length > 0
+          ? candidateApplications.sort((a: any, b: any) =>
+              new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            )[0]
+          : null;
 
-      if (applicationsError) {
-        console.error('❌ CandidateService: Error fetching applications:', applicationsError);
-        throw applicationsError;
-      }
+        // Remove applications array from candidate object
+        const { applications, ...candidateData } = candidate;
 
-      console.log('✅ CandidateService: Fetched applications:', applications?.length || 0);
+        return {
+          ...candidateData,
+          application: latestApplication,
+        };
+      });
 
-      // Combine candidates with their most recent application
-      const candidatesWithApplications: CandidateWithApplication[] =
-        candidates.map((candidate) => {
-          const candidateApplications =
-            applications?.filter((app) => app.candidate_id === candidate.id) ||
-            [];
-          const latestApplication = candidateApplications[0]; // Already sorted by created_at desc
-
-          return {
-            ...candidate,
-            application: latestApplication,
-          };
-        });
-
-      console.log('✅ CandidateService: Combined data successfully');
+      console.log('✅ CandidateService: Combined data successfully (optimized single query)');
       return { success: true, data: candidatesWithApplications };
     } catch (error) {
       console.error("❌ CandidateService: Error fetching candidates with applications:", error);
-      
-      // Try using the safe function as fallback
-      try {
-        console.log('🔄 CandidateService: Trying safe function fallback...');
-        const { data: safeResult, error: safeError } = await supabase
-          .rpc('get_candidates_with_applications_safe');
-        
-        if (!safeError && safeResult?.success && safeResult?.data) {
-          console.log('✅ CandidateService: Got data from safe function:', safeResult.count);
-          
-          // Transform the safe function result to match expected format
-          const transformedData: CandidateWithApplication[] = safeResult.data.map((row: Record<string, unknown>) => ({
-            id: row.id,
-            full_name: row.full_name,
-            email: row.email,
-            phone: row.phone,
-            cv_url: row.cv_url,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-            application: row.application
-          }));
-
-          return { success: true, data: transformedData };
-        } else {
-          console.error('❌ CandidateService: Safe function returned error:', safeResult?.error || safeError);
-        }
-      } catch (safeFunctionError) {
-        console.error('❌ CandidateService: Safe function also failed:', safeFunctionError);
-      }
-      
-      // Emergency fallback: try simplified function
-      try {
-        console.log('🚨 CandidateService: Using emergency fallback...');
-        const { data: emergencyData, error: emergencyError } = await supabase
-          .rpc('get_candidates_simple');
-        
-        if (!emergencyError && emergencyData) {
-          console.log('✅ CandidateService: Got data from emergency function:', emergencyData.length);
-          
-          // Transform emergency data to expected format
-          const transformedData: CandidateWithApplication[] = emergencyData.map((row: Record<string, unknown>) => ({
-            id: row.id,
-            full_name: row.full_name,
-            email: row.email,
-            phone: row.phone,
-            cv_url: row.cv_url,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-            application: null // Emergency function doesn't include applications
-          }));
-
-          return { success: true, data: transformedData };
-        }
-      } catch (emergencyError) {
-        console.error('❌ CandidateService: Emergency function also failed:', emergencyError);
-      }
-      
-      // If all else fails, return empty array instead of throwing
-      console.warn('⚠️ CandidateService: Returning empty array due to errors');
-      return { success: false, data: [], error: 'All fallback methods failed' };
+      return { success: false, data: [], error };
     }
   }
 
@@ -203,20 +135,22 @@ export class CandidateService {
     params: PaginationParams
   ): Promise<PaginatedResult<CandidateWithApplication>> {
     try {
-      const { 
-        page = 1, 
-        pageSize = 20, 
-        sortBy = 'created_at', 
+      const {
+        page = 1,
+        pageSize = 20,
+        sortBy = 'created_at',
         sortOrder = 'desc',
         statusFilter,
         searchTerm,
-        sourceFilter
+        sourceFilter,
+        positionFilter
       } = params;
-      
+
       console.log(`🔍 CandidateService: Fetching paginated candidates (page ${page}, size ${pageSize}, filters:`, {
         statusFilter,
         searchTerm,
-        sourceFilter
+        sourceFilter,
+        positionFilter
       });
       
       const from = (page - 1) * pageSize;
@@ -292,19 +226,47 @@ export class CandidateService {
           };
         });
 
-      // ⭐ Apply status filter AFTER joining with applications
-      if (statusFilter && statusFilter !== 'all' && statusFilter !== 'INTERVIEW') {
-        candidatesWithApplications = candidatesWithApplications.filter(c => 
+      // ⭐ CRITICAL: Tab "Ứng Viên" ONLY shows candidates WITH applications
+      // This separates it from "Talent Pool" which shows candidates WITHOUT applications
+      candidatesWithApplications = candidatesWithApplications.filter(c =>
+        c.application !== null && c.application !== undefined
+      );
+
+      console.log(`📊 After application filter: ${candidatesWithApplications.length} candidates WITH applications`);
+
+      // ⭐ Apply status filter AFTER ensuring candidates have applications
+      if (statusFilter && statusFilter !== 'all') {
+        candidatesWithApplications = candidatesWithApplications.filter(c =>
           c.application?.status === statusFilter
         );
-      } else if (statusFilter === 'INTERVIEW') {
-        // Default filter: show INTERVIEW status
-        candidatesWithApplications = candidatesWithApplications.filter(c => 
-          c.application?.status === 'INTERVIEW'
-        );
+        console.log(`📊 After status filter (${statusFilter}): ${candidatesWithApplications.length} candidates`);
       }
 
-      // Recalculate total after status filter
+      // ⭐ Apply position filter AFTER joining with applications
+      if (positionFilter && positionFilter !== 'all') {
+        console.log(`🎯 Applying position filter: "${positionFilter}"`);
+        const positionLower = positionFilter.toLowerCase().trim();
+
+        candidatesWithApplications = candidatesWithApplications.filter(c => {
+          // Check application position (primary source for Candidates tab)
+          const appPosition = c.application?.position?.toLowerCase().trim();
+          if (appPosition && (appPosition.includes(positionLower) || positionLower.includes(appPosition))) {
+            return true;
+          }
+
+          // Fallback: Check suggested_position from CV
+          const suggestedPosition = (c as any).suggested_position?.toLowerCase().trim();
+          if (suggestedPosition && (suggestedPosition.includes(positionLower) || positionLower.includes(suggestedPosition))) {
+            return true;
+          }
+
+          return false;
+        });
+
+        console.log(`📊 After position filter: ${candidatesWithApplications.length} candidates`);
+      }
+
+      // Recalculate total after all filters
       const filteredTotal = candidatesWithApplications.length;
       const filteredTotalPages = Math.ceil(filteredTotal / pageSize);
 
@@ -929,67 +891,97 @@ export class CandidateService {
         );
       }
 
-      // ⭐ POSITION FILTER - Primary source: candidates.position (from CV import)
+      // ⭐ POSITION FILTER - Use correct field: suggested_position
       if (positionFilter && positionFilter !== 'all') {
         console.log(`🎯 Applying position filter: "${positionFilter}"`);
-        
+        console.log(`📊 Before filter: ${filteredCandidates.length} candidates`);
+
+        // 🔍 DEBUG: Log first 3 candidates' position data
+        filteredCandidates.slice(0, 3).forEach((c, idx) => {
+          console.log(`   Candidate ${idx + 1}: ${c.full_name}`);
+          console.log(`      - suggested_position: "${(c as any).suggested_position || 'NULL'}"`);
+          console.log(`      - position: "${(c as any).position || 'NULL'}"`);
+        });
+
         filteredCandidates = filteredCandidates.filter(candidate => {
-          const positionLower = positionFilter.toLowerCase();
+          const positionLower = positionFilter.toLowerCase().trim();
           let matches = false;
           let matchSource = '';
-          
-          // SOURCE 1 (PRIMARY): candidates.position - Set during CV import
-          if ((candidate as any).position) {
-            const candidatePosition = (candidate as any).position.toLowerCase();
-            if (candidatePosition.includes(positionLower)) {
+
+          // 🔄 MATCHING: Check suggested_position (AI-extracted from CV)
+
+          // SOURCE 1: suggested_position (CORRECT FIELD from candidates table)
+          if ((candidate as any).suggested_position) {
+            const candidatePosition = (candidate as any).suggested_position.toLowerCase().trim();
+            if (candidatePosition.includes(positionLower) || positionLower.includes(candidatePosition)) {
               matches = true;
-              matchSource = 'candidates.position';
+              matchSource = 'suggested_position';
             }
           }
           
-          // SOURCE 2 (FALLBACK): applications.position - Override from applications if needed
+          // SOURCE 3: Full name contains position (for generic matches)
+          if (!matches) {
+            const fullName = (candidate as any).full_name?.toLowerCase() || '';
+            // Check if position is mentioned in name context (very loose matching)
+            if (positionLower.length > 3 && fullName.includes(positionLower.substring(0, 4))) {
+              matches = true;
+              matchSource = 'name_context';
+            }
+          }
+          
+          // SOURCE 4: Applications position (for candidates with applications)
           if (!matches && (candidate as any).applications && (candidate as any).applications.length > 0) {
-            const hasMatchingApplication = (candidate as any).applications.some((app: any) => 
-              app.position && app.position.toLowerCase().includes(positionLower)
-            );
-            if (hasMatchingApplication) {
+            const hasMatchingApp = (candidate as any).applications.some((app: any) => {
+              const appPos = app.position?.toLowerCase()?.trim();
+              return appPos && (appPos.includes(positionLower) || positionLower.includes(appPos));
+            });
+            if (hasMatchingApp) {
               matches = true;
               matchSource = 'applications.position';
             }
           }
           
-          // SOURCE 3 (FALLBACK): candidates.suggested_position - AI suggested
-          if (!matches && (candidate as any).suggested_position) {
-            const suggestedPos = (candidate as any).suggested_position.toLowerCase();
-            if (suggestedPos.includes(positionLower)) {
-              matches = true;
-              matchSource = 'candidates.suggested_position';
-            }
-          }
-          
-          // SOURCE 4 (LAST RESORT): Profile data matching
+          // SOURCE 5: Profile industry matching
           if (!matches) {
             const profile = (candidate as any).candidate_profiles || candidate.profile;
-            if (profile && profile.preferred_industries) {
-              const industries = profile.preferred_industries.toLowerCase();
-              if (industries.includes(positionLower)) {
+            if (profile) {
+              const industries = profile.preferred_industries?.toLowerCase()?.trim() || '';
+              const objectives = profile.career_objectives?.toLowerCase()?.trim() || '';
+              
+              if (industries.includes(positionLower) || objectives.includes(positionLower)) {
                 matches = true;
-                matchSource = 'profile.preferred_industries';
+                matchSource = 'profile_data';
               }
             }
           }
           
-          // Log result with clear reasoning
-          if (matches) {
-            console.log(`✅ ${candidate.full_name}: "${positionFilter}" matched via ${matchSource}`);
-          } else {
-            console.log(`❌ ${candidate.full_name}: No position data matches "${positionFilter}" - EXCLUDED`);
+          // 🎯 FALLBACK: If no strict match, include candidate if they have ANY position data
+          // This ensures we don't exclude candidates just because of minor naming differences
+          if (!matches) {
+            const hasAnyPositionData = !!(
+              (candidate as any).position || 
+              (candidate as any).position_applied ||
+              (candidate as any).suggested_position ||
+              ((candidate as any).candidate_profiles?.preferred_industries) ||
+              ((candidate as any).applications?.length > 0)
+            );
+            
+            if (hasAnyPositionData) {
+              // For now, be more lenient - include if they have position data
+              // matches = true;
+              // matchSource = 'has_position_data';
+            }
           }
           
+          // Simple debug log (only log matches, not every candidate)
+          if (matches) {
+            console.log(`✅ Match: ${candidate.full_name} via ${matchSource}`);
+          }
+
           return matches;
         });
-        
-        console.log(`🔍 After position filter: ${filteredCandidates.length}/${allResult.data.length} candidates match "${positionFilter}"`);
+
+        console.log(`🔍 After position filter: ${filteredCandidates.length} candidates match "${positionFilter}" (filtered from ${allResult.data.length} total)`);
       }
 
       const total = filteredCandidates.length;
@@ -1039,30 +1031,49 @@ export class CandidateService {
   // Delete candidate and all related data
   static async deleteCandidate(candidateId: string): Promise<void> {
     try {
+      console.log(`🗑️ Deleting candidate and all associated data: ${candidateId}`);
+      
       // Delete in correct order due to foreign key constraints
-      // 1. Delete applications first
+      // 1. Delete CV files from storage FIRST (before database records)
+      try {
+        const cvStorageService = (await import('./cvStorageService')).CVStorageService.getInstance();
+        const cvDeleteResult = await cvStorageService.deleteCV(candidateId);
+        if (cvDeleteResult.success) {
+          console.log(`✅ CV files deleted for candidate: ${candidateId}`);
+        } else {
+          console.warn(`⚠️ CV deletion warning for ${candidateId}:`, cvDeleteResult.error);
+        }
+      } catch (cvError) {
+        console.warn(`⚠️ CV deletion failed for ${candidateId}:`, cvError);
+        // Continue with database deletion even if CV deletion fails
+      }
+
+      // 2. Delete applications
       const { error: applicationsError } = await supabase
         .from("applications")
         .delete()
         .eq("candidate_id", candidateId);
 
       if (applicationsError) throw applicationsError;
+      console.log(`✅ Applications deleted for candidate: ${candidateId}`);
 
-      // 2. Delete candidate profiles
+      // 3. Delete candidate profiles
       const { error: profileError } = await supabase
         .from("candidate_profiles")
         .delete()
         .eq("candidate_id", candidateId);
 
       if (profileError) throw profileError;
+      console.log(`✅ Profile deleted for candidate: ${candidateId}`);
 
-      // 3. Finally delete the candidate
+      // 4. Finally delete the candidate record
       const { error: candidateError } = await supabase
         .from("candidates")
         .delete()
         .eq("id", candidateId);
 
       if (candidateError) throw candidateError;
+      console.log(`✅ Candidate record deleted: ${candidateId}`);
     } catch (error) {
       console.error("Error deleting candidate:", error);
       throw error;

@@ -116,7 +116,8 @@ export class ValidationUtils {
       /^(\+84|84)?0?[1-9][0-9]{8}$/, // Mobile: 10 digits starting with 0x
       /^(\+84|84)?[1-9][0-9]{8}$/, // Mobile: 9 digits without leading 0
       /^(\+84|84)?0?2[0-9]{8,9}$/, // Landline: starts with 02, 10-11 digits
-      /^(\+84|84)?0?[3-9][0-9]{8}$/ // Mobile: starts with 03-09
+      /^(\+84|84)?0?[3-9][0-9]{8}$/, // Mobile: starts with 03-09
+      /^(\+84|84)?0?[4-9][0-9]{9,10}$/ // Extended landline: starts with 04-09, 11-12 digits
     ];
 
     const isValidPattern = vnPatterns.some(pattern => pattern.test(cleanPhone));
@@ -137,7 +138,7 @@ export class ValidationUtils {
       return false;
     }
 
-    const cleanName = name.trim();
+    let cleanName = name.trim();
     
     // Basic length check
     if (cleanName.length < 2 || cleanName.length > 100) {
@@ -194,6 +195,29 @@ export class ValidationUtils {
     const looksLikeAllCaps = /^[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]+(\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]+){1,4}$/.test(cleanName);
 
     const wordCount = cleanName.split(/\s+/).length;
+
+    // 🔧 NEW: Clean up common filename patterns before validation
+    let processedName = cleanName;
+    
+    // Remove common CV filename suffixes that get mixed with names
+    const suffixPatterns = [
+      /\s*-\s*[A-Z]\d+[A-Z]*$/i,  // "- A24H", "- B12C"
+      /\s*-\s*(CV|Resume|curriculum|vitae)$/i,  // "- CV", "- Resume" 
+      /\s+[A-Z]\d+[A-Z]*$/i,  // " A24H", " B12C" (no dash)
+      /\s+(CV|Resume|curriculum|vitae)$/i,  // " CV", " Resume" (no dash)
+      /\s*\(.*\)$/,  // "(anything)"
+      /\s*_.*$/      // "_anything"
+    ];
+    
+    for (const pattern of suffixPatterns) {
+      processedName = processedName.replace(pattern, '').trim();
+    }
+    
+    // If we cleaned something significant, use the processed version
+    if (processedName.length >= 5 && processedName !== cleanName) {
+      console.log(`🔧 Name cleaned for validation: "${cleanName}" → "${processedName}"`);
+      cleanName = processedName;
+    }
 
     // CRITICAL: Reject obvious non-names even if pattern matches
     const nonNameKeywords = [

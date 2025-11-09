@@ -356,33 +356,37 @@ export const AppConfigManager = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold">⚙️ Quản Lý Cấu Hình Ứng Dụng</h2>
-          <p className="text-muted-foreground">
-            Quản lý các thiết lập và cấu hình hệ thống
+      <div className="flex justify-between items-center gap-4">
+        <div className="flex-1 min-w-0 app-config-header">
+          <h2 className="text-xl lg:text-2xl font-bold truncate">⚙️ Quản Lý Cấu Hình</h2>
+          <p className="text-sm text-muted-foreground truncate max-w-full">
+            Quản lý thiết lập hệ thống
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <Button
             onClick={() => setShowSensitive(!showSensitive)}
             variant="outline"
             size="sm"
+            className="text-xs lg:text-sm"
           >
-            {showSensitive ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
-            {showSensitive ? 'Ẩn' : 'Hiện'} Sensitive
+            {showSensitive ? <EyeOff className="h-4 w-4 mr-1" /> : <Eye className="h-4 w-4 mr-1" />}
+            <span className="hidden sm:inline">{showSensitive ? 'Ẩn' : 'Hiện'} Sensitive</span>
+            <span className="sm:hidden">{showSensitive ? 'Ẩn' : 'Hiện'}</span>
           </Button>
           <Button
             onClick={() => loadConfigs()}
             variant="outline"
             size="sm"
+            className="text-xs lg:text-sm"
           >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+            <RefreshCw className="h-4 w-4 mr-1" />
+            <span className="hidden sm:inline">Refresh</span>
           </Button>
-          <Button onClick={() => handleOpenDialog()}>
-            <Plus className="h-4 w-4 mr-2" />
-            Thêm Config
+          <Button onClick={() => handleOpenDialog()} size="sm" className="text-xs lg:text-sm">
+            <Plus className="h-4 w-4 mr-1" />
+            <span className="hidden sm:inline">Thêm Config</span>
+            <span className="sm:hidden">Thêm</span>
           </Button>
         </div>
       </div>

@@ -7,14 +7,12 @@
 import { BaseService } from './core/BaseService';
 import { supabase } from '@/integrations/supabase/client';
 import type { ServiceResult } from './core/interfaces';
-import type { Database } from '@/types/database';
 import { companyInfoService } from './companyInfoService';
 
-// Types từ database schema
-type Position = Database['public']['Tables']['positions']['Row'];
-type PositionInsert = Database['public']['Tables']['positions']['Insert'];
-type PositionUpdate = Database['public']['Tables']['positions']['Update'];
-type CompanyContact = Database['public']['Tables']['company_contacts']['Row'];
+// Types for positions (simplified since Database import is not available)
+type Position = any; // We'll use 'any' for now as Database type is not available
+type PositionInsert = any;
+type PositionUpdate = any;
 
 // Simplified types cho UI
 export interface PositionOption {
@@ -371,6 +369,110 @@ export class PositionsService extends BaseService {
       params
     );
   }
+
+  /**
+   * Bulk delete positions (soft delete)
+   */
+  async bulkDeletePositions(positionIds: string[]): Promise<ServiceResult<{
+    successful: number;
+    failed: number;
+    errors: string[];
+  }>> {
+    if (!positionIds || positionIds.length === 0) {
+      throw new Error('No position IDs provided');
+    }
+
+    return this.execute(
+      async () => {
+        const results = {
+          successful: 0,
+          failed: 0,
+          errors: [] as string[]
+        };
+
+        // Process in batches to avoid overwhelming the database
+        const batchSize = 50;
+        for (let i = 0; i < positionIds.length; i += batchSize) {
+          const batch = positionIds.slice(i, i + batchSize);
+          
+          try {
+            const { error } = await supabase
+              .from('positions')
+              .update({ status: 'deleted' })
+              .in('id', batch);
+
+            if (error) {
+              results.failed += batch.length;
+              results.errors.push(`Batch ${i / batchSize + 1}: ${error.message}`);
+            } else {
+              results.successful += batch.length;
+            }
+          } catch (error) {
+            results.failed += batch.length;
+            results.errors.push(`Batch ${i / batchSize + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+        }
+
+        return results;
+      },
+      'bulkDeletePositions',
+      { positionIds: positionIds.length }
+    );
+  }
+
+  /**
+   * Bulk update position status
+   */
+  async bulkUpdatePositionStatus(positionIds: string[], status: string): Promise<ServiceResult<{
+    successful: number;
+    failed: number;
+    errors: string[];
+  }>> {
+    if (!positionIds || positionIds.length === 0) {
+      throw new Error('No position IDs provided');
+    }
+
+    this.validateRequired({ status }, ['status']);
+
+    return this.execute(
+      async () => {
+        const results = {
+          successful: 0,
+          failed: 0,
+          errors: [] as string[]
+        };
+
+        // Process in batches to avoid overwhelming the database
+        const batchSize = 50;
+        for (let i = 0; i < positionIds.length; i += batchSize) {
+          const batch = positionIds.slice(i, i + batchSize);
+          
+          try {
+            const { error } = await supabase
+              .from('positions')
+              .update({ status })
+              .in('id', batch);
+
+            if (error) {
+              results.failed += batch.length;
+              results.errors.push(`Batch ${i / batchSize + 1}: ${error.message}`);
+            } else {
+              results.successful += batch.length;
+            }
+          } catch (error) {
+            results.failed += batch.length;
+            results.errors.push(`Batch ${i / batchSize + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+        }
+
+        return results;
+      },
+      'bulkUpdatePositionStatus',
+      { positionIds: positionIds.length, status }
+    );
+  }
+
+
 }
 
 // Export singleton instance following project pattern

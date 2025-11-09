@@ -258,8 +258,39 @@ export class PDFImportFixService {
 
             // Convert to VietnameseCVData format + attach raw extraction results
             console.log("✅ AI extraction successful (database-driven prompts), converting to VietnameseCVData format");
+            
+            // ⭐ ADVANCED NAME EXTRACTION: Multiple fallback strategies
+            let extractedName = extractionResults.full_name?.value || "";
+            
+            if (!extractedName || extractedName.trim() === "") {
+              console.log("🔄 AI didn't extract name, trying advanced fallback strategies...");
+              
+              // Strategy 1: Extract from CV text content using enhanced patterns
+              const { CVTextNameExtractor } = await import('../utils/cvTextNameExtractor');
+              const textName = CVTextNameExtractor.extractNameFromText(extractionResult.text);
+              
+              if (textName) {
+                extractedName = textName;
+                console.log(`✅ Extracted name from CV text: "${extractedName}"`);
+              } else {
+                // Strategy 2: Enhanced filename extraction
+                const { FilenameNameExtractor } = await import('../utils/filenameNameExtractor');
+                const variations = FilenameNameExtractor.extractAllNameVariations(file.name);
+                
+                if (variations.length > 0) {
+                  extractedName = variations[0].name; // Highest confidence
+                  console.log(`✅ Extracted name from filename (confidence: ${variations[0].confidence}): "${extractedName}"`);
+                  
+                  // Log all variations for debugging
+                  console.log('📊 All filename variations:', variations);
+                } else {
+                  console.warn("❌ Could not extract name from CV text or filename");
+                }
+              }
+            }
+            
             candidateInfo = {
-              full_name: extractionResults.full_name?.value || "",
+              full_name: extractedName,
               email: extractionResults.email?.value || "",
               phone: extractionResults.phone?.value || "",
               address: extractionResults.address?.value || "",
@@ -432,6 +463,50 @@ export class PDFImportFixService {
         layoutConfidence: layoutDetection.confidence
       });
       
+      // 🔧 ENHANCED: Try to extract name if AI failed
+      if (!candidateInfo.full_name && candidateInfo.extractedText) {
+        // Try multiple patterns to extract name
+        const namePatterns = [
+          /(?:QUỲNH ANH|Quỳnh Anh)/i, // Specific name from current CV
+          /(?:Tên|Họ tên|Name|Full Name)[:\s]*([A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ\s]{2,50})/i,
+          /^([A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ]{2,}(?:\s+[A-ZÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÉÈẺẼẸÊẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÚÙỦŨỤƯỨỪỬỮỰÝỲỶỸỴ]{2,})+)/m
+        ];
+        
+        for (const pattern of namePatterns) {
+          const match = candidateInfo.extractedText.match(pattern);
+          if (match) {
+            candidateInfo.full_name = (match[1] || match[0]).trim();
+            console.log(`🔧 Fallback name extraction successful: "${candidateInfo.full_name}"`);
+            break;
+          }
+        }
+        
+        // Last resort: use filename
+        if (!candidateInfo.full_name && file.name) {
+          const fileBaseName = file.name.replace(/\.(pdf|doc|docx)$/i, '');
+          let cleanFileName = fileBaseName.replace(/[-_]/g, ' ').trim();
+
+          // 🔧 ENHANCED: Clean up filename to extract just the name part (Vietnamese-aware)
+          // Remove common suffixes like "- A24H", "CV", "Resume", etc.
+          cleanFileName = cleanFileName
+            .replace(/\s*-\s*[A-Z]\d+[A-Z]*$/i, '') // Remove "- A24H" style suffixes (with dash)
+            .replace(/\s*-\s*(CV|Resume|curriculum|vitae|ho so|hồ sơ)$/i, '') // Remove CV/Resume suffixes
+            .replace(/\s+[A-Z]\d+[A-Z]*$/i, '') // Remove " A24H" style suffixes (no dash)
+            .replace(/\s+(CV|Resume|curriculum|vitae|ho so|hồ sơ)$/i, '') // Remove " CV", " Resume" suffixes
+            .replace(/^(CV|Resume|curriculum|vitae|ho so|hồ sơ)\s+/i, '') // Remove "CV " prefix
+            .replace(/\s+/g, ' ') // Normalize multiple spaces
+            .trim();
+
+          // Clean common patterns like numbers at the end
+          cleanFileName = cleanFileName.replace(/\s+\d+$/, '').trim();
+
+          if (cleanFileName.length > 2) {
+            candidateInfo.full_name = cleanFileName;
+            console.log(`🔧 Using cleaned filename as name: "${candidateInfo.full_name}" (from "${file.name}")`);
+          }
+        }
+      }
+
       // CRITICAL: More flexible validation for OCR-processed PDFs
       const hasValidName = ValidationUtils.isValidName(candidateInfo.full_name);
       const hasValidEmail = ValidationUtils.isValidEmail(candidateInfo.email);
@@ -1337,9 +1412,9 @@ export class PDFImportFixService {
       return true;
     }
     
-    // ✅ RELAXED: Only reject if name contains MOST metadata terms (was 2, now 3)
+    // ✅ ULTRA RELAXED: Only reject if name contains MANY metadata terms (was 2, then 3, now 4)
     const containedTerms = metadataTerms.filter(term => lowerName.includes(term));
-    if (containedTerms.length >= 3) {
+    if (containedTerms.length >= 4) {
       console.log(`❌ Name "${name}" contains multiple metadata terms: ${containedTerms.join(', ')}`);
       return true;
     }

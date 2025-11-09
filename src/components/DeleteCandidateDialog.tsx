@@ -58,6 +58,7 @@ export function DeleteCandidateDialog({
             <ul className="text-xs text-muted-foreground space-y-1">
               <li>• Thông tin cá nhân và hồ sơ</li>
               <li>• Tất cả đơn ứng tuyển</li>
+              <li>• <span className="font-medium text-orange-600">CV files và tài liệu đã tải lên</span></li>
               <li>• Lịch sử email và ghi chú</li>
               <li>• Dữ liệu đánh giá và phản hồi</li>
             </ul>

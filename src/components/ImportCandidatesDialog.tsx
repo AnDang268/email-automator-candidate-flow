@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { getDefaultImportSource } from "@/services/candidateSourceUtils";
 import LanguageDetectionService, { CVLanguage } from "@/services/languageDetectionService";
+import { ValidationUtils } from "@/utils/validationUtils";
 import { useDropzone } from "react-dropzone";
 import {
   Dialog,
@@ -84,6 +85,7 @@ import { cvImportEmailNotificationService } from "@/services/cvImportEmailNotifi
 import { VietnameseCVData } from "@/services/vietnameseCVExtractor";
 import { cvStorageService } from "@/services/cvStorageService";
 import { positionsService } from "@/services/positionsService";
+import { positionMappingService } from "@/services/positionMappingService";
 
 /**
  * SECURITY WARNING FOR DEVELOPERS:
@@ -735,11 +737,12 @@ export function ImportCandidatesDialog({
           console.log("🎯 Using enhanced extraction data as primary source");
           const enhancedData = enhancedValidation.extractedData;
 
-          // ⭐ CRITICAL VALIDATION: Check if extracted name is PDF metadata/garbage
+          // ⭐ CRITICAL VALIDATION: Check if extracted name is PDF metadata/garbage or missing
           console.log(`🔍 Validating extracted name: "${enhancedData.full_name}"`);
           const isGarbageName = PDFImportFixService.isObviousPDFMetadata(enhancedData.full_name);
+          const isMissingName = !enhancedData.full_name || enhancedData.full_name.trim() === '';
 
-          if (isGarbageName) {
+          if (isGarbageName || isMissingName) {
             console.error(`❌ REJECTED - Name appears to be PDF metadata: "${enhancedData.full_name}"`);
             
             // ✅ FIX: Try to get name from raw text as fallback
@@ -766,14 +769,26 @@ export function ImportCandidatesDialog({
               console.log(`✅ Using fallback name: "${fallbackName}"`);
               enhancedData.full_name = fallbackName;
             } else {
-              toast({
-                title: "Lỗi trích xuất CV",
-                description: `Tên ứng viên không hợp lệ: "${enhancedData.full_name}". Có thể file PDF bị lỗi hoặc chứa metadata.`,
-                variant: "destructive",
-              });
-              setIsUploading(false);
-              setUploadProgress(0);
-              return;
+              // ⭐ ADVANCED FALLBACK: Use enhanced extraction utilities
+              console.log(`🔄 Attempting advanced extraction as final fallback...`);
+              
+              // Try enhanced filename extraction
+              const { FilenameNameExtractor } = await import('@/utils/filenameNameExtractor');
+              const variations = FilenameNameExtractor.extractAllNameVariations(file.name);
+              
+              if (variations.length > 0) {
+                console.log(`✅ Using enhanced filename extraction: "${variations[0].name}" (confidence: ${variations[0].confidence})`);
+                enhancedData.full_name = variations[0].name;
+              } else {
+                toast({
+                  title: "Lỗi trích xuất CV",
+                  description: `Không thể xác định tên ứng viên từ CV hoặc tên file: "${file.name}". File có thể bị lỗi hoặc không đúng định dạng.`,
+                  variant: "destructive",
+                });
+                setIsUploading(false);
+                setUploadProgress(0);
+                return;
+              }
             }
           }
 
@@ -1799,6 +1814,62 @@ export function ImportCandidatesDialog({
         }
       }
 
+      // 🎯 Position Mapping Logic
+      let finalPosition = selectedPosition; // Ưu tiên selectedPosition từ dropdown
+      
+      if (!selectedPosition && candidateData.position) {
+        // Khi không chọn position từ dropdown, AI sẽ mapping với database
+        console.log('🔍 No position selected from dropdown, attempting AI position mapping...');
+        console.log('📋 AI extracted position:', candidateData.position);
+        
+        try {
+          const mappingResult = await positionMappingService.mapExtractedPosition(candidateData.position);
+          
+          if (mappingResult.success && mappingResult.data.matched_position) {
+            finalPosition = mappingResult.data.matched_position.position_name;
+            
+            console.log('✅ Position mapping successful:', {
+              original: candidateData.position,
+              mapped: finalPosition,
+              confidence: mappingResult.data.confidence_score,
+              method: mappingResult.data.matching_method
+            });
+            
+            // Show success toast for position mapping
+            toast({
+              title: "🎯 AI mapping vị trí thành công",
+              description: `"${candidateData.position}" → "${finalPosition}" (${Math.round(mappingResult.data.confidence_score * 100)}% confidence)`,
+            });
+          } else if (mappingResult.success) {
+            console.log('⚠️ No matching position found:', {
+              original: candidateData.position,
+              confidence: mappingResult.data.confidence_score
+            });
+            
+            // Keep original extracted position if no match found
+            finalPosition = candidateData.position;
+            
+            toast({
+              title: "⚠️ Không tìm thấy vị trí phù hợp",
+              description: `Giữ nguyên vị trí gốc: "${candidateData.position}"`,
+              variant: "default",
+            });
+          } else {
+            console.error('❌ Position mapping service error:', mappingResult.error);
+            finalPosition = candidateData.position; // Fallback to extracted position
+          }
+        } catch (mappingError) {
+          console.error('❌ Position mapping failed:', mappingError);
+          finalPosition = candidateData.position; // Fallback to extracted position
+          
+          toast({
+            title: "⚠️ Lỗi mapping vị trí",
+            description: "Sử dụng vị trí gốc từ CV",
+            variant: "default",
+          });
+        }
+      }
+
       // Create new candidate using CandidateService
       console.log('📝 Creating candidate with data:', {
         full_name: candidateData.full_name,
@@ -1809,8 +1880,10 @@ export function ImportCandidatesDialog({
         source: candidateData.source || await getDefaultImportSource(),
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
+        position: finalPosition || undefined,
+        positionSource: selectedPosition ? 'dropdown' : (candidateData.position ? 'ai_mapped' : 'none'),
       });
-      
+
       const newCandidate = await CandidateService.createCandidate({
         full_name: candidateData.full_name,
         email: candidateData.email || '',
@@ -1820,6 +1893,7 @@ export function ImportCandidatesDialog({
         source: candidateData.source || (await getDefaultImportSource()),
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
+        position: finalPosition || undefined,
       });
       
       candidateId = newCandidate.id;
@@ -1837,23 +1911,25 @@ export function ImportCandidatesDialog({
             console.log('✅ CV uploaded successfully:', cvUploadResult.data.url);
             toast({
               title: "✅ CV đã được lưu",
-              description: "File CV gốc đã được upload lên Supabase Storage",
+              description: `File CV gốc đã được upload lên Supabase Storage (${(selectedFile.size / 1024).toFixed(1)} KB)`,
               variant: "default",
             });
           } else {
-            console.warn('⚠️ CV upload failed:', cvUploadResult.error);
+            const errorMsg = cvUploadResult.error?.message || cvUploadResult.error || 'Lỗi không xác định';
+            console.warn('⚠️ CV upload failed:', errorMsg);
             toast({
               title: "⚠️ Không thể lưu CV",
-              description: "Ứng viên đã được import nhưng CV gốc chưa được lưu trữ",
-              variant: "default",
+              description: `Ứng viên đã được import nhưng CV gốc chưa được lưu trữ. Lỗi: ${errorMsg}`,
+              variant: "destructive",
             });
           }
         } catch (cvError) {
+          const errorMsg = cvError instanceof Error ? cvError.message : String(cvError);
           console.error('❌ CV upload error:', cvError);
           toast({
             title: "⚠️ Lỗi lưu CV",
-            description: "Ứng viên đã được import nhưng có lỗi khi lưu CV gốc",
-            variant: "default",
+            description: `Ứng viên đã được import nhưng có lỗi khi lưu CV gốc: ${errorMsg}`,
+            variant: "destructive",
           });
         }
       } else if (cvStorageOption === 'external_url' && externalCvUrl.trim()) {
@@ -2392,7 +2468,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 Vị trí ứng tuyển
               </CardTitle>
               <CardDescription className="text-xs">
-                Chọn vị trí ứng tuyển cho tất cả CV được import (tùy chọn)
+                Chọn vị trí ứng tuyển cho tất cả CV được import. Nếu không chọn, AI sẽ tự động mapping vị trí từ CV với database.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -2409,12 +2485,18 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                   ))}
                 </SelectContent>
               </Select>
-              {selectedPosition && (
+              {selectedPosition ? (
                 <div className="mt-2 p-2 bg-blue-50 rounded-lg border">
                   <p className="text-xs text-blue-700">
                     <strong>Đã chọn:</strong> {selectedPosition}
                     <br />
                     Tất cả CV được import sẽ được gắn vị trí này.
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-2 p-2 bg-amber-50 rounded-lg border">
+                  <p className="text-xs text-amber-700">
+                    <strong>AI Auto-mapping:</strong> Hệ thống sẽ tự động trích xuất và mapping vị trí từ CV với danh sách positions trong database.
                   </p>
                 </div>
               )}

@@ -5,7 +5,7 @@
  * Replaces hardcoded values with configurable database settings
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Settings, Save, RefreshCw, Eye, EyeOff, Database, Brain } from 'lucide-react';
+import { Settings, RefreshCw, Eye, EyeOff, Database, Brain, CheckCircle, XCircle, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { configService } from '@/services/configService';
 import { AIProviderManagement } from '@/components/AIProviderManagement';
@@ -111,13 +111,21 @@ const categories = [
 export default function AppConfigPage() {
   const [configs, setConfigs] = useState<ConfigItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('ui');
   const [editingConfig, setEditingConfig] = useState<string | null>(null);
   const [showValues, setShowValues] = useState<Record<string, boolean>>({});
-  const [configSummary, setConfigSummary] = useState<Record<string, any>>({});
   const [migrating, setMigrating] = useState(false);
   const [aiProviderDialogOpen, setAiProviderDialogOpen] = useState(false);
+  
+  // Bulk selection and filtering states
+  const [filterType, setFilterType] = useState<'all' | 'active' | 'inactive'>('all');
+  const [selectedConfigIds, setSelectedConfigIds] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const [configSummary, setConfigSummary] = useState<{
+    total: number;
+    active: number;
+    inactive: number;
+  }>({ total: 0, active: 0, inactive: 0 });
   const { toast } = useToast();
 
   // Load configurations
@@ -128,8 +136,8 @@ export default function AppConfigPage() {
       const configItems: ConfigItem[] = configs.map(config => ({
         id: config.key,
         key: config.key,
-        value: config.value || config.encrypted_value,
-        description: config.description,
+        value: (config.value || config.encrypted_value) || null,
+        description: config.description || null,
         category: config.category,
         data_type: config.data_type,
         is_public: config.is_public,
@@ -275,24 +283,26 @@ export default function AppConfigPage() {
       }
       
       return (
-        <div className="flex items-center gap-2">
-          <code className="bg-muted px-2 py-1 rounded text-sm flex-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <code className="bg-muted px-2 py-1 rounded text-sm flex-1 min-w-0 break-all overflow-hidden">
             {displayValue}
           </code>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => toggleValueVisibility(config.key)}
-          >
-            {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setEditingConfig(config.key)}
-          >
-            Edit
-          </Button>
+          <div className="flex gap-1 flex-shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => toggleValueVisibility(config.key)}
+            >
+              {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditingConfig(config.key)}
+            >
+              Edit
+            </Button>
+          </div>
         </div>
       );
     }
@@ -309,6 +319,7 @@ export default function AppConfigPage() {
           />
         ) : config.data_type === 'json' ? (
           <Textarea
+            className="font-mono text-sm resize-none max-h-32 overflow-y-auto"
             defaultValue={config.value || ''}
             placeholder="Enter JSON value"
             onBlur={(e) => {
@@ -354,21 +365,182 @@ export default function AppConfigPage() {
     );
   };
 
+  // Filter configs based on category and status
+  const filteredConfigs = configs.filter(config => {
+    // Category filter
+    if (selectedCategory !== 'all' && config.category !== selectedCategory) {
+      return false;
+    }
+    
+    // Status filter - treating is_active as the status flag
+    if (filterType === 'all') return true;
+    if (filterType === 'active') return config.is_public; // Using is_public as proxy for active
+    if (filterType === 'inactive') return !config.is_public;
+    
+    return true;
+  });
+
+  // Bulk selection handlers
+  const handleSelectAll = () => {
+    if (selectedConfigIds.size === filteredConfigs.length && filteredConfigs.length > 0) {
+      setSelectedConfigIds(new Set());
+    } else {
+      setSelectedConfigIds(new Set(filteredConfigs.map(c => c.id)));
+    }
+  };
+
+  const handleSelectConfig = (configId: string) => {
+    const newSelection = new Set(selectedConfigIds);
+    if (newSelection.has(configId)) {
+      newSelection.delete(configId);
+    } else {
+      newSelection.add(configId);
+    }
+    setSelectedConfigIds(newSelection);
+  };
+
+  // Check if config is protected (cannot be deleted)
+  const isConfigProtected = (config: ConfigItem) => {
+    // Protect essential system configs
+    return config.key.includes('supabase') || 
+           config.key.includes('sidebar') || 
+           config.is_encrypted;
+  };
+
+  // Bulk operations
+  const handleBulkTogglePublic = async (makePublic: boolean) => {
+    if (selectedConfigIds.size === 0) return;
+
+    const action = makePublic ? 'công khai' : 'riêng tư';
+    
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const configId of selectedConfigIds) {
+        try {
+          const config = configs.find(c => c.id === configId);
+          if (config) {
+            await configService.setConfig(config.key, config.value || '', {
+              description: config.description || undefined,
+              category: config.category,
+              data_type: config.data_type,
+              is_public: makePublic,
+              is_encrypted: config.is_encrypted
+            });
+            successCount++;
+          }
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to update config ${configId}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Bulk Update Success",
+          description: `Đã ${action} ${successCount} cấu hình`,
+          variant: "default"
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Bulk Update Warning", 
+          description: `Lỗi khi cập nhật ${errorCount} cấu hình`,
+          variant: "destructive"
+        });
+      }
+
+      setSelectedConfigIds(new Set());
+      refreshConfigs();
+    } catch (error) {
+      toast({
+        title: "Bulk Operation Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedConfigIds.size === 0) return;
+
+    // Check for protected configs
+    const protectedConfigs = Array.from(selectedConfigIds).filter(id => {
+      const config = configs.find(c => c.id === id);
+      return config && isConfigProtected(config);
+    });
+
+    if (protectedConfigs.length > 0) {
+      toast({
+        title: "Cannot Delete Protected Configs",
+        description: "Some selected configs are protected from deletion",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const count = selectedConfigIds.size;
+    if (!confirm(`Xóa ${count} cấu hình? Hành động này không thể hoàn tác.`)) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const configId of selectedConfigIds) {
+        try {
+          const config = configs.find(c => c.id === configId);
+          if (config) {
+            await configService.deleteConfig(config.key);
+            successCount++;
+          }
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to delete config ${configId}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Bulk Delete Success",
+          description: `Đã xóa ${successCount} cấu hình`,
+          variant: "default"
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Bulk Delete Warning",
+          description: `Lỗi khi xóa ${errorCount} cấu hình`, 
+          variant: "destructive"
+        });
+      }
+
+      setSelectedConfigIds(new Set());
+      refreshConfigs();
+    } catch (error) {
+      toast({
+        title: "Bulk Delete Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    }
+  };
+
   const currentCategory = categories.find(c => c.id === selectedCategory);
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Settings className="h-8 w-8" />
+    <div className="container mx-auto p-4 md:p-6 space-y-6 max-w-full">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2 break-words">
+            <Settings className="h-6 w-6 md:h-8 md:w-8 flex-shrink-0" />
             Application Configuration
           </h1>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-muted-foreground mt-1 text-sm md:text-base">
             Manage database-stored configuration values to replace hardcoded settings
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full lg:w-auto">
           {selectedCategory === 'ai' && (
             <Button
               variant="default"
@@ -412,6 +584,88 @@ export default function AppConfigPage() {
           Changes take effect immediately but may require cache refresh for some components.
         </AlertDescription>
       </Alert>
+
+      {/* Filter & Bulk Actions Toolbar */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        {/* Filter Buttons */}
+        <div className="flex gap-2">
+          <Button
+            variant={filterType === 'all' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('all')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            All ({configs.filter(c => selectedCategory === 'all' || c.category === selectedCategory).length})
+          </Button>
+          <Button
+            variant={filterType === 'active' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('active')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Public ({configs.filter(c => (selectedCategory === 'all' || c.category === selectedCategory) && c.is_public).length})
+          </Button>
+          <Button
+            variant={filterType === 'inactive' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setFilterType('inactive')}
+            className="min-h-[44px] md:min-h-[40px]"
+          >
+            Private ({configs.filter(c => (selectedCategory === 'all' || c.category === selectedCategory) && !c.is_public).length})
+          </Button>
+        </div>
+
+        {/* Bulk Actions */}
+        {selectedConfigIds.size > 0 && (
+          <div className="flex gap-2">
+            <Button
+              onClick={() => handleBulkTogglePublic(true)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Public {selectedConfigIds.size} mục
+            </Button>
+            <Button
+              onClick={() => handleBulkTogglePublic(false)}
+              variant="outline"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <XCircle className="h-4 w-4 mr-2" />
+              Private {selectedConfigIds.size} mục
+            </Button>
+            <Button
+              onClick={handleBulkDelete}
+              variant="destructive"
+              size="sm"
+              className="min-h-[44px] md:min-h-[40px]"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Xóa {selectedConfigIds.size} mục
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Select All Toolbar */}
+      {filteredConfigs.length > 0 && (
+        <div className="flex items-center gap-2 text-sm p-2 bg-gray-50 rounded-lg">
+          <input
+            type="checkbox"
+            checked={selectedConfigIds.size === filteredConfigs.length && filteredConfigs.length > 0}
+            onChange={handleSelectAll}
+            className="h-4 w-4 rounded border-gray-300"
+            aria-label="Chọn tất cả configs"
+          />
+          <span className="text-muted-foreground">
+            {selectedConfigIds.size > 0
+              ? `Đã chọn ${selectedConfigIds.size} / ${filteredConfigs.length}`
+              : 'Chọn tất cả'}
+          </span>
+        </div>
+      )}
 
       <div className="space-y-4">
         {/* Category Filter Dropdown */}
@@ -458,24 +712,26 @@ export default function AppConfigPage() {
         </Card>
 
         {/* Legacy tabs for quick access */}
-        <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-          <TabsList className="grid grid-cols-4 lg:grid-cols-9 w-full">
-            {categories.map((category) => (
-              <TabsTrigger key={category.id} value={category.id} className="text-xs">
-                <span className="mr-1">{category.icon}</span>
-                <span className="hidden sm:inline text-xs">{category.name.split(' ')[0]}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
+          <div className="overflow-x-auto">
+            <TabsList className="grid grid-cols-4 lg:grid-cols-9 w-full min-w-max">
+              {categories.map((category) => (
+                <TabsTrigger key={category.id} value={category.id} className="text-xs whitespace-nowrap px-2">
+                  <span className="mr-1">{category.icon}</span>
+                  <span className="hidden sm:inline text-xs">{category.name.split(' ')[0]}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
 
         {categories.map((category) => (
           <TabsContent key={category.id} value={category.id} className="space-y-4">
-            <Card>
+            <Card className="w-full overflow-hidden">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <span>{category.icon}</span>
-                  {category.name}
-                  <Badge variant="outline" className="text-xs">
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  <span className="flex-shrink-0">{category.icon}</span>
+                  <span className="min-w-0 break-words">{category.name}</span>
+                  <Badge variant="outline" className="text-xs flex-shrink-0">
                     {category.expectedConfigs}
                   </Badge>
                 </CardTitle>
@@ -486,7 +742,7 @@ export default function AppConfigPage() {
                   </div>
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="overflow-hidden">
                 {loading ? (
                   <div className="space-y-4">
                     {[1, 2, 3].map((i) => (
@@ -496,33 +752,57 @@ export default function AppConfigPage() {
                       </div>
                     ))}
                   </div>
-                ) : configs.length === 0 ? (
+                ) : filteredConfigs.length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground">
                     <Database className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                    <p>No configurations found for this category</p>
-                    <p className="text-sm">Configurations will be created when first accessed</p>
+                    <p>No configurations found for this category and filter</p>
+                    <p className="text-sm">Try changing the filter or category</p>
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {configs.map((config) => (
-                      <div key={config.key} className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Label className="text-sm font-medium">{config.key}</Label>
-                          <Badge variant="secondary" className="text-xs">
-                            {config.data_type}
-                          </Badge>
-                          {config.is_public && (
-                            <Badge variant="outline" className="text-xs">
-                              Public
-                            </Badge>
-                          )}
+                    {filteredConfigs.map((config) => (
+                      <div key={config.key} className="space-y-2 min-w-0">
+                        <div className="flex items-start gap-3">
+                          {/* Bulk Selection Checkbox */}
+                          <input
+                            type="checkbox"
+                            checked={selectedConfigIds.has(config.id)}
+                            onChange={() => handleSelectConfig(config.id)}
+                            disabled={isConfigProtected(config)}
+                            className={`mt-1 h-4 w-4 rounded border-gray-300 flex-shrink-0 ${
+                              isConfigProtected(config) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                            }`}
+                            aria-label={`Select ${config.key}`}
+                          />
+                          
+                          {/* Config Content */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Label className="text-sm font-medium break-all min-w-0">{config.key}</Label>
+                              <Badge variant="secondary" className="text-xs flex-shrink-0">
+                                {config.data_type}
+                              </Badge>
+                              {config.is_public && (
+                                <Badge variant="outline" className="text-xs flex-shrink-0">
+                                  Public
+                                </Badge>
+                              )}
+                              {isConfigProtected(config) && (
+                                <Badge variant="destructive" className="text-xs flex-shrink-0">
+                                  Protected
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
                         </div>
                         {config.description && (
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-sm text-muted-foreground break-words">
                             {config.description}
                           </p>
                         )}
-                        {renderConfigValue(config)}
+                        <div className="min-w-0">
+                          {renderConfigValue(config)}
+                        </div>
                       </div>
                     ))}
                   </div>

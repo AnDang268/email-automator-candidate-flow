@@ -205,7 +205,8 @@ export const CandidatesManager = () => {
         sortOrder: 'desc',
         statusFilter: statusFilter === 'all' ? undefined : statusFilter,
         searchTerm: searchTerm.trim() || undefined,
-        sourceFilter: undefined // Not implementing source filter yet
+        sourceFilter: undefined, // Not implementing source filter yet
+        positionFilter: positionFilter === 'all' ? undefined : positionFilter
       });
       
       console.log("📊 CandidatesManager: Paginated candidates result:", candidatesResult);
@@ -237,7 +238,7 @@ export const CandidatesManager = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, statusFilter, searchTerm, toast]);
+  }, [page, pageSize, statusFilter, searchTerm, positionFilter, toast]);
 
   // Load candidate sources
   const loadSources = useCallback(async () => {
@@ -343,19 +344,17 @@ export const CandidatesManager = () => {
     }
   };
 
-  // Handle delete
+  // Handle delete - Now properly deletes ALL associated data including CV files
   const handleDelete = async (candidateId: string) => {
     try {
-      const { error } = await supabase
-        .from('candidates')
-        .delete()
-        .eq('id', candidateId);
-
-      if (error) throw error;
+      console.log(`🗑️ Starting complete candidate deletion: ${candidateId}`);
+      
+      // Use service method that handles CV files + all related data
+      await CandidateService.deleteCandidate(candidateId);
 
       toast({
         title: "Xóa thành công",
-        description: "Ứng viên đã được xóa",
+        description: "Ứng viên và tất cả dữ liệu liên quan (bao gồm CV) đã được xóa",
       });
 
       await loadCandidates();
@@ -363,7 +362,7 @@ export const CandidatesManager = () => {
       console.error('Error deleting candidate:', error);
       toast({
         title: "Lỗi xóa dữ liệu",
-        description: "Không thể xóa ứng viên",
+        description: "Không thể xóa ứng viên và dữ liệu liên quan",
         variant: "destructive"
       });
     }

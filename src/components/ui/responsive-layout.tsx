@@ -211,11 +211,12 @@ export const ActionButtonGroup = ({
         onClick={action.onClick}
         disabled={action.disabled || action.loading}
         className={cn(
-          "whitespace-nowrap font-medium transition-all duration-200",
+          "whitespace-nowrap font-medium transition-all duration-200 min-h-[44px] md:min-h-[40px] action-button",
           size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
           context === 'header' && action.variant === 'secondary' && 'bg-red-200 text-red-800 border-red-400 hover:bg-red-300 hover:text-red-900',
           context === 'header' && action.variant === 'outline' && 'border-red-500 text-red-800 hover:bg-red-200 hover:text-red-900 bg-white'
         )}
+        data-short-label={action.label}
       >
         {action.loading ? (
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />

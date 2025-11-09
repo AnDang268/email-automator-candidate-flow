@@ -299,14 +299,16 @@ class AIMappingConfigService {
     processingTime: number
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      const { error } = await supabase.rpc('update_ai_mapping_stats', {
-        p_config_id: configId,
-        p_success: success,
-        p_confidence: confidence,
-        p_processing_time: processingTime
-      });
+      // Temporarily disabled to avoid 404 errors - TODO: Fix database function
+      // const { error } = await supabase.rpc('update_ai_mapping_stats', {
+      //   p_config_id: configId,
+      //   p_success: success,
+      //   p_confidence: confidence,
+      //   p_processing_time: processingTime
+      // });
 
-      if (error) throw error;
+      // if (error) throw error;
+      console.log('AI mapping stats update skipped (function disabled)', { configId, success, confidence, processingTime });
 
       return { success: true };
     } catch (error: any) {

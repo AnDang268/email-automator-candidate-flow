@@ -10,6 +10,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { BaseService } from './core/BaseService';
+import { logger } from '@/utils/logger';
 import type { ServiceResult } from './core/interfaces';
 
 export type CVStorageMode = 'EXTERNAL_URL' | 'SUPABASE_STORAGE';
@@ -30,10 +31,10 @@ interface CVUploadResult {
 
 export class CVStorageService extends BaseService {
   private static instance: CVStorageService;
-  private readonly BUCKET_NAME = 'candidates-cvs';
+  private readonly BUCKET_NAME = 'candidate-files';
   private readonly DEFAULT_CONFIG: CVStorageConfig = {
-    mode: 'EXTERNAL_URL', // Default to external URLs (no setup required)
-    bucket_name: 'candidates-cvs',
+    mode: 'SUPABASE_STORAGE', // Default to Supabase Storage for file uploads
+    bucket_name: 'candidate-files',
     max_file_size_mb: 10,
     allowed_extensions: ['.pdf', '.doc', '.docx']
   };
@@ -67,7 +68,7 @@ export class CVStorageService extends BaseService {
 
         const mode = (data?.value as CVStorageMode) || this.DEFAULT_CONFIG.mode;
         
-        this.logger.info('Storage mode retrieved', { mode });
+        logger.info('Storage mode retrieved', 'CVStorageService', { mode });
         return mode;
       },
       'getStorageMode'
@@ -95,7 +96,7 @@ export class CVStorageService extends BaseService {
 
         if (error) throw error;
 
-        this.logger.info('Storage mode updated', { mode });
+        logger.info('Storage mode updated', 'CVStorageService', { mode });
       },
       'setStorageMode',
       { mode }
@@ -120,9 +121,9 @@ export class CVStorageService extends BaseService {
 
         // Get storage mode
         const modeResult = await this.getStorageMode();
-        const mode = forceMode || modeResult.data || this.DEFAULT_CONFIG.mode;
+        const mode = forceMode || (modeResult?.success ? modeResult.data : null) || this.DEFAULT_CONFIG.mode;
 
-        this.logger.info('Uploading CV', { candidateId, fileName: file.name, mode });
+        logger.info('Uploading CV', { candidateId, fileName: file.name, mode });
 
         if (mode === 'SUPABASE_STORAGE') {
           return await this.uploadToSupabaseStorage(candidateId, file);
@@ -162,7 +163,7 @@ export class CVStorageService extends BaseService {
 
         if (error) throw error;
 
-        this.logger.info('CV URL saved', { candidateId, url });
+        logger.info('CV URL saved', { candidateId, url });
 
         return {
           url
@@ -180,8 +181,14 @@ export class CVStorageService extends BaseService {
     candidateId: string,
     file: File
   ): Promise<CVUploadResult> {
+    // Pre-flight check: verify bucket exists
+    const bucketCheck = await this.checkStorageBucketExists();
+    if (!bucketCheck.success || !bucketCheck.data) {
+      throw new Error(`Storage bucket '${this.BUCKET_NAME}' not found. Please create it in Supabase Dashboard.`);
+    }
+
     const fileName = `${candidateId}/original-cv-${Date.now()}.pdf`;
-    
+
     // Upload to Supabase Storage
     const { error: uploadError } = await supabase.storage
       .from(this.BUCKET_NAME)
@@ -212,7 +219,7 @@ export class CVStorageService extends BaseService {
       throw new Error(`Failed to update candidate: ${updateError.message}`);
     }
 
-    this.logger.info('CV uploaded to Supabase Storage', { 
+    logger.info('CV uploaded to Supabase Storage', { 
       candidateId, 
       fileName,
       publicUrl 
@@ -260,7 +267,7 @@ export class CVStorageService extends BaseService {
         const currentUrl = urlResult.data;
 
         if (!currentUrl) {
-          this.logger.info('No CV to delete', { candidateId });
+          logger.info('No CV to delete', { candidateId });
           return;
         }
 
@@ -281,9 +288,9 @@ export class CVStorageService extends BaseService {
               .remove([filePath]);
 
             if (error) {
-              this.logger.warn('Failed to delete from storage', { error, filePath });
+              logger.warn('Failed to delete from storage', { error, filePath });
             } else {
-              this.logger.info('CV deleted from storage', { candidateId, filePath });
+              logger.info('CV deleted from storage', { candidateId, filePath });
             }
           }
         }
@@ -301,7 +308,7 @@ export class CVStorageService extends BaseService {
           throw updateError;
         }
 
-        this.logger.info('CV URL cleared', { candidateId });
+        logger.info('CV URL cleared', { candidateId });
       },
       'deleteCV',
       { candidateId }

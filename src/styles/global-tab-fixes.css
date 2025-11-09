@@ -45,6 +45,13 @@
   font-weight: 600 !important;
   color: #374151 !important; /* gray-700 */
   line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: break-words;
+  max-width: 100%;
 }
 
 /* Stats Card Descriptions - Global Fix */
@@ -53,6 +60,13 @@
   font-size: 14px !important;
   color: #6b7280 !important; /* gray-500 */
   margin-top: 4px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  word-break: break-words;
+  max-width: 100%;
 }
 
 /* Page Headers - Ensure consistent sizing */
@@ -63,9 +77,24 @@
 }
 
 .page-header-description {
-  font-size: 18px !important;
+  font-size: 16px !important;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: break-words;
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  .page-header-description {
+    font-size: 18px !important;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
 }
 
 /* Card Titles - Global Enhancement */
@@ -103,6 +132,92 @@
   .card-title,
   [data-card-title] {
     font-size: 16px !important;
+  }
+
+  /* App Config Manager - Mobile responsive */
+  .app-config-header h2 {
+    font-size: 18px !important;
+  }
+  
+  .app-config-header p {
+    font-size: 12px !important;
+  }
+}
+
+/* Category badges/buttons - responsive design */
+.category-badge,
+.category-filter-button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .category-badge,
+  .category-filter-button {
+    font-size: 12px !important;
+    padding: 4px 8px !important;
+    max-width: 120px;
+  }
+}
+
+/* Master Data Management - Responsive fixes */
+.master-data-tabs [data-radix-tabs-list] {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+.master-data-tabs [data-radix-tabs-list]::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* Tab triggers responsive */
+.master-data-tabs [data-radix-tabs-trigger] {
+  font-size: 12px !important;
+  padding: 8px 12px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+@media (min-width: 640px) {
+  .master-data-tabs [data-radix-tabs-trigger] {
+    font-size: 14px !important;
+    padding: 10px 16px !important;
+  }
+}
+
+/* Action buttons responsive */
+@media (max-width: 640px) {
+  .master-data-header .action-button {
+    font-size: 12px !important;
+    padding: 6px 10px !important;
+  }
+  
+  .master-data-header .action-button span {
+    display: none;
+  }
+  
+  .master-data-header .action-button::after {
+    content: attr(data-short-label);
+  }
+}
+
+/* Mobile responsive text truncation */
+@media (max-width: 768px) {
+  .master-data-tabs [data-radix-tabs-trigger] {
+    max-width: 80px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  
+  .page-header h1 {
+    font-size: 1.25rem !important;
+  }
+  
+  .page-header p {
+    font-size: 0.875rem !important;
   }
 }
 
