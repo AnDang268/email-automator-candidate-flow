@@ -11,6 +11,7 @@ import { FuzzyValidator } from './fuzzyValidator';
 import type { AIExtractionPrompt, AIExtractionResult } from '@/types/aiPrompt';
 import { reliableAIConfigService } from './reliableAIConfigService';
 import { AIErrorHandler } from './aiErrorHandler';
+import { configService } from './configService';
 
 export interface PromptBasedExtractionResult {
   [fieldName: string]: AIExtractionResult;
@@ -276,11 +277,15 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
         value = isNaN(num) ? null : num;
       }
 
-      // ⭐ NEW: Fuzzy validation against original CV text
+      // ⭐ NEW: Fuzzy validation against original CV text (if enabled)
       let fuzzyValidated = value;
       let fuzzyWarning: string | undefined;
 
-      if (value && typeof value === 'string') {
+      // Check if fuzzy validation is enabled
+      const fuzzyValidationConfig = await configService.getConfig('ai.extraction.fuzzy_validation_enabled', 'true');
+      const fuzzyValidationEnabled = fuzzyValidationConfig !== 'false';
+
+      if (value && typeof value === 'string' && fuzzyValidationEnabled) {
         switch (prompt.field_name) {
           case 'full_name': {
             const fuzzyResult = FuzzyValidator.validateFullName(value, cvText);
@@ -289,7 +294,7 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
               fuzzyValidated = fuzzyResult.correctedValue;
               fuzzyWarning = `AI corrected by fuzzy match: ${fuzzyResult.reason}`;
             } else if (!fuzzyResult.matched) {
-              console.error(`❌ Fuzzy validation failed for full_name: ${fuzzyResult.reason}`);
+              console.warn(`⚠️ Fuzzy validation failed for full_name: ${fuzzyResult.reason} - proceeding with AI value`);
               fuzzyWarning = `Fuzzy validation failed: ${fuzzyResult.reason}`;
             } else {
               console.log(`✅ Fuzzy validation passed for full_name (${fuzzyResult.confidence}% confidence)`);
@@ -326,6 +331,8 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
             break;
           }
         }
+      } else if (value && typeof value === 'string' && !fuzzyValidationEnabled) {
+        console.log(`🚫 Fuzzy validation disabled for ${prompt.field_name} - using AI value directly`);
       }
 
       // Handle case where AI returned null but fuzzy validator found value

@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { BaseService } from './core/BaseService';
 import { logger } from '@/utils/logger';
 import type { ServiceResult } from './core/interfaces';
+import { configService } from './configService';
 
 export type CVStorageMode = 'EXTERNAL_URL' | 'SUPABASE_STORAGE';
 
@@ -31,7 +32,6 @@ interface CVUploadResult {
 
 export class CVStorageService extends BaseService {
   private static instance: CVStorageService;
-  private readonly BUCKET_NAME = 'candidate-files';
   private readonly DEFAULT_CONFIG: CVStorageConfig = {
     mode: 'SUPABASE_STORAGE', // Default to Supabase Storage for file uploads
     bucket_name: 'candidate-files',
@@ -48,6 +48,37 @@ export class CVStorageService extends BaseService {
       CVStorageService.instance = new CVStorageService();
     }
     return CVStorageService.instance;
+  }
+
+  /**
+   * Get bucket name from config
+   */
+  async getBucketName(): Promise<string> {
+    const bucketName = await configService.getConfig('cv_storage.bucket_name', this.DEFAULT_CONFIG.bucket_name);
+    return bucketName || this.DEFAULT_CONFIG.bucket_name;
+  }
+
+  /**
+   * Generate file name based on candidate info
+   * Format: "CV_[FullName]_[Date].[ext]" or fallback to original name
+   */
+  generateCandidateFileName(originalFileName: string, candidateName?: string): string {
+    const extension = originalFileName.split('.').pop() || 'pdf';
+    const timestamp = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    
+    if (candidateName) {
+      // Sanitize name: remove special chars, spaces → underscores, max 50 chars
+      const sanitizedName = candidateName
+        .replace(/[^a-zA-Z0-9\s]/g, '') // Remove special chars
+        .replace(/\s+/g, '_') // Spaces to underscores
+        .substring(0, 50); // Max 50 chars
+        
+      return `CV_${sanitizedName}_${timestamp}.${extension}`;
+    }
+    
+    // Fallback: use original name with timestamp
+    const nameWithoutExt = originalFileName.replace(/\.[^/.]+$/, '');
+    return `CV_${nameWithoutExt}_${timestamp}.${extension}`;
   }
 
   /**
@@ -109,7 +140,8 @@ export class CVStorageService extends BaseService {
   async uploadCV(
     candidateId: string,
     file: File,
-    forceMode?: CVStorageMode
+    forceMode?: CVStorageMode,
+    candidateName?: string
   ): Promise<ServiceResult<CVUploadResult>> {
     return this.execute(
       async () => {
@@ -126,7 +158,7 @@ export class CVStorageService extends BaseService {
         logger.info('Uploading CV', { candidateId, fileName: file.name, mode });
 
         if (mode === 'SUPABASE_STORAGE') {
-          return await this.uploadToSupabaseStorage(candidateId, file);
+          return await this.uploadToSupabaseStorage(candidateId, file, candidateName);
         } else {
           // For EXTERNAL_URL mode, we can't actually upload
           // This should be called with a URL instead
@@ -179,19 +211,24 @@ export class CVStorageService extends BaseService {
    */
   private async uploadToSupabaseStorage(
     candidateId: string,
-    file: File
+    file: File,
+    candidateName?: string
   ): Promise<CVUploadResult> {
+    const bucketName = await this.getBucketName();
+    
     // Pre-flight check: verify bucket exists
     const bucketCheck = await this.checkStorageBucketExists();
     if (!bucketCheck.success || !bucketCheck.data) {
-      throw new Error(`Storage bucket '${this.BUCKET_NAME}' not found. Please create it in Supabase Dashboard.`);
+      throw new Error(`Storage bucket '${bucketName}' not found. Please create it in Supabase Dashboard.`);
     }
 
-    const fileName = `${candidateId}/original-cv-${Date.now()}.pdf`;
+    // Generate friendly file name based on candidate name
+    const friendlyFileName = this.generateCandidateFileName(file.name, candidateName);
+    const fileName = `${candidateId}/${friendlyFileName}`;
 
     // Upload to Supabase Storage
     const { error: uploadError } = await supabase.storage
-      .from(this.BUCKET_NAME)
+      .from(bucketName)
       .upload(fileName, file, {
         cacheControl: '3600',
         upsert: true
@@ -203,7 +240,7 @@ export class CVStorageService extends BaseService {
 
     // Get public URL
     const { data: { publicUrl } } = supabase.storage
-      .from(this.BUCKET_NAME)
+      .from(bucketName)
       .getPublicUrl(fileName);
 
     // Update candidate cv_url
@@ -274,17 +311,18 @@ export class CVStorageService extends BaseService {
         // Check storage mode
         const modeResult = await this.getStorageMode();
         const mode = modeResult.data || this.DEFAULT_CONFIG.mode;
+        const bucketName = await this.getBucketName();
 
-        if (mode === 'SUPABASE_STORAGE' && currentUrl.includes(this.BUCKET_NAME)) {
+        if (mode === 'SUPABASE_STORAGE' && currentUrl.includes(bucketName)) {
           // Extract file path from URL
           const urlObj = new URL(currentUrl);
-          const pathParts = urlObj.pathname.split(`/${this.BUCKET_NAME}/`);
+          const pathParts = urlObj.pathname.split(`/${bucketName}/`);
           
           if (pathParts.length > 1) {
             const filePath = pathParts[1];
             
             const { error } = await supabase.storage
-              .from(this.BUCKET_NAME)
+              .from(bucketName)
               .remove([filePath]);
 
             if (error) {
@@ -321,8 +359,9 @@ export class CVStorageService extends BaseService {
   async checkStorageBucketExists(): Promise<ServiceResult<boolean>> {
     return this.execute(
       async () => {
+        const bucketName = await this.getBucketName();
         const { error } = await supabase.storage
-          .from(this.BUCKET_NAME)
+          .from(bucketName)
           .list('', { limit: 1 });
 
         if (error) {

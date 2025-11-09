@@ -87,10 +87,22 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<T | null>(null);
 
-  // Clear selection when items change
+  // Debug items and selection state
   useEffect(() => {
-    setSelectedIds(new Set());
-  }, [items]);
+    console.log('BulkMasterDataList items changed:', { 
+      title, 
+      itemsLength: items.length, 
+      sampleItem: items[0], 
+      itemIds: items.map(item => ({ id: item.id, type: typeof item.id })).slice(0, 3),
+      currentSelection: Array.from(selectedIds)
+    });
+    // Temporarily disable clearing selection to debug
+    // setSelectedIds(prev => {
+    //   const currentIds = new Set(items.map(item => item.id).filter(id => id !== undefined));
+    //   const filteredSelected = new Set(Array.from(prev).filter(id => currentIds.has(id)));
+    //   return filteredSelected;
+    // });
+  }, [items, title, selectedIds]);
 
   // Filter items based on current filter
   const filteredItems = items.filter(item => {
@@ -114,28 +126,44 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
 
   // Handle select all
   const handleSelectAll = (checked: boolean | string) => {
-    const isChecked = checked === true;
-    if (isChecked) {
-      const selectableIds = filteredItems
-        .filter(item => !isProtected(item) && item.id !== undefined)
-        .map(item => item.id!)
-        .filter((id): id is string | number => id !== undefined);
-      setSelectedIds(new Set(selectableIds));
-    } else {
-      setSelectedIds(new Set());
-    }
+    console.log('handleSelectAll called:', { checked, type: typeof checked, filteredItemsLength: filteredItems.length });
+    
+    setSelectedIds(prev => {
+      const isChecked = checked === true || checked === 'true';
+      
+      if (isChecked) {
+        const selectableIds = filteredItems
+          .filter(item => !isProtected(item) && item.id !== undefined)
+          .map(item => item.id!)
+          .filter((id): id is string | number => id !== undefined);
+        console.log('Selecting all IDs:', selectableIds, 'from filtered items:', filteredItems.length);
+        return new Set(selectableIds);
+      } else {
+        console.log('Clearing all selections');
+        return new Set();
+      }
+    });
   };
 
   // Handle individual selection
   const handleSelectToggle = (id: string | number, checked: boolean | string) => {
-    const isChecked = checked === true;
-    const newSelected = new Set(selectedIds);
-    if (isChecked) {
-      newSelected.add(id);
-    } else {
-      newSelected.delete(id);
-    }
-    setSelectedIds(newSelected);
+    console.log('handleSelectToggle called:', { id, checked, type: typeof checked, currentSelected: Array.from(selectedIds) });
+    
+    // Force update by creating completely new Set
+    setSelectedIds(prev => {
+      const newSelected = new Set(prev);
+      const isChecked = checked === true || checked === 'true';
+      
+      if (isChecked) {
+        newSelected.add(id);
+        console.log('Added to selection:', id, 'New selection:', Array.from(newSelected));
+      } else {
+        newSelected.delete(id);
+        console.log('Removed from selection:', id, 'New selection:', Array.from(newSelected));
+      }
+      
+      return newSelected;
+    });
   };
 
   // Handle bulk enable/disable
@@ -246,7 +274,17 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
         <div className="flex items-center gap-3">
           <Checkbox
             checked={item.id !== undefined && selectedIds.has(item.id)}
-            onCheckedChange={(checked) => item.id !== undefined && handleSelectToggle(item.id, checked)}
+            onCheckedChange={(checked) => {
+              console.log('Individual checkbox clicked:', { 
+                itemId: item.id, 
+                itemName: item.label || item.name,
+                checked, 
+                hasId: item.id !== undefined,
+                isProtected: isProtected(item),
+                currentSelection: Array.from(selectedIds)
+              });
+              return item.id !== undefined && handleSelectToggle(item.id, checked);
+            }}
             disabled={isProtected(item) || item.id === undefined}
             className={isProtected(item) || item.id === undefined ? 'opacity-50 cursor-not-allowed' : ''}
             aria-label={`Select ${item.label || item.name}`}

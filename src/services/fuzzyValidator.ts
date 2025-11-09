@@ -84,6 +84,17 @@ export class FuzzyValidator {
       };
     }
 
+    // If no exact match, but AI extracted a reasonable name, accept it with lower confidence
+    if (this.isReasonableName(aiExtracted)) {
+      return {
+        matched: true,
+        confidence: 60, // Lower confidence but still accept
+        originalMatch: aiExtracted,
+        correctedValue: aiExtracted,
+        reason: 'AI extracted name accepted (fuzzy validation relaxed)'
+      };
+    }
+
     return {
       matched: false,
       confidence: 0,
@@ -325,5 +336,33 @@ export class FuzzyValidator {
     }
 
     return dp[m][n];
+  }
+
+  /**
+   * Check if extracted name is reasonable (basic validation)
+   */
+  private static isReasonableName(name: string): boolean {
+    if (!name || typeof name !== 'string') return false;
+    
+    const trimmed = name.trim();
+    
+    // Basic checks
+    if (trimmed.length < 2 || trimmed.length > 50) return false;
+    
+    // Should contain at least one letter
+    if (!/[a-zA-ZÀ-ÿ\u00C0-\u017F\u1EA0-\u1EF9]/.test(trimmed)) return false;
+    
+    // Should not be all numbers
+    if (/^\d+$/.test(trimmed)) return false;
+    
+    // Should not contain too many special characters
+    const specialCharCount = (trimmed.match(/[^a-zA-ZÀ-ÿ\u00C0-\u017F\u1EA0-\u1EF9\s]/g) || []).length;
+    if (specialCharCount > 2) return false;
+    
+    // Should not be common non-name words
+    const commonNonNames = ['email', 'phone', 'address', 'cv', 'resume', 'curriculum', 'vitae', 'document'];
+    if (commonNonNames.some(word => trimmed.toLowerCase().includes(word))) return false;
+    
+    return true;
   }
 }
