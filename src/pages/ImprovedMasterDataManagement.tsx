@@ -9,7 +9,13 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { SelectContent, SelectItem } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   EnhancedDialog,
   FormContainer,
@@ -71,6 +77,7 @@ import {
   Activity,
   Mail,
   Building,
+  Search,
 } from "lucide-react";
 import PositionsManagement from "@/components/PositionsManagement";
 import { 
@@ -425,6 +432,17 @@ const ImprovedMasterDataManagement = () => {
   const [interviewerPage, setInterviewerPage] = useState(1);
   const itemsPerPage = 10;
 
+  // Filter State
+  const [genderSearch, setGenderSearch] = useState('');
+  const [genderStatusFilter, setGenderStatusFilter] = useState('all');
+  const [locationSearch, setLocationSearch] = useState('');
+  const [locationStatusFilter, setLocationStatusFilter] = useState('all');
+  const [departmentSearch, setDepartmentSearch] = useState('');
+  const [departmentStatusFilter, setDepartmentStatusFilter] = useState('all');
+  const [interviewerSearch, setInterviewerSearch] = useState('');
+  const [interviewerStatusFilter, setInterviewerStatusFilter] = useState('all');
+  const [interviewerDepartmentFilter, setInterviewerDepartmentFilter] = useState('all');
+
   // Company Info State
   const [companyInfo, setCompanyInfo] = useState<any>(null);
 
@@ -773,6 +791,23 @@ const ImprovedMasterDataManagement = () => {
     initializeComponent();
   }, [fetchAllMasterData, toast]);
 
+  // Reset pagination when filters change
+  useEffect(() => {
+    setGenderPage(1);
+  }, [genderSearch, genderStatusFilter]);
+
+  useEffect(() => {
+    setLocationPage(1);
+  }, [locationSearch, locationStatusFilter]);
+
+  useEffect(() => {
+    setDepartmentPage(1);
+  }, [departmentSearch, departmentStatusFilter]);
+
+  useEffect(() => {
+    setInterviewerPage(1);
+  }, [interviewerSearch, interviewerStatusFilter, interviewerDepartmentFilter]);
+
   // Pagination helpers
   const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
     const startIndex = (page - 1) * perPage;
@@ -790,11 +825,64 @@ const ImprovedMasterDataManagement = () => {
     };
   };
 
+  // Filter functions
+  const getFilteredGenders = () => {
+    return genderOptions.filter((gender) => {
+      const matchesSearch = genderSearch === '' ||
+        gender.label.toLowerCase().includes(genderSearch.toLowerCase()) ||
+        gender.code.toLowerCase().includes(genderSearch.toLowerCase());
+      const matchesStatus = genderStatusFilter === 'all' || 
+        (genderStatusFilter === 'active' ? gender.is_active : !gender.is_active);
+      return matchesSearch && matchesStatus;
+    });
+  };
+
+  const getFilteredLocations = () => {
+    return locationOptions.filter((location) => {
+      const matchesSearch = locationSearch === '' ||
+        location.label.toLowerCase().includes(locationSearch.toLowerCase()) ||
+        location.code.toLowerCase().includes(locationSearch.toLowerCase());
+      const matchesStatus = locationStatusFilter === 'all' || 
+        (locationStatusFilter === 'active' ? location.is_active : !location.is_active);
+      return matchesSearch && matchesStatus;
+    });
+  };
+
+  const getFilteredDepartments = () => {
+    return departments.filter((dept) => {
+      const matchesSearch = departmentSearch === '' ||
+        dept.name.toLowerCase().includes(departmentSearch.toLowerCase()) ||
+        dept.code.toLowerCase().includes(departmentSearch.toLowerCase());
+      const matchesStatus = departmentStatusFilter === 'all' || 
+        (departmentStatusFilter === 'active' ? dept.is_active : !dept.is_active);
+      return matchesSearch && matchesStatus;
+    });
+  };
+
+  const getFilteredInterviewers = () => {
+    return interviewers.filter((interviewer) => {
+      const matchesSearch = interviewerSearch === '' ||
+        (interviewer.full_name || interviewer.name || '').toLowerCase().includes(interviewerSearch.toLowerCase()) ||
+        (interviewer.employee_code || '').toLowerCase().includes(interviewerSearch.toLowerCase()) ||
+        (interviewer.position_title || '').toLowerCase().includes(interviewerSearch.toLowerCase());
+      const matchesStatus = interviewerStatusFilter === 'all' || 
+        (interviewerStatusFilter === 'active' ? interviewer.is_active : !interviewer.is_active);
+      const matchesDepartment = interviewerDepartmentFilter === 'all' || 
+        interviewer.department_id?.toString() === interviewerDepartmentFilter;
+      return matchesSearch && matchesStatus && matchesDepartment;
+    });
+  };
+
   // Paginated data
-  const paginatedGenderOptions = paginateData(genderOptions, genderPage);
-  const paginatedLocationOptions = paginateData(locationOptions, locationPage);
-  const paginatedDepartments = paginateData(departments, departmentPage);
-  const paginatedInterviewers = paginateData(companyContacts, interviewerPage);
+  const filteredGenders = getFilteredGenders();
+  const filteredLocations = getFilteredLocations();
+  const filteredDepartments = getFilteredDepartments();
+  const filteredInterviewers = getFilteredInterviewers();
+
+  const paginatedGenderOptions = paginateData(filteredGenders, genderPage);
+  const paginatedLocationOptions = paginateData(filteredLocations, locationPage);
+  const paginatedDepartments = paginateData(filteredDepartments, departmentPage);
+  const paginatedInterviewers = paginateData(filteredInterviewers, interviewerPage);
 
   // Check if auth is still loading
   if (!profile && loading) {
@@ -1962,6 +2050,29 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 </div>
 
+                {/* Search and Filters */}
+                <div className="flex flex-col md:flex-row gap-4 mb-6">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Tìm kiếm giới tính..."
+                      value={genderSearch}
+                      onChange={(e) => setGenderSearch(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Select value={genderStatusFilter} onValueChange={setGenderStatusFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả ({filteredGenders.length})</SelectItem>
+                      <SelectItem value="active">Hoạt động ({filteredGenders.filter(g => g.is_active).length})</SelectItem>
+                      <SelectItem value="inactive">Không hoạt động ({filteredGenders.filter(g => !g.is_active).length})</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {/* Bulk selection toolbar */}
                 {paginatedGenderOptions.items.length > 0 && (
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
@@ -2115,6 +2226,29 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 </div>
 
+                {/* Search and Filters */}
+                <div className="flex flex-col md:flex-row gap-4 mb-6">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Tìm kiếm địa điểm..."
+                      value={locationSearch}
+                      onChange={(e) => setLocationSearch(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Select value={locationStatusFilter} onValueChange={setLocationStatusFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả ({filteredLocations.length})</SelectItem>
+                      <SelectItem value="active">Hoạt động ({filteredLocations.filter(l => l.is_active).length})</SelectItem>
+                      <SelectItem value="inactive">Không hoạt động ({filteredLocations.filter(l => !l.is_active).length})</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {paginatedLocationOptions.items.length > 0 && (
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center space-x-4">
@@ -2208,6 +2342,29 @@ const ImprovedMasterDataManagement = () => {
                   </div>
                 </div>
 
+                {/* Search and Filters */}
+                <div className="flex flex-col md:flex-row gap-4 mb-6">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Tìm kiếm phòng ban..."
+                      value={departmentSearch}
+                      onChange={(e) => setDepartmentSearch(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Select value={departmentStatusFilter} onValueChange={setDepartmentStatusFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả ({filteredDepartments.length})</SelectItem>
+                      <SelectItem value="active">Hoạt động ({filteredDepartments.filter(d => d.is_active).length})</SelectItem>
+                      <SelectItem value="inactive">Không hoạt động ({filteredDepartments.filter(d => !d.is_active).length})</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {paginatedDepartments.items.length > 0 && (
                   <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center space-x-4">
@@ -2284,6 +2441,42 @@ const ImprovedMasterDataManagement = () => {
                   <div>
                     <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
                   </div>
+                </div>
+
+                {/* Search and Filters */}
+                <div className="flex flex-col md:flex-row gap-4 mb-6">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Tìm kiếm người phỏng vấn..."
+                      value={interviewerSearch}
+                      onChange={(e) => setInterviewerSearch(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Select value={interviewerStatusFilter} onValueChange={setInterviewerStatusFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả ({filteredInterviewers.length})</SelectItem>
+                      <SelectItem value="active">Hoạt động ({filteredInterviewers.filter(i => i.is_active).length})</SelectItem>
+                      <SelectItem value="inactive">Không hoạt động ({filteredInterviewers.filter(i => !i.is_active).length})</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select value={interviewerDepartmentFilter} onValueChange={setInterviewerDepartmentFilter}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue placeholder="Phòng ban" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả phòng ban</SelectItem>
+                      {departments.map((dept) => (
+                        <SelectItem key={dept.id} value={dept.id.toString()}>
+                          {dept.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {paginatedInterviewers.items.length > 0 && (
