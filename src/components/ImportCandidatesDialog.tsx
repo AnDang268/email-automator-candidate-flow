@@ -160,8 +160,8 @@ export function ImportCandidatesDialog({
   const [uploadValidation, setUploadValidation] = useState<UploadValidationResult | null>(null);
   const [useRealTimeValidation, setUseRealTimeValidation] = useState(true);
   
-  // CV Storage options
-  const [cvStorageOption, setCvStorageOption] = useState<'none' | 'auto_upload' | 'external_url'>('auto_upload');
+  // CV Storage options - Default to 'none' for faster import
+  const [cvStorageOption, setCvStorageOption] = useState<'none' | 'auto_upload' | 'external_url'>('none');
   const [externalCvUrl, setExternalCvUrl] = useState('');
   // Position selection for bulk import
   const [selectedPosition, setSelectedPosition] = useState<string>('');
@@ -1906,16 +1906,27 @@ export function ImportCandidatesDialog({
       candidateId = newCandidate.id;
       console.log('✅ Candidate created successfully:', newCandidate);
 
-      // 🚀 CV Storage handling based on user choice
+      // 🚀 CV Storage handling based on user choice (with timeout)
       if (cvStorageOption === 'auto_upload' && selectedFile && 
           (selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf') || 
            selectedFile.type.includes('word') || selectedFile.name.toLowerCase().endsWith('.docx'))) {
         try {
           console.log('📄 Auto-uploading CV file to Supabase Storage for candidate:', candidateId);
-          const candidateName = extractedData.fullName || extractedData.full_name || `Candidate_${candidateId}`;
-          const cvUploadResult = await cvStorageService.uploadCV(candidateId, selectedFile, undefined, candidateName);
+          console.time('⚡ CV Upload Time');
           
-          if (cvUploadResult.success && cvUploadResult.data?.url) {
+          const candidateName = extractedData?.fullName || extractedData?.full_name || candidateData.full_name || `Candidate_${candidateId}`;
+          
+          // Add timeout to prevent hanging
+          const uploadPromise = cvStorageService.uploadCV(candidateId, selectedFile, undefined, candidateName);
+          const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('CV upload timeout after 15 seconds')), 15000)
+          );
+          
+          const cvUploadResult = await Promise.race([uploadPromise, timeoutPromise]);
+          
+          console.timeEnd('⚡ CV Upload Time');
+          
+          if (cvUploadResult?.success && cvUploadResult.data?.url) {
             console.log('✅ CV uploaded successfully:', cvUploadResult.data.url);
             toast({
               title: "✅ CV đã được lưu",
@@ -1932,12 +1943,15 @@ export function ImportCandidatesDialog({
             });
           }
         } catch (cvError) {
+          console.timeEnd('⚡ CV Upload Time');
           const errorMsg = cvError instanceof Error ? cvError.message : String(cvError);
-          console.error('❌ CV upload error:', cvError);
+          console.warn('⚠️ CV upload failed (non-blocking):', cvError);
+          
+          // Don't show destructive toast for CV upload failures - they're non-critical
           toast({
-            title: "⚠️ Lỗi lưu CV",
-            description: `Ứng viên đã được import nhưng có lỗi khi lưu CV gốc: ${errorMsg}`,
-            variant: "destructive",
+            title: "ℹ️ CV chưa được lưu trữ",
+            description: `Ứng viên đã được import thành công. CV có thể upload sau. (${errorMsg})`,
+            variant: "default",
           });
         }
       } else if (cvStorageOption === 'external_url' && externalCvUrl.trim()) {

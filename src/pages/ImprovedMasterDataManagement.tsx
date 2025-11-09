@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
-import TestCheckboxLogic from "@/components/TestCheckboxLogic";
 import { AppConfigManager } from "@/components/AppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -336,6 +335,47 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Interviewer Bulk Handlers
+  const handleInterviewerBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('company_contacts')
+          .update({ is_active: enabled })
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error updating interviewer ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchCompanyContacts();
+    } catch (error) {
+      console.error('Bulk interviewer enable error:', error);
+      throw error;
+    }
+  };
+
+  const handleInterviewerBulkDelete = async (ids: (string | number)[]) => {
+    try {
+      for (const id of ids) {
+        const { error } = await supabase
+          .from('company_contacts')
+          .delete()
+          .eq('id', id);
+        
+        if (error) {
+          console.error(`Error deleting interviewer ${id}:`, error);
+          throw error;
+        }
+      }
+      await fetchCompanyContacts();
+    } catch (error) {
+      console.error('Bulk interviewer delete error:', error);
+      throw error;
+    }
+  };
+
   // Individual fetch function for departments
   const fetchDepartments = async () => {
     try {
@@ -383,6 +423,7 @@ const ImprovedMasterDataManagement = () => {
   const [locationPage, setLocationPage] = useState(1);
   const [sourcePage, setSourcePage] = useState(1);
   const [departmentPage, setDepartmentPage] = useState(1);
+  const [interviewerPage, setInterviewerPage] = useState(1);
   const itemsPerPage = 10;
 
   // Company Info State
@@ -755,6 +796,7 @@ const ImprovedMasterDataManagement = () => {
   const paginatedLocationOptions = paginateData(locationOptions, locationPage);
   const paginatedCandidateSources = paginateData(candidateSources, sourcePage);
   const paginatedDepartments = paginateData(departments, departmentPage);
+  const paginatedInterviewers = paginateData(companyContacts, interviewerPage);
 
   // Check if auth is still loading
   if (!profile && loading) {
@@ -1903,7 +1945,6 @@ const ImprovedMasterDataManagement = () => {
                 <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🏢 Company</TabsTrigger>
                 <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">📧 Email</TabsTrigger>
                 <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">⚙️ Config</TabsTrigger>
-                <TabsTrigger value="test" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🔧 Test</TabsTrigger>
               </TabsList>
             </div>
 
@@ -2160,70 +2201,91 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Interviewers Tab */}
             <TabsContent value="interviewers" className="mt-6">
-              {/* Debug info */}
-              {(() => {
-                console.log('🔍 companyContacts data:', companyContacts);
-                return null;
-              })()}
-              <ListView
+              <BulkMasterDataList
                 title="Quản lý người phỏng vấn"
                 description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"
-                items={companyContacts}
-                renderItem={(interviewer) => (
-                  <MobileCard
-                    key={interviewer.id}
-                    title={interviewer.full_name || interviewer.name || 'Chưa có tên'}
-                    subtitle={`${interviewer.email || 'Chưa có email'}`}
-                    content={
-                      <div className="space-y-1">
-                        <p className="text-sm text-muted-foreground">
-                          Phòng ban: {interviewer.department_name || 'Chưa phân bổ'}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Chức vụ: {interviewer.position_title || 'Chưa cập nhật'}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Trạng thái: {interviewer.is_active ? "Hoạt động" : "Không hoạt động"}
-                        </p>
-                      </div>
-                    }
-                    actions={
-                      <div className="flex gap-1">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleContactEdit(interviewer)}
-                        >
-                          <Edit className="w-3 h-3" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleContactDelete(interviewer)}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    }
-                  />
-                )}
+                items={paginatedInterviewers.items.map(interviewer => ({
+                  id: interviewer.id,
+                  code: interviewer.employee_code,
+                  label: interviewer.full_name || interviewer.name || 'Chưa có tên',
+                  name: interviewer.full_name || interviewer.name || 'Chưa có tên',
+                  is_active: interviewer.is_active,
+                  sort_order: interviewer.sort_order
+                }))}
                 loading={loading}
-                actions={
-                  <div className="flex gap-2">
-                    <Button onClick={handleContactAdd}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Thêm người phỏng vấn
-                    </Button>
-                    <Button
-                      onClick={fetchAllMasterData}
-                      variant="outline"
-                      size="sm"
-                    >
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Làm mới
-                    </Button>
-                  </div>
-                }
+                currentPage={paginatedInterviewers.currentPage}
+                totalPages={paginatedInterviewers.totalPages}
+                onPageChange={setInterviewerPage}
+                onAdd={handleContactAdd}
+                onEdit={(item) => {
+                  const interviewer = companyContacts.find(c => c.id === item.id);
+                  if (interviewer) handleContactEdit(interviewer);
+                }}
+                onDelete={async (id) => {
+                  const interviewer = companyContacts.find(c => c.id === id);
+                  if (interviewer) {
+                    const { error } = await supabase
+                      .from('company_contacts')
+                      .delete()
+                      .eq('id', id);
+                    
+                    if (error) throw error;
+                    await fetchCompanyContacts();
+                  }
+                }}
+                onBulkEnable={handleInterviewerBulkEnable}
+                onBulkDelete={handleInterviewerBulkDelete}
+                addButtonText="Thêm người phỏng vấn"
+                renderItem={(item) => {
+                  const interviewer = companyContacts.find(c => c.id === item.id);
+                  if (!interviewer) return null;
+                  
+                  return (
+                    <Card key={item.id} className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">{item.label}</span>
+                              {interviewer.employee_code && (
+                                <Badge variant="outline" className="text-xs">
+                                  {interviewer.employee_code}
+                                </Badge>
+                              )}
+                              <Badge variant={item.is_active ? "default" : "secondary"}>
+                                {item.is_active ? 'Hoạt động' : 'Không hoạt động'}
+                              </Badge>
+                            </div>
+                            <div className="text-sm text-muted-foreground space-y-1">
+                              <p>Email: {interviewer.email || 'Chưa có email'}</p>
+                              <p>Phòng ban: {interviewer.department_name || 'Chưa phân bổ'}</p>
+                              <p>Chức vụ: {interviewer.position_title || 'Chưa cập nhật'}</p>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleContactEdit(interviewer)}
+                            className="min-h-[40px]"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleContactDelete(interviewer)}
+                            className="min-h-[40px] text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                }}
                 emptyState={
                   <div className="text-center py-12">
                     <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
@@ -2393,10 +2455,6 @@ const ImprovedMasterDataManagement = () => {
             {/* App Configuration Tab */}
             <TabsContent value="configs" className="mt-6">
               <AppConfigManager />
-            </TabsContent>
-
-            <TabsContent value="test" className="mt-6">
-              <TestCheckboxLogic />
             </TabsContent>
 
           </Tabs>
