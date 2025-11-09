@@ -553,7 +553,7 @@ const ImprovedMasterDataManagement = () => {
       console.error(`❌ Bulk interviewer delete error:`, error);
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể xóa người phỏng vấn: ${error.message}`,
+        description: `Không thể xóa người phỏng vấn: ${error instanceof Error ? error.message : String(error)}`,
         variant: "destructive",
       });
       throw error;
