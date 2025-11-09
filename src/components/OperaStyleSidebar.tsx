@@ -4,9 +4,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Home, Users, UserSearch, LogOut, Shield, Vote, Database, 
+  Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2
+  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,7 @@ const menuConfig = [
     ]
   },
   {
-    group: "Ứng viên", 
+    group: "Ứng viên",
     items: [
       {
         title: "Danh sách",
@@ -53,6 +53,14 @@ const menuConfig = [
         description: "Nhập từ file",
         adminOnly: false,
         color: "text-orange-600"
+      },
+      {
+        title: "Báo cáo đánh giá",
+        url: "/evaluation-report",
+        icon: Star,
+        description: "Tổng hợp đánh giá theo tháng",
+        adminOnly: false,
+        color: "text-purple-600"
       }
     ]
   },

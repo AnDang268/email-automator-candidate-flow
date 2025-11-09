@@ -35,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -419,6 +420,16 @@ const ImprovedMasterDataManagement = () => {
   const [selectedContact, setSelectedContact] = useState<any>(null);
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [contactFormData, setContactFormData] = useState<any>({});
+
+  // Selection state for table-based bulk operations
+  const [selectedGenders, setSelectedGenders] = useState<Set<string | number>>(new Set());
+  const [selectedLocations, setSelectedLocations] = useState<Set<string | number>>(new Set());
+  const [selectedDepartments, setSelectedDepartments] = useState<Set<string | number>>(new Set());
+  const [selectedInterviewers, setSelectedInterviewers] = useState<Set<string | number>>(new Set());
+  const [showGenderBulkDeleteDialog, setShowGenderBulkDeleteDialog] = useState(false);
+  const [showLocationBulkDeleteDialog, setShowLocationBulkDeleteDialog] = useState(false);
+  const [showDepartmentBulkDeleteDialog, setShowDepartmentBulkDeleteDialog] = useState(false);
+  const [showInterviewerBulkDeleteDialog, setShowInterviewerBulkDeleteDialog] = useState(false);
 
   // Pagination State
   const [genderPage, setGenderPage] = useState(1);
@@ -1950,63 +1961,143 @@ const ImprovedMasterDataManagement = () => {
               </TabsList>
             </div>
 
-            {/* Gender Options Tab */}
+            {/* Gender Options Tab - Table with bulk selection */}
             <TabsContent value="genders" className="mt-6">
-              <BulkMasterDataList
-                title="Tùy chọn giới tính"
-                description="Quản lý các tùy chọn giới tính cho ứng viên"
-                items={paginatedGenderOptions.items}
-                loading={loading}
-                currentPage={paginatedGenderOptions.currentPage}
-                totalPages={paginatedGenderOptions.totalPages}
-                onPageChange={setGenderPage}
-                onAdd={handleGenderAdd}
-                onEdit={(item) => {
-                  setSelectedGender(item);
-                  setGenderFormData({
-                    code: item.code,
-                    label: item.label,
-                    is_active: item.is_active,
-                    sort_order: item.sort_order
-                  });
-                  setIsGenderDialogOpen(true);
-                }}
-                onDelete={async (id) => {
-                  const { error } = await supabase
-                    .from('gender_options')
-                    .delete()
-                    .eq('id', id);
-                  
-                  if (error) throw error;
-                  await fetchGenderOptions();
-                }}
-                onBulkEnable={handleGenderBulkEnable}
-                onBulkDelete={handleGenderBulkDelete}
-                addButtonText="Thêm giới tính"
-                emptyState={
-                  <div className="text-center py-12">
-                    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có tùy chọn giới tính nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Thêm các tùy chọn giới tính cho hệ thống hoặc khởi tạo dữ liệu mặc định
-                    </p>
-                    <div className="flex gap-2 justify-center">
-                      <Button onClick={handleInitializeAllMasterData} disabled={isInitializing}>
-                        {isInitializing ? (
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
-                        ) : (
-                          <Zap className="mr-2 h-4 w-4" />
-                        )}
-                        {isInitializing ? "Đang khởi tạo..." : "Khởi tạo mặc định"}
-                      </Button>
-                      <Button onClick={handleGenderAdd} variant="outline">
-                        <Plus className="mr-2 h-4 w-4" />
-                        Thêm thủ công
-                      </Button>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold">Tùy chọn giới tính</h3>
+                    <p className="text-sm text-muted-foreground">Quản lý các tùy chọn giới tính cho ứng viên</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button onClick={handleGenderAdd} className="min-h-[40px]">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Thêm
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Bulk selection toolbar */}
+                {paginatedGenderOptions.items.length > 0 && (
+                  <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active).every(g => selectedGenders.has(g.id))}
+                          onCheckedChange={(checked) => {
+                            const activeIds = paginatedGenderOptions.items.filter(g => g.is_active).map(g => g.id as string | number);
+                            if (checked) {
+                              setSelectedGenders(new Set([...Array.from(selectedGenders), ...activeIds]));
+                            } else {
+                              setSelectedGenders(prev => {
+                                const s = new Set(prev);
+                                activeIds.forEach(id => s.delete(id));
+                                return s;
+                              });
+                            }
+                          }}
+                          aria-label="Chọn tất cả giới tính"
+                        />
+                        <span className="text-sm font-medium">
+                          {selectedGenders.size > 0 ? `Đã chọn ${selectedGenders.size} / ${paginatedGenderOptions.totalItems}` : 'Chọn tất cả trang này'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {selectedGenders.size > 0 && (
+                      <div className="flex items-center space-x-2">
+                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders), true); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
+                          Bật {selectedGenders.size}
+                        </Button>
+                        <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders), false); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
+                          Tắt {selectedGenders.size}
+                        </Button>
+                        <Button onClick={async () => { await handleGenderBulkDelete(Array.from(selectedGenders)); setSelectedGenders(new Set()); }} variant="destructive" size="sm" className="min-h-[40px]">
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Xóa {selectedGenders.size}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Table */}
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12">
+                          <Checkbox
+                            checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active).every(g => selectedGenders.has(g.id))}
+                            onCheckedChange={(checked) => {
+                              const activeIds = paginatedGenderOptions.items.filter(g => g.is_active).map(g => g.id as string | number);
+                              if (checked) {
+                                setSelectedGenders(new Set([...Array.from(selectedGenders), ...activeIds]));
+                              } else {
+                                setSelectedGenders(prev => {
+                                  const s = new Set(prev);
+                                  activeIds.forEach(id => s.delete(id));
+                                  return s;
+                                });
+                              }
+                            }}
+                            aria-label="Chọn tất cả giới tính"
+                          />
+                        </TableHead>
+                        <TableHead>Mã</TableHead>
+                        <TableHead>Tên</TableHead>
+                        <TableHead>Thứ tự</TableHead>
+                        <TableHead>Trạng thái</TableHead>
+                        <TableHead>Thao tác</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedGenderOptions.items.map((gender) => (
+                        <TableRow key={gender.id}>
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedGenders.has(gender.id)}
+                              onCheckedChange={() => setSelectedGenders(prev => {
+                                const s = new Set(prev);
+                                if (s.has(gender.id)) s.delete(gender.id); else s.add(gender.id);
+                                return s;
+                              })}
+                              disabled={!gender.is_active}
+                              className={!gender.is_active ? 'opacity-50 cursor-not-allowed' : ''}
+                              aria-label={`Chọn ${gender.label}`}
+                            />
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">{gender.code}</TableCell>
+                          <TableCell className="font-medium">{gender.label}</TableCell>
+                          <TableCell>{gender.sort_order}</TableCell>
+                          <TableCell>
+                            <Badge variant={gender.is_active ? 'default' : 'secondary'}>
+                              {gender.is_active ? 'Hoạt động' : 'Không hoạt động'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Button variant="ghost" size="sm" onClick={() => handleGenderEdit(gender)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={() => handleGenderDelete(gender)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* Pagination Controls */}
+                {paginatedGenderOptions.totalPages > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <div className="text-sm text-muted-foreground">Hiển thị {((genderPage - 1) * itemsPerPage) + 1}-{Math.min(genderPage * itemsPerPage, paginatedGenderOptions.totalItems)} trong tổng số {paginatedGenderOptions.totalItems} mục</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setGenderPage(p => Math.max(1, p - 1))} disabled={genderPage === 1}>Trước</Button>
+                      <Button variant="outline" size="sm" onClick={() => setGenderPage(p => Math.min(p + 1, paginatedGenderOptions.totalPages))} disabled={genderPage === paginatedGenderOptions.totalPages}>Tiếp</Button>
                     </div>
                   </div>
-                }
-              />
+                )}
+              </div>
             </TabsContent>
 
             {/* Positions Management Tab */}
@@ -2023,84 +2114,95 @@ const ImprovedMasterDataManagement = () => {
               </div>
             </TabsContent>
 
-            {/* Location Options Tab */}
+            {/* Location Options Tab - Table with bulk selection */}
             <TabsContent value="locations" className="mt-6">
-              <BulkMasterDataList
-                title="Tùy chọn địa điểm"
-                description="Quản lý các địa điểm cho ứng viên"
-                items={paginatedLocationOptions.items}
-                loading={loading}
-                currentPage={paginatedLocationOptions.currentPage}
-                totalPages={paginatedLocationOptions.totalPages}
-                onPageChange={setLocationPage}
-                onAdd={() => {
-                  setSelectedLocation(null);
-                  setLocationFormData({
-                    code: '',
-                    label: '',
-                    is_active: true,
-                    sort_order: (locationOptions?.length || 0) + 1
-                  });
-                  setIsLocationDialogOpen(true);
-                }}
-                onEdit={(item) => {
-                  setSelectedLocation(item);
-                  setLocationFormData({
-                    code: item.code,
-                    label: item.label,
-                    is_active: item.is_active,
-                    sort_order: item.sort_order
-                  });
-                  setIsLocationDialogOpen(true);
-                }}
-                onDelete={async (id) => {
-                  const { error } = await supabase
-                    .from('location_options')
-                    .delete()
-                    .eq('id', id);
-                  
-                  if (error) throw error;
-                  await fetchLocationOptions();
-                }}
-                onBulkEnable={handleLocationBulkEnable}
-                onBulkDelete={handleLocationBulkDelete}
-                addButtonText="Thêm địa điểm"
-                emptyState={
-                  <div className="text-center py-12">
-                    <MapPin className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có địa điểm nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Thêm các địa điểm cho hệ thống hoặc khởi tạo dữ liệu mặc định
-                    </p>
-                    <div className="flex gap-2 justify-center">
-                      <Button onClick={handleInitializeAllMasterData} disabled={isInitializing}>
-                        {isInitializing ? (
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2" />
-                        ) : (
-                          <Zap className="mr-2 h-4 w-4" />
-                        )}
-                        {isInitializing ? "Đang khởi tạo..." : "Khởi tạo mặc định"}
-                      </Button>
-                      <Button 
-                        onClick={() => {
-                          setSelectedLocation(null);
-                          setLocationFormData({
-                            code: '',
-                            label: '',
-                            is_active: true,
-                            sort_order: (locationOptions?.length || 0) + 1
-                          });
-                          setIsLocationDialogOpen(true);
-                        }}
-                        variant="outline"
-                      >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Thêm thủ công
-                      </Button>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold">Tùy chọn địa điểm</h3>
+                    <p className="text-sm text-muted-foreground">Quản lý các địa điểm cho ứng viên</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button onClick={() => { setSelectedLocation(null); setLocationFormData({ code: '', label: '', is_active: true, sort_order: (locationOptions?.length || 0) + 1 }); setIsLocationDialogOpen(true); }} className="min-h-[40px]">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Thêm
+                    </Button>
+                  </div>
+                </div>
+
+                {paginatedLocationOptions.items.length > 0 && (
+                  <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active).every(l => selectedLocations.has(l.id))}
+                          onCheckedChange={(checked) => {
+                            const activeIds = paginatedLocationOptions.items.filter(l => l.is_active).map(l => l.id as string | number);
+                            if (checked) setSelectedLocations(new Set([...Array.from(selectedLocations), ...activeIds]));
+                            else setSelectedLocations(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; });
+                          }}
+                          aria-label="Chọn tất cả địa điểm"
+                        />
+                        <span className="text-sm font-medium">{selectedLocations.size > 0 ? `Đã chọn ${selectedLocations.size} / ${paginatedLocationOptions.totalItems}` : 'Chọn tất cả trang này'}</span>
+                      </div>
+                    </div>
+
+                    {selectedLocations.size > 0 && (
+                      <div className="flex items-center space-x-2">
+                        <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
+                        <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
+                        <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations)); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12">
+                          <Checkbox checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active).every(l => selectedLocations.has(l.id))} onCheckedChange={(checked) => { const activeIds = paginatedLocationOptions.items.filter(l => l.is_active).map(l => l.id as string | number); if (checked) setSelectedLocations(new Set([...Array.from(selectedLocations), ...activeIds])); else setSelectedLocations(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả địa điểm" />
+                        </TableHead>
+                        <TableHead>Mã</TableHead>
+                        <TableHead>Tên</TableHead>
+                        <TableHead>Thứ tự</TableHead>
+                        <TableHead>Trạng thái</TableHead>
+                        <TableHead>Thao tác</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedLocationOptions.items.map((loc) => (
+                        <TableRow key={loc.id}>
+                          <TableCell>
+                            <Checkbox checked={selectedLocations.has(loc.id)} onCheckedChange={() => setSelectedLocations(prev => { const s = new Set(prev); if (s.has(loc.id)) s.delete(loc.id); else s.add(loc.id); return s; })} disabled={!loc.is_active} className={!loc.is_active ? 'opacity-50 cursor-not-allowed' : ''} aria-label={`Chọn ${loc.label}`} />
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">{loc.code}</TableCell>
+                          <TableCell className="font-medium">{loc.label}</TableCell>
+                          <TableCell>{loc.sort_order}</TableCell>
+                          <TableCell><Badge variant={loc.is_active ? 'default' : 'secondary'}>{loc.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Button variant="ghost" size="sm" onClick={() => { setSelectedLocation(loc); setLocationFormData({ code: loc.code, label: loc.label, is_active: loc.is_active, sort_order: loc.sort_order }); setIsLocationDialogOpen(true); }} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('location_options').delete().eq('id', loc.id); if (error) throw error; await fetchLocationOptions(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {paginatedLocationOptions.totalPages > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <div className="text-sm text-muted-foreground">Hiển thị {((locationPage - 1) * itemsPerPage) + 1}-{Math.min(locationPage * itemsPerPage, paginatedLocationOptions.totalItems)} trong tổng số {paginatedLocationOptions.totalItems} mục</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setLocationPage(p => Math.max(1, p - 1))} disabled={locationPage === 1}>Trước</Button>
+                      <Button variant="outline" size="sm" onClick={() => setLocationPage(p => Math.min(p + 1, paginatedLocationOptions.totalPages))} disabled={locationPage === paginatedLocationOptions.totalPages}>Tiếp</Button>
                     </div>
                   </div>
-                }
-              />
+                )}
+              </div>
             </TabsContent>
 
             {/* Sources Tab */}
@@ -2108,109 +2210,160 @@ const ImprovedMasterDataManagement = () => {
               <CandidateSourcesList />
             </TabsContent>
 
-            {/* Departments Tab */}
+            {/* Departments Tab - Table with bulk selection */}
             <TabsContent value="departments" className="mt-6">
-              <BulkMasterDataList
-                title="Quản lý phòng ban"
-                description="Quản lý các phòng ban trong công ty"
-                items={paginatedDepartments.items.map(dept => ({
-                  id: dept.id,
-                  code: dept.code,
-                  label: dept.name,
-                  name: dept.name,
-                  is_active: dept.is_active,
-                  sort_order: dept.sort_order
-                }))}
-                loading={loading}
-                currentPage={paginatedDepartments.currentPage}
-                totalPages={paginatedDepartments.totalPages}
-                onPageChange={setDepartmentPage}
-                onAdd={handleDepartmentAdd}
-                onEdit={(item) => {
-                  const dept = departments.find(d => d.id === item.id);
-                  if (dept) {
-                    handleDepartmentEdit(dept);
-                  }
-                }}
-                onDelete={async (id) => {
-                  const { error } = await supabase
-                    .from('departments')
-                    .delete()
-                    .eq('id', id);
-                  
-                  if (error) throw error;
-                  await fetchDepartments();
-                }}
-                onBulkEnable={handleDepartmentBulkEnable}
-                onBulkDelete={handleDepartmentBulkDelete}
-                addButtonText="Thêm phòng ban"
-                emptyState={
-                  <div className="text-center py-12">
-                    <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có phòng ban nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Thêm phòng ban đầu tiên để bắt đầu quản lý
-                    </p>
-                    <Button onClick={handleDepartmentAdd}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Thêm phòng ban
-                    </Button>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold">Quản lý phòng ban</h3>
+                    <p className="text-sm text-muted-foreground">Quản lý các phòng ban trong công ty</p>
                   </div>
-                }
-              />
+                  <div>
+                    <Button onClick={handleDepartmentAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                  </div>
+                </div>
+
+                {paginatedDepartments.items.length > 0 && (
+                  <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active).every(d => selectedDepartments.has(d.id))} onCheckedChange={(checked) => { const activeIds = paginatedDepartments.items.filter(d => d.is_active).map(d => d.id as string | number); if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả phòng ban" />
+                        <span className="text-sm font-medium">{selectedDepartments.size > 0 ? `Đã chọn ${selectedDepartments.size} / ${paginatedDepartments.totalItems}` : 'Chọn tất cả trang này'}</span>
+                      </div>
+                    </div>
+
+                    {selectedDepartments.size > 0 && (
+                      <div className="flex items-center space-x-2">
+                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments), true); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Bật {selectedDepartments.size}</Button>
+                        <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments), false); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Tắt {selectedDepartments.size}</Button>
+                        <Button onClick={async () => { await handleDepartmentBulkDelete(Array.from(selectedDepartments)); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12"><Checkbox checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active).every(d => selectedDepartments.has(d.id))} onCheckedChange={(checked) => { const activeIds = paginatedDepartments.items.filter(d => d.is_active).map(d => d.id as string | number); if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả phòng ban" /></TableHead>
+                        <TableHead>Mã</TableHead>
+                        <TableHead>Tên</TableHead>
+                        <TableHead>Thứ tự</TableHead>
+                        <TableHead>Trạng thái</TableHead>
+                        <TableHead>Thao tác</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedDepartments.items.map((dept) => (
+                        <TableRow key={dept.id}>
+                          <TableCell>
+                            <Checkbox checked={selectedDepartments.has(dept.id)} onCheckedChange={() => setSelectedDepartments(prev => { const s = new Set(prev); if (s.has(dept.id)) s.delete(dept.id); else s.add(dept.id); return s; })} disabled={!dept.is_active} className={!dept.is_active ? 'opacity-50 cursor-not-allowed' : ''} aria-label={`Chọn ${dept.name}`} />
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">{dept.code}</TableCell>
+                          <TableCell className="font-medium">{dept.name}</TableCell>
+                          <TableCell>{dept.sort_order}</TableCell>
+                          <TableCell><Badge variant={dept.is_active ? 'default' : 'secondary'}>{dept.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Button variant="ghost" size="sm" onClick={() => handleDepartmentEdit(dept)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={() => handleDepartmentDelete(dept)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {paginatedDepartments.totalPages > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <div className="text-sm text-muted-foreground">Hiển thị {((departmentPage - 1) * itemsPerPage) + 1}-{Math.min(departmentPage * itemsPerPage, paginatedDepartments.totalItems)} trong tổng số {paginatedDepartments.totalItems} mục</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setDepartmentPage(p => Math.max(1, p - 1))} disabled={departmentPage === 1}>Trước</Button>
+                      <Button variant="outline" size="sm" onClick={() => setDepartmentPage(p => Math.min(p + 1, paginatedDepartments.totalPages))} disabled={departmentPage === paginatedDepartments.totalPages}>Tiếp</Button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </TabsContent>
 
-            {/* Interviewers Tab */}
+            {/* Interviewers Tab - Table with bulk selection */}
             <TabsContent value="interviewers" className="mt-6">
-              <BulkMasterDataList
-                title="Quản lý người phỏng vấn"
-                description="Quản lý danh sách người phỏng vấn từ bảng Company Contacts"
-                items={paginatedInterviewers.items.map(interviewer => ({
-                  id: interviewer.id,
-                  code: interviewer.employee_code,
-                  label: interviewer.full_name || interviewer.name || 'Chưa có tên',
-                  name: interviewer.full_name || interviewer.name || 'Chưa có tên',
-                  is_active: interviewer.is_active,
-                  sort_order: interviewer.sort_order
-                }))}
-                loading={loading}
-                currentPage={paginatedInterviewers.currentPage}
-                totalPages={paginatedInterviewers.totalPages}
-                onPageChange={setInterviewerPage}
-                onAdd={handleContactAdd}
-                onEdit={(item) => {
-                  const interviewer = companyContacts.find(c => c.id === item.id);
-                  if (interviewer) handleContactEdit(interviewer);
-                }}
-                onDelete={async (id) => {
-                  const interviewer = companyContacts.find(c => c.id === id);
-                  if (interviewer) {
-                    const { error } = await supabase
-                      .from('company_contacts')
-                      .delete()
-                      .eq('id', id);
-                    
-                    if (error) throw error;
-                    await fetchCompanyContacts();
-                  }
-                }}
-                onBulkEnable={handleInterviewerBulkEnable}
-                onBulkDelete={handleInterviewerBulkDelete}
-                addButtonText="Thêm người phỏng vấn"
-                emptyState={
-                  <div className="text-center py-12">
-                    <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-semibold">Chưa có người phỏng vấn nào</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Thêm người phỏng vấn đầu tiên để bắt đầu quản lý
-                    </p>
-                    <Button onClick={handleContactAdd}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Thêm người phỏng vấn
-                    </Button>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold">Quản lý người phỏng vấn</h3>
+                    <p className="text-sm text-muted-foreground">Quản lý danh sách người phỏng vấn từ bảng Company Contacts</p>
                   </div>
-                }
-              />
+                  <div>
+                    <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                  </div>
+                </div>
+
+                {paginatedInterviewers.items.length > 0 && (
+                  <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center space-x-4">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active).every(i => selectedInterviewers.has(i.id))} onCheckedChange={(checked) => { const activeIds = paginatedInterviewers.items.filter(i => i.is_active).map(i => i.id as string | number); if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả người phỏng vấn" />
+                        <span className="text-sm font-medium">{selectedInterviewers.size > 0 ? `Đã chọn ${selectedInterviewers.size} / ${paginatedInterviewers.totalItems}` : 'Chọn tất cả trang này'}</span>
+                      </div>
+                    </div>
+
+                    {selectedInterviewers.size > 0 && (
+                      <div className="flex items-center space-x-2">
+                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers), true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
+                        <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers), false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
+                        <Button onClick={async () => { await handleInterviewerBulkDelete(Array.from(selectedInterviewers)); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12"><Checkbox checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active).every(i => selectedInterviewers.has(i.id))} onCheckedChange={(checked) => { const activeIds = paginatedInterviewers.items.filter(i => i.is_active).map(i => i.id as string | number); if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả người phỏng vấn" /></TableHead>
+                        <TableHead>Mã</TableHead>
+                        <TableHead>Họ tên</TableHead>
+                        <TableHead>Phòng ban</TableHead>
+                        <TableHead>Trạng thái</TableHead>
+                        <TableHead>Thao tác</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedInterviewers.items.map((iv) => (
+                        <TableRow key={iv.id}>
+                          <TableCell>
+                            <Checkbox checked={selectedInterviewers.has(iv.id)} onCheckedChange={() => setSelectedInterviewers(prev => { const s = new Set(prev); if (s.has(iv.id)) s.delete(iv.id); else s.add(iv.id); return s; })} disabled={!iv.is_active} className={!iv.is_active ? 'opacity-50 cursor-not-allowed' : ''} aria-label={`Chọn ${iv.full_name || iv.name}`} />
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">{iv.employee_code || '—'}</TableCell>
+                          <TableCell className="font-medium">{iv.full_name || iv.name || 'Chưa có tên'}</TableCell>
+                          <TableCell>{iv.department_name || iv.department || '—'}</TableCell>
+                          <TableCell><Badge variant={iv.is_active ? 'default' : 'secondary'}>{iv.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Button variant="ghost" size="sm" onClick={() => handleContactEdit(iv)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('company_contacts').delete().eq('id', iv.id); if (error) throw error; await fetchCompanyContacts(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {paginatedInterviewers.totalPages > 1 && (
+                  <div className="flex items-center justify-between mt-4">
+                    <div className="text-sm text-muted-foreground">Hiển thị {((interviewerPage - 1) * itemsPerPage) + 1}-{Math.min(interviewerPage * itemsPerPage, paginatedInterviewers.totalItems)} trong tổng số {paginatedInterviewers.totalItems} mục</div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setInterviewerPage(p => Math.max(1, p - 1))} disabled={interviewerPage === 1}>Trước</Button>
+                      <Button variant="outline" size="sm" onClick={() => setInterviewerPage(p => Math.min(p + 1, paginatedInterviewers.totalPages))} disabled={interviewerPage === paginatedInterviewers.totalPages}>Tiếp</Button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </TabsContent>
 
             {/* Company Info Tab */}

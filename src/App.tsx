@@ -58,6 +58,9 @@ const ImportErrorRecoveryDemo = lazy(() => import("./components/ImportErrorRecov
 const CVStorageDemo = lazy(() => import("./components/CVStorageDemo"));
 const CVImportDemo = lazy(() => import("./components/CVImportDemo"));
 
+// Evaluation Report
+const EvaluationReport = lazy(() => import("./pages/EvaluationReport"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -345,6 +348,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải trang chủ..." />}>
                           <Index />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Evaluation Report */}
+                <Route
+                  path="/evaluation-report"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải báo cáo đánh giá..." />}>
+                          <EvaluationReport />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

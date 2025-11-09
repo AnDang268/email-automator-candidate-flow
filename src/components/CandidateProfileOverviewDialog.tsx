@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   User,
   Briefcase,
@@ -24,13 +25,17 @@ import {
   Printer,
   Download,
   Edit,
-  AlertTriangle
+  AlertTriangle,
+  FileText,
+  Star
 } from "lucide-react";
 // import { CandidateProfileService } from "@/services/candidateProfileService";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Candidate } from "@/types/database";
 import type { CandidateProfile } from "@/types/database";
+import { CandidateEvaluationHistory } from "./CandidateEvaluationHistory";
+import { CandidateEvaluationDialog } from "./CandidateEvaluationDialog";
 
 interface CandidateProfileOverviewDialogProps {
   open: boolean;
@@ -53,6 +58,9 @@ export function CandidateProfileOverviewDialog({
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<ProfileData | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
+  const [activeTab, setActiveTab] = useState<string>("profile");
+  const [showEvaluationDialog, setShowEvaluationDialog] = useState(false);
+  const [evaluationStage, setEvaluationStage] = useState<'screening' | 'interview_r1' | 'interview_r2' | 'final_decision'>('screening');
 
   // ⚠️ Emergency fallback: Auto-close if stuck loading for too long
   useEffect(() => {
@@ -150,6 +158,11 @@ export function CandidateProfileOverviewDialog({
       description: "Vui lòng chọn 'Save as PDF' trong dialog in"
     });
     setTimeout(() => window.print(), 100);
+  };
+
+  const handleEvaluate = (stage: 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision') => {
+    setEvaluationStage(stage);
+    setShowEvaluationDialog(true);
   };
 
   if (isLoading) {
@@ -272,10 +285,23 @@ export function CandidateProfileOverviewDialog({
           </div>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto">
-        {/* Printable Content */}
-        <div ref={printRef} className="space-y-6 p-6 print:p-8">
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+          <TabsList className="mx-6 mt-4 print:hidden">
+            <TabsTrigger value="profile" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Hồ sơ
+            </TabsTrigger>
+            <TabsTrigger value="evaluation" className="flex items-center gap-2">
+              <Star className="h-4 w-4" />
+              Đánh giá
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Profile Tab */}
+          <TabsContent value="profile" className="flex-1 overflow-y-auto mt-0">
+            {/* Printable Content */}
+            <div ref={printRef} className="space-y-6 p-6 print:p-8">
           {/* Header Section - Professional CV Style */}
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8 rounded-lg print:rounded-none">
             <div className="flex items-start justify-between">
@@ -468,10 +494,22 @@ export function CandidateProfileOverviewDialog({
               )}
             </div>
           </section>
-        </div>
+            </div>
+          </TabsContent>
+
+          {/* Evaluation Tab */}
+          <TabsContent value="evaluation" className="flex-1 overflow-y-auto mt-0">
+            <CandidateEvaluationHistory
+              candidateId={candidateId}
+              candidateName={candidate.full_name}
+              onEvaluate={handleEvaluate}
+            />
+          </TabsContent>
+        </Tabs>
 
         {/* Print Styles */}
-        <style>{`
+        <style dangerouslySetInnerHTML={{
+          __html: `
           @media print {
             @page {
               margin: 1cm;
@@ -497,8 +535,20 @@ export function CandidateProfileOverviewDialog({
               border-radius: 0;
             }
           }
-        `}</style>
+          `
+        }} />
         </div>
+
+        {/* Evaluation Dialog */}
+        {showEvaluationDialog && (
+          <CandidateEvaluationDialog
+            open={showEvaluationDialog}
+            onOpenChange={setShowEvaluationDialog}
+            candidateId={candidateId}
+            candidateName={candidate.full_name}
+            defaultStage={evaluationStage}
+          />
+        )}
       </div>
     </div>,
     document.body
