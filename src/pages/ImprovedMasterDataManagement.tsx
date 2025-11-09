@@ -88,7 +88,7 @@ import {
   ActionButtonGroup,
   MobileCard
 } from "@/components/ui/responsive-layout";
-import CandidateSourcesList from "@/components/CandidateSourcesList";
+
 
 interface GenderOption {
   id?: number;
@@ -560,6 +560,117 @@ const ImprovedMasterDataManagement = () => {
     }
   };
 
+  // Bulk operations for Sources
+  const handleSourceBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+    console.log(`🔄 Starting bulk ${enabled ? 'enable' : 'disable'} for ${ids.length} source(s):`, ids);
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (const id of ids) {
+        try {
+          const { error } = await supabase
+            .from('candidate_sources')
+            .update({ is_active: enabled })
+            .eq('id', id);
+          
+          if (error) {
+            console.error(`❌ Error updating source ${id}:`, error);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully ${enabled ? 'enabled' : 'disabled'} source ${id}`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception updating source ${id}:`, itemError);
+          errorCount++;
+        }
+      }
+      
+      await fetchCandidateSources();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã ${enabled ? 'bật' : 'tắt'} ${successCount} nguồn ứng viên`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi ${enabled ? 'bật' : 'tắt'} ${errorCount} nguồn ứng viên`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk source ${enabled ? 'enable' : 'disable'} completed: ${successCount} success, ${errorCount} errors`);
+    } catch (error) {
+      console.error(`❌ Bulk source ${enabled ? 'enable' : 'disable'} error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể ${enabled ? 'bật' : 'tắt'} nguồn ứng viên: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const handleSourceBulkDelete = async (ids: (string | number)[]) => {
+    console.log(`🔄 Starting bulk delete for ${ids.length} source(s):`, ids);
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (const id of ids) {
+        try {
+          const { error } = await supabase
+            .from('candidate_sources')
+            .delete()
+            .eq('id', id);
+          
+          if (error) {
+            console.error(`❌ Error deleting source ${id}:`, error);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully deleted source ${id}`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception deleting source ${id}:`, itemError);
+          errorCount++;
+        }
+      }
+      
+      await fetchCandidateSources();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã xóa ${successCount} nguồn ứng viên`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi xóa ${errorCount} nguồn ứng viên`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk source delete completed: ${successCount} success, ${errorCount} errors`);
+    } catch (error) {
+      console.error(`❌ Bulk source delete error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể xóa nguồn ứng viên: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
   // Individual fetch function for departments
   const fetchDepartments = async () => {
     try {
@@ -643,12 +754,14 @@ const ImprovedMasterDataManagement = () => {
   const [selectedLocations, setSelectedLocations] = useState<Set<string | number>>(new Set());
   const [selectedDepartments, setSelectedDepartments] = useState<Set<string | number>>(new Set());
   const [selectedInterviewers, setSelectedInterviewers] = useState<Set<string | number>>(new Set());
+  const [selectedSources, setSelectedSources] = useState<Set<string | number>>(new Set());
 
   // Pagination State
   const [genderPage, setGenderPage] = useState(1);
   const [locationPage, setLocationPage] = useState(1);
   const [departmentPage, setDepartmentPage] = useState(1);
   const [interviewerPage, setInterviewerPage] = useState(1);
+  const [sourcePage, setSourcePage] = useState(1);
   const itemsPerPage = 10;
 
   // Filter State
@@ -661,6 +774,8 @@ const ImprovedMasterDataManagement = () => {
   const [interviewerSearch, setInterviewerSearch] = useState('');
   const [interviewerStatusFilter, setInterviewerStatusFilter] = useState('all');
   const [interviewerDepartmentFilter, setInterviewerDepartmentFilter] = useState('all');
+  const [sourceSearch, setSourceSearch] = useState('');
+  const [sourceStatusFilter, setSourceStatusFilter] = useState('all');
 
   // Company Info State
   const [companyInfo, setCompanyInfo] = useState<any>(null);
@@ -1027,6 +1142,10 @@ const ImprovedMasterDataManagement = () => {
     setInterviewerPage(1);
   }, [interviewerSearch, interviewerStatusFilter, interviewerDepartmentFilter]);
 
+  useEffect(() => {
+    setSourcePage(1);
+  }, [sourceSearch, sourceStatusFilter]);
+
   // Pagination helpers
   const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
     const startIndex = (page - 1) * perPage;
@@ -1092,16 +1211,29 @@ const ImprovedMasterDataManagement = () => {
     });
   };
 
+  const getFilteredSources = () => {
+    return candidateSources.filter((source) => {
+      const matchesSearch = sourceSearch === '' ||
+        (source.source_name || '').toLowerCase().includes(sourceSearch.toLowerCase()) ||
+        (source.source_code || '').toLowerCase().includes(sourceSearch.toLowerCase());
+      const matchesStatus = sourceStatusFilter === 'all' || 
+        (sourceStatusFilter === 'active' ? source.is_active : !source.is_active);
+      return matchesSearch && matchesStatus;
+    });
+  };
+
   // Paginated data
   const filteredGenders = getFilteredGenders();
   const filteredLocations = getFilteredLocations();
   const filteredDepartments = getFilteredDepartments();
   const filteredInterviewers = getFilteredInterviewers();
+  const filteredSources = getFilteredSources();
 
   const paginatedGenderOptions = paginateData(filteredGenders, genderPage);
   const paginatedLocationOptions = paginateData(filteredLocations, locationPage);
   const paginatedDepartments = paginateData(filteredDepartments, departmentPage);
   const paginatedInterviewers = paginateData(filteredInterviewers, interviewerPage);
+  const paginatedSources = paginateData(filteredSources, sourcePage);
 
   // Check if auth is still loading
   if (!profile && loading) {
@@ -2569,7 +2701,186 @@ const ImprovedMasterDataManagement = () => {
 
             {/* Sources Tab */}
             <TabsContent value="sources" className="mt-6">
-              <CandidateSourcesList />
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold">Quản lý nguồn ứng viên</h3>
+                    <p className="text-sm text-muted-foreground">Quản lý các nguồn tuyển dụng ứng viên</p>
+                  </div>
+                  <div>
+                    <Button onClick={handleSourceAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                  </div>
+                </div>
+
+                {/* Search and Filters */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="Tìm kiếm theo tên hoặc mã nguồn..."
+                      value={sourceSearch}
+                      onChange={(e) => setSourceSearch(e.target.value)}
+                      className="min-h-[40px]"
+                    />
+                  </div>
+                  <Select value={sourceStatusFilter} onValueChange={setSourceStatusFilter}>
+                    <SelectTrigger className="w-full sm:w-40 min-h-[40px]">
+                      <SelectValue placeholder="Trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả ({candidateSources?.length || 0})</SelectItem>
+                      <SelectItem value="active">Đang hoạt động ({candidateSources?.filter(s => s.is_active).length || 0})</SelectItem>
+                      <SelectItem value="inactive">Tạm dừng ({candidateSources?.filter(s => !s.is_active).length || 0})</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Bulk Actions */}
+                {selectedSources.size > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                    <div className="text-sm text-blue-700">
+                      Đã chọn {selectedSources.size} mục
+                    </div>
+                    <div className="flex gap-2 ml-auto">
+                      <Button
+                        onClick={() => handleSourceBulkEnable(true)}
+                        size="sm"
+                        variant="outline"
+                        className="min-h-[36px]"
+                      >
+                        <CheckCircle className="h-4 w-4 mr-1" />
+                        Bật ({selectedSources.size})
+                      </Button>
+                      <Button
+                        onClick={() => handleSourceBulkEnable(false)}
+                        size="sm"
+                        variant="outline"
+                        className="min-h-[36px]"
+                      >
+                        <XCircle className="h-4 w-4 mr-1" />
+                        Tắt ({selectedSources.size})
+                      </Button>
+                      <Button
+                        onClick={handleSourceBulkDelete}
+                        size="sm"
+                        variant="destructive"
+                        className="min-h-[36px]"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Xóa ({selectedSources.size})
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Sources Table */}
+                <div className="border rounded-lg">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[50px]">
+                          <Checkbox
+                            checked={filteredSources.length > 0 && selectedSources.size === filteredSources.length}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedSources(new Set(filteredSources.map(s => s.id)));
+                              } else {
+                                setSelectedSources(new Set());
+                              }
+                            }}
+                            aria-label="Chọn tất cả nguồn"
+                          />
+                        </TableHead>
+                        <TableHead>Tên nguồn</TableHead>
+                        <TableHead>Mã nguồn</TableHead>
+                        <TableHead>Trạng thái</TableHead>
+                        <TableHead>Thứ tự</TableHead>
+                        <TableHead className="w-[100px]">Thao tác</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loading ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8">
+                            <div className="flex justify-center">
+                              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : paginatedSources.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                            Không có nguồn ứng viên nào
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        paginatedSources.map((source) => (
+                          <TableRow key={source.id}>
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedSources.has(source.id)}
+                                onCheckedChange={(checked) => {
+                                  const newSelected = new Set(selectedSources);
+                                  if (checked) {
+                                    newSelected.add(source.id);
+                                  } else {
+                                    newSelected.delete(source.id);
+                                  }
+                                  setSelectedSources(newSelected);
+                                }}
+                                aria-label={`Chọn ${source.source_name}`}
+                              />
+                            </TableCell>
+                            <TableCell className="font-medium">{source.source_name}</TableCell>
+                            <TableCell>{source.source_code || "—"}</TableCell>
+                            <TableCell>
+                              <Badge variant={source.is_active ? "default" : "secondary"}>
+                                {source.is_active ? "Hoạt động" : "Tạm dừng"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>{source.sort_order || "—"}</TableCell>
+                            <TableCell>
+                              <div className="flex gap-1">
+                                <Button variant="ghost" size="sm" onClick={() => handleSourceEdit(source)}>
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="sm" onClick={() => handleSourceDelete(source)}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* Pagination */}
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-muted-foreground">
+                    Hiển thị {((sourcePage - 1) * itemsPerPage) + 1}-{Math.min(sourcePage * itemsPerPage, filteredSources.length)} 
+                    trong {filteredSources.length} nguồn
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSourcePage(p => Math.max(1, p - 1))}
+                      disabled={sourcePage === 1}
+                    >
+                      Trước
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSourcePage(p => p + 1)}
+                      disabled={sourcePage >= Math.ceil(filteredSources.length / itemsPerPage)}
+                    >
+                      Sau
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </TabsContent>
 
             {/* Departments Tab - Table with bulk selection */}

@@ -69,7 +69,7 @@ export class InterviewersService extends BaseService {
   }
 
   /**
-   * Lấy tất cả interviewers từ cả 2 nguồn (EMERGENCY FIX: sử dụng profiles table)
+   * Lấy tất cả interviewers từ company_contacts table
    */
   async getAllInterviewers(departmentId?: number): Promise<ServiceResult<InterviewerOption[]>> {
     return this.execute(
@@ -82,9 +82,66 @@ export class InterviewersService extends BaseService {
           contactPhone: '0919 534 349'
         };
 
-        // EMERGENCY FIX: Use profiles table directly when other sources fail
+        // Try company_contacts first (primary source)
         try {
-          console.log('🚨 EMERGENCY FIX: Using profiles table for interviewers');
+          console.log('👥 Loading interviewers from company_contacts table');
+
+          let query = supabase
+            .from('company_contacts')
+            .select(`
+              *,
+              departments (
+                id,
+                code,
+                name
+              )
+            `)
+            .eq('can_be_interviewer', true)
+            .eq('is_active', true);
+
+          if (departmentId) {
+            query = query.eq('department_id', departmentId);
+          }
+
+          query = query.order('sort_order').order('full_name');
+
+          const { data: contactsData, error: contactsError } = await query;
+
+          if (contactsError) throw contactsError;
+
+          if (contactsData && contactsData.length > 0) {
+            const contactInterviewers = contactsData.map(contact => ({
+              id: `CC_${contact.employee_code}`,
+              interviewer_code: contact.employee_code,
+              full_name: contact.full_name,
+              position_title: contact.position_title,
+              email: contact.email,
+              phone: contact.phone,
+              extension: contact.extension,
+              department_id: contact.department_id,
+              department_name: contact.departments?.name,
+              department_code: contact.departments?.code,
+              source_table: 'company_contacts' as const,
+              can_send_emails: contact.can_send_emails,
+              can_be_hr_contact: contact.can_be_hr_contact,
+              company_name: contact.company_name,
+              company_logo_url: contact.company_logo_url,
+              signature_html_template: contact.signature_html_template,
+              signature_text_template: contact.signature_text_template
+            }));
+
+            console.log(`✅ Loaded ${contactInterviewers.length} interviewers from company_contacts`);
+            return contactInterviewers;
+          }
+
+          console.warn('⚠️ No data in company_contacts, trying profiles fallback');
+        } catch (contactsError) {
+          console.error('❌ Error loading from company_contacts:', contactsError);
+        }
+
+        // Fallback to profiles table if company_contacts is empty or has errors
+        try {
+          console.log('🔄 Fallback: Using profiles table for interviewers');
 
           const { data: profilesData, error: profilesError } = await supabase
             .from('profiles')
@@ -106,7 +163,7 @@ export class InterviewersService extends BaseService {
             department_id: 2, // Default to HR department
             department_name: 'Nhân sự',
             department_code: 'HR',
-            source_table: 'profiles' as const,
+            source_table: 'company_contacts' as const,
             can_send_emails: ['hr_admin', 'hr_staff'].includes(profile.role_code),
             can_be_hr_contact: ['hr_admin', 'hr_staff'].includes(profile.role_code),
             company_name: companyVars.companyName,
@@ -115,13 +172,13 @@ export class InterviewersService extends BaseService {
             signature_text_template: undefined
           }));
 
-          console.log(`✅ EMERGENCY FIX: Loaded ${profileInterviewers.length} interviewers from profiles`);
+          console.log(`✅ Fallback: Loaded ${profileInterviewers.length} interviewers from profiles`);
           return profileInterviewers;
 
-        } catch (emergencyError) {
-          console.error('❌ Emergency fallback failed:', emergencyError);
+        } catch (profilesError) {
+          console.error('❌ Profiles fallback also failed:', profilesError);
 
-          // Last resort fallback
+          // Last resort fallback - return default HR contact
           return [{
             id: 'FALLBACK_HR',
             interviewer_code: 'HR_DEFAULT',
@@ -133,7 +190,7 @@ export class InterviewersService extends BaseService {
             department_id: 2,
             department_name: 'Nhân sự',
             department_code: 'HR',
-            source_table: 'fallback' as const,
+            source_table: 'company_contacts' as const,
             can_send_emails: true,
             can_be_hr_contact: true,
             company_name: companyVars.companyName,

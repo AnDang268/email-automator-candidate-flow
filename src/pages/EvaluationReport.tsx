@@ -53,6 +53,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { EvaluationExportService } from '@/services/evaluationExportService';
 
 interface EvaluationWithCandidate {
   id: string;
@@ -67,11 +68,14 @@ interface EvaluationWithCandidate {
   technical_rating: number;
   cultural_fit_rating: number;
   communication_rating: number;
+  strengths?: string[];
+  weaknesses?: string[];
+  notes?: string;
+  decision_reason: string | null;
   evaluator_name: string;
   evaluator_role: string;
   evaluated_at: string;
   next_interview_date: string | null;
-  decision_reason: string | null;
 }
 
 interface FilterState {
@@ -456,52 +460,24 @@ export default function EvaluationReport() {
   const paginatedDetailEvaluations = detailEvaluations.slice(detailStartIndex, detailEndIndex);
 
   const exportToCSV = () => {
-    const headers = [
-      'Candidate Name',
-      'Email',
-      'Phone',
-      'Status',
-      'Stage',
-      'Decision',
-      'Overall Rating',
-      'Technical',
-      'Cultural Fit',
-      'Communication',
-      'Evaluator',
-      'Evaluated Date',
-      'Next Interview',
-      'Reason'
-    ];
-
-    const rows = filteredEvaluations.map(e => [
-      e.candidate_name,
-      e.candidate_email,
-      e.candidate_phone || '',
-      e.candidate_status,
-      STAGE_LABELS[e.evaluation_stage],
-      TYPE_LABELS[e.evaluation_type].label,
-      e.overall_rating,
-      e.technical_rating,
-      e.cultural_fit_rating,
-      e.communication_rating,
-      `${e.evaluator_name} (${e.evaluator_role})`,
-      new Date(e.evaluated_at).toLocaleDateString('vi-VN'),
-      e.next_interview_date ? new Date(e.next_interview_date).toLocaleDateString('vi-VN') : '',
-      e.decision_reason || ''
-    ]);
-
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `evaluation-report-${filters.month || 'all'}.csv`;
-    link.click();
-
-    toast.success('Xuất báo cáo thành công');
+    try {
+      if (activeTab === 'overview') {
+        // Export overview report
+        EvaluationExportService.exportOverviewToCSV(filteredEvaluations);
+      } else if (activeTab === 'detail' && selectedCandidate) {
+        // Export detailed candidate report
+        const candidateEvals = detailEvaluations;
+        EvaluationExportService.exportCandidateDetailToCSV(
+          selectedCandidate.name,
+          selectedCandidate.email,
+          candidateEvals
+        );
+      }
+      toast.success('Xuất báo cáo thành công');
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error('Xuất báo cáo thất bại');
+    }
   };
 
   const renderStarRating = (rating: number) => {
