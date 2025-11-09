@@ -213,21 +213,56 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const handleGenderBulkDelete = async (ids: (string | number)[]) => {
+    console.log(`🔄 Starting bulk delete for ${ids.length} gender option(s):`, ids);
     try {
+      let successCount = 0;
+      let errorCount = 0;
+      
       for (const id of ids) {
-        const { error } = await supabase
-          .from('gender_options')
-          .delete()
-          .eq('id', id);
-        
-        if (error) {
-          console.error(`Error deleting gender option ${id}:`, error);
-          throw error;
+        try {
+          const { error } = await supabase
+            .from('gender_options')
+            .delete()
+            .eq('id', id);
+          
+          if (error) {
+            console.error(`❌ Error deleting gender option ${id}:`, error);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully deleted gender option ${id}`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception deleting gender option ${id}:`, itemError);
+          errorCount++;
         }
       }
+      
       await fetchGenderOptions();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã xóa ${successCount} tùy chọn giới tính`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi xóa ${errorCount} tùy chọn giới tính`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk gender delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
-      console.error('Bulk gender delete error:', error);
+      console.error(`❌ Bulk gender delete error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể xóa tùy chọn giới tính: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -268,21 +303,56 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const handleLocationBulkDelete = async (ids: (string | number)[]) => {
+    console.log(`🔄 Starting bulk delete for ${ids.length} location option(s):`, ids);
     try {
+      let successCount = 0;
+      let errorCount = 0;
+      
       for (const id of ids) {
-        const { error } = await supabase
-          .from('location_options')
-          .delete()
-          .eq('id', id);
-        
-        if (error) {
-          console.error(`Error deleting location option ${id}:`, error);
-          throw error;
+        try {
+          const { error } = await supabase
+            .from('location_options')
+            .delete()
+            .eq('id', id);
+          
+          if (error) {
+            console.error(`❌ Error deleting location option ${id}:`, error);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully deleted location option ${id}`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception deleting location option ${id}:`, itemError);
+          errorCount++;
         }
       }
+      
       await fetchLocationOptions();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã xóa ${successCount} tùy chọn địa điểm`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi xóa ${errorCount} tùy chọn địa điểm`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk location delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
-      console.error('Bulk location delete error:', error);
+      console.error(`❌ Bulk location delete error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể xóa tùy chọn địa điểm: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -325,21 +395,56 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const handleDepartmentBulkDelete = async (ids: (string | number)[]) => {
+    console.log(`🔄 Starting bulk delete for ${ids.length} department(s):`, ids);
     try {
+      let successCount = 0;
+      let errorCount = 0;
+      
       for (const id of ids) {
-        const { error } = await supabase
-          .from('departments')
-          .delete()
-          .eq('id', id);
-        
-        if (error) {
-          console.error(`Error deleting department ${id}:`, error);
-          throw error;
+        try {
+          const { error } = await supabase
+            .from('departments')
+            .delete()
+            .eq('id', id);
+          
+          if (error) {
+            console.error(`❌ Error deleting department ${id}:`, error);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully deleted department ${id}`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception deleting department ${id}:`, itemError);
+          errorCount++;
         }
       }
+      
       await fetchDepartments();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã xóa ${successCount} phòng ban`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi xóa ${errorCount} phòng ban`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk department delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
-      console.error('Bulk department delete error:', error);
+      console.error(`❌ Bulk department delete error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể xóa phòng ban: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -393,7 +498,7 @@ const ImprovedMasterDataManagement = () => {
       console.error(`❌ Bulk interviewer ${enabled ? 'enable' : 'disable'} error:`, error);
       toast({
         title: "Lỗi hệ thống",
-        description: `Không thể ${enabled ? 'bật' : 'tắt'} người phỏng vấn: ${error.message}`,
+        description: `Không thể ${enabled ? 'bật' : 'tắt'} người phỏng vấn: ${error instanceof Error ? error.message : String(error)}`,
         variant: "destructive",
       });
       throw error;
@@ -401,21 +506,56 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const handleInterviewerBulkDelete = async (ids: (string | number)[]) => {
+    console.log(`🔄 Starting bulk delete for ${ids.length} interviewer(s):`, ids);
     try {
+      let successCount = 0;
+      let errorCount = 0;
+      
       for (const id of ids) {
-        const { error } = await supabase
-          .from('company_contacts')
-          .delete()
-          .eq('id', id);
-        
-        if (error) {
-          console.error(`Error deleting interviewer ${id}:`, error);
-          throw error;
+        try {
+          const { error } = await supabase
+            .from('company_contacts')
+            .delete()
+            .eq('id', id);
+          
+          if (error) {
+            console.error(`❌ Error deleting interviewer ${id}:`, error);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully deleted interviewer ${id}`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception deleting interviewer ${id}:`, itemError);
+          errorCount++;
         }
       }
+      
       await fetchCompanyContacts();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã xóa ${successCount} người phỏng vấn`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi xóa ${errorCount} người phỏng vấn`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk interviewer delete completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
-      console.error('Bulk interviewer delete error:', error);
+      console.error(`❌ Bulk interviewer delete error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể xóa người phỏng vấn: ${error.message}`,
+        variant: "destructive",
+      });
       throw error;
     }
   };

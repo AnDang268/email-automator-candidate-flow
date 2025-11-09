@@ -95,10 +95,22 @@ export default function EvaluationReport() {
   const [evaluations, setEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [filteredEvaluations, setFilteredEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Initialize with current month and auto-set date range
+  const getCurrentMonthDates = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const startDate = new Date(year, month, 1).toISOString().split('T')[0];
+    const endDate = new Date(year, month + 1, 0).toISOString().split('T')[0];
+    return { startDate, endDate };
+  };
+
+  const { startDate: initialStart, endDate: initialEnd } = getCurrentMonthDates();
+
   const [filters, setFilters] = useState<FilterState>({
     month: new Date().toISOString().slice(0, 7), // Current month (YYYY-MM)
-    startDate: '',
-    endDate: '',
+    startDate: initialStart,
+    endDate: initialEnd,
     status: 'all',
     evaluationStage: 'all',
     evaluationType: 'all',
@@ -205,17 +217,38 @@ export default function EvaluationReport() {
     }
   };
 
+  // Helper: Update dates when month changes
+  const handleMonthChange = (month: string) => {
+    if (month) {
+      const [year, monthNum] = month.split('-').map(Number);
+      const startDate = new Date(year, monthNum - 1, 1).toISOString().split('T')[0];
+      const endDate = new Date(year, monthNum, 0).toISOString().split('T')[0];
+
+      setFilters({
+        ...filters,
+        month,
+        startDate,
+        endDate
+      });
+    } else {
+      setFilters({ ...filters, month: '' });
+    }
+  };
+
+  // Helper: Clear month when date range changes
+  const handleDateRangeChange = (field: 'startDate' | 'endDate', value: string) => {
+    setFilters({
+      ...filters,
+      month: '', // Clear month when manually setting date range
+      [field]: value
+    });
+  };
+
   const applyFilters = () => {
     let filtered = [...evaluations];
 
-    // Filter by month or date range
-    if (filters.month) {
-      filtered = filtered.filter(e => {
-        const evalDate = new Date(e.evaluated_at);
-        const monthStr = evalDate.toISOString().slice(0, 7);
-        return monthStr === filters.month;
-      });
-    } else if (filters.startDate || filters.endDate) {
+    // Filter by date range (either from month or manual input)
+    if (filters.startDate || filters.endDate) {
       filtered = filtered.filter(e => {
         const evalDate = new Date(e.evaluated_at);
         const start = filters.startDate ? new Date(filters.startDate) : null;
@@ -432,8 +465,11 @@ export default function EvaluationReport() {
                 id="month"
                 type="month"
                 value={filters.month}
-                onChange={(e) => setFilters({ ...filters, month: e.target.value, startDate: '', endDate: '' })}
+                onChange={(e) => handleMonthChange(e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">
+                Tự động set từ ngày → đến ngày
+              </p>
             </div>
 
             {/* Date Range */}
@@ -443,8 +479,11 @@ export default function EvaluationReport() {
                 id="startDate"
                 type="date"
                 value={filters.startDate}
-                onChange={(e) => setFilters({ ...filters, startDate: e.target.value, month: '' })}
+                onChange={(e) => handleDateRangeChange('startDate', e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">
+                {filters.month ? `(Từ tháng: ${filters.month})` : 'Tùy chỉnh'}
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -453,8 +492,11 @@ export default function EvaluationReport() {
                 id="endDate"
                 type="date"
                 value={filters.endDate}
-                onChange={(e) => setFilters({ ...filters, endDate: e.target.value, month: '' })}
+                onChange={(e) => handleDateRangeChange('endDate', e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">
+                {filters.month ? `(Từ tháng: ${filters.month})` : 'Tùy chỉnh'}
+              </p>
             </div>
 
             {/* Status Filter */}
