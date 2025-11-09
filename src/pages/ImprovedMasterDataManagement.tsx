@@ -2296,7 +2296,7 @@ const ImprovedMasterDataManagement = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
                         <Checkbox
-                          checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active).every(g => selectedGenders.has(g.id))}
+                          checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active && g.id !== undefined).every(g => selectedGenders.has(g.id!))}
                           onCheckedChange={(checked) => {
                             const activeIds = paginatedGenderOptions.items.filter(g => g.is_active).map(g => g.id as string | number);
                             if (checked) {
@@ -2341,9 +2341,9 @@ const ImprovedMasterDataManagement = () => {
                       <TableRow>
                         <TableHead className="w-12">
                           <Checkbox
-                            checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active).every(g => selectedGenders.has(g.id))}
+                            checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active && g.id !== undefined).every(g => selectedGenders.has(g.id!))}
                             onCheckedChange={(checked) => {
-                              const activeIds = paginatedGenderOptions.items.filter(g => g.is_active).map(g => g.id as string | number);
+                              const activeIds = paginatedGenderOptions.items.filter(g => g.is_active && g.id !== undefined).map(g => g.id as string | number);
                               if (checked) {
                                 setSelectedGenders(new Set([...Array.from(selectedGenders), ...activeIds]));
                               } else {
@@ -2369,12 +2369,15 @@ const ImprovedMasterDataManagement = () => {
                         <TableRow key={gender.id}>
                           <TableCell>
                             <Checkbox
-                              checked={selectedGenders.has(gender.id)}
-                              onCheckedChange={() => setSelectedGenders(prev => {
-                                const s = new Set(prev);
-                                if (s.has(gender.id)) s.delete(gender.id); else s.add(gender.id);
-                                return s;
-                              })}
+                              checked={gender.id !== undefined && selectedGenders.has(gender.id)}
+                              onCheckedChange={() => {
+                                if (gender.id === undefined) return;
+                                setSelectedGenders(prev => {
+                                  const s = new Set(prev);
+                                  if (s.has(gender.id!)) s.delete(gender.id!); else s.add(gender.id!);
+                                  return s;
+                                });
+                              }}
                               disabled={!gender.is_active}
                               className={!gender.is_active ? 'opacity-50 cursor-not-allowed' : ''}
                               aria-label={`Chọn ${gender.label}`}
@@ -2498,7 +2501,15 @@ const ImprovedMasterDataManagement = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-12">
-                          <Checkbox checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active).every(l => selectedLocations.has(l.id))} onCheckedChange={(checked) => { const activeIds = paginatedLocationOptions.items.filter(l => l.is_active).map(l => l.id as string | number); if (checked) setSelectedLocations(new Set([...Array.from(selectedLocations), ...activeIds])); else setSelectedLocations(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); }} aria-label="Chọn tất cả địa điểm" />
+                          <Checkbox 
+                            checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined).every(l => selectedLocations.has(l.id!))} 
+                            onCheckedChange={(checked) => { 
+                              const activeIds = paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined).map(l => l.id as string | number); 
+                              if (checked) setSelectedLocations(new Set([...Array.from(selectedLocations), ...activeIds])); 
+                              else setSelectedLocations(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                            }} 
+                            aria-label="Chọn tất cả địa điểm" 
+                          />
                         </TableHead>
                         <TableHead>Mã</TableHead>
                         <TableHead>Tên</TableHead>
@@ -2511,7 +2522,20 @@ const ImprovedMasterDataManagement = () => {
                       {paginatedLocationOptions.items.map((loc) => (
                         <TableRow key={loc.id}>
                           <TableCell>
-                            <Checkbox checked={selectedLocations.has(loc.id)} onCheckedChange={() => setSelectedLocations(prev => { const s = new Set(prev); if (s.has(loc.id)) s.delete(loc.id); else s.add(loc.id); return s; })} disabled={!loc.is_active} className={!loc.is_active ? 'opacity-50 cursor-not-allowed' : ''} aria-label={`Chọn ${loc.label}`} />
+                            <Checkbox 
+                              checked={loc.id !== undefined && selectedLocations.has(loc.id)} 
+                              onCheckedChange={() => {
+                                if (loc.id === undefined) return;
+                                setSelectedLocations(prev => { 
+                                  const s = new Set(prev); 
+                                  if (s.has(loc.id!)) s.delete(loc.id!); else s.add(loc.id!); 
+                                  return s; 
+                                });
+                              }} 
+                              disabled={!loc.is_active} 
+                              className={!loc.is_active ? 'opacity-50 cursor-not-allowed' : ''} 
+                              aria-label={`Chọn ${loc.label}`} 
+                            />
                           </TableCell>
                           <TableCell className="font-mono text-sm">{loc.code}</TableCell>
                           <TableCell className="font-medium">{loc.label}</TableCell>

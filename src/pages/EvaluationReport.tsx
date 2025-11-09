@@ -42,7 +42,11 @@ import {
   User,
   TrendingUp,
   TrendingDown,
-  BarChart3
+  BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -75,6 +79,11 @@ interface FilterState {
   evaluationStage: string;
   evaluationType: string;
   search: string;
+  // Column-level filters
+  nameFilter: string;
+  emailFilter: string;
+  stageFilter: string;
+  decisionFilter: string;
 }
 
 const STAGE_LABELS = {
@@ -95,6 +104,10 @@ export default function EvaluationReport() {
   const [evaluations, setEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [filteredEvaluations, setFilteredEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   // Initialize with current month and auto-set date range
   const getCurrentMonthDates = () => {
     const now = new Date();
@@ -114,7 +127,12 @@ export default function EvaluationReport() {
     status: 'all',
     evaluationStage: 'all',
     evaluationType: 'all',
-    search: ''
+    search: '',
+    // Column-level filters
+    nameFilter: '',
+    emailFilter: '',
+    stageFilter: '',
+    decisionFilter: ''
   });
 
   useEffect(() => {
@@ -289,7 +307,28 @@ export default function EvaluationReport() {
       );
     }
 
+    // Column-level filters
+    if (filters.nameFilter) {
+      const nameLower = filters.nameFilter.toLowerCase();
+      filtered = filtered.filter(e => e.candidate_name.toLowerCase().includes(nameLower));
+    }
+
+    if (filters.emailFilter) {
+      const emailLower = filters.emailFilter.toLowerCase();
+      filtered = filtered.filter(e => e.candidate_email.toLowerCase().includes(emailLower));
+    }
+
+    if (filters.stageFilter) {
+      filtered = filtered.filter(e => e.evaluation_stage === filters.stageFilter);
+    }
+
+    if (filters.decisionFilter) {
+      filtered = filtered.filter(e => e.evaluation_type === filters.decisionFilter);
+    }
+
     setFilteredEvaluations(filtered);
+    // Reset to first page when filters change
+    setCurrentPage(1);
   };
 
   const calculateStatistics = () => {
@@ -306,7 +345,33 @@ export default function EvaluationReport() {
     return { total, accept, reject, hold, forward, avgOverallRating };
   };
 
+  // Calculate evaluation count per candidate
+  const getEvaluationCountForCandidate = (candidateId: string): number => {
+    return evaluations.filter(e => e.candidate_id === candidateId).length;
+  };
+
+  // Get latest evaluation stage for a candidate
+  const getLatestStageForCandidate = (candidateId: string): string => {
+    const candidateEvals = evaluations
+      .filter(e => e.candidate_id === candidateId)
+      .sort((a, b) => new Date(b.evaluated_at).getTime() - new Date(a.evaluated_at).getTime());
+
+    if (candidateEvals.length === 0) return '-';
+    return STAGE_LABELS[candidateEvals[0].evaluation_stage];
+  };
+
   const stats = calculateStatistics();
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredEvaluations.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedEvaluations = filteredEvaluations.slice(startIndex, endIndex);
+
+  const goToFirstPage = () => setCurrentPage(1);
+  const goToLastPage = () => setCurrentPage(totalPages);
+  const goToNextPage = () => setCurrentPage(prev => Math.min(prev + 1, totalPages));
+  const goToPrevPage = () => setCurrentPage(prev => Math.max(prev - 1, 1));
 
   const exportToCSV = () => {
     const headers = [
@@ -573,9 +638,31 @@ export default function EvaluationReport() {
       {/* Results Table */}
       <Card>
         <CardHeader>
-          <CardTitle>
-            Kết quả ({filteredEvaluations.length} đánh giá)
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>
+              Kết quả ({filteredEvaluations.length} đánh giá)
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Label className="text-sm text-muted-foreground">Hiển thị:</Label>
+              <Select
+                value={pageSize.toString()}
+                onValueChange={(value) => {
+                  setPageSize(Number(value));
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -589,65 +676,200 @@ export default function EvaluationReport() {
               <p className="text-sm text-muted-foreground">Không tìm thấy đánh giá nào</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Ứng viên</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead>Giai đoạn</TableHead>
-                    <TableHead>Quyết định</TableHead>
-                    <TableHead>Rating</TableHead>
-                    <TableHead>Người đánh giá</TableHead>
-                    <TableHead>Ngày đánh giá</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredEvaluations.map((evaluation) => {
-                    const typeConfig = TYPE_LABELS[evaluation.evaluation_type];
-                    const TypeIcon = typeConfig.icon;
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    {/* Column headers */}
+                    <TableRow>
+                      <TableHead className="w-[180px]">Ứng viên</TableHead>
+                      <TableHead className="w-[200px]">Email</TableHead>
+                      <TableHead className="w-[100px]">Số lần</TableHead>
+                      <TableHead className="w-[120px]">Round</TableHead>
+                      <TableHead className="w-[120px]">Giai đoạn</TableHead>
+                      <TableHead className="w-[130px]">Quyết định</TableHead>
+                      <TableHead className="w-[100px]">Rating</TableHead>
+                      <TableHead className="w-[150px]">Người đánh giá</TableHead>
+                      <TableHead className="w-[120px]">Ngày đánh giá</TableHead>
+                    </TableRow>
+                    {/* Column-level filters */}
+                    <TableRow className="bg-gray-50/50">
+                      <TableHead className="py-2">
+                        <Input
+                          placeholder="Lọc tên..."
+                          value={filters.nameFilter}
+                          onChange={(e) => setFilters({ ...filters, nameFilter: e.target.value })}
+                          className="h-8 text-xs"
+                        />
+                      </TableHead>
+                      <TableHead className="py-2">
+                        <Input
+                          placeholder="Lọc email..."
+                          value={filters.emailFilter}
+                          onChange={(e) => setFilters({ ...filters, emailFilter: e.target.value })}
+                          className="h-8 text-xs"
+                        />
+                      </TableHead>
+                      <TableHead className="py-2">
+                        {/* No filter for count */}
+                      </TableHead>
+                      <TableHead className="py-2">
+                        {/* No filter for round */}
+                      </TableHead>
+                      <TableHead className="py-2">
+                        <Select
+                          value={filters.stageFilter}
+                          onValueChange={(value) => setFilters({ ...filters, stageFilter: value })}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Tất cả" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">Tất cả</SelectItem>
+                            <SelectItem value="screening">Screening</SelectItem>
+                            <SelectItem value="interview_r1">R1</SelectItem>
+                            <SelectItem value="interview_r2">R2</SelectItem>
+                            <SelectItem value="final_decision">Final</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableHead>
+                      <TableHead className="py-2">
+                        <Select
+                          value={filters.decisionFilter}
+                          onValueChange={(value) => setFilters({ ...filters, decisionFilter: value })}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Tất cả" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">Tất cả</SelectItem>
+                            <SelectItem value="accept">Chấp nhận</SelectItem>
+                            <SelectItem value="reject">Từ chối</SelectItem>
+                            <SelectItem value="hold">Tạm giữ</SelectItem>
+                            <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableHead>
+                      <TableHead className="py-2" colSpan={3}>
+                        {/* Clear filters button */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setFilters({
+                            ...filters,
+                            nameFilter: '',
+                            emailFilter: '',
+                            stageFilter: '',
+                            decisionFilter: ''
+                          })}
+                          className="h-8 text-xs"
+                        >
+                          Xóa lọc cột
+                        </Button>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedEvaluations.map((evaluation) => {
+                      const typeConfig = TYPE_LABELS[evaluation.evaluation_type];
+                      const TypeIcon = typeConfig.icon;
+                      const evaluationCount = getEvaluationCountForCandidate(evaluation.candidate_id);
+                      const latestStage = getLatestStageForCandidate(evaluation.candidate_id);
 
-                    return (
-                      <TableRow key={evaluation.id}>
-                        <TableCell className="font-medium">
-                          {evaluation.candidate_name}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {evaluation.candidate_email}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{evaluation.candidate_status}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">
-                            {STAGE_LABELS[evaluation.evaluation_stage]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge className={typeConfig.color}>
-                            <TypeIcon className="h-3 w-3 mr-1" />
-                            {typeConfig.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {renderStarRating(evaluation.overall_rating)}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {evaluation.evaluator_name}
-                          <span className="text-xs text-muted-foreground block">
-                            ({evaluation.evaluator_role})
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                      return (
+                        <TableRow key={evaluation.id}>
+                          <TableCell className="font-medium">
+                            {evaluation.candidate_name}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {evaluation.candidate_email}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                              {evaluationCount} lần
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="bg-purple-50 text-purple-700">
+                              {latestStage}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">
+                              {STAGE_LABELS[evaluation.evaluation_stage]}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={typeConfig.color}>
+                              <TypeIcon className="h-3 w-3 mr-1" />
+                              {typeConfig.label}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {renderStarRating(evaluation.overall_rating)}
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            {evaluation.evaluator_name}
+                            <span className="text-xs text-muted-foreground block">
+                              ({evaluation.evaluator_role})
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between mt-4 pt-4 border-t">
+                  <div className="text-sm text-muted-foreground">
+                    Hiển thị {startIndex + 1}-{Math.min(endIndex, filteredEvaluations.length)} trong tổng số {filteredEvaluations.length} đánh giá
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={goToFirstPage}
+                      disabled={currentPage === 1}
+                    >
+                      <ChevronsLeft className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={goToPrevPage}
+                      disabled={currentPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <div className="text-sm font-medium">
+                      Trang {currentPage} / {totalPages}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={goToNextPage}
+                      disabled={currentPage === totalPages}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={goToLastPage}
+                      disabled={currentPage === totalPages}
+                    >
+                      <ChevronsRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
