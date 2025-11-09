@@ -180,6 +180,8 @@ const ImprovedMasterDataManagement = () => {
   // Bulk operations for Gender Options
   const handleGenderBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
     try {
+      console.log('🔄 Gender bulk enable:', { ids, enabled });
+      
       for (const id of ids) {
         const { error } = await supabase
           .from('gender_options')
@@ -187,13 +189,25 @@ const ImprovedMasterDataManagement = () => {
           .eq('id', id);
         
         if (error) {
-          console.error(`Error updating gender option ${id}:`, error);
+          console.error(`❌ Error updating gender option ${id}:`, error);
           throw error;
         }
       }
+      
+      console.log('✅ Gender bulk update successful, refreshing data...');
       await fetchGenderOptions();
+      
+      toast({
+        title: "Thành công",
+        description: `Đã cập nhật ${ids.length} tùy chọn giới tính`,
+      });
     } catch (error) {
-      console.error('Bulk gender enable error:', error);
+      console.error('❌ Bulk gender enable error:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể cập nhật tùy chọn giới tính",
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -221,6 +235,8 @@ const ImprovedMasterDataManagement = () => {
   // Bulk operations for Location Options
   const handleLocationBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
     try {
+      console.log('🔄 Location bulk enable:', { ids, enabled });
+      
       for (const id of ids) {
         const { error } = await supabase
           .from('location_options')
@@ -228,13 +244,25 @@ const ImprovedMasterDataManagement = () => {
           .eq('id', id);
         
         if (error) {
-          console.error(`Error updating location option ${id}:`, error);
+          console.error(`❌ Error updating location option ${id}:`, error);
           throw error;
         }
       }
+      
+      console.log('✅ Location bulk update successful, refreshing data...');
       await fetchLocationOptions();
+      
+      toast({
+        title: "Thành công",
+        description: `Đã cập nhật ${ids.length} địa điểm`,
+      });
     } catch (error) {
-      console.error('Bulk location enable error:', error);
+      console.error('❌ Bulk location enable error:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể cập nhật địa điểm",
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -264,6 +292,8 @@ const ImprovedMasterDataManagement = () => {
   // Bulk operations for Departments
   const handleDepartmentBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
     try {
+      console.log('🔄 Department bulk enable:', { ids, enabled });
+      
       for (const id of ids) {
         const { error } = await supabase
           .from('departments')
@@ -271,13 +301,25 @@ const ImprovedMasterDataManagement = () => {
           .eq('id', id);
         
         if (error) {
-          console.error(`Error updating department ${id}:`, error);
+          console.error(`❌ Error updating department ${id}:`, error);
           throw error;
         }
       }
+      
+      console.log('✅ Department bulk update successful, refreshing data...');
       await fetchDepartments();
+      
+      toast({
+        title: "Thành công",
+        description: `Đã cập nhật ${ids.length} phòng ban`,
+      });
     } catch (error) {
-      console.error('Bulk department enable error:', error);
+      console.error('❌ Bulk department enable error:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể cập nhật phòng ban",
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -304,21 +346,56 @@ const ImprovedMasterDataManagement = () => {
 
   // Interviewer Bulk Handlers
   const handleInterviewerBulkEnable = async (ids: (string | number)[], enabled: boolean) => {
+    console.log(`🔄 Starting bulk ${enabled ? 'enable' : 'disable'} for ${ids.length} interviewer(s):`, ids);
     try {
+      let successCount = 0;
+      let errorCount = 0;
+      
       for (const id of ids) {
-        const { error } = await supabase
-          .from('company_contacts')
-          .update({ is_active: enabled })
-          .eq('id', id);
-        
-        if (error) {
-          console.error(`Error updating interviewer ${id}:`, error);
-          throw error;
+        try {
+          const { error } = await supabase
+            .from('company_contacts')
+            .update({ is_active: enabled })
+            .eq('id', id);
+          
+          if (error) {
+            console.error(`❌ Error updating interviewer ${id}:`, error);
+            errorCount++;
+          } else {
+            console.log(`✅ Successfully ${enabled ? 'enabled' : 'disabled'} interviewer ${id}`);
+            successCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception updating interviewer ${id}:`, itemError);
+          errorCount++;
         }
       }
+      
       await fetchCompanyContacts();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã ${enabled ? 'bật' : 'tắt'} ${successCount} người phỏng vấn`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi ${enabled ? 'bật' : 'tắt'} ${errorCount} người phỏng vấn`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk interviewer ${enabled ? 'enable' : 'disable'} completed: ${successCount} success, ${errorCount} errors`);
     } catch (error) {
-      console.error('Bulk interviewer enable error:', error);
+      console.error(`❌ Bulk interviewer ${enabled ? 'enable' : 'disable'} error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể ${enabled ? 'bật' : 'tắt'} người phỏng vấn: ${error.message}`,
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -860,7 +937,7 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const getFilteredInterviewers = () => {
-    return interviewers.filter((interviewer) => {
+    return companyContacts.filter((interviewer) => {
       const matchesSearch = interviewerSearch === '' ||
         (interviewer.full_name || interviewer.name || '').toLowerCase().includes(interviewerSearch.toLowerCase()) ||
         (interviewer.employee_code || '').toLowerCase().includes(interviewerSearch.toLowerCase()) ||

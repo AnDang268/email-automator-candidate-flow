@@ -118,60 +118,78 @@ export default function EvaluationReport() {
     try {
       console.log('📊 [EvaluationReport] Fetching evaluations...');
 
+      // Fetch evaluations
       const { data: evaluationsData, error: evalError } = await supabase
         .from('candidate_evaluations')
-        .select(`
-          *,
-          candidates (
-            id,
-            full_name,
-            email,
-            phone,
-            status
-          )
-        `)
+        .select('*')
         .order('evaluated_at', { ascending: false });
 
-      console.log('📊 [EvaluationReport] Query result:', {
-        data: evaluationsData,
-        error: evalError,
-        count: evaluationsData?.length
+      console.log('📊 [EvaluationReport] Evaluations query result:', {
+        count: evaluationsData?.length,
+        error: evalError
       });
 
       if (evalError) {
-        console.error('❌ [EvaluationReport] Query error:', evalError);
+        console.error('❌ [EvaluationReport] Evaluations query error:', evalError);
         throw evalError;
       }
 
-      // Transform data
+      // Fetch all candidates
+      const { data: candidatesData, error: candidatesError } = await supabase
+        .from('candidates')
+        .select('id, full_name, email, phone, status');
+
+      console.log('📊 [EvaluationReport] Candidates query result:', {
+        count: candidatesData?.length,
+        error: candidatesError
+      });
+
+      if (candidatesError) {
+        console.error('❌ [EvaluationReport] Candidates query error:', candidatesError);
+        throw candidatesError;
+      }
+
+      // Create candidates map for fast lookup
+      const candidatesMap = new Map(
+        (candidatesData || []).map(c => [c.id, c])
+      );
+
+      console.log('📊 [EvaluationReport] Candidates map size:', candidatesMap.size);
+
+      // Transform data by joining manually
       const transformed: EvaluationWithCandidate[] = (evaluationsData || [])
-        .filter((item: any) => {
-          // Filter out items where candidates is null (shouldn't happen with FK, but be safe)
-          if (!item.candidates) {
-            console.warn('⚠️ [EvaluationReport] Evaluation missing candidate:', item.id);
-            return false;
+        .map((item: any) => {
+          const candidate = candidatesMap.get(item.candidate_id);
+
+          if (!candidate) {
+            console.warn('⚠️ [EvaluationReport] Evaluation missing candidate:', {
+              evaluation_id: item.id,
+              candidate_id: item.candidate_id
+            });
+            return null;
           }
-          return true;
+
+          return {
+            id: item.id,
+            candidate_id: item.candidate_id,
+            candidate_name: candidate.full_name,
+            candidate_email: candidate.email,
+            candidate_phone: candidate.phone,
+            candidate_status: candidate.status,
+            evaluation_stage: item.evaluation_stage,
+            evaluation_type: item.evaluation_type,
+            overall_rating: item.overall_rating,
+            technical_rating: item.technical_rating,
+            cultural_fit_rating: item.cultural_fit_rating,
+            communication_rating: item.communication_rating,
+            evaluator_name: item.evaluator_name,
+            evaluator_role: item.evaluator_role,
+            evaluated_at: item.evaluated_at,
+            next_interview_date: item.next_interview_date,
+            decision_reason: item.decision_reason
+          };
         })
-        .map((item: any) => ({
-          id: item.id,
-          candidate_id: item.candidate_id,
-          candidate_name: item.candidates.full_name,
-          candidate_email: item.candidates.email,
-          candidate_phone: item.candidates.phone,
-          candidate_status: item.candidates.status,
-          evaluation_stage: item.evaluation_stage,
-          evaluation_type: item.evaluation_type,
-          overall_rating: item.overall_rating,
-          technical_rating: item.technical_rating,
-          cultural_fit_rating: item.cultural_fit_rating,
-          communication_rating: item.communication_rating,
-          evaluator_name: item.evaluator_name,
-          evaluator_role: item.evaluator_role,
-          evaluated_at: item.evaluated_at,
-          next_interview_date: item.next_interview_date,
-          decision_reason: item.decision_reason
-        }));
+        .filter((item): item is EvaluationWithCandidate => item !== null);
 
       console.log('✅ [EvaluationReport] Transformed data:', {
         count: transformed.length,
