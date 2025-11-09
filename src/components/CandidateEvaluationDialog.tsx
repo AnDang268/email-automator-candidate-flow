@@ -1,0 +1,352 @@
+import { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Star, ThumbsUp, ThumbsDown, Clock, Send } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+
+interface CandidateEvaluationDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  candidateId: string;
+  candidateName?: string;
+  applicationId?: string | null;
+  defaultStage?: 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision';
+}
+
+type EvaluationType = 'accept' | 'reject' | 'hold' | 'forward';
+type EvaluationStage = 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision';
+
+export function CandidateEvaluationDialog({
+  open,
+  onOpenChange,
+  candidateId,
+  candidateName = 'ứng viên',
+  applicationId = null,
+  defaultStage = 'screening'
+}: CandidateEvaluationDialogProps) {
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form state
+  const [evaluationStage, setEvaluationStage] = useState<EvaluationStage>(defaultStage);
+  const [evaluationType, setEvaluationType] = useState<EvaluationType>('accept');
+
+  // Ratings (1-5)
+  const [overallRating, setOverallRating] = useState<number>(3);
+  const [technicalRating, setTechnicalRating] = useState<number>(3);
+  const [culturalFitRating, setCulturalFitRating] = useState<number>(3);
+  const [communicationRating, setCommunicationRating] = useState<number>(3);
+
+  // Feedback
+  const [strengths, setStrengths] = useState<string>('');
+  const [weaknesses, setWeaknesses] = useState<string>('');
+  const [notes, setNotes] = useState<string>('');
+  const [decisionReason, setDecisionReason] = useState<string>('');
+
+  // Reset form when dialog opens
+  useEffect(() => {
+    if (open) {
+      setEvaluationStage(defaultStage);
+      setEvaluationType('accept');
+      setOverallRating(3);
+      setTechnicalRating(3);
+      setCulturalFitRating(3);
+      setCommunicationRating(3);
+      setStrengths('');
+      setWeaknesses('');
+      setNotes('');
+      setDecisionReason('');
+    }
+  }, [open, defaultStage]);
+
+  const handleSubmit = async () => {
+    console.log('📊 [EvaluationDialog] Submitting evaluation for candidate:', candidateId);
+    setIsSubmitting(true);
+
+    try {
+      // Get current user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        throw new Error('User not authenticated');
+      }
+
+      // Get user profile for evaluator info
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('full_name, role')
+        .eq('id', user.id)
+        .single();
+
+      // Parse strengths/weaknesses (split by newline or comma)
+      const strengthsArray = strengths
+        .split(/[\n,]/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+
+      const weaknessesArray = weaknesses
+        .split(/[\n,]/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+
+      // Create evaluation record
+      const evaluationData = {
+        candidate_id: candidateId,
+        application_id: applicationId,
+        evaluation_stage: evaluationStage,
+        evaluation_type: evaluationType,
+        overall_rating: overallRating,
+        technical_rating: technicalRating,
+        cultural_fit_rating: culturalFitRating,
+        communication_rating: communicationRating,
+        strengths: strengthsArray.length > 0 ? strengthsArray : null,
+        weaknesses: weaknessesArray.length > 0 ? weaknessesArray : null,
+        notes: notes.trim() || null,
+        decision_reason: decisionReason.trim() || null,
+        evaluator_id: user.id,
+        evaluator_name: profile?.full_name || user.email || 'Unknown',
+        evaluator_role: profile?.role || 'hr',
+        evaluated_at: new Date().toISOString(),
+        is_final: evaluationStage === 'final_decision'
+      };
+
+      console.log('💾 [EvaluationDialog] Saving evaluation:', evaluationData);
+
+      const { error: insertError } = await supabase
+        .from('candidate_evaluations')
+        .insert(evaluationData);
+
+      if (insertError) {
+        console.error('❌ [EvaluationDialog] Error saving evaluation:', insertError);
+        throw insertError;
+      }
+
+      console.log('✅ [EvaluationDialog] Evaluation saved successfully');
+
+      toast({
+        title: "✅ Đánh giá đã lưu",
+        description: `Đã lưu đánh giá cho ${candidateName}`,
+      });
+
+      onOpenChange(false);
+    } catch (error) {
+      console.error('Failed to save evaluation:', error);
+      toast({
+        title: "❌ Lỗi lưu đánh giá",
+        description: error instanceof Error ? error.message : "Vui lòng thử lại",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Star rating component
+  const StarRating = ({
+    label,
+    value,
+    onChange
+  }: {
+    label: string;
+    value: number;
+    onChange: (value: number) => void;
+  }) => (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium">{label}</Label>
+      <div className="flex gap-1">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <button
+            key={star}
+            type="button"
+            onClick={() => onChange(star)}
+            className="focus:outline-none transition-colors"
+          >
+            <Star
+              className={`h-6 w-6 ${
+                star <= value
+                  ? 'fill-yellow-400 text-yellow-400'
+                  : 'text-gray-300'
+              }`}
+            />
+          </button>
+        ))}
+        <span className="ml-2 text-sm text-muted-foreground">
+          {value}/5
+        </span>
+      </div>
+    </div>
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Star className="h-5 w-5 text-yellow-500" />
+            Đánh giá ứng viên: {candidateName}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Evaluation Stage */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Giai đoạn đánh giá</Label>
+            <RadioGroup value={evaluationStage} onValueChange={(value) => setEvaluationStage(value as EvaluationStage)}>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="screening" id="screening" />
+                <Label htmlFor="screening" className="cursor-pointer">Screening (CV Review)</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="interview_r1" id="interview_r1" />
+                <Label htmlFor="interview_r1" className="cursor-pointer">Interview Round 1</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="interview_r2" id="interview_r2" />
+                <Label htmlFor="interview_r2" className="cursor-pointer">Interview Round 2</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="final_decision" id="final_decision" />
+                <Label htmlFor="final_decision" className="cursor-pointer">Final Decision</Label>
+              </div>
+            </RadioGroup>
+          </div>
+
+          {/* Evaluation Type */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Quyết định</Label>
+            <RadioGroup value={evaluationType} onValueChange={(value) => setEvaluationType(value as EvaluationType)}>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="accept" id="accept" />
+                <Label htmlFor="accept" className="cursor-pointer flex items-center gap-2">
+                  <ThumbsUp className="h-4 w-4 text-green-500" />
+                  Chấp nhận / Chuyển giai đoạn tiếp theo
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="reject" id="reject" />
+                <Label htmlFor="reject" className="cursor-pointer flex items-center gap-2">
+                  <ThumbsDown className="h-4 w-4 text-red-500" />
+                  Từ chối
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="hold" id="hold" />
+                <Label htmlFor="hold" className="cursor-pointer flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-orange-500" />
+                  Tạm giữ / Xem xét sau
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="forward" id="forward" />
+                <Label htmlFor="forward" className="cursor-pointer flex items-center gap-2">
+                  <Send className="h-4 w-4 text-blue-500" />
+                  Chuyển tiếp cho người khác
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+
+          {/* Ratings */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-medium text-sm">Đánh giá chi tiết</h3>
+
+            <StarRating
+              label="Đánh giá tổng thể"
+              value={overallRating}
+              onChange={setOverallRating}
+            />
+
+            <StarRating
+              label="Kỹ năng chuyên môn"
+              value={technicalRating}
+              onChange={setTechnicalRating}
+            />
+
+            <StarRating
+              label="Phù hợp văn hóa công ty"
+              value={culturalFitRating}
+              onChange={setCulturalFitRating}
+            />
+
+            <StarRating
+              label="Kỹ năng giao tiếp"
+              value={communicationRating}
+              onChange={setCommunicationRating}
+            />
+          </div>
+
+          {/* Feedback */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-medium text-sm">Nhận xét chi tiết</h3>
+
+            <div className="space-y-2">
+              <Label htmlFor="strengths">Điểm mạnh</Label>
+              <Textarea
+                id="strengths"
+                placeholder="Ví dụ: Kinh nghiệm tốt, Kỹ năng giao tiếp tốt, ..."
+                value={strengths}
+                onChange={(e) => setStrengths(e.target.value)}
+                rows={2}
+              />
+              <p className="text-xs text-muted-foreground">Mỗi điểm mạnh một dòng hoặc ngăn cách bằng dấu phẩy</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="weaknesses">Điểm yếu</Label>
+              <Textarea
+                id="weaknesses"
+                placeholder="Ví dụ: Thiếu kinh nghiệm leadership, ..."
+                value={weaknesses}
+                onChange={(e) => setWeaknesses(e.target.value)}
+                rows={2}
+              />
+              <p className="text-xs text-muted-foreground">Mỗi điểm yếu một dòng hoặc ngăn cách bằng dấu phẩy</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="notes">Ghi chú</Label>
+              <Textarea
+                id="notes"
+                placeholder="Thông tin bổ sung, quan sát trong buổi phỏng vấn..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="decision_reason">Lý do quyết định</Label>
+              <Textarea
+                id="decision_reason"
+                placeholder="Giải thích tại sao chấp nhận/từ chối/giữ lại ứng viên này..."
+                value={decisionReason}
+                onChange={(e) => setDecisionReason(e.target.value)}
+                rows={2}
+              />
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="border-t pt-4">
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+          >
+            Hủy
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Đang lưu...' : 'Lưu đánh giá'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
