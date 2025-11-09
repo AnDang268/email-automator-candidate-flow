@@ -121,8 +121,8 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   const activeCount = items.filter(item => item.is_active).length;
   const inactiveCount = totalCount - activeCount;
 
-  // Check if item is protected (active or default)
-  const isProtected = (item: T) => item.is_active || item.isDefault;
+  // Check if item is protected (only default items should be protected from deletion)
+  const isProtected = (item: T) => item.isDefault === true;
 
   // Handle select all
   const handleSelectAll = (checked: boolean | string) => {
@@ -137,6 +137,13 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
           .map(item => item.id!)
           .filter((id): id is string | number => id !== undefined);
         console.log('Selecting all IDs:', selectableIds, 'from filtered items:', filteredItems.length);
+        console.log('Protection check:', filteredItems.map(item => ({ 
+          id: item.id, 
+          name: item.label || item.name, 
+          isActive: item.is_active, 
+          isDefault: item.isDefault, 
+          isProtected: isProtected(item) 
+        })));
         return new Set(selectableIds);
       } else {
         console.log('Clearing all selections');

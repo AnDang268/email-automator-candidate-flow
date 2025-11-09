@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { EmailTemplateManager } from "@/components/EmailTemplateManager";
-
+import TestCheckboxLogic from "@/components/TestCheckboxLogic";
 import { AppConfigManager } from "@/components/AppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -378,6 +378,13 @@ const ImprovedMasterDataManagement = () => {
   const [isContactDialogOpen, setIsContactDialogOpen] = useState(false);
   const [contactFormData, setContactFormData] = useState<any>({});
 
+  // Pagination State
+  const [genderPage, setGenderPage] = useState(1);
+  const [locationPage, setLocationPage] = useState(1);
+  const [sourcePage, setSourcePage] = useState(1);
+  const [departmentPage, setDepartmentPage] = useState(1);
+  const itemsPerPage = 10;
+
   // Company Info State
   const [companyInfo, setCompanyInfo] = useState<any>(null);
 
@@ -725,6 +732,29 @@ const ImprovedMasterDataManagement = () => {
 
     initializeComponent();
   }, [fetchAllMasterData, toast]);
+
+  // Pagination helpers
+  const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+    const startIndex = (page - 1) * perPage;
+    const endIndex = startIndex + perPage;
+    const paginatedItems = data.slice(startIndex, endIndex);
+    const totalPages = Math.ceil(data.length / perPage);
+    
+    return {
+      items: paginatedItems,
+      currentPage: page,
+      totalPages,
+      totalItems: data.length,
+      hasNext: page < totalPages,
+      hasPrev: page > 1
+    };
+  };
+
+  // Paginated data
+  const paginatedGenderOptions = paginateData(genderOptions, genderPage);
+  const paginatedLocationOptions = paginateData(locationOptions, locationPage);
+  const paginatedCandidateSources = paginateData(candidateSources, sourcePage);
+  const paginatedDepartments = paginateData(departments, departmentPage);
 
   // Check if auth is still loading
   if (!profile && loading) {
@@ -1873,6 +1903,7 @@ const ImprovedMasterDataManagement = () => {
                 <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🏢 Company</TabsTrigger>
                 <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">📧 Email</TabsTrigger>
                 <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">⚙️ Config</TabsTrigger>
+                <TabsTrigger value="test" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🔧 Test</TabsTrigger>
               </TabsList>
             </div>
 
@@ -1881,8 +1912,11 @@ const ImprovedMasterDataManagement = () => {
               <BulkMasterDataList
                 title="Tùy chọn giới tính"
                 description="Quản lý các tùy chọn giới tính cho ứng viên"
-                items={genderOptions}
+                items={paginatedGenderOptions.items}
                 loading={loading}
+                currentPage={paginatedGenderOptions.currentPage}
+                totalPages={paginatedGenderOptions.totalPages}
+                onPageChange={setGenderPage}
                 onAdd={handleGenderAdd}
                 onEdit={(item) => {
                   setSelectedGender(item);
@@ -1951,8 +1985,11 @@ const ImprovedMasterDataManagement = () => {
               <BulkMasterDataList
                 title="Tùy chọn địa điểm"
                 description="Quản lý các địa điểm cho ứng viên"
-                items={locationOptions}
+                items={paginatedLocationOptions.items}
                 loading={loading}
+                currentPage={paginatedLocationOptions.currentPage}
+                totalPages={paginatedLocationOptions.totalPages}
+                onPageChange={setLocationPage}
                 onAdd={() => {
                   setSelectedLocation(null);
                   setLocationFormData({
@@ -2028,8 +2065,11 @@ const ImprovedMasterDataManagement = () => {
               <BulkMasterDataList
                 title="Nguồn ứng viên"
                 description="Quản lý các nguồn tuyển dụng ứng viên"
-                items={Array.isArray(candidateSources) ? candidateSources : []}
+                items={paginatedCandidateSources.items}
                 loading={loading}
+                currentPage={paginatedCandidateSources.currentPage}
+                totalPages={paginatedCandidateSources.totalPages}
+                onPageChange={setSourcePage}
                 onAdd={handleSourceAdd}
                 onEdit={(item) => handleSourceEdit(item)}
                 onDelete={async (id) => {
@@ -2071,7 +2111,7 @@ const ImprovedMasterDataManagement = () => {
               <BulkMasterDataList
                 title="Quản lý phòng ban"
                 description="Quản lý các phòng ban trong công ty"
-                items={departments.map(dept => ({
+                items={paginatedDepartments.items.map(dept => ({
                   id: dept.id,
                   code: dept.code,
                   label: dept.name,
@@ -2080,6 +2120,9 @@ const ImprovedMasterDataManagement = () => {
                   sort_order: dept.sort_order
                 }))}
                 loading={loading}
+                currentPage={paginatedDepartments.currentPage}
+                totalPages={paginatedDepartments.totalPages}
+                onPageChange={setDepartmentPage}
                 onAdd={handleDepartmentAdd}
                 onEdit={(item) => {
                   const dept = departments.find(d => d.id === item.id);
@@ -2352,6 +2395,9 @@ const ImprovedMasterDataManagement = () => {
               <AppConfigManager />
             </TabsContent>
 
+            <TabsContent value="test" className="mt-6">
+              <TestCheckboxLogic />
+            </TabsContent>
 
           </Tabs>
         </div>

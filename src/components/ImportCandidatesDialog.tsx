@@ -605,6 +605,7 @@ export function ImportCandidatesDialog({
   const handleImport = async () => {
     if (selectedFiles.length === 0) return;
 
+    console.time('⚡ Total CV Import Time');
     setIsUploading(true);
     setUploadProgress(0);
     setOcrProgress(0);
@@ -1138,11 +1139,15 @@ export function ImportCandidatesDialog({
                 
                 // Initialize and load prompts from database
                 console.log('🔧 Initializing AI extractor...');
+                console.time('⚡ AI Extractor Initialization');
                 await extractor.initialize();
+                console.timeEnd('⚡ AI Extractor Initialization');
                 console.log('✅ AI extractor initialized successfully');
                 
                 // 🎯 Extract DIRECTLY from raw text (single AI call with caching)
+                console.time('⚡ AI Data Extraction');
                 const results = await extractor.extractCandidateDataCompat(rawText);
+                console.timeEnd('⚡ AI Data Extraction');
                 aiExtractedData = results;
                   
                 console.log('🤖 AI Prompt-Based Extracted Data:', aiExtractedData);
@@ -1703,6 +1708,7 @@ export function ImportCandidatesDialog({
         });
       }
     } finally {
+      console.timeEnd('⚡ Total CV Import Time');
       setIsUploading(false);
     }
   };
@@ -1906,7 +1912,8 @@ export function ImportCandidatesDialog({
            selectedFile.type.includes('word') || selectedFile.name.toLowerCase().endsWith('.docx'))) {
         try {
           console.log('📄 Auto-uploading CV file to Supabase Storage for candidate:', candidateId);
-          const cvUploadResult = await cvStorageService.uploadCV(candidateId, selectedFile);
+          const candidateName = extractedData.fullName || extractedData.full_name || `Candidate_${candidateId}`;
+          const cvUploadResult = await cvStorageService.uploadCV(candidateId, selectedFile, undefined, candidateName);
           
           if (cvUploadResult.success && cvUploadResult.data?.url) {
             console.log('✅ CV uploaded successfully:', cvUploadResult.data.url);

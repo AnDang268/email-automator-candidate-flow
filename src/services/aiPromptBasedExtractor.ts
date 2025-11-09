@@ -259,6 +259,10 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
     // Parse JSON
     const jsonData = JSON.parse(text);
 
+    // Check if fuzzy validation is enabled (once for all fields)
+    const fuzzyValidationConfig = await configService.getConfig('ai.extraction.fuzzy_validation_enabled', 'true');
+    const fuzzyValidationEnabled = fuzzyValidationConfig !== 'false';
+
     // Validate and structure results
     const results: PromptBasedExtractionResult = {};
 
@@ -280,10 +284,6 @@ Remember: Return ONLY the JSON object with ALL ${this.prompts.length} fields, no
       // ⭐ NEW: Fuzzy validation against original CV text (if enabled)
       let fuzzyValidated = value;
       let fuzzyWarning: string | undefined;
-
-      // Check if fuzzy validation is enabled
-      const fuzzyValidationConfig = await configService.getConfig('ai.extraction.fuzzy_validation_enabled', 'true');
-      const fuzzyValidationEnabled = fuzzyValidationConfig !== 'false';
 
       if (value && typeof value === 'string' && fuzzyValidationEnabled) {
         switch (prompt.field_name) {
