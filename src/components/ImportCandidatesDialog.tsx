@@ -1816,6 +1816,7 @@ export function ImportCandidatesDialog({
 
       // 🎯 Position Mapping Logic
       let finalPosition = selectedPosition; // Ưu tiên selectedPosition từ dropdown
+      let suggestedPosition = candidateData.position; // AI extracted position (lưu vào suggested_position)
       
       if (!selectedPosition && candidateData.position) {
         // Khi không chọn position từ dropdown, AI sẽ mapping với database
@@ -1846,25 +1847,23 @@ export function ImportCandidatesDialog({
               confidence: mappingResult.data.confidence_score
             });
             
-            // Keep original extracted position if no match found
-            finalPosition = candidateData.position;
+            // No match found - don't set finalPosition (keep undefined)
+            // But keep suggestedPosition for reference
             
             toast({
               title: "⚠️ Không tìm thấy vị trí phù hợp",
-              description: `Giữ nguyên vị trí gốc: "${candidateData.position}"`,
+              description: `Lưu vào suggested_position: "${candidateData.position}"`,
               variant: "default",
             });
           } else {
             console.error('❌ Position mapping service error:', mappingResult.error);
-            finalPosition = candidateData.position; // Fallback to extracted position
           }
         } catch (mappingError) {
           console.error('❌ Position mapping failed:', mappingError);
-          finalPosition = candidateData.position; // Fallback to extracted position
           
           toast({
             title: "⚠️ Lỗi mapping vị trí",
-            description: "Sử dụng vị trí gốc từ CV",
+            description: "Lưu vào suggested_position",
             variant: "default",
           });
         }
@@ -1880,8 +1879,9 @@ export function ImportCandidatesDialog({
         source: candidateData.source || await getDefaultImportSource(),
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
-        position: finalPosition || undefined,
-        positionSource: selectedPosition ? 'dropdown' : (candidateData.position ? 'ai_mapped' : 'none'),
+        position: finalPosition || undefined, // Vị trí ứng tuyển (dropdown hoặc AI mapped)
+        suggested_position: suggestedPosition || undefined, // AI extracted position
+        positionSource: selectedPosition ? 'dropdown' : (finalPosition ? 'ai_mapped' : 'ai_suggested'),
       });
 
       const newCandidate = await CandidateService.createCandidate({
@@ -1893,7 +1893,8 @@ export function ImportCandidatesDialog({
         source: candidateData.source || (await getDefaultImportSource()),
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
-        position: finalPosition || undefined,
+        position: finalPosition || undefined, // Vị trí ứng tuyển (chính xác từ database)
+        suggested_position: suggestedPosition || undefined, // AI extracted position (tham khảo)
       });
       
       candidateId = newCandidate.id;

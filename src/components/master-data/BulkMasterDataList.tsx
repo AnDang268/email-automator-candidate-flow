@@ -113,8 +113,9 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   const isProtected = (item: T) => item.is_active || item.isDefault;
 
   // Handle select all
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
+  const handleSelectAll = (checked: boolean | string) => {
+    const isChecked = checked === true;
+    if (isChecked) {
       const selectableIds = filteredItems
         .filter(item => !isProtected(item) && item.id !== undefined)
         .map(item => item.id!)
@@ -126,12 +127,13 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
   };
 
   // Handle individual selection
-  const handleSelectToggle = (id: string | number) => {
+  const handleSelectToggle = (id: string | number, checked: boolean | string) => {
+    const isChecked = checked === true;
     const newSelected = new Set(selectedIds);
-    if (newSelected.has(id)) {
-      newSelected.delete(id);
-    } else {
+    if (isChecked) {
       newSelected.add(id);
+    } else {
+      newSelected.delete(id);
     }
     setSelectedIds(newSelected);
   };
@@ -244,7 +246,7 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
         <div className="flex items-center gap-3">
           <Checkbox
             checked={item.id !== undefined && selectedIds.has(item.id)}
-            onCheckedChange={() => item.id !== undefined && handleSelectToggle(item.id)}
+            onCheckedChange={(checked) => item.id !== undefined && handleSelectToggle(item.id, checked)}
             disabled={isProtected(item) || item.id === undefined}
             className={isProtected(item) || item.id === undefined ? 'opacity-50 cursor-not-allowed' : ''}
             aria-label={`Select ${item.label || item.name}`}
@@ -361,13 +363,13 @@ export default function BulkMasterDataList<T extends MasterDataItem>({
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <Checkbox
-              checked={selectedIds.size === filteredItems.filter(item => !isProtected(item)).length && filteredItems.length > 0}
+              checked={selectedIds.size > 0 && selectedIds.size === filteredItems.filter(item => !isProtected(item) && item.id !== undefined).length}
               onCheckedChange={handleSelectAll}
               aria-label="Chọn tất cả"
             />
             <span className="text-sm text-muted-foreground">
               {selectedIds.size > 0
-                ? `Đã chọn ${selectedIds.size} / ${filteredItems.length}`
+                ? `Đã chọn ${selectedIds.size} / ${filteredItems.filter(item => !isProtected(item)).length}`
                 : 'Chọn tất cả'}
             </span>
           </div>

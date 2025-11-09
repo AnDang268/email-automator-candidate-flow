@@ -7,17 +7,31 @@
 import { BaseService } from './core/BaseService';
 import { supabase } from '@/integrations/supabase/client';
 import type { ServiceResult } from './core/interfaces';
-import type { Database } from '@/types/database';
 
-// Types từ database schema
-type CompanyContact = Database['public']['Tables']['company_contacts']['Row'];
-type CompanyContactInsert = Database['public']['Tables']['company_contacts']['Insert'];
-type CompanyContactUpdate = Database['public']['Tables']['company_contacts']['Update'];
+// Define CompanyContact type directly
+export interface CompanyContact {
+  id: string;
+  employee_code?: string;
+  full_name: string;
+  position_title?: string;
+  email?: string;
+  phone?: string;
+  department_id?: number;
+  can_be_hr_contact?: boolean;
+  can_be_interviewer?: boolean;
+  is_active?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
 
 export interface ContactWithDepartment extends CompanyContact {
   department_name?: string;
   department_code?: string;
 }
+
+// Helper types for CRUD operations
+export type CompanyContactInsert = Omit<CompanyContact, 'id' | 'created_at' | 'updated_at'>;
+export type CompanyContactUpdate = Partial<CompanyContactInsert>;
 
 /**
  * Company Contacts Service - Extends BaseService
@@ -28,23 +42,36 @@ export class CompanyContactsService extends BaseService {
   }
 
   /**
-   * Lấy danh sách HR contacts - sử dụng v_hr_contacts view (FIXED for RLS issue)
+   * Lấy danh sách HR contacts - query trực tiếp từ company_contacts table
    */
   async getHRContacts(): Promise<ServiceResult<ContactWithDepartment[]>> {
     return this.execute(
       async () => {
-        // Use v_hr_contacts view which works correctly (not blocked by RLS)
+        // Query directly from company_contacts table instead of view
         const { data, error } = await supabase
-          .from('v_hr_contacts')
-          .select('*')
+          .from('company_contacts')
+          .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_hr_contact, can_be_interviewer, is_active')
           .eq('can_be_hr_contact', true)
           .eq('is_active', true)
           .order('full_name');
 
         if (error) throw error;
 
-        // Data from v_hr_contacts already has the correct structure
-        return data || [];
+        // Map to ContactWithDepartment format
+        const mappedData: ContactWithDepartment[] = (data || []).map(contact => ({
+          id: contact.id,
+          employee_code: contact.employee_code || undefined,
+          full_name: contact.full_name,
+          position_title: contact.position_title || undefined,
+          email: contact.email || undefined,
+          phone: contact.phone || undefined,
+          department_id: contact.department_id || undefined,
+          can_be_hr_contact: contact.can_be_hr_contact || false,
+          can_be_interviewer: contact.can_be_interviewer || false,
+          is_active: contact.is_active || false
+        }));
+
+        return mappedData;
       },
       'getHRContacts'
     );

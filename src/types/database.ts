@@ -9,6 +9,12 @@ export interface Candidate {
   cv_url?: string;
   source?: string;
   gender?: string;
+  position?: string; // Vị trí ứng tuyển (user chọn hoặc AI mapped)
+  suggested_position?: string; // AI extracted position (tham khảo)
+  career_level?: string;
+  department?: string;
+  ai_confidence_score?: number;
+  processing_metadata?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }

@@ -128,7 +128,8 @@ export function StatusUpdateDialog({
     if (!candidate || !open) return;
 
     const loadedStatus = candidate.application?.status || "PENDING";
-    const loadedPosition = candidate.application?.position || "";
+    // Auto-suggest position: application.position > candidate.position > empty
+    const loadedPosition = candidate.application?.position || (candidate as any).position || "";
 
     setStatus(loadedStatus);
     setPosition(loadedPosition);
@@ -382,7 +383,8 @@ export function StatusUpdateDialog({
     } else if (candidate) {
       // Load full existing data when opening for edit
       const loadedStatus = candidate.application?.status || "PENDING";
-      const loadedPosition = candidate.application?.position || "";
+      // Auto-suggest position: application.position > candidate.position > empty
+      const loadedPosition = candidate.application?.position || (candidate as any).position || "";
 
       setStatus(loadedStatus);
       setPosition(loadedPosition);
@@ -978,6 +980,11 @@ export function StatusUpdateDialog({
                   ))}
                 </SelectContent>
               </Select>
+              {!candidate?.application && (candidate as any)?.position && position === (candidate as any).position && (
+                <div className="text-xs text-blue-600 bg-blue-50 p-2 rounded">
+                  💡 Auto-suggested từ CV: "{(candidate as any).position}"
+                </div>
+              )}
             </div>
             <div className="grid gap-2">
               <Label htmlFor="department">Phòng ban</Label>
