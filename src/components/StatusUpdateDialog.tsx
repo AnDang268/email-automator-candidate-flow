@@ -1085,8 +1085,8 @@ export function StatusUpdateDialog({
                     </SelectTrigger>
                     <SelectContent className="bg-background border shadow-md z-50">
                       {availableInterviewers.map((person) => (
-                        <SelectItem key={person.id} value={person.name}>
-                          {person.name} - {person.title}
+                        <SelectItem key={person.id} value={person.full_name}>
+                          {person.full_name} - {person.position_title}
                         </SelectItem>
                       ))}
                     </SelectContent>

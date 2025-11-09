@@ -521,7 +521,57 @@ const PositionsManagement = () => {
     setShowBulkDeleteDialog(false);
   };
 
-
+  // Bulk enable/disable operations
+  const handleBulkEnable = async (enabled: boolean) => {
+    console.log(`🔄 Starting bulk ${enabled ? 'enable' : 'disable'} for ${selectedPositions.size} position(s):`, Array.from(selectedPositions));
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (const positionId of selectedPositions) {
+        try {
+          const result = await positionsService.updatePosition(positionId, { status: enabled ? 'active' : 'inactive' });
+          if (result.success) {
+            console.log(`✅ Successfully ${enabled ? 'enabled' : 'disabled'} position ${positionId}`);
+            successCount++;
+          } else {
+            console.error(`❌ Error updating position ${positionId}:`, result.error);
+            errorCount++;
+          }
+        } catch (itemError) {
+          console.error(`❌ Exception updating position ${positionId}:`, itemError);
+          errorCount++;
+        }
+      }
+      
+      await fetchData();
+      
+      // Show success/error feedback
+      if (successCount > 0) {
+        toast({
+          title: "Thành công",
+          description: `Đã ${enabled ? 'bật' : 'tắt'} ${successCount} vị trí`,
+        });
+      }
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi",
+          description: `Lỗi khi ${enabled ? 'bật' : 'tắt'} ${errorCount} vị trí`,
+          variant: "destructive",
+        });
+      }
+      
+      console.log(`✅ Bulk position ${enabled ? 'enable' : 'disable'} completed: ${successCount} success, ${errorCount} errors`);
+      setSelectedPositions(new Set());
+    } catch (error) {
+      console.error(`❌ Bulk position ${enabled ? 'enable' : 'disable'} error:`, error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: `Không thể ${enabled ? 'bật' : 'tắt'} vị trí: ${error instanceof Error ? error.message : String(error)}`,
+        variant: "destructive",
+      });
+    }
+  };
 
   // Filter functions
   const getFilteredPositions = () => {
@@ -911,13 +961,31 @@ const PositionsManagement = () => {
             {selectedPositions.size > 0 && (
               <div className="flex items-center space-x-2">
                 <Button
+                  onClick={() => handleBulkEnable(true)}
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Bật {selectedPositions.size}
+                </Button>
+                <Button
+                  onClick={() => handleBulkEnable(false)}
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
+                  <XCircle className="h-4 w-4 mr-2" />
+                  Tắt {selectedPositions.size}
+                </Button>
+                <Button
                   onClick={() => setShowBulkDeleteDialog(true)}
                   variant="destructive"
                   size="sm"
                   className="min-h-[44px] md:min-h-[40px]"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
-                  Xóa Hàng Loạt ({selectedPositions.size})
+                  Xóa {selectedPositions.size}
                 </Button>
               </div>
             )}

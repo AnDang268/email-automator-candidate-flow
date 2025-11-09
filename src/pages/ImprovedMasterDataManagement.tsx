@@ -599,7 +599,9 @@ const ImprovedMasterDataManagement = () => {
 
       const processedData = (data || []).map(item => ({
         ...item,
-        department_name: item.departments?.name || item.department_name
+        department_name: item.departments?.name || item.department_name,
+        // Generate employee_code if missing based on name
+        employee_code: item.employee_code || (item.full_name ? item.full_name.toUpperCase().replace(/\s+/g, '_') : `EMP_${item.id}`)
       }));
 
       console.log('✅ Loaded', processedData.length, 'company contacts');
