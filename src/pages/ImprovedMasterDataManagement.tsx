@@ -3,6 +3,7 @@ import { EmailTemplateManager } from "@/components/EmailTemplateManager";
 import { AppConfigManager } from "@/components/AppConfigManager";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
