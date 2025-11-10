@@ -595,6 +595,18 @@ const PositionsManagement = () => {
 
   // Pagination helper function
   const paginateData = <T,>(data: T[], page: number, perPage: number = itemsPerPage) => {
+    // Defensive check - ensure data is an array
+    if (!data || !Array.isArray(data)) {
+      return {
+        items: [] as T[],
+        currentPage: 1,
+        totalPages: 0,
+        totalItems: 0,
+        hasNext: false,
+        hasPrev: false
+      };
+    }
+    
     const startIndex = (page - 1) * perPage;
     const endIndex = startIndex + perPage;
     const paginatedItems = data.slice(startIndex, endIndex);
@@ -948,7 +960,12 @@ const PositionsManagement = () => {
                   checked={paginatedPositions.items.length > 0 && 
                     paginatedPositions.items.filter(p => !isPositionProtected(p))
                       .every(p => selectedPositions.has(p.id))}
-                  onCheckedChange={handleSelectAll}
+                  onCheckedChange={() => {
+                    const isCurrentlyAllSelected = paginatedPositions.items.length > 0 && 
+                      paginatedPositions.items.filter(p => !isPositionProtected(p))
+                        .every(p => selectedPositions.has(p.id));
+                    handleSelectAll(!isCurrentlyAllSelected);
+                  }}
                 />
                 <span className="text-sm font-medium">
                   {selectedPositions.size > 0
@@ -1007,7 +1024,12 @@ const PositionsManagement = () => {
                       checked={paginatedPositions.items.length > 0 && 
                         paginatedPositions.items.filter(p => !isPositionProtected(p))
                           .every(p => selectedPositions.has(p.id))}
-                      onCheckedChange={handleSelectAll}
+                      onCheckedChange={() => {
+                        const isCurrentlyAllSelected = paginatedPositions.items.length > 0 && 
+                          paginatedPositions.items.filter(p => !isPositionProtected(p))
+                            .every(p => selectedPositions.has(p.id));
+                        handleSelectAll(!isCurrentlyAllSelected);
+                      }}
                       aria-label="Chọn tất cả"
                     />
                   </TableHead>
