@@ -191,15 +191,15 @@ export class DynamicOCRService {
     
     const processPromise = async () => {
       // ✅ DYNAMIC EXECUTION - NO MORE SWITCH CASE!
-      console.log(`🔄 Dynamic execution for provider: ${provider.id}`);
-      
+      console.log(`🔄 Dynamic execution for provider: ${provider.provider_name} (instance: ${provider.id})`);
+
       // Check if provider is registered
-      if (!OCRHandlerRegistry.isRegistered(provider.id)) {
-        throw new Error(`Provider ${provider.id} is not registered. Available: ${OCRHandlerRegistry.getRegisteredProviders().join(', ')}`);
+      if (!OCRHandlerRegistry.isRegistered(provider.provider_name)) {
+        throw new Error(`Provider ${provider.provider_name} is not registered. Available: ${OCRHandlerRegistry.getRegisteredProviders().join(', ')}`);
       }
-      
-      // Execute provider dynamically from registry
-      return await OCRHandlerRegistry.execute(provider.id, file, provider.config || {});
+
+      // Execute provider dynamically from registry using provider_name (handler key), not instance ID
+      return await OCRHandlerRegistry.execute(provider.provider_name, file, provider.config || {});
     };
     
     const timeoutPromise = new Promise<never>((_, reject) => {
