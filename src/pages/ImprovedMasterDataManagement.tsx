@@ -2850,7 +2850,8 @@ const ImprovedMasterDataManagement = () => {
                             </TableCell>
                           </TableRow>
                         ))
-                      )}
+                      )
+                      }
                     </TableBody>
                   </Table>
                 </div>
@@ -2998,7 +2999,7 @@ const ImprovedMasterDataManagement = () => {
                             </div>
                           </TableCell>
                         </TableRow>
-                      ))}
+                      )) : []}
                     </TableBody>
                   </Table>
                 </div>
@@ -3114,7 +3115,7 @@ const ImprovedMasterDataManagement = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {paginatedInterviewers.items.map((iv) => (
+                      {Array.isArray(paginatedInterviewers.items) ? paginatedInterviewers.items.map((iv) => (
                         <TableRow key={iv.id}>
                           <TableCell>
                             <Checkbox 
@@ -3143,7 +3144,7 @@ const ImprovedMasterDataManagement = () => {
                             </div>
                           </TableCell>
                         </TableRow>
-                      ))}
+                      )) : []}
                     </TableBody>
                   </Table>
                 </div>
