@@ -170,7 +170,27 @@ const ImprovedMasterDataManagement = () => {
         .order('sort_order');
       
       if (error) throw error;
-      setCandidateSources(data || []);
+      
+      // If no data exists, initialize with default sources
+      if (!data || data.length === 0) {
+        console.log('🔄 No candidate sources found, initializing default sources...');
+        const initResult = await CandidateSourceInitializer.initializeCandidateSources();
+        if (initResult.success) {
+          // Fetch again after initialization
+          const { data: newData, error: newError } = await supabase
+            .from('candidate_sources')
+            .select('*')
+            .order('sort_order');
+          
+          if (newError) throw newError;
+          setCandidateSources(newData || []);
+        } else {
+          console.error('Failed to initialize candidate sources:', initResult.message);
+          setCandidateSources([]);
+        }
+      } else {
+        setCandidateSources(data);
+      }
     } catch (error) {
       console.error('Error fetching candidate sources:', error);
       setCandidateSources([]);
@@ -815,7 +835,7 @@ const ImprovedMasterDataManagement = () => {
           const { data, error } = await supabase
             .from(tableName)
             .select("*")
-            .order(tableName === "candidate_sources" ? "name" : 
+            .order(tableName === "candidate_sources" ? "sort_order" : 
                    tableName === "email_templates" ? "created_at" : "sort_order");
           
           if (error) {
@@ -1176,10 +1196,11 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const getFilteredLocations = () => {
+    if (!locationOptions || !Array.isArray(locationOptions)) return [];
     return locationOptions.filter((location) => {
       const matchesSearch = locationSearch === '' ||
-        location.label.toLowerCase().includes(locationSearch.toLowerCase()) ||
-        location.code.toLowerCase().includes(locationSearch.toLowerCase());
+        (location.label || '').toLowerCase().includes(locationSearch.toLowerCase()) ||
+        (location.code || '').toLowerCase().includes(locationSearch.toLowerCase());
       const matchesStatus = locationStatusFilter === 'all' || 
         (locationStatusFilter === 'active' ? location.is_active : !location.is_active);
       return matchesSearch && matchesStatus;
@@ -1187,10 +1208,11 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const getFilteredDepartments = () => {
+    if (!departments || !Array.isArray(departments)) return [];
     return departments.filter((dept) => {
       const matchesSearch = departmentSearch === '' ||
-        dept.name.toLowerCase().includes(departmentSearch.toLowerCase()) ||
-        dept.code.toLowerCase().includes(departmentSearch.toLowerCase());
+        (dept.name || '').toLowerCase().includes(departmentSearch.toLowerCase()) ||
+        (dept.code || '').toLowerCase().includes(departmentSearch.toLowerCase());
       const matchesStatus = departmentStatusFilter === 'all' || 
         (departmentStatusFilter === 'active' ? dept.is_active : !dept.is_active);
       return matchesSearch && matchesStatus;
@@ -1198,6 +1220,7 @@ const ImprovedMasterDataManagement = () => {
   };
 
   const getFilteredInterviewers = () => {
+    if (!companyContacts || !Array.isArray(companyContacts)) return [];
     return companyContacts.filter((interviewer) => {
       const matchesSearch = interviewerSearch === '' ||
         (interviewer.full_name || interviewer.name || '').toLowerCase().includes(interviewerSearch.toLowerCase()) ||
@@ -1214,8 +1237,8 @@ const ImprovedMasterDataManagement = () => {
   const getFilteredSources = () => {
     return candidateSources.filter((source) => {
       const matchesSearch = sourceSearch === '' ||
-        (source.source_name || '').toLowerCase().includes(sourceSearch.toLowerCase()) ||
-        (source.source_code || '').toLowerCase().includes(sourceSearch.toLowerCase());
+        (source.label || '').toLowerCase().includes(sourceSearch.toLowerCase()) ||
+        (source.code || '').toLowerCase().includes(sourceSearch.toLowerCase());
       const matchesStatus = sourceStatusFilter === 'all' || 
         (sourceStatusFilter === 'active' ? source.is_active : !source.is_active);
       return matchesSearch && matchesStatus;
@@ -2806,14 +2829,14 @@ const ImprovedMasterDataManagement = () => {
                             </div>
                           </TableCell>
                         </TableRow>
-                      ) : paginatedSources.length === 0 ? (
+                      ) : (paginatedSources.items || []).length === 0 ? (
                         <TableRow>
                           <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                             Không có nguồn ứng viên nào
                           </TableCell>
                         </TableRow>
                       ) : (
-                        paginatedSources.map((source) => (
+                        (paginatedSources.items || []).map((source) => (
                           <TableRow key={source.id}>
                             <TableCell>
                               <Checkbox
@@ -2830,8 +2853,8 @@ const ImprovedMasterDataManagement = () => {
                                 aria-label={`Chọn ${source.source_name}`}
                               />
                             </TableCell>
-                            <TableCell className="font-medium">{source.source_name}</TableCell>
-                            <TableCell>{source.source_code || "—"}</TableCell>
+                            <TableCell className="font-medium">{source.label}</TableCell>
+                            <TableCell>{source.code || "—"}</TableCell>
                             <TableCell>
                               <Badge variant={source.is_active ? "default" : "secondary"}>
                                 {source.is_active ? "Hoạt động" : "Tạm dừng"}
@@ -2970,7 +2993,7 @@ const ImprovedMasterDataManagement = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {paginatedDepartments.items.map((dept) => (
+                      {(paginatedDepartments.items || []).map((dept) => (
                         <TableRow key={dept.id}>
                           <TableCell>
                             <Checkbox 
@@ -2999,7 +3022,7 @@ const ImprovedMasterDataManagement = () => {
                             </div>
                           </TableCell>
                         </TableRow>
-                      )) : []}
+                      ))}
                     </TableBody>
                   </Table>
                 </div>
@@ -3115,7 +3138,7 @@ const ImprovedMasterDataManagement = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {Array.isArray(paginatedInterviewers.items) ? paginatedInterviewers.items.map((iv) => (
+                      {(paginatedInterviewers.items || []).map((iv) => (
                         <TableRow key={iv.id}>
                           <TableCell>
                             <Checkbox 
@@ -3144,7 +3167,7 @@ const ImprovedMasterDataManagement = () => {
                             </div>
                           </TableCell>
                         </TableRow>
-                      )) : []}
+                      ))}
                     </TableBody>
                   </Table>
                 </div>
