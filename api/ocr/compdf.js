@@ -4,6 +4,14 @@
  * Fix CORS issue by proxying CompDF API requests through Vercel
  */
 
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: '50mb', // Increase limit for large PDF files
+    },
+  },
+};
+
 export default async function handler(req, res) {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
