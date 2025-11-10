@@ -126,36 +126,44 @@ const CompDFHandler: OCRHandler = {
   requiredFields: ['publicKey', 'secretKey'],
   
   validateConfig(config: any) {
-    if (!config.publicKey || !config.secretKey) {
+    // Support both camelCase and snake_case for backward compatibility
+    const publicKey = config.publicKey || config.public_key;
+    const secretKey = config.secretKey || config.secret_key;
+
+    if (!publicKey || !secretKey) {
       return { valid: false, error: 'CompDF requires publicKey and secretKey' };
     }
     return { valid: true };
   },
-  
+
   async execute(file: File, config: any) {
     console.log('🔍 Using CompDF API...');
-    
+
+    // Support both camelCase and snake_case
+    const publicKey = config.publicKey || config.public_key;
+    const secretKey = config.secretKey || config.secret_key;
+
     try {
       // Convert file to base64
       const arrayBuffer = await file.arrayBuffer();
       const uint8Array = new Uint8Array(arrayBuffer);
-      
+
       let binary = '';
       const len = uint8Array.byteLength;
       for (let i = 0; i < len; i++) {
         binary += String.fromCharCode(uint8Array[i]);
       }
-      
+
       const base64 = btoa(binary);
-      
+
       // CompDF API call
       const endpoint = 'https://api-dashboard.compdf.com/api/keys/edit-project/11456';
-      
+
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${config.publicKey}:${config.secretKey}`
+          'Authorization': `Bearer ${publicKey}:${secretKey}`
         },
         body: JSON.stringify({
           file: base64,
@@ -192,14 +200,20 @@ const OCRSpaceHandler: OCRHandler = {
   requiredFields: ['apiKey'],
   
   validateConfig(config: any) {
-    if (!config.apiKey || config.apiKey.trim() === '') {
+    // Support both camelCase and snake_case
+    const apiKey = config.apiKey || config.api_key;
+
+    if (!apiKey || apiKey.trim() === '') {
       return { valid: false, error: 'OCR.space requires apiKey' };
     }
     return { valid: true };
   },
-  
+
   async execute(file: File, config: any) {
     console.log('🔍 Using OCR.space API...');
+
+    // Support both camelCase and snake_case
+    const apiKey = config.apiKey || config.api_key;
     
     // Convert PDF to base64
     const arrayBuffer = await file.arrayBuffer();
@@ -258,7 +272,7 @@ const OCRSpaceHandler: OCRHandler = {
     
     // Call OCR.space API
     const formData = new FormData();
-    formData.append('apikey', config.apiKey);
+    formData.append('apikey', apiKey);
     formData.append('language', 'eng');
     formData.append('isOverlayRequired', 'false');
     formData.append('detectOrientation', 'true');

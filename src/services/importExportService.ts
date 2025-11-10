@@ -857,7 +857,7 @@ export class ImportExportService {
         email: cvData.email || '',
         phone: cvData.phone || '',
         address: cvData.address || '',
-        source: await ImportExportService.getDefaultImportSource(),
+        source: await getDefaultImportSource(),
       };
 
       // Create the candidate
