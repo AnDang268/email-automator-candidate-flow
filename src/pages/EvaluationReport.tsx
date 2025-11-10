@@ -478,6 +478,25 @@ export default function EvaluationReport() {
     }
   };
 
+  const exportToCSV = () => {
+    try {
+      if (activeTab === 'overview') {
+        // Export overview report to CSV
+        EvaluationExportService.exportOverviewToCSV(filteredEvaluations);
+      } else if (activeTab === 'detail' && selectedCandidate) {
+        // Export detailed candidate report to CSV
+        EvaluationExportService.exportCandidateDetailToCSV(
+          selectedCandidate.name,
+          detailEvaluations
+        );
+      }
+      toast.success('Xuất file CSV thành công');
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error('Xuất file CSV thất bại');
+    }
+  };
+
   const renderStarRating = (rating: number) => {
     return (
       <div className="flex items-center gap-1">
@@ -515,6 +534,10 @@ export default function EvaluationReport() {
           <Button onClick={exportToExcel} className="bg-green-600 hover:bg-green-700">
             <Download className="h-4 w-4 mr-2" />
             Xuất Excel
+          </Button>
+          <Button onClick={exportToCSV} variant="outline" className="border-green-600 text-green-600 hover:bg-green-50">
+            <Download className="h-4 w-4 mr-2" />
+            Xuất CSV
           </Button>
         </div>
       </div>

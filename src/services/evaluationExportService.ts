@@ -132,12 +132,57 @@ export class EvaluationExportService {
         throw new Error("Không có dữ liệu để xuất");
       }
 
+      // Get candidate info from first evaluation
+      const firstEval = evaluations[0];
+
       // Create workbook and worksheet
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Chi tiết đánh giá');
 
-      // Define columns - matching UI columns exactly
-      worksheet.columns = [
+      // Add candidate information header
+      worksheet.mergeCells('A1:D1');
+      const titleCell = worksheet.getCell('A1');
+      titleCell.value = 'THÔNG TIN ỨNG VIÊN';
+      titleCell.font = { bold: true, size: 14 };
+      titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+      titleCell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF2E5090' }
+      };
+      titleCell.font = { bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
+      worksheet.getRow(1).height = 30;
+
+      // Add candidate details
+      worksheet.getCell('A2').value = 'Họ tên:';
+      worksheet.getCell('B2').value = firstEval.candidate_name;
+      worksheet.getCell('C2').value = 'Email:';
+      worksheet.getCell('D2').value = firstEval.candidate_email;
+
+      worksheet.getCell('A3').value = 'Điện thoại:';
+      worksheet.getCell('B3').value = firstEval.candidate_phone || '-';
+      worksheet.getCell('C3').value = 'Trạng thái:';
+      worksheet.getCell('D3').value = firstEval.candidate_status;
+
+      // Style candidate info cells
+      ['A2', 'C2', 'A3', 'C3'].forEach(cell => {
+        worksheet.getCell(cell).font = { bold: true };
+        worksheet.getCell(cell).fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFE7E6E6' }
+        };
+      });
+
+      worksheet.getRow(2).height = 25;
+      worksheet.getRow(3).height = 25;
+
+      // Add empty row for spacing
+      worksheet.addRow([]);
+
+      // Define evaluation history columns - starting at row 5
+      const headerRow = worksheet.getRow(5);
+      const columns = [
         { header: 'Giai đoạn', key: 'stage', width: 20 },
         { header: 'Quyết định', key: 'decision', width: 15 },
         { header: 'Rating tổng thể', key: 'overall_rating', width: 15 },
@@ -153,33 +198,39 @@ export class EvaluationExportService {
         { header: 'PV tiếp theo', key: 'next_interview', width: 15 }
       ];
 
-      // Style header row
-      worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      worksheet.getRow(1).fill = {
+      // Set column widths
+      columns.forEach((col, index) => {
+        worksheet.getColumn(index + 1).width = col.width;
+        headerRow.getCell(index + 1).value = col.header;
+      });
+
+      // Style evaluation history header row
+      headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      headerRow.fill = {
         type: 'pattern',
         pattern: 'solid',
         fgColor: { argb: 'FF4472C4' }
       };
-      worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
-      worksheet.getRow(1).height = 25;
+      headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+      headerRow.height = 25;
 
-      // Add data rows
+      // Add evaluation data rows
       evaluations.forEach((evaluation) => {
-        worksheet.addRow({
-          stage: STAGE_LABELS[evaluation.evaluation_stage],
-          decision: TYPE_LABELS[evaluation.evaluation_type],
-          overall_rating: evaluation.overall_rating,
-          technical_rating: evaluation.technical_rating,
-          cultural_rating: evaluation.cultural_fit_rating,
-          communication_rating: evaluation.communication_rating,
-          strengths: evaluation.strengths && evaluation.strengths.length > 0 ? evaluation.strengths.join('; ') : '-',
-          weaknesses: evaluation.weaknesses && evaluation.weaknesses.length > 0 ? evaluation.weaknesses.join('; ') : '-',
-          notes: evaluation.notes || '-',
-          decision_reason: evaluation.decision_reason || '-',
-          evaluator: `${evaluation.evaluator_name} (${evaluation.evaluator_role})`,
-          date: new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN'),
-          next_interview: evaluation.next_interview_date ? new Date(evaluation.next_interview_date).toLocaleDateString('vi-VN') : '-'
-        });
+        const dataRow = worksheet.addRow([
+          STAGE_LABELS[evaluation.evaluation_stage],
+          TYPE_LABELS[evaluation.evaluation_type],
+          evaluation.overall_rating,
+          evaluation.technical_rating,
+          evaluation.cultural_fit_rating,
+          evaluation.communication_rating,
+          evaluation.strengths && evaluation.strengths.length > 0 ? evaluation.strengths.join('; ') : '-',
+          evaluation.weaknesses && evaluation.weaknesses.length > 0 ? evaluation.weaknesses.join('; ') : '-',
+          evaluation.notes || '-',
+          evaluation.decision_reason || '-',
+          `${evaluation.evaluator_name} (${evaluation.evaluator_role})`,
+          new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN'),
+          evaluation.next_interview_date ? new Date(evaluation.next_interview_date).toLocaleDateString('vi-VN') : '-'
+        ]);
       });
 
       // Apply borders to all cells
@@ -278,6 +329,20 @@ export class EvaluationExportService {
         throw new Error("Không có dữ liệu để xuất");
       }
 
+      // Get candidate info from first evaluation
+      const firstEval = evaluations[0];
+
+      // Create candidate information header
+      const candidateInfo = [
+        "THÔNG TIN ỨNG VIÊN",
+        "",
+        `"Họ tên:","${firstEval.candidate_name}","Email:","${firstEval.candidate_email}"`,
+        `"Điện thoại:","${firstEval.candidate_phone || '-'}","Trạng thái:","${firstEval.candidate_status}"`,
+        "",
+        "LỊCH SỬ ĐÁNH GIÁ",
+        ""
+      ];
+
       // Create CSV headers - matching UI columns exactly
       const headers = [
         "Giai đoạn",
@@ -315,6 +380,7 @@ export class EvaluationExportService {
       });
 
       const csvContent = [
+        ...candidateInfo,
         headers.join(","),
         ...rows.map(row => row.join(","))
       ].join("\n");
