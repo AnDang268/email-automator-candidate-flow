@@ -1,0 +1,644 @@
+/**
+ * 📅 Interview Scheduling Service
+ *
+ * Manages interview scheduling, auto-assignment, and email notifications
+ * Part of the multi-round interview routing system
+ */
+
+import { supabase } from '@/integrations/supabase/client';
+import type { EvaluationStage } from '@/types/evaluation';
+import { toast } from 'sonner';
+
+// ============================================================================
+// Types & Interfaces
+// ============================================================================
+
+export interface InterviewSchedule {
+  id: string;
+  candidate_id: string;
+  application_id?: string;
+  evaluation_id?: string;
+
+  interview_round: 'interview_r1' | 'interview_r2';
+  scheduled_date: string; // Date
+  scheduled_time: string; // Time
+  duration_minutes: number;
+
+  location_type: 'office' | 'google_meet' | 'zoom' | 'microsoft_teams' | 'other';
+  location: string;
+  meeting_link?: string;
+
+  interviewer_id: string;
+  interviewer_name: string;
+  interviewer_email: string;
+  interviewer_phone?: string;
+  interviewer_role?: string;
+
+  status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'rescheduled' | 'no_show';
+
+  invitation_sent_at?: string;
+  reminder_sent_at?: string;
+  confirmed_at?: string;
+  completed_at?: string;
+  cancelled_at?: string;
+
+  notes?: string;
+  cancellation_reason?: string;
+  reschedule_count: number;
+
+  created_at: string;
+  updated_at: string;
+  created_by?: string;
+}
+
+export interface InterviewerOption {
+  id: string;
+  interviewer_code: string;
+  full_name: string;
+  position_title: string;
+  email: string;
+  phone?: string;
+  extension?: string;
+  department_id?: number;
+  department_name?: string;
+  department_code?: string;
+  can_send_emails?: boolean;
+  can_be_hr_contact?: boolean;
+  pendingInterviews?: number;
+}
+
+export interface CreateInterviewScheduleInput {
+  candidateId: string;
+  candidateName: string;
+  candidateEmail: string;
+  position: string;
+  applicationId?: string;
+  evaluationId?: string;
+
+  interviewRound: 'interview_r1' | 'interview_r2';
+  scheduledDate: Date;
+  scheduledTime: string;
+  durationMinutes: number;
+
+  locationType: 'office' | 'google_meet' | 'zoom' | 'microsoft_teams' | 'other';
+  location: string;
+  meetingLink?: string;
+
+  interviewerId: string;
+  interviewerName: string;
+  interviewerEmail: string;
+  interviewerPhone?: string;
+  interviewerRole?: string;
+
+  notes?: string;
+}
+
+interface ServiceResult<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+  message?: string;
+}
+
+// ============================================================================
+// Interview Routing Rules
+// ============================================================================
+
+const INTERVIEW_ROUTING_RULES = {
+  screening: {
+    nextStage: 'interview_r1' as const,
+    requiresInterviewer: true,
+    defaultRoles: ['technical_lead', 'senior_developer', 'team_lead']
+  },
+  interview_r1: {
+    nextStage: 'interview_r2' as const,
+    requiresInterviewer: true,
+    defaultRoles: ['manager', 'director', 'department_head']
+  },
+  interview_r2: {
+    nextStage: 'final_decision' as const,
+    requiresInterviewer: false,
+    defaultRoles: ['hr_admin', 'hr_manager']
+  },
+  final_decision: {
+    nextStage: null,
+    requiresInterviewer: false,
+    defaultRoles: []
+  }
+};
+
+// ============================================================================
+// Service Class
+// ============================================================================
+
+export class InterviewSchedulingService {
+
+  // ==========================================================================
+  // Auto-Assign Interviewer
+  // ==========================================================================
+
+  /**
+   * Get suggested interviewers for next round based on load balancing
+   */
+  static async getSuggestedInterviewers(
+    nextRound: 'interview_r1' | 'interview_r2',
+    departmentId?: string
+  ): Promise<ServiceResult<InterviewerOption[]>> {
+    try {
+      // Get current stage routing rules
+      const currentStage = nextRound === 'interview_r1' ? 'screening' : 'interview_r1';
+      const routingRule = INTERVIEW_ROUTING_RULES[currentStage];
+
+      if (!routingRule.requiresInterviewer) {
+        return {
+          success: true,
+          data: [],
+          message: 'No interviewer required for this stage'
+        };
+      }
+
+      // Query company_contacts for potential interviewers
+      let query = supabase
+        .from('company_contacts')
+        .select(`
+          id,
+          employee_code,
+          full_name,
+          position_title,
+          position_code,
+          email,
+          phone,
+          extension,
+          department_id,
+          departments (
+            id,
+            code,
+            name
+          ),
+          can_be_interviewer,
+          can_send_emails,
+          can_be_hr_contact,
+          is_active
+        `)
+        .eq('can_be_interviewer', true)
+        .eq('is_active', true);
+
+      // Filter by department if specified
+      if (departmentId) {
+        query = query.eq('department_id', departmentId);
+      }
+
+      const { data: contacts, error } = await query;
+
+      if (error) throw error;
+
+      if (!contacts || contacts.length === 0) {
+        return {
+          success: false,
+          error: 'No available interviewers found',
+          data: []
+        };
+      }
+
+      // Filter by position roles for this round
+      const filteredContacts = contacts.filter(contact =>
+        routingRule.defaultRoles.some(role =>
+          contact.position_code?.toLowerCase().includes(role.toLowerCase())
+        )
+      );
+
+      // If no one matches the roles, use all available interviewers
+      const interviewerContacts = filteredContacts.length > 0 ? filteredContacts : contacts;
+
+      // Load balancing: Get pending interview count for each
+      const interviewersWithLoad = await Promise.all(
+        interviewerContacts.map(async (contact) => {
+          const { count } = await supabase
+            .from('interview_schedules')
+            .select('*', { count: 'exact', head: true })
+            .eq('interviewer_id', contact.id)
+            .in('status', ['scheduled', 'confirmed']);
+
+          const interviewer: InterviewerOption = {
+            id: contact.id,
+            interviewer_code: contact.employee_code,
+            full_name: contact.full_name,
+            position_title: contact.position_title,
+            email: contact.email,
+            phone: contact.phone || undefined,
+            extension: contact.extension || undefined,
+            department_id: contact.department_id || undefined,
+            department_name: (contact.departments as any)?.name,
+            department_code: (contact.departments as any)?.code,
+            can_send_emails: contact.can_send_emails || false,
+            can_be_hr_contact: contact.can_be_hr_contact || false,
+            pendingInterviews: count || 0
+          };
+
+          return interviewer;
+        })
+      );
+
+      // Sort by pending count (ascending) - least busy first
+      interviewersWithLoad.sort((a, b) => (a.pendingInterviews || 0) - (b.pendingInterviews || 0));
+
+      return {
+        success: true,
+        data: interviewersWithLoad,
+        message: `Found ${interviewersWithLoad.length} available interviewers`
+      };
+
+    } catch (error) {
+      console.error('Error getting suggested interviewers:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get interviewers',
+        data: []
+      };
+    }
+  }
+
+  // ==========================================================================
+  // Create Interview Schedule
+  // ==========================================================================
+
+  /**
+   * Schedule an interview and send notifications
+   */
+  static async scheduleInterview(
+    input: CreateInterviewScheduleInput
+  ): Promise<ServiceResult<InterviewSchedule>> {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) {
+        throw new Error('User not authenticated');
+      }
+
+      // Validate date is not in the past
+      const scheduleDateTime = new Date(`${input.scheduledDate.toISOString().split('T')[0]}T${input.scheduledTime}`);
+      if (scheduleDateTime < new Date()) {
+        return {
+          success: false,
+          error: 'Cannot schedule interview in the past'
+        };
+      }
+
+      // Create interview schedule record
+      const { data: schedule, error: createError } = await supabase
+        .from('interview_schedules')
+        .insert({
+          candidate_id: input.candidateId,
+          application_id: input.applicationId || null,
+          evaluation_id: input.evaluationId || null,
+
+          interview_round: input.interviewRound,
+          scheduled_date: input.scheduledDate.toISOString().split('T')[0],
+          scheduled_time: input.scheduledTime,
+          duration_minutes: input.durationMinutes,
+
+          location_type: input.locationType,
+          location: input.location,
+          meeting_link: input.meetingLink || null,
+
+          interviewer_id: input.interviewerId,
+          interviewer_name: input.interviewerName,
+          interviewer_email: input.interviewerEmail,
+          interviewer_phone: input.interviewerPhone || null,
+          interviewer_role: input.interviewerRole || null,
+
+          status: 'scheduled',
+          notes: input.notes || null,
+          reschedule_count: 0,
+
+          created_by: userData.user.id
+        })
+        .select()
+        .single();
+
+      if (createError) throw createError;
+
+      // Update evaluation record if provided
+      if (input.evaluationId) {
+        await supabase
+          .from('candidate_evaluations')
+          .update({
+            next_interview_date: scheduleDateTime.toISOString(),
+            next_interview_round: input.interviewRound,
+            next_interviewer_id: input.interviewerId,
+            next_interviewer_name: input.interviewerName,
+            interview_schedule_id: schedule.id
+          })
+          .eq('id', input.evaluationId);
+      }
+
+      // Update candidate current stage
+      await supabase
+        .from('candidates')
+        .update({
+          current_stage: input.interviewRound,
+          current_stage_updated_at: new Date().toISOString(),
+          next_interview_scheduled: true
+        })
+        .eq('id', input.candidateId);
+
+      // Send email notifications
+      await this.sendInterviewNotifications(schedule, input);
+
+      return {
+        success: true,
+        data: schedule,
+        message: 'Interview scheduled successfully'
+      };
+
+    } catch (error) {
+      console.error('Error scheduling interview:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to schedule interview'
+      };
+    }
+  }
+
+  // ==========================================================================
+  // Email Notifications
+  // ==========================================================================
+
+  /**
+   * Send email notifications for interview schedule
+   */
+  private static async sendInterviewNotifications(
+    schedule: InterviewSchedule,
+    input: CreateInterviewScheduleInput
+  ): Promise<void> {
+    try {
+      // TODO: Implement email sending using email templates
+      // For now, just log
+      console.log('📧 Sending interview notifications for schedule:', schedule.id);
+
+      // 1. Send INTERVIEWER_ASSIGNMENT to interviewer
+      console.log(`→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`);
+
+      // 2. Send INTERVIEW_INVITATION to candidate
+      console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
+
+      // 3. Schedule reminder 24h before
+      const reminderTime = new Date(schedule.scheduled_date);
+      reminderTime.setDate(reminderTime.getDate() - 1);
+      console.log(`→ Scheduling reminder for ${reminderTime.toISOString()}`);
+
+      // Update notification tracking
+      await supabase
+        .from('interview_schedules')
+        .update({
+          invitation_sent_at: new Date().toISOString()
+        })
+        .eq('id', schedule.id);
+
+    } catch (error) {
+      console.error('Error sending interview notifications:', error);
+      // Don't throw - notifications are not critical
+    }
+  }
+
+  // ==========================================================================
+  // Get Interview Schedules
+  // ==========================================================================
+
+  /**
+   * Get interviewer's pending interviews
+   */
+  static async getInterviewerPendingInterviews(
+    interviewerId: string
+  ): Promise<ServiceResult<InterviewSchedule[]>> {
+    try {
+      const { data, error } = await supabase
+        .from('interview_schedules')
+        .select(`
+          *,
+          candidates (
+            id,
+            full_name,
+            email,
+            phone,
+            position_applied
+          )
+        `)
+        .eq('interviewer_id', interviewerId)
+        .in('status', ['scheduled', 'confirmed'])
+        .gte('scheduled_date', new Date().toISOString().split('T')[0])
+        .order('scheduled_date', { ascending: true })
+        .order('scheduled_time', { ascending: true });
+
+      if (error) throw error;
+
+      return {
+        success: true,
+        data: data || [],
+        message: `Found ${data?.length || 0} pending interviews`
+      };
+
+    } catch (error) {
+      console.error('Error getting pending interviews:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get pending interviews',
+        data: []
+      };
+    }
+  }
+
+  /**
+   * Get candidate's next interview
+   */
+  static async getCandidateNextInterview(
+    candidateId: string
+  ): Promise<ServiceResult<InterviewSchedule | null>> {
+    try {
+      const { data, error } = await supabase
+        .from('interview_schedules')
+        .select('*')
+        .eq('candidate_id', candidateId)
+        .in('status', ['scheduled', 'confirmed'])
+        .gte('scheduled_date', new Date().toISOString().split('T')[0])
+        .order('scheduled_date', { ascending: true })
+        .order('scheduled_time', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      return {
+        success: true,
+        data: data || null,
+        message: data ? 'Next interview found' : 'No upcoming interview'
+      };
+
+    } catch (error) {
+      console.error('Error getting candidate next interview:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to get next interview',
+        data: null
+      };
+    }
+  }
+
+  // ==========================================================================
+  // Complete Interview
+  // ==========================================================================
+
+  /**
+   * Mark interview as completed
+   */
+  static async completeInterview(
+    scheduleId: string,
+    evaluationId: string
+  ): Promise<ServiceResult<boolean>> {
+    try {
+      const { error } = await supabase
+        .from('interview_schedules')
+        .update({
+          status: 'completed',
+          completed_at: new Date().toISOString(),
+          evaluation_id: evaluationId
+        })
+        .eq('id', scheduleId);
+
+      if (error) throw error;
+
+      // TODO: Send EVALUATION_COMPLETED_NOTIFY to HR
+
+      return {
+        success: true,
+        data: true,
+        message: 'Interview marked as completed'
+      };
+
+    } catch (error) {
+      console.error('Error completing interview:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to complete interview',
+        data: false
+      };
+    }
+  }
+
+  // ==========================================================================
+  // Reschedule Interview
+  // ==========================================================================
+
+  /**
+   * Reschedule an interview
+   */
+  static async rescheduleInterview(
+    scheduleId: string,
+    newDate: Date,
+    newTime: string,
+    reason?: string
+  ): Promise<ServiceResult<InterviewSchedule>> {
+    try {
+      // Get current schedule
+      const { data: currentSchedule, error: getError } = await supabase
+        .from('interview_schedules')
+        .select('*')
+        .eq('id', scheduleId)
+        .single();
+
+      if (getError) throw getError;
+
+      // Update schedule
+      const { data: updated, error: updateError } = await supabase
+        .from('interview_schedules')
+        .update({
+          scheduled_date: newDate.toISOString().split('T')[0],
+          scheduled_time: newTime,
+          status: 'rescheduled',
+          reschedule_count: (currentSchedule.reschedule_count || 0) + 1,
+          notes: reason ? `${currentSchedule.notes || ''}\n\nRescheduled: ${reason}` : currentSchedule.notes
+        })
+        .eq('id', scheduleId)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+
+      // TODO: Send INTERVIEW_RESCHEDULED email to both interviewer and candidate
+
+      return {
+        success: true,
+        data: updated,
+        message: 'Interview rescheduled successfully'
+      };
+
+    } catch (error) {
+      console.error('Error rescheduling interview:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to reschedule interview'
+      };
+    }
+  }
+
+  // ==========================================================================
+  // Cancel Interview
+  // ==========================================================================
+
+  /**
+   * Cancel an interview
+   */
+  static async cancelInterview(
+    scheduleId: string,
+    reason: string
+  ): Promise<ServiceResult<boolean>> {
+    try {
+      const { error } = await supabase
+        .from('interview_schedules')
+        .update({
+          status: 'cancelled',
+          cancelled_at: new Date().toISOString(),
+          cancellation_reason: reason
+        })
+        .eq('id', scheduleId);
+
+      if (error) throw error;
+
+      // TODO: Send cancellation email to both interviewer and candidate
+
+      return {
+        success: true,
+        data: true,
+        message: 'Interview cancelled successfully'
+      };
+
+    } catch (error) {
+      console.error('Error cancelling interview:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to cancel interview',
+        data: false
+      };
+    }
+  }
+
+  // ==========================================================================
+  // Helper Functions
+  // ==========================================================================
+
+  /**
+   * Get next interview round based on current stage
+   */
+  static getNextInterviewRound(currentStage: EvaluationStage): 'interview_r1' | 'interview_r2' | null {
+    const rule = INTERVIEW_ROUTING_RULES[currentStage];
+    return rule?.nextStage === 'interview_r1' || rule?.nextStage === 'interview_r2'
+      ? rule.nextStage
+      : null;
+  }
+
+  /**
+   * Check if stage requires interviewer
+   */
+  static requiresInterviewer(stage: EvaluationStage): boolean {
+    return INTERVIEW_ROUTING_RULES[stage]?.requiresInterviewer || false;
+  }
+}
