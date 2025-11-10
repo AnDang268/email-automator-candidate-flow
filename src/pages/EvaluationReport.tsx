@@ -459,22 +459,22 @@ export default function EvaluationReport() {
   const detailEndIndex = detailStartIndex + detailPageSize;
   const paginatedDetailEvaluations = detailEvaluations.slice(detailStartIndex, detailEndIndex);
 
-  const exportToCSV = () => {
+  const exportToExcel = async () => {
     try {
       if (activeTab === 'overview') {
-        // Export overview report
-        EvaluationExportService.exportOverviewToCSV(filteredEvaluations);
+        // Export overview report to Excel
+        await EvaluationExportService.exportOverviewToExcel(filteredEvaluations);
       } else if (activeTab === 'detail' && selectedCandidate) {
-        // Export detailed candidate report
-        EvaluationExportService.exportCandidateDetailToCSV(
+        // Export detailed candidate report to Excel
+        await EvaluationExportService.exportCandidateDetailToExcel(
           selectedCandidate.name,
           detailEvaluations
         );
       }
-      toast.success('Xuất báo cáo thành công');
+      toast.success('Xuất file Excel thành công');
     } catch (error) {
       console.error('Export error:', error);
-      toast.error('Xuất báo cáo thất bại');
+      toast.error('Xuất file Excel thất bại');
     }
   };
 
@@ -512,9 +512,9 @@ export default function EvaluationReport() {
               Quay lại
             </Button>
           )}
-          <Button onClick={exportToCSV} className="bg-green-600 hover:bg-green-700">
+          <Button onClick={exportToExcel} className="bg-green-600 hover:bg-green-700">
             <Download className="h-4 w-4 mr-2" />
-            Xuất CSV
+            Xuất Excel
           </Button>
         </div>
       </div>
