@@ -1,0 +1,432 @@
+/**
+ * 📅 Interview Scheduling Dialog
+ *
+ * Dialog for scheduling next interview round when evaluation is accepted
+ * Auto-suggests interviewer based on round and department
+ */
+
+import { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { toast } from 'sonner';
+import { Calendar as CalendarIcon, Clock, MapPin, Video, User, Loader2 } from 'lucide-react';
+import { format } from 'date-fns';
+import { vi } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+import type { EvaluationStage } from '@/types/evaluation';
+
+interface InterviewerOption {
+  id: string;
+  interviewer_code: string;
+  full_name: string;
+  position_title: string;
+  email: string;
+  phone?: string;
+  department_name?: string;
+  pendingInterviews?: number;
+}
+
+interface InterviewSchedulingDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  candidateId: string;
+  candidateName: string;
+  position: string;
+  currentStage: EvaluationStage;
+  nextStage: EvaluationStage;
+  departmentId?: string;
+  onScheduled?: () => void;
+}
+
+const STAGE_LABELS: Record<EvaluationStage, string> = {
+  screening: 'Sàng lọc CV',
+  interview_r1: 'Phỏng vấn vòng 1',
+  interview_r2: 'Phỏng vấn vòng 2',
+  final_decision: 'Quyết định cuối cùng'
+};
+
+const LOCATION_OPTIONS = [
+  { value: 'office', label: 'Văn phòng Công ty' },
+  { value: 'google_meet', label: 'Google Meet' },
+  { value: 'zoom', label: 'Zoom' },
+  { value: 'microsoft_teams', label: 'Microsoft Teams' },
+  { value: 'other', label: 'Khác' }
+];
+
+const DURATION_OPTIONS = [
+  { value: '30', label: '30 phút' },
+  { value: '45', label: '45 phút' },
+  { value: '60', label: '60 phút' },
+  { value: '90', label: '90 phút' },
+  { value: '120', label: '120 phút' }
+];
+
+export function InterviewSchedulingDialog({
+  open,
+  onOpenChange,
+  candidateId,
+  candidateName,
+  position,
+  currentStage,
+  nextStage,
+  departmentId,
+  onScheduled
+}: InterviewSchedulingDialogProps) {
+
+  const [loading, setLoading] = useState(false);
+  const [loadingInterviewers, setLoadingInterviewers] = useState(false);
+
+  // Form state
+  const [selectedDate, setSelectedDate] = useState<Date>();
+  const [selectedTime, setSelectedTime] = useState('14:00');
+  const [duration, setDuration] = useState('60');
+  const [locationType, setLocationType] = useState('office');
+  const [locationDetails, setLocationDetails] = useState('');
+  const [meetingLink, setMeetingLink] = useState('');
+  const [selectedInterviewer, setSelectedInterviewer] = useState<string>('');
+  const [notes, setNotes] = useState('');
+
+  // Interviewers list
+  const [interviewers, setInterviewers] = useState<InterviewerOption[]>([]);
+
+  // Load suggested interviewers when dialog opens
+  useEffect(() => {
+    if (open) {
+      loadSuggestedInterviewers();
+    }
+  }, [open, nextStage, departmentId]);
+
+  const loadSuggestedInterviewers = async () => {
+    setLoadingInterviewers(true);
+    try {
+      // TODO: Call interviewSchedulingService.getSuggestedInterviewers()
+      // For now, mock data
+      const mockInterviewers: InterviewerOption[] = [
+        {
+          id: 'INT001',
+          interviewer_code: 'TL001',
+          full_name: 'Nguyễn Văn A',
+          position_title: 'Technical Lead',
+          email: 'nguyenvana@ktt.com',
+          phone: '0912345678',
+          department_name: 'IT',
+          pendingInterviews: 2
+        },
+        {
+          id: 'INT002',
+          interviewer_code: 'MGR001',
+          full_name: 'Trần Thị B',
+          position_title: 'IT Manager',
+          email: 'tranthib@ktt.com',
+          phone: '0987654321',
+          department_name: 'IT',
+          pendingInterviews: 1
+        }
+      ];
+
+      setInterviewers(mockInterviewers);
+
+      // Auto-select first interviewer (least busy)
+      if (mockInterviewers.length > 0) {
+        setSelectedInterviewer(mockInterviewers[0].id);
+      }
+
+    } catch (error) {
+      console.error('Error loading interviewers:', error);
+      toast.error('Không thể tải danh sách người phỏng vấn');
+    } finally {
+      setLoadingInterviewers(false);
+    }
+  };
+
+  const handleSchedule = async () => {
+    // Validation
+    if (!selectedDate) {
+      toast.error('Vui lòng chọn ngày phỏng vấn');
+      return;
+    }
+
+    if (!selectedTime) {
+      toast.error('Vui lòng chọn giờ phỏng vấn');
+      return;
+    }
+
+    if (!selectedInterviewer) {
+      toast.error('Vui lòng chọn người phỏng vấn');
+      return;
+    }
+
+    if ((locationType === 'google_meet' || locationType === 'zoom' || locationType === 'microsoft_teams') && !meetingLink) {
+      toast.error('Vui lòng nhập link họp online');
+      return;
+    }
+
+    if (locationType === 'other' && !locationDetails) {
+      toast.error('Vui lòng nhập địa điểm cụ thể');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const interviewer = interviewers.find(i => i.id === selectedInterviewer);
+      if (!interviewer) throw new Error('Interviewer not found');
+
+      // TODO: Call interviewSchedulingService.scheduleInterview()
+      const scheduleData = {
+        candidateId,
+        candidateName,
+        position,
+        interviewRound: nextStage,
+        scheduledDate: selectedDate,
+        scheduledTime: selectedTime,
+        duration: parseInt(duration),
+        locationType,
+        location: locationType === 'office' ? 'Văn phòng Công ty' : locationDetails,
+        meetingLink: meetingLink || null,
+        interviewerId: interviewer.id,
+        interviewerName: interviewer.full_name,
+        interviewerEmail: interviewer.email,
+        interviewerRole: interviewer.position_title,
+        notes
+      };
+
+      console.log('Scheduling interview:', scheduleData);
+
+      // Mock success
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      toast.success(`Đã lên lịch phỏng vấn ${STAGE_LABELS[nextStage]}`);
+      toast.info(`Email mời đã được gửi đến ${interviewer.full_name}`);
+
+      // Reset form
+      resetForm();
+
+      // Callback
+      onScheduled?.();
+      onOpenChange(false);
+
+    } catch (error) {
+      console.error('Error scheduling interview:', error);
+      toast.error('Không thể tạo lịch phỏng vấn');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetForm = () => {
+    setSelectedDate(undefined);
+    setSelectedTime('14:00');
+    setDuration('60');
+    setLocationType('office');
+    setLocationDetails('');
+    setMeetingLink('');
+    setSelectedInterviewer('');
+    setNotes('');
+  };
+
+  const selectedInterviewerData = interviewers.find(i => i.id === selectedInterviewer);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Lên lịch {STAGE_LABELS[nextStage]}</DialogTitle>
+          <DialogDescription>
+            Ứng viên: <strong>{candidateName}</strong> | Vị trí: <strong>{position}</strong>
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6 py-4">
+          {/* Interviewer Selection */}
+          <div className="space-y-2">
+            <Label htmlFor="interviewer" className="flex items-center gap-2">
+              <User className="h-4 w-4" />
+              Người phỏng vấn
+            </Label>
+            {loadingInterviewers ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Đang tải danh sách người phỏng vấn...
+              </div>
+            ) : (
+              <>
+                <Select value={selectedInterviewer} onValueChange={setSelectedInterviewer}>
+                  <SelectTrigger id="interviewer">
+                    <SelectValue placeholder="Chọn người phỏng vấn" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {interviewers.map((interviewer) => (
+                      <SelectItem key={interviewer.id} value={interviewer.id}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>
+                            {interviewer.full_name} - {interviewer.position_title}
+                          </span>
+                          {interviewer.pendingInterviews !== undefined && (
+                            <span className="text-xs text-muted-foreground ml-2">
+                              ({interviewer.pendingInterviews} PV pending)
+                            </span>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {selectedInterviewerData && (
+                  <div className="text-sm text-muted-foreground space-y-1">
+                    <p>📧 {selectedInterviewerData.email}</p>
+                    {selectedInterviewerData.phone && <p>📱 {selectedInterviewerData.phone}</p>}
+                    {selectedInterviewerData.department_name && (
+                      <p>🏢 {selectedInterviewerData.department_name}</p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Date and Time */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <CalendarIcon className="h-4 w-4" />
+                Ngày phỏng vấn
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      'w-full justify-start text-left font-normal',
+                      !selectedDate && 'text-muted-foreground'
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {selectedDate ? format(selectedDate, 'dd/MM/yyyy', { locale: vi }) : 'Chọn ngày'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={setSelectedDate}
+                    disabled={(date) => date < new Date()}
+                    initialFocus
+                    locale={vi}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="time" className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                Giờ phỏng vấn
+              </Label>
+              <Input
+                id="time"
+                type="time"
+                value={selectedTime}
+                onChange={(e) => setSelectedTime(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Duration */}
+          <div className="space-y-2">
+            <Label htmlFor="duration">Thời lượng</Label>
+            <Select value={duration} onValueChange={setDuration}>
+              <SelectTrigger id="duration">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DURATION_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Location Type */}
+          <div className="space-y-2">
+            <Label htmlFor="location-type" className="flex items-center gap-2">
+              <MapPin className="h-4 w-4" />
+              Hình thức phỏng vấn
+            </Label>
+            <Select value={locationType} onValueChange={setLocationType}>
+              <SelectTrigger id="location-type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LOCATION_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Meeting Link or Location Details */}
+          {(locationType === 'google_meet' || locationType === 'zoom' || locationType === 'microsoft_teams') && (
+            <div className="space-y-2">
+              <Label htmlFor="meeting-link" className="flex items-center gap-2">
+                <Video className="h-4 w-4" />
+                Link họp online
+              </Label>
+              <Input
+                id="meeting-link"
+                type="url"
+                placeholder="https://meet.google.com/xxx-xxxx-xxx"
+                value={meetingLink}
+                onChange={(e) => setMeetingLink(e.target.value)}
+              />
+            </div>
+          )}
+
+          {locationType === 'other' && (
+            <div className="space-y-2">
+              <Label htmlFor="location-details">Địa điểm cụ thể</Label>
+              <Input
+                id="location-details"
+                placeholder="Nhập địa điểm phỏng vấn"
+                value={locationDetails}
+                onChange={(e) => setLocationDetails(e.target.value)}
+              />
+            </div>
+          )}
+
+          {/* Notes */}
+          <div className="space-y-2">
+            <Label htmlFor="notes">Ghi chú (tùy chọn)</Label>
+            <Textarea
+              id="notes"
+              placeholder="Ghi chú thêm cho người phỏng vấn..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={3}
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
+            Hủy
+          </Button>
+          <Button onClick={handleSchedule} disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Lên lịch và gửi email mời
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
