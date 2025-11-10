@@ -2626,47 +2626,85 @@ const ImprovedMasterDataManagement = () => {
                   </Select>
                 </div>
 
-                {paginatedLocationOptions.items.length > 0 && (
-                  <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-2">
-                        <Checkbox
-                          checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined).every(l => selectedLocations.has(l.id!))}
-                          onCheckedChange={(checked) => {
-                            const activeIds = paginatedLocationOptions.items.filter(l => l.is_active).map(l => l.id as string | number);
-                            if (checked) setSelectedLocations(new Set([...Array.from(selectedLocations), ...activeIds]));
-                            else setSelectedLocations(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; });
-                          }}
-                          aria-label="Chọn tất cả địa điểm"
-                        />
-                        <span className="text-sm font-medium">{selectedLocations.size > 0 ? `Đã chọn ${selectedLocations.size} / ${paginatedLocationOptions.totalItems}` : 'Chọn tất cả trang này'}</span>
-                      </div>
-                    </div>
+                {paginatedLocationOptions.items.length > 0 && (() => {
+                  // Calculate selectable items (active items with valid IDs)
+                  const selectableItems = paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined);
+                  const selectableIds = selectableItems.map(l => l.id as string | number);
+                  const allSelected = selectableItems.length > 0 && selectableItems.every(l => selectedLocations.has(l.id!));
 
-                    {selectedLocations.size > 0 && (
-                      <div className="flex items-center space-x-2">
-                        <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
-                        <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
-                        <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations)); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
+                  return (
+                    <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            checked={allSelected}
+                            onCheckedChange={(checked) => {
+                              console.log('🔄 Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations) });
+                              if (checked) {
+                                // Add all selectable IDs from current page to selection
+                                setSelectedLocations(new Set([...Array.from(selectedLocations), ...selectableIds]));
+                              } else {
+                                // Remove all IDs from current page from selection
+                                setSelectedLocations(prev => {
+                                  const newSet = new Set(prev);
+                                  selectableIds.forEach(id => newSet.delete(id));
+                                  return newSet;
+                                });
+                              }
+                            }}
+                            aria-label="Chọn tất cả địa điểm"
+                          />
+                          <span className="text-sm font-medium">
+                            {selectedLocations.size > 0
+                              ? `Đã chọn ${selectedLocations.size} / ${filteredLocations.filter(l => l.is_active && l.id !== undefined).length}`
+                              : 'Chọn tất cả trang này'}
+                          </span>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      {selectedLocations.size > 0 && (
+                        <div className="flex items-center space-x-2">
+                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
+                          <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
+                          <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations)); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead className="w-12">
-                          <Checkbox 
-                            checked={paginatedLocationOptions.items.length > 0 && paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined).every(l => selectedLocations.has(l.id!))} 
-                            onCheckedChange={(checked) => { 
-                              const activeIds = paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined).map(l => l.id as string | number); 
-                              if (checked) setSelectedLocations(new Set([...Array.from(selectedLocations), ...activeIds])); 
-                              else setSelectedLocations(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
-                            }} 
-                            aria-label="Chọn tất cả địa điểm" 
-                          />
+                          {(() => {
+                            // Calculate selectable items (active items with valid IDs)
+                            const selectableItems = paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined);
+                            const selectableIds = selectableItems.map(l => l.id as string | number);
+                            const allSelected = selectableItems.length > 0 && selectableItems.every(l => selectedLocations.has(l.id!));
+
+                            return (
+                              <Checkbox
+                                checked={allSelected}
+                                onCheckedChange={(checked) => {
+                                  console.log('🔄 Table Header Select All clicked:', { checked, selectableIds, currentSelected: Array.from(selectedLocations) });
+                                  if (checked) {
+                                    // Add all selectable IDs from current page to selection
+                                    setSelectedLocations(new Set([...Array.from(selectedLocations), ...selectableIds]));
+                                  } else {
+                                    // Remove all IDs from current page from selection
+                                    setSelectedLocations(prev => {
+                                      const newSet = new Set(prev);
+                                      selectableIds.forEach(id => newSet.delete(id));
+                                      return newSet;
+                                    });
+                                  }
+                                }}
+                                aria-label="Chọn tất cả địa điểm"
+                              />
+                            );
+                          })()}
                         </TableHead>
                         <TableHead>Mã</TableHead>
                         <TableHead>Tên</TableHead>
@@ -2679,19 +2717,33 @@ const ImprovedMasterDataManagement = () => {
                       {paginatedLocationOptions.items.map((loc) => (
                         <TableRow key={loc.id}>
                           <TableCell>
-                            <Checkbox 
-                              checked={loc.id !== undefined && selectedLocations.has(loc.id)} 
-                              onCheckedChange={() => {
+                            <Checkbox
+                              checked={loc.id !== undefined && selectedLocations.has(loc.id)}
+                              onCheckedChange={(checked) => {
                                 if (loc.id === undefined) return;
-                                setSelectedLocations(prev => { 
-                                  const s = new Set(prev); 
-                                  if (s.has(loc.id!)) s.delete(loc.id!); else s.add(loc.id!); 
-                                  return s; 
+
+                                console.log('🔄 Individual checkbox clicked:', {
+                                  locationId: loc.id,
+                                  locationLabel: loc.label,
+                                  checked,
+                                  isActive: loc.is_active,
+                                  currentSelected: Array.from(selectedLocations)
                                 });
-                              }} 
-                              disabled={!loc.is_active} 
-                              className={!loc.is_active ? 'opacity-50 cursor-not-allowed' : ''} 
-                              aria-label={`Chọn ${loc.label}`} 
+
+                                setSelectedLocations(prev => {
+                                  const newSet = new Set(prev);
+                                  if (checked) {
+                                    newSet.add(loc.id!);
+                                  } else {
+                                    newSet.delete(loc.id!);
+                                  }
+                                  console.log('✅ Updated selection:', Array.from(newSet));
+                                  return newSet;
+                                });
+                              }}
+                              disabled={!loc.is_active}
+                              className={!loc.is_active ? 'opacity-50 cursor-not-allowed' : ''}
+                              aria-label={`Chọn ${loc.label}`}
                             />
                           </TableCell>
                           <TableCell className="font-mono text-sm">{loc.code}</TableCell>
