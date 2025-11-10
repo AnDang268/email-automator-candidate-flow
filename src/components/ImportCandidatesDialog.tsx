@@ -795,11 +795,11 @@ export function ImportCandidatesDialog({
             }
           }
 
-          // ⭐ ADDITIONAL VALIDATION: Check if name is reasonable
+          // ⭐ ADDITIONAL VALIDATION: Check if name is reasonable (relaxed for short names)
           const nameWords = enhancedData.full_name.trim().split(/\s+/);
           const hasReasonableName = nameWords.length >= 2 &&
-                                    nameWords.length <= 5 &&
-                                    enhancedData.full_name.length >= 5 &&
+                                    nameWords.length <= 6 &&
+                                    enhancedData.full_name.length >= 4 &&  // Relaxed from 5 to 4
                                     enhancedData.full_name.length <= 50;
 
           if (!hasReasonableName) {
@@ -1411,16 +1411,16 @@ export function ImportCandidatesDialog({
               throw new Error(`Invalid candidate name detected: ${extractedName}`);
             }
 
-            // ⭐ VALIDATE NAME FORMAT
+            // ⭐ VALIDATE NAME FORMAT (relaxed for short names like "Lê An")
             const nameWords = extractedName.trim().split(/\s+/);
             const hasReasonableName = nameWords.length >= 2 &&
-                                      nameWords.length <= 5 &&
-                                      extractedName.length >= 5 &&
+                                      nameWords.length <= 6 &&
+                                      extractedName.length >= 4 &&  // Relaxed from 5 to 4 to allow "Lê An"
                                       extractedName.length <= 50 &&
                                       extractedName !== 'Unknown';
 
             if (!hasReasonableName) {
-              console.error(`❌ REJECTED - Name format unreasonable: "${extractedName}"`);
+              console.error(`❌ REJECTED - Name format unreasonable: "${extractedName}" (${nameWords.length} words, ${extractedName.length} chars)`);
               toast({
                 title: "Lỗi trích xuất CV",
                 description: `Tên ứng viên không đúng định dạng: "${extractedName}". Vui lòng kiểm tra file CV.`,

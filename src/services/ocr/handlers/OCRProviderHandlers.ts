@@ -137,7 +137,7 @@ const CompDFHandler: OCRHandler = {
   },
 
   async execute(file: File, config: any) {
-    console.log('🔍 Using CompDF API...');
+    console.log('🔍 Using CompDF API via backend proxy...');
 
     // Support both camelCase and snake_case
     const publicKey = config.publicKey || config.public_key;
@@ -156,33 +156,40 @@ const CompDFHandler: OCRHandler = {
 
       const base64 = btoa(binary);
 
-      // CompDF API call
-      const endpoint = 'https://api-dashboard.compdf.com/api/keys/edit-project/11456';
+      // ✅ Use backend proxy to avoid CORS issue
+      const proxyEndpoint = 'http://localhost:3001/ocr/compdf';
 
-      const response = await fetch(endpoint, {
+      const response = await fetch(proxyEndpoint, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${publicKey}:${secretKey}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           file: base64,
+          publicKey,
+          secretKey,
           output_format: 'text',
           project_name: 'HR'
         })
       });
 
       if (!response.ok) {
-        throw new Error(`CompDF API failed: ${response.statusText}`);
+        const errorData = await response.json().catch(() => ({ error: response.statusText }));
+        throw new Error(`CompDF proxy failed: ${errorData.error || response.statusText}`);
       }
 
-      const data = await response.json();
-      const text = data.text || data.content || '';
-      
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || 'CompDF processing failed');
+      }
+
+      const text = result.data?.text || result.data?.content || '';
+
       return {
         text,
         confidence: 0.90,
-        method: 'CompDF API'
+        method: 'CompDF API (via proxy)'
       };
     } catch (error) {
       console.error('CompDF OCR error:', error);
