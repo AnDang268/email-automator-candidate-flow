@@ -285,7 +285,10 @@ const Dashboard = () => {
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedCandidates(filteredCandidates);
+      // Use correct data source based on active tab
+      const currentTab = searchParams.get('tab') || 'candidates';
+      const currentCandidates = currentTab === "talent-pool" ? talentPoolCandidates : filteredCandidates;
+      setSelectedCandidates(currentCandidates);
     } else {
       setSelectedCandidates([]);
     }
@@ -499,14 +502,6 @@ const Dashboard = () => {
           ]}
           actions={
             <HeaderActionButtonGroup>
-              {can.addCandidate() && (
-                <HeaderActionButton
-                  icon={UserPlus}
-                  onClick={() => setShowAddDialog(true)}
-                >
-                  Thêm ứng viên
-                </HeaderActionButton>
-              )}
               {can.importCandidates() && (
                 <>
                   <HeaderActionButton
@@ -523,12 +518,6 @@ const Dashboard = () => {
                   </HeaderActionButton>
                 </>
               )}
-              <HeaderActionButton
-                icon={Download}
-                onClick={() => setShowExportDialog(true)}
-              >
-                Export báo cáo
-              </HeaderActionButton>
               {selectedCandidates.length > 0 && (
                 <HeaderActionButton
                   icon={Mail}
@@ -536,22 +525,6 @@ const Dashboard = () => {
                 >
                   Gửi email ({selectedCandidates.length})
                 </HeaderActionButton>
-              )}
-              {can.canManageVoteShow() && (
-                <>
-                  <HeaderActionButton
-                    icon={Vote}
-                    onClick={() => navigate('/voting')}
-                  >
-                    Tham gia Voting
-                  </HeaderActionButton>
-                  <HeaderActionButton
-                    icon={Settings}
-                    onClick={() => navigate('/voting/admin')}
-                  >
-                    Quản lý Voting
-                  </HeaderActionButton>
-                </>
               )}
             </HeaderActionButtonGroup>
           }
@@ -609,12 +582,15 @@ const Dashboard = () => {
               const newSearchParams = new URLSearchParams(searchParams);
               newSearchParams.set('tab', value);
               setSearchParams(newSearchParams);
+              
+              // Clear selection when switching tabs to avoid confusion
+              setSelectedCandidates([]);
             }}
             className="w-full"
           >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="candidates">Ứng viên ({candidates?.length || 0})</TabsTrigger>
-              <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
+            <TabsList className="grid w-fit grid-cols-2 h-8">
+              <TabsTrigger value="candidates" className="text-sm px-3 py-1">Ứng viên ({candidates?.length || 0})</TabsTrigger>
+              <TabsTrigger value="talent-pool" className="text-sm px-3 py-1">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
             </TabsList>
             
             <TabsContent value="candidates" className="mt-6">
