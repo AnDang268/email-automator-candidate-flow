@@ -128,8 +128,8 @@ export function CVViewerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl h-[90vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-w-7xl h-[95vh] flex flex-col p-4">
+        <DialogHeader className="pb-4">
           <DialogTitle className="flex items-center justify-between">
             <span className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
@@ -162,20 +162,38 @@ export function CVViewerDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 overflow-hidden rounded-lg border bg-muted/10">
+        <div className="flex-1 overflow-hidden rounded-lg border bg-muted/10 min-h-[85vh]">
           {loading ? (
             <div className="flex flex-col items-center justify-center h-full gap-4">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
               <p className="text-sm text-muted-foreground">Đang tải CV...</p>
             </div>
           ) : cvUrl ? (
-            <iframe
-              src={getViewerUrl(cvUrl)}
-              className="w-full h-full"
-              title="CV Preview"
-              sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
-              loading="lazy"
-            />
+            <div className="w-full h-full relative min-h-[85vh]">
+              <iframe
+                src={getViewerUrl(cvUrl)}
+                className="w-full h-[85vh] border-0"
+                title="CV Preview"
+                sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-downloads"
+                loading="lazy"
+                onLoad={() => {
+                  console.log('✅ [CVViewerDialog] Iframe loaded successfully');
+                }}
+                onError={() => {
+                  console.error('❌ [CVViewerDialog] Iframe failed to load');
+                  toast({
+                    title: "Lỗi tải CV",
+                    description: "Không thể hiển thị CV. Thử mở trong tab mới.",
+                    variant: "destructive"
+                  });
+                }}
+              />
+              {/* Debug info - More prominent */}
+              <div className="absolute bottom-2 left-2 bg-red-600 text-white text-sm px-3 py-2 rounded shadow">
+                <div>Original: {cvUrl?.substring(0, 40)}...</div>
+                <div>Viewer: {getViewerUrl(cvUrl).substring(0, 40)}...</div>
+              </div>
+            </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-6">
               <FileText className="h-20 w-20 opacity-20" />

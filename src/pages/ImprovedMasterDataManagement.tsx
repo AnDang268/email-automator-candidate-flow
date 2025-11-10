@@ -74,19 +74,16 @@ import {
   MapPin,
   Save,
   X,
-  Zap,
-  Activity,
   Mail,
   Building,
   Search,
 } from "lucide-react";
-import PositionsManagement from "@/components/PositionsManagement";
+import SimplePositionsManagement from "@/components/SimplePositionsManagement";
 import { 
   PageHeader, 
   ResponsiveContainer, 
   ResponsiveGrid, 
   StatsCard, 
-  ActionButtonGroup,
   MobileCard
 } from "@/components/ui/responsive-layout";
 
@@ -2300,92 +2297,14 @@ const ImprovedMasterDataManagement = () => {
           { label: "Dashboard", href: "/" },
           { label: "Danh mục", href: "/master-data" }
         ]}
-        actions={
-          <div className="master-data-header">
-            <ActionButtonGroup 
-              actions={[
-                {
-                  label: "Khởi tạo",
-                  icon: <Zap className="w-4 h-4" />,
-                  onClick: handleInitializeAllMasterData,
-                  variant: "secondary" as const,
-                  loading: isInitializing,
-                  disabled: isInitializing
-                },
-                {
-                  label: "Chẩn đoán",
-                  icon: <Activity className="w-4 h-4" />,
-                  onClick: handleDatabaseDiagnostic,
-                  variant: "outline" as const,
-                  disabled: loading
-                },
-                {
-                  label: "Làm mới",
-                  icon: <RefreshCw className="w-4 h-4" />,
-                  onClick: fetchAllMasterData,
-                  variant: "outline" as const
-                }
-              ]}
-              context="header"
-            />
-          </div>
-        }
+        actions={null}
       />
 
-      <ResponsiveContainer>
-        <div className="space-y-8 py-8 w-full max-w-full overflow-hidden">
-          {/* Statistics */}
-          <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 4 }}>
-            <StatsCard
-              title="Nguồn ứng viên"
-              value={candidateSources?.length || 0}
-              description={`${candidateSources?.filter(s => s?.is_active)?.length || 0} đang hoạt động`}
-              icon={<Users className="h-4 w-4" />}
-              loading={loading}
-            />
-            <StatsCard
-              title="Tùy chọn giới tính"
-              value={genderOptions?.length || 0}
-              description={`${genderOptions?.filter(g => g?.is_active)?.length || 0} đang hoạt động`}
-              icon={<Users className="h-4 w-4" />}
-              loading={loading}
-            />
-            <StatsCard
-              title="Địa điểm"
-              value={locationOptions?.length || 0}
-              description={`${locationOptions?.filter(l => l?.is_active)?.length || 0} đang hoạt động`}
-              icon={<MapPin className="h-4 w-4" />}
-              loading={loading}
-            />
-            <StatsCard
-              title="Email Templates"
-              value={emailTemplatesCount}
-              description={`${emailTemplatesCount} mẫu email`}
-              icon={<Mail className="h-4 w-4" />}
-              loading={loading}
-            />
-            <StatsCard
-              title="Tổng danh mục"
-              value={
-                (candidateSources?.length || 0) + 
-                (genderOptions?.length || 0) +
-                (locationOptions?.length || 0) +
-                emailTemplatesCount
-              }
-              description={`${
-                (candidateSources?.filter(s => s?.is_active)?.length || 0) + 
-                (genderOptions?.filter(g => g?.is_active)?.length || 0) +
-                (locationOptions?.filter(l => l?.is_active)?.length || 0) +
-                emailTemplatesCount
-              } tổng cộng`}
-              icon={<CheckCircle className="h-4 w-4" />}
-              loading={loading}
-            />
-          </ResponsiveGrid>
-
+      <ResponsiveContainer className="overflow-visible">
+        <div className="space-y-8 py-8 w-full max-w-full overflow-visible">
           {/* Main Content Tabs - Data Categories Only */}
-          <Tabs defaultValue="sources" className="w-full max-w-full overflow-hidden master-data-tabs">
-            <div className="relative w-full overflow-hidden">
+          <Tabs defaultValue="sources" className="w-full max-w-full master-data-tabs">
+            <div className="relative w-full">
               {/* Debug tab data */}
               {(() => {
                 console.log('🔍 Tab data:', {
@@ -2397,12 +2316,12 @@ const ImprovedMasterDataManagement = () => {
                 return null;
               })()}
               <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit bg-gray-100 p-1 rounded-lg">
-                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Nguồn UV</TabsTrigger>
-                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Vị trí</TabsTrigger>
-                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Phòng ban</TabsTrigger>
-                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">PV viên</TabsTrigger>
-                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">👤 Nguồn UV</TabsTrigger>
+                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">� Vị trí</TabsTrigger>
+                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🏢 Phòng ban</TabsTrigger>
+                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">👨‍💼 PV viên</TabsTrigger>
+                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">👫 Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">📍 Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
                 <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🏢 Company</TabsTrigger>
                 <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">📧 Email</TabsTrigger>
                 <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">⚙️ Config</TabsTrigger>
@@ -2454,15 +2373,15 @@ const ImprovedMasterDataManagement = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
                         <Checkbox
-                          checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active && g.id !== undefined).every(g => selectedGenders.has(g.id!))}
+                          checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.id !== undefined).every(g => selectedGenders.has(g.id!))}
                           onCheckedChange={(checked) => {
-                            const activeIds = paginatedGenderOptions.items.filter(g => g.is_active).map(g => g.id as string | number);
+                            const allIds = paginatedGenderOptions.items.filter(g => g.id !== undefined).map(g => g.id as string | number);
                             if (checked) {
-                              setSelectedGenders(new Set([...Array.from(selectedGenders), ...activeIds]));
+                              setSelectedGenders(new Set([...Array.from(selectedGenders), ...allIds]));
                             } else {
                               setSelectedGenders(prev => {
                                 const s = new Set(prev);
-                                activeIds.forEach(id => s.delete(id));
+                                allIds.forEach(id => s.delete(id));
                                 return s;
                               });
                             }
@@ -2499,15 +2418,15 @@ const ImprovedMasterDataManagement = () => {
                       <TableRow>
                         <TableHead className="w-12">
                           <Checkbox
-                            checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.is_active && g.id !== undefined).every(g => selectedGenders.has(g.id!))}
+                            checked={paginatedGenderOptions.items.length > 0 && paginatedGenderOptions.items.filter(g => g.id !== undefined).every(g => selectedGenders.has(g.id!))}
                             onCheckedChange={(checked) => {
-                              const activeIds = paginatedGenderOptions.items.filter(g => g.is_active && g.id !== undefined).map(g => g.id as string | number);
+                              const allIds = paginatedGenderOptions.items.filter(g => g.id !== undefined).map(g => g.id as string | number);
                               if (checked) {
-                                setSelectedGenders(new Set([...Array.from(selectedGenders), ...activeIds]));
+                                setSelectedGenders(new Set([...Array.from(selectedGenders), ...allIds]));
                               } else {
                                 setSelectedGenders(prev => {
                                   const s = new Set(prev);
-                                  activeIds.forEach(id => s.delete(id));
+                                  allIds.forEach(id => s.delete(id));
                                   return s;
                                 });
                               }
@@ -2536,8 +2455,6 @@ const ImprovedMasterDataManagement = () => {
                                   return s;
                                 });
                               }}
-                              disabled={!gender.is_active}
-                              className={!gender.is_active ? 'opacity-50 cursor-not-allowed' : ''}
                               aria-label={`Chọn ${gender.label}`}
                             />
                           </TableCell>
@@ -2584,7 +2501,7 @@ const ImprovedMasterDataManagement = () => {
                     21 vị trí từ Marketing đến IT với email integration
                   </p>
                 </div>
-                <PositionsManagement />
+                <SimplePositionsManagement />
               </div>
             </TabsContent>
 
@@ -2628,8 +2545,8 @@ const ImprovedMasterDataManagement = () => {
                 </div>
 
                 {paginatedLocationOptions.items.length > 0 && (() => {
-                  // Calculate selectable items (active items with valid IDs)
-                  const selectableItems = paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined);
+                  // Calculate selectable items (ALL items with valid IDs, not just active)
+                  const selectableItems = paginatedLocationOptions.items.filter(l => l.id !== undefined);
                   const selectableIds = selectableItems.map(l => l.id as string | number);
                   const allSelected = selectableItems.length > 0 && selectableItems.every(l => selectedLocations.has(l.id!));
 
@@ -2657,7 +2574,7 @@ const ImprovedMasterDataManagement = () => {
                           />
                           <span className="text-sm font-medium">
                             {selectedLocations.size > 0
-                              ? `Đã chọn ${selectedLocations.size} / ${filteredLocations.filter(l => l.is_active && l.id !== undefined).length}`
+                              ? `Đã chọn ${selectedLocations.size} / ${filteredLocations.filter(l => l.id !== undefined).length}`
                               : 'Chọn tất cả trang này'}
                           </span>
                         </div>
@@ -2680,8 +2597,8 @@ const ImprovedMasterDataManagement = () => {
                       <TableRow>
                         <TableHead className="w-12">
                           {(() => {
-                            // Calculate selectable items (active items with valid IDs)
-                            const selectableItems = paginatedLocationOptions.items.filter(l => l.is_active && l.id !== undefined);
+                            // Calculate selectable items (ALL items with valid IDs)
+                            const selectableItems = paginatedLocationOptions.items.filter(l => l.id !== undefined);
                             const selectableIds = selectableItems.map(l => l.id as string | number);
                             const allSelected = selectableItems.length > 0 && selectableItems.every(l => selectedLocations.has(l.id!));
 
@@ -2723,14 +2640,6 @@ const ImprovedMasterDataManagement = () => {
                               onCheckedChange={(checked) => {
                                 if (loc.id === undefined) return;
 
-                                console.log('🔄 Individual checkbox clicked:', {
-                                  locationId: loc.id,
-                                  locationLabel: loc.label,
-                                  checked,
-                                  isActive: loc.is_active,
-                                  currentSelected: Array.from(selectedLocations)
-                                });
-
                                 setSelectedLocations(prev => {
                                   const newSet = new Set(prev);
                                   if (checked) {
@@ -2738,12 +2647,9 @@ const ImprovedMasterDataManagement = () => {
                                   } else {
                                     newSet.delete(loc.id!);
                                   }
-                                  console.log('✅ Updated selection:', Array.from(newSet));
                                   return newSet;
                                 });
                               }}
-                              disabled={!loc.is_active}
-                              className={!loc.is_active ? 'opacity-50 cursor-not-allowed' : ''}
                               aria-label={`Chọn ${loc.label}`}
                             />
                           </TableCell>
@@ -2789,23 +2695,24 @@ const ImprovedMasterDataManagement = () => {
                 </div>
 
                 {/* Search and Filters */}
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="flex-1">
+                <div className="flex flex-col md:flex-row gap-4 mb-6">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Tìm kiếm theo tên hoặc mã nguồn..."
+                      placeholder="Tìm kiếm nguồn ứng viên..."
                       value={sourceSearch}
                       onChange={(e) => setSourceSearch(e.target.value)}
-                      className="min-h-[40px]"
+                      className="pl-10"
                     />
                   </div>
                   <Select value={sourceStatusFilter} onValueChange={setSourceStatusFilter}>
-                    <SelectTrigger className="w-full sm:w-40 min-h-[40px]">
+                    <SelectTrigger className="w-48">
                       <SelectValue placeholder="Trạng thái" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Tất cả ({candidateSources?.length || 0})</SelectItem>
-                      <SelectItem value="active">Đang hoạt động ({candidateSources?.filter(s => s.is_active).length || 0})</SelectItem>
-                      <SelectItem value="inactive">Tạm dừng ({candidateSources?.filter(s => !s.is_active).length || 0})</SelectItem>
+                      <SelectItem value="all">Tất cả ({filteredSources.length})</SelectItem>
+                      <SelectItem value="active">Hoạt động ({filteredSources.filter(s => s.is_active).length})</SelectItem>
+                      <SelectItem value="inactive">Không hoạt động ({filteredSources.filter(s => !s.is_active).length})</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -3001,11 +2908,11 @@ const ImprovedMasterDataManagement = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
                         <Checkbox 
-                          checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
+                          checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
                           onCheckedChange={(checked) => { 
-                            const activeIds = paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).map(d => d.id as string | number); 
-                            if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); 
-                            else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                            const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
+                            if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...allIds])); 
+                            else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                           }} 
                           aria-label="Chọn tất cả phòng ban" 
                         />
@@ -3029,11 +2936,11 @@ const ImprovedMasterDataManagement = () => {
                       <TableRow>
                         <TableHead className="w-12">
                           <Checkbox 
-                            checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
+                            checked={paginatedDepartments.items.length > 0 && paginatedDepartments.items.filter(d => d.id !== undefined).every(d => selectedDepartments.has(d.id!))} 
                             onCheckedChange={(checked) => { 
-                              const activeIds = paginatedDepartments.items.filter(d => d.is_active && d.id !== undefined).map(d => d.id as string | number); 
-                              if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...activeIds])); 
-                              else setSelectedDepartments(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                              const allIds = paginatedDepartments.items.filter(d => d.id !== undefined).map(d => d.id as string | number); 
+                              if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...allIds])); 
+                              else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                             }} 
                             aria-label="Chọn tất cả phòng ban" 
                           />
@@ -3059,8 +2966,6 @@ const ImprovedMasterDataManagement = () => {
                                   return s; 
                                 });
                               }} 
-                              disabled={!dept.is_active} 
-                              className={!dept.is_active ? 'opacity-50 cursor-not-allowed' : ''} 
                               aria-label={`Chọn ${dept.name}`} 
                             />
                           </TableCell>
@@ -3146,11 +3051,11 @@ const ImprovedMasterDataManagement = () => {
                     <div className="flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
                         <Checkbox 
-                          checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
+                          checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
                           onCheckedChange={(checked) => { 
-                            const activeIds = paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).map(i => i.id as string | number); 
-                            if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); 
-                            else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                            const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
+                            if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...allIds])); 
+                            else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                           }} 
                           aria-label="Chọn tất cả người phỏng vấn" 
                         />
@@ -3174,11 +3079,11 @@ const ImprovedMasterDataManagement = () => {
                       <TableRow>
                         <TableHead className="w-12">
                           <Checkbox 
-                            checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
+                            checked={paginatedInterviewers.items.length > 0 && paginatedInterviewers.items.filter(i => i.id !== undefined).every(i => selectedInterviewers.has(i.id!))} 
                             onCheckedChange={(checked) => { 
-                              const activeIds = paginatedInterviewers.items.filter(i => i.is_active && i.id !== undefined).map(i => i.id as string | number); 
-                              if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...activeIds])); 
-                              else setSelectedInterviewers(prev => { const s = new Set(prev); activeIds.forEach(id => s.delete(id)); return s; }); 
+                              const allIds = paginatedInterviewers.items.filter(i => i.id !== undefined).map(i => i.id as string | number); 
+                              if (checked) setSelectedInterviewers(new Set([...Array.from(selectedInterviewers), ...allIds])); 
+                              else setSelectedInterviewers(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                             }} 
                             aria-label="Chọn tất cả người phỏng vấn" 
                           />
@@ -3204,8 +3109,6 @@ const ImprovedMasterDataManagement = () => {
                                   return s; 
                                 });
                               }} 
-                              disabled={!iv.is_active} 
-                              className={!iv.is_active ? 'opacity-50 cursor-not-allowed' : ''} 
                               aria-label={`Chọn ${iv.full_name || iv.name}`} 
                             />
                           </TableCell>

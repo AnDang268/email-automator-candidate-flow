@@ -755,6 +755,54 @@ const Dashboard = () => {
             </TabsContent>
             
             <TabsContent value="talent-pool" className="mt-6">
+              {/* Bulk Selection and Actions for Talent Pool */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      checked={selectedCandidates.length === talentPoolCandidates.length && talentPoolCandidates.length > 0}
+                      onCheckedChange={handleSelectAll}
+                    />
+                    <span className="text-sm font-medium">
+                      📧 Chọn tất cả để gửi email hàng loạt ({selectedCandidates.length}/{talentPoolCandidates.length})
+                    </span>
+                  </div>
+
+                  {selectedCandidates.length > 0 && (
+                    <>
+                      <Button
+                        onClick={() => setShowBulkEmailDialog(true)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                      >
+                        <Mail className="mr-2 h-4 w-4" />
+                        📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                      </Button>
+                      
+                      {can.deleteCandidate() && (
+                        <Button
+                          onClick={handleBulkDelete}
+                          variant="ghost"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {selectedCandidates.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedCandidates([])}
+                  >
+                    Bỏ chọn tất cả
+                  </Button>
+                )}
+              </div>
+
               <ListView
                 title="Talent Pool"
                 description="Quản lý ứng viên tiềm năng trong kho tài năng"

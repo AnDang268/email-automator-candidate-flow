@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { getDefaultImportSource } from "@/services/candidateSourceUtils";
 import LanguageDetectionService, { CVLanguage } from "@/services/languageDetectionService";
-import { ValidationUtils } from "@/utils/validationUtils";
+
 import { useDropzone } from "react-dropzone";
 import {
   Dialog,
@@ -27,7 +27,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+
 import {
   Select,
   SelectContent,
@@ -777,7 +777,7 @@ export function ImportCandidatesDialog({
               
               // Try enhanced filename extraction
               const { FilenameNameExtractor } = await import('@/utils/filenameNameExtractor');
-              const variations = FilenameNameExtractor.extractAllNameVariations(file.name);
+              const variations = FilenameNameExtractor.extractAllNameVariations(currentFile.name);
               
               if (variations.length > 0) {
                 console.log(`✅ Using enhanced filename extraction: "${variations[0].name}" (confidence: ${variations[0].confidence})`);
@@ -785,7 +785,7 @@ export function ImportCandidatesDialog({
               } else {
                 toast({
                   title: "Lỗi trích xuất CV",
-                  description: `Không thể xác định tên ứng viên từ CV hoặc tên file: "${file.name}". File có thể bị lỗi hoặc không đúng định dạng.`,
+                  description: `Không thể xác định tên ứng viên từ CV hoặc tên file: "${currentFile.name}". File có thể bị lỗi hoặc không đúng định dạng.`,
                   variant: "destructive",
                 });
                 setIsUploading(false);
@@ -1431,8 +1431,8 @@ export function ImportCandidatesDialog({
 
             const candidateData = {
               full_name: extractedName,
-              email: finalData.email || '',
-              phone: finalData.phone || '',
+              email: finalData.email || null, // Use null instead of empty string
+              phone: finalData.phone || null, // Use null instead of empty string
               linkedin_url: undefined,
               address: finalData.location || undefined,
               gender: undefined, // Use undefined for optional fields
@@ -1443,7 +1443,7 @@ export function ImportCandidatesDialog({
             console.log('💾 Final Candidate Data to Import (VALIDATED):', candidateData);
 
             // 🔥 CRITICAL: Apply regex fallback for OCR mode (same as AI mode)
-            if ((!candidateData.email || candidateData.email.trim() === '') && rawText) {
+            if (!candidateData.email && rawText) {
               console.warn('⚠️ [OCR Mode] Email missing, trying regex fallback...');
               const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
               if (emailMatch) {
@@ -1457,7 +1457,7 @@ export function ImportCandidatesDialog({
               }
             }
 
-            if ((!candidateData.phone || candidateData.phone.trim() === '') && rawText) {
+            if (!candidateData.phone && rawText) {
               console.warn('⚠️ [OCR Mode] Phone missing, trying regex fallback...');
               const phonePatterns = [
                 /(?:^|\s)(0[0-9]{9,10})(?:\s|$)/,  // 0xxxxxxxxx with word boundaries
@@ -1743,6 +1743,10 @@ export function ImportCandidatesDialog({
     let candidateId: string | null = null;
 
     try {
+      // Clean up email and phone: convert empty strings to null
+      if (candidateData.email === '') candidateData.email = null;
+      if (candidateData.phone === '') candidateData.phone = null;
+
       // Enhanced duplicate checking for both email AND phone
       if (!candidateData.email && !candidateData.phone) {
         throw new Error('Cần ít nhất email hoặc số điện thoại để tạo ứng viên');
@@ -1750,10 +1754,10 @@ export function ImportCandidatesDialog({
 
       // Build dynamic duplicate query
       const duplicateConditions = [];
-      if (candidateData.email?.trim()) {
+      if (candidateData.email) {
         duplicateConditions.push(`email.eq.${candidateData.email.trim()}`);
       }
-      if (candidateData.phone?.trim()) {
+      if (candidateData.phone) {
         duplicateConditions.push(`phone.eq.${candidateData.phone.trim()}`);
       }
 
@@ -1829,35 +1833,35 @@ export function ImportCandidatesDialog({
 
       // 🎯 Position Mapping Logic
       let finalPosition = selectedPosition; // Ưu tiên selectedPosition từ dropdown
-      let suggestedPosition = candidateData.position; // AI extracted position (lưu vào suggested_position)
+      let suggestedPosition = (candidateData as any).position; // AI extracted position (lưu vào suggested_position)
       
-      if (!selectedPosition && candidateData.position) {
+      if (!selectedPosition && (candidateData as any).position) {
         // Khi không chọn position từ dropdown, AI sẽ mapping với database
         console.log('🔍 No position selected from dropdown, attempting AI position mapping...');
-        console.log('📋 AI extracted position:', candidateData.position);
+        console.log('📋 AI extracted position:', (candidateData as any).position);
         
         try {
-          const mappingResult = await positionMappingService.mapExtractedPosition(candidateData.position);
+          const mappingResult = await positionMappingService.mapExtractedPosition((candidateData as any).position);
           
-          if (mappingResult.success && mappingResult.data.matched_position) {
+          if (mappingResult.success && mappingResult.data?.matched_position) {
             finalPosition = mappingResult.data.matched_position.position_name;
             
             console.log('✅ Position mapping successful:', {
-              original: candidateData.position,
+              original: (candidateData as any).position,
               mapped: finalPosition,
-              confidence: mappingResult.data.confidence_score,
-              method: mappingResult.data.matching_method
+              confidence: mappingResult.data?.confidence_score,
+              method: mappingResult.data?.matching_method
             });
             
             // Show success toast for position mapping
             toast({
               title: "🎯 AI mapping vị trí thành công",
-              description: `"${candidateData.position}" → "${finalPosition}" (${Math.round(mappingResult.data.confidence_score * 100)}% confidence)`,
+              description: `"${(candidateData as any).position}" → "${finalPosition}" (${Math.round((mappingResult.data?.confidence_score || 0) * 100)}% confidence)`,
             });
           } else if (mappingResult.success) {
             console.log('⚠️ No matching position found:', {
-              original: candidateData.position,
-              confidence: mappingResult.data.confidence_score
+              original: (candidateData as any).position,
+              confidence: mappingResult.data?.confidence_score
             });
             
             // No match found - don't set finalPosition (keep undefined)
@@ -1865,7 +1869,7 @@ export function ImportCandidatesDialog({
             
             toast({
               title: "⚠️ Không tìm thấy vị trí phù hợp",
-              description: `Lưu vào suggested_position: "${candidateData.position}"`,
+              description: `Lưu vào suggested_position: "${(candidateData as any).position}"`,
               variant: "default",
             });
           } else {
@@ -1921,7 +1925,7 @@ export function ImportCandidatesDialog({
           console.log('📄 Auto-uploading CV file to Supabase Storage for candidate:', candidateId);
           console.time('⚡ CV Upload Time');
           
-          const candidateName = extractedData?.fullName || extractedData?.full_name || candidateData.full_name || `Candidate_${candidateId}`;
+          const candidateName = extractedData?.full_name || candidateData.full_name || `Candidate_${candidateId}`;
           
           // Add timeout to prevent hanging
           const uploadPromise = cvStorageService.uploadCV(candidateId, selectedFile, undefined, candidateName);
@@ -1933,15 +1937,15 @@ export function ImportCandidatesDialog({
           
           console.timeEnd('⚡ CV Upload Time');
           
-          if (cvUploadResult?.success && cvUploadResult.data?.url) {
-            console.log('✅ CV uploaded successfully:', cvUploadResult.data.url);
+          if ((cvUploadResult as any)?.success && (cvUploadResult as any).data?.url) {
+            console.log('✅ CV uploaded successfully:', (cvUploadResult as any).data.url);
             toast({
               title: "✅ CV đã được lưu",
               description: `File CV gốc đã được upload lên Supabase Storage (${(selectedFile.size / 1024).toFixed(1)} KB)`,
               variant: "default",
             });
           } else {
-            const errorMsg = cvUploadResult.error?.message || cvUploadResult.error || 'Lỗi không xác định';
+            const errorMsg = (cvUploadResult as any)?.error?.message || (cvUploadResult as any)?.error || 'Lỗi không xác định';
             console.warn('⚠️ CV upload failed:', errorMsg);
             toast({
               title: "⚠️ Không thể lưu CV",
@@ -2219,7 +2223,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
         onOpenChange(open);
       }}
     >
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             {aiMode ? (
@@ -2230,9 +2234,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             <span>{aiMode ? "AI Import Ứng viên" : "Import Ứng viên"}</span>
           </DialogTitle>
           <DialogDescription>
-            {aiMode
-              ? "Upload PDF để AI trích xuất dữ liệu có cấu trúc và import vào hệ thống."
-              : "Upload file CSV, Excel, JSON hoặc PDF để import ứng viên vào hệ thống."}
+            {aiMode ? "Upload PDF để AI tự động trích xuất" : "Upload file dữ liệu ứng viên"}
           </DialogDescription>
           
           {/* Quick Actions */}
@@ -2262,53 +2264,26 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           </div>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {/* Processing Mode Selector */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  {aiMode ? (
-                    <>
-                      <Brain className="w-4 h-4 text-blue-500" />
-                      AI Mode {isAIAvailable ? "" : "(Chưa cấu hình)"}
-                    </>
-                  ) : (
-                    <>
-                      <FileText className="w-4 h-4 text-gray-500" />
-                      Standard Mode
-                    </>
-                  )}
-                </CardTitle>
-                <div className="flex items-center gap-2">
-                  <Badge variant={isAIAvailable ? "default" : "secondary"}>
-                    {isAIAvailable ? "AI Ready" : "AI Inactive"}
-                  </Badge>
-                  <SystemConfigLink
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    configType="ai"
-                    text="Cấu hình AI"
-                  />
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {/* AI Configuration Status Alert */}
-              <AIConfigAlert showOnlyIfIssues={true} className="mb-3" />
-              
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="ai-mode"
-                  checked={aiMode}
-                  onCheckedChange={handleAIModeToggle}
-                  disabled={isUploading}
-                />
-                <Label htmlFor="ai-mode" className="text-sm">
-                  Sử dụng AI để trích xuất dữ liệu từ PDF
-                </Label>
-              </div>
+        <div className="flex-1 overflow-y-auto">
+          <div className="space-y-3 p-1">
+
+          {/* AI Mode Toggle - Compact */}
+          <div className="flex items-center justify-between p-3 border rounded-lg">
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="ai-mode"
+                checked={aiMode}
+                onCheckedChange={handleAIModeToggle}
+                disabled={isUploading}
+              />
+              <Label htmlFor="ai-mode" className="text-sm">
+                {aiMode ? "🤖 AI Mode" : "📄 Standard Mode"}
+              </Label>
+            </div>
+            <Badge variant={isAIAvailable ? "default" : "secondary"} className="text-xs">
+              {isAIAvailable ? "Ready" : "Inactive"}
+            </Badge>
+          </div>
               
               {/* ⚠️ NEW: Warning when AI mode is OFF */}
               {!aiMode && (
@@ -2686,29 +2661,23 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
             </CardContent>
           </Card>
 
-          <Separator />
           {/* File Upload Area */}
           {!selectedFile && !importResult && (
             <div
               {...getRootProps()}
-              className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+              className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
                 isDragActive
                   ? "border-primary bg-primary/5"
                   : "border-muted-foreground/25 hover:border-primary/50"
               }`}
             >
               <input {...getInputProps()} />
-              <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-lg font-medium mb-2">
-                {isDragActive
-                  ? "Thả file ở đây..."
-                  : "Kéo thả file hoặc click để chọn"}
+              <Upload className="mx-auto h-10 w-10 text-muted-foreground mb-3" />
+              <p className="text-base font-medium mb-2">
+                {isDragActive ? "Thả file ở đây..." : "Chọn file để import"}
               </p>
-              <p className="text-sm text-muted-foreground mb-4">
-                Hỗ trợ: CSV, Excel, JSON, PDF, Word, Images (JPG, PNG, etc.) • Tối đa 10MB
-              </p>
-              <p className="text-xs text-blue-600 font-medium mb-2">
-                ✅ Có thể chọn nhiều files cùng lúc (giữ Ctrl/Cmd + Click)
+              <p className="text-sm text-muted-foreground mb-3">
+                CSV, Excel, PDF, Word, Images • Tối đa 10MB
               </p>
               <Button variant="outline" type="button">
                 <FileText className="mr-2 h-4 w-4" />
@@ -3093,8 +3062,8 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           )}
 
           {/* Template Download */}
-          <div className="border-t pt-4">
-            <p className="text-sm font-medium mb-3">Download Template Mẫu</p>
+          {!selectedFile && !importResult && (<div className="border-t pt-3">
+            <p className="text-sm font-medium mb-2">Template Mẫu</p>
             <Tabs defaultValue="basic" className="w-full">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger
@@ -3165,7 +3134,8 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                 </Alert>
               </TabsContent>
             </Tabs>
-          </div>
+          </div>)}
+        </div>
         </div>
 
         <DialogFooter>

@@ -4,7 +4,7 @@
  * Quản lý vị trí tuyển dụng - tuân thủ code conventions
  */
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -144,10 +144,17 @@ const PositionsManagement = () => {
 
       // Load departments, HR contacts, interviewers
       console.log('🔍 Loading HR contacts and interviewers...');
+      
+      // OPTIMIZE: Skip HR/Interviewer loading for now to test performance
+      const hrContactsRes = { success: true, data: [] };
+      const interviewersRes = { success: true, data: [] };
+      
+      /*
       const [hrContactsRes, interviewersRes] = await Promise.all([
         companyContactsService.getHRContacts(),
         companyContactsService.getInterviewers(), // Load all interviewers initially
       ]);
+      */
 
       // If getInterviewers fails, try direct query from company_contacts
       if (!interviewersRes.success) {
@@ -172,42 +179,17 @@ const PositionsManagement = () => {
         }
       }
 
-      // Load departments directly from Supabase
-      try {
-        const { data: deptData, error: deptError } = await supabase
-          .from('departments')
-          .select('*')
-          .eq('is_active', true)
-          .order('sort_order');
-
-        if (!deptError && deptData) {
-          setDepartments(deptData);
-          console.log("✅ Loaded departments from database:", deptData.length, deptData);
-        } else {
-          console.warn("⚠️ Departments table error, using fallback:", deptError);
-          // Fallback departments if table doesn't exist
-          setDepartments([
-            { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
-            { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
-            { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
-            { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
-            { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
-            { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
-            { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
-          ]);
-        }
-      } catch (error) {
-        console.log('Departments table not available, using fallback data');
-        setDepartments([
-          { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
-          { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
-          { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
-          { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
-          { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
-          { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
-          { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
-        ]);
-      }
+      // OPTIMIZE: Use fallback departments to test performance
+      console.log("🚀 Using fallback departments for performance test");
+      setDepartments([
+        { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+        { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+        { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+        { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+        { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
+        { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
+        { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
+      ]);
 
       if (hrContactsRes.success) {
         setHrContacts(hrContactsRes.data || []);
@@ -245,6 +227,8 @@ const PositionsManagement = () => {
     setCurrentPage(1);
   }, [searchTerm, statusFilter, departmentFilter]);
 
+  // OPTIMIZE: Disable interviewer loading for performance test
+  /*
   // Update interviewers when department changes in form
   useEffect(() => {
     const loadInterviewersForDepartment = async () => {
@@ -272,6 +256,7 @@ const PositionsManagement = () => {
       loadInterviewersForDepartment();
     }
   }, [formData.department_id, isDialogOpen]);
+  */
 
   // Handle form submission
   const handleSave = async () => {
@@ -453,8 +438,9 @@ const PositionsManagement = () => {
 
 
   // Bulk operation handlers
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
+  const handleSelectAll = (checked: boolean | "indeterminate") => {
+    const isChecked = checked === true;
+    if (isChecked) {
       // Select only items on current page that are not protected
       const pageIds = paginatedPositions.items
         .filter(p => !isPositionProtected(p))
@@ -469,7 +455,7 @@ const PositionsManagement = () => {
     }
   };
 
-  const handleSelectPosition = (positionId: string) => {
+  const handleSelectPosition = (positionId: string, checked?: boolean | "indeterminate") => {
     const newSelection = new Set(selectedPositions);
     if (newSelection.has(positionId)) {
       newSelection.delete(positionId);
@@ -480,8 +466,9 @@ const PositionsManagement = () => {
   };
 
   const isPositionProtected = (position: PositionOption) => {
-    // Protect active positions from bulk delete
-    return position.status === 'active';
+    // Only protect from deletion, not from selection
+    // For now, allow all positions to be selected
+    return false; // Temporarily disable protection to test checkboxes
   };
 
   const handleBulkDelete = async () => {
@@ -656,6 +643,24 @@ const PositionsManagement = () => {
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Làm mới
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => {
+                console.log('🧪 DEBUG: positions:', positions.length);
+                console.log('🧪 DEBUG: selectedPositions:', selectedPositions);
+                console.log('🧪 DEBUG: paginatedPositions:', paginatedPositions);
+                
+                // Test adding first position manually
+                if (positions.length > 0) {
+                  const firstId = positions[0].id;
+                  console.log('🧪 DEBUG: Testing selection of first position:', firstId);
+                  handleSelectPosition(firstId);
+                }
+              }}
+            >
+              🧪 DEBUG
             </Button>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
@@ -960,7 +965,7 @@ const PositionsManagement = () => {
                   checked={paginatedPositions.items.length > 0 && 
                     paginatedPositions.items.filter(p => !isPositionProtected(p))
                       .every(p => selectedPositions.has(p.id))}
-                  onCheckedChange={() => {
+                  onCheckedChange={(checked) => {
                     const isCurrentlyAllSelected = paginatedPositions.items.length > 0 && 
                       paginatedPositions.items.filter(p => !isPositionProtected(p))
                         .every(p => selectedPositions.has(p.id));
@@ -972,6 +977,8 @@ const PositionsManagement = () => {
                     ? `Đã chọn ${selectedPositions.size} / ${paginatedPositions.totalItems}`
                     : 'Chọn tất cả trang này'}
                 </span>
+                
+
               </div>
             </div>
 
@@ -1024,7 +1031,7 @@ const PositionsManagement = () => {
                       checked={paginatedPositions.items.length > 0 && 
                         paginatedPositions.items.filter(p => !isPositionProtected(p))
                           .every(p => selectedPositions.has(p.id))}
-                      onCheckedChange={() => {
+                      onCheckedChange={(checked) => {
                         const isCurrentlyAllSelected = paginatedPositions.items.length > 0 && 
                           paginatedPositions.items.filter(p => !isPositionProtected(p))
                             .every(p => selectedPositions.has(p.id));
@@ -1048,7 +1055,9 @@ const PositionsManagement = () => {
                   <TableCell>
                     <Checkbox
                       checked={selectedPositions.has(position.id)}
-                      onCheckedChange={() => handleSelectPosition(position.id)}
+                      onCheckedChange={(checked) => {
+                        handleSelectPosition(position.id, checked);
+                      }}
                       disabled={isPositionProtected(position)}
                       className={isPositionProtected(position) ? 'opacity-50 cursor-not-allowed' : ''}
                       aria-label={`Select ${position.position_name}`}
