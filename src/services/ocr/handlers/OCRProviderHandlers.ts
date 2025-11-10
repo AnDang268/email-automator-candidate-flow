@@ -157,7 +157,10 @@ const CompDFHandler: OCRHandler = {
       const base64 = btoa(binary);
 
       // ✅ Use backend proxy to avoid CORS issue
-      const proxyEndpoint = 'http://localhost:3001/ocr/compdf';
+      // Use environment variable or fallback to localhost for development
+      const proxyEndpoint = import.meta.env.VITE_OCR_PROXY_URL || 'http://localhost:3001/ocr/compdf';
+
+      console.log(`🔗 Using OCR proxy: ${proxyEndpoint}`);
 
       const response = await fetch(proxyEndpoint, {
         method: 'POST',
