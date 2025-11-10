@@ -156,13 +156,23 @@ const CompDFHandler: OCRHandler = {
 
       const base64 = btoa(binary);
 
+      // ⚠️ Check file size: Vercel has 10MB limit, base64 increases size by ~33%
+      // So we limit original file to 7MB (base64 will be ~9.3MB)
+      const estimatedBase64Size = base64.length;
+      const maxSize = 9 * 1024 * 1024; // 9MB to be safe
+
+      if (estimatedBase64Size > maxSize) {
+        console.warn(`⚠️ File too large for CompDF proxy: ${(estimatedBase64Size / 1024 / 1024).toFixed(2)}MB (max 9MB)`);
+        throw new Error(`File size ${(estimatedBase64Size / 1024 / 1024).toFixed(2)}MB exceeds CompDF proxy limit (9MB). Please use a smaller file or try Tesseract.`);
+      }
+
       // ✅ Use backend proxy to avoid CORS issue
       // Production: Vercel serverless function at /api/ocr/compdf
       // Development: Local server at localhost:3001
       const proxyEndpoint = import.meta.env.VITE_OCR_PROXY_URL ||
                            (import.meta.env.PROD ? '/api/ocr/compdf' : 'http://localhost:3001/ocr/compdf');
 
-      console.log(`🔗 Using OCR proxy: ${proxyEndpoint}`);
+      console.log(`🔗 Using OCR proxy: ${proxyEndpoint} (file size: ${(estimatedBase64Size / 1024 / 1024).toFixed(2)}MB)`);
 
       const response = await fetch(proxyEndpoint, {
         method: 'POST',

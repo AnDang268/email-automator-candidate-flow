@@ -7,7 +7,7 @@
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '50mb', // Increase limit for large PDF files
+      sizeLimit: '10mb', // Vercel maximum body size limit
     },
   },
 };
