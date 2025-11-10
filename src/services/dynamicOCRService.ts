@@ -187,7 +187,7 @@ export class DynamicOCRService {
   ): Promise<{ text: string; confidence: number; method: string }> {
     
     // Add timeout wrapper to prevent hanging
-    const timeoutMs = 60000; // 60 seconds timeout
+    const timeoutMs = 180000; // 180 seconds timeout (increased for large files)
     
     const processPromise = async () => {
       // ✅ DYNAMIC EXECUTION - NO MORE SWITCH CASE!

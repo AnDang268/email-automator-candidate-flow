@@ -2219,7 +2219,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
         onOpenChange(open);
       }}
     >
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[500px] max-h-[85vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             {aiMode ? (
@@ -2262,7 +2262,7 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           </div>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="flex-1 overflow-y-auto space-y-4 px-2">
           {/* Processing Mode Selector */}
           <Card>
             <CardHeader className="pb-3">
@@ -2691,20 +2691,20 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
           {!selectedFile && !importResult && (
             <div
               {...getRootProps()}
-              className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+              className={`border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors ${
                 isDragActive
                   ? "border-primary bg-primary/5"
                   : "border-muted-foreground/25 hover:border-primary/50"
               }`}
             >
               <input {...getInputProps()} />
-              <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-lg font-medium mb-2">
+              <Upload className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+              <p className="text-base font-medium mb-1">
                 {isDragActive
                   ? "Thả file ở đây..."
                   : "Kéo thả file hoặc click để chọn"}
               </p>
-              <p className="text-sm text-muted-foreground mb-4">
+              <p className="text-sm text-muted-foreground mb-2">
                 Hỗ trợ: CSV, Excel, JSON, PDF, Word, Images (JPG, PNG, etc.) • Tối đa 10MB
               </p>
               <p className="text-xs text-blue-600 font-medium mb-2">

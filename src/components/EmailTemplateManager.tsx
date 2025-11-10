@@ -19,12 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+
 import { Switch } from "@/components/ui/switch";
 import {
   Plus,
@@ -860,7 +855,7 @@ export function EmailTemplateManager() {
                     className={`transition-all ${isEditing ? "ring-2 ring-blue-500" : ""}`}
                   >
                     <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-4">
                         <div className="flex items-center space-x-4">
                           {isEditing ? (
                             <div className="flex-1 space-y-2">
@@ -877,7 +872,7 @@ export function EmailTemplateManager() {
                               />
                             </div>
                           ) : (
-                            <div>
+                            <div className="flex-1">
                               <CardTitle
                                 className="text-lg cursor-pointer hover:text-blue-600 transition-colors"
                                 onClick={() => startInlineEdit(template)}
@@ -896,20 +891,36 @@ export function EmailTemplateManager() {
                                   {template.is_active ? "Hoạt động" : "Vô hiệu"}
                                 </Badge>
                               </div>
+                              {/* Preview Subject & Content */}
+                              <div className="mt-3 space-y-2">
+                                <div>
+                                  <span className="text-xs font-medium text-muted-foreground">Tiêu đề:</span>
+                                  <p className="text-sm mt-1 p-2 bg-muted/50 rounded text-gray-700 truncate">
+                                    {template.subject_template || "Chưa có tiêu đề"}
+                                  </p>
+                                </div>
+                                <div>
+                                  <span className="text-xs font-medium text-muted-foreground">Nội dung:</span>
+                                  <p className="text-sm mt-1 p-2 bg-muted/50 rounded text-gray-700 line-clamp-3 whitespace-pre-line">
+                                    {template.body_template || "Chưa có nội dung"}
+                                  </p>
+                                </div>
+                              </div>
                             </div>
                           )}
                         </div>
 
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-2 flex-shrink-0">
                           {isEditing ? (
                             <>
-                              <Button size="sm" onClick={saveInlineEdit}>
+                              <Button size="sm" onClick={saveInlineEdit} className="min-h-[36px]">
                                 <Check className="h-4 w-4" />
                               </Button>
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={cancelInlineEdit}
+                                className="min-h-[36px]"
                               >
                                 <X className="h-4 w-4" />
                               </Button>
@@ -923,10 +934,11 @@ export function EmailTemplateManager() {
                                 }
                               />
                               <Button
-                                variant="outline"
+                                variant="outline" 
                                 size="sm"
-                                onClick={() => handlePreviewHTML(template)}
-                                title="Xem preview HTML"
+                                onClick={() => setPreviewTemplate(template.body_template || template.content)}
+                                title="Xem HTML"
+                                className="min-h-[36px]"
                               >
                                 <Eye className="h-4 w-4" />
                               </Button>
@@ -934,17 +946,17 @@ export function EmailTemplateManager() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleUpdateToHTML(template)}
-                                title="Cập nhật sang HTML"
+                                title="Convert to HTML"
+                                className="min-h-[36px]"
                               >
                                 <Code className="h-4 w-4" />
                               </Button>
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() =>
-                                  handleConvertToPlaintext(template)
-                                }
-                                title="Chuyển về Plaintext"
+                                onClick={() => handleConvertToPlaintext(template)}
+                                title="Convert to Plaintext"
+                                className="min-h-[36px]"
                               >
                                 <FileText className="h-4 w-4" />
                               </Button>
@@ -952,6 +964,8 @@ export function EmailTemplateManager() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => startInlineEdit(template)}
+                                title="Chỉnh sửa"
+                                className="min-h-[36px]"
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
@@ -959,6 +973,8 @@ export function EmailTemplateManager() {
                                 variant="destructive"
                                 size="sm"
                                 onClick={() => handleDelete(template)}
+                                title="Xóa"
+                                className="min-h-[36px]"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -968,95 +984,56 @@ export function EmailTemplateManager() {
                       </div>
                     </CardHeader>
 
-                    <CardContent className="pt-0">
-                      <Accordion type="single" collapsible className="w-full">
-                        <AccordionItem value="details" className="border-none">
-                          <AccordionTrigger className="py-2 hover:no-underline">
-                            <span className="text-sm text-muted-foreground">
-                              Xem chi tiết mẫu email
-                            </span>
-                          </AccordionTrigger>
-                          <AccordionContent className="space-y-4">
-                            <div className="grid gap-4">
-                              <div>
-                                <Label className="text-sm font-medium text-muted-foreground">
-                                  Tiêu đề email
-                                </Label>
-                                {isEditing ? (
-                                  <Input
-                                    value={editingInline.data.subject}
-                                    onChange={(e) =>
-                                      updateEditingData(
-                                        "subject",
-                                        e.target.value,
-                                      )
-                                    }
-                                    placeholder="Tiêu đề email"
-                                    className="mt-1"
-                                  />
-                                ) : (
-                                  <p className="mt-1 p-2 bg-muted rounded-md text-sm">
-                                    {template.subject || "Chưa có tiêu đề"}
-                                  </p>
-                                )}
-                              </div>
+                    {isEditing && (
+                      <CardContent className="pt-0">
+                        <div className="space-y-4">
+                          <div>
+                            <Label className="text-sm font-medium text-muted-foreground">
+                              Tiêu đề email
+                            </Label>
+                            <Input
+                              value={editingInline.data.subject}
+                              onChange={(e) =>
+                                updateEditingData(
+                                  "subject",
+                                  e.target.value,
+                                )
+                              }
+                              placeholder="Tiêu đề email"
+                              className="mt-1"
+                            />
+                          </div>
 
-                              <div>
-                                <Label className="text-sm font-medium text-muted-foreground">
-                                  Nội dung email
-                                </Label>
-                                {isEditing ? (
-                                  <Textarea
-                                    value={editingInline.data.content}
-                                    onChange={(e) =>
-                                      updateEditingData(
-                                        "content",
-                                        e.target.value,
-                                      )
-                                    }
-                                    placeholder="Nội dung email"
-                                    rows={6}
-                                    className="mt-1"
-                                  />
-                                ) : (
-                                  <div className="mt-1 p-3 bg-muted rounded-md text-sm whitespace-pre-wrap max-h-40 overflow-y-auto">
-                                    {template.content || "Chưa có nội dung"}
-                                  </div>
-                                )}
-                              </div>
+                          <div>
+                            <Label className="text-sm font-medium text-muted-foreground">
+                              Nội dung email
+                            </Label>
+                            <Textarea
+                              value={editingInline.data.content}
+                              onChange={(e) =>
+                                updateEditingData(
+                                  "content",
+                                  e.target.value,
+                                )
+                              }
+                              placeholder="Nội dung email"
+                              rows={6}
+                              className="mt-1"
+                            />
+                          </div>
 
-                              {isEditing && (
-                                <div className="flex items-center space-x-2">
-                                  <Switch
-                                    checked={editingInline.data.is_active}
-                                    onCheckedChange={(checked) =>
-                                      updateEditingData("is_active", checked)
-                                    }
-                                  />
-                                  <Label>Kích hoạt mẫu</Label>
-                                </div>
-                              )}
-
-                              <div className="text-xs text-muted-foreground">
-                                Ngày tạo:{" "}
-                                {new Date(
-                                  template.created_at || "",
-                                ).toLocaleDateString("vi-VN")}
-                                {template.updated_at && (
-                                  <>
-                                    {" "}
-                                    • Cập nhật:{" "}
-                                    {new Date(
-                                      template.updated_at,
-                                    ).toLocaleDateString("vi-VN")}
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </AccordionContent>
-                        </AccordionItem>
-                      </Accordion>
-                    </CardContent>
+                          <div className="flex items-center space-x-2">
+                            <Switch
+                              checked={editingInline.data.is_active}
+                              onCheckedChange={(checked) =>
+                                updateEditingData("is_active", checked)
+                              }
+                            />
+                            <Label>Kích hoạt mẫu</Label>
+                          </div>
+                        </div>
+                      </CardContent>
+                    )}
                   </Card>
                 );
               })}

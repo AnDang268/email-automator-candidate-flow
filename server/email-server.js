@@ -14,7 +14,8 @@ const PORT = 3001;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' })); // Increase limit for large PDF files
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Gmail SMTP config - use consistent credentials from .env
 let GMAIL_USER = process.env.GMAIL_EMAIL || 'nhansu@kienthanhtin.com';
@@ -107,6 +108,62 @@ app.post('/send-email', async (req, res) => {
   }
 });
 
+// 🔍 CompDF OCR Proxy endpoint (fix CORS issue)
+app.post('/ocr/compdf', async (req, res) => {
+  try {
+    const { file, publicKey, secretKey, output_format = 'text', project_name = 'HR' } = req.body;
+
+    console.log('🔍 CompDF OCR proxy request:', {
+      hasFile: !!file,
+      hasKeys: !!(publicKey && secretKey),
+      outputFormat: output_format
+    });
+
+    if (!file || !publicKey || !secretKey) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields: file, publicKey, secretKey'
+      });
+    }
+
+    // Proxy request to CompDF API
+    const response = await fetch('https://api-dashboard.compdf.com/api/keys/edit-project/11456', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${publicKey}:${secretKey}`
+      },
+      body: JSON.stringify({
+        file,
+        output_format,
+        project_name
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`CompDF API failed: ${response.status} ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    console.log('✅ CompDF OCR success:', {
+      textLength: data.text?.length || 0
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    console.error('❌ CompDF OCR error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'CompDF OCR failed'
+    });
+  }
+});
+
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.json({
@@ -115,6 +172,9 @@ app.get('/health', (req, res) => {
     smtp: {
       user: GMAIL_USER ? `${GMAIL_USER.substring(0, 3)}***@***` : 'not_configured',
       service: 'gmail'
+    },
+    ocr: {
+      compdf: 'proxy_enabled'
     }
   });
 });

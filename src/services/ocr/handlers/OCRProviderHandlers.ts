@@ -126,55 +126,85 @@ const CompDFHandler: OCRHandler = {
   requiredFields: ['publicKey', 'secretKey'],
   
   validateConfig(config: any) {
-    if (!config.publicKey || !config.secretKey) {
+    // Support both camelCase and snake_case for backward compatibility
+    const publicKey = config.publicKey || config.public_key;
+    const secretKey = config.secretKey || config.secret_key;
+
+    if (!publicKey || !secretKey) {
       return { valid: false, error: 'CompDF requires publicKey and secretKey' };
     }
     return { valid: true };
   },
-  
+
   async execute(file: File, config: any) {
-    console.log('🔍 Using CompDF API...');
-    
+    console.log('🔍 Using CompDF API via backend proxy...');
+
+    // Support both camelCase and snake_case
+    const publicKey = config.publicKey || config.public_key;
+    const secretKey = config.secretKey || config.secret_key;
+
     try {
       // Convert file to base64
       const arrayBuffer = await file.arrayBuffer();
       const uint8Array = new Uint8Array(arrayBuffer);
-      
+
       let binary = '';
       const len = uint8Array.byteLength;
       for (let i = 0; i < len; i++) {
         binary += String.fromCharCode(uint8Array[i]);
       }
-      
+
       const base64 = btoa(binary);
-      
-      // CompDF API call
-      const endpoint = 'https://api-dashboard.compdf.com/api/keys/edit-project/11456';
-      
-      const response = await fetch(endpoint, {
+
+      // ⚠️ Check file size: Vercel has 10MB limit, base64 increases size by ~33%
+      // So we limit original file to 7MB (base64 will be ~9.3MB)
+      const estimatedBase64Size = base64.length;
+      const maxSize = 9 * 1024 * 1024; // 9MB to be safe
+
+      if (estimatedBase64Size > maxSize) {
+        console.warn(`⚠️ File too large for CompDF proxy: ${(estimatedBase64Size / 1024 / 1024).toFixed(2)}MB (max 9MB)`);
+        throw new Error(`File size ${(estimatedBase64Size / 1024 / 1024).toFixed(2)}MB exceeds CompDF proxy limit (9MB). Please use a smaller file or try Tesseract.`);
+      }
+
+      // ✅ Use backend proxy to avoid CORS issue
+      // Production: Vercel serverless function at /api/ocr/compdf
+      // Development: Local server at localhost:3001
+      const proxyEndpoint = import.meta.env.VITE_OCR_PROXY_URL ||
+                           (import.meta.env.PROD ? '/api/ocr/compdf' : 'http://localhost:3001/ocr/compdf');
+
+      console.log(`🔗 Using OCR proxy: ${proxyEndpoint} (file size: ${(estimatedBase64Size / 1024 / 1024).toFixed(2)}MB)`);
+
+      const response = await fetch(proxyEndpoint, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${config.publicKey}:${config.secretKey}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           file: base64,
+          publicKey,
+          secretKey,
           output_format: 'text',
           project_name: 'HR'
         })
       });
 
       if (!response.ok) {
-        throw new Error(`CompDF API failed: ${response.statusText}`);
+        const errorData = await response.json().catch(() => ({ error: response.statusText }));
+        throw new Error(`CompDF proxy failed: ${errorData.error || response.statusText}`);
       }
 
-      const data = await response.json();
-      const text = data.text || data.content || '';
-      
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || 'CompDF processing failed');
+      }
+
+      const text = result.data?.text || result.data?.content || '';
+
       return {
         text,
         confidence: 0.90,
-        method: 'CompDF API'
+        method: 'CompDF API (via proxy)'
       };
     } catch (error) {
       console.error('CompDF OCR error:', error);
@@ -192,14 +222,20 @@ const OCRSpaceHandler: OCRHandler = {
   requiredFields: ['apiKey'],
   
   validateConfig(config: any) {
-    if (!config.apiKey || config.apiKey.trim() === '') {
+    // Support both camelCase and snake_case
+    const apiKey = config.apiKey || config.api_key;
+
+    if (!apiKey || apiKey.trim() === '') {
       return { valid: false, error: 'OCR.space requires apiKey' };
     }
     return { valid: true };
   },
-  
+
   async execute(file: File, config: any) {
     console.log('🔍 Using OCR.space API...');
+
+    // Support both camelCase and snake_case
+    const apiKey = config.apiKey || config.api_key;
     
     // Convert PDF to base64
     const arrayBuffer = await file.arrayBuffer();
@@ -258,7 +294,7 @@ const OCRSpaceHandler: OCRHandler = {
     
     // Call OCR.space API
     const formData = new FormData();
-    formData.append('apikey', config.apiKey);
+    formData.append('apikey', apiKey);
     formData.append('language', 'eng');
     formData.append('isOverlayRequired', 'false');
     formData.append('detectOrientation', 'true');

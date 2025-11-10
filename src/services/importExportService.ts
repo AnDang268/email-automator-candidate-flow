@@ -854,10 +854,10 @@ export class ImportExportService {
       // Convert VietnameseCVData to candidate format
       const candidateData = {
         full_name: cvData.full_name,
-        email: cvData.email || '',
-        phone: cvData.phone || '',
+        email: cvData.email || null, // Use null instead of empty string
+        phone: cvData.phone || null, // Use null instead of empty string
         address: cvData.address || '',
-        source: await ImportExportService.getDefaultImportSource(),
+        source: await getDefaultImportSource(),
       };
 
       // Create the candidate

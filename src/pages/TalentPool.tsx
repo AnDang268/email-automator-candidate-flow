@@ -345,39 +345,45 @@ export default function TalentPool() {
         </Card>
       ) : (
         <>
-          {/* Bulk Selection Controls */}
-          {filteredCandidates.length > 0 && (
-            <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <div className="flex items-center space-x-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    checked={selectedCandidates.length === filteredCandidates.length && filteredCandidates.length > 0}
-                    onCheckedChange={handleSelectAll}
-                  />
-                  <span className="text-sm font-medium">
-                    Chọn tất cả ({selectedCandidates.length}/{filteredCandidates.length})
-                  </span>
-                </div>
+          {/* Bulk Selection Controls - Always show for selection */}
+          <div className="flex items-center justify-between mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  checked={filteredCandidates.length > 0 && selectedCandidates.length === filteredCandidates.length}
+                  onCheckedChange={handleSelectAll}
+                  disabled={filteredCandidates.length === 0}
+                />
+                <span className="text-sm font-medium">
+                  Chọn tất cả ({selectedCandidates.length}/{filteredCandidates.length})
+                </span>
+                {/* Debug info */}
+                <span className="text-xs text-muted-foreground ml-2">
+                  (Filtered: {filteredCandidates.length}, Role: {profile?.role}, CanDelete: {canDelete ? 'Yes' : 'No'})
+                </span>
+              </div>
 
                 {selectedCandidates.length > 0 && (
                   <>
                     <Button
                       onClick={handleBulkEmail}
-                      variant="ghost"
-                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                      variant="outline"
+                      size="sm"
+                      className="min-h-[40px]"
                     >
                       <Mail className="mr-2 h-4 w-4" />
-                      📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                      Gửi Email ({selectedCandidates.length})
                     </Button>
                     
                     {canDelete && (
                       <Button
                         onClick={handleBulkDelete}
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        variant="destructive"
+                        size="sm"
+                        className="min-h-[40px]"
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                        Xóa ({selectedCandidates.length})
                       </Button>
                     )}
                   </>
@@ -394,7 +400,7 @@ export default function TalentPool() {
                 </Button>
               )}
             </div>
-          )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredCandidates.map((candidate) => {

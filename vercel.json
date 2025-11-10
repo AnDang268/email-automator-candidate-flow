@@ -11,6 +11,9 @@
     },
     "api/ai/providers.js": {
       "maxDuration": 10
+    },
+    "api/ocr/compdf.js": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

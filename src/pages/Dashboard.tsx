@@ -285,7 +285,10 @@ const Dashboard = () => {
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedCandidates(filteredCandidates);
+      // Use correct data source based on active tab
+      const currentTab = searchParams.get('tab') || 'candidates';
+      const currentCandidates = currentTab === "talent-pool" ? talentPoolCandidates : filteredCandidates;
+      setSelectedCandidates(currentCandidates);
     } else {
       setSelectedCandidates([]);
     }
@@ -499,14 +502,6 @@ const Dashboard = () => {
           ]}
           actions={
             <HeaderActionButtonGroup>
-              {can.addCandidate() && (
-                <HeaderActionButton
-                  icon={UserPlus}
-                  onClick={() => setShowAddDialog(true)}
-                >
-                  Thêm ứng viên
-                </HeaderActionButton>
-              )}
               {can.importCandidates() && (
                 <>
                   <HeaderActionButton
@@ -523,12 +518,6 @@ const Dashboard = () => {
                   </HeaderActionButton>
                 </>
               )}
-              <HeaderActionButton
-                icon={Download}
-                onClick={() => setShowExportDialog(true)}
-              >
-                Export báo cáo
-              </HeaderActionButton>
               {selectedCandidates.length > 0 && (
                 <HeaderActionButton
                   icon={Mail}
@@ -536,22 +525,6 @@ const Dashboard = () => {
                 >
                   Gửi email ({selectedCandidates.length})
                 </HeaderActionButton>
-              )}
-              {can.canManageVoteShow() && (
-                <>
-                  <HeaderActionButton
-                    icon={Vote}
-                    onClick={() => navigate('/voting')}
-                  >
-                    Tham gia Voting
-                  </HeaderActionButton>
-                  <HeaderActionButton
-                    icon={Settings}
-                    onClick={() => navigate('/voting/admin')}
-                  >
-                    Quản lý Voting
-                  </HeaderActionButton>
-                </>
               )}
             </HeaderActionButtonGroup>
           }
@@ -609,12 +582,15 @@ const Dashboard = () => {
               const newSearchParams = new URLSearchParams(searchParams);
               newSearchParams.set('tab', value);
               setSearchParams(newSearchParams);
+              
+              // Clear selection when switching tabs to avoid confusion
+              setSelectedCandidates([]);
             }}
             className="w-full"
           >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="candidates">Ứng viên ({candidates?.length || 0})</TabsTrigger>
-              <TabsTrigger value="talent-pool">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
+            <TabsList className="grid w-fit grid-cols-2 h-8">
+              <TabsTrigger value="candidates" className="text-sm px-3 py-1">Ứng viên ({candidates?.length || 0})</TabsTrigger>
+              <TabsTrigger value="talent-pool" className="text-sm px-3 py-1">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
             </TabsList>
             
             <TabsContent value="candidates" className="mt-6">
@@ -755,6 +731,54 @@ const Dashboard = () => {
             </TabsContent>
             
             <TabsContent value="talent-pool" className="mt-6">
+              {/* Bulk Selection and Actions for Talent Pool */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      checked={selectedCandidates.length === talentPoolCandidates.length && talentPoolCandidates.length > 0}
+                      onCheckedChange={handleSelectAll}
+                    />
+                    <span className="text-sm font-medium">
+                      📧 Chọn tất cả để gửi email hàng loạt ({selectedCandidates.length}/{talentPoolCandidates.length})
+                    </span>
+                  </div>
+
+                  {selectedCandidates.length > 0 && (
+                    <>
+                      <Button
+                        onClick={() => setShowBulkEmailDialog(true)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                      >
+                        <Mail className="mr-2 h-4 w-4" />
+                        📧 Gửi Email Hàng Loạt ({selectedCandidates.length})
+                      </Button>
+                      
+                      {can.deleteCandidate() && (
+                        <Button
+                          onClick={handleBulkDelete}
+                          variant="ghost"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          🗑️ Xóa Hàng Loạt ({selectedCandidates.length})
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {selectedCandidates.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedCandidates([])}
+                  >
+                    Bỏ chọn tất cả
+                  </Button>
+                )}
+              </div>
+
               <ListView
                 title="Talent Pool"
                 description="Quản lý ứng viên tiềm năng trong kho tài năng"
