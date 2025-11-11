@@ -65,7 +65,7 @@ export function InterviewRoutingConfig() {
         .from('company_contacts')
         .select('position_code, position_title')
         .not('position_code', 'is', null)
-        .order('position_title');
+        .order('position_title', { ascending: true });
 
       if (error) throw error;
 
