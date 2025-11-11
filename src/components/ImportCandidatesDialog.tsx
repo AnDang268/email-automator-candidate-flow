@@ -798,9 +798,9 @@ export function ImportCandidatesDialog({
           // ⭐ ADDITIONAL VALIDATION: Check if name is reasonable
           const nameWords = enhancedData.full_name.trim().split(/\s+/);
           const hasReasonableName = nameWords.length >= 2 &&
-                                    nameWords.length <= 5 &&
+                                    nameWords.length <= 8 &&
                                     enhancedData.full_name.length >= 5 &&
-                                    enhancedData.full_name.length <= 50;
+                                    enhancedData.full_name.length <= 60;
 
           if (!hasReasonableName) {
             console.error(`❌ REJECTED - Name format unreasonable: "${enhancedData.full_name}" (${nameWords.length} words, ${enhancedData.full_name.length} chars)`);
@@ -1414,9 +1414,9 @@ export function ImportCandidatesDialog({
             // ⭐ VALIDATE NAME FORMAT
             const nameWords = extractedName.trim().split(/\s+/);
             const hasReasonableName = nameWords.length >= 2 &&
-                                      nameWords.length <= 5 &&
+                                      nameWords.length <= 8 &&
                                       extractedName.length >= 5 &&
-                                      extractedName.length <= 50 &&
+                                      extractedName.length <= 60 &&
                                       extractedName !== 'Unknown';
 
             if (!hasReasonableName) {

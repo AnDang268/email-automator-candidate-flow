@@ -383,9 +383,16 @@ const generateAIContent = async (prompt, type = 'general') => {
 // Routes
 app.get('/health', (req, res) => {
   res.json({ 
-    status: 'healthy', 
+    status: 'running', 
     service: 'Email Server with Nodemailer',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    smtp: {
+      user: process.env.SMTP_USER ? `${process.env.SMTP_USER.substring(0, 3)}***@***` : 'not_configured',
+      service: 'gmail'
+    },
+    ocr: {
+      compdf: 'proxy_enabled'
+    }
   });
 });
 
@@ -568,6 +575,62 @@ app.post('/send-email', emailRateLimit, async (req, res) => {
       success: false,
       message: `Failed to send email: ${errorMessage}`,
       error: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+});
+
+// 🔍 CompDF OCR Proxy endpoint (fix CORS issue and 405 error)
+app.post('/ocr/compdf', async (req, res) => {
+  try {
+    const { file, publicKey, secretKey, output_format = 'text', project_name = 'HR' } = req.body;
+
+    console.log('🔍 CompDF OCR proxy request:', {
+      hasFile: !!file,
+      hasKeys: !!(publicKey && secretKey),
+      outputFormat: output_format
+    });
+
+    if (!file || !publicKey || !secretKey) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields: file, publicKey, secretKey'
+      });
+    }
+
+    // Proxy request to CompDF API (updated endpoint)
+    const response = await fetch('https://api.compdf.com/v1/pdf/ocr', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${publicKey}:${secretKey}`
+      },
+      body: JSON.stringify({
+        file,
+        output_format,
+        project_name
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`CompDF API failed: ${response.status} ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    console.log('✅ CompDF OCR success:', {
+      textLength: data.text?.length || 0
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    console.error('❌ CompDF OCR error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'CompDF OCR failed'
     });
   }
 });

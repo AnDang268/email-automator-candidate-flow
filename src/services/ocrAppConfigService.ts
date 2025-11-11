@@ -144,7 +144,7 @@ export class OCRConfigAppService {
         config: {
           publicKey: '',
           secretKey: '',
-          endpoint: 'https://api-dashboard.compdf.com/api/keys/edit-project/11456',
+          endpoint: 'https://api.compdf.com/v1/pdf/ocr',
           projectName: 'HR'
         },
         total_requests: 0,

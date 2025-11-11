@@ -60,7 +60,10 @@
       "Bash(dir:*)",
       "Bash(chmod:*)",
       "Bash(start cmd /k \"npm run dev\")",
-      "Bash(echo:*)"
+      "Bash(echo:*)",
+      "Bash(if [ -f .env ])",
+      "Bash(then grep -E \"DATABASE_URL|SUPABASE_DB|POSTGRES\" .env)",
+      "Bash(else echo \".env file not found\")"
     ],
     "deny": [],
     "ask": [],

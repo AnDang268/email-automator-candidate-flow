@@ -47,7 +47,8 @@ export default async function handler(req, res) {
     }
 
     // Proxy request to CompDF API
-    const compdfResponse = await fetch('https://api-dashboard.compdf.com/api/keys/edit-project/11456', {
+    // Updated to correct CompDF OCR endpoint
+    const compdfResponse = await fetch('https://api.compdf.com/v1/pdf/ocr', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

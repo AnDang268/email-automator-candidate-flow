@@ -20,6 +20,8 @@ import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import type { EvaluationStage } from '@/types/evaluation';
+import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
+import { supabase } from '@/integrations/supabase/client';
 
 interface InterviewerOption {
   id: string;
@@ -105,36 +107,21 @@ export function InterviewSchedulingDialog({
   const loadSuggestedInterviewers = async () => {
     setLoadingInterviewers(true);
     try {
-      // TODO: Call interviewSchedulingService.getSuggestedInterviewers()
-      // For now, mock data
-      const mockInterviewers: InterviewerOption[] = [
-        {
-          id: 'INT001',
-          interviewer_code: 'TL001',
-          full_name: 'Nguyễn Văn A',
-          position_title: 'Technical Lead',
-          email: 'nguyenvana@ktt.com',
-          phone: '0912345678',
-          department_name: 'IT',
-          pendingInterviews: 2
-        },
-        {
-          id: 'INT002',
-          interviewer_code: 'MGR001',
-          full_name: 'Trần Thị B',
-          position_title: 'IT Manager',
-          email: 'tranthib@ktt.com',
-          phone: '0987654321',
-          department_name: 'IT',
-          pendingInterviews: 1
+      // Call interviewSchedulingService.getSuggestedInterviewers()
+      const result = await InterviewSchedulingService.getSuggestedInterviewers(
+        nextStage as 'interview_r1' | 'interview_r2',
+        departmentId
+      );
+
+      if (result.success && result.data) {
+        setInterviewers(result.data);
+
+        // Auto-select first interviewer (least busy)
+        if (result.data.length > 0) {
+          setSelectedInterviewer(result.data[0].id);
         }
-      ];
-
-      setInterviewers(mockInterviewers);
-
-      // Auto-select first interviewer (least busy)
-      if (mockInterviewers.length > 0) {
-        setSelectedInterviewer(mockInterviewers[0].id);
+      } else {
+        toast.error(result.error || 'Không thể tải danh sách người phỏng vấn');
       }
 
     } catch (error) {
@@ -177,29 +164,41 @@ export function InterviewSchedulingDialog({
       const interviewer = interviewers.find(i => i.id === selectedInterviewer);
       if (!interviewer) throw new Error('Interviewer not found');
 
-      // TODO: Call interviewSchedulingService.scheduleInterview()
-      const scheduleData = {
+      // Get candidate email
+      const { data: candidateData } = await supabase
+        .from('candidates')
+        .select('email')
+        .eq('id', candidateId)
+        .single();
+
+      if (!candidateData?.email) {
+        throw new Error('Candidate email not found');
+      }
+
+      // Call interviewSchedulingService.scheduleInterview()
+      const result = await InterviewSchedulingService.scheduleInterview({
         candidateId,
         candidateName,
+        candidateEmail: candidateData.email,
         position,
-        interviewRound: nextStage,
+        interviewRound: nextStage as 'interview_r1' | 'interview_r2',
         scheduledDate: selectedDate,
         scheduledTime: selectedTime,
-        duration: parseInt(duration),
+        durationMinutes: parseInt(duration),
         locationType,
         location: locationType === 'office' ? 'Văn phòng Công ty' : locationDetails,
-        meetingLink: meetingLink || null,
+        meetingLink: meetingLink || undefined,
         interviewerId: interviewer.id,
         interviewerName: interviewer.full_name,
         interviewerEmail: interviewer.email,
+        interviewerPhone: interviewer.phone,
         interviewerRole: interviewer.position_title,
-        notes
-      };
+        notes: notes || undefined
+      });
 
-      console.log('Scheduling interview:', scheduleData);
-
-      // Mock success
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to schedule interview');
+      }
 
       toast.success(`Đã lên lịch phỏng vấn ${STAGE_LABELS[nextStage]}`);
       toast.info(`Email mời đã được gửi đến ${interviewer.full_name}`);
@@ -213,7 +212,7 @@ export function InterviewSchedulingDialog({
 
     } catch (error) {
       console.error('Error scheduling interview:', error);
-      toast.error('Không thể tạo lịch phỏng vấn');
+      toast.error(error instanceof Error ? error.message : 'Không thể tạo lịch phỏng vấn');
     } finally {
       setLoading(false);
     }

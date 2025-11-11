@@ -333,8 +333,8 @@ export class DynamicOCRService {
       // Convert file to base64 for CompDF API
       const base64 = await this.convertPDFToBase64(file);
       
-      // CompDF API endpoint for text extraction
-      const endpoint = 'https://api-dashboard.compdf.com/api/keys/edit-project/11456';
+      // CompDF API endpoint for text extraction (updated)
+      const endpoint = 'https://api.compdf.com/v1/pdf/ocr';
       
       const response = await fetch(endpoint, {
         method: 'POST',

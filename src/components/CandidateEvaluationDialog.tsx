@@ -8,14 +8,20 @@ import { Input } from '@/components/ui/input';
 import { Star, ThumbsUp, ThumbsDown, Clock, Send, Calendar } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { InterviewSchedulingDialog } from './InterviewSchedulingDialog';
+import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
 
 interface CandidateEvaluationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   candidateId: string;
   candidateName?: string;
+  candidateEmail?: string;
+  position?: string;
   applicationId?: string | null;
+  departmentId?: string;
   defaultStage?: 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision';
+  onEvaluationSaved?: () => void;
 }
 
 type EvaluationType = 'accept' | 'reject' | 'hold' | 'forward';
@@ -26,11 +32,19 @@ export function CandidateEvaluationDialog({
   onOpenChange,
   candidateId,
   candidateName = 'ứng viên',
+  candidateEmail = '',
+  position = '',
   applicationId = null,
-  defaultStage = 'screening'
+  departmentId,
+  defaultStage = 'screening',
+  onEvaluationSaved
 }: CandidateEvaluationDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Interview scheduling dialog state
+  const [showInterviewScheduling, setShowInterviewScheduling] = useState(false);
+  const [savedEvaluationId, setSavedEvaluationId] = useState<string | null>(null);
 
   // Form state
   const [evaluationStage, setEvaluationStage] = useState<EvaluationStage>(defaultStage);
@@ -161,9 +175,11 @@ export function CandidateEvaluationDialog({
 
       console.log('💾 [EvaluationDialog] Saving evaluation:', evaluationData);
 
-      const { error: insertError } = await supabase
+      const { data: savedEvaluation, error: insertError } = await supabase
         .from('candidate_evaluations')
-        .insert(evaluationData);
+        .insert(evaluationData)
+        .select()
+        .single();
 
       if (insertError) {
         console.error('❌ [EvaluationDialog] Error saving evaluation:', insertError);
@@ -177,6 +193,24 @@ export function CandidateEvaluationDialog({
         description: `Đã lưu đánh giá cho ${candidateName}`,
       });
 
+      // Check if interview scheduling is required
+      const shouldScheduleInterview =
+        (evaluationType === 'accept' || evaluationType === 'forward') &&
+        (evaluationStage === 'screening' || evaluationStage === 'interview_r1');
+
+      if (shouldScheduleInterview) {
+        const nextRound = InterviewSchedulingService.getNextInterviewRound(evaluationStage);
+        if (nextRound) {
+          // Save evaluation ID and show interview scheduling dialog
+          setSavedEvaluationId(savedEvaluation.id);
+          setShowInterviewScheduling(true);
+          onOpenChange(false);
+          return;
+        }
+      }
+
+      // Call callback if provided
+      onEvaluationSaved?.();
       onOpenChange(false);
     } catch (error) {
       console.error('Failed to save evaluation:', error);
@@ -227,6 +261,7 @@ export function CandidateEvaluationDialog({
   );
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="sticky top-0 bg-white z-10 pb-4">
@@ -429,5 +464,32 @@ export function CandidateEvaluationDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    {/* Interview Scheduling Dialog */}
+    {showInterviewScheduling && savedEvaluationId && (
+      <InterviewSchedulingDialog
+        open={showInterviewScheduling}
+        onOpenChange={(open) => {
+          setShowInterviewScheduling(open);
+          if (!open) {
+            // Reset state when closing
+            setSavedEvaluationId(null);
+            onEvaluationSaved?.();
+          }
+        }}
+        candidateId={candidateId}
+        candidateName={candidateName}
+        position={position}
+        currentStage={evaluationStage}
+        nextStage={InterviewSchedulingService.getNextInterviewRound(evaluationStage) || 'interview_r1'}
+        departmentId={departmentId}
+        onScheduled={() => {
+          setShowInterviewScheduling(false);
+          setSavedEvaluationId(null);
+          onEvaluationSaved?.();
+        }}
+      />
+    )}
+  </>
   );
 }

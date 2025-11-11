@@ -126,8 +126,8 @@ app.post('/ocr/compdf', async (req, res) => {
       });
     }
 
-    // Proxy request to CompDF API
-    const response = await fetch('https://api-dashboard.compdf.com/api/keys/edit-project/11456', {
+    // Proxy request to CompDF API (updated endpoint)
+    const response = await fetch('https://api.compdf.com/v1/pdf/ocr', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

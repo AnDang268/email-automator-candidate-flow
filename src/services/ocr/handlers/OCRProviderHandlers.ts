@@ -168,9 +168,9 @@ const CompDFHandler: OCRHandler = {
 
       // ✅ Use backend proxy to avoid CORS issue
       // Production: Vercel serverless function at /api/ocr/compdf
-      // Development: Local server at localhost:3001
+      // Development: Local server at localhost:3002
       const proxyEndpoint = import.meta.env.VITE_OCR_PROXY_URL ||
-                           (import.meta.env.PROD ? '/api/ocr/compdf' : 'http://localhost:3001/ocr/compdf');
+                           (import.meta.env.PROD ? '/api/ocr/compdf' : 'http://localhost:3002/ocr/compdf');
 
       console.log(`🔗 Using OCR proxy: ${proxyEndpoint} (file size: ${(estimatedBase64Size / 1024 / 1024).toFixed(2)}MB)`);
 
