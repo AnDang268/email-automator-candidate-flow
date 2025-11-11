@@ -148,6 +148,13 @@ export class VietnameseCVExtractor {
           console.log(`🔄 Using filename-based name as it seems more reliable`);
           finalName = nameFromFile;
         }
+        
+        // 🎯 NEW: If OCR result has obvious corruption but filename is clear, prefer filename
+        if (finalName.includes('Hoc Hqc') || finalName.includes('Lé Nh') || finalName.includes('�') || 
+            (finalName.split(' ').length > 5 && nameFromFile.split(' ').length <= 4)) {
+          console.log(`🔄 OCR result appears corrupted, using filename: "${nameFromFile}"`);
+          finalName = nameFromFile;
+        }
       }
     }
     
