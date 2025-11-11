@@ -1265,8 +1265,17 @@ export function ImportCandidatesDialog({
                       throw new Error('Không thể trích xuất tên ứng viên từ CV');
                     }
                     
+                    // More permissive validation - allow candidates without email/phone for manual entry
                     if (!basicFallbackData.email && !basicFallbackData.phone) {
-                      throw new Error('Không tìm thấy email hoặc số điện thoại trong CV');
+                      console.warn('⚠️ CV không có email/phone - tạo candidate với email placeholder');
+                      // Create unique placeholder email to satisfy database constraint
+                      const timestamp = Date.now();
+                      const nameSlug = basicFallbackData.fullName.toLowerCase()
+                        .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // Remove accents
+                        .replace(/[^a-z0-9]/g, '') // Remove special chars
+                        .substring(0, 20);
+                      basicFallbackData.email = `${nameSlug}.${timestamp}@noemail.local`;
+                      console.log('📧 Generated placeholder email:', basicFallbackData.email);
                     }
                     
                     toast({
