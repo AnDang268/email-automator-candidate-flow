@@ -245,9 +245,11 @@ export class InterviewSchedulingService {
           phone,
           extension,
           department_id,
-          is_active
+          is_active,
+          can_be_interviewer
         `)
-        .eq('is_active', true);
+        .eq('is_active', true)
+        .eq('can_be_interviewer', true);
 
       // Filter by department if specified
       if (departmentId) {

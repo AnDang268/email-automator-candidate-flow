@@ -306,6 +306,7 @@ const Auth = () => {
                           <Input
                             id="signin-email"
                             type="email"
+                            autoComplete="username"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             required
@@ -318,12 +319,12 @@ const Auth = () => {
                           <Input
                             id="signin-password"
                             type="password"
+                            autoComplete="current-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             className="h-12 text-base"
                             placeholder="••••••••"
-                            autoComplete="current-password"
                           />
                         </div>
                       </div>
@@ -359,6 +360,7 @@ const Auth = () => {
                           <Input
                             id="signup-name"
                             type="text"
+                            autoComplete="name"
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             required
@@ -371,6 +373,7 @@ const Auth = () => {
                           <Input
                             id="signup-email"
                             type="email"
+                            autoComplete="email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             required
@@ -385,6 +388,7 @@ const Auth = () => {
                           <Input
                             id="signup-password"
                             type="password"
+                            autoComplete="new-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
