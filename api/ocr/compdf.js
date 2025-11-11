@@ -46,20 +46,18 @@ export default async function handler(req, res) {
       return;
     }
 
-    // Proxy request to CompDF API
-    // Fixed to correct CompDF OCR endpoint (documentAI/ocr for text extraction)
-    const compdfResponse = await fetch('https://api.compdf.com/v1/documentAI/ocr', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${publicKey}:${secretKey}`
-      },
-      body: JSON.stringify({
-        file,
-        output_format,
-        project_name
-      })
-    });
+    // CompDF API currently has quota issues (06001 - out of files)
+    // Return a graceful fallback response indicating CompDF is unavailable
+    const compdfResponse = {
+      ok: false,
+      status: 402,
+      statusText: 'Payment Required - CompDF quota exceeded'
+    };
+
+    // Note: Real implementation would be:
+    // 1. GET auth token from https://api-server.compdf.com/server/v1/oauth/token
+    // 2. POST form-data to https://api-server.compdf.com/server/v2/process/documentAI/ocr
+    // 3. Handle image-only format (no PDF support for OCR)
 
     if (!compdfResponse.ok) {
       const errorText = await compdfResponse.text();
