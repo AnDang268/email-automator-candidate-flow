@@ -72,10 +72,26 @@ export default async function handler(req, res) {
 
     const accessToken = authData.data.accessToken;
 
-    // Step 2: Handle file format - CompDF OCR only supports images
-    if (!file.startsWith('data:image/')) {
-      console.log('⚠️ CompDF only supports image files for OCR, not PDF');
-      throw new Error('CompDF OCR only supports image files (PNG, JPG, TIFF), not PDF');
+    // Step 2: Determine file type and endpoint
+    const isPDF = file.startsWith('data:application/pdf') || file.includes('pdf');
+    const isImage = file.startsWith('data:image/');
+    
+    let endpoint, filename, contentType;
+    
+    if (isPDF) {
+      // Use PDF to Editable PDF (with OCR) for PDF files
+      endpoint = 'pdf/editable';
+      filename = 'document.pdf';
+      contentType = 'application/pdf';
+      console.log('📄 Processing PDF with OCR to make it editable...');
+    } else if (isImage) {
+      // Use documentAI/ocr for image files
+      endpoint = 'documentAI/ocr';
+      filename = 'image.png';
+      contentType = 'image/png';
+      console.log('🖼️ Processing image with OCR...');
+    } else {
+      throw new Error('CompDF supports PDF and image files only');
     }
 
     // Step 3: Convert base64 to buffer for form-data
@@ -86,8 +102,8 @@ export default async function handler(req, res) {
     const boundary = `----formdata-${Date.now()}`;
     const formData = [
       `--${boundary}`,
-      'Content-Disposition: form-data; name="file"; filename="image.png"',
-      'Content-Type: image/png',
+      `Content-Disposition: form-data; name="file"; filename="${filename}"`,
+      `Content-Type: ${contentType}`,
       '',
       fileBuffer.toString('binary'),
       `--${boundary}`,
@@ -97,9 +113,9 @@ export default async function handler(req, res) {
       `--${boundary}--`
     ].join('\r\n');
 
-    // Step 5: Call CompDF OCR API
-    console.log('🔍 Calling CompDF OCR API...');
-    const compdfResponse = await fetch('https://api-server.compdf.com/server/v2/process/documentAI/ocr', {
+    // Step 5: Call CompDF API with correct endpoint
+    console.log(`🔍 Calling CompDF ${endpoint} API...`);
+    const compdfResponse = await fetch(`https://api-server.compdf.com/server/v2/process/${endpoint}`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${accessToken}`,
