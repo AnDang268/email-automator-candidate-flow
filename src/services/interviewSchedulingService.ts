@@ -245,12 +245,8 @@ export class InterviewSchedulingService {
           phone,
           extension,
           department_id,
-          can_be_interviewer,
-          can_send_emails,
-          can_be_hr_contact,
           is_active
         `)
-        .eq('can_be_interviewer', true)
         .eq('is_active', true);
 
       // Filter by department if specified
