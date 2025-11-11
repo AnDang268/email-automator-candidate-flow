@@ -46,18 +46,68 @@ export default async function handler(req, res) {
       return;
     }
 
-    // CompDF API currently has quota issues (06001 - out of files)
-    // Return a graceful fallback response indicating CompDF is unavailable
-    const compdfResponse = {
-      ok: false,
-      status: 402,
-      statusText: 'Payment Required - CompDF quota exceeded'
-    };
+    // Step 1: Get CompDF authentication token
+    console.log('🔐 Getting CompDF auth token...');
+    const authResponse = await fetch('https://api-server.compdf.com/server/v1/oauth/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        publicKey,
+        secretKey
+      })
+    });
 
-    // Note: Real implementation would be:
-    // 1. GET auth token from https://api-server.compdf.com/server/v1/oauth/token
-    // 2. POST form-data to https://api-server.compdf.com/server/v2/process/documentAI/ocr
-    // 3. Handle image-only format (no PDF support for OCR)
+    if (!authResponse.ok) {
+      throw new Error(`CompDF auth failed: ${authResponse.status} ${authResponse.statusText}`);
+    }
+
+    const authData = await authResponse.json();
+    console.log('🔐 CompDF auth response:', { code: authData.code, msg: authData.msg });
+    
+    if (authData.code !== '200') {
+      throw new Error(`CompDF auth error: ${authData.msg}`);
+    }
+
+    const accessToken = authData.data.accessToken;
+
+    // Step 2: Handle file format - CompDF OCR only supports images
+    if (!file.startsWith('data:image/')) {
+      console.log('⚠️ CompDF only supports image files for OCR, not PDF');
+      throw new Error('CompDF OCR only supports image files (PNG, JPG, TIFF), not PDF');
+    }
+
+    // Step 3: Convert base64 to buffer for form-data
+    const base64Data = file.includes(',') ? file.split(',')[1] : file;
+    const fileBuffer = Buffer.from(base64Data, 'base64');
+    
+    // Step 4: Create form-data manually (Node.js FormData)
+    const boundary = `----formdata-${Date.now()}`;
+    const formData = [
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="file"; filename="image.png"',
+      'Content-Type: image/png',
+      '',
+      fileBuffer.toString('binary'),
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="language"',
+      '',
+      '1',
+      `--${boundary}--`
+    ].join('\r\n');
+
+    // Step 5: Call CompDF OCR API
+    console.log('🔍 Calling CompDF OCR API...');
+    const compdfResponse = await fetch('https://api-server.compdf.com/server/v2/process/documentAI/ocr', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': `multipart/form-data; boundary=${boundary}`,
+        'Content-Length': Buffer.byteLength(formData)
+      },
+      body: formData
+    });
 
     if (!compdfResponse.ok) {
       const errorText = await compdfResponse.text();
