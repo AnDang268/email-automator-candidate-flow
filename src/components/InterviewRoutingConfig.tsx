@@ -13,10 +13,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
-import { ArrowRight, Plus, X, Save, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Plus, X, Save, RefreshCw, CheckCircle2, Check, ChevronsUpDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface RoutingRule {
   id: string;
@@ -34,16 +37,69 @@ interface RoutingRule {
 
 const STAGE_ORDER = ['screening', 'interview_r1', 'interview_r2', 'final_decision'];
 
+interface PositionOption {
+  value: string;
+  label: string;
+  count?: number;
+}
+
 export function InterviewRoutingConfig() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rules, setRules] = useState<RoutingRule[]>([]);
   const [editingStage, setEditingStage] = useState<string | null>(null);
   const [newRole, setNewRole] = useState<{ [key: string]: string }>({});
+  const [positions, setPositions] = useState<PositionOption[]>([]);
+  const [loadingPositions, setLoadingPositions] = useState(false);
+  const [openCombobox, setOpenCombobox] = useState<{ [key: string]: boolean }>({});
 
   useEffect(() => {
     loadRules();
+    loadPositions();
   }, []);
+
+  const loadPositions = async () => {
+    setLoadingPositions(true);
+    try {
+      const { data, error } = await supabase
+        .from('company_contacts')
+        .select('position_code, position_title')
+        .not('position_code', 'is', null)
+        .order('position_title');
+
+      if (error) throw error;
+
+      // Create unique position options from both position_code and position_title
+      const positionMap = new Map<string, PositionOption>();
+
+      (data || []).forEach(contact => {
+        if (contact.position_code) {
+          const code = contact.position_code.toLowerCase();
+          if (!positionMap.has(code)) {
+            positionMap.set(code, {
+              value: code,
+              label: `${contact.position_code}${contact.position_title ? ` - ${contact.position_title}` : ''}`,
+              count: 1
+            });
+          } else {
+            const existing = positionMap.get(code)!;
+            existing.count = (existing.count || 1) + 1;
+          }
+        }
+      });
+
+      const sortedPositions = Array.from(positionMap.values()).sort((a, b) =>
+        a.label.localeCompare(b.label)
+      );
+
+      setPositions(sortedPositions);
+    } catch (error) {
+      console.error('Error loading positions:', error);
+      toast.error('Không thể tải danh sách vị trí');
+    } finally {
+      setLoadingPositions(false);
+    }
+  };
 
   const loadRules = async () => {
     setLoading(true);
@@ -231,18 +287,98 @@ export function InterviewRoutingConfig() {
 
                   {editingStage === rule.stage && (
                     <div className="flex gap-2">
-                      <Input
-                        placeholder="Nhập tên role (vd: technical_lead, manager)"
-                        value={newRole[rule.stage] || ''}
-                        onChange={(e) => setNewRole({ ...newRole, [rule.stage]: e.target.value })}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            addRole(rule.stage);
-                          }
+                      <Popover
+                        open={openCombobox[rule.stage]}
+                        onOpenChange={(open) => setOpenCombobox({ ...openCombobox, [rule.stage]: open })}
+                      >
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={openCombobox[rule.stage]}
+                            className="flex-1 justify-between"
+                          >
+                            {newRole[rule.stage] || "Chọn vị trí hoặc nhập tên role..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[400px] p-0" align="start">
+                          <Command>
+                            <CommandInput
+                              placeholder="Tìm kiếm vị trí..."
+                              value={newRole[rule.stage] || ''}
+                              onValueChange={(value) => setNewRole({ ...newRole, [rule.stage]: value })}
+                            />
+                            <CommandList>
+                              <CommandEmpty>
+                                {loadingPositions ? (
+                                  <div className="flex items-center justify-center py-6">
+                                    <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+                                    Đang tải...
+                                  </div>
+                                ) : (
+                                  <div className="py-6 text-center text-sm">
+                                    Không tìm thấy vị trí.
+                                    {newRole[rule.stage] && (
+                                      <div className="mt-2">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            addRole(rule.stage);
+                                            setOpenCombobox({ ...openCombobox, [rule.stage]: false });
+                                          }}
+                                        >
+                                          <Plus className="h-4 w-4 mr-2" />
+                                          Thêm "{newRole[rule.stage]}"
+                                        </Button>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </CommandEmpty>
+                              <CommandGroup heading="Vị trí có sẵn">
+                                {positions.map((position) => (
+                                  <CommandItem
+                                    key={position.value}
+                                    value={position.value}
+                                    onSelect={(value) => {
+                                      setNewRole({ ...newRole, [rule.stage]: value });
+                                      addRole(rule.stage);
+                                      setOpenCombobox({ ...openCombobox, [rule.stage]: false });
+                                    }}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        rule.default_roles.includes(position.value)
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    <div className="flex-1">
+                                      <div>{position.label}</div>
+                                      {position.count && position.count > 1 && (
+                                        <div className="text-xs text-muted-foreground">
+                                          {position.count} người
+                                        </div>
+                                      )}
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <Button
+                        onClick={() => {
+                          addRole(rule.stage);
+                          setOpenCombobox({ ...openCombobox, [rule.stage]: false });
                         }}
-                      />
-                      <Button onClick={() => addRole(rule.stage)} size="sm">
+                        size="sm"
+                        disabled={!newRole[rule.stage]?.trim()}
+                      >
                         <Plus className="h-4 w-4" />
                       </Button>
                     </div>
