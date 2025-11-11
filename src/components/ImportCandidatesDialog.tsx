@@ -872,15 +872,26 @@ export function ImportCandidatesDialog({
             const rawText = enhancedData.extractedText || '';
             if (!candidateData.email && rawText) {
               console.warn('⚠️ Email missing from AI extraction, trying regex fallback...');
-              const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
-              if (emailMatch) {
-                candidateData.email = emailMatch[0];
-                console.log('✅ Regex fallback found email:', candidateData.email);
-                toast({
-                  title: "Đã bổ sung email",
-                  description: `Email được phát hiện bằng regex: ${candidateData.email}`,
-                  variant: "default",
+              // Use strict email pattern matching ClientSidePDFParser
+              const emailPattern = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g;
+              const emailMatches = rawText.match(emailPattern);
+              if (emailMatches && emailMatches.length > 0) {
+                // Validate each email found
+                const validEmail = emailMatches.find(email => {
+                  return email.length >= 5 && email.length <= 50 && 
+                         !email.includes('..') && 
+                         !email.includes('.-') && !email.includes('-.') &&
+                         email.split('@').length === 2;
                 });
+                if (validEmail) {
+                  candidateData.email = validEmail;
+                  console.log('✅ Regex fallback found valid email:', candidateData.email);
+                  toast({
+                    title: "Đã bổ sung email",
+                    description: `Email được phát hiện bằng regex: ${candidateData.email}`,
+                    variant: "default",
+                  });
+                }
               }
             }
 
@@ -1221,7 +1232,14 @@ export function ImportCandidatesDialog({
                   
                   // LAST RESORT: Smart regex extraction from raw text
                   try {
-                    const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+                    const emailPattern = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g;
+                    const emailMatches = rawText.match(emailPattern);
+                    const emailMatch = emailMatches && emailMatches.length > 0 ? [emailMatches.find(email => {
+                      return email.length >= 5 && email.length <= 50 && 
+                             !email.includes('..') && 
+                             !email.includes('.-') && !email.includes('-.') &&
+                             email.split('@').length === 2;
+                    })] : null;
                     const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
                     
                     // 🎯 SMART NAME DETECTION (enhanced logic)
@@ -1340,7 +1358,14 @@ export function ImportCandidatesDialog({
                 console.error('❌ Basic OCR extraction failed:', ocrError);
                 
                 // LAST RESORT: Smart regex extraction (inspired by n8n)
-                const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
+                const emailPattern = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g;
+                const emailMatches = rawText.match(emailPattern);
+                const emailMatch = emailMatches && emailMatches.length > 0 ? [emailMatches.find(email => {
+                  return email.length >= 5 && email.length <= 50 && 
+                         !email.includes('..') && 
+                         !email.includes('.-') && !email.includes('-.') &&
+                         email.split('@').length === 2;
+                })] : null;
                 const phoneMatch = rawText.match(/[\d\s\(\)\+\-]{10,}/);
                 
                 // 🎯 SMART NAME DETECTION (from n8n best practice)
@@ -1454,15 +1479,26 @@ export function ImportCandidatesDialog({
             // 🔥 CRITICAL: Apply regex fallback for OCR mode (same as AI mode)
             if ((!candidateData.email || candidateData.email.trim() === '') && rawText) {
               console.warn('⚠️ [OCR Mode] Email missing, trying regex fallback...');
-              const emailMatch = rawText.match(/[\w\.-]+@[\w\.-]+\.\w+/);
-              if (emailMatch) {
-                candidateData.email = emailMatch[0];
-                console.log('✅ [OCR Mode] Regex found email:', candidateData.email);
-                toast({
-                  title: "Đã bổ sung email",
-                  description: `Email: ${candidateData.email}`,
-                  variant: "default",
+              // Use strict email pattern matching ClientSidePDFParser
+              const emailPattern = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g;
+              const emailMatches = rawText.match(emailPattern);
+              if (emailMatches && emailMatches.length > 0) {
+                // Validate each email found
+                const validEmail = emailMatches.find(email => {
+                  return email.length >= 5 && email.length <= 50 && 
+                         !email.includes('..') && 
+                         !email.includes('.-') && !email.includes('-.') &&
+                         email.split('@').length === 2;
                 });
+                if (validEmail) {
+                  candidateData.email = validEmail;
+                  console.log('✅ [OCR Mode] Regex found valid email:', candidateData.email);
+                  toast({
+                    title: "Đã bổ sung email",
+                    description: `Email: ${candidateData.email}`,
+                    variant: "default",
+                  });
+                }
               }
             }
 

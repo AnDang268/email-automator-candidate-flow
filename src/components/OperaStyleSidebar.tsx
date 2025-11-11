@@ -61,6 +61,14 @@ const menuConfig = [
         description: "Tổng hợp đánh giá theo tháng",
         adminOnly: false,
         color: "text-purple-600"
+      },
+      {
+        title: "Cấu hình Routing PV",
+        url: "/interview-routing",
+        icon: Settings,
+        description: "Cấu hình routing phỏng vấn",
+        adminOnly: true,
+        color: "text-blue-600"
       }
     ]
   },

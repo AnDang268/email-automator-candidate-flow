@@ -101,24 +101,36 @@ interface ServiceResult<T> {
 }
 
 // ============================================================================
-// Interview Routing Rules
+// Interview Routing Rules (Cache)
 // ============================================================================
 
-const INTERVIEW_ROUTING_RULES = {
+interface RoutingRule {
+  nextStage: EvaluationStage | null;
+  requiresInterviewer: boolean;
+  defaultRoles: string[];
+}
+
+// In-memory cache for routing rules
+let cachedRoutingRules: Record<string, RoutingRule> | null = null;
+let lastCacheTime: number = 0;
+const CACHE_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+
+// Fallback hardcoded rules (used if database is unavailable)
+const FALLBACK_ROUTING_RULES: Record<string, RoutingRule> = {
   screening: {
     nextStage: 'interview_r1' as const,
     requiresInterviewer: true,
-    defaultRoles: ['technical_lead', 'senior_developer', 'team_lead']
+    defaultRoles: ['technical_lead', 'senior_developer', 'team_lead', 'manager']
   },
   interview_r1: {
     nextStage: 'interview_r2' as const,
     requiresInterviewer: true,
-    defaultRoles: ['manager', 'director', 'department_head']
+    defaultRoles: ['manager', 'director', 'department_head', 'technical_lead']
   },
   interview_r2: {
     nextStage: 'final_decision' as const,
     requiresInterviewer: false,
-    defaultRoles: ['hr_admin', 'hr_manager']
+    defaultRoles: ['director', 'ceo', 'department_head', 'hr_manager']
   },
   final_decision: {
     nextStage: null,
@@ -134,6 +146,68 @@ const INTERVIEW_ROUTING_RULES = {
 export class InterviewSchedulingService {
 
   // ==========================================================================
+  // Routing Rules Management
+  // ==========================================================================
+
+  /**
+   * Load routing rules from database (with caching)
+   */
+  private static async loadRoutingRules(): Promise<Record<string, RoutingRule>> {
+    // Return cached rules if still valid
+    const now = Date.now();
+    if (cachedRoutingRules && (now - lastCacheTime) < CACHE_DURATION_MS) {
+      return cachedRoutingRules;
+    }
+
+    try {
+      console.log('[InterviewScheduling] Loading routing rules from database...');
+
+      const { data, error } = await supabase
+        .from('interview_routing_rules')
+        .select('*')
+        .eq('is_active', true);
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        console.warn('[InterviewScheduling] No routing rules found, using fallback');
+        return FALLBACK_ROUTING_RULES;
+      }
+
+      // Transform database rules to service format
+      const rules: Record<string, RoutingRule> = {};
+      for (const rule of data) {
+        rules[rule.stage] = {
+          nextStage: rule.next_stage as EvaluationStage | null,
+          requiresInterviewer: rule.requires_interviewer,
+          defaultRoles: Array.isArray(rule.default_roles) ? rule.default_roles : []
+        };
+      }
+
+      // Cache the rules
+      cachedRoutingRules = rules;
+      lastCacheTime = now;
+
+      console.log('[InterviewScheduling] Routing rules loaded:', Object.keys(rules));
+      return rules;
+
+    } catch (error) {
+      console.error('[InterviewScheduling] Error loading routing rules:', error);
+      console.warn('[InterviewScheduling] Using fallback routing rules');
+      return FALLBACK_ROUTING_RULES;
+    }
+  }
+
+  /**
+   * Clear routing rules cache (call after updating rules)
+   */
+  static clearRoutingCache(): void {
+    cachedRoutingRules = null;
+    lastCacheTime = 0;
+    console.log('[InterviewScheduling] Routing rules cache cleared');
+  }
+
+  // ==========================================================================
   // Auto-Assign Interviewer
   // ==========================================================================
 
@@ -145,9 +219,10 @@ export class InterviewSchedulingService {
     departmentId?: string
   ): Promise<ServiceResult<InterviewerOption[]>> {
     try {
-      // Get current stage routing rules
+      // Get current stage routing rules from database
+      const allRules = await this.loadRoutingRules();
       const currentStage = nextRound === 'interview_r1' ? 'screening' : 'interview_r1';
-      const routingRule = INTERVIEW_ROUTING_RULES[currentStage];
+      const routingRule = allRules[currentStage];
 
       if (!routingRule.requiresInterviewer) {
         return {
@@ -647,9 +722,12 @@ export class InterviewSchedulingService {
 
   /**
    * Get next interview round based on current stage
+   * Note: This is synchronous for backward compatibility, uses cached rules
    */
   static getNextInterviewRound(currentStage: EvaluationStage): 'interview_r1' | 'interview_r2' | null {
-    const rule = INTERVIEW_ROUTING_RULES[currentStage];
+    // Use cached rules if available, otherwise fallback
+    const rules = cachedRoutingRules || FALLBACK_ROUTING_RULES;
+    const rule = rules[currentStage];
     return rule?.nextStage === 'interview_r1' || rule?.nextStage === 'interview_r2'
       ? rule.nextStage
       : null;
@@ -657,8 +735,11 @@ export class InterviewSchedulingService {
 
   /**
    * Check if stage requires interviewer
+   * Note: This is synchronous for backward compatibility, uses cached rules
    */
   static requiresInterviewer(stage: EvaluationStage): boolean {
-    return INTERVIEW_ROUTING_RULES[stage]?.requiresInterviewer || false;
+    // Use cached rules if available, otherwise fallback
+    const rules = cachedRoutingRules || FALLBACK_ROUTING_RULES;
+    return rules[stage]?.requiresInterviewer || false;
   }
 }

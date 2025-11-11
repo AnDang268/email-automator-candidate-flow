@@ -604,7 +604,7 @@ const Dashboard = () => {
                         onCheckedChange={handleSelectAll}
                       />
                       <span className="text-sm font-medium">
-                        📧 Chọn tất cả để gửi email hàng loạt ({selectedCandidates.length}/{filteredCandidates.length})
+                        📧 Chọn tất cả ({selectedCandidates.length}/{filteredCandidates.length})
                       </span>
                     </div>
 
@@ -740,7 +740,7 @@ const Dashboard = () => {
                       onCheckedChange={handleSelectAll}
                     />
                     <span className="text-sm font-medium">
-                      📧 Chọn tất cả để gửi email hàng loạt ({selectedCandidates.length}/{talentPoolCandidates.length})
+                      📧 Chọn tất cả ({selectedCandidates.length}/{talentPoolCandidates.length})
                     </span>
                   </div>
 
