@@ -245,11 +245,6 @@ export class InterviewSchedulingService {
           phone,
           extension,
           department_id,
-          departments (
-            id,
-            code,
-            name
-          ),
           can_be_interviewer,
           can_send_emails,
           can_be_hr_contact,
