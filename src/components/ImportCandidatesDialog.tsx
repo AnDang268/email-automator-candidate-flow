@@ -614,6 +614,9 @@ export function ImportCandidatesDialog({
     setOcrStage("");
     setOcrConfidence(null);
 
+    // ⚡ TIMEOUT PROTECTION: Set max import time per file
+    const IMPORT_TIMEOUT_MS = 45000; // 45 seconds per file (under Vercel 60s limit)
+
     try {
       // Pre-import validation and preparation
       const prepared = await PDFImportFixService.prepareForImport();
@@ -659,6 +662,8 @@ export function ImportCandidatesDialog({
         let result: ImportResult = { success: 0, failed: 0, duplicates: 0, errors: [] };
 
         try {
+          // ⚡ PROCESS WITH TIMEOUT PROTECTION
+          const processFile = async (): Promise<ImportResult> => {
           // ✅ NEW: CONFIG-DRIVEN AI DECISION (replacing hardcoded logic)
           // First extract text to make unified config decision
           let extractedText = '';

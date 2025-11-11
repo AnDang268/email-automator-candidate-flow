@@ -43,61 +43,57 @@ interface PositionOption {
   count?: number;
 }
 
+interface Interviewer {
+  id: string;
+  employee_code: string;
+  full_name: string;
+  position_title: string | null;
+  position_code: string | null;
+  email: string | null;
+  department_id: string | null;
+}
+
 export function InterviewRoutingConfig() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rules, setRules] = useState<RoutingRule[]>([]);
   const [editingStage, setEditingStage] = useState<string | null>(null);
-  const [newRole, setNewRole] = useState<{ [key: string]: string }>({});
-  const [positions, setPositions] = useState<PositionOption[]>([]);
-  const [loadingPositions, setLoadingPositions] = useState(false);
-  const [openCombobox, setOpenCombobox] = useState<{ [key: string]: boolean }>({});
+  const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
+  const [loadingInterviewers, setLoadingInterviewers] = useState(false);
+  const [searchTerm, setSearchTerm] = useState<{ [key: string]: string }>({});
 
   useEffect(() => {
     loadRules();
-    loadPositions();
+    loadInterviewers();
   }, []);
 
-  const loadPositions = async () => {
-    setLoadingPositions(true);
+  const loadInterviewers = async () => {
+    setLoadingInterviewers(true);
     try {
       const { data, error } = await supabase
         .from('company_contacts')
-        .select('position_code, position_title')
-        .not('position_code', 'is', null)
-        .order('position_title', { ascending: true });
+        .select(`
+          id,
+          employee_code,
+          full_name,
+          position_title,
+          position_code,
+          email,
+          department_id
+        `)
+        .eq('is_active', true)
+        .eq('can_be_interviewer', true)
+        .order('full_name', { ascending: true });
 
       if (error) throw error;
 
-      // Create unique position options from both position_code and position_title
-      const positionMap = new Map<string, PositionOption>();
-
-      (data || []).forEach(contact => {
-        if (contact.position_code) {
-          const code = contact.position_code.toLowerCase();
-          if (!positionMap.has(code)) {
-            positionMap.set(code, {
-              value: code,
-              label: `${contact.position_code}${contact.position_title ? ` - ${contact.position_title}` : ''}`,
-              count: 1
-            });
-          } else {
-            const existing = positionMap.get(code)!;
-            existing.count = (existing.count || 1) + 1;
-          }
-        }
-      });
-
-      const sortedPositions = Array.from(positionMap.values()).sort((a, b) =>
-        a.label.localeCompare(b.label)
-      );
-
-      setPositions(sortedPositions);
+      console.log('Loaded interviewers:', data);
+      setInterviewers(data || []);
     } catch (error) {
-      console.error('Error loading positions:', error);
-      toast.error('Không thể tải danh sách vị trí');
+      console.error('Error loading interviewers:', error);
+      toast.error('Không thể tải danh sách người phỏng vấn');
     } finally {
-      setLoadingPositions(false);
+      setLoadingInterviewers(false);
     }
   };
 
@@ -168,35 +164,33 @@ export function InterviewRoutingConfig() {
     );
   };
 
-  const addRole = (stage: string) => {
-    const role = newRole[stage]?.trim();
-    if (!role) {
-      toast.error('Vui lòng nhập tên role');
-      return;
-    }
-
+  const toggleInterviewer = (stage: string, employeeCode: string) => {
     const rule = rules.find(r => r.stage === stage);
     if (!rule) return;
 
-    if (rule.default_roles.includes(role)) {
-      toast.error('Role này đã tồn tại');
-      return;
+    const isSelected = rule.default_roles.includes(employeeCode);
+
+    if (isSelected) {
+      updateRule(stage, {
+        default_roles: rule.default_roles.filter(code => code !== employeeCode)
+      });
+    } else {
+      updateRule(stage, {
+        default_roles: [...rule.default_roles, employeeCode]
+      });
     }
-
-    updateRule(stage, {
-      default_roles: [...rule.default_roles, role]
-    });
-
-    setNewRole({ ...newRole, [stage]: '' });
   };
 
-  const removeRole = (stage: string, roleToRemove: string) => {
-    const rule = rules.find(r => r.stage === stage);
-    if (!rule) return;
+  const getFilteredInterviewers = (stage: string) => {
+    const search = searchTerm[stage]?.toLowerCase() || '';
+    if (!search) return interviewers;
 
-    updateRule(stage, {
-      default_roles: rule.default_roles.filter(role => role !== roleToRemove)
-    });
+    return interviewers.filter(interviewer =>
+      interviewer.full_name.toLowerCase().includes(search) ||
+      interviewer.employee_code.toLowerCase().includes(search) ||
+      interviewer.position_title?.toLowerCase().includes(search) ||
+      interviewer.email?.toLowerCase().includes(search)
+    );
   };
 
   if (loading) {
@@ -265,127 +259,108 @@ export function InterviewRoutingConfig() {
             </CardHeader>
 
             <CardContent className="space-y-6">
-              {/* Roles configuration */}
+              {/* Interviewers configuration */}
               {rule.requires_interviewer && (
                 <div className="space-y-3">
-                  <Label>Các role có thể phỏng vấn ở vòng này</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {rule.default_roles.map((role) => (
-                      <Badge key={role} variant="outline" className="gap-2 pr-1">
-                        {role}
-                        {editingStage === rule.stage && (
-                          <button
-                            onClick={() => removeRole(rule.stage, role)}
-                            className="hover:bg-destructive/20 rounded-full p-0.5"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        )}
-                      </Badge>
-                    ))}
+                  <div className="flex items-center justify-between">
+                    <Label>Người phỏng vấn cho vòng này ({rule.default_roles.length} đã chọn)</Label>
+                    {editingStage === rule.stage && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => updateRule(rule.stage, { default_roles: [] })}
+                      >
+                        <X className="h-4 w-4 mr-2" />
+                        Bỏ chọn tất cả
+                      </Button>
+                    )}
                   </div>
 
+                  {/* Search bar */}
                   {editingStage === rule.stage && (
-                    <div className="flex gap-2">
-                      <Popover
-                        open={openCombobox[rule.stage]}
-                        onOpenChange={(open) => setOpenCombobox({ ...openCombobox, [rule.stage]: open })}
-                      >
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={openCombobox[rule.stage]}
-                            className="flex-1 justify-between"
-                          >
-                            {newRole[rule.stage] || "Chọn vị trí hoặc nhập tên role..."}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[400px] p-0" align="start">
-                          <Command>
-                            <CommandInput
-                              placeholder="Tìm kiếm vị trí..."
-                              value={newRole[rule.stage] || ''}
-                              onValueChange={(value) => setNewRole({ ...newRole, [rule.stage]: value })}
-                            />
-                            <CommandList>
-                              <CommandEmpty>
-                                {loadingPositions ? (
-                                  <div className="flex items-center justify-center py-6">
-                                    <RefreshCw className="h-4 w-4 animate-spin mr-2" />
-                                    Đang tải...
-                                  </div>
-                                ) : (
-                                  <div className="py-6 text-center text-sm">
-                                    Không tìm thấy vị trí.
-                                    {newRole[rule.stage] && (
-                                      <div className="mt-2">
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          onClick={() => {
-                                            addRole(rule.stage);
-                                            setOpenCombobox({ ...openCombobox, [rule.stage]: false });
-                                          }}
-                                        >
-                                          <Plus className="h-4 w-4 mr-2" />
-                                          Thêm "{newRole[rule.stage]}"
-                                        </Button>
-                                      </div>
-                                    )}
-                                  </div>
-                                )}
-                              </CommandEmpty>
-                              <CommandGroup heading="Vị trí có sẵn">
-                                {positions.map((position) => (
-                                  <CommandItem
-                                    key={position.value}
-                                    value={position.value}
-                                    onSelect={(value) => {
-                                      setNewRole({ ...newRole, [rule.stage]: value });
-                                      addRole(rule.stage);
-                                      setOpenCombobox({ ...openCombobox, [rule.stage]: false });
-                                    }}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        "mr-2 h-4 w-4",
-                                        rule.default_roles.includes(position.value)
-                                          ? "opacity-100"
-                                          : "opacity-0"
-                                      )}
-                                    />
-                                    <div className="flex-1">
-                                      <div>{position.label}</div>
-                                      {position.count && position.count > 1 && (
-                                        <div className="text-xs text-muted-foreground">
-                                          {position.count} người
-                                        </div>
-                                      )}
-                                    </div>
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                      <Button
-                        onClick={() => {
-                          addRole(rule.stage);
-                          setOpenCombobox({ ...openCombobox, [rule.stage]: false });
-                        }}
-                        size="sm"
-                        disabled={!newRole[rule.stage]?.trim()}
-                      >
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    <Input
+                      placeholder="Tìm kiếm theo tên, mã NV, vị trí, email..."
+                      value={searchTerm[rule.stage] || ''}
+                      onChange={(e) => setSearchTerm({ ...searchTerm, [rule.stage]: e.target.value })}
+                      className="mb-2"
+                    />
                   )}
 
+                  {/* Interviewer list */}
+                  <div className="border rounded-lg divide-y max-h-[400px] overflow-y-auto">
+                    {loadingInterviewers ? (
+                      <div className="flex items-center justify-center py-8">
+                        <RefreshCw className="h-5 w-5 animate-spin mr-2" />
+                        <span className="text-sm text-muted-foreground">Đang tải danh sách...</span>
+                      </div>
+                    ) : getFilteredInterviewers(rule.stage).length === 0 ? (
+                      <div className="py-8 text-center text-sm text-muted-foreground">
+                        {searchTerm[rule.stage] ? 'Không tìm thấy người phỏng vấn phù hợp' : 'Chưa có người phỏng vấn nào'}
+                      </div>
+                    ) : (
+                      getFilteredInterviewers(rule.stage).map((interviewer) => {
+                        const isSelected = rule.default_roles.includes(interviewer.employee_code);
+                        return (
+                          <div
+                            key={interviewer.id}
+                            className={cn(
+                              "p-3 hover:bg-accent/50 transition-colors",
+                              editingStage === rule.stage ? "cursor-pointer" : "",
+                              isSelected ? "bg-accent/30" : ""
+                            )}
+                            onClick={() => {
+                              if (editingStage === rule.stage) {
+                                toggleInterviewer(rule.stage, interviewer.employee_code);
+                              }
+                            }}
+                          >
+                            <div className="flex items-start gap-3">
+                              {editingStage === rule.stage && (
+                                <div className="flex items-center h-5 mt-0.5">
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={(e) => {
+                                      e.stopPropagation();
+                                      toggleInterviewer(rule.stage, interviewer.employee_code);
+                                    }}
+                                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                  />
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium">{interviewer.full_name}</span>
+                                  <Badge variant="secondary" className="text-xs">
+                                    {interviewer.employee_code}
+                                  </Badge>
+                                  {isSelected && editingStage !== rule.stage && (
+                                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                  )}
+                                </div>
+                                <div className="text-sm text-muted-foreground mt-1">
+                                  {interviewer.position_title && (
+                                    <span>{interviewer.position_title}</span>
+                                  )}
+                                  {interviewer.position_code && (
+                                    <span className="ml-2 text-xs">({interviewer.position_code})</span>
+                                  )}
+                                </div>
+                                {interviewer.email && (
+                                  <div className="text-xs text-muted-foreground mt-0.5">
+                                    {interviewer.email}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
                   <p className="text-xs text-muted-foreground">
-                    💡 Hệ thống sẽ match với position_code hoặc position_title trong company_contacts
+                    💡 Danh sách chỉ hiển thị những người được đánh dấu "Có thể phỏng vấn" trong Danh mục
                   </p>
                 </div>
               )}
@@ -470,10 +445,11 @@ export function InterviewRoutingConfig() {
             <div className="space-y-2">
               <p className="font-medium text-blue-900">Hướng dẫn sử dụng</p>
               <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                <li>Các role sẽ được match linh hoạt với position_code và position_title trong company_contacts</li>
-                <li>Ví dụ: role "manager" sẽ match với "IT_MANAGER", "PROJECT_MANAGER", "Manager"</li>
+                <li>Chọn người phỏng vấn cho từng vòng bằng cách tick checkbox</li>
+                <li>Chỉ những người được đánh dấu "Có thể phỏng vấn" trong Danh mục mới xuất hiện</li>
                 <li>Auto-assign sẽ tự động chọn người có ít lịch phỏng vấn nhất (load balancing)</li>
-                <li>Nếu không có ai match role, hệ thống sẽ hiển thị tất cả người có thể phỏng vấn</li>
+                <li>Có thể tìm kiếm theo tên, mã NV, vị trí, hoặc email</li>
+                <li>Dữ liệu được lưu vào database dưới dạng mã nhân viên (employee_code)</li>
               </ul>
             </div>
           </div>
