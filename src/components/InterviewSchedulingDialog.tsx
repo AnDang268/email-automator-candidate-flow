@@ -107,11 +107,23 @@ export function InterviewSchedulingDialog({
   const loadSuggestedInterviewers = async () => {
     setLoadingInterviewers(true);
     try {
+      console.log('[InterviewSchedulingDialog] Loading interviewers for:', {
+        nextStage,
+        departmentId
+      });
+
       // Call interviewSchedulingService.getSuggestedInterviewers()
       const result = await InterviewSchedulingService.getSuggestedInterviewers(
         nextStage as 'interview_r1' | 'interview_r2',
         departmentId
       );
+
+      console.log('[InterviewSchedulingDialog] Service result:', {
+        success: result.success,
+        dataCount: result.data?.length || 0,
+        error: result.error,
+        sampleData: result.data?.slice(0, 2)
+      });
 
       if (result.success && result.data) {
         setInterviewers(result.data);
@@ -119,13 +131,18 @@ export function InterviewSchedulingDialog({
         // Auto-select first interviewer (least busy)
         if (result.data.length > 0) {
           setSelectedInterviewer(result.data[0].id);
+          console.log('[InterviewSchedulingDialog] Auto-selected:', result.data[0].full_name);
+        } else {
+          console.warn('[InterviewSchedulingDialog] No interviewers returned');
+          toast.warning('Không tìm thấy người phỏng vấn phù hợp. Vui lòng kiểm tra cấu hình.');
         }
       } else {
+        console.error('[InterviewSchedulingDialog] Service error:', result.error);
         toast.error(result.error || 'Không thể tải danh sách người phỏng vấn');
       }
 
     } catch (error) {
-      console.error('Error loading interviewers:', error);
+      console.error('[InterviewSchedulingDialog] Exception:', error);
       toast.error('Không thể tải danh sách người phỏng vấn');
     } finally {
       setLoadingInterviewers(false);

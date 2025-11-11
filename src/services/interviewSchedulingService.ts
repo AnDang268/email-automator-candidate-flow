@@ -201,11 +201,31 @@ export class InterviewSchedulingService {
       }
 
       // Filter by position roles for this round
-      const filteredContacts = contacts.filter(contact =>
-        routingRule.defaultRoles.some(role =>
-          contact.position_code?.toLowerCase().includes(role.toLowerCase())
-        )
-      );
+      // More flexible matching: check both position_code and position_title
+      const filteredContacts = contacts.filter(contact => {
+        const positionCode = contact.position_code?.toLowerCase() || '';
+        const positionTitle = contact.position_title?.toLowerCase() || '';
+
+        return routingRule.defaultRoles.some(role => {
+          const roleWords = role.toLowerCase().replace(/_/g, ' ').split(' ');
+
+          // Match if position code or title contains any of the role words
+          return roleWords.some(word =>
+            positionCode.includes(word) || positionTitle.includes(word)
+          );
+        });
+      });
+
+      console.log('[InterviewScheduling] Filter results:', {
+        totalContacts: contacts.length,
+        filteredCount: filteredContacts.length,
+        routingRoles: routingRule.defaultRoles,
+        contactSample: contacts.slice(0, 3).map(c => ({
+          name: c.full_name,
+          code: c.position_code,
+          title: c.position_title
+        }))
+      });
 
       // If no one matches the roles, use all available interviewers
       const interviewerContacts = filteredContacts.length > 0 ? filteredContacts : contacts;
