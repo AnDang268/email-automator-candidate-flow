@@ -125,18 +125,10 @@ CREATE POLICY "Allow HR admins to modify routing rules"
   FOR ALL
   TO authenticated
   USING (
-    EXISTS (
-      SELECT 1 FROM user_profiles
-      WHERE user_profiles.id = auth.uid()
-        AND user_profiles.role IN ('admin', 'hr_admin', 'hr_manager')
-    )
+    (auth.jwt() ->> 'role') IN ('admin', 'hr_admin', 'hr_manager')
   )
   WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM user_profiles
-      WHERE user_profiles.id = auth.uid()
-        AND user_profiles.role IN ('admin', 'hr_admin', 'hr_manager')
-    )
+    (auth.jwt() ->> 'role') IN ('admin', 'hr_admin', 'hr_manager')
   );
 
 -- Grant permissions
