@@ -915,6 +915,8 @@ export function ImportCandidatesDialog({
               const phonePatterns = [
                 /(?:^|\s)(0[0-9]{9,10})(?:\s|$)/,  // 0xxxxxxxxx
                 /(?:^|\s)(\+?84[0-9]{9,10})(?:\s|$)/,  // +84xxxxxxxxx
+                /(?:^|\s)(0[0-9\s]{11,15})(?:\s|$)/,  // 0xxx xxx xxx (with spaces)
+                /(0[0-9]{3}\s[0-9]{3}\s[0-9]{3})/,  // 0372 216 415 format
               ];
               
               for (const pattern of phonePatterns) {
@@ -1661,6 +1663,16 @@ export function ImportCandidatesDialog({
       clearInterval(progressInterval);
       setUploadProgress(100);
 
+          return result;
+          }; // End processFile function definition
+
+          // ⚡ EXECUTE WITH TIMEOUT PROTECTION
+          const timeoutPromise = new Promise<ImportResult>((_, reject) => {
+            setTimeout(() => reject(new Error(`File processing timeout after ${IMPORT_TIMEOUT_MS/1000}s`)), IMPORT_TIMEOUT_MS);
+          });
+
+          result = await Promise.race([processFile(), timeoutPromise]);
+
         } catch (fileError) {
           // Handle error for individual file with enhanced logging
           console.error(`❌ Error processing file ${fileIndex + 1}/${selectedFiles.length}:`, {
@@ -1672,16 +1684,17 @@ export function ImportCandidatesDialog({
             stack: fileError instanceof Error ? fileError.stack : undefined
           });
           
-          result.failed++;
+          result = { success: 0, failed: 1, duplicates: 0, errors: [] };
           const errorMsg = fileError instanceof Error ? fileError.message : 'Unknown error';
           result.errors.push(`${currentFile.name}: ${errorMsg}`);
           
-          // Show detailed error toast
+          // Enhanced error message for timeout
+          const isTimeout = errorMsg.includes('timeout');
           toast({
-            title: `❌ Lỗi xử lý file ${fileIndex + 1}`,
-            description: `${currentFile.name}: ${errorMsg}`,
+            title: `❌ ${isTimeout ? 'Timeout' : 'Lỗi'} xử lý file ${fileIndex + 1}`,
+            description: `${currentFile.name}: ${isTimeout ? 'File quá lớn/phức tạp. Thử chia nhỏ CV hoặc giảm AI mode.' : errorMsg}`,
             variant: "destructive",
-            duration: 8000,
+            duration: isTimeout ? 12000 : 8000,
           });
           
           clearInterval(progressInterval);
