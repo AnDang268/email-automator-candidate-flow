@@ -303,7 +303,7 @@ const OCRSpaceHandler: OCRHandler = {
     formData.append('file', pdfBlob, file.name);
     
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 45000);
+    const timeoutId = setTimeout(() => controller.abort(), 120000); // 120 second timeout (increased from 45s for large PDFs)
     
     try {
       const response = await fetch('https://api.ocr.space/parse/image', {
@@ -339,7 +339,7 @@ const OCRSpaceHandler: OCRHandler = {
       clearTimeout(timeoutId);
       
       if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new Error('OCR.space request timed out after 45 seconds');
+        throw new Error('OCR.space request timed out after 120 seconds');
       }
       
       throw error;

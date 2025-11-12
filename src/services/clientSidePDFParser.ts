@@ -23,6 +23,67 @@ export interface ExtractedCVData {
  */
 export class ClientSidePDFParser {
   /**
+   * Detect if extracted text contains garbled characters due to font encoding issues
+   * Common with Vietnamese PDFs using custom/composite fonts
+   */
+  private static isTextGarbled(text: string): boolean {
+    if (!text || text.length < 10) return false;
+
+    // Check first 500 characters for garbled patterns (where names/contact info usually are)
+    const sample = text.substring(0, 500);
+    const words = sample.split(/\s+/);
+
+    // Pattern 1: Mixed case gibberish (e.g., "Bii", "Lé", "Hoc", "Hqc")
+    const mixedCaseGibberish = words.filter(word =>
+      word.length >= 2 &&
+      /[a-z]+[A-Z]+[a-z]*|[A-Z]+[a-z]+[A-Z]+/.test(word) && // Mixed case patterns
+      !/^[A-Z][a-z]+$/.test(word) && // Exclude normal capitalized words
+      !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ]/.test(word) // No Vietnamese chars
+    ).length;
+
+    // Pattern 2: Very short alphanumeric sequences (e.g., "2gX2", "TINj4", "xAqD")
+    const shortAlphanumeric = words.filter(word =>
+      /^[a-zA-Z]{1,2}[0-9]+$|^[0-9]+[a-zA-Z]{1,2}$/.test(word) ||
+      (word.length <= 4 && /[A-Z]{2,}/.test(word) && /[a-z]/.test(word))
+    ).length;
+
+    // Pattern 3: Excessive short random-looking words
+    const shortWeirdWords = words.filter(word =>
+      word.length === 2 &&
+      /^[a-zA-Z]+$/.test(word) &&
+      // Exclude common English/Vietnamese words
+      !['is', 'to', 'in', 'on', 'at', 'by', 'it', 'or', 'of', 'an', 'as', 'be', 'he', 'we', 'my', 'so', 'do', 'if', 'up', 'us', 'no', 'go', 'me', 'cv', 'id', 'Cv', 'CV', 'Id', 'ID'].includes(word)
+    ).length;
+
+    const garbageRatio = (mixedCaseGibberish + shortAlphanumeric + shortWeirdWords) / Math.max(words.length, 1);
+
+    // Check for valid Vietnamese name patterns
+    const hasVietnameseName = /[ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]{2,}/i.test(sample);
+    const hasValidEmail = /@(gmail|yahoo|outlook|hotmail|[\w-]+\.[\w-]+)\.com/i.test(sample);
+    const hasValidPhone = /(0|\+84)[1-9][0-9]{8,9}/.test(sample);
+
+    console.log('🔍 Garbled text detection:', {
+      sampleLength: sample.length,
+      totalWords: words.length,
+      mixedCaseGibberish,
+      shortAlphanumeric,
+      shortWeirdWords,
+      garbageRatio: garbageRatio.toFixed(2),
+      hasVietnameseName,
+      hasValidEmail,
+      hasValidPhone,
+      isGarbled: garbageRatio > 0.15 && !hasVietnameseName
+    });
+
+    // Text is garbled if:
+    // 1. High garbage ratio (> 15%)
+    // 2. No valid Vietnamese characters in names
+    // 3. OR high garbage ratio but has some valid info (phone/email) but no Vietnamese name
+    return (garbageRatio > 0.15 && !hasVietnameseName) ||
+           (garbageRatio > 0.25);
+  }
+
+  /**
    * Enhanced PDF processing with OCR support for image-based PDFs
    */
   static async processEnhancedPDFFile(file: File): Promise<ExtractedCVData> {
@@ -61,7 +122,15 @@ export class ClientSidePDFParser {
         processingMethod = "legacy-text-extraction";
       }
 
-      // Step 3: Check if this is an image-based PDF (only if text extraction produced poor results)
+      // Step 3: Check if extracted text is garbled due to font encoding issues
+      const isGarbled = this.isTextGarbled(extractedText);
+
+      if (isGarbled) {
+        console.warn('⚠️ GARBLED TEXT DETECTED! Text extraction produced garbled characters, likely due to PDF font encoding issues.');
+        console.log('🔄 Forcing OCR processing to extract correct text...');
+      }
+
+      // Step 4: Check if this is an image-based PDF (only if text extraction produced poor results)
       const isImageBased =
         OCRService.isImageBasedPDF(extractedText) ||
         file.name.toLowerCase().includes('scan') ||
@@ -72,18 +141,23 @@ export class ClientSidePDFParser {
       console.log(`🔍 OCR Decision Analysis:`, {
         fileName: file.name,
         extractedTextLength: extractedText.length,
+        isGarbled,
         isImageBasedPDF: OCRService.isImageBasedPDF(extractedText),
         hasImageKeywords: file.name.toLowerCase().includes('scan') || file.name.toLowerCase().includes('image') || file.name.toLowerCase().includes('scanned'),
         ocrThreshold: ocrThreshold.minCharacters * 2,
-        shouldTriggerOCR: isImageBased || extractedText.length < ocrThreshold.minCharacters * 2
+        shouldTriggerOCR: isGarbled || isImageBased || extractedText.length < ocrThreshold.minCharacters * 2
       });
 
-      if (isImageBased || extractedText.length < ocrThreshold.minCharacters * 2) {
-        console.log("🖼️ Image-based PDF detected or poor text extraction, attempting OCR...");
+      if (isGarbled || isImageBased || extractedText.length < ocrThreshold.minCharacters * 2) {
+        if (isGarbled) {
+          console.log("🔤 Garbled text detected - PDF uses custom font encoding, attempting OCR...");
+        } else {
+          console.log("🖼️ Image-based PDF detected or poor text extraction, attempting OCR...");
+        }
         processingMethod = "OCR";
 
         try {
-          // Step 4: Process with OCR
+          // Step 5: Process with OCR
           const ocrService = OCRService.getInstance();
           const ocrResult = await ocrService.processImageBasedPDF(file);
 
@@ -139,7 +213,7 @@ Technical Info: The system detected this as an image-based PDF and attempted OCR
         }
       }
 
-      // Step 5: Extract candidate information from the final text
+      // Step 6: Extract candidate information from the final text
       if (!extractedText || extractedText.length < 10) {
         // ⭐ FIX: More specific error message for image-based PDFs
         if (processingMethod === "OCR") {
