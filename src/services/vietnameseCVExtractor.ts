@@ -48,13 +48,20 @@ export class VietnameseCVExtractor {
       return this.extractFromFilenameFallback(fileName || '');
     }
 
+    // 🎯 ENHANCED: Try to extract email from RAW text BEFORE cleaning
+    // This prevents losing emails that might be removed during cleaning
+    console.log(`🔍 Pre-clean email extraction from raw text...`);
+    const rawEmail = this.extractEmail(text);
+    console.log(`📧 Raw email extraction result: "${rawEmail || 'none'}"`);
+
     // Clean and normalize the text first
     const cleanedText = this.cleanAndNormalizeText(text);
     console.log(`🧹 Cleaned text length: ${cleanedText.length} characters`);
 
     // Extract information in order of reliability
     const name = this.extractVietnameseName(cleanedText, fileName);
-    const email = this.extractEmail(cleanedText);
+    // 🎯 ENHANCED: Use raw email if found, otherwise try cleaned text
+    const email = rawEmail || this.extractEmail(cleanedText);
     
     // Check if we have minimum viable extraction results
     if (!name && !email) {
@@ -81,8 +88,30 @@ export class VietnameseCVExtractor {
     const skills = this.extractSkills(cleanedText);
     const experience = this.extractExperience(cleanedText);
     const education = this.extractEducation(cleanedText);
-    
-    const finalEmail = email || ""; // Don't generate fake emails anymore
+
+    // 🎯 ENHANCED: Generate placeholder email if not found, using name or filename
+    let finalEmail = email;
+    if (!finalEmail) {
+      console.warn(`⚠️ No email found, generating placeholder...`);
+      const sourceForEmail = name || this.extractNameFromFilename(fileName || '');
+      if (sourceForEmail && sourceForEmail !== "Unknown Candidate") {
+        const nameForEmail = sourceForEmail
+          .toLowerCase()
+          .replace(/đ/g, 'd')
+          .replace(/[àáạảãâầấậẩẫăằắặẳẵ]/g, 'a')
+          .replace(/[èéẹẻẽêềếệểễ]/g, 'e')
+          .replace(/[ìíịỉĩ]/g, 'i')
+          .replace(/[òóọỏõôồốộổỗơờớợởỡ]/g, 'o')
+          .replace(/[ùúụủũưừứựửữ]/g, 'u')
+          .replace(/[ỳýỵỷỹ]/g, 'y')
+          .replace(/\s+/g, '')
+          .replace(/[^a-z0-9]/g, '');
+        finalEmail = `${nameForEmail}.${Date.now()}@noemail.local`;
+      } else {
+        finalEmail = `candidate.${Date.now()}@noemail.local`;
+      }
+      console.log(`📧 Generated placeholder email: ${finalEmail}`);
+    }
     
     // CRITICAL: Final validation to prevent PDF metadata as names
     let finalName = name || "Unknown Candidate";
@@ -374,7 +403,7 @@ export class VietnameseCVExtractor {
    */
   private static isTextCorrupted(text: string): boolean {
     if (!text || text.length < 50) return true;
-    
+
     // Count corruption indicators
     const corruptionIndicators = [
       text.includes('BaseFont'),
@@ -388,11 +417,22 @@ export class VietnameseCVExtractor {
       text.includes('/Type /Page'),
       text.includes('/Filter /FlateDecode'),
       // Check for high ratio of special characters
-      (text.match(/[^\w\s\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._-]/g) || []).length / text.length > 0.6
+      (text.match(/[^\w\s\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9@._-]/g) || []).length / text.length > 0.6,
+      // ENHANCED: Check for corrupted Vietnamese characters patterns
+      text.includes('Hoc Hqc') || text.includes('Lé Nh') || text.includes('Bii L'),
+      // Check for gibberish words (multiple uppercase/lowercase mix in short words)
+      (text.match(/\b[a-z]+[A-Z][a-z]*[A-Z][a-z]*\b/g) || []).length > 5,
+      // Check readable text ratio
+      (() => {
+        const words = text.split(/\s+/).filter(w => w.length > 2);
+        const readableWords = words.filter(w => /^[a-zA-Z\u00C0-\u024F\u1E00-\u1EFF\u1EA0-\u1EF9]+$/.test(w));
+        return words.length > 0 && readableWords.length / words.length < 0.3;
+      })()
     ];
-    
+
     const corruptionCount = corruptionIndicators.filter(Boolean).length;
-    const isCorrupted = corruptionCount >= 3;
+    // STRICTER: Reduce threshold from 3 to 2 for faster detection
+    const isCorrupted = corruptionCount >= 2;
     
     console.log(`🔍 Text corruption check: ${corruptionCount}/11 indicators - ${isCorrupted ? 'CORRUPTED' : 'CLEAN'}`);
     
@@ -1662,20 +1702,36 @@ export class VietnameseCVExtractor {
    */
   static extractFromFilenameFallback(fileName: string): VietnameseCVData | null {
     console.log(`🆘 Using filename fallback extraction for: "${fileName}"`);
-    
+
     if (!fileName) {
       return null;
     }
-    
+
     // Try the enhanced filename extraction logic
     const extractedName = this.extractNameFromFilename(fileName);
-    
+
     if (extractedName && extractedName.length >= 6) {
       console.log(`✅ Filename fallback successful: "${extractedName}"`);
-      
+
+      // 🎯 ENHANCED: Generate placeholder email from name instead of empty string
+      const nameForEmail = extractedName
+        .toLowerCase()
+        .replace(/đ/g, 'd')
+        .replace(/[àáạảãâầấậẩẫăằắặẳẵ]/g, 'a')
+        .replace(/[èéẹẻẽêềếệểễ]/g, 'e')
+        .replace(/[ìíịỉĩ]/g, 'i')
+        .replace(/[òóọỏõôồốộổỗơờớợởỡ]/g, 'o')
+        .replace(/[ùúụủũưừứựửữ]/g, 'u')
+        .replace(/[ỳýỵỷỹ]/g, 'y')
+        .replace(/\s+/g, '')
+        .replace(/[^a-z0-9]/g, '');
+
+      const placeholderEmail = `${nameForEmail}.${Date.now()}@noemail.local`;
+      console.log(`📧 Generated placeholder email: ${placeholderEmail}`);
+
       return {
         full_name: extractedName,
-        email: "", // Empty email - will need manual input
+        email: placeholderEmail, // Generated from filename
         phone: "",
         address: undefined,
         linkedin_url: undefined,
