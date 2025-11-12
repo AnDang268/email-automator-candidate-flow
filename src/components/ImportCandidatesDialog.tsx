@@ -1542,8 +1542,10 @@ export function ImportCandidatesDialog({
             if ((!candidateData.phone || candidateData.phone.trim() === '') && rawText) {
               console.warn('⚠️ [OCR Mode] Phone missing, trying regex fallback...');
               const phonePatterns = [
-                /(?:^|\s)(0[0-9]{9,10})(?:\s|$)/,  // 0xxxxxxxxx with word boundaries
-                /(?:^|\s)(\+?84[0-9]{9,10})(?:\s|$)/,  // +84xxxxxxxxx
+                /(?:^|\s)(0[\s\d]{9,15})(?:\s|$)/,  // 0xxxxxxxxx with spaces (0372 216 415)
+                /(?:^|\s)(\+?84[\s\d]{9,15})(?:\s|$)/,  // +84xxxxxxxxx with spaces
+                /(?:^|\s)(0[0-9]{9,10})(?:\s|$)/,  // 0xxxxxxxxx compact
+                /(?:^|\s)(\+?84[0-9]{9,10})(?:\s|$)/,  // +84xxxxxxxxx compact
               ];
               
               for (const pattern of phonePatterns) {
@@ -1838,7 +1840,15 @@ export function ImportCandidatesDialog({
     try {
       // Enhanced duplicate checking for both email AND phone
       if (!candidateData.email && !candidateData.phone) {
-        throw new Error('Cần ít nhất email hoặc số điện thoại để tạo ứng viên');
+        // 🔧 CRITICAL FIX: Generate placeholder email if both missing
+        console.warn('⚠️ Missing both email and phone - generating placeholder email');
+        const timestamp = Date.now();
+        const nameSlug = candidateData.full_name?.toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // Remove accents
+          .replace(/[^a-z0-9]/g, '') // Remove special chars
+          .substring(0, 20) || 'unknown';
+        candidateData.email = `${nameSlug}.${timestamp}@noemail.local`;
+        console.log('✅ Generated placeholder email:', candidateData.email);
       }
 
       // Build dynamic duplicate query
