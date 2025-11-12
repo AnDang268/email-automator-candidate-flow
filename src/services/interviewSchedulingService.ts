@@ -165,7 +165,6 @@ export class InterviewSchedulingService {
           employee_code,
           full_name,
           position_title,
-          position_code,
           email,
           phone,
           extension,
@@ -203,7 +202,7 @@ export class InterviewSchedulingService {
       // Filter by position roles for this round
       const filteredContacts = contacts.filter(contact =>
         routingRule.defaultRoles.some(role =>
-          contact.position_code?.toLowerCase().includes(role.toLowerCase())
+          contact.position_title?.toLowerCase().includes(role.toLowerCase())
         )
       );
 
