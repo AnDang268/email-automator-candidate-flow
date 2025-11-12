@@ -70,28 +70,26 @@ export function InterviewRoutingConfig() {
   const loadInterviewers = async () => {
     setLoadingInterviewers(true);
     try {
+      console.log('🔍 Loading interviewers from company_contacts...');
+
       const { data, error } = await supabase
         .from('company_contacts')
-        .select(`
-          id,
-          employee_code,
-          full_name,
-          position_title,
-          position_code,
-          email,
-          department_id
-        `)
+        .select('id, employee_code, full_name, position_title, position_code, email, department_id, can_be_interviewer')
         .eq('is_active', true)
         .eq('can_be_interviewer', true)
         .order('full_name', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Supabase query error:', error);
+        throw error;
+      }
 
-      console.log('Loaded interviewers:', data);
+      console.log('✅ Loaded interviewers:', data?.length || 0, 'records');
+      console.log('📊 Sample data:', data?.[0]);
       setInterviewers(data || []);
     } catch (error) {
-      console.error('Error loading interviewers:', error);
-      toast.error('Không thể tải danh sách người phỏng vấn');
+      console.error('❌ Error loading interviewers:', error);
+      toast.error(`Không thể tải danh sách người phỏng vấn: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setLoadingInterviewers(false);
     }

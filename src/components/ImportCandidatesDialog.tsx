@@ -877,35 +877,52 @@ export function ImportCandidatesDialog({
             const rawText = enhancedData.extractedText || '';
             if (!candidateData.email && rawText) {
               console.warn('⚠️ Email missing from AI extraction, trying regex fallback...');
-              // Use strict email pattern matching ClientSidePDFParser
-              const emailPattern = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g;
-              const emailMatches = rawText.match(emailPattern);
-              if (emailMatches && emailMatches.length > 0) {
-                // Clean and validate each email found - fix concatenation issues
-                const validEmail = emailMatches.find(emailRaw => {
-                  // CRITICAL FIX: Extract pure email from concatenated text
-                  const emailMatch = emailRaw.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-                  if (!emailMatch) return false;
+              console.log('🔍 RAW TEXT SAMPLE for email detection:', rawText.substring(0, 500));
+              
+              // 🔧 ENHANCED EMAIL PATTERNS - Handle concatenation better
+              const emailPatterns = [
+                // Pattern 1: Look for common concatenation patterns
+                /([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
+                // Pattern 2: More specific gmail/common domains
+                /([a-zA-Z0-9._-]+@(?:gmail|yahoo|hotmail|outlook)\.com)/gi,
+                // Pattern 3: Catch emails surrounded by Vietnamese text/location
+                /(?:TP\.HCM|H[AÀ]N[OỘ]I|ĐN|HN)?([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(?:KINH|KỸ|THUẬT|ADMIN)?/gi
+              ];
+              
+              let foundEmail = null;
+              for (const pattern of emailPatterns) {
+                const matches = rawText.match(pattern);
+                if (matches && matches.length > 0) {
+                  console.log(`📧 Pattern ${emailPatterns.indexOf(pattern) + 1} found:`, matches);
                   
-                  const cleanEmail = emailMatch[1];
-                  return cleanEmail.length >= 5 && cleanEmail.length <= 50 && 
-                         !cleanEmail.includes('..') && 
-                         !cleanEmail.includes('.-') && !cleanEmail.includes('-.') &&
-                         cleanEmail.split('@').length === 2;
-                });
-                
-                if (validEmail) {
-                  // Extract clean email from potentially concatenated result
-                  const cleanMatch = validEmail.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-                  candidateData.email = cleanMatch ? cleanMatch[1] : validEmail;
-                  console.log('✅ Regex fallback found valid email:', candidateData.email);
-                  console.log('🔧 Original match was:', validEmail);
-                  toast({
-                    title: "Đã bổ sung email",
-                    description: `Email được phát hiện bằng regex: ${candidateData.email}`,
-                    variant: "default",
-                  });
+                  for (const match of matches) {
+                    // Clean the match to extract pure email
+                    const cleanMatch = match.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+                    if (cleanMatch) {
+                      const cleanEmail = cleanMatch[1];
+                      // Validate email format and length
+                      if (cleanEmail.length >= 5 && cleanEmail.length <= 50 && 
+                          !cleanEmail.includes('..') && 
+                          !cleanEmail.includes('.-') && !cleanEmail.includes('-.') &&
+                          cleanEmail.split('@').length === 2) {
+                        foundEmail = cleanEmail;
+                        console.log('✅ Found clean email:', foundEmail);
+                        break;
+                      }
+                    }
+                  }
+                  if (foundEmail) break;
                 }
+              }
+              
+              if (foundEmail) {
+                candidateData.email = foundEmail;
+                console.log('✅ Regex fallback found valid email:', candidateData.email);
+                toast({
+                  title: "Đã bổ sung email",
+                  description: `Email được phát hiện: ${candidateData.email}`,
+                  variant: "default",
+                });
               }
             }
 
@@ -1506,36 +1523,53 @@ export function ImportCandidatesDialog({
 
             // 🔥 CRITICAL: Apply regex fallback for OCR mode (same as AI mode)
             if ((!candidateData.email || candidateData.email.trim() === '') && rawText) {
-              console.warn('⚠️ [OCR Mode] Email missing, trying regex fallback...');
-              // Use strict email pattern matching ClientSidePDFParser
-              const emailPattern = /\b[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?@[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\.(?:[a-zA-Z]{2,})\b/g;
-              const emailMatches = rawText.match(emailPattern);
-              if (emailMatches && emailMatches.length > 0) {
-                // Clean and validate each email found - fix concatenation issues
-                const validEmail = emailMatches.find(emailRaw => {
-                  // CRITICAL FIX: Extract pure email from concatenated text
-                  const emailMatch = emailRaw.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-                  if (!emailMatch) return false;
+              console.warn('⚠️ [OCR Mode] Email missing, trying enhanced regex fallback...');
+              console.log('🔍 [OCR Mode] RAW TEXT SAMPLE for email detection:', rawText.substring(0, 500));
+              
+              // 🔧 ENHANCED EMAIL PATTERNS - Same as AI mode fallback
+              const emailPatterns = [
+                // Pattern 1: Look for common concatenation patterns
+                /([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
+                // Pattern 2: More specific gmail/common domains
+                /([a-zA-Z0-9._-]+@(?:gmail|yahoo|hotmail|outlook)\.com)/gi,
+                // Pattern 3: Catch emails surrounded by Vietnamese text/location
+                /(?:TP\.HCM|H[AÀ]N[OỘ]I|ĐN|HN)?([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(?:KINH|KỸ|THUẬT|ADMIN)?/gi
+              ];
+              
+              let foundEmail = null;
+              for (const pattern of emailPatterns) {
+                const matches = rawText.match(pattern);
+                if (matches && matches.length > 0) {
+                  console.log(`📧 [OCR Mode] Pattern ${emailPatterns.indexOf(pattern) + 1} found:`, matches);
                   
-                  const cleanEmail = emailMatch[1];
-                  return cleanEmail.length >= 5 && cleanEmail.length <= 50 && 
-                         !cleanEmail.includes('..') && 
-                         !cleanEmail.includes('.-') && !cleanEmail.includes('-.') &&
-                         cleanEmail.split('@').length === 2;
-                });
-                
-                if (validEmail) {
-                  // Extract clean email from potentially concatenated result
-                  const cleanMatch = validEmail.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-                  candidateData.email = cleanMatch ? cleanMatch[1] : validEmail;
-                  console.log('✅ [OCR Mode] Regex found valid email:', candidateData.email);
-                  console.log('🔧 [OCR Mode] Original match was:', validEmail);
-                  toast({
-                    title: "Đã bổ sung email",
-                    description: `Email: ${candidateData.email}`,
-                    variant: "default",
-                  });
+                  for (const match of matches) {
+                    // Clean the match to extract pure email
+                    const cleanMatch = match.match(/([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+                    if (cleanMatch) {
+                      const cleanEmail = cleanMatch[1];
+                      // Validate email format and length
+                      if (cleanEmail.length >= 5 && cleanEmail.length <= 50 && 
+                          !cleanEmail.includes('..') && 
+                          !cleanEmail.includes('.-') && !cleanEmail.includes('-.') &&
+                          cleanEmail.split('@').length === 2) {
+                        foundEmail = cleanEmail;
+                        console.log('✅ [OCR Mode] Found clean email:', foundEmail);
+                        break;
+                      }
+                    }
+                  }
+                  if (foundEmail) break;
                 }
+              }
+              
+              if (foundEmail) {
+                candidateData.email = foundEmail;
+                console.log('✅ [OCR Mode] Enhanced regex found valid email:', candidateData.email);
+                toast({
+                  title: "Đã bổ sung email",
+                  description: `Email: ${candidateData.email}`,
+                  variant: "default",
+                });
               }
             }
 
