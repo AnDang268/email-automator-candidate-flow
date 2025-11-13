@@ -60,14 +60,10 @@ export function EmailLogsTable() {
     const fetchEmailLogs = async () => {
       setLoading(true);
       try {
+        // Simplified query without nested join to avoid 400 errors
         const { data, error } = await supabase
           .from("email_logs")
-          .select(
-            `
-            *,
-            applications!inner(candidate_id, candidates!inner(full_name))
-          `,
-          )
+          .select("*")
           .order("sent_at", { ascending: false })
           .limit(100);
 
@@ -76,10 +72,11 @@ export function EmailLogsTable() {
           return;
         }
 
+        // Use candidate_email as candidate_name (email_logs already has this field)
         const formattedLogs =
           data?.map((log) => ({
             ...log,
-            candidate_name: log.applications?.candidates?.full_name || "N/A",
+            candidate_name: log.candidate_email || "N/A",
           })) || [];
 
         setEmailLogs(formattedLogs);
