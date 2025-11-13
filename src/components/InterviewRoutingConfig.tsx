@@ -195,7 +195,9 @@ export function InterviewRoutingConfig() {
 
       toast.success(`Đã lưu cấu hình cho ${rule.stage_name}`);
       setEditingStage(null);
-      await loadRules();
+
+      // Don't reload rules - just update local state to keep selected interviewers
+      // The rule object already has the correct data
     } catch (error) {
       console.error('Error saving rule:', error);
       toast.error('Không thể lưu cấu hình');
@@ -539,28 +541,31 @@ export function InterviewRoutingConfig() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-muted-foreground">
-                        #{rule.display_order}
-                      </span>
+                  {/* Order controls - more visible */}
+                  <div className="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-2 border">
+                    <span className="text-sm font-semibold text-primary">
+                      #{rule.display_order}
+                    </span>
+                    <div className="flex flex-col gap-0.5">
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 w-6 p-0"
+                        className="h-5 w-5 p-0 hover:bg-primary/20"
                         onClick={() => moveRound(rule.stage, 'up')}
                         disabled={index === 0}
+                        title="Di chuyển lên"
                       >
-                        <ArrowUp className="h-3 w-3" />
+                        <ArrowUp className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 w-6 p-0"
+                        className="h-5 w-5 p-0 hover:bg-primary/20"
                         onClick={() => moveRound(rule.stage, 'down')}
                         disabled={index === rules.length - 1}
+                        title="Di chuyển xuống"
                       >
-                        <ArrowDown className="h-3 w-3" />
+                        <ArrowDown className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
