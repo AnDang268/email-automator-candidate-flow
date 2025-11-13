@@ -45,12 +45,13 @@ interface PositionOption {
 
 interface Interviewer {
   id: string;
-  employee_code: string;
+  employee_code: string | null;
   full_name: string;
   position_title: string | null;
-  position_code: string | null;
   email: string | null;
-  department_id: string | null;
+  phone: string | null;
+  department_id: number | null;
+  can_be_interviewer: boolean;
 }
 
 export function InterviewRoutingConfig() {
@@ -71,25 +72,50 @@ export function InterviewRoutingConfig() {
     setLoadingInterviewers(true);
     try {
       console.log('🔍 Loading interviewers from company_contacts...');
+      console.log('📋 Query filters: is_active=true, can_be_interviewer=true');
 
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from('company_contacts')
-        .select('id, employee_code, full_name, position_title, position_code, email, department_id, can_be_interviewer')
+        .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer', { count: 'exact' })
         .eq('is_active', true)
         .eq('can_be_interviewer', true)
         .order('full_name', { ascending: true });
 
       if (error) {
         console.error('❌ Supabase query error:', error);
+        console.error('Error details:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
         throw error;
       }
 
-      console.log('✅ Loaded interviewers:', data?.length || 0, 'records');
-      console.log('📊 Sample data:', data?.[0]);
+      console.log('✅ Query successful!');
+      console.log('📊 Total records found:', count ?? data?.length ?? 0);
+      console.log('📝 Sample data (first record):', data?.[0]);
+
+      if (!data || data.length === 0) {
+        console.warn('⚠️ No interviewers found in company_contacts table');
+        console.warn('💡 Please check:');
+        console.warn('   1. Table "company_contacts" has data');
+        console.warn('   2. Some records have can_be_interviewer = true');
+        console.warn('   3. Some records have is_active = true');
+        toast.warning('Không tìm thấy người phỏng vấn nào. Vui lòng kiểm tra dữ liệu trong bảng company_contacts.');
+      }
+
       setInterviewers(data || []);
     } catch (error) {
       console.error('❌ Error loading interviewers:', error);
-      toast.error(`Không thể tải danh sách người phỏng vấn: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      toast.error(`Không thể tải danh sách người phỏng vấn: ${errorMessage}`);
+
+      // Show more detailed error in console for debugging
+      console.error('🔍 Debugging info:');
+      console.error('   - Check if company_contacts table exists');
+      console.error('   - Check if you have SELECT permission on company_contacts');
+      console.error('   - Check if RLS policies allow reading the table');
     } finally {
       setLoadingInterviewers(false);
     }
@@ -162,19 +188,19 @@ export function InterviewRoutingConfig() {
     );
   };
 
-  const toggleInterviewer = (stage: string, employeeCode: string) => {
+  const toggleInterviewer = (stage: string, interviewerId: string) => {
     const rule = rules.find(r => r.stage === stage);
     if (!rule) return;
 
-    const isSelected = rule.default_roles.includes(employeeCode);
+    const isSelected = rule.default_roles.includes(interviewerId);
 
     if (isSelected) {
       updateRule(stage, {
-        default_roles: rule.default_roles.filter(code => code !== employeeCode)
+        default_roles: rule.default_roles.filter(id => id !== interviewerId)
       });
     } else {
       updateRule(stage, {
-        default_roles: [...rule.default_roles, employeeCode]
+        default_roles: [...rule.default_roles, interviewerId]
       });
     }
   };
@@ -185,9 +211,10 @@ export function InterviewRoutingConfig() {
 
     return interviewers.filter(interviewer =>
       interviewer.full_name.toLowerCase().includes(search) ||
-      interviewer.employee_code.toLowerCase().includes(search) ||
+      interviewer.employee_code?.toLowerCase().includes(search) ||
       interviewer.position_title?.toLowerCase().includes(search) ||
-      interviewer.email?.toLowerCase().includes(search)
+      interviewer.email?.toLowerCase().includes(search) ||
+      interviewer.phone?.toLowerCase().includes(search)
     );
   };
 
@@ -277,7 +304,7 @@ export function InterviewRoutingConfig() {
                   {/* Search bar */}
                   {editingStage === rule.stage && (
                     <Input
-                      placeholder="Tìm kiếm theo tên, mã NV, vị trí, email..."
+                      placeholder="Tìm kiếm theo tên, mã NV, chức vụ, email, SĐT..."
                       value={searchTerm[rule.stage] || ''}
                       onChange={(e) => setSearchTerm({ ...searchTerm, [rule.stage]: e.target.value })}
                       className="mb-2"
@@ -297,7 +324,7 @@ export function InterviewRoutingConfig() {
                       </div>
                     ) : (
                       getFilteredInterviewers(rule.stage).map((interviewer) => {
-                        const isSelected = rule.default_roles.includes(interviewer.employee_code);
+                        const isSelected = rule.default_roles.includes(interviewer.id);
                         return (
                           <div
                             key={interviewer.id}
@@ -308,7 +335,7 @@ export function InterviewRoutingConfig() {
                             )}
                             onClick={() => {
                               if (editingStage === rule.stage) {
-                                toggleInterviewer(rule.stage, interviewer.employee_code);
+                                toggleInterviewer(rule.stage, interviewer.id);
                               }
                             }}
                           >
@@ -320,7 +347,7 @@ export function InterviewRoutingConfig() {
                                     checked={isSelected}
                                     onChange={(e) => {
                                       e.stopPropagation();
-                                      toggleInterviewer(rule.stage, interviewer.employee_code);
+                                      toggleInterviewer(rule.stage, interviewer.id);
                                     }}
                                     className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
                                   />
@@ -329,9 +356,11 @@ export function InterviewRoutingConfig() {
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                   <span className="font-medium">{interviewer.full_name}</span>
-                                  <Badge variant="secondary" className="text-xs">
-                                    {interviewer.employee_code}
-                                  </Badge>
+                                  {interviewer.employee_code && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      {interviewer.employee_code}
+                                    </Badge>
+                                  )}
                                   {isSelected && editingStage !== rule.stage && (
                                     <CheckCircle2 className="h-4 w-4 text-green-600" />
                                   )}
@@ -340,13 +369,15 @@ export function InterviewRoutingConfig() {
                                   {interviewer.position_title && (
                                     <span>{interviewer.position_title}</span>
                                   )}
-                                  {interviewer.position_code && (
-                                    <span className="ml-2 text-xs">({interviewer.position_code})</span>
-                                  )}
                                 </div>
                                 {interviewer.email && (
                                   <div className="text-xs text-muted-foreground mt-0.5">
                                     {interviewer.email}
+                                  </div>
+                                )}
+                                {interviewer.phone && (
+                                  <div className="text-xs text-muted-foreground">
+                                    📞 {interviewer.phone}
                                   </div>
                                 )}
                               </div>
@@ -358,7 +389,8 @@ export function InterviewRoutingConfig() {
                   </div>
 
                   <p className="text-xs text-muted-foreground">
-                    💡 Danh sách chỉ hiển thị những người được đánh dấu "Có thể phỏng vấn" trong Danh mục
+                    💡 Danh sách chỉ hiển thị những người được đánh dấu "Có thể phỏng vấn" trong Danh mục.
+                    Dữ liệu được lưu bằng ID người phỏng vấn.
                   </p>
                 </div>
               )}
@@ -446,8 +478,8 @@ export function InterviewRoutingConfig() {
                 <li>Chọn người phỏng vấn cho từng vòng bằng cách tick checkbox</li>
                 <li>Chỉ những người được đánh dấu "Có thể phỏng vấn" trong Danh mục mới xuất hiện</li>
                 <li>Auto-assign sẽ tự động chọn người có ít lịch phỏng vấn nhất (load balancing)</li>
-                <li>Có thể tìm kiếm theo tên, mã NV, vị trí, hoặc email</li>
-                <li>Dữ liệu được lưu vào database dưới dạng mã nhân viên (employee_code)</li>
+                <li>Có thể tìm kiếm theo tên, mã NV, chức vụ, email, hoặc số điện thoại</li>
+                <li>Dữ liệu được lưu vào database dưới dạng ID người phỏng vấn (UUID)</li>
               </ul>
             </div>
           </div>
