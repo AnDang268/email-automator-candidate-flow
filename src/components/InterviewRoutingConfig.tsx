@@ -131,10 +131,13 @@ export function InterviewRoutingConfig() {
 
       if (error) throw error;
 
-      // Sort by stage order
+      // Sort by stage order and ensure default_roles is always an array
       const sortedData = (data || []).sort((a, b) => {
         return STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage);
-      });
+      }).map(rule => ({
+        ...rule,
+        default_roles: Array.isArray(rule.default_roles) ? rule.default_roles : []
+      }));
 
       setRules(sortedData);
     } catch (error) {
@@ -182,9 +185,22 @@ export function InterviewRoutingConfig() {
 
   const updateRule = (stage: string, updates: Partial<RoutingRule>) => {
     setRules(prevRules =>
-      prevRules.map(rule =>
-        rule.stage === stage ? { ...rule, ...updates } : rule
-      )
+      prevRules.map(rule => {
+        if (rule.stage === stage) {
+          const updatedRule = { ...rule, ...updates };
+          // Ensure default_roles is always an array
+          if (updates.default_roles !== undefined) {
+            updatedRule.default_roles = Array.isArray(updates.default_roles) ? updates.default_roles : [];
+          }
+          console.log(`📝 Updated rule for ${stage}:`, {
+            previous: rule.default_roles?.length ?? 0,
+            current: updatedRule.default_roles?.length ?? 0,
+            selected: updatedRule.default_roles
+          });
+          return updatedRule;
+        }
+        return rule;
+      })
     );
   };
 
@@ -192,15 +208,17 @@ export function InterviewRoutingConfig() {
     const rule = rules.find(r => r.stage === stage);
     if (!rule) return;
 
-    const isSelected = rule.default_roles.includes(interviewerId);
+    // Ensure default_roles is always an array
+    const currentRoles = Array.isArray(rule.default_roles) ? rule.default_roles : [];
+    const isSelected = currentRoles.includes(interviewerId);
 
     if (isSelected) {
       updateRule(stage, {
-        default_roles: rule.default_roles.filter(id => id !== interviewerId)
+        default_roles: currentRoles.filter(id => id !== interviewerId)
       });
     } else {
       updateRule(stage, {
-        default_roles: [...rule.default_roles, interviewerId]
+        default_roles: [...currentRoles, interviewerId]
       });
     }
   };
@@ -288,7 +306,7 @@ export function InterviewRoutingConfig() {
               {rule.requires_interviewer && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label>Người phỏng vấn cho vòng này ({rule.default_roles.length} đã chọn)</Label>
+                    <Label>Người phỏng vấn cho vòng này ({(Array.isArray(rule.default_roles) ? rule.default_roles : []).length} đã chọn)</Label>
                     {editingStage === rule.stage && (
                       <Button
                         variant="ghost"
@@ -324,7 +342,8 @@ export function InterviewRoutingConfig() {
                       </div>
                     ) : (
                       getFilteredInterviewers(rule.stage).map((interviewer) => {
-                        const isSelected = rule.default_roles.includes(interviewer.id);
+                        const currentRoles = Array.isArray(rule.default_roles) ? rule.default_roles : [];
+                        const isSelected = currentRoles.includes(interviewer.id);
                         return (
                           <div
                             key={interviewer.id}
