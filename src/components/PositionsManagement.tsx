@@ -725,13 +725,29 @@ const PositionsManagement = () => {
                           <SelectValue placeholder="Chọn phòng ban" />
                         </SelectTrigger>
                         <SelectContent>
-                          {departments.map((dept) => (
-                            <SelectItem key={dept.id} value={dept.id.toString()}>
-                              {dept.name}
+                          {departments.length === 0 ? (
+                            <SelectItem value="no-departments" disabled>
+                              Không có phòng ban nào
                             </SelectItem>
-                          ))}
+                          ) : (
+                            departments.map((dept) => (
+                              <SelectItem key={dept.id} value={dept.id.toString()}>
+                                {dept.name}
+                              </SelectItem>
+                            ))
+                          )}
                         </SelectContent>
                       </Select>
+                      {departments.length === 0 && (
+                        <p className="text-sm text-destructive mt-1">
+                          ⚠️ Chưa có phòng ban trong hệ thống. Vui lòng thêm phòng ban trước.
+                        </p>
+                      )}
+                      {departments.length > 0 && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Có {departments.length} phòng ban
+                        </p>
+                      )}
                     </div>
 
                     <div>
