@@ -40,6 +40,7 @@ const candidateSchema = z.object({
   cv_url: z.string().url("URL CV không hợp lệ").optional().or(z.literal("")),
   source: z.string().optional(),
   gender: z.string().optional(),
+  position: z.string().optional(),
 });
 
 interface AddCandidateDialogProps {
@@ -58,6 +59,9 @@ export function AddCandidateDialog({
     { code: string; label: string }[]
   >([]);
   const [sourceOptions, setSourceOptions] = useState<CandidateSource[]>([]);
+  const [positionOptions, setPositionOptions] = useState<
+    { position_code: string; position_name: string }[]
+  >([]);
   const [emailWarning, setEmailWarning] = useState<string>("");
   const { toast } = useToast();
 
@@ -78,6 +82,7 @@ export function AddCandidateDialog({
   const watchedGender = watch("gender");
   const watchedSource = watch("source");
   const watchedEmail = watch("email");
+  const watchedPosition = watch("position");
 
   // Check for duplicate emails when email changes
   useEffect(() => {
@@ -125,20 +130,27 @@ export function AddCandidateDialog({
   useEffect(() => {
     const fetchOptions = async () => {
       try {
-        const [genderResult, sources] = await Promise.all([
+        const [genderResult, sources, positionsResult] = await Promise.all([
           supabase
             .from("gender_options")
             .select("code, label")
             .eq("is_active", true)
             .order("id"),
           CandidateSourceService.getActiveSources(),
+          supabase
+            .from("positions")
+            .select("position_code, position_name")
+            .eq("status", "active")
+            .order("position_name"),
         ]);
 
         if (genderResult.error) throw genderResult.error;
+        if (positionsResult.error) throw positionsResult.error;
 
         setGenderOptions(genderResult.data || []);
         setSourceOptions(sources);
-        
+        setPositionOptions(positionsResult.data || []);
+
         // Set default source to WEBSITE or first available source
         const defaultSource = sources.find(s => s.code === "WEBSITE") || sources[0];
         if (defaultSource && !watchedSource) {
@@ -160,6 +172,7 @@ export function AddCandidateDialog({
         cv_url: "",
         source: "WEBSITE",
         gender: "",
+        position: "",
       });
     }
   }, [open, reset, setValue, watchedSource]);
@@ -184,6 +197,7 @@ export function AddCandidateDialog({
           cv_url: data.cv_url || undefined,
           source: data.source || undefined,
           gender: data.gender || undefined,
+          position: data.position || undefined,
         };
 
         await CandidateService.updateCandidate(existingCandidate.id, cleanData);
@@ -201,6 +215,7 @@ export function AddCandidateDialog({
           phone: data.phone || undefined,
           address: data.address || undefined,
           gender: data.gender || undefined,
+          position: data.position || undefined,
         };
 
         await CandidateService.createCandidate(cleanData);
@@ -362,6 +377,25 @@ export function AddCandidateDialog({
                   {genderOptions.map((option) => (
                     <SelectItem key={option.code} value={option.code}>
                       {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="position">Vị trí ứng tuyển</Label>
+              <Select
+                value={watchedPosition || ""}
+                onValueChange={(value) => setValue("position", value)}
+              >
+                <SelectTrigger id="position">
+                  <SelectValue placeholder="Chọn vị trí ứng tuyển" />
+                </SelectTrigger>
+                <SelectContent>
+                  {positionOptions.map((option) => (
+                    <SelectItem key={option.position_code} value={option.position_name}>
+                      {option.position_name}
                     </SelectItem>
                   ))}
                 </SelectContent>

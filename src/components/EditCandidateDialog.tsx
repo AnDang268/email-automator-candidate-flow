@@ -39,6 +39,7 @@ const candidateSchema = z.object({
   cv_url: z.string().url("URL CV không hợp lệ").optional().or(z.literal("")),
   source: z.string().optional(),
   gender: z.string().optional(),
+  position: z.string().optional(),
 });
 
 interface EditCandidateDialogProps {
@@ -61,6 +62,9 @@ export function EditCandidateDialog({
   const [sourceOptions, setSourceOptions] = useState<
     { code: string; label: string }[]
   >([]);
+  const [positionOptions, setPositionOptions] = useState<
+    { position_code: string; position_name: string }[]
+  >([]);
   const { toast } = useToast();
 
   const {
@@ -76,11 +80,12 @@ export function EditCandidateDialog({
 
   const watchedGender = watch("gender");
   const watchedSource = watch("source");
+  const watchedPosition = watch("position");
 
   useEffect(() => {
     const fetchOptions = async () => {
       try {
-        const [genderResult, sourceResult] = await Promise.all([
+        const [genderResult, sourceResult, positionsResult] = await Promise.all([
           supabase
             .from("gender_options")
             .select("code, label")
@@ -91,13 +96,20 @@ export function EditCandidateDialog({
             .select("code, label")
             .eq("is_active", true)
             .order("sort_order"),
+          supabase
+            .from("positions")
+            .select("position_code, position_name")
+            .eq("status", "active")
+            .order("position_name"),
         ]);
 
         if (genderResult.error) throw genderResult.error;
         if (sourceResult.error) throw sourceResult.error;
+        if (positionsResult.error) throw positionsResult.error;
 
         setGenderOptions(genderResult.data || []);
         setSourceOptions(sourceResult.data || []);
+        setPositionOptions(positionsResult.data || []);
       } catch (error) {
         console.error("Error fetching options:", error);
       }
@@ -121,6 +133,7 @@ export function EditCandidateDialog({
         cv_url: candidate.cv_url || "",
         source: candidate.source || "",
         gender: candidate.gender || "",
+        position: candidate.position || "",
       };
 
       console.log("Form data being set:", formData);
@@ -130,6 +143,7 @@ export function EditCandidateDialog({
       setTimeout(() => {
         if (candidate.source) setValue("source", candidate.source);
         if (candidate.gender) setValue("gender", candidate.gender);
+        if (candidate.position) setValue("position", candidate.position);
       }, 100);
     }
   }, [candidate, open, reset, setValue]);
@@ -147,6 +161,7 @@ export function EditCandidateDialog({
         phone: data.phone || undefined,
         address: data.address || undefined,
         gender: data.gender || undefined,
+        position: data.position || undefined,
       };
 
       await CandidateService.updateCandidate(candidate.id, cleanData);
@@ -304,6 +319,25 @@ export function EditCandidateDialog({
                   {genderOptions.map((option) => (
                     <SelectItem key={option.code} value={option.code}>
                       {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="position">Vị trí ứng tuyển</Label>
+              <Select
+                value={watchedPosition || ""}
+                onValueChange={(value) => setValue("position", value)}
+              >
+                <SelectTrigger id="position">
+                  <SelectValue placeholder="Chọn vị trí ứng tuyển" />
+                </SelectTrigger>
+                <SelectContent>
+                  {positionOptions.map((option) => (
+                    <SelectItem key={option.position_code} value={option.position_name}>
+                      {option.position_name}
                     </SelectItem>
                   ))}
                 </SelectContent>
