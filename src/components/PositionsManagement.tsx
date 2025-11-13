@@ -312,6 +312,11 @@ const PositionsManagement = () => {
         priority: Number(formData.priority || 3),
         salary_range_min: formData.salary_range_min ? Number(formData.salary_range_min) : null,
         salary_range_max: formData.salary_range_max ? Number(formData.salary_range_max) : null,
+        salary_currency: formData.salary_currency || 'VND',
+        work_location: formData.work_location?.trim() || null,
+        is_remote_allowed: formData.is_remote_allowed || false,
+        published_at: formData.published_at || null,
+        closing_date: formData.closing_date || null,
         status: formData.status || 'active'
       };
 
