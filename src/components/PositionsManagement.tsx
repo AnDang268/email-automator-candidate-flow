@@ -84,9 +84,12 @@ interface PositionFormData {
   interviewer_id?: string;
   salary_range_min?: number;
   salary_range_max?: number;
+  salary_currency?: string;
   job_type: string;
-  employment_type: string;
-  urgent_level: string;
+  work_location?: string;
+  is_remote_allowed?: boolean;
+  published_at?: string;
+  closing_date?: string;
   status: string;
   priority: number;
 }
@@ -124,9 +127,12 @@ const PositionsManagement = () => {
     benefits: '',
     salary_range_min: undefined,
     salary_range_max: undefined,
+    salary_currency: 'VND',
     job_type: 'full_time',
-    employment_type: 'permanent',
-    urgent_level: 'normal',
+    work_location: '',
+    is_remote_allowed: false,
+    published_at: undefined,
+    closing_date: undefined,
     status: 'active',
     priority: 3,
   });
@@ -353,9 +359,12 @@ const PositionsManagement = () => {
       benefits: '',
       salary_range_min: undefined,
       salary_range_max: undefined,
+      salary_currency: 'VND',
       job_type: 'full_time',
-      employment_type: 'permanent',
-      urgent_level: 'normal',
+      work_location: '',
+      is_remote_allowed: false,
+      published_at: undefined,
+      closing_date: undefined,
       status: 'active',
       priority: 3,
     });
@@ -394,9 +403,12 @@ const PositionsManagement = () => {
           interviewer_id: pos.interviewer_id,
           salary_range_min: pos.salary_range_min,
           salary_range_max: pos.salary_range_max,
+          salary_currency: pos.salary_currency || 'VND',
           job_type: pos.job_type,
-          employment_type: pos.employment_type,
-          urgent_level: pos.urgent_level,
+          work_location: pos.work_location || '',
+          is_remote_allowed: pos.is_remote_allowed || false,
+          published_at: pos.published_at || undefined,
+          closing_date: pos.closing_date || undefined,
           status: pos.status,
           priority: pos.priority,
         });
@@ -826,6 +838,64 @@ const PositionsManagement = () => {
                     </div>
 
                     <div>
+                      <Label htmlFor="salary_currency">Đơn vị tiền tệ</Label>
+                      <Select
+                        value={formData.salary_currency || 'VND'}
+                        onValueChange={(value) => setFormData({...formData, salary_currency: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="VND">VND (Việt Nam Đồng)</SelectItem>
+                          <SelectItem value="USD">USD (US Dollar)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="work_location">Địa điểm làm việc</Label>
+                      <Input
+                        id="work_location"
+                        value={formData.work_location || ''}
+                        onChange={(e) => setFormData({...formData, work_location: e.target.value})}
+                        placeholder="VD: Văn phòng công ty, TPHCM"
+                      />
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="is_remote_allowed"
+                        checked={formData.is_remote_allowed || false}
+                        onCheckedChange={(checked) => setFormData({...formData, is_remote_allowed: checked === true})}
+                      />
+                      <Label htmlFor="is_remote_allowed" className="cursor-pointer">
+                        Cho phép làm việc từ xa (Remote)
+                      </Label>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label htmlFor="published_at">Ngày đăng tuyển</Label>
+                        <Input
+                          id="published_at"
+                          type="date"
+                          value={formData.published_at ? formData.published_at.split('T')[0] : ''}
+                          onChange={(e) => setFormData({...formData, published_at: e.target.value ? new Date(e.target.value).toISOString() : undefined})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="closing_date">Hạn nộp hồ sơ</Label>
+                        <Input
+                          id="closing_date"
+                          type="date"
+                          value={formData.closing_date ? formData.closing_date.split('T')[0] : ''}
+                          onChange={(e) => setFormData({...formData, closing_date: e.target.value ? new Date(e.target.value).toISOString() : undefined})}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
                       <Label htmlFor="job_type">Loại công việc</Label>
                       <Select
                         value={formData.job_type}
@@ -844,25 +914,7 @@ const PositionsManagement = () => {
                     </div>
 
                     <div>
-                      <Label htmlFor="urgent_level">Độ ưu tiên</Label>
-                      <Select
-                        value={formData.urgent_level}
-                        onValueChange={(value) => setFormData({...formData, urgent_level: value})}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="low">Thấp</SelectItem>
-                          <SelectItem value="normal">Bình thường</SelectItem>
-                          <SelectItem value="high">Cao</SelectItem>
-                          <SelectItem value="urgent">Gấp</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="priority">Priority (1-5)</Label>
+                      <Label htmlFor="priority">Độ ưu tiên (1-5)</Label>
                       <Input
                         id="priority"
                         type="number"
@@ -870,7 +922,11 @@ const PositionsManagement = () => {
                         max="5"
                         value={formData.priority}
                         onChange={(e) => setFormData({...formData, priority: Number(e.target.value)})}
+                        placeholder="1=Thấp, 3=Bình thường, 5=Cao"
                       />
+                      <p className="text-sm text-muted-foreground mt-1">
+                        1 (Thấp) → 3 (Trung bình) → 5 (Cao)
+                      </p>
                     </div>
 
                     <div>
