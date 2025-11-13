@@ -85,8 +85,6 @@ interface PositionFormData {
   salary_range_min?: number;
   salary_range_max?: number;
   job_type: string;
-  employment_type: string;
-  urgent_level: string;
   status: string;
   priority: number;
 }
@@ -125,8 +123,6 @@ const PositionsManagement = () => {
     salary_range_min: undefined,
     salary_range_max: undefined,
     job_type: 'full_time',
-    employment_type: 'permanent',
-    urgent_level: 'normal',
     status: 'active',
     priority: 3,
   });
@@ -354,8 +350,6 @@ const PositionsManagement = () => {
       salary_range_min: undefined,
       salary_range_max: undefined,
       job_type: 'full_time',
-      employment_type: 'permanent',
-      urgent_level: 'normal',
       status: 'active',
       priority: 3,
     });
@@ -395,8 +389,6 @@ const PositionsManagement = () => {
           salary_range_min: pos.salary_range_min,
           salary_range_max: pos.salary_range_max,
           job_type: pos.job_type,
-          employment_type: pos.employment_type,
-          urgent_level: pos.urgent_level,
           status: pos.status,
           priority: pos.priority,
         });
@@ -844,25 +836,7 @@ const PositionsManagement = () => {
                     </div>
 
                     <div>
-                      <Label htmlFor="urgent_level">Độ ưu tiên</Label>
-                      <Select
-                        value={formData.urgent_level}
-                        onValueChange={(value) => setFormData({...formData, urgent_level: value})}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="low">Thấp</SelectItem>
-                          <SelectItem value="normal">Bình thường</SelectItem>
-                          <SelectItem value="high">Cao</SelectItem>
-                          <SelectItem value="urgent">Gấp</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="priority">Priority (1-5)</Label>
+                      <Label htmlFor="priority">Độ ưu tiên (1-5)</Label>
                       <Input
                         id="priority"
                         type="number"
@@ -870,7 +844,11 @@ const PositionsManagement = () => {
                         max="5"
                         value={formData.priority}
                         onChange={(e) => setFormData({...formData, priority: Number(e.target.value)})}
+                        placeholder="1=Thấp, 3=Bình thường, 5=Cao"
                       />
+                      <p className="text-sm text-muted-foreground mt-1">
+                        1 (Thấp) → 3 (Trung bình) → 5 (Cao)
+                      </p>
                     </div>
 
                     <div>
