@@ -69,6 +69,12 @@ interface SelectedInterviewer extends Interviewer {
   // Additional fields can be added here if needed
 }
 
+interface Department {
+  id: number;
+  name: string;
+  code: string;
+}
+
 export function InterviewRoutingConfig() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -76,6 +82,11 @@ export function InterviewRoutingConfig() {
   const [editingStage, setEditingStage] = useState<string | null>(null);
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
   const [loadingInterviewers, setLoadingInterviewers] = useState(false);
+
+  // Department filter
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState<number | null>(null);
+  const [loadingDepartments, setLoadingDepartments] = useState(false);
 
   // Dialog states
   const [addDialogOpen, setAddDialogOpen] = useState<{ [key: string]: boolean }>({});
@@ -93,9 +104,15 @@ export function InterviewRoutingConfig() {
   });
 
   useEffect(() => {
-    loadRules();
+    loadDepartments();
     loadInterviewers();
   }, []);
+
+  useEffect(() => {
+    if (selectedDepartmentId !== null) {
+      loadRules();
+    }
+  }, [selectedDepartmentId]);
 
   // Load selected interviewers when rules change
   useEffect(() => {
@@ -140,24 +157,66 @@ export function InterviewRoutingConfig() {
     setSelectedInterviewers(selected);
   };
 
+  const loadDepartments = async () => {
+    setLoadingDepartments(true);
+    try {
+      console.log('🏢 Loading departments...');
+
+      const { data, error } = await supabase
+        .from('departments')
+        .select('id, name, code')
+        .eq('is_active', true)
+        .order('name', { ascending: true });
+
+      if (error) throw error;
+
+      console.log('✅ Loaded', data?.length || 0, 'departments');
+      setDepartments(data || []);
+
+      // Auto-select first department if available
+      if (data && data.length > 0 && selectedDepartmentId === null) {
+        setSelectedDepartmentId(data[0].id);
+      }
+    } catch (error) {
+      console.error('❌ Error loading departments:', error);
+      toast.error('Không thể tải danh sách bộ phận');
+    } finally {
+      setLoadingDepartments(false);
+    }
+  };
+
   const loadRules = async () => {
+    if (selectedDepartmentId === null) return;
+
     setLoading(true);
     try {
+      console.log('📋 Loading routing rules for department:', selectedDepartmentId);
+
+      // Load rules for selected department OR default rules (NULL department_id)
       const { data, error } = await supabase
         .from('interview_routing_rules')
         .select('*')
+        .or(`department_id.eq.${selectedDepartmentId},department_id.is.null`)
         .order('display_order', { ascending: true });
 
       if (error) throw error;
 
+      // Filter: prefer department-specific rules over default rules
+      const departmentRules = (data || []).filter(r => r.department_id === selectedDepartmentId);
+      const defaultRules = (data || []).filter(r => r.department_id === null);
+
+      // Use department rules if exist, otherwise use default rules
+      const rulesToUse = departmentRules.length > 0 ? departmentRules : defaultRules;
+
       // Ensure default_roles is always an array
-      const normalizedData = (data || []).map(rule => ({
+      const normalizedData = rulesToUse.map(rule => ({
         ...rule,
         default_roles: Array.isArray(rule.default_roles) ? rule.default_roles : [],
         display_order: rule.display_order || 0,
         is_final_stage: rule.is_final_stage || false
       }));
 
+      console.log('✅ Loaded', normalizedData.length, 'rules');
       setRules(normalizedData);
     } catch (error) {
       console.error('Error loading routing rules:', error);
@@ -450,6 +509,11 @@ export function InterviewRoutingConfig() {
       return;
     }
 
+    if (selectedDepartmentId === null) {
+      toast.error('Vui lòng chọn bộ phận');
+      return;
+    }
+
     try {
       const { error } = await supabase
         .from('interview_routing_rules')
@@ -464,7 +528,8 @@ export function InterviewRoutingConfig() {
           max_interviewers: 1,
           auto_assign: true,
           is_active: true,
-          is_final_stage: !newRoundData.next_stage
+          is_final_stage: !newRoundData.next_stage,
+          department_id: selectedDepartmentId
         });
 
       if (error) throw error;
@@ -499,7 +564,7 @@ export function InterviewRoutingConfig() {
         <div>
           <h1 className="text-3xl font-bold">Cấu hình Routing Phỏng vấn</h1>
           <p className="text-muted-foreground mt-2">
-            Quản lý các vòng phỏng vấn và phân công người phỏng vấn
+            Quản lý các vòng phỏng vấn và phân công người phỏng vấn theo từng bộ phận
           </p>
         </div>
         <div className="flex gap-2">
@@ -592,8 +657,60 @@ export function InterviewRoutingConfig() {
         </div>
       </div>
 
-      <div className="grid gap-6">
-        {rules.map((rule, index) => (
+      {/* Department Selector */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Chọn Bộ phận</CardTitle>
+          <CardDescription>
+            Mỗi bộ phận có thể có quy trình phỏng vấn riêng (số vòng và người phỏng vấn khác nhau)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loadingDepartments ? (
+            <div className="flex items-center gap-2">
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              <span className="text-sm text-muted-foreground">Đang tải bộ phận...</span>
+            </div>
+          ) : departments.length === 0 ? (
+            <div className="text-sm text-muted-foreground">
+              Không có bộ phận nào. Vui lòng tạo bộ phận trước.
+            </div>
+          ) : (
+            <div className="flex items-center gap-4">
+              <Label htmlFor="department-select" className="min-w-[100px]">
+                Bộ phận:
+              </Label>
+              <select
+                id="department-select"
+                className="flex h-10 w-full max-w-md rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={selectedDepartmentId || ''}
+                onChange={(e) => setSelectedDepartmentId(parseInt(e.target.value))}
+              >
+                {departments.map(dept => (
+                  <option key={dept.id} value={dept.id}>
+                    {dept.name} ({dept.code})
+                  </option>
+                ))}
+              </select>
+              <Badge variant="secondary" className="ml-auto">
+                {rules.length} vòng phỏng vấn
+              </Badge>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {selectedDepartmentId === null ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <p className="text-muted-foreground">
+              Vui lòng chọn bộ phận để xem và cấu hình routing phỏng vấn
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-6">
+          {rules.map((rule, index) => (
           <Card key={rule.id} className={!rule.is_active ? 'opacity-60' : ''}>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -939,8 +1056,9 @@ export function InterviewRoutingConfig() {
               </div>
             </CardContent>
           </Card>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Info box */}
       <Card className="bg-blue-50 border-blue-200">
@@ -950,7 +1068,9 @@ export function InterviewRoutingConfig() {
             <div className="space-y-2">
               <p className="font-medium text-blue-900">Hướng dẫn sử dụng</p>
               <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                <li>Nhấn "Thêm vòng mới" để tạo vòng phỏng vấn tùy chỉnh (lưu ngay vào database)</li>
+                <li><strong>Chọn bộ phận</strong> từ dropdown trước - mỗi bộ phận có routing riêng</li>
+                <li>Bộ phận Kho có thể có 2 vòng, Kế toán có 3 vòng, IT có 4 vòng...</li>
+                <li>Nhấn "Thêm vòng mới" để tạo vòng cho bộ phận đang chọn (tự động lưu)</li>
                 <li>Nhấn "Thêm người phỏng vấn" để thêm người vào vòng (tự động lưu)</li>
                 <li>Xóa người phỏng vấn bằng nút Trash trong bảng (tự động lưu)</li>
                 <li><strong>Sắp xếp thứ tự người phỏng vấn</strong> bằng nút mũi tên trong cột "Thứ tự" (tự động lưu)</li>
