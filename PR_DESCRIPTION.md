@@ -39,6 +39,13 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 - ✅ **UPDATE**: Lưu cấu hình vòng (tên, mô tả, settings)
 - ✅ **DELETE**: Xóa vòng phỏng vấn hoặc người phỏng vấn
 
+### 5. Interviewer Priority Ordering ⭐ NEW
+- ✅ **Cột "Thứ tự"** hiển thị số thứ tự (#1, #2, #3...) trong bảng người phỏng vấn
+- ✅ **Nút mũi tên lên/xuống** để sắp xếp thứ tự ưu tiên
+- ✅ **Auto-save** khi thay đổi thứ tự
+- ✅ **Priority-based assignment**: Auto-assign chọn người theo thứ tự (#1 trước, #2 sau...)
+- ✅ Thứ tự lưu trong `default_roles` array (order matters)
+
 ## 🗂️ Files Changed
 
 ### Modified:
@@ -69,9 +76,10 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 
 ### After:
 - Số vòng phỏng vấn không giới hạn
-- Table view dễ đọc, dễ quản lý
+- Table view dễ đọc, dễ quản lý với cột "Thứ tự" ⭐
 - Dialog tìm kiếm nhanh chóng
 - **Thêm/xóa người tự động lưu** (không cần nhấn nút Lưu)
+- **Sắp xếp thứ tự người phỏng vấn** (priority ordering) ⭐
 - Sắp xếp vòng bằng arrows (auto-save)
 - Visual indicators: badges, icons, loading states
 - Edit mode riêng cho settings (tên vòng, min/max, auto-assign)
@@ -116,6 +124,13 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 2. Display order is swapped with adjacent round
 3. Database is updated immediately
 4. UI reflects new order
+
+### Reordering Interviewers (Priority) ⭐ NEW:
+1. User clicks up/down arrow in "Thứ tự" column
+2. Interviewer position swapped in array
+3. **Automatically saved to database** ✅
+4. Priority order updated (affects auto-assign)
+5. Toast notification confirms change
 
 ## 🧪 Testing
 
