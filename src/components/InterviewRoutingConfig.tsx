@@ -212,7 +212,7 @@ export function InterviewRoutingConfig() {
     );
   };
 
-  const addInterviewerToRound = (stage: string, interviewer: Interviewer) => {
+  const addInterviewerToRound = async (stage: string, interviewer: Interviewer) => {
     const rule = rules.find(r => r.stage === stage);
     if (!rule) return;
 
@@ -224,37 +224,85 @@ export function InterviewRoutingConfig() {
       return;
     }
 
-    // Add interviewer
-    updateRule(stage, {
-      default_roles: [...currentRoles, interviewer.id]
-    });
+    const newRoles = [...currentRoles, interviewer.id];
 
-    // Update selected interviewers
-    setSelectedInterviewers(prev => ({
-      ...prev,
-      [stage]: [...(prev[stage] || []), interviewer]
-    }));
+    // Save to database immediately
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('interview_routing_rules')
+        .update({
+          default_roles: newRoles,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', rule.id);
 
-    toast.success(`Đã thêm ${interviewer.full_name}`);
+      if (error) throw error;
+
+      // Update local state after successful save
+      updateRule(stage, {
+        default_roles: newRoles
+      });
+
+      // Update selected interviewers
+      setSelectedInterviewers(prev => ({
+        ...prev,
+        [stage]: [...(prev[stage] || []), interviewer]
+      }));
+
+      // Clear routing cache
+      InterviewSchedulingService.clearRoutingCache();
+
+      toast.success(`Đã thêm ${interviewer.full_name}`);
+    } catch (error) {
+      console.error('Error adding interviewer:', error);
+      toast.error('Không thể thêm người phỏng vấn');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const removeInterviewerFromRound = (stage: string, interviewerId: string) => {
+  const removeInterviewerFromRound = async (stage: string, interviewerId: string) => {
     const rule = rules.find(r => r.stage === stage);
     if (!rule) return;
 
     const currentRoles = Array.isArray(rule.default_roles) ? rule.default_roles : [];
+    const newRoles = currentRoles.filter(id => id !== interviewerId);
 
-    updateRule(stage, {
-      default_roles: currentRoles.filter(id => id !== interviewerId)
-    });
+    // Save to database immediately
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('interview_routing_rules')
+        .update({
+          default_roles: newRoles,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', rule.id);
 
-    // Update selected interviewers
-    setSelectedInterviewers(prev => ({
-      ...prev,
-      [stage]: (prev[stage] || []).filter(int => int.id !== interviewerId)
-    }));
+      if (error) throw error;
 
-    toast.success('Đã xóa người phỏng vấn');
+      // Update local state after successful save
+      updateRule(stage, {
+        default_roles: newRoles
+      });
+
+      // Update selected interviewers
+      setSelectedInterviewers(prev => ({
+        ...prev,
+        [stage]: (prev[stage] || []).filter(int => int.id !== interviewerId)
+      }));
+
+      // Clear routing cache
+      InterviewSchedulingService.clearRoutingCache();
+
+      toast.success('Đã xóa người phỏng vấn');
+    } catch (error) {
+      console.error('Error removing interviewer:', error);
+      toast.error('Không thể xóa người phỏng vấn');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const getFilteredInterviewers = (stage: string) => {
@@ -809,13 +857,13 @@ export function InterviewRoutingConfig() {
             <div className="space-y-2">
               <p className="font-medium text-blue-900">Hướng dẫn sử dụng</p>
               <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                <li>Nhấn "Thêm vòng mới" để tạo thêm vòng phỏng vấn tùy chỉnh</li>
-                <li>Nhấn "Thêm người phỏng vấn" để thêm người vào từng vòng</li>
-                <li>Xóa người phỏng vấn khỏi vòng bằng nút Trash trong bảng</li>
-                <li>Thay đổi thứ tự vòng bằng nút mũi tên lên/xuống</li>
-                <li>Xóa vòng phỏng vấn bằng nút Trash ở góc trên bên phải</li>
-                <li>Nhấn "Lưu cấu hình" để lưu tất cả thay đổi vào database</li>
-                <li>Auto-assign sẽ tự động chọn người có ít lịch phỏng vấn nhất</li>
+                <li>Nhấn "Thêm vòng mới" để tạo vòng phỏng vấn tùy chỉnh (lưu ngay vào database)</li>
+                <li>Nhấn "Thêm người phỏng vấn" để thêm người vào vòng (tự động lưu)</li>
+                <li>Xóa người phỏng vấn bằng nút Trash trong bảng (tự động lưu)</li>
+                <li>Thay đổi thứ tự vòng bằng nút mũi tên lên/xuống (tự động lưu)</li>
+                <li>Xóa vòng phỏng vấn bằng nút Trash ở góc card (tự động lưu)</li>
+                <li>Nhấn "Chỉnh sửa cấu hình" để thay đổi settings vòng (tên, mô tả, min/max, auto-assign)</li>
+                <li>Auto-assign tự động chọn người có ít lịch phỏng vấn nhất (load balancing)</li>
               </ul>
             </div>
           </div>
