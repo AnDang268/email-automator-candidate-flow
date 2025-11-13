@@ -179,17 +179,30 @@ const PositionsManagement = () => {
         }
       }
 
-      // OPTIMIZE: Use fallback departments to test performance
-      console.log("🚀 Using fallback departments for performance test");
-      setDepartments([
-        { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
-        { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
-        { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
-        { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
-        { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
-        { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
-        { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
-      ]);
+      // Fetch departments from database
+      console.log('🔍 Loading departments from database...');
+      const { data: departmentsData, error: departmentsError } = await supabase
+        .from('departments')
+        .select('id, code, name, is_active')
+        .eq('is_active', true)
+        .order('name');
+
+      if (departmentsError) {
+        console.error('❌ Failed to load departments:', departmentsError);
+        // Use fallback departments only if database query fails
+        setDepartments([
+          { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+          { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+          { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+          { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+          { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
+          { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
+          { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
+        ]);
+      } else {
+        console.log('✅ Departments loaded from database:', departmentsData?.length || 0);
+        setDepartments(departmentsData || []);
+      }
 
       if (hrContactsRes.success) {
         setHrContacts(hrContactsRes.data || []);
