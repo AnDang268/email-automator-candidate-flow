@@ -1,8 +1,13 @@
 /**
  * 🔀 Interview Routing Configuration
  *
- * UI for managing interview routing rules - which roles interview at each stage
- * Replaces hardcoded routing rules with database-driven configuration
+ * UI for managing interview routing rules with dynamic rounds and table-based interviewer management
+ * Features:
+ * - Dynamic interview rounds (add/edit/delete rounds)
+ * - Table/Grid view for selected interviewers
+ * - Add interviewer via dialog with search
+ * - Edit/Delete interviewers in grid
+ * - Database-driven configuration
  */
 
 import { useState, useEffect } from 'react';
@@ -13,12 +18,24 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
-import { ArrowRight, Plus, X, Save, RefreshCw, CheckCircle2, Check, ChevronsUpDown } from 'lucide-react';
+import {
+  ArrowRight,
+  Plus,
+  X,
+  Save,
+  RefreshCw,
+  CheckCircle2,
+  Edit2,
+  Trash2,
+  Search,
+  ArrowUp,
+  ArrowDown
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface RoutingRule {
@@ -27,20 +44,14 @@ interface RoutingRule {
   stage_name: string;
   next_stage: string | null;
   requires_interviewer: boolean;
-  default_roles: string[];
+  default_roles: string[]; // Array of interviewer IDs
   min_interviewers: number;
   max_interviewers: number;
   auto_assign: boolean;
   description: string | null;
   is_active: boolean;
-}
-
-const STAGE_ORDER = ['screening', 'interview_r1', 'interview_r2', 'final_decision'];
-
-interface PositionOption {
-  value: string;
-  label: string;
-  count?: number;
+  display_order: number;
+  is_final_stage: boolean;
 }
 
 interface Interviewer {
@@ -54,6 +65,10 @@ interface Interviewer {
   can_be_interviewer: boolean;
 }
 
+interface SelectedInterviewer extends Interviewer {
+  // Additional fields can be added here if needed
+}
+
 export function InterviewRoutingConfig() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -61,64 +76,68 @@ export function InterviewRoutingConfig() {
   const [editingStage, setEditingStage] = useState<string | null>(null);
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
   const [loadingInterviewers, setLoadingInterviewers] = useState(false);
+
+  // Dialog states
+  const [addDialogOpen, setAddDialogOpen] = useState<{ [key: string]: boolean }>({});
   const [searchTerm, setSearchTerm] = useState<{ [key: string]: string }>({});
+  const [selectedInterviewers, setSelectedInterviewers] = useState<{ [key: string]: SelectedInterviewer[] }>({});
+
+  // Round management dialogs
+  const [addRoundDialogOpen, setAddRoundDialogOpen] = useState(false);
+  const [newRoundData, setNewRoundData] = useState({
+    stage: '',
+    stage_name: '',
+    next_stage: null as string | null,
+    requires_interviewer: true,
+    description: ''
+  });
 
   useEffect(() => {
     loadRules();
     loadInterviewers();
   }, []);
 
+  // Load selected interviewers when rules change
+  useEffect(() => {
+    loadSelectedInterviewers();
+  }, [rules, interviewers]);
+
   const loadInterviewers = async () => {
     setLoadingInterviewers(true);
     try {
       console.log('🔍 Loading interviewers from company_contacts...');
-      console.log('📋 Query filters: is_active=true, can_be_interviewer=true');
 
-      const { data, error, count } = await supabase
+      const { data, error } = await supabase
         .from('company_contacts')
-        .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer', { count: 'exact' })
+        .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer')
         .eq('is_active', true)
         .eq('can_be_interviewer', true)
         .order('full_name', { ascending: true });
 
       if (error) {
         console.error('❌ Supabase query error:', error);
-        console.error('Error details:', {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
         throw error;
       }
 
-      console.log('✅ Query successful!');
-      console.log('📊 Total records found:', count ?? data?.length ?? 0);
-      console.log('📝 Sample data (first record):', data?.[0]);
-
-      if (!data || data.length === 0) {
-        console.warn('⚠️ No interviewers found in company_contacts table');
-        console.warn('💡 Please check:');
-        console.warn('   1. Table "company_contacts" has data');
-        console.warn('   2. Some records have can_be_interviewer = true');
-        console.warn('   3. Some records have is_active = true');
-        toast.warning('Không tìm thấy người phỏng vấn nào. Vui lòng kiểm tra dữ liệu trong bảng company_contacts.');
-      }
-
+      console.log('✅ Loaded', data?.length || 0, 'interviewers');
       setInterviewers(data || []);
     } catch (error) {
       console.error('❌ Error loading interviewers:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      toast.error(`Không thể tải danh sách người phỏng vấn: ${errorMessage}`);
-
-      // Show more detailed error in console for debugging
-      console.error('🔍 Debugging info:');
-      console.error('   - Check if company_contacts table exists');
-      console.error('   - Check if you have SELECT permission on company_contacts');
-      console.error('   - Check if RLS policies allow reading the table');
+      toast.error('Không thể tải danh sách người phỏng vấn');
     } finally {
       setLoadingInterviewers(false);
     }
+  };
+
+  const loadSelectedInterviewers = () => {
+    const selected: { [key: string]: SelectedInterviewer[] } = {};
+
+    rules.forEach(rule => {
+      const interviewerIds = Array.isArray(rule.default_roles) ? rule.default_roles : [];
+      selected[rule.stage] = interviewers.filter(int => interviewerIds.includes(int.id));
+    });
+
+    setSelectedInterviewers(selected);
   };
 
   const loadRules = async () => {
@@ -127,19 +146,19 @@ export function InterviewRoutingConfig() {
       const { data, error } = await supabase
         .from('interview_routing_rules')
         .select('*')
-        .order('stage', { ascending: true });
+        .order('display_order', { ascending: true });
 
       if (error) throw error;
 
-      // Sort by stage order and ensure default_roles is always an array
-      const sortedData = (data || []).sort((a, b) => {
-        return STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage);
-      }).map(rule => ({
+      // Ensure default_roles is always an array
+      const normalizedData = (data || []).map(rule => ({
         ...rule,
-        default_roles: Array.isArray(rule.default_roles) ? rule.default_roles : []
+        default_roles: Array.isArray(rule.default_roles) ? rule.default_roles : [],
+        display_order: rule.display_order || 0,
+        is_final_stage: rule.is_final_stage || false
       }));
 
-      setRules(sortedData);
+      setRules(normalizedData);
     } catch (error) {
       console.error('Error loading routing rules:', error);
       toast.error('Không thể tải cấu hình routing');
@@ -163,16 +182,18 @@ export function InterviewRoutingConfig() {
           auto_assign: rule.auto_assign,
           description: rule.description,
           is_active: rule.is_active,
+          display_order: rule.display_order,
+          is_final_stage: rule.is_final_stage,
           updated_at: new Date().toISOString()
         })
         .eq('id', rule.id);
 
       if (error) throw error;
 
-      // Clear routing cache so service will reload rules
+      // Clear routing cache
       InterviewSchedulingService.clearRoutingCache();
 
-      toast.success(`Đã cập nhật cấu hình cho ${rule.stage_name}`);
+      toast.success(`Đã lưu cấu hình cho ${rule.stage_name}`);
       setEditingStage(null);
       await loadRules();
     } catch (error) {
@@ -185,55 +206,176 @@ export function InterviewRoutingConfig() {
 
   const updateRule = (stage: string, updates: Partial<RoutingRule>) => {
     setRules(prevRules =>
-      prevRules.map(rule => {
-        if (rule.stage === stage) {
-          const updatedRule = { ...rule, ...updates };
-          // Ensure default_roles is always an array
-          if (updates.default_roles !== undefined) {
-            updatedRule.default_roles = Array.isArray(updates.default_roles) ? updates.default_roles : [];
-          }
-          console.log(`📝 Updated rule for ${stage}:`, {
-            previous: rule.default_roles?.length ?? 0,
-            current: updatedRule.default_roles?.length ?? 0,
-            selected: updatedRule.default_roles
-          });
-          return updatedRule;
-        }
-        return rule;
-      })
+      prevRules.map(rule =>
+        rule.stage === stage ? { ...rule, ...updates } : rule
+      )
     );
   };
 
-  const toggleInterviewer = (stage: string, interviewerId: string) => {
+  const addInterviewerToRound = (stage: string, interviewer: Interviewer) => {
     const rule = rules.find(r => r.stage === stage);
     if (!rule) return;
 
-    // Ensure default_roles is always an array
     const currentRoles = Array.isArray(rule.default_roles) ? rule.default_roles : [];
-    const isSelected = currentRoles.includes(interviewerId);
 
-    if (isSelected) {
-      updateRule(stage, {
-        default_roles: currentRoles.filter(id => id !== interviewerId)
-      });
-    } else {
-      updateRule(stage, {
-        default_roles: [...currentRoles, interviewerId]
-      });
+    // Check if already added
+    if (currentRoles.includes(interviewer.id)) {
+      toast.warning('Người này đã được thêm vào rồi');
+      return;
     }
+
+    // Add interviewer
+    updateRule(stage, {
+      default_roles: [...currentRoles, interviewer.id]
+    });
+
+    // Update selected interviewers
+    setSelectedInterviewers(prev => ({
+      ...prev,
+      [stage]: [...(prev[stage] || []), interviewer]
+    }));
+
+    toast.success(`Đã thêm ${interviewer.full_name}`);
+  };
+
+  const removeInterviewerFromRound = (stage: string, interviewerId: string) => {
+    const rule = rules.find(r => r.stage === stage);
+    if (!rule) return;
+
+    const currentRoles = Array.isArray(rule.default_roles) ? rule.default_roles : [];
+
+    updateRule(stage, {
+      default_roles: currentRoles.filter(id => id !== interviewerId)
+    });
+
+    // Update selected interviewers
+    setSelectedInterviewers(prev => ({
+      ...prev,
+      [stage]: (prev[stage] || []).filter(int => int.id !== interviewerId)
+    }));
+
+    toast.success('Đã xóa người phỏng vấn');
   };
 
   const getFilteredInterviewers = (stage: string) => {
     const search = searchTerm[stage]?.toLowerCase() || '';
-    if (!search) return interviewers;
+    const rule = rules.find(r => r.stage === stage);
+    const currentRoles = Array.isArray(rule?.default_roles) ? rule.default_roles : [];
 
-    return interviewers.filter(interviewer =>
-      interviewer.full_name.toLowerCase().includes(search) ||
-      interviewer.employee_code?.toLowerCase().includes(search) ||
-      interviewer.position_title?.toLowerCase().includes(search) ||
-      interviewer.email?.toLowerCase().includes(search) ||
-      interviewer.phone?.toLowerCase().includes(search)
-    );
+    // Filter out already selected interviewers
+    let filtered = interviewers.filter(int => !currentRoles.includes(int.id));
+
+    if (search) {
+      filtered = filtered.filter(interviewer =>
+        interviewer.full_name.toLowerCase().includes(search) ||
+        interviewer.employee_code?.toLowerCase().includes(search) ||
+        interviewer.position_title?.toLowerCase().includes(search) ||
+        interviewer.email?.toLowerCase().includes(search) ||
+        interviewer.phone?.toLowerCase().includes(search)
+      );
+    }
+
+    return filtered;
+  };
+
+  const moveRound = async (stage: string, direction: 'up' | 'down') => {
+    const index = rules.findIndex(r => r.stage === stage);
+    if (index === -1) return;
+    if (direction === 'up' && index === 0) return;
+    if (direction === 'down' && index === rules.length - 1) return;
+
+    const newRules = [...rules];
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+
+    // Swap display_order
+    const temp = newRules[index].display_order;
+    newRules[index].display_order = newRules[targetIndex].display_order;
+    newRules[targetIndex].display_order = temp;
+
+    // Swap positions
+    [newRules[index], newRules[targetIndex]] = [newRules[targetIndex], newRules[index]];
+
+    setRules(newRules);
+
+    // Save both rules
+    try {
+      await Promise.all([
+        supabase
+          .from('interview_routing_rules')
+          .update({ display_order: newRules[index].display_order })
+          .eq('id', newRules[index].id),
+        supabase
+          .from('interview_routing_rules')
+          .update({ display_order: newRules[targetIndex].display_order })
+          .eq('id', newRules[targetIndex].id)
+      ]);
+
+      toast.success('Đã thay đổi thứ tự vòng phỏng vấn');
+    } catch (error) {
+      console.error('Error updating round order:', error);
+      toast.error('Không thể thay đổi thứ tự');
+      loadRules(); // Reload to revert
+    }
+  };
+
+  const deleteRound = async (ruleId: string, stageName: string) => {
+    if (!confirm(`Bạn có chắc muốn xóa vòng "${stageName}"?`)) return;
+
+    try {
+      const { error } = await supabase
+        .from('interview_routing_rules')
+        .delete()
+        .eq('id', ruleId);
+
+      if (error) throw error;
+
+      toast.success(`Đã xóa vòng ${stageName}`);
+      await loadRules();
+    } catch (error) {
+      console.error('Error deleting round:', error);
+      toast.error('Không thể xóa vòng phỏng vấn');
+    }
+  };
+
+  const createNewRound = async () => {
+    if (!newRoundData.stage || !newRoundData.stage_name) {
+      toast.error('Vui lòng nhập đủ thông tin');
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('interview_routing_rules')
+        .insert({
+          stage: newRoundData.stage,
+          stage_name: newRoundData.stage_name,
+          next_stage: newRoundData.next_stage,
+          requires_interviewer: newRoundData.requires_interviewer,
+          description: newRoundData.description || null,
+          default_roles: [],
+          min_interviewers: 1,
+          max_interviewers: 1,
+          auto_assign: true,
+          is_active: true,
+          is_final_stage: !newRoundData.next_stage
+        });
+
+      if (error) throw error;
+
+      toast.success(`Đã tạo vòng ${newRoundData.stage_name}`);
+      setAddRoundDialogOpen(false);
+      setNewRoundData({
+        stage: '',
+        stage_name: '',
+        next_stage: null,
+        requires_interviewer: true,
+        description: ''
+      });
+      await loadRules();
+    } catch (error) {
+      console.error('Error creating round:', error);
+      toast.error('Không thể tạo vòng phỏng vấn mới');
+    }
   };
 
   if (loading) {
@@ -250,13 +392,97 @@ export function InterviewRoutingConfig() {
         <div>
           <h1 className="text-3xl font-bold">Cấu hình Routing Phỏng vấn</h1>
           <p className="text-muted-foreground mt-2">
-            Quản lý quy tắc routing và phân công người phỏng vấn theo từng vòng
+            Quản lý các vòng phỏng vấn và phân công người phỏng vấn
           </p>
         </div>
-        <Button onClick={loadRules} variant="outline" size="sm">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Tải lại
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={loadRules} variant="outline" size="sm">
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Tải lại
+          </Button>
+          <Dialog open={addRoundDialogOpen} onOpenChange={setAddRoundDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Thêm vòng mới
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Thêm vòng phỏng vấn mới</DialogTitle>
+                <DialogDescription>
+                  Tạo một vòng phỏng vấn mới với cấu hình tùy chỉnh
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Mã vòng (stage)*</Label>
+                  <Input
+                    placeholder="vd: interview_r3, technical_test"
+                    value={newRoundData.stage}
+                    onChange={(e) => setNewRoundData({ ...newRoundData, stage: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Mã định danh duy nhất cho vòng này (không dấu, viết liền)
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Tên vòng*</Label>
+                  <Input
+                    placeholder="vd: Phỏng vấn vòng 3, Kiểm tra kỹ thuật"
+                    value={newRoundData.stage_name}
+                    onChange={(e) => setNewRoundData({ ...newRoundData, stage_name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Vòng tiếp theo</Label>
+                  <select
+                    className="w-full px-3 py-2 border rounded-md"
+                    value={newRoundData.next_stage || ''}
+                    onChange={(e) => setNewRoundData({
+                      ...newRoundData,
+                      next_stage: e.target.value || null
+                    })}
+                  >
+                    <option value="">-- Không có (vòng cuối) --</option>
+                    {rules.map(rule => (
+                      <option key={rule.stage} value={rule.stage}>
+                        {rule.stage_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={newRoundData.requires_interviewer}
+                    onCheckedChange={(checked) =>
+                      setNewRoundData({ ...newRoundData, requires_interviewer: checked })
+                    }
+                  />
+                  <Label>Cần người phỏng vấn</Label>
+                </div>
+                <div className="space-y-2">
+                  <Label>Mô tả</Label>
+                  <Textarea
+                    placeholder="Mô tả mục đích và yêu cầu của vòng phỏng vấn này"
+                    value={newRoundData.description}
+                    onChange={(e) => setNewRoundData({ ...newRoundData, description: e.target.value })}
+                    rows={3}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setAddRoundDialogOpen(false)}>
+                  Hủy
+                </Button>
+                <Button onClick={createNewRound}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Tạo vòng
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <div className="grid gap-6">
@@ -265,6 +491,31 @@ export function InterviewRoutingConfig() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-muted-foreground">
+                        #{rule.display_order}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0"
+                        onClick={() => moveRound(rule.stage, 'up')}
+                        disabled={index === 0}
+                      >
+                        <ArrowUp className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0"
+                        onClick={() => moveRound(rule.stage, 'down')}
+                        disabled={index === rules.length - 1}
+                      >
+                        <ArrowDown className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
                   <CardTitle className="flex items-center gap-2">
                     {rule.stage_name}
                     {rule.next_stage && (
@@ -282,6 +533,9 @@ export function InterviewRoutingConfig() {
                   {rule.auto_assign && (
                     <Badge variant="secondary">Auto-assign</Badge>
                   )}
+                  {rule.is_final_stage && (
+                    <Badge variant="outline">Vòng cuối</Badge>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <Switch
@@ -292,8 +546,15 @@ export function InterviewRoutingConfig() {
                     }}
                   />
                   <span className="text-sm text-muted-foreground">
-                    {rule.is_active ? 'Đang hoạt động' : 'Tắt'}
+                    {rule.is_active ? 'Hoạt động' : 'Tắt'}
                   </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteRound(rule.id, rule.stage_name)}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
                 </div>
               </div>
               {rule.description && (
@@ -302,115 +563,154 @@ export function InterviewRoutingConfig() {
             </CardHeader>
 
             <CardContent className="space-y-6">
-              {/* Interviewers configuration */}
+              {/* Interviewers Table */}
               {rule.requires_interviewer && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label>Người phỏng vấn cho vòng này ({(Array.isArray(rule.default_roles) ? rule.default_roles : []).length} đã chọn)</Label>
-                    {editingStage === rule.stage && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => updateRule(rule.stage, { default_roles: [] })}
-                      >
-                        <X className="h-4 w-4 mr-2" />
-                        Bỏ chọn tất cả
-                      </Button>
-                    )}
+                    <Label className="text-base">
+                      Người phỏng vấn ({(selectedInterviewers[rule.stage] || []).length} người)
+                    </Label>
+                    <Dialog
+                      open={addDialogOpen[rule.stage]}
+                      onOpenChange={(open) => setAddDialogOpen({ ...addDialogOpen, [rule.stage]: open })}
+                    >
+                      <DialogTrigger asChild>
+                        <Button size="sm" variant="outline">
+                          <Plus className="h-4 w-4 mr-2" />
+                          Thêm người phỏng vấn
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                          <DialogTitle>Chọn người phỏng vấn cho {rule.stage_name}</DialogTitle>
+                          <DialogDescription>
+                            Tìm và chọn người phỏng vấn từ danh sách
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div className="relative">
+                            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              placeholder="Tìm kiếm theo tên, mã NV, chức vụ, email, SĐT..."
+                              value={searchTerm[rule.stage] || ''}
+                              onChange={(e) => setSearchTerm({ ...searchTerm, [rule.stage]: e.target.value })}
+                              className="pl-10"
+                            />
+                          </div>
+                          <div className="border rounded-lg max-h-[400px] overflow-y-auto">
+                            {loadingInterviewers ? (
+                              <div className="flex items-center justify-center py-8">
+                                <RefreshCw className="h-5 w-5 animate-spin mr-2" />
+                                <span className="text-sm text-muted-foreground">Đang tải...</span>
+                              </div>
+                            ) : getFilteredInterviewers(rule.stage).length === 0 ? (
+                              <div className="py-8 text-center text-sm text-muted-foreground">
+                                {searchTerm[rule.stage]
+                                  ? 'Không tìm thấy người phù hợp'
+                                  : 'Tất cả người phỏng vấn đã được thêm'}
+                              </div>
+                            ) : (
+                              <Table>
+                                <TableHeader>
+                                  <TableRow>
+                                    <TableHead>Họ tên</TableHead>
+                                    <TableHead>Mã NV</TableHead>
+                                    <TableHead>Chức vụ</TableHead>
+                                    <TableHead>Email</TableHead>
+                                    <TableHead className="w-[100px]">Thao tác</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  {getFilteredInterviewers(rule.stage).map((interviewer) => (
+                                    <TableRow key={interviewer.id}>
+                                      <TableCell className="font-medium">
+                                        {interviewer.full_name}
+                                      </TableCell>
+                                      <TableCell>
+                                        {interviewer.employee_code || '-'}
+                                      </TableCell>
+                                      <TableCell>
+                                        {interviewer.position_title || '-'}
+                                      </TableCell>
+                                      <TableCell>
+                                        {interviewer.email || '-'}
+                                      </TableCell>
+                                      <TableCell>
+                                        <Button
+                                          size="sm"
+                                          onClick={() => {
+                                            addInterviewerToRound(rule.stage, interviewer);
+                                            setAddDialogOpen({ ...addDialogOpen, [rule.stage]: false });
+                                          }}
+                                        >
+                                          <Plus className="h-4 w-4 mr-1" />
+                                          Thêm
+                                        </Button>
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            )}
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
 
-                  {/* Search bar */}
-                  {editingStage === rule.stage && (
-                    <Input
-                      placeholder="Tìm kiếm theo tên, mã NV, chức vụ, email, SĐT..."
-                      value={searchTerm[rule.stage] || ''}
-                      onChange={(e) => setSearchTerm({ ...searchTerm, [rule.stage]: e.target.value })}
-                      className="mb-2"
-                    />
-                  )}
-
-                  {/* Interviewer list */}
-                  <div className="border rounded-lg divide-y max-h-[400px] overflow-y-auto">
-                    {loadingInterviewers ? (
-                      <div className="flex items-center justify-center py-8">
-                        <RefreshCw className="h-5 w-5 animate-spin mr-2" />
-                        <span className="text-sm text-muted-foreground">Đang tải danh sách...</span>
-                      </div>
-                    ) : getFilteredInterviewers(rule.stage).length === 0 ? (
+                  {/* Selected Interviewers Table */}
+                  <div className="border rounded-lg overflow-hidden">
+                    {(selectedInterviewers[rule.stage] || []).length === 0 ? (
                       <div className="py-8 text-center text-sm text-muted-foreground">
-                        {searchTerm[rule.stage] ? 'Không tìm thấy người phỏng vấn phù hợp' : 'Chưa có người phỏng vấn nào'}
+                        Chưa có người phỏng vấn nào. Nhấn nút "Thêm người phỏng vấn" để thêm.
                       </div>
                     ) : (
-                      getFilteredInterviewers(rule.stage).map((interviewer) => {
-                        const currentRoles = Array.isArray(rule.default_roles) ? rule.default_roles : [];
-                        const isSelected = currentRoles.includes(interviewer.id);
-                        return (
-                          <div
-                            key={interviewer.id}
-                            className={cn(
-                              "p-3 hover:bg-accent/50 transition-colors",
-                              editingStage === rule.stage ? "cursor-pointer" : "",
-                              isSelected ? "bg-accent/30" : ""
-                            )}
-                            onClick={() => {
-                              if (editingStage === rule.stage) {
-                                toggleInterviewer(rule.stage, interviewer.id);
-                              }
-                            }}
-                          >
-                            <div className="flex items-start gap-3">
-                              {editingStage === rule.stage && (
-                                <div className="flex items-center h-5 mt-0.5">
-                                  <input
-                                    type="checkbox"
-                                    checked={isSelected}
-                                    onChange={(e) => {
-                                      e.stopPropagation();
-                                      toggleInterviewer(rule.stage, interviewer.id);
-                                    }}
-                                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                                  />
-                                </div>
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-medium">{interviewer.full_name}</span>
-                                  {interviewer.employee_code && (
-                                    <Badge variant="secondary" className="text-xs">
-                                      {interviewer.employee_code}
-                                    </Badge>
-                                  )}
-                                  {isSelected && editingStage !== rule.stage && (
-                                    <CheckCircle2 className="h-4 w-4 text-green-600" />
-                                  )}
-                                </div>
-                                <div className="text-sm text-muted-foreground mt-1">
-                                  {interviewer.position_title && (
-                                    <span>{interviewer.position_title}</span>
-                                  )}
-                                </div>
-                                {interviewer.email && (
-                                  <div className="text-xs text-muted-foreground mt-0.5">
-                                    {interviewer.email}
-                                  </div>
-                                )}
-                                {interviewer.phone && (
-                                  <div className="text-xs text-muted-foreground">
-                                    📞 {interviewer.phone}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Họ tên</TableHead>
+                            <TableHead>Mã NV</TableHead>
+                            <TableHead>Chức vụ</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>SĐT</TableHead>
+                            <TableHead className="w-[100px]">Thao tác</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {(selectedInterviewers[rule.stage] || []).map((interviewer) => (
+                            <TableRow key={interviewer.id}>
+                              <TableCell className="font-medium">
+                                {interviewer.full_name}
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant="secondary">
+                                  {interviewer.employee_code || 'N/A'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                {interviewer.position_title || '-'}
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                {interviewer.email || '-'}
+                              </TableCell>
+                              <TableCell className="text-sm">
+                                {interviewer.phone || '-'}
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => removeInterviewerFromRound(rule.stage, interviewer.id)}
+                                >
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
                     )}
                   </div>
-
-                  <p className="text-xs text-muted-foreground">
-                    💡 Danh sách chỉ hiển thị những người được đánh dấu "Có thể phỏng vấn" trong Danh mục.
-                    Dữ liệu được lưu bằng ID người phỏng vấn.
-                  </p>
                 </div>
               )}
 
@@ -436,6 +736,13 @@ export function InterviewRoutingConfig() {
                     />
                   </div>
                   <div className="col-span-2 space-y-2">
+                    <Label>Tên vòng phỏng vấn</Label>
+                    <Input
+                      value={rule.stage_name}
+                      onChange={(e) => updateRule(rule.stage, { stage_name: e.target.value })}
+                    />
+                  </div>
+                  <div className="col-span-2 space-y-2">
                     <Label>Mô tả</Label>
                     <Textarea
                       value={rule.description || ''}
@@ -450,6 +757,13 @@ export function InterviewRoutingConfig() {
                     />
                     <Label>Tự động phân công (load balancing)</Label>
                   </div>
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      checked={rule.requires_interviewer}
+                      onCheckedChange={(checked) => updateRule(rule.stage, { requires_interviewer: checked })}
+                    />
+                    <Label>Cần người phỏng vấn</Label>
+                  </div>
                 </div>
               )}
 
@@ -459,13 +773,13 @@ export function InterviewRoutingConfig() {
                   <>
                     <Button onClick={() => saveRule(rule)} disabled={saving}>
                       <Save className="h-4 w-4 mr-2" />
-                      {saving ? 'Đang lưu...' : 'Lưu'}
+                      {saving ? 'Đang lưu...' : 'Lưu cấu hình'}
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => {
                         setEditingStage(null);
-                        loadRules(); // Reload to discard changes
+                        loadRules();
                       }}
                       disabled={saving}
                     >
@@ -477,7 +791,8 @@ export function InterviewRoutingConfig() {
                     variant="outline"
                     onClick={() => setEditingStage(rule.stage)}
                   >
-                    Chỉnh sửa
+                    <Edit2 className="h-4 w-4 mr-2" />
+                    Chỉnh sửa cấu hình
                   </Button>
                 )}
               </div>
@@ -494,11 +809,13 @@ export function InterviewRoutingConfig() {
             <div className="space-y-2">
               <p className="font-medium text-blue-900">Hướng dẫn sử dụng</p>
               <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                <li>Chọn người phỏng vấn cho từng vòng bằng cách tick checkbox</li>
-                <li>Chỉ những người được đánh dấu "Có thể phỏng vấn" trong Danh mục mới xuất hiện</li>
-                <li>Auto-assign sẽ tự động chọn người có ít lịch phỏng vấn nhất (load balancing)</li>
-                <li>Có thể tìm kiếm theo tên, mã NV, chức vụ, email, hoặc số điện thoại</li>
-                <li>Dữ liệu được lưu vào database dưới dạng ID người phỏng vấn (UUID)</li>
+                <li>Nhấn "Thêm vòng mới" để tạo thêm vòng phỏng vấn tùy chỉnh</li>
+                <li>Nhấn "Thêm người phỏng vấn" để thêm người vào từng vòng</li>
+                <li>Xóa người phỏng vấn khỏi vòng bằng nút Trash trong bảng</li>
+                <li>Thay đổi thứ tự vòng bằng nút mũi tên lên/xuống</li>
+                <li>Xóa vòng phỏng vấn bằng nút Trash ở góc trên bên phải</li>
+                <li>Nhấn "Lưu cấu hình" để lưu tất cả thay đổi vào database</li>
+                <li>Auto-assign sẽ tự động chọn người có ít lịch phỏng vấn nhất</li>
               </ul>
             </div>
           </div>
