@@ -307,6 +307,63 @@ export function InterviewRoutingConfig() {
     }
   };
 
+  const moveInterviewerInRound = async (stage: string, interviewerId: string, direction: 'up' | 'down') => {
+    const rule = rules.find(r => r.stage === stage);
+    if (!rule) return;
+
+    const currentRoles = Array.isArray(rule.default_roles) ? rule.default_roles : [];
+    const currentIndex = currentRoles.indexOf(interviewerId);
+
+    if (currentIndex === -1) return;
+    if (direction === 'up' && currentIndex === 0) return;
+    if (direction === 'down' && currentIndex === currentRoles.length - 1) return;
+
+    // Swap positions
+    const newRoles = [...currentRoles];
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    [newRoles[currentIndex], newRoles[targetIndex]] = [newRoles[targetIndex], newRoles[currentIndex]];
+
+    // Save to database immediately
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('interview_routing_rules')
+        .update({
+          default_roles: newRoles,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', rule.id);
+
+      if (error) throw error;
+
+      // Update local state
+      updateRule(stage, {
+        default_roles: newRoles
+      });
+
+      // Update selected interviewers with new order
+      const selectedList = selectedInterviewers[stage] || [];
+      const newSelectedList = newRoles
+        .map(id => selectedList.find(int => int.id === id))
+        .filter(Boolean) as SelectedInterviewer[];
+
+      setSelectedInterviewers(prev => ({
+        ...prev,
+        [stage]: newSelectedList
+      }));
+
+      // Clear routing cache
+      InterviewSchedulingService.clearRoutingCache();
+
+      toast.success('Đã thay đổi thứ tự');
+    } catch (error) {
+      console.error('Error reordering interviewer:', error);
+      toast.error('Không thể thay đổi thứ tự');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const getFilteredInterviewers = (stage: string) => {
     const search = searchTerm[stage]?.toLowerCase() || '';
     const rule = rules.find(r => r.stage === stage);
@@ -721,17 +778,47 @@ export function InterviewRoutingConfig() {
                       <Table>
                         <TableHeader>
                           <TableRow>
+                            <TableHead className="w-[80px]">Thứ tự</TableHead>
                             <TableHead>Họ tên</TableHead>
                             <TableHead>Mã NV</TableHead>
                             <TableHead>Chức vụ</TableHead>
                             <TableHead>Email</TableHead>
                             <TableHead>SĐT</TableHead>
-                            <TableHead className="w-[100px]">Thao tác</TableHead>
+                            <TableHead className="w-[120px]">Thao tác</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {(selectedInterviewers[rule.stage] || []).map((interviewer) => (
+                          {(selectedInterviewers[rule.stage] || []).map((interviewer, index) => (
                             <TableRow key={interviewer.id}>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <Badge variant="outline" className="font-semibold">
+                                    #{index + 1}
+                                  </Badge>
+                                  <div className="flex flex-col gap-0.5">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-4 w-4 p-0 hover:bg-primary/20"
+                                      onClick={() => moveInterviewerInRound(rule.stage, interviewer.id, 'up')}
+                                      disabled={index === 0}
+                                      title="Di lên"
+                                    >
+                                      <ArrowUp className="h-3 w-3" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-4 w-4 p-0 hover:bg-primary/20"
+                                      onClick={() => moveInterviewerInRound(rule.stage, interviewer.id, 'down')}
+                                      disabled={index === (selectedInterviewers[rule.stage] || []).length - 1}
+                                      title="Di xuống"
+                                    >
+                                      <ArrowDown className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              </TableCell>
                               <TableCell className="font-medium">
                                 {interviewer.full_name}
                               </TableCell>
@@ -754,6 +841,7 @@ export function InterviewRoutingConfig() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => removeInterviewerFromRound(rule.stage, interviewer.id)}
+                                  title="Xóa"
                                 >
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
@@ -865,10 +953,11 @@ export function InterviewRoutingConfig() {
                 <li>Nhấn "Thêm vòng mới" để tạo vòng phỏng vấn tùy chỉnh (lưu ngay vào database)</li>
                 <li>Nhấn "Thêm người phỏng vấn" để thêm người vào vòng (tự động lưu)</li>
                 <li>Xóa người phỏng vấn bằng nút Trash trong bảng (tự động lưu)</li>
-                <li>Thay đổi thứ tự vòng bằng nút mũi tên lên/xuống (tự động lưu)</li>
+                <li><strong>Sắp xếp thứ tự người phỏng vấn</strong> bằng nút mũi tên trong cột "Thứ tự" (tự động lưu)</li>
+                <li>Thay đổi thứ tự vòng bằng nút mũi tên ở góc trên card (tự động lưu)</li>
                 <li>Xóa vòng phỏng vấn bằng nút Trash ở góc card (tự động lưu)</li>
                 <li>Nhấn "Chỉnh sửa cấu hình" để thay đổi settings vòng (tên, mô tả, min/max, auto-assign)</li>
-                <li>Auto-assign tự động chọn người có ít lịch phỏng vấn nhất (load balancing)</li>
+                <li>Auto-assign tự động chọn người theo thứ tự ưu tiên và load balancing</li>
               </ul>
             </div>
           </div>
