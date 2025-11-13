@@ -39,6 +39,21 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 - ✅ **UPDATE**: Lưu cấu hình vòng (tên, mô tả, settings)
 - ✅ **DELETE**: Xóa vòng phỏng vấn hoặc người phỏng vấn
 
+### 5. Interviewer Priority Ordering ⭐ NEW
+- ✅ **Cột "Thứ tự"** hiển thị số thứ tự (#1, #2, #3...) trong bảng người phỏng vấn
+- ✅ **Nút mũi tên lên/xuống** để sắp xếp thứ tự ưu tiên
+- ✅ **Auto-save** khi thay đổi thứ tự
+- ✅ **Priority-based assignment**: Auto-assign chọn người theo thứ tự (#1 trước, #2 sau...)
+- ✅ Thứ tự lưu trong `default_roles` array (order matters)
+
+### 6. Department-Specific Routing ⭐⭐ NEW
+- ✅ **Dropdown chọn bộ phận** - mỗi bộ phận có routing riêng
+- ✅ **Bộ phận Kho**: 2 vòng phỏng vấn
+- ✅ **Bộ phận Kế toán**: 3 vòng phỏng vấn
+- ✅ **Bộ phận IT**: 4 vòng phỏng vấn (hoặc tùy chỉnh)
+- ✅ **Default routing**: Cho bộ phận chưa cấu hình riêng
+- ✅ **Badge hiển thị** số vòng của bộ phận đang chọn
+
 ## 🗂️ Files Changed
 
 ### Modified:
@@ -59,6 +74,12 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
   - Tạo function và trigger để auto-update display_order
   - Grant permissions cho authenticated users
 
+- **`supabase/migrations/20251113100000_add_department_routing.sql`** ⭐ NEW
+  - Thêm cột `department_id` INTEGER REFERENCES departments(id)
+  - Update unique constraint: (stage, department_id) WHERE is_active
+  - Update trigger để department-aware
+  - Allow NULL department_id = default routing cho tất cả bộ phận
+
 ## 🎨 UI/UX Improvements
 
 ### Before:
@@ -66,24 +87,36 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 - Chọn người phỏng vấn bằng checkbox list dài
 - Không thể xóa hoặc thêm vòng
 - Khó quản lý khi có nhiều người
+- **Tất cả bộ phận dùng chung 1 routing** ❌
 
 ### After:
 - Số vòng phỏng vấn không giới hạn
-- Table view dễ đọc, dễ quản lý
+- Table view dễ đọc, dễ quản lý với cột "Thứ tự" ⭐
 - Dialog tìm kiếm nhanh chóng
-- Thêm/xóa người chỉ với 1-2 click
-- Sắp xếp vòng bằng drag equivalent (arrows)
+- **Thêm/xóa người tự động lưu** (không cần nhấn nút Lưu)
+- **Sắp xếp thứ tự người phỏng vấn** (priority ordering) ⭐
+- Sắp xếp vòng bằng arrows (auto-save)
 - Visual indicators: badges, icons, loading states
+- Edit mode riêng cho settings (tên vòng, min/max, auto-assign)
+- **Mỗi bộ phận có routing riêng** ⭐⭐
 
 ## 🔄 How It Works
+
+### Selecting Department ⭐ NEW:
+1. Page loads → Departments loaded from database
+2. First department auto-selected
+3. Routing rules loaded for selected department
+4. Badge shows number of rounds for that department
+5. Switch departments → Routing updates immediately
 
 ### Adding an Interviewer:
 1. User clicks "Thêm người phỏng vấn" button
 2. Dialog opens with search bar and table
 3. User searches or browses the list
 4. User clicks "Thêm" on desired interviewer
-5. Interviewer appears in the main table immediately
-6. User clicks "Lưu cấu hình" to save to database
+5. **Automatically saved to database** ✅
+6. Interviewer appears in the main table immediately
+7. Toast notification confirms success
 
 ### Adding a Round:
 1. User clicks "Thêm vòng mới" button
@@ -99,8 +132,9 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 
 ### Deleting an Interviewer:
 1. User clicks Trash icon (🗑️) in table row
-2. Interviewer is removed from the list immediately
-3. User clicks "Lưu cấu hình" to persist to database
+2. **Automatically saved to database** ✅
+3. Interviewer is removed from the list immediately
+4. Toast notification confirms deletion
 
 ### Deleting a Round:
 1. User clicks Trash icon in card header
@@ -113,6 +147,13 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 2. Display order is swapped with adjacent round
 3. Database is updated immediately
 4. UI reflects new order
+
+### Reordering Interviewers (Priority) ⭐ NEW:
+1. User clicks up/down arrow in "Thứ tự" column
+2. Interviewer position swapped in array
+3. **Automatically saved to database** ✅
+4. Priority order updated (affects auto-assign)
+5. Toast notification confirms change
 
 ## 🧪 Testing
 
@@ -141,19 +182,26 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 ## 🚀 Deployment Notes
 
 ### Prerequisites:
-1. **Run migration first** before deploying frontend:
+1. **Run 2 migrations in order** before deploying frontend:
    ```bash
-   # Via Supabase Dashboard
-   # Upload and run: supabase/migrations/20251113000000_make_interview_rounds_dynamic.sql
+   # Via Supabase Dashboard SQL Editor
 
-   # Or via CLI
-   supabase db push
+   # Migration 1: Make rounds dynamic
+   # File: supabase/migrations/20251113000000_make_interview_rounds_dynamic.sql
+
+   # Migration 2: Add department routing ⭐ NEW
+   # File: supabase/migrations/20251113100000_add_department_routing.sql
    ```
 
 2. **Verify RLS policies** in Supabase Dashboard:
    - `interview_routing_rules` table should have:
      - SELECT: All authenticated users
      - INSERT/UPDATE/DELETE: hr_admin, hr_manager, admin only
+
+3. **Verify departments table** exists and has data:
+   ```sql
+   SELECT id, name, code FROM departments WHERE is_active = true;
+   ```
 
 ### Data Migration:
 - ✅ Existing data is preserved
@@ -163,11 +211,39 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 
 ### Post-Deployment Verification:
 1. Check that Interview Routing page loads correctly
-2. Verify existing rounds are displayed
-3. Test adding a new interviewer
-4. Test creating a new round
-5. Test reordering rounds
-6. Test deleting a round
+2. Verify department dropdown is populated
+3. Verify existing rounds are displayed for each department
+4. Test adding a new interviewer
+5. Test creating a new round for a department
+6. Test switching between departments
+7. Test reordering rounds and interviewers
+8. Test deleting a round
+
+### Use Cases - Department Routing:
+
+**Bộ phận Kho (2 vòng):**
+```
+1. Sàng lọc CV
+2. Phỏng vấn
+→ Quyết định
+```
+
+**Bộ phận Kế toán (3 vòng):**
+```
+1. Sàng lọc CV
+2. Phỏng vấn vòng 1
+3. Phỏng vấn vòng 2
+→ Quyết định
+```
+
+**Bộ phận IT (4 vòng):**
+```
+1. Sàng lọc CV
+2. Technical Interview
+3. Culture Fit Interview
+4. Final Interview
+→ Quyết định
+```
 
 ## 📊 Database Schema Changes
 
