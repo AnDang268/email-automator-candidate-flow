@@ -71,9 +71,10 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 - Số vòng phỏng vấn không giới hạn
 - Table view dễ đọc, dễ quản lý
 - Dialog tìm kiếm nhanh chóng
-- Thêm/xóa người chỉ với 1-2 click
-- Sắp xếp vòng bằng drag equivalent (arrows)
+- **Thêm/xóa người tự động lưu** (không cần nhấn nút Lưu)
+- Sắp xếp vòng bằng arrows (auto-save)
 - Visual indicators: badges, icons, loading states
+- Edit mode riêng cho settings (tên vòng, min/max, auto-assign)
 
 ## 🔄 How It Works
 
@@ -82,8 +83,9 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 2. Dialog opens with search bar and table
 3. User searches or browses the list
 4. User clicks "Thêm" on desired interviewer
-5. Interviewer appears in the main table immediately
-6. User clicks "Lưu cấu hình" to save to database
+5. **Automatically saved to database** ✅
+6. Interviewer appears in the main table immediately
+7. Toast notification confirms success
 
 ### Adding a Round:
 1. User clicks "Thêm vòng mới" button
@@ -99,8 +101,9 @@ Cải tiến toàn diện UI Cấu hình Routing Phỏng vấn với các tính 
 
 ### Deleting an Interviewer:
 1. User clicks Trash icon (🗑️) in table row
-2. Interviewer is removed from the list immediately
-3. User clicks "Lưu cấu hình" to persist to database
+2. **Automatically saved to database** ✅
+3. Interviewer is removed from the list immediately
+4. Toast notification confirms deletion
 
 ### Deleting a Round:
 1. User clicks Trash icon in card header
