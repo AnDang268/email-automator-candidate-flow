@@ -185,6 +185,7 @@ export interface CandidateFormData {
   cv_url?: string;
   source?: string;
   gender?: string;
+  position?: string;
 }
 
 export interface CandidateProfileFormData {
