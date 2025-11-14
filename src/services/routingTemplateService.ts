@@ -59,10 +59,11 @@ interface ServiceResult<T> {
 // ============================================================================
 
 // Fallback stages if no routing template is found
+// NOTE: These should RARELY be used - system should always load from database templates
 const FALLBACK_STAGES: StageOption[] = [
   {
     value: 'screening',
-    label: 'Screening (CV Review)',
+    label: 'Sàng lọc CV',
     displayOrder: 1,
     requiresInterviewer: false,
     isFinalStage: false,
@@ -70,7 +71,7 @@ const FALLBACK_STAGES: StageOption[] = [
   },
   {
     value: 'interview_r1',
-    label: 'Interview Round 1',
+    label: 'Phỏng vấn vòng 1',
     displayOrder: 2,
     requiresInterviewer: true,
     isFinalStage: false,
@@ -78,7 +79,7 @@ const FALLBACK_STAGES: StageOption[] = [
   },
   {
     value: 'interview_r2',
-    label: 'Interview Round 2',
+    label: 'Phỏng vấn vòng 2',
     displayOrder: 3,
     requiresInterviewer: true,
     isFinalStage: false,
@@ -86,7 +87,7 @@ const FALLBACK_STAGES: StageOption[] = [
   },
   {
     value: 'final_decision',
-    label: 'Final Decision',
+    label: 'Quyết định cuối',
     displayOrder: 4,
     requiresInterviewer: false,
     isFinalStage: true,
@@ -357,15 +358,21 @@ export class RoutingTemplateService {
   /**
    * Get all available stages for a candidate as dropdown options
    * Returns dynamic stages from routing template or fallback stages
+   *
+   * IMPORTANT: This should ALWAYS load from database templates.
+   * Fallback stages are only used as last resort if database is unavailable.
    */
   static async getCandidateStageOptions(
     candidateId: string
   ): Promise<ServiceResult<StageOption[]>> {
     try {
+      console.log('[RoutingTemplateService] 🎯 Getting stage options for candidate:', candidateId);
+
       // Get routing template for candidate
       const templateResult = await this.getCandidateRoutingTemplate(candidateId);
 
       if (!templateResult.success) {
+        console.error('[RoutingTemplateService] ❌ Error getting routing template, using fallback');
         return {
           success: false,
           error: templateResult.error,
@@ -373,25 +380,30 @@ export class RoutingTemplateService {
         };
       }
 
-      // If no template found, use fallback
+      // If no template found, this is unexpected - log warning
       if (!templateResult.data) {
-        console.log('[RoutingTemplateService] Using fallback stages');
+        console.warn('[RoutingTemplateService] ⚠️ No routing template found for candidate!');
+        console.warn('[RoutingTemplateService] ⚠️ This should not happen - default template should always exist');
+        console.warn('[RoutingTemplateService] ⚠️ Using hardcoded fallback stages');
         return {
           success: true,
           data: FALLBACK_STAGES,
-          message: 'Using fallback stages (no routing template)'
+          message: 'WARNING: Using fallback stages (no routing template found in database)'
         };
       }
+
+      console.log('[RoutingTemplateService] ✅ Found routing template:', templateResult.data.name);
 
       // Load rounds from template
       const roundsResult = await this.getTemplateRounds(templateResult.data.id);
 
       if (!roundsResult.success || !roundsResult.data || roundsResult.data.length === 0) {
-        console.warn('[RoutingTemplateService] No rounds found in template, using fallback');
+        console.warn('[RoutingTemplateService] ⚠️ No rounds configured in template:', templateResult.data.name);
+        console.warn('[RoutingTemplateService] ⚠️ Using hardcoded fallback stages');
         return {
           success: true,
           data: FALLBACK_STAGES,
-          message: 'Using fallback stages (no rounds in template)'
+          message: `WARNING: Template "${templateResult.data.name}" has no rounds configured`
         };
       }
 
@@ -405,7 +417,9 @@ export class RoutingTemplateService {
         nextStage: round.next_stage
       }));
 
-      console.log('[RoutingTemplateService] Loaded', stageOptions.length, 'stage options from template');
+      console.log('[RoutingTemplateService] ✅ Loaded', stageOptions.length, 'stages from template:', templateResult.data.name);
+      console.log('[RoutingTemplateService] 📋 Stages:', stageOptions.map(s => s.label).join(' → '));
+
       return {
         success: true,
         data: stageOptions,
@@ -413,7 +427,7 @@ export class RoutingTemplateService {
       };
 
     } catch (error) {
-      console.error('[RoutingTemplateService] Error getting stage options:', error);
+      console.error('[RoutingTemplateService] ❌ Error getting stage options:', error);
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Failed to get stage options',
@@ -444,15 +458,17 @@ export class RoutingTemplateService {
       console.error('[RoutingTemplateService] Error getting stage name:', error);
     }
 
-    // Fallback to hardcoded names
+    // Fallback to hardcoded names (Vietnamese)
     const fallbackNames: Record<string, string> = {
-      screening: 'Screening (CV Review)',
-      interview_r1: 'Interview Round 1',
-      interview_r2: 'Interview Round 2',
-      final_decision: 'Final Decision',
-      offered: 'Offered',
-      hired: 'Hired',
-      rejected: 'Rejected'
+      screening: 'Sàng lọc CV',
+      interview_r1: 'Phỏng vấn vòng 1',
+      interview_r2: 'Phỏng vấn vòng 2',
+      final_decision: 'Quyết định cuối',
+      phone_interview: 'Phỏng vấn qua điện thoại',
+      technical_test: 'Bài test kỹ thuật',
+      offered: 'Đã gửi offer',
+      hired: 'Đã tuyển dụng',
+      rejected: 'Đã từ chối'
     };
 
     return fallbackNames[stageValue] || stageValue;
