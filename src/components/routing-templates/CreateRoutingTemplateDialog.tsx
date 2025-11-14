@@ -169,7 +169,7 @@ export function CreateRoutingTemplateDialog({
         .insert({
           name: name.trim(),
           description: description.trim() || null,
-          department_id: departmentId ? parseInt(departmentId) : null,
+          department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
           position_pattern: positionPattern.trim() || null,
           is_active: true
         })
@@ -194,7 +194,7 @@ export function CreateRoutingTemplateDialog({
         display_order: index + 1,
         is_final_stage: round.is_final_stage,
         is_active: true,
-        department_id: departmentId ? parseInt(departmentId) : null
+        department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null
       }));
 
       const { error: roundsError } = await supabase
