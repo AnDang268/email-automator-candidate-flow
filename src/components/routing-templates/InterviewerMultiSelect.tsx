@@ -23,12 +23,14 @@ interface InterviewerMultiSelectProps {
   selectedInterviewerIds: string[];
   onChange: (ids: string[]) => void;
   departmentId?: number | null;
+  loadAllDepartments?: boolean; // If true, ignore departmentId filter and load ALL interviewers
 }
 
 export function InterviewerMultiSelect({
   selectedInterviewerIds,
   onChange,
-  departmentId
+  departmentId,
+  loadAllDepartments = false
 }: InterviewerMultiSelectProps) {
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -36,7 +38,7 @@ export function InterviewerMultiSelect({
 
   useEffect(() => {
     loadInterviewers();
-  }, [departmentId]);
+  }, [departmentId, loadAllDepartments]);
 
   const loadInterviewers = async () => {
     setIsLoading(true);
@@ -57,15 +59,18 @@ export function InterviewerMultiSelect({
         .eq('can_be_interviewer', true)
         .order('full_name', { ascending: true });
 
-      // Filter by department if specified
-      if (departmentId) {
+      // Filter by department if specified (unless loadAllDepartments is true)
+      if (departmentId && !loadAllDepartments) {
+        console.log('[InterviewerMultiSelect] Filtering by department:', departmentId);
         query = query.eq('department_id', departmentId);
+      } else if (loadAllDepartments) {
+        console.log('[InterviewerMultiSelect] Loading ALL interviewers (ignoring department filter)');
       }
 
       const { data, error: fetchError } = await query;
 
       if (fetchError) {
-        console.error('Error loading interviewers:', fetchError);
+        console.error('[InterviewerMultiSelect] Error loading interviewers:', fetchError);
         throw fetchError;
       }
 
