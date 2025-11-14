@@ -193,12 +193,33 @@ export class RoutingTemplateService {
           console.log(`   Position: "${app.position}"`);
           console.log(`   Department: "${app.department}"`);
 
-          // Find department by name
-          const { data: department, error: deptError } = await supabase
-            .from('departments')
-            .select('id, name')
-            .ilike('name', app.department)
-            .single();
+          // Find department by name OR by ID
+          // Some applications store department as ID (number), others as name (string)
+          let department = null;
+          let deptError = null;
+
+          // Check if app.department is a number (ID)
+          const isNumericId = /^\d+$/.test(String(app.department).trim());
+
+          if (isNumericId) {
+            console.log('[RoutingTemplateService] 🔢 Department value is numeric, searching by ID...');
+            const result = await supabase
+              .from('departments')
+              .select('id, name')
+              .eq('id', parseInt(String(app.department)))
+              .single();
+            department = result.data;
+            deptError = result.error;
+          } else {
+            console.log('[RoutingTemplateService] 📝 Department value is text, searching by name...');
+            const result = await supabase
+              .from('departments')
+              .select('id, name')
+              .ilike('name', app.department)
+              .single();
+            department = result.data;
+            deptError = result.error;
+          }
 
           if (deptError) {
             console.warn('[RoutingTemplateService] ⚠️ Department not found:', app.department);
