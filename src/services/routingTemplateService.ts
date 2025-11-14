@@ -105,7 +105,11 @@ export class RoutingTemplateService {
 
   /**
    * Get the routing template assigned to a candidate
-   * Tries: 1) Direct assignment on candidate, 2) Most recent application, 3) Fallback
+   * Tries:
+   * 1) Direct assignment on candidate
+   * 2) From most recent application's routing_template_id
+   * 3) Auto-find by department from application
+   * 4) Fallback to default template (department_id = NULL)
    */
   static async getCandidateRoutingTemplate(
     candidateId: string
@@ -134,7 +138,7 @@ export class RoutingTemplateService {
         if (templateError) {
           console.warn('[RoutingTemplateService] Error loading routing template:', templateError);
         } else if (template) {
-          console.log('[RoutingTemplateService] Found routing template:', template.name);
+          console.log('[RoutingTemplateService] Found routing template from candidate:', template.name);
           return {
             success: true,
             data: template,
@@ -146,13 +150,17 @@ export class RoutingTemplateService {
       // If not found on candidate, check most recent application
       const { data: applications, error: appError } = await supabase
         .from('applications')
-        .select('routing_template_id')
+        .select('routing_template_id, department')
         .eq('candidate_id', candidateId)
-        .not('routing_template_id', 'is', null)
         .order('created_at', { ascending: false })
         .limit(1);
 
-      if (!appError && applications && applications.length > 0) {
+      if (appError) {
+        console.warn('[RoutingTemplateService] Error loading applications:', appError);
+      }
+
+      // Try to load from application's routing_template_id
+      if (applications && applications.length > 0 && applications[0].routing_template_id) {
         const { data: template, error: templateError } = await supabase
           .from('routing_templates')
           .select('*')
@@ -170,8 +178,62 @@ export class RoutingTemplateService {
         }
       }
 
-      // No routing template found
-      console.log('[RoutingTemplateService] No routing template found, will use fallback');
+      // Try to auto-find by department from application
+      if (applications && applications.length > 0 && applications[0].department) {
+        const departmentName = applications[0].department;
+        console.log('[RoutingTemplateService] Trying to find template by department:', departmentName);
+
+        // Find department by name
+        const { data: department } = await supabase
+          .from('departments')
+          .select('id')
+          .ilike('name', departmentName)
+          .single();
+
+        if (department) {
+          console.log('[RoutingTemplateService] Found department ID:', department.id);
+
+          // Find routing template for this department
+          const { data: templates, error: templateError } = await supabase
+            .from('routing_templates')
+            .select('*')
+            .eq('department_id', department.id)
+            .eq('is_active', true)
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (!templateError && templates && templates.length > 0) {
+            console.log('[RoutingTemplateService] Found routing template by department:', templates[0].name);
+            return {
+              success: true,
+              data: templates[0],
+              message: `Routing template found for department "${departmentName}"`
+            };
+          }
+        }
+      }
+
+      // Fallback: Try to find default template (department_id = NULL)
+      console.log('[RoutingTemplateService] Trying to find default template (department_id = NULL)');
+      const { data: defaultTemplates } = await supabase
+        .from('routing_templates')
+        .select('*')
+        .is('department_id', null)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (defaultTemplates && defaultTemplates.length > 0) {
+        console.log('[RoutingTemplateService] Found default routing template:', defaultTemplates[0].name);
+        return {
+          success: true,
+          data: defaultTemplates[0],
+          message: 'Using default routing template (no department specified)'
+        };
+      }
+
+      // No routing template found at all
+      console.log('[RoutingTemplateService] No routing template found, will use fallback stages');
       return {
         success: true,
         data: null,
