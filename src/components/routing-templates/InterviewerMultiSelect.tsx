@@ -51,7 +51,6 @@ export function InterviewerMultiSelect({
           email,
           position_title,
           department_id,
-          position_code,
           departments:department_id(name)
         `)
         .eq('is_active', true)
