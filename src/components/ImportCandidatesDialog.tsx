@@ -1737,29 +1737,32 @@ export function ImportCandidatesDialog({
         }
 
         // Update file result with final status
-        setFileResults(prev => prev.map((fileResult, index) => 
-          index === fileIndex 
-            ? { 
-                ...fileResult, 
-                ...result,
-                status: result.success > 0 ? 'success' as const : 'failed' as const
+        setFileResults(prev => prev.map((fileResult, index) =>
+          index === fileIndex
+            ? {
+                ...fileResult,
+                success: result?.success ?? 0,
+                failed: result?.failed ?? 0,
+                duplicates: result?.duplicates ?? 0,
+                errors: result?.errors ?? [],
+                status: (result?.success ?? 0) > 0 ? 'success' as const : 'failed' as const
               }
             : fileResult
         ));
-        
+
         // Aggregate to total
-        totalResult.success += result.success;
-        totalResult.failed += result.failed;
-        totalResult.duplicates += result.duplicates;
-        totalResult.errors.push(...result.errors);
+        totalResult.success += result?.success ?? 0;
+        totalResult.failed += result?.failed ?? 0;
+        totalResult.duplicates += result?.duplicates ?? 0;
+        totalResult.errors.push(...(result?.errors ?? []));
 
         // Show per-file completion toast
-        if (result.success > 0) {
+        if ((result?.success ?? 0) > 0) {
           toast({
             title: `✅ File ${fileIndex + 1}/${selectedFiles.length} hoàn tất`,
-            description: `${currentFile.name}: ${result.success} thành công`,
+            description: `${currentFile.name}: ${result.success ?? 0} thành công`,
           });
-        } else if (result.failed > 0) {
+        } else if ((result?.failed ?? 0) > 0) {
           toast({
             title: `❌ File ${fileIndex + 1}/${selectedFiles.length} thất bại`,
             description: `${currentFile.name}: Không thể import`,
@@ -3203,19 +3206,19 @@ tran.thi.b@email.com,1995-05-20,"Phát triển trong lĩnh vực marketing","Mar
                         <div className="flex items-center gap-2 text-xs">
                           {fileResult.status !== 'processing' && (
                             <>
-                              {fileResult.success > 0 && (
+                              {(fileResult.success ?? 0) > 0 && (
                                 <Badge variant="outline" className="text-green-600 border-green-200">
-                                  ✓ {fileResult.success}
+                                  ✓ {fileResult.success ?? 0}
                                 </Badge>
                               )}
-                              {fileResult.failed > 0 && (
+                              {(fileResult.failed ?? 0) > 0 && (
                                 <Badge variant="outline" className="text-red-600 border-red-200">
-                                  ✗ {fileResult.failed}
+                                  ✗ {fileResult.failed ?? 0}
                                 </Badge>
                               )}
-                              {fileResult.duplicates > 0 && (
+                              {(fileResult.duplicates ?? 0) > 0 && (
                                 <Badge variant="outline" className="text-yellow-600 border-yellow-200">
-                                  ⚠ {fileResult.duplicates}
+                                  ⚠ {fileResult.duplicates ?? 0}
                                 </Badge>
                               )}
                             </>
