@@ -292,6 +292,88 @@ export class CandidateService {
     }
   }
 
+  // Get candidate statistics by tab
+  static async getCandidateStats(tabType: 'candidates' | 'talent-pool' = 'candidates'): Promise<{
+    success: boolean;
+    stats?: {
+      total: number;
+      pending: number;
+      interview: number;
+      accepted: number;
+      rejected: number;
+    };
+    error?: any;
+  }> {
+    try {
+      console.log(`🔍 CandidateService: Fetching stats for tab: ${tabType}`);
+
+      // Fetch all candidates
+      const { data: candidates, error: candidatesError } = await supabase
+        .from("candidates")
+        .select("id");
+
+      if (candidatesError) {
+        console.error('❌ Error fetching candidates for stats:', candidatesError);
+        return { success: false, error: candidatesError };
+      }
+
+      const candidateIds = candidates?.map(c => c.id) || [];
+
+      // Fetch all applications
+      const { data: applications, error: applicationsError } = await supabase
+        .from("applications")
+        .select("candidate_id, status")
+        .in("candidate_id", candidateIds);
+
+      if (applicationsError) {
+        console.error('❌ Error fetching applications for stats:', applicationsError);
+        return { success: false, error: applicationsError };
+      }
+
+      if (tabType === 'candidates') {
+        // Ứng viên tab: candidates WITH applications
+        const candidatesWithApps = new Set(applications?.map(a => a.candidate_id) || []);
+
+        // Get status counts for candidates with applications
+        const statusCounts = {
+          pending: applications?.filter(a => a.status === 'PENDING').length || 0,
+          interview: applications?.filter(a => a.status === 'INTERVIEW').length || 0,
+          accepted: applications?.filter(a => a.status === 'ACCEPT').length || 0,
+          rejected: applications?.filter(a => a.status === 'REJECT').length || 0,
+        };
+
+        const stats = {
+          total: candidatesWithApps.size,
+          pending: statusCounts.pending,
+          interview: statusCounts.interview,
+          accepted: statusCounts.accepted,
+          rejected: statusCounts.rejected,
+        };
+
+        console.log('✅ Candidate stats (Ứng viên):', stats);
+        return { success: true, stats };
+      } else {
+        // Talent Pool tab: candidates WITHOUT applications
+        const candidatesWithApps = new Set(applications?.map(a => a.candidate_id) || []);
+        const talentPoolCount = candidateIds.filter(id => !candidatesWithApps.has(id)).length;
+
+        const stats = {
+          total: talentPoolCount,
+          pending: 0,
+          interview: 0,
+          accepted: 0,
+          rejected: 0,
+        };
+
+        console.log('✅ Candidate stats (Talent Pool):', stats);
+        return { success: true, stats };
+      }
+    } catch (error) {
+      console.error('❌ Error fetching candidate stats:', error);
+      return { success: false, error };
+    }
+  }
+
   // Simple candidates fetch (for fallback)
   static async getSimpleCandidates(): Promise<{
     success: boolean;

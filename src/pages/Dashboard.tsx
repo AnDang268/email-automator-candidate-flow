@@ -57,6 +57,7 @@ const Dashboard = () => {
   const [talentPoolCandidates, setTalentPoolCandidates] = useState<CandidateWithApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [dashboardStats, setDashboardStats] = useState({ candidates: 0, applications: 0, voting: 0 });
+  const [candidateStats, setCandidateStats] = useState({ total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 });
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("INTERVIEW"); // ⭐ Default to INTERVIEW
   const [sourceFilter, setSourceFilter] = useState<string>("all");
@@ -90,11 +91,38 @@ const Dashboard = () => {
   const [evaluationCandidate, setEvaluationCandidate] = useState<CandidateWithApplication | null>(null);
   const [showEvaluationDialog, setShowEvaluationDialog] = useState(false);
 
+  // Fetch candidate statistics based on current tab
+  const fetchCandidateStats = useCallback(async (currentTab: string) => {
+    try {
+      const tabType = currentTab === 'talent-pool' ? 'talent-pool' : 'candidates';
+      console.log(`📊 Dashboard: Fetching stats for tab: ${tabType}`);
+
+      const statsResult = await CandidateService.getCandidateStats(tabType);
+
+      if (statsResult.success && statsResult.stats) {
+        setCandidateStats(statsResult.stats);
+        console.log('✅ Dashboard: Stats loaded:', statsResult.stats);
+      } else {
+        console.warn("⚠️ Dashboard: Stats fetch failed");
+        setCandidateStats({ total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 });
+      }
+    } catch (error) {
+      console.error('❌ Dashboard: Error loading stats:', error);
+      setCandidateStats({ total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 });
+    }
+  }, []);
+
   // Fetch candidates data and dashboard stats with improved error handling
   const fetchCandidates = useCallback(async () => {
     try {
       setLoading(true);
       console.log("🔍 Dashboard: Starting data fetch...");
+
+      // Get current tab
+      const currentTab = searchParams.get('tab') || 'candidates';
+
+      // Fetch stats for current tab
+      await fetchCandidateStats(currentTab);
 
       // 🗂️ Fetch candidates with PAGINATION + FILTERS (Pattern 9)
       const candidatesResult = await CandidateService.getCandidatesWithApplicationsPaginated({
@@ -152,7 +180,7 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast, page, pageSize, statusFilter, searchTerm, sourceFilter, positionFilter]); // ⭐ Add filter dependencies
+  }, [toast, page, pageSize, statusFilter, searchTerm, sourceFilter, positionFilter, searchParams, fetchCandidateStats]); // ⭐ Add filter dependencies
 
   useEffect(() => {
     fetchCandidates();
@@ -207,33 +235,11 @@ const Dashboard = () => {
     }
   }, [searchParams, talentPoolCandidates, setSearchParams]);
 
-  // Statistics calculations
+  // Statistics calculations - Use candidateStats from server
   const stats = useMemo(() => {
-    // Use dashboard stats if available and candidates array is empty/problematic
-    if ((!candidates || !Array.isArray(candidates) || candidates.length === 0) && dashboardStats.candidates > 0) {
-      console.log('📊 Using dashboard stats fallback:', dashboardStats);
-      return { 
-        total: dashboardStats.candidates, 
-        pending: Math.floor(dashboardStats.applications * 0.4), // Estimate pending
-        interview: Math.floor(dashboardStats.applications * 0.3), // Estimate interview
-        accepted: Math.floor(dashboardStats.applications * 0.2), // Estimate accepted
-        rejected: Math.floor(dashboardStats.applications * 0.1) // Estimate rejected
-      };
-    }
-    
-    // Use actual candidate data if available
-    if (candidates && Array.isArray(candidates) && candidates.length > 0) {
-      const total = candidates.length;
-      const pending = candidates.filter(c => c?.application?.status === 'PENDING').length;
-      const interview = candidates.filter(c => c?.application?.status === 'INTERVIEW').length;
-      const accepted = candidates.filter(c => c?.application?.status === 'ACCEPT').length;
-      const rejected = candidates.filter(c => c?.application?.status === 'REJECT').length;
-      
-      return { total, pending, interview, accepted, rejected };
-    }
-    
-    return { total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 };
-  }, [candidates, dashboardStats]);
+    console.log('📊 Using candidate stats:', candidateStats);
+    return candidateStats;
+  }, [candidateStats]);
 
   // Filtered candidates - NO CLIENT-SIDE FILTERING (already filtered by server)
   const filteredCandidates = useMemo(() => {
@@ -576,15 +582,18 @@ const Dashboard = () => {
           </ResponsiveGrid>
 
           {/* Main Content Tabs */}
-          <Tabs 
-            value={searchParams.get('tab') || 'candidates'} 
+          <Tabs
+            value={searchParams.get('tab') || 'candidates'}
             onValueChange={(value) => {
               const newSearchParams = new URLSearchParams(searchParams);
               newSearchParams.set('tab', value);
               setSearchParams(newSearchParams);
-              
+
               // Clear selection when switching tabs to avoid confusion
               setSelectedCandidates([]);
+
+              // Refresh stats for the new tab
+              fetchCandidateStats(value);
             }}
             className="w-full"
           >
