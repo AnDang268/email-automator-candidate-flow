@@ -241,12 +241,12 @@ export function CreateRoutingTemplateDialog({
 
       <div>
         <Label htmlFor="department">Phòng ban</Label>
-        <Select value={departmentId} onValueChange={setDepartmentId}>
+        <Select value={departmentId || "__none__"} onValueChange={(value) => setDepartmentId(value === "__none__" ? "" : value)}>
           <SelectTrigger>
             <SelectValue placeholder="Chọn phòng ban (để trống nếu là template mặc định)" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Không chọn (Template mặc định)</SelectItem>
+            <SelectItem value="__none__">Không chọn (Template mặc định)</SelectItem>
             {departments.map((dept) => (
               <SelectItem key={dept.id} value={dept.id.toString()}>
                 {dept.name}
