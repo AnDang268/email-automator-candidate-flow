@@ -482,10 +482,16 @@ export function InterviewRoutingConfig() {
     return interviewers.find(i => i.id === id);
   };
 
-  const filteredInterviewers = interviewers.filter(interviewer =>
-    interviewer.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    interviewer.employee_code?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredInterviewers = interviewers.filter(interviewer => {
+    const search = searchTerm.toLowerCase();
+    return (
+      interviewer.full_name.toLowerCase().includes(search) ||
+      interviewer.employee_code?.toLowerCase().includes(search) ||
+      interviewer.position_title?.toLowerCase().includes(search) ||
+      interviewer.email?.toLowerCase().includes(search) ||
+      interviewer.phone?.toLowerCase().includes(search)
+    );
+  });
 
   // ========== Render ==========
 
@@ -854,7 +860,7 @@ export function InterviewRoutingConfig() {
 
       {/* Add Interviewer Dialog */}
       <Dialog open={addInterviewerDialogOpen} onOpenChange={setAddInterviewerDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-5xl max-h-[85vh]">
           <DialogHeader>
             <DialogTitle>Thêm người phỏng vấn</DialogTitle>
             <DialogDescription>
@@ -863,48 +869,80 @@ export function InterviewRoutingConfig() {
           </DialogHeader>
 
           <div className="space-y-4">
+            {/* Search Box - Larger and more prominent */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
-                placeholder="Tìm theo tên hoặc mã nhân viên..."
+                placeholder="Tìm theo tên, mã nhân viên, chức vụ, hoặc email..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9"
+                className="pl-12 h-12 text-base"
               />
             </div>
 
-            <div className="border rounded-md max-h-[400px] overflow-y-auto">
+            {/* Results count */}
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>
+                {filteredInterviewers.length === 0
+                  ? 'Không tìm thấy kết quả'
+                  : `Tìm thấy ${filteredInterviewers.length} người phỏng vấn`
+                }
+              </span>
+              {currentRoundIndex !== null && (
+                <span className="text-primary font-medium">
+                  Vòng #{currentRoundIndex + 1}: {rounds[currentRoundIndex]?.stage_name}
+                </span>
+              )}
+            </div>
+
+            {/* Table with more information */}
+            <div className="border rounded-md max-h-[500px] overflow-y-auto">
               <Table>
-                <TableHeader>
+                <TableHeader className="sticky top-0 bg-background z-10">
                   <TableRow>
-                    <TableHead>Mã NV</TableHead>
-                    <TableHead>Họ tên</TableHead>
-                    <TableHead>Chức vụ</TableHead>
-                    <TableHead className="w-24"></TableHead>
+                    <TableHead className="w-[100px]">Mã NV</TableHead>
+                    <TableHead className="w-[200px]">Họ tên</TableHead>
+                    <TableHead className="w-[250px]">Chức vụ</TableHead>
+                    <TableHead className="w-[220px]">Email</TableHead>
+                    <TableHead className="w-[120px]">Điện thoại</TableHead>
+                    <TableHead className="w-[100px] text-right">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredInterviewers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center text-muted-foreground">
-                        Không tìm thấy người phỏng vấn
+                      <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                        <Search className="h-12 w-12 mx-auto mb-2 opacity-30" />
+                        <p>Không tìm thấy người phỏng vấn</p>
+                        {searchTerm && <p className="text-sm mt-1">Thử tìm kiếm với từ khóa khác</p>}
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredInterviewers.map((interviewer) => (
-                      <TableRow key={interviewer.id}>
-                        <TableCell>{interviewer.employee_code || 'N/A'}</TableCell>
+                      <TableRow key={interviewer.id} className="hover:bg-muted/50">
+                        <TableCell className="font-mono text-sm">{interviewer.employee_code || 'N/A'}</TableCell>
                         <TableCell className="font-medium">{interviewer.full_name}</TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="text-muted-foreground text-sm">
                           {interviewer.position_title || 'N/A'}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-sm">
+                          {interviewer.email ? (
+                            <span className="text-blue-600">{interviewer.email}</span>
+                          ) : (
+                            <span className="text-muted-foreground">N/A</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {interviewer.phone || <span className="text-muted-foreground">N/A</span>}
+                        </TableCell>
+                        <TableCell className="text-right">
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="default"
                             onClick={() => addInterviewerToRound(interviewer)}
+                            className="gap-1"
                           >
-                            <Plus className="h-4 w-4 mr-1" />
+                            <Plus className="h-4 w-4" />
                             Thêm
                           </Button>
                         </TableCell>
