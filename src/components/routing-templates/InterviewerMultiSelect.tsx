@@ -50,9 +50,9 @@ export function InterviewerMultiSelect({
           full_name,
           email,
           position_title,
-          department,
           department_id,
-          position_code
+          position_code,
+          departments:department_id(name)
         `)
         .eq('is_active', true)
         .eq('can_be_interviewer', true)
@@ -71,7 +71,17 @@ export function InterviewerMultiSelect({
       }
 
       console.log('[InterviewerMultiSelect] Loaded interviewers:', data?.length || 0);
-      setInterviewers(data || []);
+
+      // Map the data to include department name from the join
+      const mappedData = data?.map(item => ({
+        id: item.id,
+        full_name: item.full_name,
+        email: item.email,
+        position_title: item.position_title,
+        department: (item.departments as any)?.name || null
+      })) || [];
+
+      setInterviewers(mappedData);
     } catch (err: any) {
       console.error('Error loading interviewers:', err);
       const errorMessage = err?.message || 'Không thể tải danh sách người phỏng vấn';
