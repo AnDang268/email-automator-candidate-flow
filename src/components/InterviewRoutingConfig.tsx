@@ -182,7 +182,7 @@ export function InterviewRoutingConfig() {
   const loadInterviewers = async () => {
     try {
       const { data, error } = await supabase
-        .from('employees')
+        .from('company_contacts')
         .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer')
         .eq('can_be_interviewer', true)
         .eq('is_active', true)
