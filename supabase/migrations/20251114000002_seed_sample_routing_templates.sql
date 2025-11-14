@@ -5,13 +5,12 @@
 -- 1. Create default routing template (applies to all departments)
 -- ============================================================================
 
-INSERT INTO routing_templates (id, name, description, department_id, position_pattern, is_active)
+INSERT INTO routing_templates (id, name, description, department_id, is_active)
 VALUES (
   'default-template-00000000000',
   'Route mặc định - 4 vòng',
   'Quy trình phỏng vấn chuẩn với 4 vòng: Screening, Interview R1, Interview R2, Final Decision',
   NULL,  -- NULL means applies to all departments
-  NULL,  -- NULL means applies to all positions
   true
 )
 ON CONFLICT (id) DO NOTHING;
@@ -110,13 +109,12 @@ BEGIN
     template_id := gen_random_uuid();
 
     -- Create routing template for Kho
-    INSERT INTO routing_templates (id, name, description, department_id, position_pattern, is_active)
+    INSERT INTO routing_templates (id, name, description, department_id, is_active)
     VALUES (
       template_id,
       'Route tuyển dụng Kho',
       'Quy trình phỏng vấn cho bộ phận Kho - 3 vòng đơn giản',
       dept_id,
-      '%kho%',  -- Match positions containing 'kho' (case insensitive)
       true
     )
     ON CONFLICT DO NOTHING;
@@ -211,13 +209,12 @@ BEGIN
     template_id := gen_random_uuid();
 
     -- Create routing template for IT
-    INSERT INTO routing_templates (id, name, description, department_id, position_pattern, is_active)
+    INSERT INTO routing_templates (id, name, description, department_id, is_active)
     VALUES (
       template_id,
       'Route tuyển dụng IT',
       'Quy trình phỏng vấn cho bộ phận IT - 5 vòng chuyên sâu',
       dept_id,
-      '%IT%',  -- Match positions containing 'IT' (case insensitive)
       true
     )
     ON CONFLICT DO NOTHING;
