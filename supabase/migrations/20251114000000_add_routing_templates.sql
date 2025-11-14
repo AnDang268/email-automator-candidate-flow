@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS routing_templates (
   name TEXT NOT NULL,
   description TEXT,
   department_id INTEGER REFERENCES departments(id) ON DELETE CASCADE,
+  position_pattern TEXT,  -- Pattern to match positions (e.g., 'Marketing%', 'Kho%', etc.)
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
