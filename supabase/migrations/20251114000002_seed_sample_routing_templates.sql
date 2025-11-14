@@ -190,7 +190,137 @@ BEGIN
 END $$;
 
 -- ============================================================================
--- 3. Create routing template for "IT" department (if exists)
+-- 3. Create routing template for "Marketing" department (if exists)
+-- ============================================================================
+
+DO $$
+DECLARE
+  dept_id INTEGER;
+  template_id UUID;
+BEGIN
+  -- Find "Marketing" department
+  SELECT id INTO dept_id
+  FROM departments
+  WHERE name ILIKE '%marketing%' OR code ILIKE '%marketing%'
+  LIMIT 1;
+
+  IF dept_id IS NOT NULL THEN
+    -- Generate UUID for template
+    template_id := gen_random_uuid();
+
+    -- Create routing template for Marketing
+    INSERT INTO routing_templates (id, name, description, department_id, is_active)
+    VALUES (
+      template_id,
+      'Route tuyển dụng Marketing',
+      'Quy trình phỏng vấn cho bộ phận Marketing - 5 vòng chuyên sâu',
+      dept_id,
+      true
+    )
+    ON CONFLICT DO NOTHING;
+
+    -- Create routing rules for Marketing template
+    INSERT INTO interview_routing_rules (
+      routing_template_id,
+      stage,
+      stage_name,
+      next_stage,
+      requires_interviewer,
+      default_roles,
+      min_interviewers,
+      max_interviewers,
+      auto_assign,
+      display_order,
+      is_final_stage,
+      is_active,
+      department_id
+    )
+    VALUES
+      (
+        template_id,
+        'screening',
+        'Sàng lọc CV',
+        'phone_interview',
+        false,
+        '["hr", "recruiter"]'::jsonb,
+        1,
+        1,
+        false,
+        1,
+        false,
+        true,
+        dept_id
+      ),
+      (
+        template_id,
+        'phone_interview',
+        'Phỏng vấn qua điện thoại',
+        'interview_r1',
+        true,
+        '["hr", "marketing_manager"]'::jsonb,
+        1,
+        1,
+        true,
+        2,
+        false,
+        true,
+        dept_id
+      ),
+      (
+        template_id,
+        'interview_r1',
+        'Phỏng vấn chuyên môn Marketing',
+        'interview_r2',
+        true,
+        '["marketing_manager", "marketing_lead"]'::jsonb,
+        1,
+        2,
+        true,
+        3,
+        false,
+        true,
+        dept_id
+      ),
+      (
+        template_id,
+        'interview_r2',
+        'Phỏng vấn với Giám đốc Marketing',
+        'final_decision',
+        true,
+        '["director", "marketing_director"]'::jsonb,
+        1,
+        1,
+        false,
+        4,
+        false,
+        true,
+        dept_id
+      ),
+      (
+        template_id,
+        'final_decision',
+        'Quyết định tuyển dụng',
+        NULL,
+        false,
+        '["hr_manager", "director"]'::jsonb,
+        1,
+        1,
+        false,
+        5,
+        true,
+        true,
+        dept_id
+      )
+    ON CONFLICT DO NOTHING;
+
+    RAISE NOTICE 'Created routing template for Marketing department (ID: %)', dept_id;
+  ELSE
+    RAISE NOTICE 'Marketing department not found, skipping...';
+  END IF;
+END $$;
+
+-- ============================================================================
+-- 4. Create routing template for "IT" department (if exists)
 -- ============================================================================
 
 DO $$
