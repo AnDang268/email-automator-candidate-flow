@@ -45,7 +45,15 @@ export function InterviewerMultiSelect({
     try {
       let query = supabase
         .from('company_contacts')
-        .select('id, full_name, email, position_title, department')
+        .select(`
+          id,
+          full_name,
+          email,
+          position_title,
+          department,
+          department_id,
+          position_code
+        `)
         .eq('is_active', true)
         .eq('can_be_interviewer', true)
         .order('full_name', { ascending: true });
@@ -57,12 +65,17 @@ export function InterviewerMultiSelect({
 
       const { data, error: fetchError } = await query;
 
-      if (fetchError) throw fetchError;
+      if (fetchError) {
+        console.error('Error loading interviewers:', fetchError);
+        throw fetchError;
+      }
 
+      console.log('[InterviewerMultiSelect] Loaded interviewers:', data?.length || 0);
       setInterviewers(data || []);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error loading interviewers:', err);
-      setError('Không thể tải danh sách người phỏng vấn');
+      const errorMessage = err?.message || 'Không thể tải danh sách người phỏng vấn';
+      setError(`Lỗi: ${errorMessage}`);
     } finally {
       setIsLoading(false);
     }
@@ -107,7 +120,13 @@ export function InterviewerMultiSelect({
       <Alert>
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          Chưa có người phỏng vấn nào. Vui lòng thêm người phỏng vấn trong phần Quản lý Nhân sự.
+          {departmentId
+            ? `Chưa có người phỏng vấn nào cho phòng ban này. Vui lòng thêm người phỏng vấn trong phần Quản lý Nhân sự và đánh dấu "can_be_interviewer = true".`
+            : `Chưa có người phỏng vấn nào trong hệ thống. Vui lòng:
+              1. Vào phần Quản lý Nhân sự (company_contacts)
+              2. Thêm người phỏng vấn
+              3. Đánh dấu "can_be_interviewer = true"`
+          }
         </AlertDescription>
       </Alert>
     );
