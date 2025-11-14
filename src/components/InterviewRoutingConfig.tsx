@@ -238,11 +238,20 @@ export function InterviewRoutingConfig() {
     }
 
     setSaving(true);
+    let templateId = editingRoute?.id;
+    let createdNewTemplate = false;
+
     try {
-      let templateId = editingRoute?.id;
+      console.log('💾 [saveRoute] Starting save...', {
+        routeName,
+        departmentId: selectedDepartmentId,
+        roundsCount: rounds.length,
+        isEdit: !!editingRoute
+      });
 
       // Step 1: Create or update routing template
       if (editingRoute) {
+        console.log('📝 Updating existing template:', editingRoute.id);
         // Update existing template
         const { error } = await supabase
           .from('routing_templates')
@@ -254,17 +263,27 @@ export function InterviewRoutingConfig() {
           })
           .eq('id', editingRoute.id);
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error updating template:', error);
+          throw error;
+        }
+        console.log('✅ Template updated successfully');
 
         // Delete old rounds
+        console.log('🗑️ Deleting old rounds...');
         const { error: deleteError } = await supabase
           .from('interview_routing_rules')
           .delete()
           .eq('routing_template_id', editingRoute.id);
 
-        if (deleteError) throw deleteError;
+        if (deleteError) {
+          console.error('❌ Error deleting old rounds:', deleteError);
+          throw deleteError;
+        }
+        console.log('✅ Old rounds deleted');
       } else {
         // Create new template
+        console.log('➕ Creating new template...');
         const { data, error } = await supabase
           .from('routing_templates')
           .insert({
@@ -276,8 +295,13 @@ export function InterviewRoutingConfig() {
           .select()
           .single();
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error creating template:', error);
+          throw error;
+        }
         templateId = data.id;
+        createdNewTemplate = true;
+        console.log('✅ Template created successfully:', templateId);
       }
 
       // Step 2: Insert all rounds
@@ -298,11 +322,34 @@ export function InterviewRoutingConfig() {
         department_id: selectedDepartmentId // Keep for backward compatibility
       }));
 
-      const { error: insertError } = await supabase
+      console.log('💾 Inserting rounds...', { count: roundsToInsert.length, rounds: roundsToInsert });
+      const { data: insertedData, error: insertError } = await supabase
         .from('interview_routing_rules')
-        .insert(roundsToInsert);
+        .insert(roundsToInsert)
+        .select();
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        console.error('❌ Error inserting rounds:', insertError);
+        console.error('Detailed error:', {
+          message: insertError.message,
+          code: insertError.code,
+          details: insertError.details,
+          hint: insertError.hint
+        });
+
+        // If we just created a new template, delete it to avoid orphaned template
+        if (createdNewTemplate && templateId) {
+          console.log('🧹 Rolling back: Deleting orphaned template...');
+          await supabase
+            .from('routing_templates')
+            .delete()
+            .eq('id', templateId);
+        }
+
+        throw insertError;
+      }
+
+      console.log('✅ Rounds inserted successfully:', insertedData?.length || 0);
 
       // Clear cache
       InterviewSchedulingService.clearRoutingCache();
@@ -311,8 +358,17 @@ export function InterviewRoutingConfig() {
       setRouteDialogOpen(false);
       await loadRoutes();
     } catch (error: any) {
-      console.error('Error saving route:', error);
-      toast.error(error.message || 'Không thể lưu Route');
+      console.error('❌ Error saving route:', error);
+
+      // Show more specific error message
+      let errorMessage = 'Không thể lưu Route';
+      if (error.message?.includes('row-level security')) {
+        errorMessage = 'Lỗi phân quyền: Bạn không có quyền tạo Route. Vui lòng kiểm tra RLS policies.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(errorMessage);
     } finally {
       setSaving(false);
     }
