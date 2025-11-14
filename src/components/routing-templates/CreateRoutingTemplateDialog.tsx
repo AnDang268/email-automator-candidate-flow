@@ -53,7 +53,7 @@ export function CreateRoutingTemplateDialog({
   // Basic info state
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [departmentId, setDepartmentId] = useState<string>('');
+  const [departmentId, setDepartmentId] = useState<string>('__none__');
   const [positionPattern, setPositionPattern] = useState('');
 
   // Rounds state
@@ -87,7 +87,7 @@ export function CreateRoutingTemplateDialog({
     setStep('basic');
     setName('');
     setDescription('');
-    setDepartmentId('');
+    setDepartmentId('__none__');
     setPositionPattern('');
     setRounds([]);
     setEditingRoundIndex(null);
@@ -169,7 +169,7 @@ export function CreateRoutingTemplateDialog({
         .insert({
           name: name.trim(),
           description: description.trim() || null,
-          department_id: departmentId ? parseInt(departmentId) : null,
+          department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
           position_pattern: positionPattern.trim() || null,
           is_active: true
         })
@@ -194,7 +194,7 @@ export function CreateRoutingTemplateDialog({
         display_order: index + 1,
         is_final_stage: round.is_final_stage,
         is_active: true,
-        department_id: departmentId ? parseInt(departmentId) : null
+        department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null
       }));
 
       const { error: roundsError } = await supabase
@@ -246,7 +246,7 @@ export function CreateRoutingTemplateDialog({
             <SelectValue placeholder="Chọn phòng ban (để trống nếu là template mặc định)" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Không chọn (Template mặc định)</SelectItem>
+            <SelectItem value="__none__">Không chọn (Template mặc định)</SelectItem>
             {departments.map((dept) => (
               <SelectItem key={dept.id} value={dept.id.toString()}>
                 {dept.name}

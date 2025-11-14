@@ -70,12 +70,20 @@ export function EditRoutingTemplateDialog({
   // Basic info state
   const [name, setName] = useState(template.name);
   const [description, setDescription] = useState(template.description || '');
-  const [departmentId, setDepartmentId] = useState(template.department_id?.toString() || '');
+  const [departmentId, setDepartmentId] = useState(template.department_id?.toString() || '__none__');
   const [positionPattern, setPositionPattern] = useState(template.position_pattern || '');
 
   // Rounds state
   const [rounds, setRounds] = useState<InterviewRound[]>([]);
   const [editingRoundIndex, setEditingRoundIndex] = useState<number | null>(null);
+
+  // Sync state when template changes
+  useEffect(() => {
+    setName(template.name);
+    setDescription(template.description || '');
+    setDepartmentId(template.department_id?.toString() || '__none__');
+    setPositionPattern(template.position_pattern || '');
+  }, [template]);
 
   useEffect(() => {
     if (open) {
@@ -129,7 +137,7 @@ export function EditRoutingTemplateDialog({
         .update({
           name: name.trim(),
           description: description.trim() || null,
-          department_id: departmentId ? parseInt(departmentId) : null,
+          department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
           position_pattern: positionPattern.trim() || null,
           updated_at: new Date().toISOString()
         })
@@ -197,7 +205,7 @@ export function EditRoutingTemplateDialog({
             display_order: nextDisplayOrder,
             is_final_stage: roundData.is_final_stage,
             is_active: true,
-            department_id: departmentId ? parseInt(departmentId) : null
+            department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null
           });
 
         if (error) throw error;
@@ -301,7 +309,7 @@ export function EditRoutingTemplateDialog({
                   <SelectValue placeholder="Chọn phòng ban" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Không chọn (Template mặc định)</SelectItem>
+                  <SelectItem value="__none__">Không chọn (Template mặc định)</SelectItem>
                   {departments.map((dept) => (
                     <SelectItem key={dept.id} value={dept.id.toString()}>
                       {dept.name}
