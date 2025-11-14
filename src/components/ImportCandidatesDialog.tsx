@@ -2037,13 +2037,18 @@ export function ImportCandidatesDialog({
         positionSource: selectedPosition ? 'dropdown' : (finalPosition ? 'ai_mapped' : 'ai_suggested'),
       });
 
+      // Validate and ensure source is always a valid string
+      const validSource = candidateData.source && typeof candidateData.source === 'string' && candidateData.source.trim() !== ''
+        ? candidateData.source.trim()
+        : await getDefaultImportSource();
+
       const newCandidate = await CandidateService.createCandidate({
         full_name: candidateData.full_name,
         email: candidateData.email || '',
         phone: candidateData.phone || undefined,
         linkedin_url: candidateData.linkedin_url || undefined,
         cv_url: candidateData.cv_url || undefined,
-        source: candidateData.source || (await getDefaultImportSource()),
+        source: validSource,
         gender: candidateData.gender || undefined,
         address: candidateData.address || undefined,
         position: finalPosition || undefined, // Vị trí ứng tuyển (chính xác từ database)
