@@ -24,6 +24,11 @@ SET position_pattern = CASE
 END
 WHERE position_pattern IS NULL;
 
+-- Specifically ensure Marketing template has correct pattern
+UPDATE routing_templates
+SET position_pattern = '%marketing%'
+WHERE name = 'Route tuyển dụng Marketing' AND position_pattern IS NULL;
+
 -- Summary
 DO $$
 DECLARE

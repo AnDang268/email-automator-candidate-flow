@@ -10,15 +10,28 @@ ADD COLUMN IF NOT EXISTS routing_template_id UUID REFERENCES routing_templates(i
 CREATE INDEX IF NOT EXISTS idx_candidates_routing_template
   ON candidates(routing_template_id);
 
--- Step 3: Remove the hardcoded CHECK constraint on current_stage
+-- Step 3: Remove the hardcoded CHECK constraint on current_stage (if exists)
 -- This allows dynamic stages from routing templates
-ALTER TABLE candidates
-DROP CONSTRAINT IF EXISTS candidates_current_stage_check;
+DO $$
+BEGIN
+  -- Check if current_stage column exists before modifying it
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_name = 'candidates'
+    AND column_name = 'current_stage'
+  ) THEN
+    -- Drop constraint if exists
+    ALTER TABLE candidates DROP CONSTRAINT IF EXISTS candidates_current_stage_check;
 
--- Step 4: Add new CHECK constraint that allows dynamic stages (TEXT type, no restriction)
--- Keep it as VARCHAR(50) but remove the enum restriction
-ALTER TABLE candidates
-ALTER COLUMN current_stage TYPE VARCHAR(50);
+    -- Change column type to allow dynamic stages
+    ALTER TABLE candidates ALTER COLUMN current_stage TYPE VARCHAR(50);
+
+    RAISE NOTICE 'Updated current_stage column to support dynamic stages';
+  ELSE
+    RAISE NOTICE 'Column current_stage does not exist, skipping...';
+  END IF;
+END $$;
 
 -- Step 5: Add routing_template_id to applications table (optional, for future use)
 ALTER TABLE applications

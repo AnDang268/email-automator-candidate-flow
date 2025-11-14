@@ -69,6 +69,14 @@ const menuConfig = [
         description: "Cấu hình routing phỏng vấn",
         adminOnly: true,
         color: "text-blue-600"
+      },
+      {
+        title: "Quản lý Routing Templates",
+        url: "/routing-templates",
+        icon: Settings,
+        description: "Tạo và quản lý routing templates động",
+        adminOnly: true,
+        color: "text-indigo-600"
       }
     ]
   },
