@@ -1,0 +1,388 @@
+/* =================================================================
+   ✨ VERCEL-STYLE ENHANCEMENTS
+   Modern, clean UI components inspired by Vercel design system
+   ================================================================= */
+
+/* 1. Smooth Page Transitions */
+.page-transition {
+  animation: pageEnter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 2. Modern Card Hover Effects */
+.vercel-card {
+  @apply rounded-xl border bg-card shadow-sm transition-all duration-300;
+  @apply hover:shadow-lg hover:border-border/60 hover:translate-y-[-2px];
+  border-color: hsl(var(--border));
+  background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--background)));
+}
+
+.vercel-card-interactive {
+  @apply cursor-pointer;
+  @apply hover:shadow-xl hover:border-primary/20;
+}
+
+/* 3. Vercel-style Buttons */
+.btn-vercel-primary {
+  @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5;
+  @apply text-sm font-medium text-primary-foreground;
+  @apply bg-gradient-to-b from-primary to-primary/90;
+  @apply shadow-sm hover:shadow-md;
+  @apply transition-all duration-200;
+  @apply hover:translate-y-[-1px];
+  @apply active:translate-y-[0px] active:shadow-sm;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply disabled:opacity-50 disabled:pointer-events-none;
+}
+
+.btn-vercel-secondary {
+  @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5;
+  @apply text-sm font-medium text-foreground;
+  @apply bg-secondary border border-border;
+  @apply shadow-sm hover:shadow-md hover:bg-secondary/80;
+  @apply transition-all duration-200;
+  @apply hover:translate-y-[-1px] hover:border-border/60;
+  @apply active:translate-y-[0px] active:shadow-sm;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply disabled:opacity-50 disabled:pointer-events-none;
+}
+
+.btn-vercel-ghost {
+  @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5;
+  @apply text-sm font-medium text-muted-foreground;
+  @apply hover:bg-accent hover:text-accent-foreground;
+  @apply transition-all duration-200;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply disabled:opacity-50 disabled:pointer-events-none;
+}
+
+/* 4. Vercel-style Badges */
+.badge-vercel {
+  @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1;
+  @apply text-xs font-medium;
+  @apply border shadow-sm;
+  @apply transition-all duration-200;
+  @apply hover:shadow-md hover:scale-105;
+}
+
+.badge-vercel-primary {
+  @apply badge-vercel;
+  @apply bg-primary/10 text-primary border-primary/20;
+  @apply hover:bg-primary/15 hover:border-primary/30;
+}
+
+.badge-vercel-success {
+  @apply badge-vercel;
+  @apply bg-success/10 text-success border-success/20;
+  @apply hover:bg-success/15 hover:border-success/30;
+}
+
+.badge-vercel-warning {
+  @apply badge-vercel;
+  @apply bg-warning/10 text-warning border-warning/20;
+  @apply hover:bg-warning/15 hover:border-warning/30;
+}
+
+.badge-vercel-info {
+  @apply badge-vercel;
+  @apply bg-info/10 text-info border-info/20;
+  @apply hover:bg-info/15 hover:border-info/30;
+}
+
+/* 5. Modern Input Fields */
+.input-vercel {
+  @apply flex h-11 w-full rounded-lg border border-input bg-background px-4 py-2;
+  @apply text-sm ring-offset-background file:border-0 file:bg-transparent;
+  @apply file:text-sm file:font-medium placeholder:text-muted-foreground;
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply disabled:cursor-not-allowed disabled:opacity-50;
+  @apply transition-all duration-200;
+  @apply hover:border-border/60;
+}
+
+/* 6. Skeleton Loaders (Vercel-style) */
+.skeleton {
+  @apply animate-pulse rounded-md bg-muted;
+}
+
+.skeleton-text {
+  @apply skeleton h-4 w-full;
+}
+
+.skeleton-title {
+  @apply skeleton h-6 w-3/4;
+}
+
+.skeleton-avatar {
+  @apply skeleton h-12 w-12 rounded-full;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)) 25%,
+    hsl(var(--muted-foreground) / 0.1) 50%,
+    hsl(var(--muted)) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* 7. Dialog Animations (Vercel-style) */
+.dialog-vercel {
+  animation: dialogEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dialogEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.dialog-overlay {
+  animation: overlayEnter 0.2s ease-out;
+}
+
+@keyframes overlayEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 8. Table Enhancements */
+.table-vercel {
+  @apply w-full caption-bottom text-sm;
+}
+
+.table-vercel thead {
+  @apply border-b;
+}
+
+.table-vercel th {
+  @apply h-12 px-4 text-left align-middle font-medium text-muted-foreground;
+  @apply [&:has([role=checkbox])]:pr-0;
+}
+
+.table-vercel td {
+  @apply p-4 align-middle [&:has([role=checkbox])]:pr-0;
+}
+
+.table-vercel tbody tr {
+  @apply border-b transition-colors;
+  @apply hover:bg-muted/50;
+}
+
+.table-row-interactive {
+  @apply cursor-pointer hover:bg-accent/10;
+  @apply transition-all duration-200;
+}
+
+/* 9. Empty State (Vercel-style) */
+.empty-state-vercel {
+  @apply flex flex-col items-center justify-center py-16 px-4 text-center;
+}
+
+.empty-state-icon {
+  @apply mb-4 text-muted-foreground opacity-40;
+  @apply w-16 h-16;
+}
+
+.empty-state-title {
+  @apply text-lg font-semibold text-foreground mb-2;
+}
+
+.empty-state-description {
+  @apply text-sm text-muted-foreground max-w-md;
+}
+
+/* 10. Loading Spinner (Vercel-style) */
+.spinner-vercel {
+  @apply animate-spin rounded-full border-2 border-muted border-t-primary;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.spinner-lg {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* 11. Toast Notifications (Vercel-style) */
+.toast-vercel {
+  @apply rounded-lg border bg-card p-4 shadow-lg;
+  animation: toastEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* 12. Dropdown Menu (Vercel-style) */
+.dropdown-vercel {
+  @apply min-w-[200px] rounded-lg border bg-popover p-1 shadow-lg;
+  animation: dropdownEnter 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dropdownEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.dropdown-item {
+  @apply relative flex cursor-pointer select-none items-center rounded-md px-3 py-2 text-sm;
+  @apply outline-none transition-colors;
+  @apply focus:bg-accent focus:text-accent-foreground;
+  @apply data-[disabled]:pointer-events-none data-[disabled]:opacity-50;
+}
+
+/* 13. Section Headers (Vercel-style) */
+.section-header-vercel {
+  @apply mb-6;
+}
+
+.section-title {
+  @apply text-2xl font-semibold tracking-tight text-foreground;
+  letter-spacing: -0.02em;
+}
+
+.section-description {
+  @apply mt-2 text-sm text-muted-foreground max-w-3xl;
+  line-height: 1.6;
+}
+
+/* 14. Divider (Vercel-style) */
+.divider-vercel {
+  @apply border-t border-border my-6;
+}
+
+.divider-with-text {
+  @apply relative flex items-center justify-center my-6;
+}
+
+.divider-with-text::before,
+.divider-with-text::after {
+  @apply flex-1 border-t border-border;
+  content: '';
+}
+
+.divider-with-text span {
+  @apply px-4 text-xs text-muted-foreground uppercase tracking-wider;
+}
+
+/* 15. Progress Bar (Vercel-style) */
+.progress-vercel {
+  @apply relative h-2 w-full overflow-hidden rounded-full bg-secondary;
+}
+
+.progress-bar {
+  @apply h-full bg-gradient-to-r from-primary to-accent transition-all duration-500 ease-out;
+}
+
+/* 16. Glassmorphism Effect */
+.glass-effect {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.dark .glass-effect {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* 17. Grid Layout (Vercel-style) */
+.grid-vercel {
+  @apply grid gap-6;
+}
+
+.grid-vercel-1 {
+  @apply grid-cols-1;
+}
+
+.grid-vercel-2 {
+  @apply grid-cols-1 md:grid-cols-2;
+}
+
+.grid-vercel-3 {
+  @apply grid-cols-1 md:grid-cols-2 lg:grid-cols-3;
+}
+
+.grid-vercel-4 {
+  @apply grid-cols-1 md:grid-cols-2 lg:grid-cols-4;
+}
+
+/* 18. Focus Ring (Vercel-style) */
+.focus-ring-vercel {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  @apply transition-all duration-200;
+}
+
+/* 19. Responsive Spacing */
+.container-vercel {
+  @apply mx-auto px-4 sm:px-6 lg:px-8;
+  max-width: 1440px;
+}
+
+.section-padding {
+  @apply py-12 md:py-16 lg:py-20;
+}
+
+/* 20. Smooth Scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -4,6 +4,9 @@
 /* Import Vercel Layout System */
 @import "./styles/vercel-layout.css";
 
+/* Import Vercel UI Enhancements */
+@import "./styles/vercel-enhancements.css";
+
 /* Import Dialog Responsive Styles (Vercel Standard) */
 @import "./styles/dialog-responsive.css";
 
