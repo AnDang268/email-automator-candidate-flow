@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -141,6 +142,19 @@ const PositionsManagement = () => {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
+      
+      // Refresh authentication token if needed
+      console.log('🔄 Refreshing authentication...');
+      try {
+        const { data: session, error: sessionError } = await supabase.auth.refreshSession();
+        if (sessionError) {
+          console.warn('⚠️ Session refresh warning:', sessionError);
+        } else {
+          console.log('✅ Session refreshed successfully');
+        }
+      } catch (refreshError) {
+        console.warn('⚠️ Could not refresh session:', refreshError);
+      }
 
       // Load positions
       const positionsResult = await positionsService.getActivePositions();
@@ -193,10 +207,12 @@ const PositionsManagement = () => {
         .eq('is_active', true)
         .order('name');
 
+      console.log('🔍 Departments query result:', { departmentsData, departmentsError });
+
       if (departmentsError) {
         console.error('❌ Failed to load departments:', departmentsError);
-        // Use fallback departments only if database query fails
-        setDepartments([
+        // Use fallback departments when database query fails
+        const fallbackDepartments = [
           { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
           { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
           { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
@@ -204,10 +220,28 @@ const PositionsManagement = () => {
           { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
           { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
           { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
-        ]);
+        ];
+        console.log('🔄 Using fallback departments:', fallbackDepartments.length);
+        setDepartments(fallbackDepartments);
       } else {
         console.log('✅ Departments loaded from database:', departmentsData?.length || 0);
-        setDepartments(departmentsData || []);
+        console.log('🔍 First few departments:', departmentsData?.slice(0, 3));
+        
+        if (!departmentsData || departmentsData.length === 0) {
+          console.log('⚠️ No departments found in database, using fallback');
+          const fallbackDepartments = [
+            { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+            { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+            { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+            { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+            { id: 5, code: 'FINANCE', name: 'Phòng Tài chính', is_active: true },
+            { id: 6, code: 'OPERATIONS', name: 'Phòng Vận hành', is_active: true },
+            { id: 7, code: 'WAREHOUSE', name: 'Kho', is_active: true }
+          ];
+          setDepartments(fallbackDepartments);
+        } else {
+          setDepartments(departmentsData);
+        }
       }
 
       if (hrContactsRes.success) {
@@ -280,15 +314,40 @@ const PositionsManagement = () => {
   // Handle form submission
   const handleSave = async () => {
     try {
-      // Debug form data
+      // Check authentication status first
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      console.log('🔍 Auth check result:', { authData, authError });
+      
+      if (authError || !authData.user) {
+        console.error('❌ Authentication failed:', authError);
+        toast({
+          title: "Lỗi xác thực",
+          description: "Vui lòng đăng nhập lại để tiếp tục",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      console.log('✅ User authenticated:', authData.user.email);
       console.log('🔍 Form data before validation:', formData);
       console.log('🔍 Available departments:', departments);
+      console.log('🔍 Selected department_id type:', typeof formData.department_id);
+      console.log('🔍 Selected department_id value:', formData.department_id);
 
       // More detailed validation with specific error messages
       const missingFields = [];
       if (!formData.position_code?.trim()) missingFields.push("Mã vị trí");
       if (!formData.position_name?.trim()) missingFields.push("Tên vị trí");
-      if (!formData.department_id) missingFields.push("Phòng ban");
+      if (!formData.department_id || isNaN(formData.department_id)) missingFields.push("Phòng ban");
+
+      console.log('🔍 Validation check:', {
+        position_code: formData.position_code,
+        position_name: formData.position_name,
+        department_id: formData.department_id,
+        department_id_type: typeof formData.department_id,
+        missingFields,
+        allFormData: formData
+      });
 
       if (missingFields.length > 0) {
         console.log('❌ Validation failed:', { missingFields, formData });
@@ -317,9 +376,51 @@ const PositionsManagement = () => {
 
       console.log('🔍 Cleaned data for position save:', cleanedData);
 
+      // TEST: Direct Supabase call to bypass service layer and see raw error
+      console.log('🧪 Testing direct Supabase insert...');
+      try {
+        const { data: testData, error: testError } = await supabase
+          .from('positions')
+          .insert([{
+            position_code: cleanedData.position_code,
+            position_name: cleanedData.position_name,
+            department_id: cleanedData.department_id,
+            description: cleanedData.description,
+            status: cleanedData.status || 'active'
+          }])
+          .select()
+          .single();
+        
+        console.log('🧪 Direct insert result:', { testData, testError });
+        
+        if (testError) {
+          console.error('🚨 Direct Supabase error:', testError);
+          throw testError;
+        }
+        
+        // If direct insert works, show success and return
+        toast({
+          title: "Thành công (Direct Insert)",
+          description: "Tạo vị trí thành công qua direct call",
+        });
+        setIsDialogOpen(false);
+        fetchData();
+        resetForm();
+        return;
+        
+      } catch (directError) {
+        console.error('🚨 Direct insert failed:', directError);
+        // Continue with service call for comparison
+      }
+
       const result = selectedPosition
         ? await positionsService.updatePosition(selectedPosition.id!, cleanedData)
         : await positionsService.createPosition(cleanedData);
+
+      console.log('🔍 Service result:', result);
+      console.log('🔍 Service result success:', result.success);
+      console.log('🔍 Service result error:', result.error);
+      console.log('🔍 Service result data:', result.data);
 
       if (result.success) {
         toast({
@@ -330,13 +431,25 @@ const PositionsManagement = () => {
         fetchData();
         resetForm();
       } else {
-        throw new Error(result.error || 'Unknown error');
+        console.error('❌ Service returned error:', result.error);
+        throw new Error(result.error || 'Unknown service error');
       }
     } catch (error) {
-      console.error('Error saving position:', error);
+      console.error('❌ Error saving position:', error);
+      console.error('❌ Error details:', JSON.stringify(error, null, 2));
 
       // Show detailed error message for debugging
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      let errorMessage = 'Unknown error';
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === 'object' && error !== null) {
+        errorMessage = JSON.stringify(error);
+      } else {
+        errorMessage = String(error);
+      }
+
+      console.error('❌ Processed error message:', errorMessage);
+      
       const isValidationError = errorMessage.includes('Missing required fields');
 
       toast({
@@ -694,7 +807,7 @@ const PositionsManagement = () => {
                   Thêm vị trí
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white">
                 <DialogHeader>
                   <DialogTitle>
                     {selectedPosition ? 'Chỉnh sửa vị trí' : 'Thêm vị trí mới'}
@@ -702,6 +815,9 @@ const PositionsManagement = () => {
                   <DialogDescription>
                     Thông tin vị trí tuyển dụng sẽ được sử dụng trong email templates
                   </DialogDescription>
+                  <div className="text-xs text-muted-foreground bg-yellow-50 p-2 rounded">
+                    🐛 DEBUG: PositionsManagement.tsx - Departments available: {departments.length}
+                  </div>
                 </DialogHeader>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -727,14 +843,20 @@ const PositionsManagement = () => {
                       />
                     </div>
 
-                    <div>
-                      <Label htmlFor="department">Phòng ban *</Label>
+                    <div style={{backgroundColor: 'yellow', padding: '10px', border: '2px solid red'}}>
+                      <Label htmlFor="department">🔴 PHÒNG BAN * (DEBUG: {departments.length} phòng ban)</Label>
                       <Select
                         value={formData.department_id?.toString() || ''}
-                        onValueChange={(value) => setFormData({...formData, department_id: parseInt(value)})}
+                        onValueChange={(value) => {
+                          console.log('🔍 Department selected:', { value, parsedValue: parseInt(value) });
+                          const parsedId = parseInt(value);
+                          if (!isNaN(parsedId)) {
+                            setFormData({...formData, department_id: parsedId});
+                          }
+                        }}
                       >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Chọn phòng ban" />
+                        <SelectTrigger id="department">
+                          <SelectValue placeholder={`Chọn phòng ban (${departments.length} available)`} />
                         </SelectTrigger>
                         <SelectContent>
                           {departments.length === 0 ? (
@@ -768,7 +890,7 @@ const PositionsManagement = () => {
                         value={formData.hr_contact_id || ''}
                         onValueChange={(value) => setFormData({...formData, hr_contact_id: value})}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger id="hr_contact">
                           <SelectValue placeholder="Chọn HR contact" />
                         </SelectTrigger>
                         <SelectContent>
@@ -787,7 +909,7 @@ const PositionsManagement = () => {
                         value={formData.interviewer_id || ''}
                         onValueChange={(value) => setFormData({...formData, interviewer_id: value})}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger id="interviewer">
                           <SelectValue placeholder="Chọn người phỏng vấn (tùy chọn)" />
                         </SelectTrigger>
                         <SelectContent>
@@ -843,7 +965,7 @@ const PositionsManagement = () => {
                         value={formData.salary_currency || 'VND'}
                         onValueChange={(value) => setFormData({...formData, salary_currency: value})}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger id="salary_currency">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -901,7 +1023,7 @@ const PositionsManagement = () => {
                         value={formData.job_type}
                         onValueChange={(value) => setFormData({...formData, job_type: value})}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger id="job_type">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -935,7 +1057,7 @@ const PositionsManagement = () => {
                         value={formData.status}
                         onValueChange={(value) => setFormData({...formData, status: value})}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger id="status">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

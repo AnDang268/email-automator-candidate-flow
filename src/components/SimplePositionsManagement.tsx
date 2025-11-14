@@ -61,22 +61,77 @@ const SimplePositionsManagement = () => {
   const [formData, setFormData] = useState({
     position_code: '',
     position_name: '',
+    department_id: null,
     status: 'active',
   });
 
-  // Load positions
+  // Departments state
+  const [departments, setDepartments] = useState([]);
+
+  // Load positions and departments
   const fetchPositions = async () => {
     try {
       setLoading(true);
-      const result = await positionsService.getActivePositions();
-      if (result.success) {
-        setPositions(result.data || []);
+      
+      // Load departments
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: departmentsData, error: departmentsError } = await supabase
+        .from('departments')
+        .select('id, code, name, is_active')
+        .eq('is_active', true)
+        .order('name');
+
+      if (!departmentsError && departmentsData) {
+        setDepartments(departmentsData);
       } else {
-        toast({
-          title: "Lỗi",
-          description: "Không thể tải danh sách vị trí",
-          variant: "destructive",
-        });
+        // Fallback departments
+        setDepartments([
+          { id: 1, code: 'IT', name: 'Phòng Công nghệ thông tin', is_active: true },
+          { id: 2, code: 'HR', name: 'Phòng Nhân sự', is_active: true },
+          { id: 3, code: 'SALES', name: 'Phòng Kinh doanh', is_active: true },
+          { id: 4, code: 'MARKETING', name: 'Phòng Marketing', is_active: true },
+        ]);
+      }
+      
+      // Load positions with department info directly
+      const { data: positionsData, error: positionsError } = await supabase
+        .from('positions')
+        .select(`
+          id,
+          position_code,
+          position_name,
+          department_id,
+          status,
+          priority,
+          departments:department_id (
+            id,
+            name
+          )
+        `)
+        .eq('status', 'active')
+        .order('position_name');
+
+      if (!positionsError && positionsData) {
+        // Map positions with department names
+        const mappedPositions = positionsData.map(pos => ({
+          ...pos,
+          department_name: pos.departments?.name || 'Chưa có phòng ban'
+        }));
+        console.log('🔍 Loaded positions with departments:', mappedPositions);
+        setPositions(mappedPositions);
+      } else {
+        console.error('❌ Failed to load positions:', positionsError);
+        // Fallback to service
+        const result = await positionsService.getActivePositions();
+        if (result.success) {
+          setPositions(result.data || []);
+        } else {
+          toast({
+            title: "Lỗi",
+            description: "Không thể tải danh sách vị trí",
+            variant: "destructive",
+          });
+        }
       }
     } catch (error) {
       console.error('Error fetching positions:', error);
@@ -112,10 +167,16 @@ const SimplePositionsManagement = () => {
   // Handle form submission
   const handleSave = async () => {
     try {
-      if (!formData.position_code.trim() || !formData.position_name.trim()) {
+      // Validation including department_id
+      const missingFields = [];
+      if (!formData.position_code?.trim()) missingFields.push("Mã vị trí");
+      if (!formData.position_name?.trim()) missingFields.push("Tên vị trí");
+      if (!formData.department_id || isNaN(formData.department_id)) missingFields.push("Phòng ban");
+
+      if (missingFields.length > 0) {
         toast({
           title: "Lỗi validation",
-          description: "Vui lòng điền đầy đủ mã và tên vị trí",
+          description: `Vui lòng điền: ${missingFields.join(", ")}`,
           variant: "destructive",
         });
         return;
@@ -124,8 +185,13 @@ const SimplePositionsManagement = () => {
       const cleanedData = {
         position_code: formData.position_code.trim(),
         position_name: formData.position_name.trim(),
+        department_id: formData.department_id,
         status: formData.status,
       };
+
+      console.log('🔍 SimplePositions - Form data:', formData);
+      console.log('🔍 SimplePositions - Cleaned data:', cleanedData);
+      console.log('🔍 SimplePositions - Department ID type:', typeof cleanedData.department_id);
 
       const result = editingPosition
         ? await positionsService.updatePosition(editingPosition.id, cleanedData)
@@ -156,6 +222,7 @@ const SimplePositionsManagement = () => {
     setFormData({
       position_code: '',
       position_name: '',
+      department_id: null,
       status: 'active',
     });
     setEditingPosition(null);
@@ -165,6 +232,7 @@ const SimplePositionsManagement = () => {
     setFormData({
       position_code: position.position_code,
       position_name: position.position_name,
+      department_id: position.department_id || null,
       status: position.status,
     });
     setEditingPosition(position);
@@ -396,6 +464,7 @@ const SimplePositionsManagement = () => {
               </TableHead>
               <TableHead>Mã vị trí</TableHead>
               <TableHead>Tên vị trí</TableHead>
+              <TableHead>Phòng ban</TableHead>
               <TableHead>Trạng thái</TableHead>
               <TableHead className="text-right">Thao tác</TableHead>
             </TableRow>
@@ -403,14 +472,14 @@ const SimplePositionsManagement = () => {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-6">
+                <TableCell colSpan={6} className="text-center py-6">
                   <RefreshCw className="h-6 w-6 animate-spin mx-auto" />
                   <span className="ml-2">Đang tải...</span>
                 </TableCell>
               </TableRow>
             ) : filteredPositions.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-6 text-muted-foreground">
+                <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
                   Không có vị trí nào
                 </TableCell>
               </TableRow>
@@ -429,6 +498,9 @@ const SimplePositionsManagement = () => {
                   </TableCell>
                   <TableCell className="font-medium">
                     {position.position_name}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {position.department_name || 'Chưa có phòng ban'}
                   </TableCell>
                   <TableCell>
                     {getStatusBadge(position.status)}
@@ -480,6 +552,30 @@ const SimplePositionsManagement = () => {
                 onChange={(e) => setFormData({...formData, position_name: e.target.value})}
                 placeholder="VD: Content Marketing"
               />
+            </div>
+
+            <div>
+              <Label htmlFor="department">Phòng ban *</Label>
+              <Select
+                value={formData.department_id?.toString() || ''}
+                onValueChange={(value) => {
+                  const parsedId = parseInt(value);
+                  if (!isNaN(parsedId)) {
+                    setFormData({...formData, department_id: parsedId});
+                  }
+                }}
+              >
+                <SelectTrigger id="department">
+                  <SelectValue placeholder="Chọn phòng ban" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((dept) => (
+                    <SelectItem key={dept.id} value={dept.id.toString()}>
+                      {dept.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
