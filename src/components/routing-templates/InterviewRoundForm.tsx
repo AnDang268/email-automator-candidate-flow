@@ -222,6 +222,7 @@ export function InterviewRoundForm({
                   setFormData({ ...formData, assigned_interviewer_ids: ids })
                 }
                 departmentId={departmentId}
+                loadAllDepartments={true}
               />
 
               <div className="flex items-center justify-between space-x-2 p-3 bg-white rounded border">
