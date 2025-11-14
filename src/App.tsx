@@ -63,6 +63,7 @@ const EvaluationReport = lazy(() => import("./pages/EvaluationReport"));
 
 // Interview Routing Configuration
 const InterviewRoutingConfigPage = lazy(() => import("./pages/InterviewRoutingConfigPage"));
+const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
 
 const queryClient = new QueryClient();
 
@@ -377,6 +378,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải cấu hình routing phỏng vấn..." />}>
                           <InterviewRoutingConfigPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Routing Template Management */}
+                <Route
+                  path="/routing-templates"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải quản lý routing templates..." />}>
+                          <RoutingTemplateManagement />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
