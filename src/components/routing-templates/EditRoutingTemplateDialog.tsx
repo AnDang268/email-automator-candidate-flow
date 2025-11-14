@@ -55,6 +55,8 @@ interface InterviewRound {
   auto_assign: boolean;
   display_order: number;
   is_final_stage: boolean;
+  assigned_interviewer_ids?: string[];
+  auto_select_from_pool?: boolean;
 }
 
 export function EditRoutingTemplateDialog({
@@ -111,6 +113,8 @@ export function EditRoutingTemplateDialog({
   const loadRounds = async () => {
     setIsLoadingRounds(true);
     try {
+      console.log('[EditRoutingTemplateDialog] Loading rounds for template:', template.id);
+
       const { data, error } = await supabase
         .from('interview_routing_rules')
         .select('*')
@@ -118,12 +122,20 @@ export function EditRoutingTemplateDialog({
         .eq('is_active', true)
         .order('display_order');
 
-      if (error) throw error;
+      if (error) {
+        console.error('[EditRoutingTemplateDialog] Error loading rounds:', error);
+        throw error;
+      }
+
+      console.log('[EditRoutingTemplateDialog] Loaded rounds:', data?.length || 0, 'rounds');
+      if (data && data.length > 0) {
+        console.log('[EditRoutingTemplateDialog] First round sample:', data[0]);
+      }
 
       setRounds(data || []);
-    } catch (error) {
-      console.error('Error loading rounds:', error);
-      toast.error('Không thể tải danh sách vòng phỏng vấn');
+    } catch (error: any) {
+      console.error('[EditRoutingTemplateDialog] Error loading rounds:', error);
+      toast.error(`Không thể tải danh sách vòng phỏng vấn: ${error?.message || 'Unknown error'}`);
     } finally {
       setIsLoadingRounds(false);
     }
@@ -160,6 +172,20 @@ export function EditRoutingTemplateDialog({
       // Update existing round
       const roundToUpdate = rounds[editingRoundIndex];
       try {
+        console.log('[EditRoutingTemplateDialog] Updating round:', roundToUpdate.id);
+        console.log('[EditRoutingTemplateDialog] Update data:', {
+          stage: roundData.stage,
+          stage_name: roundData.stage_name,
+          requires_interviewer: roundData.requires_interviewer,
+          default_roles: roundData.default_roles,
+          min_interviewers: roundData.min_interviewers,
+          max_interviewers: roundData.max_interviewers,
+          auto_assign: roundData.auto_assign,
+          is_final_stage: roundData.is_final_stage,
+          assigned_interviewer_ids: roundData.assigned_interviewer_ids || [],
+          auto_select_from_pool: roundData.auto_select_from_pool ?? true
+        });
+
         const { error } = await supabase
           .from('interview_routing_rules')
           .update({
@@ -176,14 +202,19 @@ export function EditRoutingTemplateDialog({
           })
           .eq('id', roundToUpdate.id);
 
-        if (error) throw error;
+        if (error) {
+          console.error('[EditRoutingTemplateDialog] Update error:', error);
+          throw error;
+        }
 
+        console.log('[EditRoutingTemplateDialog] Update successful');
         toast.success('Đã cập nhật vòng phỏng vấn');
         loadRounds();
         setEditingRoundIndex(null);
-      } catch (error) {
-        console.error('Error updating round:', error);
-        toast.error('Không thể cập nhật vòng phỏng vấn');
+      } catch (error: any) {
+        console.error('[EditRoutingTemplateDialog] Error updating round:', error);
+        const errorMsg = error?.message || 'Không thể cập nhật vòng phỏng vấn';
+        toast.error(`Lỗi: ${errorMsg}`);
       }
     } else {
       // Add new round
@@ -191,6 +222,13 @@ export function EditRoutingTemplateDialog({
         const nextDisplayOrder = rounds.length > 0
           ? Math.max(...rounds.map(r => r.display_order)) + 1
           : 1;
+
+        console.log('[EditRoutingTemplateDialog] Adding new round:', {
+          routing_template_id: template.id,
+          stage: roundData.stage,
+          stage_name: roundData.stage_name,
+          display_order: nextDisplayOrder
+        });
 
         const { error } = await supabase
           .from('interview_routing_rules')
@@ -212,13 +250,18 @@ export function EditRoutingTemplateDialog({
             auto_select_from_pool: roundData.auto_select_from_pool ?? true
           });
 
-        if (error) throw error;
+        if (error) {
+          console.error('[EditRoutingTemplateDialog] Insert error:', error);
+          throw error;
+        }
 
+        console.log('[EditRoutingTemplateDialog] Round added successfully');
         toast.success('Đã thêm vòng phỏng vấn');
         loadRounds();
-      } catch (error) {
-        console.error('Error adding round:', error);
-        toast.error('Không thể thêm vòng phỏng vấn');
+      } catch (error: any) {
+        console.error('[EditRoutingTemplateDialog] Error adding round:', error);
+        const errorMsg = error?.message || 'Không thể thêm vòng phỏng vấn';
+        toast.error(`Lỗi: ${errorMsg}`);
       }
     }
   };
