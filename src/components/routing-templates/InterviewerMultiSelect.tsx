@@ -45,7 +45,15 @@ export function InterviewerMultiSelect({
     try {
       let query = supabase
         .from('company_contacts')
-        .select('id, full_name, email, position_title, department')
+        .select(`
+          id,
+          full_name,
+          email,
+          position_title,
+          department,
+          department_id,
+          position_code
+        `)
         .eq('is_active', true)
         .eq('can_be_interviewer', true)
         .order('full_name', { ascending: true });
