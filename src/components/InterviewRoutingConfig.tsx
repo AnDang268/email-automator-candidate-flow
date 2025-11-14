@@ -181,6 +181,7 @@ export function InterviewRoutingConfig() {
 
   const loadInterviewers = async () => {
     try {
+      console.log('🔄 [v2024-11-14] Loading interviewers from company_contacts table...');
       const { data, error } = await supabase
         .from('company_contacts')
         .select('id, employee_code, full_name, position_title, email, phone, department_id, can_be_interviewer')
@@ -188,7 +189,12 @@ export function InterviewRoutingConfig() {
         .eq('is_active', true)
         .order('full_name', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error loading interviewers:', error);
+        throw error;
+      }
+
+      console.log('✅ Successfully loaded interviewers:', data?.length || 0);
       setInterviewers(data || []);
     } catch (error) {
       console.error('Error loading interviewers:', error);
