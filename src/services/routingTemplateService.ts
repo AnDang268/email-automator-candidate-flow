@@ -16,6 +16,7 @@ export interface RoutingTemplate {
   name: string;
   description: string | null;
   department_id: number | null;
+  position_pattern: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -105,11 +106,12 @@ export class RoutingTemplateService {
 
   /**
    * Get the routing template assigned to a candidate
-   * Tries:
+   * Lookup priority:
    * 1) Direct assignment on candidate
    * 2) From most recent application's routing_template_id
-   * 3) Auto-find by department from application
-   * 4) Fallback to default template (department_id = NULL)
+   * 3) **Auto-find by POSITION pattern from application**
+   * 4) Auto-find by department from application
+   * 5) Fallback to default template (department_id = NULL, position_pattern = NULL)
    */
   static async getCandidateRoutingTemplate(
     candidateId: string
@@ -150,7 +152,7 @@ export class RoutingTemplateService {
       // If not found on candidate, check most recent application
       const { data: applications, error: appError } = await supabase
         .from('applications')
-        .select('routing_template_id, department')
+        .select('routing_template_id, position, department')
         .eq('candidate_id', candidateId)
         .order('created_at', { ascending: false })
         .limit(1);
@@ -175,6 +177,48 @@ export class RoutingTemplateService {
             data: template,
             message: 'Routing template found from application'
           };
+        }
+      }
+
+      // **NEW PRIORITY: Try to auto-find by POSITION pattern**
+      if (applications && applications.length > 0 && applications[0].position) {
+        const position = applications[0].position;
+        console.log('[RoutingTemplateService] Trying to find template by position:', position);
+
+        // Find routing template with matching position_pattern
+        const { data: templates, error: templateError } = await supabase
+          .from('routing_templates')
+          .select('*')
+          .not('position_pattern', 'is', null)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+
+        if (!templateError && templates && templates.length > 0) {
+          // Find template where position matches the pattern
+          const matchedTemplate = templates.find(t => {
+            if (!t.position_pattern) return false;
+
+            // Convert SQL LIKE pattern to regex
+            // %kho% -> /kho/i
+            const pattern = t.position_pattern
+              .replace(/%/g, '.*')
+              .replace(/_/g, '.');
+
+            const regex = new RegExp(pattern, 'i');
+            return regex.test(position);
+          });
+
+          if (matchedTemplate) {
+            console.log('[RoutingTemplateService] ✅ Found routing template by position pattern:', matchedTemplate.name);
+            console.log(`   Position: "${position}" matched pattern: "${matchedTemplate.position_pattern}"`);
+            return {
+              success: true,
+              data: matchedTemplate,
+              message: `Routing template found for position "${position}"`
+            };
+          } else {
+            console.log('[RoutingTemplateService] No template matched position pattern');
+          }
         }
       }
 
@@ -213,12 +257,13 @@ export class RoutingTemplateService {
         }
       }
 
-      // Fallback: Try to find default template (department_id = NULL)
-      console.log('[RoutingTemplateService] Trying to find default template (department_id = NULL)');
+      // Fallback: Try to find default template (department_id = NULL, position_pattern = NULL)
+      console.log('[RoutingTemplateService] Trying to find default template');
       const { data: defaultTemplates } = await supabase
         .from('routing_templates')
         .select('*')
         .is('department_id', null)
+        .is('position_pattern', null)
         .eq('is_active', true)
         .order('created_at', { ascending: false })
         .limit(1);
@@ -228,7 +273,7 @@ export class RoutingTemplateService {
         return {
           success: true,
           data: defaultTemplates[0],
-          message: 'Using default routing template (no department specified)'
+          message: 'Using default routing template (no position/department specified)'
         };
       }
 
