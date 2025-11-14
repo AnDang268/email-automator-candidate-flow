@@ -53,7 +53,7 @@ export function CreateRoutingTemplateDialog({
   // Basic info state
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [departmentId, setDepartmentId] = useState<string>('');
+  const [departmentId, setDepartmentId] = useState<string>('__none__');
   const [positionPattern, setPositionPattern] = useState('');
 
   // Rounds state
@@ -87,7 +87,7 @@ export function CreateRoutingTemplateDialog({
     setStep('basic');
     setName('');
     setDescription('');
-    setDepartmentId('');
+    setDepartmentId('__none__');
     setPositionPattern('');
     setRounds([]);
     setEditingRoundIndex(null);
@@ -241,7 +241,7 @@ export function CreateRoutingTemplateDialog({
 
       <div>
         <Label htmlFor="department">Phòng ban</Label>
-        <Select value={departmentId || "__none__"} onValueChange={(value) => setDepartmentId(value === "__none__" ? "" : value)}>
+        <Select value={departmentId} onValueChange={setDepartmentId}>
           <SelectTrigger>
             <SelectValue placeholder="Chọn phòng ban (để trống nếu là template mặc định)" />
           </SelectTrigger>

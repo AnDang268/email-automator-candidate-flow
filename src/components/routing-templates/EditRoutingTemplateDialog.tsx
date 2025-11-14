@@ -304,7 +304,7 @@ export function EditRoutingTemplateDialog({
 
             <div>
               <Label htmlFor="department">Phòng ban</Label>
-              <Select value={departmentId || "__none__"} onValueChange={(value) => setDepartmentId(value === "__none__" ? "" : value)}>
+              <Select value={departmentId} onValueChange={setDepartmentId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Chọn phòng ban" />
                 </SelectTrigger>
