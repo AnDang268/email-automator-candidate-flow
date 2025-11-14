@@ -170,7 +170,9 @@ export function EditRoutingTemplateDialog({
             min_interviewers: roundData.min_interviewers,
             max_interviewers: roundData.max_interviewers,
             auto_assign: roundData.auto_assign,
-            is_final_stage: roundData.is_final_stage
+            is_final_stage: roundData.is_final_stage,
+            assigned_interviewer_ids: roundData.assigned_interviewer_ids || [],
+            auto_select_from_pool: roundData.auto_select_from_pool ?? true
           })
           .eq('id', roundToUpdate.id);
 
@@ -205,7 +207,9 @@ export function EditRoutingTemplateDialog({
             display_order: nextDisplayOrder,
             is_final_stage: roundData.is_final_stage,
             is_active: true,
-            department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null
+            department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
+            assigned_interviewer_ids: roundData.assigned_interviewer_ids || [],
+            auto_select_from_pool: roundData.auto_select_from_pool ?? true
           });
 
         if (error) throw error;
@@ -429,11 +433,14 @@ export function EditRoutingTemplateDialog({
                           min_interviewers: rounds[editingRoundIndex].min_interviewers,
                           max_interviewers: rounds[editingRoundIndex].max_interviewers,
                           auto_assign: rounds[editingRoundIndex].auto_assign,
-                          is_final_stage: rounds[editingRoundIndex].is_final_stage
+                          is_final_stage: rounds[editingRoundIndex].is_final_stage,
+                          assigned_interviewer_ids: rounds[editingRoundIndex].assigned_interviewer_ids || [],
+                          auto_select_from_pool: rounds[editingRoundIndex].auto_select_from_pool ?? true
                         }
                       : undefined
                   }
                   isEditing={editingRoundIndex !== null}
+                  departmentId={departmentId && departmentId !== '__none__' ? parseInt(departmentId) : null}
                 />
               </>
             )}
