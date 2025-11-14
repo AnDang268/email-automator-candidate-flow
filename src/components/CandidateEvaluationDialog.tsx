@@ -5,11 +5,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
-import { Star, ThumbsUp, ThumbsDown, Clock, Send, Calendar } from 'lucide-react';
+import { Star, ThumbsUp, ThumbsDown, Clock, Send, Calendar, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { InterviewSchedulingDialog } from './InterviewSchedulingDialog';
 import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
+import { RoutingTemplateService, type StageOption } from '@/services/routingTemplateService';
 
 interface CandidateEvaluationDialogProps {
   open: boolean;
@@ -20,12 +21,11 @@ interface CandidateEvaluationDialogProps {
   position?: string;
   applicationId?: string | null;
   departmentId?: string;
-  defaultStage?: 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision';
+  defaultStage?: string;
   onEvaluationSaved?: () => void;
 }
 
 type EvaluationType = 'accept' | 'reject' | 'hold' | 'forward';
-type EvaluationStage = 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision';
 
 export function CandidateEvaluationDialog({
   open,
@@ -46,8 +46,12 @@ export function CandidateEvaluationDialog({
   const [showInterviewScheduling, setShowInterviewScheduling] = useState(false);
   const [savedEvaluationId, setSavedEvaluationId] = useState<string | null>(null);
 
+  // Dynamic stage options from routing template
+  const [stageOptions, setStageOptions] = useState<StageOption[]>([]);
+  const [isLoadingStages, setIsLoadingStages] = useState(true);
+
   // Form state
-  const [evaluationStage, setEvaluationStage] = useState<EvaluationStage>(defaultStage);
+  const [evaluationStage, setEvaluationStage] = useState<string>(defaultStage);
   const [evaluationType, setEvaluationType] = useState<EvaluationType>('accept');
 
   // Ratings (1-5)
@@ -68,6 +72,13 @@ export function CandidateEvaluationDialog({
   );
   const [nextInterviewDate, setNextInterviewDate] = useState<string>('');
 
+  // Load stage options when dialog opens
+  useEffect(() => {
+    if (open && candidateId) {
+      loadStageOptions();
+    }
+  }, [open, candidateId]);
+
   // Reset form when dialog opens
   useEffect(() => {
     if (open) {
@@ -85,6 +96,27 @@ export function CandidateEvaluationDialog({
       setNextInterviewDate('');
     }
   }, [open, defaultStage]);
+
+  const loadStageOptions = async () => {
+    setIsLoadingStages(true);
+    try {
+      console.log('📊 [EvaluationDialog] Loading stage options for candidate:', candidateId);
+      const result = await RoutingTemplateService.getCandidateStageOptions(candidateId);
+
+      if (result.success && result.data) {
+        console.log('✅ [EvaluationDialog] Loaded', result.data.length, 'stage options');
+        setStageOptions(result.data);
+      } else {
+        console.warn('⚠️ [EvaluationDialog] Failed to load stage options:', result.error);
+        // Fallback is already set in the service
+        setStageOptions(result.data || []);
+      }
+    } catch (error) {
+      console.error('❌ [EvaluationDialog] Error loading stage options:', error);
+    } finally {
+      setIsLoadingStages(false);
+    }
+  };
 
   const handleSubmit = async () => {
     console.log('📊 [EvaluationDialog] Submitting evaluation for candidate:', candidateId);
@@ -193,20 +225,19 @@ export function CandidateEvaluationDialog({
         description: `Đã lưu đánh giá cho ${candidateName}`,
       });
 
-      // Check if interview scheduling is required
+      // Check if interview scheduling is required based on dynamic stages
+      const currentStageOption = stageOptions.find(s => s.value === evaluationStage);
       const shouldScheduleInterview =
         (evaluationType === 'accept' || evaluationType === 'forward') &&
-        (evaluationStage === 'screening' || evaluationStage === 'interview_r1');
+        currentStageOption?.nextStage &&
+        currentStageOption?.requiresInterviewer;
 
-      if (shouldScheduleInterview) {
-        const nextRound = InterviewSchedulingService.getNextInterviewRound(evaluationStage);
-        if (nextRound) {
-          // Save evaluation ID and show interview scheduling dialog
-          setSavedEvaluationId(savedEvaluation.id);
-          setShowInterviewScheduling(true);
-          onOpenChange(false);
-          return;
-        }
+      if (shouldScheduleInterview && currentStageOption?.nextStage) {
+        // Save evaluation ID and show interview scheduling dialog
+        setSavedEvaluationId(savedEvaluation.id);
+        setShowInterviewScheduling(true);
+        onOpenChange(false);
+        return;
       }
 
       // Call callback if provided
@@ -275,24 +306,26 @@ export function CandidateEvaluationDialog({
           {/* Evaluation Stage */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">Giai đoạn đánh giá</Label>
-            <RadioGroup value={evaluationStage} onValueChange={(value) => setEvaluationStage(value as EvaluationStage)}>
-              <div className="flex items-center gap-3">
-                <RadioGroupItem value="screening" id="screening" />
-                <Label htmlFor="screening" className="cursor-pointer font-normal">Screening (CV Review)</Label>
+            {isLoadingStages ? (
+              <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Đang tải các vòng phỏng vấn...
               </div>
-              <div className="flex items-center gap-3">
-                <RadioGroupItem value="interview_r1" id="interview_r1" />
-                <Label htmlFor="interview_r1" className="cursor-pointer font-normal">Interview Round 1</Label>
-              </div>
-              <div className="flex items-center gap-3">
-                <RadioGroupItem value="interview_r2" id="interview_r2" />
-                <Label htmlFor="interview_r2" className="cursor-pointer font-normal">Interview Round 2</Label>
-              </div>
-              <div className="flex items-center gap-3">
-                <RadioGroupItem value="final_decision" id="final_decision" />
-                <Label htmlFor="final_decision" className="cursor-pointer font-normal">Final Decision</Label>
-              </div>
-            </RadioGroup>
+            ) : (
+              <RadioGroup value={evaluationStage} onValueChange={setEvaluationStage}>
+                {stageOptions.map((stage) => (
+                  <div key={stage.value} className="flex items-center gap-3">
+                    <RadioGroupItem value={stage.value} id={stage.value} />
+                    <Label htmlFor={stage.value} className="cursor-pointer font-normal">
+                      {stage.label}
+                      {stage.isFinalStage && (
+                        <span className="ml-2 text-xs text-blue-600">(Vòng cuối)</span>
+                      )}
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            )}
           </div>
 
           {/* Evaluation Type */}
@@ -481,7 +514,7 @@ export function CandidateEvaluationDialog({
         candidateName={candidateName}
         position={position}
         currentStage={evaluationStage}
-        nextStage={InterviewSchedulingService.getNextInterviewRound(evaluationStage) || 'interview_r1'}
+        nextStage={stageOptions.find(s => s.value === evaluationStage)?.nextStage || 'interview_r1'}
         departmentId={departmentId}
         onScheduled={() => {
           setShowInterviewScheduling(false);
