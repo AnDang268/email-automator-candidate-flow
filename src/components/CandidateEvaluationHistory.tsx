@@ -21,14 +21,16 @@ import {
   CheckCircle2,
   XCircle,
   CircleDot,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { RoutingTemplateService, type StageOption } from '@/services/routingTemplateService';
 
 interface Evaluation {
   id: string;
-  evaluation_stage: 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision';
+  evaluation_stage: string;
   evaluation_type: 'accept' | 'reject' | 'hold' | 'forward';
   overall_rating: number;
   technical_rating: number;
@@ -48,10 +50,17 @@ interface Evaluation {
 interface CandidateEvaluationHistoryProps {
   candidateId: string;
   candidateName: string;
-  onEvaluate?: (stage: 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision') => void;
+  onEvaluate?: (stage: string) => void;
 }
 
-const STAGE_CONFIG = {
+interface StageConfig {
+  label: string;
+  icon: any;
+  color: string;
+}
+
+// Fallback stage config for legacy data or when routing template is not available
+const FALLBACK_STAGE_CONFIG: Record<string, StageConfig> = {
   screening: {
     label: 'Screening (CV Review)',
     icon: User,
@@ -74,6 +83,21 @@ const STAGE_CONFIG = {
   }
 };
 
+// Color palette for dynamic stages
+const STAGE_COLORS = [
+  'bg-blue-100 text-blue-700 border-blue-300',
+  'bg-purple-100 text-purple-700 border-purple-300',
+  'bg-indigo-100 text-indigo-700 border-indigo-300',
+  'bg-pink-100 text-pink-700 border-pink-300',
+  'bg-green-100 text-green-700 border-green-300',
+  'bg-yellow-100 text-yellow-700 border-yellow-300',
+  'bg-orange-100 text-orange-700 border-orange-300',
+  'bg-red-100 text-red-700 border-red-300'
+];
+
+// Icon palette for dynamic stages
+const STAGE_ICONS = [User, Award, Star, CheckCircle2, CircleDot, Calendar];
+
 const TYPE_CONFIG = {
   accept: { label: 'Chấp nhận', icon: ThumbsUp, color: 'text-green-600', bgColor: 'bg-green-50' },
   reject: { label: 'Từ chối', icon: ThumbsDown, color: 'text-red-600', bgColor: 'bg-red-50' },
@@ -88,10 +112,46 @@ export function CandidateEvaluationHistory({
 }: CandidateEvaluationHistoryProps) {
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [stageOptions, setStageOptions] = useState<StageOption[]>([]);
+  const [stageConfig, setStageConfig] = useState<Record<string, StageConfig>>(FALLBACK_STAGE_CONFIG);
+  const [isLoadingStages, setIsLoadingStages] = useState(true);
 
   useEffect(() => {
+    loadStageOptions();
     fetchEvaluations();
   }, [candidateId]);
+
+  const loadStageOptions = async () => {
+    setIsLoadingStages(true);
+    try {
+      console.log('📊 [EvaluationHistory] Loading stage options for candidate:', candidateId);
+      const result = await RoutingTemplateService.getCandidateStageOptions(candidateId);
+
+      if (result.success && result.data) {
+        console.log('✅ [EvaluationHistory] Loaded', result.data.length, 'stage options');
+        setStageOptions(result.data);
+
+        // Build dynamic stage config
+        const dynamicConfig: Record<string, StageConfig> = {};
+        result.data.forEach((stage, index) => {
+          dynamicConfig[stage.value] = {
+            label: stage.label,
+            icon: STAGE_ICONS[index % STAGE_ICONS.length],
+            color: STAGE_COLORS[index % STAGE_COLORS.length]
+          };
+        });
+        setStageConfig(dynamicConfig);
+      } else {
+        console.warn('⚠️ [EvaluationHistory] Using fallback stage config');
+        setStageConfig(FALLBACK_STAGE_CONFIG);
+      }
+    } catch (error) {
+      console.error('❌ [EvaluationHistory] Error loading stage options:', error);
+      setStageConfig(FALLBACK_STAGE_CONFIG);
+    } finally {
+      setIsLoadingStages(false);
+    }
+  };
 
   const fetchEvaluations = async () => {
     setIsLoading(true);
@@ -125,32 +185,46 @@ export function CandidateEvaluationHistory({
     }
   };
 
-  // Group evaluations by stage
-  const evaluationsByStage = {
-    screening: evaluations.filter(e => e.evaluation_stage === 'screening'),
-    interview_r1: evaluations.filter(e => e.evaluation_stage === 'interview_r1'),
-    interview_r2: evaluations.filter(e => e.evaluation_stage === 'interview_r2'),
-    final_decision: evaluations.filter(e => e.evaluation_stage === 'final_decision')
-  };
+  // Group evaluations by stage dynamically
+  const evaluationsByStage: Record<string, Evaluation[]> = {};
+  stageOptions.forEach(stage => {
+    evaluationsByStage[stage.value] = evaluations.filter(e => e.evaluation_stage === stage.value);
+  });
+
+  // Also include any evaluations with stages not in the current template (legacy data)
+  evaluations.forEach(evaluation => {
+    if (!stageOptions.find(s => s.value === evaluation.evaluation_stage)) {
+      if (!evaluationsByStage[evaluation.evaluation_stage]) {
+        evaluationsByStage[evaluation.evaluation_stage] = [];
+      }
+      evaluationsByStage[evaluation.evaluation_stage].push(evaluation);
+    }
+  });
 
   // Determine current stage (for suggesting next evaluation)
-  const getCurrentStage = (): 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision' | 'completed' => {
-    if (evaluationsByStage.final_decision.length > 0) return 'completed';
-    if (evaluationsByStage.interview_r2.length > 0) return 'final_decision';
-    if (evaluationsByStage.interview_r1.length > 0) return 'interview_r2';
-    if (evaluationsByStage.screening.length > 0) return 'interview_r1';
-    return 'screening';
+  const getCurrentStage = (): string | 'completed' => {
+    if (!stageOptions.length) return 'screening';
+
+    // Find the first stage without evaluations
+    for (const stage of stageOptions) {
+      if (!evaluationsByStage[stage.value] || evaluationsByStage[stage.value].length === 0) {
+        return stage.value;
+      }
+    }
+
+    // All stages completed
+    return 'completed';
   };
 
   const currentStage = getCurrentStage();
   const hasAnyEvaluation = evaluations.length > 0;
   const latestEvaluation = evaluations[evaluations.length - 1];
 
-  if (isLoading) {
+  if (isLoading || isLoadingStages) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-center space-y-2">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
           <p className="text-sm text-muted-foreground">Đang tải lịch sử đánh giá...</p>
         </div>
       </div>
@@ -239,19 +313,21 @@ export function CandidateEvaluationHistory({
     );
   };
 
-  const renderStageSection = (
-    stage: 'screening' | 'interview_r1' | 'interview_r2' | 'final_decision'
-  ) => {
-    const config = STAGE_CONFIG[stage];
+  const renderStageSection = (stageValue: string) => {
+    const config = stageConfig[stageValue] || {
+      label: stageValue,
+      icon: CircleDot,
+      color: 'bg-gray-100 text-gray-700 border-gray-300'
+    };
     const StageIcon = config.icon;
-    const stageEvaluations = evaluationsByStage[stage];
+    const stageEvaluations = evaluationsByStage[stageValue] || [];
     const hasEvaluations = stageEvaluations.length > 0;
     const isCompleted = hasEvaluations;
     const isPending = !hasEvaluations;
-    const isCurrentNext = currentStage === stage && !hasEvaluations;
+    const isCurrentNext = currentStage === stageValue && !hasEvaluations;
 
     return (
-      <div key={stage} className="space-y-3">
+      <div key={stageValue} className="space-y-3">
         <div className={`flex items-center gap-3 p-4 rounded-lg border-2 ${
           isCompleted ? config.color :
           isCurrentNext ? 'bg-yellow-50 border-yellow-300' :
@@ -271,7 +347,7 @@ export function CandidateEvaluationHistory({
           {isCurrentNext && onEvaluate && (
             <Button
               size="sm"
-              onClick={() => onEvaluate(stage)}
+              onClick={() => onEvaluate(stageValue)}
               className="bg-blue-600 hover:bg-blue-700"
             >
               <Award className="h-4 w-4 mr-1" />
@@ -308,8 +384,8 @@ export function CandidateEvaluationHistory({
                   <Separator orientation="vertical" className="h-4" />
                   <div className="flex items-center gap-2">
                     <span>Stage hiện tại:</span>
-                    <Badge variant="outline" className={STAGE_CONFIG[latestEvaluation.evaluation_stage].color}>
-                      {STAGE_CONFIG[latestEvaluation.evaluation_stage].label}
+                    <Badge variant="outline" className={stageConfig[latestEvaluation.evaluation_stage]?.color || 'bg-gray-100 text-gray-700'}>
+                      {stageConfig[latestEvaluation.evaluation_stage]?.label || latestEvaluation.evaluation_stage}
                     </Badge>
                   </div>
                 </>
@@ -319,14 +395,11 @@ export function CandidateEvaluationHistory({
 
           {currentStage !== 'completed' && onEvaluate && (
             <Button
-              onClick={() => onEvaluate(currentStage as any)}
+              onClick={() => onEvaluate(currentStage)}
               className="bg-purple-600 hover:bg-purple-700"
             >
               <Award className="h-4 w-4 mr-2" />
-              Đánh giá {currentStage === 'screening' && 'Screening'}
-              {currentStage === 'interview_r1' && 'Round 1'}
-              {currentStage === 'interview_r2' && 'Round 2'}
-              {currentStage === 'final_decision' && 'Final'}
+              Đánh giá {stageConfig[currentStage]?.label || currentStage}
             </Button>
           )}
         </div>
@@ -336,10 +409,17 @@ export function CandidateEvaluationHistory({
       <div className="space-y-4">
         <h3 className="font-semibold text-sm text-gray-700">Timeline đánh giá</h3>
 
-        {renderStageSection('screening')}
-        {renderStageSection('interview_r1')}
-        {renderStageSection('interview_r2')}
-        {renderStageSection('final_decision')}
+        {stageOptions.length > 0 ? (
+          stageOptions.map(stage => renderStageSection(stage.value))
+        ) : (
+          // Fallback to hardcoded stages if no routing template
+          <>
+            {renderStageSection('screening')}
+            {renderStageSection('interview_r1')}
+            {renderStageSection('interview_r2')}
+            {renderStageSection('final_decision')}
+          </>
+        )}
       </div>
 
       {/* Empty State */}
@@ -351,7 +431,10 @@ export function CandidateEvaluationHistory({
             Ứng viên này chưa được đánh giá. Hãy bắt đầu với Screening.
           </p>
           {onEvaluate && (
-            <Button onClick={() => onEvaluate('screening')} className="bg-blue-600">
+            <Button
+              onClick={() => onEvaluate(stageOptions[0]?.value || 'screening')}
+              className="bg-blue-600"
+            >
               <Award className="h-4 w-4 mr-2" />
               Bắt đầu đánh giá
             </Button>
