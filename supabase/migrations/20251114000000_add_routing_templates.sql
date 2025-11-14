@@ -30,7 +30,7 @@ CREATE INDEX IF NOT EXISTS idx_routing_rules_template_id
 DROP INDEX IF EXISTS idx_interview_routing_rules_stage_dept_active;
 
 -- Create new constraint: stage must be unique within a routing template
-CREATE UNIQUE INDEX idx_interview_routing_rules_stage_template_active
+CREATE UNIQUE INDEX IF NOT EXISTS idx_interview_routing_rules_stage_template_active
   ON interview_routing_rules(routing_template_id, stage)
   WHERE is_active = true AND routing_template_id IS NOT NULL;
 
