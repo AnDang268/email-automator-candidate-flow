@@ -108,6 +108,8 @@ interface RoutingRule {
   nextStage: EvaluationStage | null;
   requiresInterviewer: boolean;
   defaultRoles: string[];
+  assignedInterviewerIds?: string[];
+  autoSelectFromPool?: boolean;
 }
 
 // In-memory cache for routing rules
@@ -180,7 +182,9 @@ export class InterviewSchedulingService {
         rules[rule.stage] = {
           nextStage: rule.next_stage as EvaluationStage | null,
           requiresInterviewer: rule.requires_interviewer,
-          defaultRoles: Array.isArray(rule.default_roles) ? rule.default_roles : []
+          defaultRoles: Array.isArray(rule.default_roles) ? rule.default_roles : [],
+          assignedInterviewerIds: Array.isArray(rule.assigned_interviewer_ids) ? rule.assigned_interviewer_ids : [],
+          autoSelectFromPool: rule.auto_select_from_pool ?? true
         };
       }
 
@@ -268,34 +272,45 @@ export class InterviewSchedulingService {
         };
       }
 
-      // Filter by position roles for this round
-      // More flexible matching: check both position_code and position_title
-      const filteredContacts = contacts.filter(contact => {
-        const positionCode = contact.position_code?.toLowerCase() || '';
-        const positionTitle = contact.position_title?.toLowerCase() || '';
+      // Priority 1: Filter by assigned interviewer pool if specified
+      let filteredContacts = contacts;
+      if (routingRule.assignedInterviewerIds && routingRule.assignedInterviewerIds.length > 0) {
+        filteredContacts = contacts.filter(contact =>
+          routingRule.assignedInterviewerIds!.includes(contact.id)
+        );
 
-        return routingRule.defaultRoles.some(role => {
-          const roleWords = role.toLowerCase().replace(/_/g, ' ').split(' ');
-
-          // Match if position code or title contains any of the role words
-          return roleWords.some(word =>
-            positionCode.includes(word) || positionTitle.includes(word)
-          );
+        console.log('[InterviewScheduling] Filtered by assigned pool:', {
+          poolSize: routingRule.assignedInterviewerIds.length,
+          matchedCount: filteredContacts.length,
+          poolIds: routingRule.assignedInterviewerIds
         });
-      });
+      }
 
-      console.log('[InterviewScheduling] Filter results:', {
-        totalContacts: contacts.length,
-        filteredCount: filteredContacts.length,
-        routingRoles: routingRule.defaultRoles,
-        contactSample: contacts.slice(0, 3).map(c => ({
-          name: c.full_name,
-          code: c.position_code,
-          title: c.position_title
-        }))
-      });
+      // Priority 2: Filter by position roles for this round (if pool filtering didn't narrow it down)
+      // More flexible matching: check both position_code and position_title
+      if (filteredContacts.length === 0 || !routingRule.assignedInterviewerIds || routingRule.assignedInterviewerIds.length === 0) {
+        filteredContacts = contacts.filter(contact => {
+          const positionCode = contact.position_code?.toLowerCase() || '';
+          const positionTitle = contact.position_title?.toLowerCase() || '';
 
-      // If no one matches the roles, use all available interviewers
+          return routingRule.defaultRoles.some(role => {
+            const roleWords = role.toLowerCase().replace(/_/g, ' ').split(' ');
+
+            // Match if position code or title contains any of the role words
+            return roleWords.some(word =>
+              positionCode.includes(word) || positionTitle.includes(word)
+            );
+          });
+        });
+
+        console.log('[InterviewScheduling] Filter by roles:', {
+          totalContacts: contacts.length,
+          filteredCount: filteredContacts.length,
+          routingRoles: routingRule.defaultRoles
+        });
+      }
+
+      // If no one matches, use all available interviewers as fallback
       const interviewerContacts = filteredContacts.length > 0 ? filteredContacts : contacts;
 
       // Load balancing: Get pending interview count for each

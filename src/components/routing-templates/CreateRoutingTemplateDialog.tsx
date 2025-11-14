@@ -194,7 +194,9 @@ export function CreateRoutingTemplateDialog({
         display_order: index + 1,
         is_final_stage: round.is_final_stage,
         is_active: true,
-        department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null
+        department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
+        assigned_interviewer_ids: round.assigned_interviewer_ids || [],
+        auto_select_from_pool: round.auto_select_from_pool ?? true
       }));
 
       const { error: roundsError } = await supabase
@@ -350,6 +352,7 @@ export function CreateRoutingTemplateDialog({
         onCancel={() => setEditingRoundIndex(null)}
         initialData={editingRoundIndex !== null ? rounds[editingRoundIndex] : undefined}
         isEditing={editingRoundIndex !== null}
+        departmentId={departmentId && departmentId !== '__none__' ? parseInt(departmentId) : null}
       />
     </div>
   );

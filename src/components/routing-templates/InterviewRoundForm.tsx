@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus } from 'lucide-react';
+import { InterviewerMultiSelect } from './InterviewerMultiSelect';
 
 export interface InterviewRoundFormData {
   stage: string;
@@ -21,6 +22,8 @@ export interface InterviewRoundFormData {
   max_interviewers: number | null;
   auto_assign: boolean;
   is_final_stage: boolean;
+  assigned_interviewer_ids?: string[];
+  auto_select_from_pool?: boolean;
 }
 
 interface InterviewRoundFormProps {
@@ -28,13 +31,15 @@ interface InterviewRoundFormProps {
   onCancel?: () => void;
   initialData?: InterviewRoundFormData;
   isEditing?: boolean;
+  departmentId?: number | null;
 }
 
 export function InterviewRoundForm({
   onSubmit,
   onCancel,
   initialData,
-  isEditing = false
+  isEditing = false,
+  departmentId
 }: InterviewRoundFormProps) {
   const [formData, setFormData] = useState<InterviewRoundFormData>(
     initialData || {
@@ -45,7 +50,9 @@ export function InterviewRoundForm({
       min_interviewers: null,
       max_interviewers: null,
       auto_assign: false,
-      is_final_stage: false
+      is_final_stage: false,
+      assigned_interviewer_ids: [],
+      auto_select_from_pool: true
     }
   );
 
@@ -82,7 +89,9 @@ export function InterviewRoundForm({
         min_interviewers: null,
         max_interviewers: null,
         auto_assign: false,
-        is_final_stage: false
+        is_final_stage: false,
+        assigned_interviewer_ids: [],
+        auto_select_from_pool: true
       });
       setRolesInput('');
     }
@@ -199,6 +208,34 @@ export function InterviewRoundForm({
                   checked={formData.auto_assign}
                   onCheckedChange={(checked) =>
                     setFormData({ ...formData, auto_assign: checked })
+                  }
+                />
+              </div>
+            </div>
+          )}
+
+          {formData.requires_interviewer && (
+            <div className="p-4 border-2 border-indigo-200 rounded-lg bg-indigo-50 space-y-3">
+              <InterviewerMultiSelect
+                selectedInterviewerIds={formData.assigned_interviewer_ids || []}
+                onChange={(ids) =>
+                  setFormData({ ...formData, assigned_interviewer_ids: ids })
+                }
+                departmentId={departmentId}
+              />
+
+              <div className="flex items-center justify-between space-x-2 p-3 bg-white rounded border">
+                <div className="space-y-0.5">
+                  <Label htmlFor="auto_select_from_pool">Tự động chọn từ pool</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Tự động chọn người rảnh nhất từ danh sách được phép
+                  </p>
+                </div>
+                <Switch
+                  id="auto_select_from_pool"
+                  checked={formData.auto_select_from_pool}
+                  onCheckedChange={(checked) =>
+                    setFormData({ ...formData, auto_select_from_pool: checked })
                   }
                 />
               </div>
