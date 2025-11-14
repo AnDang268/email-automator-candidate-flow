@@ -346,6 +346,12 @@ export class CandidateService {
         }
       }
 
+      // Validate source field - must be a non-empty string
+      if (!candidateData.source || typeof candidateData.source !== 'string' || candidateData.source.trim() === '') {
+        console.error("🚨 Invalid source field:", candidateData.source);
+        throw new Error(`Source field is required and must be a valid string. Received: ${candidateData.source}`);
+      }
+
       console.log("🔍 Inserting candidate with data:", {
         ...candidateData,
         phone: candidateData.phone?.substring(0, 5) + "***" // Hide phone for security
@@ -364,7 +370,8 @@ export class CandidateService {
           details: error.details,
           hint: error.hint,
           candidateEmail: candidateData.email,
-          candidateSource: candidateData.source
+          candidateSource: candidateData.source,
+          fullError: error // Log full error object for debugging
         });
 
         // Handle specific constraint violations
