@@ -1,7 +1,8 @@
 /**
- * 📦 Basic Assets Manager - Complete CRUD Management
- * 
- * Full CRUD operations for basic asset management
+ * 📦 Basic Assets Manager - Vercel UI Standard
+ *
+ * Complete CRUD with pagination, bulk actions, and responsive design
+ * Follows Pattern 8 (Bulk Operations) + Pattern 9 (Pagination & Sorting)
  */
 
 import { useState, useEffect, useCallback } from "react";
@@ -35,7 +36,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
   Table,
@@ -51,6 +51,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { BulkActionToolbar } from "@/components/ui/bulk-action-toolbar";
+import { AssetTableHeader, FilterOption } from "@/components/ui/asset-table-header";
 import {
   Plus,
   Edit,
@@ -58,15 +61,9 @@ import {
   Save,
   X,
   Package,
-  Search,
   RefreshCw,
   Calendar,
-  DollarSign,
   User,
-  MapPin,
-  Settings,
-  TrendingUp,
-  AlertTriangle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -140,29 +137,60 @@ const departmentOptions = [
 export const BasicAssetsManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  
+
   // State
   const [assets, setAssets] = useState<BasicAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<BasicAsset | null>(null);
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
 
-  // Load assets
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
+
+  // Bulk selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+
+  // Calculate totalPages
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  // Load assets with pagination
   const loadAssets = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+
+      // Calculate range for pagination
+      const from = (currentPage - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      console.log('🔍 Fetching assets:', { currentPage, pageSize, from, to, statusFilter, searchTerm });
+
+      // Build query with count
+      let query = supabase
         .from('basic_assets')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      // Apply filters
+      if (statusFilter && statusFilter !== 'all') {
+        query = query.eq('status', statusFilter);
+      }
+
+      if (searchTerm) {
+        query = query.or(`asset_name.ilike.%${searchTerm}%,asset_code.ilike.%${searchTerm}%,department.ilike.%${searchTerm}%`);
+      }
+
+      const { data, count, error } = await query;
 
       if (error) {
-        // Check if it's a "relation does not exist" error
+        // Handle table not exists error
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
           console.warn('basic_assets table does not exist yet. Please run database migrations.');
           toast({
@@ -170,10 +198,9 @@ export const BasicAssetsManager = () => {
             description: (
               <div className="space-y-2">
                 <p>Bảng basic_assets chưa được tạo. Vui lòng setup database.</p>
-                <button 
+                <button
                   onClick={async () => {
                     try {
-                      // Gracefully handle database setup with fallback
                       const result = await DatabaseSetupService.setupRequiredTables();
                       if (result.success) {
                         toast({
@@ -183,7 +210,7 @@ export const BasicAssetsManager = () => {
                         setTimeout(() => loadAssets(), 1000);
                       } else {
                         toast({
-                          title: "Setup thất bại", 
+                          title: "Setup thất bại",
                           description: result.errors.join(', '),
                           variant: "destructive"
                         });
@@ -192,7 +219,7 @@ export const BasicAssetsManager = () => {
                       console.error('Database setup failed:', error);
                       toast({
                         title: "Database Setup Error",
-                        description: error.message || "Không thể setup database. Vui lòng liên hệ admin.",
+                        description: "Không thể setup database. Vui lòng liên hệ admin.",
                         variant: "destructive"
                       });
                     }
@@ -205,27 +232,37 @@ export const BasicAssetsManager = () => {
             ),
             variant: "destructive"
           });
-          setAssets([]); // Set empty array instead of erroring
+          setAssets([]);
+          setTotalCount(0);
           return;
         }
         throw error;
       }
+
       setAssets(data || []);
+      setTotalCount(count || 0);
+      console.log(`✅ Loaded ${data?.length || 0} assets (total: ${count})`);
     } catch (error) {
       console.error('Error loading assets:', error);
       toast({
-        title: "Lỗi tải dữ liệu", 
-        description: `Không thể tải danh sách tài sản: ${error.message}`,
+        title: "Lỗi tải dữ liệu",
+        description: "Không thể tải danh sách tài sản",
         variant: "destructive"
       });
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [currentPage, pageSize, statusFilter, searchTerm, toast]);
 
   useEffect(() => {
     loadAssets();
   }, [loadAssets]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    setSelectedIds(new Set()); // Clear selection on filter change
+  }, [searchTerm, statusFilter]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -234,7 +271,7 @@ export const BasicAssetsManager = () => {
 
     try {
       setSaving(true);
-      
+
       const assetData = {
         ...formData,
         purchase_price: formData.purchase_price ? Number(formData.purchase_price) : null,
@@ -279,7 +316,7 @@ export const BasicAssetsManager = () => {
       console.error('Error saving asset:', error);
       toast({
         title: "Lỗi lưu dữ liệu",
-        description: error.message || "Không thể lưu thông tin tài sản",
+        description: "Không thể lưu thông tin tài sản",
         variant: "destructive"
       });
     } finally {
@@ -287,7 +324,7 @@ export const BasicAssetsManager = () => {
     }
   };
 
-  // Handle delete
+  // Handle delete single
   const handleDelete = async (assetId: string) => {
     try {
       const { error } = await supabase
@@ -310,6 +347,76 @@ export const BasicAssetsManager = () => {
         description: "Không thể xóa tài sản",
         variant: "destructive"
       });
+    }
+  };
+
+  // Handle bulk delete
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const { error } = await supabase
+            .from('basic_assets')
+            .delete()
+            .eq('id', id);
+
+          if (error) throw error;
+          successCount++;
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to delete asset ${id}:`, error);
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Xóa thành công",
+          description: `Đã xóa ${successCount} tài sản`,
+        });
+      }
+
+      if (errorCount > 0) {
+        toast({
+          title: "Lỗi một phần",
+          description: `Lỗi khi xóa ${errorCount} tài sản`,
+          variant: "destructive"
+        });
+      }
+
+      setSelectedIds(new Set());
+      setShowBulkDeleteDialog(false);
+      await loadAssets();
+    } catch (error) {
+      console.error('Error in bulk delete:', error);
+      toast({
+        title: "Lỗi xóa hàng loạt",
+        description: "Không thể xóa tài sản",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Handle selection
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === assets.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(assets.map(a => a.id)));
     }
   };
 
@@ -342,19 +449,6 @@ export const BasicAssetsManager = () => {
     setFormData(defaultFormData);
   };
 
-  // Filter assets
-  const filteredAssets = assets.filter(asset => {
-    const matchesSearch = 
-      asset.asset_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      asset.asset_code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      asset.department.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === 'all' || asset.status === statusFilter;
-    const matchesCategory = categoryFilter === 'all' || asset.category === categoryFilter;
-    
-    return matchesSearch && matchesStatus && matchesCategory;
-  });
-
   // Get option info helpers
   const getStatusInfo = (status: string) => {
     return statusOptions.find(opt => opt.value === status) || statusOptions[0];
@@ -368,16 +462,24 @@ export const BasicAssetsManager = () => {
     return categoryOptions.find(opt => opt.value === category) || categoryOptions[categoryOptions.length - 1];
   };
 
-  // Statistics
+  // Statistics (calculated from current page only for performance)
   const stats = {
-    total: assets.length,
+    total: totalCount,
     active: assets.filter(a => a.status === 'ACTIVE').length,
     maintenance: assets.filter(a => a.status === 'MAINTENANCE').length,
     retired: assets.filter(a => a.status === 'RETIRED').length,
     totalValue: assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0),
   };
 
-  if (loading) {
+  // Filter options for AssetTableHeader
+  const filterOptions: FilterOption[] = [
+    { value: 'all', label: 'Tất cả', count: totalCount },
+    { value: 'ACTIVE', label: 'Hoạt động' },
+    { value: 'MAINTENANCE', label: 'Bảo trì' },
+    { value: 'RETIRED', label: 'Ngừng dùng' },
+  ];
+
+  if (loading && currentPage === 1) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -396,16 +498,10 @@ export const BasicAssetsManager = () => {
           </p>
         </div>
         <HeaderActionButtonGroup>
-          <HeaderActionButton
-            icon={RefreshCw}
-            onClick={() => loadAssets()}
-          >
+          <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
             Làm mới
           </HeaderActionButton>
-          <HeaderActionButton
-            icon={Plus}
-            onClick={() => handleOpenDialog()}
-          >
+          <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
             Thêm Tài Sản
           </HeaderActionButton>
         </HeaderActionButtonGroup>
@@ -459,44 +555,24 @@ export const BasicAssetsManager = () => {
 
       {/* Search and Filter */}
       <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Tìm kiếm tài sản..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border rounded-md bg-background"
-              >
-                <option value="all">Tất cả trạng thái</option>
-                {statusOptions.map(status => (
-                  <option key={status.value} value={status.value}>
-                    {status.icon} {status.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="px-3 py-2 border rounded-md bg-background"
-              >
-                <option value="all">Tất cả danh mục</option>
-                {categoryOptions.map(cat => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.icon} {cat.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+        <CardContent className="p-4 space-y-3">
+          <AssetTableHeader
+            searchValue={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Tìm kiếm tài sản (tên, mã, bộ phận)..."
+            filters={filterOptions}
+            activeFilter={statusFilter}
+            onFilterChange={setStatusFilter}
+          />
+
+          <BulkActionToolbar
+            selectedCount={selectedIds.size}
+            totalCount={assets.length}
+            allSelected={selectedIds.size === assets.length}
+            onSelectAll={handleSelectAll}
+            onBulkDelete={() => setShowBulkDeleteDialog(true)}
+            itemName="tài sản"
+          />
         </CardContent>
       </Card>
 
@@ -505,14 +581,17 @@ export const BasicAssetsManager = () => {
         <CardHeader>
           <CardTitle>Danh Sách Tài Sản</CardTitle>
           <CardDescription>
-            {filteredAssets.length} tài sản được tìm thấy
+            Trang {currentPage} / {totalPages} - Tổng {totalCount} tài sản
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="overflow-visible">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[50px]">
+                    {/* Checkbox header handled by BulkActionToolbar */}
+                  </TableHead>
                   <TableHead>Mã tài sản</TableHead>
                   <TableHead>Tên tài sản</TableHead>
                   <TableHead>Danh mục</TableHead>
@@ -524,113 +603,155 @@ export const BasicAssetsManager = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredAssets.map((asset) => {
-                  const statusInfo = getStatusInfo(asset.status);
-                  const conditionInfo = getConditionInfo(asset.condition);
-                  const categoryInfo = getCategoryInfo(asset.category);
-                  
-                  return (
-                    <TableRow key={asset.id}>
-                      <TableCell>
-                        <div className="font-mono text-sm">{asset.asset_code}</div>
+                {loading ? (
+                  // Loading skeleton
+                  Array.from({ length: pageSize }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={9}>
+                        <div className="h-12 bg-muted animate-pulse rounded" />
                       </TableCell>
-                      <TableCell>
-                        <div>
-                          <div className="font-medium">{asset.asset_name}</div>
-                          {asset.assigned_to && (
-                            <div className="text-xs text-muted-foreground flex items-center gap-1">
-                              <User className="h-3 w-3" />
-                              {asset.assigned_to}
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="gap-1">
-                          <span>{categoryInfo.icon}</span>
-                          {categoryInfo.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{asset.department}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={statusInfo.color}>
-                          {statusInfo.icon} {statusInfo.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={conditionInfo.color}>
-                          {conditionInfo.icon} {conditionInfo.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          {asset.purchase_price ? 
-                            `${(asset.purchase_price / 1000000).toFixed(1)}M` : 
-                            '-'
-                          }
-                          {asset.purchase_date && (
-                            <div className="text-xs text-muted-foreground flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {new Date(asset.purchase_date).toLocaleDateString('vi-VN')}
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleOpenDialog(asset)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
+                    </TableRow>
+                  ))
+                ) : assets.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8">
+                      <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                      <p className="text-muted-foreground">Không tìm thấy tài sản nào</p>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  assets.map((asset) => {
+                    const statusInfo = getStatusInfo(asset.status);
+                    const conditionInfo = getConditionInfo(asset.condition);
+                    const categoryInfo = getCategoryInfo(asset.category);
+
+                    return (
+                      <TableRow key={asset.id}>
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(asset.id)}
+                            onChange={() => handleSelectToggle(asset.id)}
+                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-mono text-sm">{asset.asset_code}</div>
+                        </TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{asset.asset_name}</div>
+                            {asset.assigned_to && (
+                              <div className="text-xs text-muted-foreground flex items-center gap-1">
+                                <User className="h-3 w-3" />
+                                {asset.assigned_to}
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="gap-1">
+                            <span>{categoryInfo.icon}</span>
+                            {categoryInfo.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{asset.department}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={statusInfo.color}>
+                            {statusInfo.icon} {statusInfo.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={conditionInfo.color}>
+                            {conditionInfo.icon} {conditionInfo.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            {asset.purchase_price ?
+                              `${(asset.purchase_price / 1000000).toFixed(1)}M` :
+                              '-'
+                            }
+                            {asset.purchase_date && (
+                              <div className="text-xs text-muted-foreground flex items-center gap-1">
+                                <Calendar className="h-3 w-3" />
+                                {new Date(asset.purchase_date).toLocaleDateString('vi-VN')}
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenDialog(asset)}
+                              className="min-h-[40px] min-w-[40px]"
+                              title="Sửa"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <AlertDialog>
                               <Button
                                 size="sm"
                                 variant="outline"
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  handleDelete(asset.id);
+                                }}
+                                className="min-h-[40px] min-w-[40px]"
+                                title="Xóa"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Bạn có chắc chắn muốn xóa tài sản "{asset.asset_name}"?
-                                  Hành động này không thể hoàn tác.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Hủy</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(asset.id)}
-                                >
-                                  Xóa
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                            </AlertDialog>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
-            
-            {filteredAssets.length === 0 && (
-              <div className="text-center py-8">
-                <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground">Không tìm thấy tài sản nào</p>
-              </div>
-            )}
           </div>
+
+          {/* Pagination Controls */}
+          {!loading && totalCount > 0 && (
+            <PaginationControls
+              currentPage={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              totalCount={totalCount}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(newSize) => {
+                setPageSize(newSize);
+                setCurrentPage(1); // Reset to first page
+              }}
+            />
+          )}
         </CardContent>
       </Card>
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <AlertDialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc chắn muốn xóa {selectedIds.size} tài sản đã chọn?
+              Hành động này không thể hoàn tác.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction onClick={handleBulkDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Xóa {selectedIds.size} tài sản
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -640,8 +761,8 @@ export const BasicAssetsManager = () => {
               {editingAsset ? 'Sửa Tài Sản' : 'Thêm Tài Sản'}
             </DialogTitle>
             <DialogDescription>
-              {editingAsset 
-                ? 'Cập nhật thông tin tài sản' 
+              {editingAsset
+                ? 'Cập nhật thông tin tài sản'
                 : 'Tạo tài sản mới trong hệ thống'
               }
             </DialogDescription>
@@ -665,9 +786,10 @@ export const BasicAssetsManager = () => {
                       onChange={(e) => setFormData(prev => ({ ...prev, asset_code: e.target.value }))}
                       placeholder="VD: IT001, HR002"
                       required
+                      className="min-h-[44px] md:min-h-[40px]"
                     />
                   </div>
-                  
+
                   <div>
                     <Label htmlFor="asset_name">Tên tài sản *</Label>
                     <Input
@@ -676,6 +798,7 @@ export const BasicAssetsManager = () => {
                       onChange={(e) => setFormData(prev => ({ ...prev, asset_name: e.target.value }))}
                       placeholder="VD: MacBook Pro 16 inch"
                       required
+                      className="min-h-[44px] md:min-h-[40px]"
                     />
                   </div>
 
@@ -685,7 +808,7 @@ export const BasicAssetsManager = () => {
                       id="category"
                       value={formData.category}
                       onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                      className="w-full px-3 py-2 border rounded-md"
+                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
                       required
                     >
                       {categoryOptions.map(option => (
@@ -702,7 +825,7 @@ export const BasicAssetsManager = () => {
                       id="department"
                       value={formData.department}
                       onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
-                      className="w-full px-3 py-2 border rounded-md"
+                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
                       required
                     >
                       {departmentOptions.map(dept => (
@@ -722,11 +845,11 @@ export const BasicAssetsManager = () => {
                     <select
                       id="status"
                       value={formData.status}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
                         status: e.target.value as FormData['status']
                       }))}
-                      className="w-full px-3 py-2 border rounded-md"
+                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
                     >
                       {statusOptions.map(option => (
                         <option key={option.value} value={option.value}>
@@ -741,11 +864,11 @@ export const BasicAssetsManager = () => {
                     <select
                       id="condition"
                       value={formData.condition}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
                         condition: e.target.value as FormData['condition']
                       }))}
-                      className="w-full px-3 py-2 border rounded-md"
+                      className="w-full px-3 py-2 border rounded-md min-h-[44px] md:min-h-[40px]"
                     >
                       {conditionOptions.map(option => (
                         <option key={option.value} value={option.value}>
@@ -762,6 +885,7 @@ export const BasicAssetsManager = () => {
                       type="date"
                       value={formData.purchase_date}
                       onChange={(e) => setFormData(prev => ({ ...prev, purchase_date: e.target.value }))}
+                      className="min-h-[44px] md:min-h-[40px]"
                     />
                   </div>
 
@@ -772,11 +896,12 @@ export const BasicAssetsManager = () => {
                       type="number"
                       min="0"
                       value={formData.purchase_price}
-                      onChange={(e) => setFormData(prev => ({ 
-                        ...prev, 
-                        purchase_price: parseInt(e.target.value) || 0 
+                      onChange={(e) => setFormData(prev => ({
+                        ...prev,
+                        purchase_price: parseInt(e.target.value) || 0
                       }))}
                       placeholder="0"
+                      className="min-h-[44px] md:min-h-[40px]"
                     />
                   </div>
 
@@ -787,6 +912,7 @@ export const BasicAssetsManager = () => {
                       value={formData.assigned_to}
                       onChange={(e) => setFormData(prev => ({ ...prev, assigned_to: e.target.value }))}
                       placeholder="Tên người sử dụng tài sản"
+                      className="min-h-[44px] md:min-h-[40px]"
                     />
                   </div>
                 </div>
@@ -801,17 +927,18 @@ export const BasicAssetsManager = () => {
                     onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
                     rows={8}
                     placeholder="Ghi chú về tài sản, lịch sử sửa chữa, thông tin bảo hành..."
+                    className="min-h-[100px]"
                   />
                 </div>
               </TabsContent>
             </Tabs>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleCloseDialog}>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button type="button" variant="outline" onClick={handleCloseDialog} className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
                 <X className="h-4 w-4 mr-2" />
                 Hủy
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" disabled={saving} className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
                 {saving ? (
                   <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                 ) : (

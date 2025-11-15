@@ -62,6 +62,9 @@ import { useToast } from "../hooks/use-toast";
 import { useAuth } from "../hooks/useAuth";
 import { DatabaseSetupService } from "../services/databaseSetupService";
 import { UserResourceImportService } from "../services/userResourceImportService";
+import { PaginationControls } from "./ui/pagination-controls";
+import { BulkActionToolbar } from "./ui/bulk-action-toolbar";
+import { AssetTableHeader } from "./ui/asset-table-header";
 // TEMPORARILY DISABLED: Causing bundling errors
 // import { ImportButton, ExportButton } from "./ImportExport";
 // import { userResourcesImportConfig } from "../config/unifiedImportConfigs";
@@ -228,6 +231,16 @@ export const UserResourcesManager = () => {
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  // Bulk selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+
   // Import state
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -238,15 +251,43 @@ export const UserResourcesManager = () => {
     success: boolean;
   } | null>(null);
 
-  // Load resources from database
+  // Load resources from database with server-side pagination
   const loadResources = useCallback(async () => {
     try {
       setLoading(true);
 
-      const { data, error } = await supabase
+      // Calculate pagination range
+      const from = (currentPage - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      // Build query with filters
+      let query = supabase
         .from('user_resources')
-        .select('*')
-        .order('allocated_date', { ascending: false });
+        .select('*', { count: 'exact' })
+        .order('allocated_date', { ascending: false })
+        .range(from, to);
+
+      // Apply status filter
+      if (statusFilter && statusFilter !== 'all') {
+        query = query.eq('status', statusFilter);
+      }
+
+      // Apply type filter
+      if (typeFilter && typeFilter !== 'all') {
+        query = query.eq('resource_type', typeFilter);
+      }
+
+      // Apply department filter
+      if (departmentFilter && departmentFilter !== 'all') {
+        query = query.eq('department', departmentFilter);
+      }
+
+      // Apply search filter
+      if (searchTerm) {
+        query = query.or(`employee_name.ilike.%${searchTerm}%,employee_id.ilike.%${searchTerm}%,resource_name.ilike.%${searchTerm}%`);
+      }
+
+      const { data, count, error } = await query;
 
       if (error) {
         if (error.message.includes('does not exist') || error.code === 'PGRST204') {
@@ -290,6 +331,8 @@ export const UserResourcesManager = () => {
             ),
             variant: "destructive"
           });
+          setResources([]);
+          setTotalCount(0);
           return;
         }
 
@@ -299,14 +342,13 @@ export const UserResourcesManager = () => {
           description: "Không thể tải danh sách tài nguyên từ database",
           variant: "destructive"
         });
+        setResources([]);
+        setTotalCount(0);
         return;
       }
 
-      if (data && data.length > 0) {
-        setResources(data);
-      } else {
-        setResources([]);
-      }
+      setResources(data || []);
+      setTotalCount(count || 0);
     } catch (error) {
       console.error('Error loading user resources:', error);
       toast({
@@ -314,15 +356,93 @@ export const UserResourcesManager = () => {
         description: "Có lỗi xảy ra khi tải dữ liệu",
         variant: "destructive"
       });
+      setResources([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [currentPage, pageSize, statusFilter, typeFilter, departmentFilter, searchTerm, toast]);
 
   // Load data on component mount
   useEffect(() => {
     loadResources();
   }, [loadResources]);
+
+  // Reset pagination and selection when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    setSelectedIds(new Set());
+  }, [searchTerm, statusFilter, typeFilter, departmentFilter]);
+
+  // Bulk selection handlers
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === resources.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(resources.map(r => r.id)));
+    }
+  };
+
+  // Bulk delete handler
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const { error } = await supabase
+            .from('user_resources')
+            .delete()
+            .eq('id', id);
+
+          if (error) throw error;
+          successCount++;
+        } catch (error) {
+          console.error(`Error deleting resource ${id}:`, error);
+          errorCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Xóa thành công",
+          description: `Đã xóa ${successCount} tài nguyên${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+        });
+      }
+
+      if (errorCount > 0 && successCount === 0) {
+        toast({
+          title: "Xóa thất bại",
+          description: `Không thể xóa ${errorCount} tài nguyên`,
+          variant: "destructive"
+        });
+      }
+
+      setSelectedIds(new Set());
+      setShowBulkDeleteDialog(false);
+      await loadResources();
+    } catch (error) {
+      console.error('Bulk delete error:', error);
+      toast({
+        title: "Lỗi xóa hàng loạt",
+        description: "Có lỗi xảy ra khi xóa tài nguyên",
+        variant: "destructive"
+      });
+    }
+  };
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -511,7 +631,7 @@ export const UserResourcesManager = () => {
     UserResourceImportService.printHandoverForm(resource);
   };
 
-  // Print functionality
+  // Print functionality (uses current page resources)
   const handlePrintList = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
@@ -535,6 +655,7 @@ export const UserResourcesManager = () => {
         <body>
           <h1>DANH SÁCH TÀI NGUYÊN NGƯỜI DÙNG</h1>
           <p>Ngày in: ${new Date().toLocaleDateString('vi-VN')}</p>
+          <p>Trang ${currentPage} / ${totalPages} - Tổng số: ${totalCount} tài nguyên</p>
           <table>
             <thead>
               <tr>
@@ -549,7 +670,7 @@ export const UserResourcesManager = () => {
               </tr>
             </thead>
             <tbody>
-              ${filteredResources.map(resource => `
+              ${resources.map(resource => `
                 <tr>
                   <td>${resource.employee_id}</td>
                   <td>${resource.employee_name}</td>
@@ -563,9 +684,6 @@ export const UserResourcesManager = () => {
               `).join('')}
             </tbody>
           </table>
-          <p style="margin-top: 20px; text-align: center; color: #666;">
-            Tổng số: ${filteredResources.length} tài nguyên
-          </p>
         </body>
       </html>
     `;
@@ -573,23 +691,6 @@ export const UserResourcesManager = () => {
     printWindow.document.close();
     printWindow.print();
   };
-
-  // Filter resources
-  const filteredResources = resources.filter(resource => {
-    const matchesSearch =
-      resource.employee_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      resource.employee_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      resource.resource_name.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesStatus = statusFilter === 'all' || resource.status === statusFilter;
-    const matchesType = typeFilter === 'all' || resource.resource_type === typeFilter;
-    const matchesDepartment = departmentFilter === 'all' || resource.department === departmentFilter;
-
-    return matchesSearch && matchesStatus && matchesType && matchesDepartment;
-  });
-
-  // Get unique departments for filter
-  const departments = [...new Set(resources.map(r => r.department))];
 
   // Get option info helpers
   const getStatusInfo = (status: string) => {
@@ -613,13 +714,13 @@ export const UserResourcesManager = () => {
     return diffDays;
   };
 
-  // Statistics
+  // Statistics (from current page - for full stats would need separate query)
   const stats = {
-    total: resources.length,
-    active: resources.filter(r => r.status === 'ACTIVE').length,
-    expiring_soon: resources.filter(r => r.status === 'ACTIVE' && r.expiry_date && getDaysUntilExpiry(r.expiry_date) <= 30).length,
-    total_monthly_cost: resources.filter(r => r.status === 'ACTIVE').reduce((sum, r) => sum + (r.monthly_cost || 0), 0),
-    pending_handover: resources.filter(r => r.handover_status === 'IN_PROGRESS').length,
+    total: totalCount, // Total count from server
+    active: resources.filter(r => r.status === 'ACTIVE').length, // Current page only
+    expiring_soon: resources.filter(r => r.status === 'ACTIVE' && r.expiry_date && getDaysUntilExpiry(r.expiry_date) <= 30).length, // Current page only
+    total_monthly_cost: resources.filter(r => r.status === 'ACTIVE').reduce((sum, r) => sum + (r.monthly_cost || 0), 0), // Current page only
+    pending_handover: resources.filter(r => r.handover_status === 'IN_PROGRESS').length, // Current page only
   };
 
   if (loading) {
@@ -727,45 +828,26 @@ export const UserResourcesManager = () => {
         </Card>
       </div>
 
-      {/* Filters */}
+      {/* Search and Filters */}
       <Card>
         <CardHeader>
-          <CardTitle>Bộ lọc & Tìm kiếm</CardTitle>
+          <CardTitle>Tìm kiếm & Bộ lọc</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div>
-              <Label htmlFor="search">Tìm kiếm</Label>
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="search"
-                  placeholder="Tìm theo tên, mã NV, tài nguyên..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
-                />
-              </div>
-            </div>
+        <CardContent>
+          <AssetTableHeader
+            searchValue={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Tìm kiếm (tên NV, mã NV, tài nguyên)..."
+            filters={[
+              { value: 'all', label: 'Tất cả trạng thái' },
+              ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
+            ]}
+            activeFilter={statusFilter}
+            onFilterChange={setStatusFilter}
+          />
 
-            <div>
-              <Label htmlFor="status-filter">Trạng thái</Label>
-              <select
-                id="status-filter"
-                title="Resource status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md"
-              >
-                <option value="all">Tất cả trạng thái</option>
-                {statusOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+          {/* Additional filters */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
             <div>
               <Label htmlFor="type-filter">Loại tài nguyên</Label>
               <select
@@ -773,7 +855,7 @@ export const UserResourcesManager = () => {
                 title="Resource type"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md"
+                className="w-full p-2 border border-gray-300 rounded-md min-h-[44px] md:min-h-[40px]"
               >
                 <option value="all">Tất cả loại</option>
                 {resourceTypeOptions.map(option => (
@@ -791,30 +873,15 @@ export const UserResourcesManager = () => {
                 title="Resource department"
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md"
+                className="w-full p-2 border border-gray-300 rounded-md min-h-[44px] md:min-h-[40px]"
               >
                 <option value="all">Tất cả phòng ban</option>
-                {departments.map(dept => (
-                  <option key={dept} value={dept}>
-                    {dept}
-                  </option>
-                ))}
+                <option value="IT">IT</option>
+                <option value="HR">HR</option>
+                <option value="Finance">Finance</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Sales">Sales</option>
               </select>
-            </div>
-
-            <div className="flex items-end">
-              <Button
-                onClick={() => {
-                  setSearchTerm('');
-                  setStatusFilter('all');
-                  setTypeFilter('all');
-                  setDepartmentFilter('all');
-                }}
-                variant="outline"
-                className="w-full"
-              >
-                Xóa bộ lọc
-              </Button>
             </div>
           </div>
         </CardContent>
@@ -827,16 +894,35 @@ export const UserResourcesManager = () => {
             <div>
               <CardTitle>Danh sách Tài nguyên</CardTitle>
               <CardDescription>
-                Hiển thị {filteredResources.length} / {resources.length} tài nguyên
+                Hiển thị {resources.length} tài nguyên (Trang {currentPage} / {totalPages} - Tổng: {totalCount})
               </CardDescription>
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Bulk Actions Toolbar */}
+          <BulkActionToolbar
+            selectedCount={selectedIds.size}
+            totalCount={resources.length}
+            allSelected={selectedIds.size === resources.length && resources.length > 0}
+            onSelectAll={handleSelectAll}
+            onBulkDelete={() => setShowBulkDeleteDialog(true)}
+            itemName="tài nguyên"
+          />
+
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[50px]">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.size === resources.length && resources.length > 0}
+                      onChange={handleSelectAll}
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                      aria-label="Select all resources"
+                    />
+                  </TableHead>
                   <TableHead>Mã NV</TableHead>
                   <TableHead>Nhân viên</TableHead>
                   <TableHead>Phòng ban</TableHead>
@@ -849,14 +935,14 @@ export const UserResourcesManager = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredResources.length === 0 ? (
+                {resources.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                       Không có tài nguyên nào được tìm thấy
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredResources.map((resource) => {
+                  resources.map((resource) => {
                     const statusInfo = getStatusInfo(resource.status);
                     const typeInfo = getTypeInfo(resource.resource_type);
                     const handoverInfo = getHandoverStatusInfo(resource.handover_status);
@@ -864,6 +950,15 @@ export const UserResourcesManager = () => {
 
                     return (
                       <TableRow key={resource.id}>
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(resource.id)}
+                            onChange={() => handleSelectToggle(resource.id)}
+                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                            aria-label={`Select ${resource.resource_name}`}
+                          />
+                        </TableCell>
                         <TableCell>
                           <div className="font-mono text-sm font-medium">
                             {resource.employee_id}
@@ -959,8 +1054,42 @@ export const UserResourcesManager = () => {
               </TableBody>
             </Table>
           </div>
+
+          {/* Pagination */}
+          <PaginationControls
+            currentPage={currentPage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize);
+              setCurrentPage(1);
+            }}
+          />
         </CardContent>
       </Card>
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+            <DialogDescription>
+              Bạn có chắc chắn muốn xóa {selectedIds.size} tài nguyên đã chọn?
+              Hành động này không thể hoàn tác.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
+              Hủy
+            </Button>
+            <Button variant="destructive" onClick={handleBulkDelete}>
+              Xóa {selectedIds.size} tài nguyên
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Resource Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
