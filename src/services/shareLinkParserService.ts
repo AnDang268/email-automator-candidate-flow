@@ -246,12 +246,16 @@ export abstract class ContentExtractor {
 
   private async fetchViaEdgeFunction(url: string): Promise<Response> {
     console.log('⚡ Edge Function: Starting...', { url });
-    
-    // Check if we should skip edge functions (for development/local testing)
-    const skipEdgeFunctions = import.meta.env.DEV || !import.meta.env.VITE_SUPABASE_URL;
-    if (skipEdgeFunctions) {
-      console.log('⚠️ Skipping Edge Functions (development mode or missing config)');
-      throw new Error('Edge functions not available in development mode');
+
+    // Check if Supabase is configured
+    if (!import.meta.env.VITE_SUPABASE_URL) {
+      console.warn('⚠️ Supabase not configured, using fallback extraction');
+      throw new Error('Edge functions not available: Supabase not configured');
+    }
+
+    // In development mode, warn but still try to use edge function
+    if (import.meta.env.DEV) {
+      console.warn('⚠️ Running in development mode - edge function may not work');
     }
     
     try {
@@ -1056,20 +1060,11 @@ export class ShareLinkParserService extends BaseService {
         // 3. Structure content with AI
         console.log('📊 Step 3: Structuring content...');
 
-        // Check if extracted content is too short (likely extraction failure)
+        // Check if extracted content is too short (log warning but continue)
         const wordCount = rawContent.rawText.split(/\s+/).filter(w => w.length > 0).length;
         if (wordCount < 50) {
-          console.warn('⚠️ Content extraction may have failed - only', wordCount, 'words extracted');
-          console.warn('📄 Raw content preview:', rawContent.rawText.substring(0, 200));
-
-          // For ChatGPT links, provide helpful error message
-          if (url.includes('chatgpt.com') || url.includes('chat.openai.com')) {
-            throw new Error(
-              `Content extraction failed for ChatGPT share link. Only ${wordCount} words were extracted. ` +
-              'This usually happens when: (1) The link is private or expired, (2) Edge functions are not deployed, ' +
-              'or (3) ChatGPT changed their HTML structure. Please check if the link is publicly accessible.'
-            );
-          }
+          console.warn('⚠️ Low word count:', wordCount, 'words - extraction may be incomplete');
+          console.warn('📄 Preview:', rawContent.rawText.substring(0, 150));
         }
 
         let structuredResult;
