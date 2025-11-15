@@ -49,15 +49,15 @@ COMMENT ON COLUMN calendar_shares.shared_with_user_id IS
 -- 2. CREATE INDEXES
 -- ==================
 
-CREATE INDEX idx_calendar_shares_owner
+CREATE INDEX IF NOT EXISTS idx_calendar_shares_owner
   ON calendar_shares(calendar_owner_id)
   WHERE status = 'active';
 
-CREATE INDEX idx_calendar_shares_shared_with
+CREATE INDEX IF NOT EXISTS idx_calendar_shares_shared_with
   ON calendar_shares(shared_with_user_id)
   WHERE status = 'active';
 
-CREATE INDEX idx_calendar_shares_status
+CREATE INDEX IF NOT EXISTS idx_calendar_shares_status
   ON calendar_shares(status);
 
 
