@@ -6,7 +6,8 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar
+  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
+  UserCog
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -174,6 +175,14 @@ const menuConfig = [
         description: "Quản lý hợp đồng mua sắm, bảo trì, dịch vụ",
         adminOnly: false,
         color: "text-blue-600"
+      },
+      {
+        title: "Tài nguyên Người dùng",
+        url: "/user-resources",
+        icon: UserCog,
+        description: "Quản lý cấp phát email, tài khoản, bàn giao",
+        adminOnly: false,
+        color: "text-purple-600"
       }
     ]
   },

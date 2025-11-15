@@ -90,6 +90,9 @@ import ContractConfigService, {
   DepartmentOption,
 } from "@/services/contractConfigService";
 import { ContractSettingsDialog } from "@/components/ContractSettingsDialog";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { BulkActionToolbar } from "@/components/ui/bulk-action-toolbar";
+import { AssetTableHeader } from "@/components/ui/asset-table-header";
 
 // Contract interface following BasicAsset pattern
 interface Contract {
@@ -180,6 +183,16 @@ export const ContractsManager = () => {
     success: boolean;
   } | null>(null);
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  // Bulk selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+
   // Load dynamic configurations from database
   const loadConfigurations = useCallback(async () => {
     try {
@@ -240,16 +253,38 @@ export const ContractsManager = () => {
     }
   }, [toast]);
 
-  // Load contracts from database (following BasicAssetsManager pattern)
+  // Load contracts from database with server-side pagination
   const loadContracts = useCallback(async () => {
     try {
       setLoading(true);
 
-      // Load from database
-      const { data, error } = await supabase
+      // Calculate pagination range
+      const from = (currentPage - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      // Build query with filters
+      let query = supabase
         .from('contracts')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      // Apply status filter
+      if (statusFilter && statusFilter !== 'all') {
+        query = query.eq('status', statusFilter);
+      }
+
+      // Apply type filter
+      if (typeFilter && typeFilter !== 'all') {
+        query = query.eq('contract_type', typeFilter);
+      }
+
+      // Apply search filter
+      if (searchTerm) {
+        query = query.or(`contract_title.ilike.%${searchTerm}%,contract_number.ilike.%${searchTerm}%,vendor.ilike.%${searchTerm}%`);
+      }
+
+      const { data, count, error } = await query;
 
       if (error) {
         // Check if it's a "relation does not exist" error (following BasicAssetsManager pattern)
@@ -307,12 +342,8 @@ export const ContractsManager = () => {
         return;
       }
 
-      if (data && data.length > 0) {
-        setContracts(data);
-      } else {
-        // If no data in database, show empty state (following BasicAssetsManager pattern)
-        setContracts([]);
-      }
+      setContracts(data || []);
+      setTotalCount(count || 0);
     } catch (error) {
       console.error('Error loading contracts:', error);
       toast({
@@ -320,10 +351,12 @@ export const ContractsManager = () => {
         description: "Không thể tải danh sách hợp đồng",
         variant: "destructive"
       });
+      setContracts([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [currentPage, pageSize, statusFilter, typeFilter, searchTerm, toast]);
 
   useEffect(() => {
     // Load configurations first, then contracts
@@ -334,6 +367,82 @@ export const ContractsManager = () => {
 
     initializeData();
   }, [loadConfigurations, loadContracts]);
+
+  // Reset pagination and selection when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    setSelectedIds(new Set());
+  }, [searchTerm, statusFilter, typeFilter]);
+
+  // Bulk selection handlers
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === contracts.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(contracts.map(c => c.id)));
+    }
+  };
+
+  // Bulk delete handler
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const { error } = await supabase
+            .from('contracts')
+            .delete()
+            .eq('id', id);
+
+          if (error) throw error;
+          successCount++;
+        } catch (error) {
+          console.error(`Error deleting contract ${id}:`, error);
+          errorCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Xóa thành công",
+          description: `Đã xóa ${successCount} hợp đồng${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+        });
+      }
+
+      if (errorCount > 0 && successCount === 0) {
+        toast({
+          title: "Xóa thất bại",
+          description: `Không thể xóa ${errorCount} hợp đồng`,
+          variant: "destructive"
+        });
+      }
+
+      setSelectedIds(new Set());
+      setShowBulkDeleteDialog(false);
+      await loadContracts();
+    } catch (error) {
+      console.error('Bulk delete error:', error);
+      toast({
+        title: "Lỗi xóa hàng loạt",
+        description: "Có lỗi xảy ra khi xóa hợp đồng",
+        variant: "destructive"
+      });
+    }
+  };
 
   // Save contract to database
   const saveContract = async (contract: Contract, isUpdate = false) => {
@@ -518,7 +627,7 @@ export const ContractsManager = () => {
       'Ghi chú'
     ].join(',');
 
-    const csvRows = filteredContracts.map(contract => [
+    const csvRows = contracts.map(contract => [
       contract.contract_number || '',
       `"${contract.contract_title || ''}"`,
       contract.contract_type || '',
@@ -542,7 +651,7 @@ export const ContractsManager = () => {
 
     toast({
       title: "Export thành công",
-      description: `Đã export ${filteredContracts.length} hợp đồng`,
+      description: `Đã export ${contracts.length} hợp đồng`,
     });
   };
 
@@ -627,7 +736,7 @@ export const ContractsManager = () => {
         <h1>📄 Danh Sách Hợp Đồng & Dịch Vụ</h1>
         <div class="meta">
           <p>Ngày in: ${new Date().toLocaleDateString('vi-VN')}</p>
-          <p>Tổng số: ${filteredContracts.length} hợp đồng</p>
+          <p>Tổng số: ${contracts.length} hợp đồng</p>
         </div>
         <table>
           <thead>
@@ -643,7 +752,7 @@ export const ContractsManager = () => {
             </tr>
           </thead>
           <tbody>
-            ${filteredContracts.map(contract => `
+            ${contracts.map(contract => `
               <tr>
                 <td>${contract.contract_number || ''}</td>
                 <td>${contract.contract_title || ''}</td>
@@ -719,19 +828,7 @@ export const ContractsManager = () => {
     setImportStats(null);
   };
 
-  // Filter contracts
-  const filteredContracts = contracts.filter(contract => {
-    const matchesSearch = 
-      contract.contract_title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      contract.contract_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      contract.counterparty_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      contract.department.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === 'all' || contract.status === statusFilter;
-    const matchesType = typeFilter === 'all' || contract.contract_type === typeFilter;
-    
-    return matchesSearch && matchesStatus && matchesType;
-  });
+  // Note: Filtering is now done server-side in loadContracts()
 
   // Get option info helpers
   const getStatusInfo = (status: string) => {
@@ -864,43 +961,39 @@ export const ContractsManager = () => {
 
       {/* Search and Filter */}
       <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Tìm kiếm hợp đồng..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border rounded-md bg-background"
-              >
-                <option value="all">Tất cả trạng thái</option>
-                {statusOptions.map(status => (
-                  <option key={status.value} value={status.value}>
-                    {status.icon} {status.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3 py-2 border rounded-md bg-background"
-              >
-                <option value="all">Tất cả loại hợp đồng</option>
-                {contractTypeOptions.map(type => (
-                  <option key={type.value} value={type.value}>
-                    {type.icon} {type.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <CardHeader>
+          <CardTitle>Tìm kiếm & Bộ lọc</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AssetTableHeader
+            searchValue={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Tìm kiếm hợp đồng (số HĐ, tiêu đề, đối tác)..."
+            filters={[
+              { value: 'all', label: 'Tất cả trạng thái' },
+              ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
+            ]}
+            activeFilter={statusFilter}
+            onFilterChange={setStatusFilter}
+          />
+
+          {/* Additional type filter */}
+          <div className="mt-4">
+            <Label htmlFor="type-filter">Loại hợp đồng</Label>
+            <select
+              id="type-filter"
+              title="Contract type"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md min-h-[44px] md:min-h-[40px]"
+            >
+              <option value="all">Tất cả loại hợp đồng</option>
+              {contractTypeOptions.map(type => (
+                <option key={type.value} value={type.value}>
+                  {type.icon} {type.label}
+                </option>
+              ))}
+            </select>
           </div>
         </CardContent>
       </Card>
@@ -910,14 +1003,33 @@ export const ContractsManager = () => {
         <CardHeader>
           <CardTitle>Danh Sách Hợp Đồng</CardTitle>
           <CardDescription>
-            {filteredContracts.length} hợp đồng được tìm thấy
+            Hiển thị {contracts.length} hợp đồng (Trang {currentPage} / {totalPages} - Tổng: {totalCount})
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Bulk Actions Toolbar */}
+          <BulkActionToolbar
+            selectedCount={selectedIds.size}
+            totalCount={contracts.length}
+            allSelected={selectedIds.size === contracts.length && contracts.length > 0}
+            onSelectAll={handleSelectAll}
+            onBulkDelete={() => setShowBulkDeleteDialog(true)}
+            itemName="hợp đồng"
+          />
+
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[50px]">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.size === contracts.length && contracts.length > 0}
+                      onChange={handleSelectAll}
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                      aria-label="Select all contracts"
+                    />
+                  </TableHead>
                   <TableHead>Số hợp đồng</TableHead>
                   <TableHead>Tiêu đề</TableHead>
                   <TableHead>Loại</TableHead>
@@ -929,13 +1041,22 @@ export const ContractsManager = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredContracts.map((contract) => {
+                {contracts.map((contract) => {
                   const statusInfo = getStatusInfo(contract.status);
                   const typeInfo = getTypeInfo(contract.contract_type);
                   const daysUntilExpiry = getDaysUntilExpiry(contract.end_date);
                   
                   return (
                     <TableRow key={contract.id}>
+                      <TableCell>
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(contract.id)}
+                          onChange={() => handleSelectToggle(contract.id)}
+                          className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                          aria-label={`Select ${contract.contract_title}`}
+                        />
+                      </TableCell>
                       <TableCell>
                         <div className="font-mono text-sm font-medium">
                           {contract.contract_number}
@@ -1054,15 +1175,49 @@ export const ContractsManager = () => {
               </TableBody>
             </Table>
             
-            {filteredContracts.length === 0 && (
+            {contracts.length === 0 && (
               <div className="text-center py-8">
                 <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                 <p className="text-muted-foreground">Không tìm thấy hợp đồng nào</p>
               </div>
             )}
           </div>
+
+          {/* Pagination */}
+          <PaginationControls
+            currentPage={currentPage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize);
+              setCurrentPage(1);
+            }}
+          />
         </CardContent>
       </Card>
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+            <DialogDescription>
+              Bạn có chắc chắn muốn xóa {selectedIds.size} hợp đồng đã chọn?
+              Hành động này không thể hoàn tác.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
+              Hủy
+            </Button>
+            <Button variant="destructive" onClick={handleBulkDelete}>
+              Xóa {selectedIds.size} hợp đồng
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

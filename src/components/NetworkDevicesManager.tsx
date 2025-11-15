@@ -77,6 +77,9 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { BulkActionToolbar } from "@/components/ui/bulk-action-toolbar";
+import { AssetTableHeader } from "@/components/ui/asset-table-header";
 
 interface NetworkDevice {
   id: string;
@@ -221,6 +224,16 @@ export const NetworkDevicesManager = () => {
   const [formData, setFormData] = useState<FormData>(defaultFormData);
   const [saving, setSaving] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalCount, setTotalCount] = useState(0);
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  // Bulk selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
 
   // Initialize table and load devices
   useEffect(() => {
