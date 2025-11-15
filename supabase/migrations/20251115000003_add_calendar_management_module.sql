@@ -9,7 +9,21 @@
 --   - HR calendar
 --   - Meeting room bookings
 -- Date: 2025-11-14
+--
+-- DEPENDENCY: Requires migration 20251110000000_create_interview_schedules.sql
 -- ================================================================
+
+-- Check dependencies
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT FROM pg_tables
+    WHERE schemaname = 'public'
+    AND tablename = 'interview_schedules'
+  ) THEN
+    RAISE EXCEPTION 'Table interview_schedules does not exist. Please run migration 20251110000000_create_interview_schedules.sql first.';
+  END IF;
+END $$;
 
 -- 1. CREATE CALENDAR EVENTS TABLE
 -- ================================

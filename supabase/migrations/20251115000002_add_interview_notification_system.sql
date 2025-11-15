@@ -7,10 +7,24 @@
 --   2. Reminder system (24h before interview)
 --   3. Mark interview as completed workflow
 -- Date: 2025-11-14
+--
+-- DEPENDENCY: Requires migration 20251110000000_create_interview_schedules.sql
 -- ================================================================
 
 -- 1. ADD NOTIFICATION TRACKING FIELDS (if not exists)
 -- ====================================================
+
+-- Check if interview_schedules table exists before altering
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT FROM pg_tables
+    WHERE schemaname = 'public'
+    AND tablename = 'interview_schedules'
+  ) THEN
+    RAISE EXCEPTION 'Table interview_schedules does not exist. Please run migration 20251110000000_create_interview_schedules.sql first.';
+  END IF;
+END $$;
 
 ALTER TABLE interview_schedules
 ADD COLUMN IF NOT EXISTS notification_sent_at TIMESTAMPTZ;
