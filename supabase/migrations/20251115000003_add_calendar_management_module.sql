@@ -439,16 +439,18 @@ CREATE POLICY google_calendar_config_all_policy ON google_calendar_config
 CREATE OR REPLACE VIEW upcoming_interviews AS
 SELECT
   e.*,
-  s.candidate_name,
+  c.full_name as candidate_name,
   s.interviewer_name,
-  s.position,
+  a.position,
   s.interview_round
 FROM calendar_events e
 LEFT JOIN interview_schedules s ON e.interview_schedule_id = s.id
+LEFT JOIN candidates c ON s.candidate_id = c.id
+LEFT JOIN applications a ON s.application_id = a.id
 WHERE
   e.event_type = 'interview'
   AND e.start_date >= CURRENT_DATE
-  AND e.status = 'scheduled'
+  AND e.status != 'cancelled'
 ORDER BY e.start_date, e.start_time;
 
 -- View: Today's events
