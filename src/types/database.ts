@@ -15,6 +15,18 @@ export interface Candidate {
   department?: string;
   ai_confidence_score?: number;
   processing_metadata?: Record<string, unknown>;
+
+  // Lifecycle status (migration: 20251114110000)
+  status?: CandidateStatus;
+  status_updated_at?: string;
+  status_change_reason?: string;
+
+  // Routing template integration (existing from routing_templates system)
+  routing_template_id?: string;
+  current_stage?: string;
+  current_stage_updated_at?: string;
+  next_interview_scheduled?: boolean;
+
   created_at: string;
   updated_at: string;
 }
@@ -174,6 +186,17 @@ export interface TalentPoolCandidate extends Candidate {
 // Status types
 export type ApplicationStatus = "PENDING" | "INTERVIEW" | "ACCEPT" | "REJECT";
 export type Priority = "HIGH" | "NORMAL" | "LOW";
+
+// Candidate lifecycle status (migration: 20251114110000)
+export type CandidateStatus =
+  | "ACTIVE"       // Candidate is actively being considered (default)
+  | "SCREENING"    // In CV screening stage
+  | "INTERVIEWING" // In interview process
+  | "OFFERED"      // Job offer made
+  | "HIRED"        // Accepted offer and hired
+  | "REJECTED"     // Rejected at any stage
+  | "WITHDRAWN"    // Candidate withdrew application
+  | "ON_HOLD";     // Temporarily paused
 
 // Form data types
 export interface CandidateFormData {

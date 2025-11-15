@@ -61,8 +61,14 @@ const CVImportDemo = lazy(() => import("./components/CVImportDemo"));
 // Evaluation Report
 const EvaluationReport = lazy(() => import("./pages/EvaluationReport"));
 
+// Analytics Dashboard
+const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
+
 // Interview Routing Configuration
 const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
+
+// Calendar Management
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
 
 const queryClient = new QueryClient();
 
@@ -369,6 +375,19 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
+                {/* Analytics Dashboard */}
+                <Route
+                  path="/analytics"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Analytics Dashboard..." />}>
+                          <AnalyticsDashboard />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
                 {/* Routing Template Management */}
                 <Route
                   path="/routing-templates"
@@ -377,6 +396,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải quản lý routing templates..." />}>
                           <RoutingTemplateManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Calendar Management */}
+                <Route
+                  path="/calendar"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải lịch..." />}>
+                          <CalendarPage />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
