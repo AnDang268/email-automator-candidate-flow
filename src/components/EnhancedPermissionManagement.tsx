@@ -381,9 +381,9 @@ const EnhancedPermissionManagement: React.FC = () => {
       for (const roleCode of selectedRoles) {
         try {
           await addRoleToUser(
-            selectedUser, 
-            roleCode, 
-            selectedGroup || undefined, 
+            selectedUser,
+            roleCode,
+            (selectedGroup && selectedGroup !== 'none') ? selectedGroup : undefined,
             setPrimaryRole && addedCount === 0 // Only first role can be primary
           );
           addedCount++;
@@ -933,12 +933,12 @@ const EnhancedPermissionManagement: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label>Nhóm quyền (tùy chọn)</Label>
-                <Select value={selectedGroup} onValueChange={setSelectedGroup}>
+                <Select value={selectedGroup || 'none'} onValueChange={setSelectedGroup}>
                   <SelectTrigger>
                     <SelectValue placeholder="Chọn nhóm" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Không chọn nhóm</SelectItem>
+                    <SelectItem value="none">Không chọn nhóm</SelectItem>
                     {roleGroups.map(group => (
                       <SelectItem key={group.id} value={group.id}>
                         {group.name}
