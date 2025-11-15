@@ -270,6 +270,7 @@ DO $$
 DECLARE
   total_candidates INTEGER;
   candidates_with_status INTEGER;
+  rec RECORD;
 BEGIN
   -- Count total candidates
   SELECT COUNT(*) INTO total_candidates FROM public.candidates;
