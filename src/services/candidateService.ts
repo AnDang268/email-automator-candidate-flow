@@ -184,9 +184,8 @@ export class CandidateService {
       }
 
       // Apply sorting and pagination
-      const orderColumn = sortBy === 'created_at' ? 'candidates.created_at' : sortBy;
       query = query
-        .order(orderColumn, { ascending: sortOrder === 'asc' })
+        .order(sortBy, { ascending: sortOrder === 'asc' })
         .range(from, to);
 
       const { data: candidatesRaw, error: candidatesError, count } = await query;

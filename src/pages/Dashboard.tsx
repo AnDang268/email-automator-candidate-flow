@@ -59,7 +59,7 @@ const Dashboard = () => {
   const [dashboardStats, setDashboardStats] = useState({ candidates: 0, applications: 0, voting: 0 });
   const [candidateStats, setCandidateStats] = useState({ total: 0, pending: 0, interview: 0, accepted: 0, rejected: 0 });
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("INTERVIEW"); // ⭐ Default to INTERVIEW (temporary rollback for testing)
+  const [statusFilter, setStatusFilter] = useState<string>("all"); // ⭐ Default to show all candidates
   const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [positionFilter, setPositionFilter] = useState<string>("all");
 
