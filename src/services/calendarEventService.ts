@@ -278,49 +278,74 @@ export class CalendarEventService {
 
   /**
    * Get calendar events with filters
+   * Uses database function to get all accessible events (owned + shared + attended + public)
    */
   static async getEvents(filter?: CalendarEventFilter): Promise<CalendarEvent[]> {
     try {
-      let query = supabase
-        .from('calendar_events')
-        .select('*')
-        .order('start_date', { ascending: true })
-        .order('start_time', { ascending: true });
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        console.warn('User not authenticated, returning empty events');
+        return [];
+      }
 
-      // Apply filters
+      // Determine date range
+      const startDate = filter?.start_date || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]; // Default: 30 days ago
+      const endDate = filter?.end_date || new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]; // Default: 90 days ahead
+
+      console.log('📅 Fetching accessible calendar events:', {
+        userId: user.id,
+        startDate,
+        endDate,
+        filters: filter
+      });
+
+      // Use database function to get all accessible events
+      const { data, error } = await supabase
+        .rpc('get_accessible_calendar_events', {
+          user_uuid: user.id,
+          start_date_param: startDate,
+          end_date_param: endDate
+        });
+
+      if (error) {
+        console.error('❌ Error calling get_accessible_calendar_events:', error);
+        throw error;
+      }
+
+      if (!data || data.length === 0) {
+        console.log('ℹ️ No accessible events found');
+        return [];
+      }
+
+      console.log(`✅ Found ${data.length} accessible events`);
+
+      // Apply additional filters
+      let events = data;
+
       if (!filter?.include_cancelled) {
-        query = query.eq('is_cancelled', false);
+        events = events.filter((e: any) => e.status !== 'cancelled');
       }
 
       if (filter?.event_type) {
-        query = query.eq('event_type', filter.event_type);
-      }
-
-      if (filter?.start_date) {
-        query = query.gte('start_date', filter.start_date);
-      }
-
-      if (filter?.end_date) {
-        query = query.lte('end_date', filter.end_date);
+        events = events.filter((e: any) => e.event_type === filter.event_type);
       }
 
       if (filter?.meeting_room_id) {
-        query = query.eq('meeting_room_id', filter.meeting_room_id);
+        events = events.filter((e: any) => e.meeting_room_id === filter.meeting_room_id);
       }
 
       if (filter?.created_by) {
-        query = query.eq('created_by', filter.created_by);
+        events = events.filter((e: any) => e.created_by === filter.created_by);
       }
 
       if (filter?.related_entity_type) {
-        query = query.eq('related_entity_type', filter.related_entity_type);
+        events = events.filter((e: any) => e.related_entity_type === filter.related_entity_type);
       }
 
-      const { data: events, error } = await query;
+      console.log(`📋 After filtering: ${events.length} events`);
 
-      if (error) throw error;
-
-      return events || [];
+      return events;
     } catch (error) {
       console.error('❌ Error fetching calendar events:', error);
       return [];

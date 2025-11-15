@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Calendar, Plus, Filter, RefreshCw, Settings } from 'lucide-react';
+import { Calendar, Plus, Filter, RefreshCw, Settings, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -35,6 +35,7 @@ import WeekView from '@/components/calendar/WeekView';
 import DayView from '@/components/calendar/DayView';
 import EventsList from '@/components/calendar/EventsList';
 import GoogleCalendarSettings from '@/components/calendar/GoogleCalendarSettings';
+import { CalendarSharingDialog } from '@/components/calendar/CalendarSharingDialog';
 
 export default function CalendarPage() {
   const { toast } = useToast();
@@ -48,6 +49,7 @@ export default function CalendarPage() {
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
+  const [sharingDialogOpen, setSharingDialogOpen] = useState(false);
   const [isGoogleConnected, setIsGoogleConnected] = useState(false);
 
   // Load data on mount
@@ -253,6 +255,15 @@ export default function CalendarPage() {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => setSharingDialogOpen(true)}
+          >
+            <Share2 className="w-4 h-4 mr-2" />
+            Chia sẻ
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setSettingsDialogOpen(true)}
           >
             <Settings className="w-4 h-4 mr-2" />
@@ -406,6 +417,12 @@ export default function CalendarPage() {
         open={settingsDialogOpen}
         onOpenChange={setSettingsDialogOpen}
         onConnectionChanged={checkGoogleConnection}
+      />
+
+      <CalendarSharingDialog
+        open={sharingDialogOpen}
+        onOpenChange={setSharingDialogOpen}
+        onShared={loadEvents}
       />
     </div>
   );
