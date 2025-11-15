@@ -1055,6 +1055,23 @@ export class ShareLinkParserService extends BaseService {
         
         // 3. Structure content with AI
         console.log('📊 Step 3: Structuring content...');
+
+        // Check if extracted content is too short (likely extraction failure)
+        const wordCount = rawContent.rawText.split(/\s+/).filter(w => w.length > 0).length;
+        if (wordCount < 50) {
+          console.warn('⚠️ Content extraction may have failed - only', wordCount, 'words extracted');
+          console.warn('📄 Raw content preview:', rawContent.rawText.substring(0, 200));
+
+          // For ChatGPT links, provide helpful error message
+          if (url.includes('chatgpt.com') || url.includes('chat.openai.com')) {
+            throw new Error(
+              `Content extraction failed for ChatGPT share link. Only ${wordCount} words were extracted. ` +
+              'This usually happens when: (1) The link is private or expired, (2) Edge functions are not deployed, ' +
+              'or (3) ChatGPT changed their HTML structure. Please check if the link is publicly accessible.'
+            );
+          }
+        }
+
         let structuredResult;
         try {
           // Add timeout to prevent hanging at 50%
@@ -1062,9 +1079,9 @@ export class ShareLinkParserService extends BaseService {
           const timeoutPromise = new Promise((_, reject) => {
             setTimeout(() => reject(new Error('Content structuring timeout')), 30000); // 30 seconds timeout
           });
-          
+
           structuredResult = await Promise.race([structurePromise, timeoutPromise]);
-          
+
           if (!structuredResult || !structuredResult.success) {
             console.error('❌ Content structuring failed:', structuredResult?.error);
             throw new Error('Content structuring failed: ' + (structuredResult?.error || 'Unknown error'));
@@ -1072,13 +1089,13 @@ export class ShareLinkParserService extends BaseService {
         } catch (error) {
           console.error('❌ Content structuring error:', error);
           console.log('🔄 Using fallback structured content...');
-          
+
           // Create basic structured content as fallback
           const fallbackTitle = rawContent.metadata.title || 'Processed Document';
-          const fallbackContent = rawContent.rawText.length > 0 ? 
-            rawContent.rawText.substring(0, 1000) + (rawContent.rawText.length > 1000 ? '...' : '') : 
+          const fallbackContent = rawContent.rawText.length > 0 ?
+            rawContent.rawText.substring(0, 1000) + (rawContent.rawText.length > 1000 ? '...' : '') :
             'Content extracted from shared link';
-            
+
           structuredResult = {
             success: true,
             data: {
