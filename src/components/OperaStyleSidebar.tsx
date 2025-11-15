@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star
+  Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +77,14 @@ const menuConfig = [
         description: "Tạo và quản lý routing templates động",
         adminOnly: true,
         color: "text-indigo-600"
+      },
+      {
+        title: "Quản lý Lịch",
+        url: "/calendar",
+        icon: Calendar,
+        description: "Lịch phỏng vấn, cuộc họp và sự kiện",
+        adminOnly: false,
+        color: "text-teal-600"
       }
     ]
   },

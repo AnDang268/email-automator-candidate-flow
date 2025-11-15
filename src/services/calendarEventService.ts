@@ -1,0 +1,632 @@
+/**
+ * Calendar Event Service
+ *
+ * Handles CRUD operations for calendar events and integration with Google Calendar
+ *
+ * Features:
+ * - Create, update, delete calendar events
+ * - Sync with Google Calendar
+ * - Check room availability
+ * - Handle recurring events
+ * - Get upcoming/today's events
+ */
+
+import { supabase } from '@/integrations/supabase/client';
+import { GoogleCalendarService, CalendarEvent as GoogleCalendarEvent } from './googleCalendarService';
+
+export interface CalendarEventAttendee {
+  email: string;
+  name?: string;
+  status?: 'pending' | 'accepted' | 'declined' | 'tentative';
+  isOrganizer?: boolean;
+}
+
+export interface CalendarEvent {
+  id?: string;
+  title: string;
+  description?: string;
+  event_type: string;
+  start_date: string; // YYYY-MM-DD
+  start_time?: string; // HH:MM
+  end_date: string;
+  end_time?: string;
+  all_day?: boolean;
+  location?: string;
+  meeting_link?: string;
+  meeting_room_id?: string;
+  attendees?: CalendarEventAttendee[];
+  reminders?: Array<{
+    minutes_before: number;
+    method: 'email' | 'notification';
+  }>;
+  recurrence_rule?: string; // RRULE format
+  related_entity_type?: string;
+  related_entity_id?: string;
+  created_by?: string;
+  google_calendar_id?: string;
+  google_calendar_synced?: boolean;
+  is_cancelled?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CalendarEventFilter {
+  event_type?: string;
+  start_date?: string;
+  end_date?: string;
+  meeting_room_id?: string;
+  created_by?: string;
+  related_entity_type?: string;
+  include_cancelled?: boolean;
+}
+
+export interface RoomAvailability {
+  is_available: boolean;
+  conflicting_events?: CalendarEvent[];
+}
+
+export class CalendarEventService {
+  /**
+   * Create a new calendar event
+   */
+  static async createEvent(event: CalendarEvent): Promise<{
+    success: boolean;
+    data?: CalendarEvent;
+    error?: string;
+  }> {
+    try {
+      console.log('📅 Creating calendar event:', event.title);
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        return { success: false, error: 'User not authenticated' };
+      }
+
+      // Check room availability if room is specified
+      if (event.meeting_room_id) {
+        const availability = await this.checkRoomAvailability(
+          event.meeting_room_id,
+          event.start_date,
+          event.start_time || '00:00',
+          event.end_date,
+          event.end_time || '23:59'
+        );
+
+        if (!availability.is_available) {
+          return {
+            success: false,
+            error: 'Phòng họp đã được đặt trong thời gian này'
+          };
+        }
+      }
+
+      // Prepare event data
+      const eventData = {
+        title: event.title,
+        description: event.description,
+        event_type: event.event_type,
+        start_date: event.start_date,
+        start_time: event.start_time,
+        end_date: event.end_date,
+        end_time: event.end_time,
+        all_day: event.all_day || false,
+        location: event.location,
+        meeting_link: event.meeting_link,
+        meeting_room_id: event.meeting_room_id,
+        attendees: event.attendees || [],
+        reminders: event.reminders || [],
+        recurrence_rule: event.recurrence_rule,
+        related_entity_type: event.related_entity_type,
+        related_entity_id: event.related_entity_id,
+        created_by: user.id
+      };
+
+      // Insert into database
+      const { data: createdEvent, error: dbError } = await supabase
+        .from('calendar_events')
+        .insert(eventData)
+        .select()
+        .single();
+
+      if (dbError) throw dbError;
+
+      console.log('✅ Calendar event created:', createdEvent.id);
+
+      // Sync with Google Calendar if user has it connected
+      const isGoogleConnected = await GoogleCalendarService.isConnected();
+      if (isGoogleConnected) {
+        await this.syncToGoogleCalendar(createdEvent);
+      }
+
+      return {
+        success: true,
+        data: createdEvent
+      };
+    } catch (error) {
+      console.error('❌ Error creating calendar event:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Update calendar event
+   */
+  static async updateEvent(
+    eventId: string,
+    updates: Partial<CalendarEvent>
+  ): Promise<{ success: boolean; data?: CalendarEvent; error?: string }> {
+    try {
+      console.log('📝 Updating calendar event:', eventId);
+
+      // Get existing event
+      const { data: existingEvent, error: fetchError } = await supabase
+        .from('calendar_events')
+        .select('*')
+        .eq('id', eventId)
+        .single();
+
+      if (fetchError || !existingEvent) {
+        return { success: false, error: 'Event not found' };
+      }
+
+      // Check room availability if room is being changed or time is being changed
+      if (updates.meeting_room_id || updates.start_date || updates.start_time) {
+        const roomId = updates.meeting_room_id || existingEvent.meeting_room_id;
+        const startDate = updates.start_date || existingEvent.start_date;
+        const startTime = updates.start_time || existingEvent.start_time || '00:00';
+        const endDate = updates.end_date || existingEvent.end_date;
+        const endTime = updates.end_time || existingEvent.end_time || '23:59';
+
+        if (roomId) {
+          const availability = await this.checkRoomAvailability(
+            roomId,
+            startDate,
+            startTime,
+            endDate,
+            endTime,
+            eventId // Exclude current event from conflict check
+          );
+
+          if (!availability.is_available) {
+            return {
+              success: false,
+              error: 'Phòng họp đã được đặt trong thời gian này'
+            };
+          }
+        }
+      }
+
+      // Update event
+      const { data: updatedEvent, error: updateError } = await supabase
+        .from('calendar_events')
+        .update(updates)
+        .eq('id', eventId)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+
+      console.log('✅ Calendar event updated:', eventId);
+
+      // Sync with Google Calendar if connected
+      if (existingEvent.google_calendar_id) {
+        await this.syncUpdateToGoogleCalendar(updatedEvent);
+      }
+
+      return {
+        success: true,
+        data: updatedEvent
+      };
+    } catch (error) {
+      console.error('❌ Error updating calendar event:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Delete calendar event (soft delete)
+   */
+  static async deleteEvent(eventId: string): Promise<{
+    success: boolean;
+    error?: string;
+  }> {
+    try {
+      console.log('🗑️ Deleting calendar event:', eventId);
+
+      // Get event details for Google Calendar deletion
+      const { data: event, error: fetchError } = await supabase
+        .from('calendar_events')
+        .select('*')
+        .eq('id', eventId)
+        .single();
+
+      if (fetchError || !event) {
+        return { success: false, error: 'Event not found' };
+      }
+
+      // Soft delete by marking as cancelled
+      const { error: deleteError } = await supabase
+        .from('calendar_events')
+        .update({ is_cancelled: true })
+        .eq('id', eventId);
+
+      if (deleteError) throw deleteError;
+
+      console.log('✅ Calendar event marked as cancelled:', eventId);
+
+      // Delete from Google Calendar if synced
+      if (event.google_calendar_id) {
+        await GoogleCalendarService.deleteEvent(event.google_calendar_id);
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('❌ Error deleting calendar event:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Get calendar events with filters
+   */
+  static async getEvents(filter?: CalendarEventFilter): Promise<CalendarEvent[]> {
+    try {
+      let query = supabase
+        .from('calendar_events')
+        .select('*')
+        .order('start_date', { ascending: true })
+        .order('start_time', { ascending: true });
+
+      // Apply filters
+      if (!filter?.include_cancelled) {
+        query = query.eq('is_cancelled', false);
+      }
+
+      if (filter?.event_type) {
+        query = query.eq('event_type', filter.event_type);
+      }
+
+      if (filter?.start_date) {
+        query = query.gte('start_date', filter.start_date);
+      }
+
+      if (filter?.end_date) {
+        query = query.lte('end_date', filter.end_date);
+      }
+
+      if (filter?.meeting_room_id) {
+        query = query.eq('meeting_room_id', filter.meeting_room_id);
+      }
+
+      if (filter?.created_by) {
+        query = query.eq('created_by', filter.created_by);
+      }
+
+      if (filter?.related_entity_type) {
+        query = query.eq('related_entity_type', filter.related_entity_type);
+      }
+
+      const { data: events, error } = await query;
+
+      if (error) throw error;
+
+      return events || [];
+    } catch (error) {
+      console.error('❌ Error fetching calendar events:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get upcoming events (next 7 days)
+   */
+  static async getUpcomingEvents(): Promise<CalendarEvent[]> {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split('T')[0];
+
+      return await this.getEvents({
+        start_date: today,
+        end_date: nextWeek,
+        include_cancelled: false
+      });
+    } catch (error) {
+      console.error('❌ Error fetching upcoming events:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get today's events
+   */
+  static async getTodaysEvents(): Promise<CalendarEvent[]> {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+
+      return await this.getEvents({
+        start_date: today,
+        end_date: today,
+        include_cancelled: false
+      });
+    } catch (error) {
+      console.error('❌ Error fetching today\'s events:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get events for a specific entity (e.g., interview schedule, candidate)
+   */
+  static async getEventsForEntity(
+    entityType: string,
+    entityId: string
+  ): Promise<CalendarEvent[]> {
+    try {
+      return await this.getEvents({
+        related_entity_type: entityType,
+        include_cancelled: false
+      });
+    } catch (error) {
+      console.error('❌ Error fetching events for entity:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Check meeting room availability
+   */
+  static async checkRoomAvailability(
+    roomId: string,
+    startDate: string,
+    startTime: string,
+    endDate: string,
+    endTime: string,
+    excludeEventId?: string
+  ): Promise<RoomAvailability> {
+    try {
+      // Call database function to check availability
+      const { data, error } = await supabase.rpc('is_room_available', {
+        p_room_id: roomId,
+        p_start_date: startDate,
+        p_start_time: startTime,
+        p_end_date: endDate,
+        p_end_time: endTime,
+        p_exclude_event_id: excludeEventId || null
+      });
+
+      if (error) throw error;
+
+      if (data === true) {
+        return { is_available: true };
+      } else {
+        // Get conflicting events for details
+        const { data: conflicts } = await supabase
+          .from('calendar_events')
+          .select('*')
+          .eq('meeting_room_id', roomId)
+          .eq('is_cancelled', false)
+          .or(`start_date.lte.${endDate},end_date.gte.${startDate}`)
+          .neq('id', excludeEventId || '');
+
+        return {
+          is_available: false,
+          conflicting_events: conflicts || []
+        };
+      }
+    } catch (error) {
+      console.error('❌ Error checking room availability:', error);
+      return { is_available: false };
+    }
+  }
+
+  /**
+   * Get all meeting rooms
+   */
+  static async getMeetingRooms(): Promise<any[]> {
+    try {
+      const { data: rooms, error } = await supabase
+        .from('meeting_rooms')
+        .select('*')
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+
+      return rooms || [];
+    } catch (error) {
+      console.error('❌ Error fetching meeting rooms:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get calendar event types
+   */
+  static async getEventTypes(): Promise<any[]> {
+    try {
+      const { data: types, error } = await supabase
+        .from('calendar_event_types')
+        .select('*')
+        .eq('is_active', true)
+        .order('name');
+
+      if (error) throw error;
+
+      return types || [];
+    } catch (error) {
+      console.error('❌ Error fetching event types:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Sync event to Google Calendar
+   */
+  private static async syncToGoogleCalendar(event: CalendarEvent): Promise<void> {
+    try {
+      console.log('🔄 Syncing to Google Calendar:', event.title);
+
+      const googleEvent: GoogleCalendarEvent = {
+        title: event.title,
+        description: event.description,
+        startDate: event.start_date,
+        startTime: event.start_time,
+        endDate: event.end_date,
+        endTime: event.end_time,
+        allDay: event.all_day,
+        location: event.location,
+        meetingLink: event.meeting_link,
+        attendees: event.attendees?.map(a => ({
+          email: a.email,
+          name: a.name
+        })),
+        reminders: event.reminders?.map(r => ({
+          minutesBefore: r.minutes_before,
+          method: r.method
+        }))
+      };
+
+      const result = await GoogleCalendarService.createEvent(googleEvent);
+
+      if (result.success && result.eventId && event.id) {
+        // Update local event with Google Calendar ID
+        await supabase
+          .from('calendar_events')
+          .update({
+            google_calendar_id: result.eventId,
+            google_calendar_synced: true
+          })
+          .eq('id', event.id);
+
+        console.log('✅ Synced to Google Calendar:', result.eventId);
+      }
+    } catch (error) {
+      console.error('⚠️ Failed to sync to Google Calendar:', error);
+      // Don't throw - sync failure shouldn't break event creation
+    }
+  }
+
+  /**
+   * Sync updates to Google Calendar
+   */
+  private static async syncUpdateToGoogleCalendar(event: CalendarEvent): Promise<void> {
+    try {
+      if (!event.google_calendar_id) return;
+
+      console.log('🔄 Syncing update to Google Calendar:', event.title);
+
+      const googleEvent: Partial<GoogleCalendarEvent> = {
+        title: event.title,
+        description: event.description,
+        startDate: event.start_date,
+        startTime: event.start_time,
+        endDate: event.end_date,
+        endTime: event.end_time,
+        location: event.location
+      };
+
+      await GoogleCalendarService.updateEvent(event.google_calendar_id, googleEvent);
+
+      console.log('✅ Synced update to Google Calendar');
+    } catch (error) {
+      console.error('⚠️ Failed to sync update to Google Calendar:', error);
+      // Don't throw - sync failure shouldn't break event update
+    }
+  }
+
+  /**
+   * Create calendar event from interview schedule
+   */
+  static async createEventFromInterview(
+    interviewScheduleId: string
+  ): Promise<{ success: boolean; data?: CalendarEvent; error?: string }> {
+    try {
+      console.log('📅 Creating calendar event from interview:', interviewScheduleId);
+
+      // Get interview schedule details
+      const { data: interview, error: fetchError } = await supabase
+        .from('interview_schedules')
+        .select('*')
+        .eq('id', interviewScheduleId)
+        .single();
+
+      if (fetchError || !interview) {
+        return { success: false, error: 'Interview schedule not found' };
+      }
+
+      // Create calendar event
+      const event: CalendarEvent = {
+        title: `Phỏng vấn: ${interview.candidate_name} - ${interview.position}`,
+        description: `
+**Ứng viên**: ${interview.candidate_name}
+**Vị trí**: ${interview.position}
+**Vòng phỏng vấn**: ${interview.interview_round}
+**Người phỏng vấn**: ${interview.interviewer_name}
+
+${interview.notes ? `**Ghi chú**: ${interview.notes}` : ''}
+        `.trim(),
+        event_type: 'interview',
+        start_date: interview.interview_date,
+        start_time: interview.interview_time,
+        end_date: interview.interview_date,
+        end_time: this.calculateEndTime(interview.interview_time, interview.duration_minutes),
+        location: interview.interview_location,
+        meeting_link: interview.meeting_link,
+        attendees: [
+          {
+            email: interview.interviewer_email,
+            name: interview.interviewer_name,
+            status: 'pending'
+          },
+          ...(interview.candidate_email
+            ? [
+                {
+                  email: interview.candidate_email,
+                  name: interview.candidate_name,
+                  status: 'pending' as const
+                }
+              ]
+            : [])
+        ],
+        reminders: [
+          { minutes_before: 1440, method: 'email' as const }, // 24 hours
+          { minutes_before: 60, method: 'notification' as const } // 1 hour
+        ],
+        related_entity_type: 'interview_schedule',
+        related_entity_id: interviewScheduleId
+      };
+
+      return await this.createEvent(event);
+    } catch (error) {
+      console.error('❌ Error creating calendar event from interview:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Helper: Calculate end time from start time and duration
+   */
+  private static calculateEndTime(startTime: string, durationMinutes: number): string {
+    const [hours, minutes] = startTime.split(':').map(Number);
+    const totalMinutes = hours * 60 + minutes + durationMinutes;
+    const endHours = Math.floor(totalMinutes / 60) % 24;
+    const endMinutes = totalMinutes % 60;
+
+    return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`;
+  }
+}

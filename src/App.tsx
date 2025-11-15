@@ -67,6 +67,9 @@ const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
 // Interview Routing Configuration
 const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
 
+// Calendar Management
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -393,6 +396,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải quản lý routing templates..." />}>
                           <RoutingTemplateManagement />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Calendar Management */}
+                <Route
+                  path="/calendar"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải lịch..." />}>
+                          <CalendarPage />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

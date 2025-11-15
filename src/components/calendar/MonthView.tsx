@@ -1,0 +1,156 @@
+/**
+ * Month View Component
+ *
+ * Display calendar events in a month grid view
+ */
+
+import { CalendarEvent } from '@/services/calendarEventService';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+
+interface MonthViewProps {
+  currentDate: Date;
+  events: CalendarEvent[];
+  onEventClick: (event: CalendarEvent) => void;
+  onDateClick: (date: Date) => void;
+}
+
+export default function MonthView({
+  currentDate,
+  events,
+  onEventClick,
+  onDateClick,
+}: MonthViewProps) {
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+
+  // Get first and last day of month
+  const firstDayOfMonth = new Date(year, month, 1);
+  const lastDayOfMonth = new Date(year, month + 1, 0);
+
+  // Get day of week for first day (0 = Sunday, 1 = Monday, etc.)
+  const firstDayOfWeek = firstDayOfMonth.getDay();
+
+  // Get number of days in month
+  const daysInMonth = lastDayOfMonth.getDate();
+
+  // Get number of days from previous month to show
+  const daysFromPrevMonth = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
+
+  // Build calendar grid
+  const calendarDays: Date[] = [];
+
+  // Add days from previous month
+  for (let i = daysFromPrevMonth; i > 0; i--) {
+    const date = new Date(year, month, 1 - i);
+    calendarDays.push(date);
+  }
+
+  // Add days from current month
+  for (let i = 1; i <= daysInMonth; i++) {
+    const date = new Date(year, month, i);
+    calendarDays.push(date);
+  }
+
+  // Add days from next month to complete the grid
+  const remainingDays = 42 - calendarDays.length; // 6 weeks * 7 days
+  for (let i = 1; i <= remainingDays; i++) {
+    const date = new Date(year, month + 1, i);
+    calendarDays.push(date);
+  }
+
+  // Get events for a specific date
+  const getEventsForDate = (date: Date): CalendarEvent[] => {
+    const dateStr = date.toISOString().split('T')[0];
+    return events.filter((event) => {
+      const eventStart = event.start_date;
+      const eventEnd = event.end_date;
+      return dateStr >= eventStart && dateStr <= eventEnd;
+    });
+  };
+
+  // Check if date is today
+  const isToday = (date: Date): boolean => {
+    const today = new Date();
+    return (
+      date.getDate() === today.getDate() &&
+      date.getMonth() === today.getMonth() &&
+      date.getFullYear() === today.getFullYear()
+    );
+  };
+
+  // Check if date is in current month
+  const isCurrentMonth = (date: Date): boolean => {
+    return date.getMonth() === month;
+  };
+
+  const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+  return (
+    <Card className="p-4">
+      <div className="grid grid-cols-7 gap-2">
+        {/* Week day headers */}
+        {weekDays.map((day) => (
+          <div
+            key={day}
+            className="text-center font-semibold text-sm text-muted-foreground py-2"
+          >
+            {day}
+          </div>
+        ))}
+
+        {/* Calendar days */}
+        {calendarDays.map((date, index) => {
+          const dayEvents = getEventsForDate(date);
+          const isTodayDate = isToday(date);
+          const isCurrentMonthDate = isCurrentMonth(date);
+
+          return (
+            <div
+              key={index}
+              className={`
+                min-h-[100px] p-2 border rounded-lg cursor-pointer transition-colors
+                hover:bg-muted/50
+                ${!isCurrentMonthDate ? 'bg-muted/20 text-muted-foreground' : ''}
+                ${isTodayDate ? 'border-blue-500 border-2 bg-blue-50' : ''}
+              `}
+              onClick={() => onDateClick(date)}
+            >
+              {/* Date number */}
+              <div
+                className={`
+                  text-sm font-semibold mb-1
+                  ${isTodayDate ? 'text-blue-600' : ''}
+                  ${!isCurrentMonthDate ? 'text-muted-foreground' : ''}
+                `}
+              >
+                {date.getDate()}
+              </div>
+
+              {/* Events */}
+              <div className="space-y-1">
+                {dayEvents.slice(0, 3).map((event) => (
+                  <div
+                    key={event.id}
+                    className="text-xs px-1 py-0.5 rounded bg-blue-100 text-blue-800 truncate hover:bg-blue-200"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEventClick(event);
+                    }}
+                  >
+                    {event.start_time} {event.title}
+                  </div>
+                ))}
+                {dayEvents.length > 3 && (
+                  <div className="text-xs text-muted-foreground">
+                    +{dayEvents.length - 3} khác
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
