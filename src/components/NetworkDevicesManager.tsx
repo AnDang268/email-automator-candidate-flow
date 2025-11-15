@@ -263,90 +263,54 @@ export const NetworkDevicesManager = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Remove loadDevices dependency to avoid infinite loop
 
-  // Load devices from database
+  // Load devices from database with server-side pagination
   const loadDevices = useCallback(async () => {
     try {
       setLoading(true);
 
-      // Load from basic_assets table with NETWORK_DEVICE category
-      // Note: network_devices table was merged into basic_assets
-      const { data, error } = await supabase
+      // Calculate pagination range
+      const from = (currentPage - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      // Build query with filters
+      let query = supabase
         .from('basic_assets')
-        .select('*')
+        .select('*', { count: 'exact' })
         .eq('category', 'NETWORK_DEVICE')
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      // Apply status filter
+      if (statusFilter && statusFilter !== 'all') {
+        query = query.eq('status', statusFilter);
+      }
+
+      // Apply type filter
+      if (typeFilter && typeFilter !== 'all') {
+        query = query.eq('device_type', typeFilter);
+      }
+
+      // Apply search filter
+      if (searchTerm) {
+        query = query.or(`location.ilike.%${searchTerm}%,ip_address.ilike.%${searchTerm}%,wifi_name.ilike.%${searchTerm}%`);
+      }
+
+      const { data, count, error } = await query;
         
       if (error) {
         console.error('Error loading network devices:', error);
-        if (error.code === 'PGRST116') {
-          toast({
-            title: "Table Missing",
-            description: "Network devices table doesn't exist. Please contact admin to create it.",
-            variant: "destructive"
-          });
-        } else {
-          toast({
-            title: "Lỗi tải dữ liệu",
-            description: `Database error: ${error.message}`,
-            variant: "destructive"
-          });
-        }
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: `Database error: ${error.message}`,
+          variant: "destructive"
+        });
+        setDevices([]);
+        setTotalCount(0);
         return;
       }
-      
+
       setDevices(data || []);
-      
-      // If no devices exist, create sample data
-      if (!data || data.length === 0) {
-        const sampleDevices: Omit<NetworkDevice, 'id' | 'created_at' | 'updated_at' | 'created_by'>[] = [
-          {
-            location: 'Tầng 1 - Reception',
-            ip_address: '192.168.1.1',
-            admin_username: 'admin',
-            admin_password: '••••••••', // Security: Demo data - replace with secure password management
-            wifi_name: 'CompanyWiFi_1F',
-            wifi_password: '••••••••••••', // Security: Demo data - replace with secure password management
-            isp_provider: 'Viettel',
-            service_package: 'Fiber 500Mbps',
-            device_type: 'ROUTER',
-            status: 'ACTIVE',
-            monthly_cost: 1200000,
-            installation_date: '2024-01-15',
-            notes: 'Router chính cho tầng 1',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          {
-            id: '2',
-            location: 'Tầng 2 - IT Office',
-            ip_address: '192.168.2.1',
-            admin_username: 'admin',
-            admin_password: '••••••••••', // Security: Demo data - replace with secure password management
-            wifi_name: 'IT_Network_2F',
-            wifi_password: '••••••••••••', // Security: Demo data - replace with secure password management
-            isp_provider: 'FPT',
-            service_package: 'Enterprise 1Gbps',
-            device_type: 'ACCESS_POINT',
-            status: 'ACTIVE',
-            monthly_cost: 2500000,
-            installation_date: '2024-02-10',
-            notes: 'Access Point cho phòng IT',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }
-        ];
-        // Insert sample data into database
-        const { error: insertError } = await supabase
-          .from('basic_assets')
-          .insert(sampleDevices);
-          
-        if (insertError) {
-          console.error('Error inserting sample data:', insertError);
-        } else {
-          // Reload devices after insert
-          await loadDevices();
-        }
-      }
+      setTotalCount(count || 0);
     } catch (error) {
       console.error('Error loading network devices:', error);
       toast({
@@ -354,11 +318,88 @@ export const NetworkDevicesManager = () => {
         description: "Không thể tải danh sách thiết bị mạng",
         variant: "destructive"
       });
+      setDevices([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [currentPage, pageSize, statusFilter, typeFilter, searchTerm, toast]);
 
+  // Reset pagination and selection when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    setSelectedIds(new Set());
+  }, [searchTerm, statusFilter, typeFilter]);
+
+  // Bulk selection handlers
+  const handleSelectToggle = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === devices.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(devices.map(d => d.id)));
+    }
+  };
+
+  // Bulk delete handler
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const id of selectedIds) {
+        try {
+          const { error } = await supabase
+            .from('basic_assets')
+            .delete()
+            .eq('id', id);
+
+          if (error) throw error;
+          successCount++;
+        } catch (error) {
+          console.error(`Error deleting device ${id}:`, error);
+          errorCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        toast({
+          title: "Xóa thành công",
+          description: `Đã xóa ${successCount} thiết bị${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+        });
+      }
+
+      if (errorCount > 0 && successCount === 0) {
+        toast({
+          title: "Xóa thất bại",
+          description: `Không thể xóa ${errorCount} thiết bị`,
+          variant: "destructive"
+        });
+      }
+
+      setSelectedIds(new Set());
+      setShowBulkDeleteDialog(false);
+      await loadDevices();
+    } catch (error) {
+      console.error('Bulk delete error:', error);
+      toast({
+        title: "Lỗi xóa hàng loạt",
+        description: "Có lỗi xảy ra khi xóa thiết bị",
+        variant: "destructive"
+      });
+    }
+  };
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -496,19 +537,7 @@ export const NetworkDevicesManager = () => {
     });
   };
 
-  // Filter devices
-  const filteredDevices = devices.filter(device => {
-    const matchesSearch = 
-      device.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      device.ip_address.includes(searchTerm) ||
-      device.wifi_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      device.isp_provider.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === 'all' || device.status === statusFilter;
-    const matchesType = typeFilter === 'all' || device.device_type === typeFilter;
-    
-    return matchesSearch && matchesStatus && matchesType;
-  });
+  // Note: Filtering is now done server-side in loadDevices()
 
   // Get option info helpers
   const getStatusInfo = (status: string) => {
@@ -561,43 +590,39 @@ export const NetworkDevicesManager = () => {
 
       {/* Search and Filter */}
       <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Tìm kiếm thiết bị mạng..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border rounded-md bg-background"
-              >
-                <option value="all">Tất cả trạng thái</option>
-                {statusOptions.map(status => (
-                  <option key={status.value} value={status.value}>
-                    {status.icon} {status.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3 py-2 border rounded-md bg-background"
-              >
-                <option value="all">Tất cả loại thiết bị</option>
-                {deviceTypeOptions.map(type => (
-                  <option key={type.value} value={type.value}>
-                    {type.icon} {type.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <CardHeader>
+          <CardTitle>Tìm kiếm & Bộ lọc</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AssetTableHeader
+            searchValue={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Tìm kiếm thiết bị (vị trí, IP, WiFi)..."
+            filters={[
+              { value: 'all', label: 'Tất cả trạng thái' },
+              ...statusOptions.map(opt => ({ value: opt.value, label: opt.label }))
+            ]}
+            activeFilter={statusFilter}
+            onFilterChange={setStatusFilter}
+          />
+
+          {/* Additional type filter */}
+          <div className="mt-4">
+            <Label htmlFor="type-filter">Loại thiết bị</Label>
+            <select
+              id="type-filter"
+              title="Device type"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="w-full p-2 border border-gray-300 rounded-md min-h-[44px] md:min-h-[40px]"
+            >
+              <option value="all">Tất cả loại thiết bị</option>
+              {deviceTypeOptions.map(type => (
+                <option key={type.value} value={type.value}>
+                  {type.icon} {type.label}
+                </option>
+              ))}
+            </select>
           </div>
         </CardContent>
       </Card>
@@ -607,14 +632,33 @@ export const NetworkDevicesManager = () => {
         <CardHeader>
           <CardTitle>Danh Sách Thiết Bị Mạng</CardTitle>
           <CardDescription>
-            {filteredDevices.length} thiết bị được tìm thấy
+            Hiển thị {devices.length} thiết bị (Trang {currentPage} / {totalPages} - Tổng: {totalCount})
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {/* Bulk Actions Toolbar */}
+          <BulkActionToolbar
+            selectedCount={selectedIds.size}
+            totalCount={devices.length}
+            allSelected={selectedIds.size === devices.length && devices.length > 0}
+            onSelectAll={handleSelectAll}
+            onBulkDelete={() => setShowBulkDeleteDialog(true)}
+            itemName="thiết bị"
+          />
+
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[50px]">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.size === devices.length && devices.length > 0}
+                      onChange={handleSelectAll}
+                      className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                      aria-label="Select all devices"
+                    />
+                  </TableHead>
                   <TableHead>Vị trí</TableHead>
                   <TableHead>IP Address</TableHead>
                   <TableHead>WiFi Info</TableHead>
@@ -626,13 +670,29 @@ export const NetworkDevicesManager = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredDevices.map((device) => {
-                  const statusInfo = getStatusInfo(device.status);
-                  const typeInfo = getDeviceTypeInfo(device.device_type);
-                  
-                  return (
-                    <TableRow key={device.id}>
-                      <TableCell>
+                {devices.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                      Không có thiết bị nào được tìm thấy
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  devices.map((device) => {
+                    const statusInfo = getStatusInfo(device.status);
+                    const typeInfo = getDeviceTypeInfo(device.device_type);
+
+                    return (
+                      <TableRow key={device.id}>
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(device.id)}
+                            onChange={() => handleSelectToggle(device.id)}
+                            className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+                            aria-label={`Select ${device.location}`}
+                          />
+                        </TableCell>
+                        <TableCell>
                         <div className="flex items-center gap-2">
                           <MapPin className="h-4 w-4 text-muted-foreground" />
                           <span className="font-medium">{device.location}</span>
@@ -736,20 +796,48 @@ export const NetworkDevicesManager = () => {
                         </div>
                       </TableCell>
                     </TableRow>
-                  );
-                })}
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
-            
-            {filteredDevices.length === 0 && (
-              <div className="text-center py-8">
-                <Router className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground">Không tìm thấy thiết bị mạng nào</p>
-              </div>
-            )}
           </div>
+
+          {/* Pagination */}
+          <PaginationControls
+            currentPage={currentPage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            totalCount={totalCount}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(newSize) => {
+              setPageSize(newSize);
+              setCurrentPage(1);
+            }}
+          />
         </CardContent>
       </Card>
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xác nhận xóa hàng loạt</DialogTitle>
+            <DialogDescription>
+              Bạn có chắc chắn muốn xóa {selectedIds.size} thiết bị đã chọn?
+              Hành động này không thể hoàn tác.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkDeleteDialog(false)}>
+              Hủy
+            </Button>
+            <Button variant="destructive" onClick={handleBulkDelete}>
+              Xóa {selectedIds.size} thiết bị
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
