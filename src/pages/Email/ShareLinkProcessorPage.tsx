@@ -26,65 +26,6 @@ const ShareLinkProcessorPage = () => {
         </div>
       </div>
 
-      {/* Enhanced Features Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="border-gray-200 hover:border-gray-300 transition-colors">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gray-100 rounded-lg">
-                <Link2 className="h-5 w-5 text-gray-700" />
-              </div>
-              <div>
-                <p className="font-semibold text-gray-900">Single Processing</p>
-                <p className="text-sm text-gray-600">Process one link at a time</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-gray-200 hover:border-gray-300 transition-colors">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gray-100 rounded-lg">
-                <Bot className="h-5 w-5 text-gray-700" />
-              </div>
-              <div>
-                <p className="font-semibold text-gray-900">Batch Processing</p>
-                <p className="text-sm text-gray-600">Process multiple links together</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-gray-200 hover:border-gray-300 transition-colors">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gray-100 rounded-lg">
-                <FileText className="h-5 w-5 text-gray-700" />
-              </div>
-              <div>
-                <p className="font-semibold text-gray-900">Multiple Formats</p>
-                <p className="text-sm text-gray-600">Markdown, DOCX, PDF output</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-gray-200 hover:border-gray-300 transition-colors">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gray-100 rounded-lg">
-                <Upload className="h-5 w-5 text-gray-700" />
-              </div>
-              <div>
-                <p className="font-semibold text-gray-900">Custom GPT Ready</p>
-                <p className="text-sm text-gray-600">Knowledge files for ChatGPT</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* ShareLink Processor Component */}
       <ShareLinkErrorBoundary>
         <ShareLinkProcessor 
