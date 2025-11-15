@@ -8,13 +8,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { 
-  History, 
-  ExternalLink, 
-  Download, 
+import {
+  History,
+  ExternalLink,
   FileText,
   BarChart3,
-  Calendar,
   Globe
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -240,9 +238,6 @@ export default function ShareLinkHistory({
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline">{file.export_format}</Badge>
-                    <Button variant="outline" size="sm" onClick={() => window.open(file.file_url, '_blank')}>
-                      <Download className="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
               ))}
@@ -252,6 +247,9 @@ export default function ShareLinkHistory({
                 </div>
               )}
             </div>
+            <p className="text-xs text-muted-foreground mt-4 text-center">
+              💡 Tip: Download files immediately after processing. History shows records only.
+            </p>
           </CardContent>
         </Card>
       )}
@@ -304,28 +302,19 @@ export default function ShareLinkHistory({
                       variant="outline"
                       size="sm"
                       onClick={() => window.open(doc.source_url, '_blank')}
+                      title="View original source"
                     >
                       <ExternalLink className="h-4 w-4" />
                     </Button>
-                    {doc.file_urls && Object.keys(doc.file_urls).length > 0 && (
-                      <div className="flex gap-1">
-                        {Object.entries(doc.file_urls).map(([format, url]) => (
-                          <Button
-                            key={format}
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.open(url, '_blank')}
-                            className="text-xs px-2"
-                          >
-                            {format.toUpperCase()}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 </div>
               ))}
             </div>
+          )}
+          {documents.length > 0 && (
+            <p className="text-xs text-muted-foreground mt-4 text-center">
+              💡 Tip: Download files immediately after processing. History shows processing records only.
+            </p>
           )}
         </CardContent>
       </Card>
