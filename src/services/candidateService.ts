@@ -156,48 +156,53 @@ export class CandidateService {
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      // ⚡ OPTIMIZED: Single query with JOIN instead of N+1
-      // Build query with applications joined
+      // ⚡ OPTIMIZED: Query from applications table to enable status filtering at DB level
+      // Build query with candidates joined
       let query = supabase
-        .from("candidates")
+        .from("applications")
         .select(`
           *,
-          applications!candidate_id (*)
+          candidates!candidate_id (*)
         `, { count: 'exact' });
 
       // ⭐ SERVER-SIDE FILTERS (before pagination for correct counts)
 
-      // Apply source filter
-      if (sourceFilter && sourceFilter !== 'all') {
-        query = query.eq('source', sourceFilter);
-      }
-
-      // Apply search filter (optimized with lowercase indexes)
-      if (searchTerm && searchTerm.trim() !== '') {
-        query = query.or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`);
+      // Apply status filter at database level
+      if (statusFilter && statusFilter !== 'all') {
+        query = query.eq('status', statusFilter);
       }
 
       // Apply position filter at database level
       if (positionFilter && positionFilter !== 'all') {
-        // Filter via application position or suggested_position
-        query = query.or(`applications.position.ilike.%${positionFilter}%,suggested_position.ilike.%${positionFilter}%`);
+        query = query.ilike('position', `%${positionFilter}%`);
+      }
+
+      // Apply source filter via candidate
+      if (sourceFilter && sourceFilter !== 'all') {
+        query = query.eq('candidates.source', sourceFilter);
+      }
+
+      // Apply search filter (optimized with lowercase indexes)
+      if (searchTerm && searchTerm.trim() !== '') {
+        query = query.or(`candidates.full_name.ilike.%${searchTerm}%,candidates.email.ilike.%${searchTerm}%`);
       }
 
       // Apply sorting and pagination
+      // Sort by application created_at to get latest applications first
       query = query
-        .order(sortBy, { ascending: sortOrder === 'asc' })
+        .order('created_at', { ascending: sortOrder === 'asc' })
         .range(from, to);
 
-      const { data: candidatesRaw, error: candidatesError, count } = await query;
+      const { data: applicationsRaw, error: candidatesError, count } = await query;
 
       if (candidatesError) {
-        console.error('❌ CandidateService: Error fetching paginated candidates:', candidatesError);
+        console.error('❌ CandidateService: Error fetching paginated applications:', candidatesError);
         throw candidatesError;
       }
 
-      console.log(`✅ CandidateService: Fetched ${candidatesRaw?.length || 0} candidates with JOIN (total: ${count})`);
+      console.log(`✅ CandidateService: Fetched ${applicationsRaw?.length || 0} applications with JOIN (total: ${count})`);
 
-      if (!candidatesRaw || candidatesRaw.length === 0) {
+      if (!applicationsRaw || applicationsRaw.length === 0) {
         return {
           success: true,
           data: [],
@@ -208,39 +213,18 @@ export class CandidateService {
         };
       }
 
-      // ⚡ Map candidates with their applications (already joined, no additional query)
-      let candidatesWithApplications: CandidateWithApplication[] = candidatesRaw.map((candidate: any) => {
-        const candidateApplications = candidate.applications || [];
-        // Sort by created_at desc to get the latest
-        const latestApplication = candidateApplications.length > 0
-          ? candidateApplications.sort((a: any, b: any) =>
-              new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            )[0]
-          : null;
+      // ⚡ Map applications to candidates with their application data
+      const candidatesWithApplications: CandidateWithApplication[] = applicationsRaw.map((application: any) => {
+        const candidateData = application.candidates;
 
-        // Remove applications array from candidate object
-        const { applications, ...candidateData } = candidate;
+        // Remove candidates object from application
+        const { candidates, ...applicationData } = application;
 
         return {
           ...candidateData,
-          application: latestApplication,
+          application: applicationData,
         };
       });
-
-      // ⭐ CRITICAL: Tab "Ứng Viên" ONLY shows candidates WITH applications
-      candidatesWithApplications = candidatesWithApplications.filter(c =>
-        c.application !== null && c.application !== undefined
-      );
-
-      console.log(`📊 After application filter: ${candidatesWithApplications.length} candidates WITH applications`);
-
-      // ⭐ Apply status filter (server-side would be better but requires complex query)
-      if (statusFilter && statusFilter !== 'all') {
-        candidatesWithApplications = candidatesWithApplications.filter(c =>
-          c.application?.status === statusFilter
-        );
-        console.log(`📊 After status filter (${statusFilter}): ${candidatesWithApplications.length} candidates`);
-      }
 
       // Use actual count from database
       const total = count || 0;
