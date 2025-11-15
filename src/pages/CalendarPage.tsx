@@ -165,8 +165,9 @@ export default function CalendarPage() {
   /**
    * Handle event created
    */
-  const handleEventCreated = (event: CalendarEvent) => {
-    setEvents([...events, event]);
+  const handleEventCreated = async (event: CalendarEvent) => {
+    // Reload events from database to ensure we have the latest data
+    await loadEvents();
     toast({
       title: 'Thành công',
       description: 'Sự kiện đã được tạo',
@@ -176,8 +177,9 @@ export default function CalendarPage() {
   /**
    * Handle event updated
    */
-  const handleEventUpdated = (updatedEvent: CalendarEvent) => {
-    setEvents(events.map(e => (e.id === updatedEvent.id ? updatedEvent : e)));
+  const handleEventUpdated = async (updatedEvent: CalendarEvent) => {
+    // Reload events from database to ensure we have the latest data
+    await loadEvents();
     toast({
       title: 'Thành công',
       description: 'Sự kiện đã được cập nhật',
@@ -187,8 +189,9 @@ export default function CalendarPage() {
   /**
    * Handle event deleted
    */
-  const handleEventDeleted = (eventId: string) => {
-    setEvents(events.filter(e => e.id !== eventId));
+  const handleEventDeleted = async (eventId: string) => {
+    // Reload events from database to ensure we have the latest data
+    await loadEvents();
     toast({
       title: 'Thành công',
       description: 'Sự kiện đã được xóa',
