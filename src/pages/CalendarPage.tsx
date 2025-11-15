@@ -165,6 +165,16 @@ export default function CalendarPage() {
   };
 
   /**
+   * Handle Google Calendar connection changed
+   * Reload events after connection/disconnection
+   */
+  const handleGoogleConnectionChanged = async () => {
+    await checkGoogleConnection();
+    // Reload events to reflect sync status
+    await loadEvents();
+  };
+
+  /**
    * Handle event created
    */
   const handleEventCreated = async (event: CalendarEvent) => {
@@ -416,7 +426,7 @@ export default function CalendarPage() {
       <GoogleCalendarSettings
         open={settingsDialogOpen}
         onOpenChange={setSettingsDialogOpen}
-        onConnectionChanged={checkGoogleConnection}
+        onConnectionChanged={handleGoogleConnectionChanged}
       />
 
       <CalendarSharingDialog

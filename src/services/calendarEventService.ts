@@ -34,6 +34,9 @@ export interface CalendarEvent {
   location?: string;
   meeting_link?: string;
   meeting_room_id?: string;
+  organizer_id?: string;
+  organizer_name?: string;
+  organizer_email?: string;
   attendees?: CalendarEventAttendee[];
   reminders?: Array<{
     minutes_before: number;
@@ -83,6 +86,13 @@ export class CalendarEventService {
         return { success: false, error: 'User not authenticated' };
       }
 
+      // Get user profile for organizer info
+      const { data: userProfile } = await supabase
+        .from('users')
+        .select('full_name, email')
+        .eq('id', user.id)
+        .single();
+
       // Check room availability if room is specified
       if (event.meeting_room_id) {
         const availability = await this.checkRoomAvailability(
@@ -114,6 +124,9 @@ export class CalendarEventService {
         location: event.location,
         meeting_link: event.meeting_link,
         meeting_room_id: event.meeting_room_id,
+        organizer_id: user.id,
+        organizer_name: userProfile?.full_name || user.email || 'Unknown',
+        organizer_email: userProfile?.email || user.email || '',
         attendees: event.attendees || [],
         reminders: event.reminders || [],
         recurrence_rule: event.recurrence_rule,
