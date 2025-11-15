@@ -70,6 +70,7 @@ const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateMana
 // Calendar Management
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
 const GoogleCalendarCallback = lazy(() => import("./pages/GoogleCalendarCallback"));
+const FixCalendarEventsPage = lazy(() => import("./pages/FixCalendarEventsPage"));
 
 const queryClient = new QueryClient();
 
@@ -422,6 +423,19 @@ const App = () => {
                     <Suspense fallback={<PageLoading message="Đang xử lý kết nối Google Calendar..." />}>
                       <GoogleCalendarCallback />
                     </Suspense>
+                  }
+                />
+                {/* Temporary Admin: Fix Calendar Events */}
+                <Route
+                  path="/fix-calendar-events"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải trang sửa lỗi..." />}>
+                          <FixCalendarEventsPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
                   }
                 />
                 {/* Missing voting sub-routes */}
