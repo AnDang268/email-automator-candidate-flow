@@ -1,5 +1,14 @@
 project_id = "gfsokdunlgahmjdarwaf"
 
+[auth]
+# Enable leaked password protection via HaveIBeenPwned
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.password_requirements]
+min_length = 8
+check_leaked_passwords = true
+
 [functions.parse-cv]
 verify_jwt = false
 
