@@ -246,12 +246,16 @@ export abstract class ContentExtractor {
 
   private async fetchViaEdgeFunction(url: string): Promise<Response> {
     console.log('⚡ Edge Function: Starting...', { url });
-    
-    // Check if we should skip edge functions (for development/local testing)
-    const skipEdgeFunctions = import.meta.env.DEV || !import.meta.env.VITE_SUPABASE_URL;
-    if (skipEdgeFunctions) {
-      console.log('⚠️ Skipping Edge Functions (development mode or missing config)');
-      throw new Error('Edge functions not available in development mode');
+
+    // Check if Supabase is configured
+    if (!import.meta.env.VITE_SUPABASE_URL) {
+      console.warn('⚠️ Supabase not configured, using fallback extraction');
+      throw new Error('Edge functions not available: Supabase not configured');
+    }
+
+    // In development mode, warn but still try to use edge function
+    if (import.meta.env.DEV) {
+      console.warn('⚠️ Running in development mode - edge function may not work');
     }
     
     try {
