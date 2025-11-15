@@ -219,7 +219,10 @@ COMMENT ON TRIGGER trigger_sync_candidate_status_from_application
 -- (No new policy needed - existing SELECT policies cover this)
 
 -- Users can update candidate status manually
-CREATE POLICY IF NOT EXISTS candidates_update_status_policy
+-- Drop policy if exists, then create
+DROP POLICY IF EXISTS candidates_update_status_policy ON public.candidates;
+
+CREATE POLICY candidates_update_status_policy
   ON public.candidates
   FOR UPDATE
   USING (auth.uid() IS NOT NULL)

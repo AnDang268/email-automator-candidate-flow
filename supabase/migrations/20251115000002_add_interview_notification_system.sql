@@ -103,7 +103,7 @@ RETURNS TABLE (
   candidate_name TEXT,
   candidate_email TEXT,
   candidate_phone TEXT,
-  position TEXT,
+  job_position TEXT,
   interview_round TEXT,
   interview_stage VARCHAR(50),
   interviewer_id UUID,
