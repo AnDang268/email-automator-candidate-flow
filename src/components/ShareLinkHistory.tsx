@@ -273,7 +273,15 @@ export default function ShareLinkHistory({
             </div>
           ) : (
             <div className="space-y-3">
-              {documents.map((doc) => (
+              {documents
+                .filter((doc, index, self) =>
+                  // Remove duplicates based on source_url and title
+                  index === self.findIndex((d) =>
+                    d.source_url === doc.source_url && d.title === doc.title
+                  )
+                )
+                .slice(0, 5) // Only show 5 most recent
+                .map((doc) => (
                 <div key={doc.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
@@ -292,8 +300,8 @@ export default function ShareLinkHistory({
                     )}
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       size="sm"
                       onClick={() => window.open(doc.source_url, '_blank')}
                     >
