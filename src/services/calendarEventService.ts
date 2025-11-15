@@ -555,10 +555,17 @@ export class CalendarEventService {
     try {
       console.log('📅 Creating calendar event from interview:', interviewScheduleId);
 
-      // Get interview schedule details
+      // Get interview schedule details with candidate info
       const { data: interview, error: fetchError } = await supabase
         .from('interview_schedules')
-        .select('*')
+        .select(`
+          *,
+          candidates (
+            full_name,
+            email,
+            position_applied
+          )
+        `)
         .eq('id', interviewScheduleId)
         .single();
 
@@ -566,23 +573,38 @@ export class CalendarEventService {
         return { success: false, error: 'Interview schedule not found' };
       }
 
+      // Extract candidate data
+      const candidate = interview.candidates as any;
+      const candidateName = candidate?.full_name || 'Ứng viên';
+      const candidateEmail = candidate?.email;
+      const position = candidate?.position_applied || 'Vị trí ứng tuyển';
+
+      // Map interview round to Vietnamese label
+      const roundLabels = {
+        interview_r1: 'Vòng 1',
+        interview_r2: 'Vòng 2'
+      };
+      const roundLabel = roundLabels[interview.interview_round as keyof typeof roundLabels] || interview.interview_round;
+
       // Create calendar event
       const event: CalendarEvent = {
-        title: `Phỏng vấn: ${interview.candidate_name} - ${interview.position}`,
+        title: `Phỏng vấn ${roundLabel}: ${candidateName} - ${position}`,
         description: `
-**Ứng viên**: ${interview.candidate_name}
-**Vị trí**: ${interview.position}
-**Vòng phỏng vấn**: ${interview.interview_round}
+**Ứng viên**: ${candidateName}
+**Vị trí**: ${position}
+**Vòng phỏng vấn**: ${roundLabel}
 **Người phỏng vấn**: ${interview.interviewer_name}
+**Thời gian**: ${interview.duration_minutes} phút
+**Hình thức**: ${interview.location_type}
 
 ${interview.notes ? `**Ghi chú**: ${interview.notes}` : ''}
         `.trim(),
         event_type: 'interview',
-        start_date: interview.interview_date,
-        start_time: interview.interview_time,
-        end_date: interview.interview_date,
-        end_time: this.calculateEndTime(interview.interview_time, interview.duration_minutes),
-        location: interview.interview_location,
+        start_date: interview.scheduled_date,
+        start_time: interview.scheduled_time,
+        end_date: interview.scheduled_date,
+        end_time: this.calculateEndTime(interview.scheduled_time, interview.duration_minutes),
+        location: interview.location,
         meeting_link: interview.meeting_link,
         attendees: [
           {
@@ -590,11 +612,11 @@ ${interview.notes ? `**Ghi chú**: ${interview.notes}` : ''}
             name: interview.interviewer_name,
             status: 'pending'
           },
-          ...(interview.candidate_email
+          ...(candidateEmail
             ? [
                 {
-                  email: interview.candidate_email,
-                  name: interview.candidate_name,
+                  email: candidateEmail,
+                  name: candidateName,
                   status: 'pending' as const
                 }
               ]
