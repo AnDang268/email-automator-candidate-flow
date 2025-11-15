@@ -462,15 +462,6 @@ export const BasicAssetsManager = () => {
     return categoryOptions.find(opt => opt.value === category) || categoryOptions[categoryOptions.length - 1];
   };
 
-  // Statistics (calculated from current page only for performance)
-  const stats = {
-    total: totalCount,
-    active: assets.filter(a => a.status === 'ACTIVE').length,
-    maintenance: assets.filter(a => a.status === 'MAINTENANCE').length,
-    retired: assets.filter(a => a.status === 'RETIRED').length,
-    totalValue: assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0),
-  };
-
   // Filter options for AssetTableHeader
   const filterOptions: FilterOption[] = [
     { value: 'all', label: 'Tất cả', count: totalCount },
@@ -505,52 +496,6 @@ export const BasicAssetsManager = () => {
             Thêm Tài Sản
           </HeaderActionButton>
         </HeaderActionButtonGroup>
-      </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold">{stats.total}</div>
-              <div className="text-sm text-muted-foreground">Tổng số</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-              <div className="text-sm text-muted-foreground">Hoạt động</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-600">{stats.maintenance}</div>
-              <div className="text-sm text-muted-foreground">Bảo trì</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">{stats.retired}</div>
-              <div className="text-sm text-muted-foreground">Ngừng dùng</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {(stats.totalValue / 1000000).toFixed(1)}M
-              </div>
-              <div className="text-sm text-muted-foreground">Giá trị (VND)</div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Search and Filter */}

@@ -519,15 +519,6 @@ export const NetworkDevicesManager = () => {
     return deviceTypeOptions.find(opt => opt.value === type) || deviceTypeOptions[deviceTypeOptions.length - 1];
   };
 
-  // Statistics
-  const stats = {
-    total: devices.length,
-    active: devices.filter(d => d.status === 'ACTIVE').length,
-    maintenance: devices.filter(d => d.status === 'MAINTENANCE').length,
-    offline: devices.filter(d => d.status === 'OFFLINE').length,
-    totalCost: devices.reduce((sum, d) => sum + (d.monthly_cost || 0), 0),
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -566,53 +557,6 @@ export const NetworkDevicesManager = () => {
             Làm mới
           </HeaderActionButton>
         </HeaderActionButtonGroup>
-      </div>
-
-
-      {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold">{stats.total}</div>
-              <div className="text-sm text-muted-foreground">Tổng thiết bị</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-              <div className="text-sm text-muted-foreground">Hoạt động</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-600">{stats.maintenance}</div>
-              <div className="text-sm text-muted-foreground">Bảo trì</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">{stats.offline}</div>
-              <div className="text-sm text-muted-foreground">Offline</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {(stats.totalCost / 1000000).toFixed(1)}M
-              </div>
-              <div className="text-sm text-muted-foreground">Chi phí/tháng</div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Search and Filter */}
