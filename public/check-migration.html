@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kiểm tra Migration Calendar Sharing</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #333;
+      border-bottom: 2px solid #4CAF50;
+      padding-bottom: 10px;
+    }
+    .test-item {
+      margin: 20px 0;
+      padding: 15px;
+      border-left: 4px solid #ccc;
+      background: #f9f9f9;
+    }
+    .test-item.success {
+      border-left-color: #4CAF50;
+      background: #f1f8f4;
+    }
+    .test-item.error {
+      border-left-color: #f44336;
+      background: #fef1f0;
+    }
+    .test-item.running {
+      border-left-color: #2196F3;
+      background: #e3f2fd;
+    }
+    .status {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .status.success { color: #4CAF50; }
+    .status.error { color: #f44336; }
+    .status.running { color: #2196F3; }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    pre {
+      background: #f5f5f5;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    .instructions {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      padding: 15px;
+      border-radius: 4px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧪 Kiểm tra Migration Calendar Sharing</h1>
+
+    <p>Công cụ này sẽ kiểm tra xem migration calendar sharing đã được áp dụng chưa.</p>
+
+    <button id="runTest" onclick="runTests()">Chạy kiểm tra</button>
+
+    <div id="results"></div>
+
+    <div id="instructions" class="instructions" style="display:none;">
+      <h3>📋 Cách áp dụng migration:</h3>
+      <ol>
+        <li>Mở Supabase Dashboard: <a href="https://supabase.com/dashboard" target="_blank">https://supabase.com/dashboard</a></li>
+        <li>Chọn project của bạn</li>
+        <li>Vào <strong>SQL Editor</strong> (menu bên trái)</li>
+        <li>Tạo query mới và copy nội dung file: <code>supabase/migrations/20251115120000_add_calendar_sharing.sql</code></li>
+        <li>Chạy query</li>
+        <li>Quay lại trang này và chạy lại kiểm tra</li>
+      </ol>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    // Get Supabase config from environment or use defaults
+    const supabaseUrl = import.meta.env?.VITE_SUPABASE_URL || window.location.origin.replace(/:(\d+)/, '') || '';
+    const supabaseAnonKey = import.meta.env?.VITE_SUPABASE_ANON_KEY || '';
+
+    let supabase;
+
+    window.runTests = async function() {
+      const resultsDiv = document.getElementById('results');
+      const runButton = document.getElementById('runTest');
+      const instructionsDiv = document.getElementById('instructions');
+
+      resultsDiv.innerHTML = '';
+      runButton.disabled = true;
+      instructionsDiv.style.display = 'none';
+
+      // Initialize Supabase client
+      try {
+        // Try to get config from meta tags or window object
+        const urlMeta = document.querySelector('meta[name="supabase-url"]');
+        const keyMeta = document.querySelector('meta[name="supabase-anon-key"]');
+
+        const url = urlMeta?.content || window.__SUPABASE_URL__ || supabaseUrl;
+        const key = keyMeta?.content || window.__SUPABASE_ANON_KEY__ || supabaseAnonKey;
+
+        if (!url || !key) {
+          resultsDiv.innerHTML = `
+            <div class="test-item error">
+              <div class="status error">❌ Lỗi cấu hình</div>
+              <p>Không tìm thấy SUPABASE_URL hoặc SUPABASE_ANON_KEY</p>
+              <p>Vui lòng thêm vào file .env:</p>
+              <pre>VITE_SUPABASE_URL=your_url
+VITE_SUPABASE_ANON_KEY=your_key</pre>
+            </div>
+          `;
+          runButton.disabled = false;
+          return;
+        }
+
+        supabase = createClient(url, key);
+      } catch (error) {
+        resultsDiv.innerHTML = `
+          <div class="test-item error">
+            <div class="status error">❌ Lỗi khởi tạo Supabase</div>
+            <p>${error.message}</p>
+          </div>
+        `;
+        runButton.disabled = false;
+        return;
+      }
+
+      let allSuccess = true;
+
+      // Test 1: calendar_shares table
+      await runTest(
+        'Kiểm tra bảng calendar_shares',
+        async () => {
+          const { data, error } = await supabase
+            .from('calendar_shares')
+            .select('id')
+            .limit(1);
+
+          if (error) throw error;
+          return 'Bảng calendar_shares tồn tại';
+        }
+      );
+
+      // Test 2: my_shared_calendars view
+      await runTest(
+        'Kiểm tra view my_shared_calendars',
+        async () => {
+          const { data, error } = await supabase
+            .from('my_shared_calendars')
+            .select('id')
+            .limit(1);
+
+          if (error) throw error;
+          return 'View my_shared_calendars tồn tại';
+        }
+      );
+
+      // Test 3: calendars_shared_with_me view
+      await runTest(
+        'Kiểm tra view calendars_shared_with_me',
+        async () => {
+          const { data, error } = await supabase
+            .from('calendars_shared_with_me')
+            .select('id')
+            .limit(1);
+
+          if (error) throw error;
+          return 'View calendars_shared_with_me tồn tại';
+        }
+      );
+
+      // Test 4: get_accessible_calendar_events RPC
+      await runTest(
+        'Kiểm tra function get_accessible_calendar_events',
+        async () => {
+          const testUserId = '00000000-0000-0000-0000-000000000000';
+          const { data, error } = await supabase
+            .rpc('get_accessible_calendar_events', {
+              user_uuid: testUserId,
+              start_date_param: '2025-01-01',
+              end_date_param: '2025-12-31'
+            });
+
+          if (error) throw error;
+          return `Function tồn tại và hoạt động (tìm thấy ${data?.length || 0} events)`;
+        }
+      );
+
+      // Test 5: calendar_events table
+      await runTest(
+        'Kiểm tra bảng calendar_events',
+        async () => {
+          const { data, error } = await supabase
+            .from('calendar_events')
+            .select('id, title')
+            .limit(5);
+
+          if (error) throw error;
+          return `Bảng calendar_events có ${data?.length || 0} events`;
+        }
+      );
+
+      runButton.disabled = false;
+
+      async function runTest(title, testFn) {
+        const testDiv = document.createElement('div');
+        testDiv.className = 'test-item running';
+        testDiv.innerHTML = `
+          <div class="status running">⏳ ${title}</div>
+          <p>Đang kiểm tra...</p>
+        `;
+        resultsDiv.appendChild(testDiv);
+
+        try {
+          const result = await testFn();
+          testDiv.className = 'test-item success';
+          testDiv.innerHTML = `
+            <div class="status success">✅ ${title}</div>
+            <p>${result}</p>
+          `;
+        } catch (error) {
+          allSuccess = false;
+          testDiv.className = 'test-item error';
+          testDiv.innerHTML = `
+            <div class="status error">❌ ${title}</div>
+            <p><strong>Lỗi:</strong> ${error.message}</p>
+            ${error.details ? `<pre>${JSON.stringify(error.details, null, 2)}</pre>` : ''}
+          `;
+          instructionsDiv.style.display = 'block';
+        }
+      }
+
+      // Summary
+      const summaryDiv = document.createElement('div');
+      summaryDiv.className = allSuccess ? 'test-item success' : 'test-item error';
+      summaryDiv.innerHTML = `
+        <div class="status ${allSuccess ? 'success' : 'error'}">
+          ${allSuccess ? '✅ Migration đã được áp dụng thành công!' : '❌ Migration chưa được áp dụng hoàn toàn'}
+        </div>
+      `;
+      resultsDiv.appendChild(summaryDiv);
+
+      if (!allSuccess) {
+        instructionsDiv.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>
