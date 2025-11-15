@@ -561,6 +561,179 @@ export class RoutingTemplateService {
   }
 
   // ==========================================================================
+  // Get Templates with Pagination
+  // ==========================================================================
+
+  /**
+   * Get routing templates with server-side pagination and filters
+   */
+  static async getTemplatesPaginated(params: {
+    page?: number;
+    pageSize?: number;
+    sortBy?: 'created_at' | 'name' | 'updated_at';
+    sortOrder?: 'asc' | 'desc';
+    searchTerm?: string;
+    departmentFilter?: number | 'all';
+    activeFilter?: 'all' | 'active' | 'inactive';
+  }): Promise<ServiceResult<RoutingTemplate[]> & { total?: number; totalPages?: number; page?: number; pageSize?: number }> {
+    try {
+      const {
+        page = 1,
+        pageSize = 20,
+        sortBy = 'created_at',
+        sortOrder = 'desc',
+        searchTerm,
+        departmentFilter,
+        activeFilter
+      } = params;
+
+      console.log(`🔍 RoutingTemplateService: Fetching paginated templates (page ${page}, size ${pageSize})`);
+
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      // Build query with count
+      let query = supabase
+        .from('routing_templates')
+        .select('*', { count: 'exact' });
+
+      // Apply search filter
+      if (searchTerm && searchTerm.trim() !== '') {
+        query = query.or(`name.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%`);
+      }
+
+      // Apply department filter
+      if (departmentFilter && departmentFilter !== 'all') {
+        query = query.eq('department_id', departmentFilter);
+      }
+
+      // Apply active filter
+      if (activeFilter === 'active') {
+        query = query.eq('is_active', true);
+      } else if (activeFilter === 'inactive') {
+        query = query.eq('is_active', false);
+      }
+      // 'all' means no filter on is_active
+
+      // Apply sorting and pagination
+      query = query
+        .order(sortBy, { ascending: sortOrder === 'asc' })
+        .range(from, to);
+
+      const { data, error, count } = await query;
+
+      if (error) throw error;
+
+      console.log(`✅ RoutingTemplateService: Fetched ${data?.length || 0} templates (total: ${count})`);
+
+      return {
+        success: true,
+        data: data || [],
+        total: count || 0,
+        page,
+        pageSize,
+        totalPages: Math.ceil((count || 0) / pageSize),
+        message: `Loaded ${data?.length || 0} routing templates`
+      };
+
+    } catch (error) {
+      console.error('[RoutingTemplateService] Error loading paginated templates:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to load templates',
+        data: [],
+        total: 0,
+        page: 1,
+        pageSize: 20,
+        totalPages: 0
+      };
+    }
+  }
+
+  // ==========================================================================
+  // Bulk Delete Templates
+  // ==========================================================================
+
+  /**
+   * Delete multiple routing templates
+   * Returns list of failed deletions
+   */
+  static async bulkDeleteTemplates(
+    templateIds: string[]
+  ): Promise<ServiceResult<{ failed: { id: string; name: string; reason: string }[] }>> {
+    try {
+      console.log(`🗑️ RoutingTemplateService: Bulk deleting ${templateIds.length} templates`);
+
+      const failed: { id: string; name: string; reason: string }[] = [];
+
+      // Get template details first
+      const { data: templates, error: fetchError } = await supabase
+        .from('routing_templates')
+        .select('id, name')
+        .in('id', templateIds);
+
+      if (fetchError) throw fetchError;
+
+      // Check each template for candidates
+      for (const template of templates || []) {
+        const { count, error: countError } = await supabase
+          .from('candidates')
+          .select('id', { count: 'exact', head: true })
+          .eq('routing_template_id', template.id);
+
+        if (countError) {
+          failed.push({
+            id: template.id,
+            name: template.name,
+            reason: 'Không thể kiểm tra ứng viên'
+          });
+          continue;
+        }
+
+        if (count && count > 0) {
+          failed.push({
+            id: template.id,
+            name: template.name,
+            reason: `Đang được sử dụng bởi ${count} ứng viên`
+          });
+          continue;
+        }
+
+        // Safe to delete
+        const { error: deleteError } = await supabase
+          .from('routing_templates')
+          .delete()
+          .eq('id', template.id);
+
+        if (deleteError) {
+          failed.push({
+            id: template.id,
+            name: template.name,
+            reason: 'Lỗi khi xóa'
+          });
+        }
+      }
+
+      const successCount = templateIds.length - failed.length;
+      console.log(`✅ RoutingTemplateService: Deleted ${successCount}/${templateIds.length} templates`);
+
+      return {
+        success: true,
+        data: { failed },
+        message: `Đã xóa ${successCount} template(s)${failed.length > 0 ? `, ${failed.length} thất bại` : ''}`
+      };
+
+    } catch (error) {
+      console.error('[RoutingTemplateService] Error bulk deleting templates:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to bulk delete templates',
+        data: { failed: [] }
+      };
+    }
+  }
+
+  // ==========================================================================
   // Assign Routing Template to Candidate
   // ==========================================================================
 
