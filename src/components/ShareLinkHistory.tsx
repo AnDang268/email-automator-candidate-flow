@@ -43,12 +43,6 @@ export default function ShareLinkHistory({
   const { user } = useAuth();
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (user) {
-      loadUserData();
-    }
-  }, [user, loadUserData]);
-
   const loadUserData = useCallback(async () => {
     if (!user) return;
 
@@ -80,16 +74,16 @@ export default function ShareLinkHistory({
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to load data';
-      
+
       // Check if it's a database connection error
-      const isDatabaseError = errorMessage.includes('relation') || 
-                             errorMessage.includes('connection') || 
+      const isDatabaseError = errorMessage.includes('relation') ||
+                             errorMessage.includes('connection') ||
                              errorMessage.includes('database') ||
                              errorMessage.includes('SASL') ||
                              errorMessage.includes('not exist');
-      
+
       setError(isDatabaseError ? 'Database connection unavailable' : errorMessage);
-      
+
       // Only show toast for non-database errors to avoid spam
       if (!isDatabaseError) {
         toast({
@@ -102,6 +96,12 @@ export default function ShareLinkHistory({
       setIsLoading(false);
     }
   }, [user, maxItems, toast]);
+
+  useEffect(() => {
+    if (user) {
+      loadUserData();
+    }
+  }, [user, loadUserData]);
 
   const getPlatformColor = (platform: string): string => {
     const colors: Record<string, string> = {
