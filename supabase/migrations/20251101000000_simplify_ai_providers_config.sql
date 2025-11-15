@@ -232,7 +232,9 @@ ON CONFLICT (key) DO UPDATE SET
   updated_at = now();
 
 -- Step 4: Create view for easy querying (optional but helpful)
-CREATE OR REPLACE VIEW ai_providers_config AS
+-- Using SECURITY INVOKER to enforce RLS policies of the querying user
+CREATE OR REPLACE VIEW ai_providers_config
+WITH (security_invoker=true) AS
 SELECT
   SPLIT_PART(key, '.', 3) AS provider_id,
   SPLIT_PART(key, '.', 4) AS setting,

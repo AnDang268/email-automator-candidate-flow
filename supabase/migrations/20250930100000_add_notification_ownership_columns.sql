@@ -134,7 +134,9 @@ CREATE INDEX IF NOT EXISTS idx_network_devices_critical ON network_devices(criti
 -- ========== CREATE VIEW FOR EMAIL NOTIFICATIONS ==========
 
 -- View: Contracts expiring soon (need to send emails)
-CREATE OR REPLACE VIEW contracts_expiring_soon AS
+-- Using SECURITY INVOKER to enforce RLS policies of the querying user
+CREATE OR REPLACE VIEW contracts_expiring_soon
+WITH (security_invoker=true) AS
 SELECT
     c.id,
     c.contract_number,
@@ -167,7 +169,9 @@ COMMENT ON VIEW contracts_expiring_soon IS 'Contracts that need expiry notificat
 
 
 -- View: Assets with warranty expiring
-CREATE OR REPLACE VIEW assets_warranty_expiring AS
+-- Using SECURITY INVOKER to enforce RLS policies of the querying user
+CREATE OR REPLACE VIEW assets_warranty_expiring
+WITH (security_invoker=true) AS
 SELECT
     a.id,
     a.asset_code,

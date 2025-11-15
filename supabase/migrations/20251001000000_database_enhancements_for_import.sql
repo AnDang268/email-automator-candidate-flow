@@ -282,7 +282,9 @@ COMMENT ON COLUMN asset_history.event_type IS 'Type of event that occurred';
 
 -- Recreate contracts_expiring_soon view with new columns
 DROP VIEW IF EXISTS contracts_expiring_soon;
-CREATE OR REPLACE VIEW contracts_expiring_soon AS
+-- Using SECURITY INVOKER to enforce RLS policies of the querying user
+CREATE OR REPLACE VIEW contracts_expiring_soon
+WITH (security_invoker=true) AS
 SELECT
     c.id,
     c.contract_number,
