@@ -63,64 +63,64 @@ export interface ShareLinkProcessorProps {
 const PLATFORM_INFO = {
   [SupportedPlatform.CHATGPT]: {
     name: 'ChatGPT',
-    color: 'bg-green-100 text-green-800',
+    color: 'bg-gray-100 text-gray-700',
     example: 'https://chatgpt.com/share/...'
   },
   [SupportedPlatform.GOOGLE_DOCS]: {
     name: 'Google Docs',
-    color: 'bg-blue-100 text-blue-800',
+    color: 'bg-gray-100 text-gray-700',
     example: 'https://docs.google.com/document/d/...'
   },
   [SupportedPlatform.NOTION]: {
     name: 'Notion',
-    color: 'bg-gray-100 text-gray-800',
+    color: 'bg-gray-100 text-gray-700',
     example: 'https://notion.so/...'
   },
   [SupportedPlatform.GITHUB_GIST]: {
     name: 'GitHub Gist',
-    color: 'bg-purple-100 text-purple-800',
+    color: 'bg-gray-100 text-gray-700',
     example: 'https://gist.github.com/...'
   },
   [SupportedPlatform.PASTEBIN]: {
     name: 'Pastebin',
-    color: 'bg-orange-100 text-orange-800',
+    color: 'bg-gray-100 text-gray-700',
     example: 'https://pastebin.com/...'
   },
   [SupportedPlatform.HACKMD]: {
     name: 'HackMD',
-    color: 'bg-indigo-100 text-indigo-800',
+    color: 'bg-gray-100 text-gray-700',
     example: 'https://hackmd.io/...'
   }
 };
 
 // Extended platform support for batch processing
 const EXTENDED_PLATFORMS = [
-  { name: 'Claude AI', pattern: 'claude.ai', color: 'bg-amber-100 text-amber-800' },
-  { name: 'Perplexity', pattern: 'perplexity.ai', color: 'bg-cyan-100 text-cyan-800' },
-  { name: 'Bard', pattern: 'bard.google.com', color: 'bg-rose-100 text-rose-800' },
-  { name: 'Google Drive', pattern: 'drive.google.com', color: 'bg-yellow-100 text-yellow-800' },
-  { name: 'Dropbox', pattern: 'dropbox.com', color: 'bg-sky-100 text-sky-800' },
-  { name: 'OneDrive', pattern: 'onedrive.live.com', color: 'bg-blue-100 text-blue-800' },
-  { name: 'Medium', pattern: 'medium.com', color: 'bg-slate-100 text-slate-800' },
-  { name: 'Any Website', pattern: '', color: 'bg-gray-50 text-gray-700' }
+  { name: 'Claude AI', pattern: 'claude.ai', color: 'bg-gray-100 text-gray-700' },
+  { name: 'Perplexity', pattern: 'perplexity.ai', color: 'bg-gray-100 text-gray-700' },
+  { name: 'Bard', pattern: 'bard.google.com', color: 'bg-gray-100 text-gray-700' },
+  { name: 'Google Drive', pattern: 'drive.google.com', color: 'bg-gray-100 text-gray-700' },
+  { name: 'Dropbox', pattern: 'dropbox.com', color: 'bg-gray-100 text-gray-700' },
+  { name: 'OneDrive', pattern: 'onedrive.live.com', color: 'bg-gray-100 text-gray-700' },
+  { name: 'Medium', pattern: 'medium.com', color: 'bg-gray-100 text-gray-700' },
+  { name: 'Any Website', pattern: '', color: 'bg-gray-50 text-gray-600' }
 ];
 
 const FORMAT_INFO = {
-  [DocumentFormat.MARKDOWN]: { 
-    icon: FileText, 
-    color: 'text-blue-600', 
+  [DocumentFormat.MARKDOWN]: {
+    icon: FileText,
+    color: 'text-gray-700',
     label: 'Markdown',
     description: 'Plain text with formatting'
   },
-  [DocumentFormat.DOCX]: { 
-    icon: FileSpreadsheet, 
-    color: 'text-green-600', 
+  [DocumentFormat.DOCX]: {
+    icon: FileSpreadsheet,
+    color: 'text-gray-700',
     label: 'Word Document',
     description: 'Microsoft Word compatible'
   },
-  [DocumentFormat.PDF]: { 
-    icon: File, 
-    color: 'text-red-600', 
+  [DocumentFormat.PDF]: {
+    icon: File,
+    color: 'text-gray-700',
     label: 'PDF Document',
     description: 'Portable Document Format'
   }
@@ -734,37 +734,33 @@ export default function ShareLinkProcessor({
   return (
     <div className={cn("space-y-6", className)}>
       {/* Enhanced Header */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ExternalLink className="h-5 w-5" />
+      <Card className="border-gray-200">
+        <CardHeader className="space-y-2">
+          <CardTitle className="flex items-center gap-3 text-2xl font-semibold">
+            <ExternalLink className="h-6 w-6 text-gray-700" />
             ShareLink Document Generator
-            <Badge variant="secondary" className="bg-purple-100 text-purple-800">
-              Enhanced
-            </Badge>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-base text-gray-600">
             Process single links or batch multiple AI/document share links into structured documents
           </CardDescription>
         </CardHeader>
 
         <CardContent>
           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'single' | 'batch')}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="single" className="flex items-center gap-2">
+            <TabsList className="grid w-full grid-cols-2 bg-gray-100">
+              <TabsTrigger value="single" className="flex items-center gap-2 data-[state=active]:bg-white">
                 <ExternalLink className="h-4 w-4" />
                 Single Link
               </TabsTrigger>
-              <TabsTrigger value="batch" className="flex items-center gap-2">
+              <TabsTrigger value="batch" className="flex items-center gap-2 data-[state=active]:bg-white">
                 <Bot className="h-4 w-4" />
                 Batch Processing
-                <Badge variant="outline" className="ml-1 text-xs">NEW</Badge>
               </TabsTrigger>
             </TabsList>
 
             {/* Single URL Processing Tab */}
-            <TabsContent value="single" className="space-y-4">
-              <form onSubmit={handleSubmit} className="space-y-4">
+            <TabsContent value="single" className="space-y-6 mt-6">
+              <form onSubmit={handleSubmit} className="space-y-6">
             {/* URL Input */}
             <div className="space-y-2">
               <Label htmlFor="sharelink-url">Share Link URL</Label>
@@ -818,50 +814,50 @@ export default function ShareLinkProcessor({
             </div>
 
             {/* Supported Platforms */}
-            <div className="space-y-2">
-              <Label className="text-sm text-muted-foreground">
-                {activeTab === 'single' ? 'Optimized Platforms' : 'Supported Platforms (Batch Mode)'}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium text-gray-700">
+                {activeTab === 'single' ? 'Optimized Platforms' : 'Supported Platforms'}
               </Label>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(PLATFORM_INFO).map(([platform, info]) => (
-                  <Badge 
-                    key={platform} 
-                    variant="outline" 
-                    className={cn("text-xs", info.color)}
+                  <Badge
+                    key={platform}
+                    variant="outline"
+                    className={cn("text-xs border-gray-300", info.color)}
                   >
                     {info.name}
                   </Badge>
                 ))}
                 {activeTab === 'batch' && EXTENDED_PLATFORMS.map((platform, index) => (
-                  <Badge 
+                  <Badge
                     key={index}
-                    variant="outline" 
-                    className={cn("text-xs", platform.color)}
+                    variant="outline"
+                    className={cn("text-xs border-gray-300", platform.color)}
                   >
                     {platform.name}
                   </Badge>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {activeTab === 'single' ? 
-                  '⚡ Optimized extraction for listed platforms, universal extraction for others' :
-                  '🚀 Batch mode supports all AI platforms and document sharing services'
+              <p className="text-sm text-gray-500">
+                {activeTab === 'single' ?
+                  'Optimized extraction for listed platforms, universal extraction for others' :
+                  'Batch mode supports all AI platforms and document sharing services'
                 }
               </p>
             </div>
 
             {/* Format Selection */}
-            <div className="space-y-3">
-              <Label>Output Formats</Label>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-4">
+              <Label className="text-sm font-medium text-gray-700">Output Formats</Label>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {supportedFormats.map(format => {
                   const info = FORMAT_INFO[format];
                   const Icon = info.icon;
-                  
+
                   return (
-                    <div 
-                      key={format} 
-                      className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50"
+                    <div
+                      key={format}
+                      className="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg hover:border-gray-300 hover:bg-gray-50 transition-colors"
                     >
                       <Checkbox
                         id={format}
@@ -875,13 +871,13 @@ export default function ShareLinkProcessor({
                         }}
                         disabled={isProcessing}
                       />
-                      <div className="flex items-center space-x-2 flex-1">
-                        <Icon className={cn("h-4 w-4", info.color)} />
+                      <div className="flex items-center space-x-3 flex-1">
+                        <Icon className={cn("h-5 w-5", info.color)} />
                         <div>
-                          <Label htmlFor={format} className="text-sm font-medium cursor-pointer">
+                          <Label htmlFor={format} className="text-sm font-medium cursor-pointer text-gray-900">
                             {info.label}
                           </Label>
-                          <p className="text-xs text-muted-foreground">{info.description}</p>
+                          <p className="text-xs text-gray-500">{info.description}</p>
                         </div>
                       </div>
                     </div>
@@ -942,15 +938,15 @@ export default function ShareLinkProcessor({
             </TabsContent>
 
             {/* Batch Processing Tab */}
-            <TabsContent value="batch" className="space-y-4">
-              <Alert>
-                <Bot className="h-4 w-4" />
-                <AlertDescription>
+            <TabsContent value="batch" className="space-y-6 mt-6">
+              <Alert className="border-gray-200 bg-gray-50">
+                <Bot className="h-4 w-4 text-gray-700" />
+                <AlertDescription className="text-gray-700">
                   <strong>Batch Mode:</strong> Process multiple AI share links and create knowledge files for Custom GPT
                 </AlertDescription>
               </Alert>
 
-              <form onSubmit={handleBatchSubmit} className="space-y-4">
+              <form onSubmit={handleBatchSubmit} className="space-y-6">
                 {/* Batch URL Management */}
                 <div className="space-y-3">
                   <Label>Share Links Collection</Label>
@@ -1122,13 +1118,13 @@ export default function ShareLinkProcessor({
 
       {/* Results */}
       {result && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600" />
+        <Card className="border-gray-200">
+          <CardHeader className="space-y-2">
+            <CardTitle className="flex items-center gap-3 text-xl font-semibold">
+              <CheckCircle className="h-5 w-5 text-gray-700" />
               Documents Generated Successfully
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-gray-600">
               Processed from {PLATFORM_INFO[result.platform]?.name} • {result.metadata.wordCount} words • {(result.metadata.processingTime / 1000).toFixed(1)}s
             </CardDescription>
           </CardHeader>
@@ -1207,32 +1203,32 @@ export default function ShareLinkProcessor({
 
       {/* Batch Results */}
       {batchResults.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600" />
+        <Card className="border-gray-200">
+          <CardHeader className="space-y-2">
+            <CardTitle className="flex items-center gap-3 text-xl font-semibold">
+              <CheckCircle className="h-5 w-5 text-gray-700" />
               Batch Processing Results
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-gray-600">
               Successfully processed {batchResults.length} documents • {batchResults.reduce((sum, r) => sum + r.metadata.wordCount, 0)} total words
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
             {/* Knowledge File Info */}
-            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
               <div className="flex items-center justify-between mb-3">
-                <h4 className="font-medium text-purple-900">📚 Knowledge File Ready</h4>
+                <h4 className="font-semibold text-gray-900">Knowledge File Ready</h4>
                 <Button
                   onClick={downloadBatchAsKnowledgeFile}
                   size="sm"
-                  className="bg-purple-600 hover:bg-purple-700"
+                  className="bg-gray-900 hover:bg-gray-800 text-white"
                 >
                   <Upload className="h-4 w-4 mr-2" />
                   Download for Custom GPT
                 </Button>
               </div>
-              <p className="text-sm text-purple-700">
+              <p className="text-sm text-gray-600">
                 "{knowledgeTitle}" - Ready to upload to ChatGPT Custom GPT
               </p>
             </div>
@@ -1240,8 +1236,8 @@ export default function ShareLinkProcessor({
             {/* Results Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {batchResults.map((batchResult, index) => (
-                <Card key={index} className="border-l-4 border-l-green-500">
-                  <CardContent className="pt-4">
+                <Card key={index} className="border border-gray-200 hover:border-gray-300 transition-colors">
+                  <CardContent className="pt-6">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <Badge variant="outline" className="text-xs">
@@ -1280,24 +1276,24 @@ export default function ShareLinkProcessor({
             </div>
 
             {/* Batch Summary */}
-            <div className="bg-gray-50 rounded-lg p-4">
-              <h4 className="font-medium mb-2">📊 Batch Summary</h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
+              <h4 className="font-semibold text-gray-900 mb-4">Batch Summary</h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                 <div>
-                  <span className="text-muted-foreground">Total Links:</span>
-                  <div className="font-medium">{batchResults.length}</div>
+                  <span className="text-sm text-gray-600">Total Links</span>
+                  <div className="text-2xl font-semibold text-gray-900 mt-1">{batchResults.length}</div>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Total Words:</span>
-                  <div className="font-medium">{batchResults.reduce((sum, r) => sum + r.metadata.wordCount, 0).toLocaleString()}</div>
+                  <span className="text-sm text-gray-600">Total Words</span>
+                  <div className="text-2xl font-semibold text-gray-900 mt-1">{batchResults.reduce((sum, r) => sum + r.metadata.wordCount, 0).toLocaleString()}</div>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Platforms:</span>
-                  <div className="font-medium">{new Set(batchResults.map(r => getPlatformName(r.url))).size}</div>
+                  <span className="text-sm text-gray-600">Platforms</span>
+                  <div className="text-2xl font-semibold text-gray-900 mt-1">{new Set(batchResults.map(r => getPlatformName(r.url))).size}</div>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Documents:</span>
-                  <div className="font-medium">{batchResults.reduce((sum, r) => sum + r.documents.length, 0)}</div>
+                  <span className="text-sm text-gray-600">Documents</span>
+                  <div className="text-2xl font-semibold text-gray-900 mt-1">{batchResults.reduce((sum, r) => sum + r.documents.length, 0)}</div>
                 </div>
               </div>
             </div>
@@ -1307,34 +1303,35 @@ export default function ShareLinkProcessor({
 
       {/* Debug Info Panel - Only show in development or when there's debug info */}
       {(import.meta.env.DEV || debugInfo.length > 0) && (
-        <Card className="mt-4">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-blue-600" />
+        <Card className="border-gray-200">
+          <CardHeader className="space-y-2">
+            <CardTitle className="flex items-center gap-3 text-xl font-semibold">
+              <CheckCircle className="h-5 w-5 text-gray-700" />
               Debug Information
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm text-gray-600">
               Real-time processing logs for troubleshooting
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="bg-gray-50 rounded-lg p-4 font-mono text-sm max-h-64 overflow-y-auto">
+          <CardContent className="space-y-4">
+            <div className="bg-gray-900 rounded-lg p-4 font-mono text-xs max-h-64 overflow-y-auto">
               {debugInfo.length === 0 ? (
-                <div className="text-gray-500 italic">No debug information yet. Start processing to see logs.</div>
+                <div className="text-gray-400">No debug information yet. Start processing to see logs.</div>
               ) : (
                 debugInfo.map((info, index) => (
-                  <div key={index} className="py-1">
+                  <div key={index} className="py-1 text-gray-300">
                     {info}
                   </div>
                 ))
               )}
             </div>
             {debugInfo.length > 0 && (
-              <div className="mt-2 flex gap-2">
+              <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setDebugInfo([])}
+                  className="border-gray-300"
                 >
                   Clear Logs
                 </Button>
@@ -1346,6 +1343,7 @@ export default function ShareLinkProcessor({
                     navigator.clipboard.writeText(logs);
                     toast({ title: "Copied to clipboard" });
                   }}
+                  className="border-gray-300"
                 >
                   Copy Logs
                 </Button>
