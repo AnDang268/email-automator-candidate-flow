@@ -7,10 +7,24 @@
 --   2. Reminder system (24h before interview)
 --   3. Mark interview as completed workflow
 -- Date: 2025-11-14
+--
+-- DEPENDENCY: Requires migration 20251110000000_create_interview_schedules.sql
 -- ================================================================
 
 -- 1. ADD NOTIFICATION TRACKING FIELDS (if not exists)
 -- ====================================================
+
+-- Check if interview_schedules table exists before altering
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT FROM pg_tables
+    WHERE schemaname = 'public'
+    AND tablename = 'interview_schedules'
+  ) THEN
+    RAISE EXCEPTION 'Table interview_schedules does not exist. Please run migration 20251110000000_create_interview_schedules.sql first.';
+  END IF;
+END $$;
 
 ALTER TABLE interview_schedules
 ADD COLUMN IF NOT EXISTS notification_sent_at TIMESTAMPTZ;
@@ -103,7 +117,7 @@ RETURNS TABLE (
   candidate_name TEXT,
   candidate_email TEXT,
   candidate_phone TEXT,
-  position TEXT,
+  job_position TEXT,
   interview_round TEXT,
   interview_stage VARCHAR(50),
   interviewer_id UUID,
@@ -122,31 +136,33 @@ BEGIN
   SELECT
     s.id,
     s.candidate_id,
-    s.candidate_name,
-    s.candidate_email,
-    s.candidate_phone,
-    s.position,
-    s.interview_round,
-    s.interview_stage,
+    c.full_name::TEXT,
+    c.email::TEXT,
+    c.phone::TEXT,
+    a.position::TEXT,
+    s.interview_round::TEXT,
+    COALESCE(a.current_stage, s.interview_round)::VARCHAR(50),
     s.interviewer_id,
-    s.interviewer_name,
-    s.interviewer_email,
-    s.interview_date,
-    s.interview_time,
-    s.interview_location,
-    s.meeting_link,
+    s.interviewer_name::TEXT,
+    s.interviewer_email::TEXT,
+    (s.scheduled_date + s.scheduled_time::TIME)::TIMESTAMPTZ,
+    s.scheduled_time,
+    s.location::TEXT,
+    s.meeting_link::TEXT,
     s.duration_minutes,
-    s.notes
+    s.notes::TEXT
   FROM interview_schedules s
+  INNER JOIN candidates c ON c.id = s.candidate_id
+  LEFT JOIN applications a ON a.id = s.application_id
   WHERE
     -- Interview is in the next 24-48 hours
-    s.interview_date >= NOW() + INTERVAL '23 hours'
-    AND s.interview_date <= NOW() + INTERVAL '25 hours'
+    s.scheduled_date + s.scheduled_time::TIME >= NOW() + INTERVAL '23 hours'
+    AND s.scheduled_date + s.scheduled_time::TIME <= NOW() + INTERVAL '25 hours'
     -- Reminder not sent yet
     AND s.reminder_sent_at IS NULL
     -- Interview not completed
     AND s.completed_at IS NULL
-  ORDER BY s.interview_date ASC;
+  ORDER BY s.scheduled_date ASC, s.scheduled_time ASC;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
@@ -345,10 +361,10 @@ COMMENT ON TRIGGER trigger_auto_complete_interview
 CREATE OR REPLACE VIEW interview_notification_status AS
 SELECT
   s.id,
-  s.candidate_name,
-  s.position,
+  c.full_name as candidate_name,
+  a.position,
   s.interview_round,
-  s.interview_date,
+  (s.scheduled_date + s.scheduled_time::TIME)::TIMESTAMPTZ as interview_date,
   s.interviewer_name,
   s.interviewer_email,
   s.created_at,
@@ -357,18 +373,20 @@ SELECT
   s.completed_at,
   CASE
     WHEN s.completed_at IS NOT NULL THEN 'COMPLETED'
-    WHEN s.interview_date < NOW() AND s.completed_at IS NULL THEN 'OVERDUE'
+    WHEN (s.scheduled_date + s.scheduled_time::TIME)::TIMESTAMPTZ < NOW() AND s.completed_at IS NULL THEN 'OVERDUE'
     WHEN s.reminder_sent_at IS NOT NULL THEN 'REMINDED'
     WHEN s.notification_sent_at IS NOT NULL THEN 'NOTIFIED'
     ELSE 'PENDING'
   END as notification_status,
   CASE
-    WHEN s.interview_date BETWEEN NOW() AND NOW() + INTERVAL '24 hours'
+    WHEN (s.scheduled_date + s.scheduled_time::TIME)::TIMESTAMPTZ BETWEEN NOW() AND NOW() + INTERVAL '24 hours'
       AND s.reminder_sent_at IS NULL
       THEN true
     ELSE false
   END as needs_reminder
-FROM interview_schedules s;
+FROM interview_schedules s
+INNER JOIN candidates c ON c.id = s.candidate_id
+LEFT JOIN applications a ON a.id = s.application_id;
 
 COMMENT ON VIEW interview_notification_status IS
   'Summary view of interview notification status';

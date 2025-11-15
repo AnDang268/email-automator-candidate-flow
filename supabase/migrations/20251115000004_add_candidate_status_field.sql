@@ -197,17 +197,33 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Create trigger for applications
-DROP TRIGGER IF EXISTS trigger_sync_candidate_status_from_application
+-- Create triggers for applications
+-- Separate INSERT and UPDATE triggers because INSERT doesn't have OLD
+
+-- Trigger for INSERT
+DROP TRIGGER IF EXISTS trigger_sync_candidate_status_from_application_insert
   ON public.applications;
 
-CREATE TRIGGER trigger_sync_candidate_status_from_application
-  AFTER INSERT OR UPDATE OF status ON public.applications
+CREATE TRIGGER trigger_sync_candidate_status_from_application_insert
+  AFTER INSERT ON public.applications
+  FOR EACH ROW
+  EXECUTE FUNCTION sync_candidate_status_from_application();
+
+COMMENT ON TRIGGER trigger_sync_candidate_status_from_application_insert
+  ON public.applications IS
+  'Sync candidate status when new application is created';
+
+-- Trigger for UPDATE
+DROP TRIGGER IF EXISTS trigger_sync_candidate_status_from_application_update
+  ON public.applications;
+
+CREATE TRIGGER trigger_sync_candidate_status_from_application_update
+  AFTER UPDATE OF status ON public.applications
   FOR EACH ROW
   WHEN (OLD.status IS DISTINCT FROM NEW.status)
   EXECUTE FUNCTION sync_candidate_status_from_application();
 
-COMMENT ON TRIGGER trigger_sync_candidate_status_from_application
+COMMENT ON TRIGGER trigger_sync_candidate_status_from_application_update
   ON public.applications IS
   'Sync candidate status when application status changes';
 
@@ -219,7 +235,10 @@ COMMENT ON TRIGGER trigger_sync_candidate_status_from_application
 -- (No new policy needed - existing SELECT policies cover this)
 
 -- Users can update candidate status manually
-CREATE POLICY IF NOT EXISTS candidates_update_status_policy
+-- Drop policy if exists, then create
+DROP POLICY IF EXISTS candidates_update_status_policy ON public.candidates;
+
+CREATE POLICY candidates_update_status_policy
   ON public.candidates
   FOR UPDATE
   USING (auth.uid() IS NOT NULL)
@@ -251,6 +270,7 @@ DO $$
 DECLARE
   total_candidates INTEGER;
   candidates_with_status INTEGER;
+  rec RECORD;
 BEGIN
   -- Count total candidates
   SELECT COUNT(*) INTO total_candidates FROM public.candidates;
