@@ -808,9 +808,6 @@ export default function ShareLinkProcessor({
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
-              <p className="text-xs text-muted-foreground">
-                💡 Tip: This tool can extract content from any website, not just supported platforms
-              </p>
             </div>
 
             {/* Supported Platforms */}
@@ -838,12 +835,6 @@ export default function ShareLinkProcessor({
                   </Badge>
                 ))}
               </div>
-              <p className="text-sm text-gray-500">
-                {activeTab === 'single' ?
-                  'Optimized extraction for listed platforms, universal extraction for others' :
-                  'Batch mode supports all AI platforms and document sharing services'
-                }
-              </p>
             </div>
 
             {/* Format Selection */}

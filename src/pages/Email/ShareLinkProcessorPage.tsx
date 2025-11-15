@@ -16,33 +16,15 @@ const ShareLinkProcessorPage = () => {
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-4">
-          <Link2 className="h-10 w-10 text-gray-700" />
-          <div>
-            <h1 className="text-4xl font-bold text-gray-900 tracking-tight">ShareLink Document Processor</h1>
-            <p className="text-lg text-gray-600 mt-2">
-              Process single links or batch multiple AI/document share links. Create knowledge files for Custom GPT.
-            </p>
-          </div>
+      <div className="flex items-center gap-4">
+        <Link2 className="h-10 w-10 text-gray-700" />
+        <div>
+          <h1 className="text-4xl font-bold text-gray-900 tracking-tight">ShareLink Document Processor</h1>
+          <p className="text-lg text-gray-600 mt-2">
+            Process AI conversations and documents into structured formats
+          </p>
         </div>
-
-        <Alert className="border-gray-200 bg-gray-50">
-          <Bot className="h-4 w-4 text-gray-700" />
-          <AlertDescription className="text-gray-700">
-            Cấu hình AI tại: <strong>System Admin</strong> → <strong>AI/ML</strong> để sử dụng tính năng AI
-          </AlertDescription>
-        </Alert>
       </div>
-
-      {/* Supported Platforms Info */}
-      <Alert className="border-gray-200 bg-white">
-        <Info className="h-4 w-4 text-gray-700" />
-        <AlertDescription className="text-gray-700">
-          <strong>Supported Platforms:</strong> ChatGPT, Claude AI, Google Docs, Notion, GitHub Gists,
-          Pastebin, HackMD, Perplexity, Dropbox, OneDrive, and any public web documents.
-        </AlertDescription>
-      </Alert>
 
       {/* Enhanced Features Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -145,9 +127,6 @@ const ShareLinkProcessorPage = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Paste Share Link</p>
-                  <p className="text-sm text-gray-600">
-                    Any AI conversation or document share link
-                  </p>
                 </div>
               </div>
 
@@ -157,9 +136,6 @@ const ShareLinkProcessorPage = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Choose Formats</p>
-                  <p className="text-sm text-gray-600">
-                    Select Markdown, DOCX, or PDF output
-                  </p>
                 </div>
               </div>
 
@@ -169,9 +145,6 @@ const ShareLinkProcessorPage = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Generate & Download</p>
-                  <p className="text-sm text-gray-600">
-                    Get individual document files
-                  </p>
                 </div>
               </div>
             </div>
@@ -192,10 +165,7 @@ const ShareLinkProcessorPage = () => {
                   1
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-900">Collect Multiple Links</p>
-                  <p className="text-sm text-gray-600">
-                    Add ChatGPT, Claude, docs links to batch
-                  </p>
+                  <p className="font-semibold text-gray-900">Add Multiple Links</p>
                 </div>
               </div>
 
@@ -205,9 +175,6 @@ const ShareLinkProcessorPage = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Process Batch</p>
-                  <p className="text-sm text-gray-600">
-                    Automatic processing with progress tracking
-                  </p>
                 </div>
               </div>
 
@@ -217,9 +184,6 @@ const ShareLinkProcessorPage = () => {
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">Download Knowledge File</p>
-                  <p className="text-sm text-gray-600">
-                    Ready for ChatGPT Custom GPT upload
-                  </p>
                 </div>
               </div>
             </div>
