@@ -350,29 +350,34 @@ export default function ShareLinkProcessor({
   const handleDownload = (doc: GeneratedDocument) => {
     // Sanitize filename to prevent XSS
     const sanitizedFilename = sanitizeFilename(doc.filename);
-    
+
     try {
-      // Validate URL format to prevent XSS
-      const url = new URL(doc.url);
-      
+      // Create a fresh blob URL from the stored blob
+      const blobUrl = URL.createObjectURL(doc.blob);
+
       const link = document.createElement('a');
-      link.href = url.href; // Use validated URL
+      link.href = blobUrl;
       link.download = sanitizedFilename; // Use sanitized filename
       link.style.display = 'none'; // Hide the link element
-      
+
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+
+      // Clean up the blob URL after download
+      setTimeout(() => {
+        URL.revokeObjectURL(blobUrl);
+      }, 100);
 
       toast({
         title: "Download Started",
         description: `Downloading ${sanitizedFilename}`,
       });
     } catch (error) {
-      console.error('Invalid URL or filename for download:', error);
+      console.error('Download failed:', error);
       toast({
         title: "Download Failed",
-        description: "Invalid file URL or filename",
+        description: "Unable to download file",
         variant: "destructive"
       });
     }
