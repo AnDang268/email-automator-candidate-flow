@@ -477,7 +477,7 @@ export class CalendarEventService {
       const { data: rooms, error } = await supabase
         .from('meeting_rooms')
         .select('*')
-        .eq('is_active', true)
+        .eq('is_available', true)
         .order('name');
 
       if (error) throw error;
