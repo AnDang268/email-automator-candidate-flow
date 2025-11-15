@@ -714,15 +714,6 @@ export const UserResourcesManager = () => {
     return diffDays;
   };
 
-  // Statistics (from current page - for full stats would need separate query)
-  const stats = {
-    total: totalCount, // Total count from server
-    active: resources.filter(r => r.status === 'ACTIVE').length, // Current page only
-    expiring_soon: resources.filter(r => r.status === 'ACTIVE' && r.expiry_date && getDaysUntilExpiry(r.expiry_date) <= 30).length, // Current page only
-    total_monthly_cost: resources.filter(r => r.status === 'ACTIVE').reduce((sum, r) => sum + (r.monthly_cost || 0), 0), // Current page only
-    pending_handover: resources.filter(r => r.handover_status === 'IN_PROGRESS').length, // Current page only
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -771,61 +762,6 @@ export const UserResourcesManager = () => {
             Làm mới
           </HeaderActionButton>
         </HeaderActionButtonGroup>
-      </div>
-
-      {/* Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Tổng tài nguyên</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Đang hoạt động</CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Sắp hết hạn</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats.expiring_soon}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Chi phí/tháng</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {stats.total_monthly_cost.toLocaleString('vi-VN')} VND
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Đang bàn giao</CardTitle>
-            <ArrowRightLeft className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats.pending_handover}</div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Search and Filters */}

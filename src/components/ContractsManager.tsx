@@ -848,17 +848,6 @@ export const ContractsManager = () => {
     return diffDays;
   };
 
-  // Statistics
-  const stats = {
-    total: contracts.length,
-    active: contracts.filter(c => c.status === 'ACTIVE').length,
-    expiring_soon: contracts.filter(c => c.status === 'ACTIVE' && getDaysUntilExpiry(c.end_date) <= 30).length,
-    total_value: contracts.reduce((sum, c) => sum + (c.contract_value || 0), 0),
-    monthly_cost: contracts
-      .filter(c => c.status === 'ACTIVE' && c.payment_schedule === 'MONTHLY')
-      .reduce((sum, c) => sum + (c.contract_value / 12 || 0), 0),
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -908,55 +897,6 @@ export const ContractsManager = () => {
             Làm mới
           </HeaderActionButton>
         </HeaderActionButtonGroup>
-      </div>
-
-
-      {/* Statistics */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold">{stats.total}</div>
-              <div className="text-sm text-muted-foreground">Tổng hợp đồng</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-              <div className="text-sm text-muted-foreground">Đang hiệu lực</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">{stats.expiring_soon}</div>
-              <div className="text-sm text-muted-foreground">Sắp hết hạn</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">
-                {(stats.total_value / 1000000000).toFixed(1)}B
-              </div>
-              <div className="text-sm text-muted-foreground">Tổng giá trị</div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-purple-600">
-                {(stats.monthly_cost / 1000000).toFixed(1)}M
-              </div>
-              <div className="text-sm text-muted-foreground">Chi phí/tháng</div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Search and Filter */}
