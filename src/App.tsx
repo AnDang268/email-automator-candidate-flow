@@ -69,6 +69,7 @@ const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateMana
 
 // Calendar Management
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const GoogleCalendarCallback = lazy(() => import("./pages/GoogleCalendarCallback"));
 
 const queryClient = new QueryClient();
 
@@ -412,6 +413,15 @@ const App = () => {
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
+                  }
+                />
+                {/* Google Calendar OAuth Callback */}
+                <Route
+                  path="/calendar/callback"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang xử lý kết nối Google Calendar..." />}>
+                      <GoogleCalendarCallback />
+                    </Suspense>
                   }
                 />
                 {/* Missing voting sub-routes */}

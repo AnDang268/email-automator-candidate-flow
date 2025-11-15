@@ -8,6 +8,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { EvaluationStage } from '@/types/evaluation';
 import { toast } from 'sonner';
+import { CalendarEventService } from './calendarEventService';
 
 // ============================================================================
 // Types & Interfaces
@@ -446,6 +447,22 @@ export class InterviewSchedulingService {
 
       // Send email notifications
       await this.sendInterviewNotifications(schedule, input);
+
+      // Automatically create calendar event from interview schedule
+      try {
+        console.log('📅 Creating calendar event for interview schedule:', schedule.id);
+        const calendarResult = await CalendarEventService.createEventFromInterview(schedule.id);
+
+        if (calendarResult.success) {
+          console.log('✅ Calendar event created successfully:', calendarResult.data?.id);
+        } else {
+          console.warn('⚠️ Failed to create calendar event:', calendarResult.error);
+          // Don't fail the entire operation if calendar creation fails
+        }
+      } catch (calendarError) {
+        console.error('❌ Error creating calendar event:', calendarError);
+        // Don't fail the entire operation if calendar creation fails
+      }
 
       return {
         success: true,

@@ -60,7 +60,7 @@ export default function GoogleCalendarSettings({
 
     if (!connected) {
       // Generate auth URL
-      const url = GoogleCalendarService.getAuthUrl();
+      const url = await GoogleCalendarService.getAuthUrl();
       setAuthUrl(url);
     }
   };

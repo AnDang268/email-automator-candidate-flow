@@ -13,6 +13,7 @@
  */
 
 import { supabase } from '@/integrations/supabase/client';
+import { AppConfigService } from './appConfigService';
 
 interface GoogleCalendarEvent {
   summary: string;
@@ -73,22 +74,78 @@ export class GoogleCalendarService {
     'https://www.googleapis.com/auth/calendar',
     'https://www.googleapis.com/auth/calendar.events'
   ];
+  private static configService = AppConfigService.getInstance();
+
+  /**
+   * Load Google Calendar config from database
+   * Falls back to environment variables for backward compatibility
+   */
+  private static async getConfig(): Promise<{
+    enabled: boolean;
+    clientId: string;
+    clientSecret: string;
+    redirectUri: string;
+  }> {
+    try {
+      const [enabledResult, clientIdResult, clientSecretResult, redirectUriResult] =
+        await Promise.all([
+          this.configService.get<boolean>('google_calendar.enabled', false),
+          this.configService.get<string>('google_calendar.client_id', ''),
+          this.configService.get<string>('google_calendar.client_secret', ''),
+          this.configService.get<string>(
+            'google_calendar.redirect_uri',
+            `${window.location.origin}/calendar/callback`
+          ),
+        ]);
+
+      // If database config not found, fall back to env vars
+      const enabled = enabledResult.success ? enabledResult.data : false;
+      const clientId =
+        (clientIdResult.success && clientIdResult.data) ||
+        import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID ||
+        '';
+      const clientSecret =
+        (clientSecretResult.success && clientSecretResult.data) ||
+        import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_SECRET ||
+        '';
+      const redirectUri =
+        (redirectUriResult.success && redirectUriResult.data) ||
+        import.meta.env.VITE_GOOGLE_CALENDAR_REDIRECT_URI ||
+        `${window.location.origin}/calendar/callback`;
+
+      return { enabled, clientId, clientSecret, redirectUri };
+    } catch (error) {
+      console.error('Error loading Google Calendar config:', error);
+      // Fall back to env vars
+      return {
+        enabled: false,
+        clientId: import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID || '',
+        clientSecret: import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_SECRET || '',
+        redirectUri:
+          import.meta.env.VITE_GOOGLE_CALENDAR_REDIRECT_URI ||
+          `${window.location.origin}/calendar/callback`,
+      };
+    }
+  }
 
   /**
    * Get Google OAuth authorization URL
    */
-  static getAuthUrl(): string {
-    const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID;
-    const redirectUri = import.meta.env.VITE_GOOGLE_CALENDAR_REDIRECT_URI || `${window.location.origin}/calendar/callback`;
+  static async getAuthUrl(): Promise<string> {
+    const config = await this.getConfig();
 
-    if (!clientId) {
+    if (!config.clientId) {
       console.error('Google Calendar Client ID not configured');
       return '';
     }
 
+    if (!config.enabled) {
+      console.warn('Google Calendar is disabled in system settings');
+    }
+
     const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
+      client_id: config.clientId,
+      redirect_uri: config.redirectUri,
       response_type: 'code',
       scope: this.SCOPES.join(' '),
       access_type: 'offline',
@@ -109,18 +166,20 @@ export class GoogleCalendarService {
     error?: string;
   }> {
     try {
-      const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID;
-      const clientSecret = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_SECRET;
-      const redirectUri = import.meta.env.VITE_GOOGLE_CALENDAR_REDIRECT_URI || `${window.location.origin}/calendar/callback`;
+      const config = await this.getConfig();
+
+      if (!config.clientId || !config.clientSecret) {
+        throw new Error('Google Calendar credentials not configured');
+      }
 
       const response = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           code,
-          client_id: clientId,
-          client_secret: clientSecret,
-          redirect_uri: redirectUri,
+          client_id: config.clientId,
+          client_secret: config.clientSecret,
+          redirect_uri: config.redirectUri,
           grant_type: 'authorization_code'
         })
       });

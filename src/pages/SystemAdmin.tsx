@@ -23,7 +23,7 @@ import {
   Settings,
   Mail,
   Brain,
-
+  Calendar,
   CheckCircle,
   XCircle,
   AlertCircle,
@@ -56,6 +56,7 @@ import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 // import { EmailConfigTestDialog } from '@/components/email-config/EmailConfigTestDialog'; // REMOVED DEBUG COMPONENT
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import OCRProviderStatusInline from '@/components/ocr-config/OCRProviderStatusInline';
+import { GoogleCalendarConfigPanel } from '@/components/system-admin/GoogleCalendarConfigPanel';
 
 // SystemStatus interface moved to service
 
@@ -64,9 +65,9 @@ const SystemAdministration = () => {
   const navigate = useNavigate();
   
   // States
-  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr'>(() => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr' | 'calendar'>(() => {
     const tabParam = searchParams.get('tab');
-    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr') 
+    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr' || tabParam === 'calendar')
       ? tabParam : 'overview';
   });
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
@@ -276,26 +277,30 @@ const SystemAdministration = () => {
 
       {/* Main Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => {
-        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr';
+        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr' | 'calendar';
         setActiveTab(newTab);
         setSearchParams(newTab === 'overview' ? {} : { tab: newTab });
       }} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
             Tổng quan
           </TabsTrigger>
           <TabsTrigger value="email" className="flex items-center gap-2">
             <Mail className="h-4 w-4" />
-            Cấu hình Email
+            Email
           </TabsTrigger>
           <TabsTrigger value="ai" className="flex items-center gap-2">
             <Brain className="h-4 w-4" />
-            Cấu hình AI
+            AI
           </TabsTrigger>
           <TabsTrigger value="ocr" className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
-            Cấu hình OCR
+            OCR
+          </TabsTrigger>
+          <TabsTrigger value="calendar" className="flex items-center gap-2">
+            <Calendar className="h-4 w-4" />
+            Calendar
           </TabsTrigger>
         </TabsList>
 
@@ -613,6 +618,11 @@ const SystemAdministration = () => {
               <OCRProviderStatusInline onConfigChange={loadSystemStatus} />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Google Calendar Configuration Tab */}
+        <TabsContent value="calendar" className="space-y-4">
+          <GoogleCalendarConfigPanel />
         </TabsContent>
       </Tabs>
 
