@@ -268,16 +268,16 @@ export default function CreateEventDialog({
           <div className="space-y-2">
             <Label htmlFor="meeting_room">Phòng họp</Label>
             <Select
-              value={formData.meeting_room_id}
+              value={formData.meeting_room_id || 'none'}
               onValueChange={(value) =>
-                setFormData({ ...formData, meeting_room_id: value })
+                setFormData({ ...formData, meeting_room_id: value === 'none' ? undefined : value })
               }
             >
               <SelectTrigger>
                 <SelectValue placeholder="Không sử dụng phòng họp" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Không sử dụng phòng họp</SelectItem>
+                <SelectItem value="none">Không sử dụng phòng họp</SelectItem>
                 {meetingRooms.map((room) => (
                   <SelectItem key={room.id} value={room.id}>
                     {room.name} (Sức chứa: {room.capacity})

@@ -430,7 +430,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                       📄 {column}
                     </Label>
                     <Select
-                      value={columnMapping[column] || ''}
+                      value={columnMapping[column] || 'skip'}
                       onValueChange={(value) => {
                         setColumnMapping(prev => ({
                           ...prev,
@@ -442,7 +442,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                         <SelectValue placeholder="Chọn field tương ứng..." />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">-- Bỏ qua cột này --</SelectItem>
+                        <SelectItem value="skip">-- Bỏ qua cột này --</SelectItem>
                         {availableFields.map((field) => (
                           <SelectItem key={field.value} value={field.value}>
                             {field.required && '⭐ '}{field.label}
@@ -461,7 +461,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-1">
-                    {Object.entries(columnMapping).map(([source, target]) => (
+                    {Object.entries(columnMapping).filter(([_, target]) => target && target !== 'skip').map(([source, target]) => (
                       <div key={source} className="flex justify-between text-sm">
                         <span className="text-muted-foreground">{source}</span>
                         <span className="font-medium">→ {availableFields.find(f => f.value === target)?.label}</span>
@@ -499,7 +499,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          {Object.values(columnMapping).filter(Boolean).map((field) => (
+                          {Object.values(columnMapping).filter(field => field && field !== 'skip').map((field) => (
                             <TableHead key={field} className="text-xs">
                               {availableFields.find(f => f.value === field)?.label}
                             </TableHead>
@@ -509,7 +509,7 @@ export const AssetImportWizard: React.FC<AssetImportWizardProps> = ({
                       <TableBody>
                         {previewData.map((row, index) => (
                           <TableRow key={index}>
-                            {Object.entries(columnMapping).filter(([_, target]) => target).map(([source, target]) => (
+                            {Object.entries(columnMapping).filter(([_, target]) => target && target !== 'skip').map(([source, target]) => (
                               <TableCell key={source} className="text-xs">
                                 {row[source] || '-'}
                               </TableCell>
