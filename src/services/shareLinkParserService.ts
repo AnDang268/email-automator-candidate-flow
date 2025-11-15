@@ -1062,84 +1062,17 @@ export class ShareLinkParserService extends BaseService {
 
         // Check if extracted content is too short (likely extraction failure)
         const wordCount = rawContent.rawText.split(/\s+/).filter(w => w.length > 0).length;
-        console.log('📊 Extracted content stats:', {
-          wordCount,
-          textLength: rawContent.rawText.length,
-          extractionMethod: rawContent.metadata.extractionMethod || 'unknown',
-          platform: rawContent.platform
-        });
-
         if (wordCount < 50) {
           console.warn('⚠️ Content extraction may have failed - only', wordCount, 'words extracted');
           console.warn('📄 Raw content preview:', rawContent.rawText.substring(0, 200));
-          console.warn('🔍 Metadata:', rawContent.metadata);
 
-          // For ChatGPT links, provide helpful error message but continue with fallback
+          // For ChatGPT links, provide helpful error message
           if (url.includes('chatgpt.com') || url.includes('chat.openai.com')) {
-            console.error(
-              `❌ ChatGPT extraction failed: Only ${wordCount} words extracted. ` +
-              'Possible causes: (1) Link private/expired, (2) Edge function not deployed, (3) HTML structure changed'
+            throw new Error(
+              `Content extraction failed for ChatGPT share link. Only ${wordCount} words were extracted. ` +
+              'This usually happens when: (1) The link is private or expired, (2) Edge functions are not deployed, ' +
+              'or (3) ChatGPT changed their HTML structure. Please check if the link is publicly accessible.'
             );
-
-            // Instead of throwing, let's create a helpful document with instructions
-            rawContent.rawText = `# ChatGPT Share Link - Manual Extraction Required
-
-**Link:** ${url}
-
-## ⚠️ Automatic Extraction Failed
-
-The system could only extract ${wordCount} words from this ChatGPT share link, which suggests the automatic extraction process failed.
-
-### Possible Reasons:
-
-1. **🔒 Link is Private or Expired**
-   - The share link may no longer be publicly accessible
-   - Try opening the link in an incognito/private browser window
-   - If you can't see the conversation, the link is not public
-
-2. **🚀 Edge Functions Not Deployed**
-   - The Supabase edge function may not be deployed
-   - Contact your system administrator to deploy the \`fetch-sharelink\` function
-
-3. **🔄 ChatGPT Changed Their HTML Structure**
-   - OpenAI frequently updates their website structure
-   - The extraction logic may need to be updated
-
-### 📝 Manual Extraction Instructions:
-
-**Method 1: Copy-Paste**
-1. Open the ChatGPT link in your browser
-2. Select and copy the entire conversation
-3. Paste into a text file
-4. Use the "Batch Processing" mode with a text file
-
-**Method 2: Browser Extension**
-1. Install "ChatGPT Prompt Genius" extension
-2. Open the ChatGPT share link
-3. Use the extension's export feature
-4. Save as Markdown or text
-
-**Method 3: Screenshot + OCR**
-1. Take screenshots of the conversation
-2. Use OCR tools to convert to text
-3. Clean up and format the text
-
-### 🔗 Original Link
-
-\`${url}\`
-
-### 📊 Technical Details
-
-- Words Extracted: ${wordCount}
-- Extraction Method: ${rawContent.metadata.extractionMethod || 'unknown'}
-- Date: ${new Date().toLocaleString()}
-
----
-
-*This document was generated because automatic extraction failed. Please use manual methods above to capture the conversation content.*`;
-
-            rawContent.metadata.title = 'ChatGPT Link - Manual Extraction Required';
-            rawContent.metadata.extractionMethod = 'fallback_with_instructions';
           }
         }
 
