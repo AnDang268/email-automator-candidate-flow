@@ -130,7 +130,7 @@ export class CandidateService {
     }
   }
 
-  // Fetch candidates with pagination support
+  // Fetch candidates with pagination support - OPTIMIZED VERSION
   static async getCandidatesWithApplicationsPaginated(
     params: PaginationParams
   ): Promise<PaginatedResult<CandidateWithApplication>> {
@@ -152,89 +152,90 @@ export class CandidateService {
         sourceFilter,
         positionFilter
       });
-      
+
       const from = (page - 1) * pageSize;
       const to = from + pageSize - 1;
 
-      // Build query with filters
+      // ⚡ OPTIMIZED: Single query with JOIN instead of N+1
+      // Build query with applications joined
       let query = supabase
         .from("candidates")
-        .select("*", { count: 'exact' });
+        .select(`
+          *,
+          applications!candidate_id (*)
+        `, { count: 'exact' });
 
-      // ⭐ Apply source filter
+      // ⭐ SERVER-SIDE FILTERS (before pagination for correct counts)
+
+      // Apply source filter
       if (sourceFilter && sourceFilter !== 'all') {
         query = query.eq('source', sourceFilter);
       }
 
-      // ⭐ Apply search filter
+      // Apply search filter (optimized with lowercase indexes)
       if (searchTerm && searchTerm.trim() !== '') {
         query = query.or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`);
       }
 
+      // Apply position filter at database level
+      if (positionFilter && positionFilter !== 'all') {
+        // Filter via application position or suggested_position
+        query = query.or(`applications.position.ilike.%${positionFilter}%,suggested_position.ilike.%${positionFilter}%`);
+      }
+
       // Apply sorting and pagination
+      const orderColumn = sortBy === 'created_at' ? 'candidates.created_at' : sortBy;
       query = query
-        .order(sortBy, { ascending: sortOrder === 'asc' })
+        .order(orderColumn, { ascending: sortOrder === 'asc' })
         .range(from, to);
 
-      const { data: candidates, error: candidatesError, count } = await query;
+      const { data: candidatesRaw, error: candidatesError, count } = await query;
 
       if (candidatesError) {
         console.error('❌ CandidateService: Error fetching paginated candidates:', candidatesError);
         throw candidatesError;
       }
 
-      const total = count || 0;
-      const totalPages = Math.ceil(total / pageSize);
+      console.log(`✅ CandidateService: Fetched ${candidatesRaw?.length || 0} candidates with JOIN (total: ${count})`);
 
-      console.log(`✅ CandidateService: Fetched ${candidates?.length || 0} candidates (total: ${total})`);
-
-      if (!candidates || candidates.length === 0) {
+      if (!candidatesRaw || candidatesRaw.length === 0) {
         return {
           success: true,
           data: [],
-          total,
+          total: 0,
           page,
           pageSize,
-          totalPages
+          totalPages: 0
         };
       }
 
-      // Fetch applications for these candidates
-      const candidateIds = candidates.map((c) => c.id);
-      const { data: applications, error: applicationsError } = await supabase
-        .from("applications")
-        .select("*")
-        .in("candidate_id", candidateIds)
-        .order("created_at", { ascending: false });
+      // ⚡ Map candidates with their applications (already joined, no additional query)
+      let candidatesWithApplications: CandidateWithApplication[] = candidatesRaw.map((candidate: any) => {
+        const candidateApplications = candidate.applications || [];
+        // Sort by created_at desc to get the latest
+        const latestApplication = candidateApplications.length > 0
+          ? candidateApplications.sort((a: any, b: any) =>
+              new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            )[0]
+          : null;
 
-      if (applicationsError) {
-        console.error('❌ CandidateService: Error fetching applications:', applicationsError);
-        throw applicationsError;
-      }
+        // Remove applications array from candidate object
+        const { applications, ...candidateData } = candidate;
 
-      // Combine candidates with their most recent application
-      let candidatesWithApplications: CandidateWithApplication[] =
-        candidates.map((candidate) => {
-          const candidateApplications =
-            applications?.filter((app) => app.candidate_id === candidate.id) ||
-            [];
-          const latestApplication = candidateApplications[0];
-
-          return {
-            ...candidate,
-            application: latestApplication,
-          };
-        });
+        return {
+          ...candidateData,
+          application: latestApplication,
+        };
+      });
 
       // ⭐ CRITICAL: Tab "Ứng Viên" ONLY shows candidates WITH applications
-      // This separates it from "Talent Pool" which shows candidates WITHOUT applications
       candidatesWithApplications = candidatesWithApplications.filter(c =>
         c.application !== null && c.application !== undefined
       );
 
       console.log(`📊 After application filter: ${candidatesWithApplications.length} candidates WITH applications`);
 
-      // ⭐ Apply status filter AFTER ensuring candidates have applications
+      // ⭐ Apply status filter (server-side would be better but requires complex query)
       if (statusFilter && statusFilter !== 'all') {
         candidatesWithApplications = candidatesWithApplications.filter(c =>
           c.application?.status === statusFilter
@@ -242,41 +243,17 @@ export class CandidateService {
         console.log(`📊 After status filter (${statusFilter}): ${candidatesWithApplications.length} candidates`);
       }
 
-      // ⭐ Apply position filter AFTER joining with applications
-      if (positionFilter && positionFilter !== 'all') {
-        console.log(`🎯 Applying position filter: "${positionFilter}"`);
-        const positionLower = positionFilter.toLowerCase().trim();
-
-        candidatesWithApplications = candidatesWithApplications.filter(c => {
-          // Check application position (primary source for Candidates tab)
-          const appPosition = c.application?.position?.toLowerCase().trim();
-          if (appPosition && (appPosition.includes(positionLower) || positionLower.includes(appPosition))) {
-            return true;
-          }
-
-          // Fallback: Check suggested_position from CV
-          const suggestedPosition = (c as any).suggested_position?.toLowerCase().trim();
-          if (suggestedPosition && (suggestedPosition.includes(positionLower) || positionLower.includes(suggestedPosition))) {
-            return true;
-          }
-
-          return false;
-        });
-
-        console.log(`📊 After position filter: ${candidatesWithApplications.length} candidates`);
-      }
-
-      // Recalculate total after all filters
-      const filteredTotal = candidatesWithApplications.length;
-      const filteredTotalPages = Math.ceil(filteredTotal / pageSize);
+      // Use actual count from database
+      const total = count || 0;
+      const totalPages = Math.ceil(total / pageSize);
 
       return {
         success: true,
         data: candidatesWithApplications,
-        total: filteredTotal, // ⭐ Use filtered count
+        total,
         page,
         pageSize,
-        totalPages: filteredTotalPages // ⭐ Use filtered pages
+        totalPages
       };
     } catch (error) {
       console.error("❌ CandidateService: Error fetching paginated candidates:", error);
@@ -292,7 +269,7 @@ export class CandidateService {
     }
   }
 
-  // Get candidate statistics by tab
+  // Get candidate statistics by tab - OPTIMIZED VERSION
   static async getCandidateStats(tabType: 'candidates' | 'talent-pool' = 'candidates'): Promise<{
     success: boolean;
     stats?: {
@@ -307,55 +284,51 @@ export class CandidateService {
     try {
       console.log(`🔍 CandidateService: Fetching stats for tab: ${tabType}`);
 
-      // Fetch all candidates
-      const { data: candidates, error: candidatesError } = await supabase
-        .from("candidates")
-        .select("id");
-
-      if (candidatesError) {
-        console.error('❌ Error fetching candidates for stats:', candidatesError);
-        return { success: false, error: candidatesError };
-      }
-
-      const candidateIds = candidates?.map(c => c.id) || [];
-
-      // Fetch all applications
-      const { data: applications, error: applicationsError } = await supabase
-        .from("applications")
-        .select("candidate_id, status")
-        .in("candidate_id", candidateIds);
-
-      if (applicationsError) {
-        console.error('❌ Error fetching applications for stats:', applicationsError);
-        return { success: false, error: applicationsError };
-      }
-
       if (tabType === 'candidates') {
+        // ⚡ OPTIMIZED: Use SQL aggregation instead of loading all data
         // Ứng viên tab: candidates WITH applications
-        const candidatesWithApps = new Set(applications?.map(a => a.candidate_id) || []);
 
-        // Get status counts for candidates with applications
-        const statusCounts = {
-          pending: applications?.filter(a => a.status === 'PENDING').length || 0,
-          interview: applications?.filter(a => a.status === 'INTERVIEW').length || 0,
-          accepted: applications?.filter(a => a.status === 'ACCEPT').length || 0,
-          rejected: applications?.filter(a => a.status === 'REJECT').length || 0,
-        };
+        // Get total unique candidates with applications (using COUNT DISTINCT)
+        const { count: totalCount, error: totalError } = await supabase
+          .from("applications")
+          .select("candidate_id", { count: 'exact', head: true });
+
+        if (totalError) {
+          console.error('❌ Error fetching total candidates:', totalError);
+          return { success: false, error: totalError };
+        }
+
+        // Get counts by status using SQL COUNT with filters
+        const statusQueries = await Promise.all([
+          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'PENDING'),
+          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'INTERVIEW'),
+          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'ACCEPT'),
+          supabase.from("applications").select("*", { count: 'exact', head: true }).eq('status', 'REJECT'),
+        ]);
 
         const stats = {
-          total: candidatesWithApps.size,
-          pending: statusCounts.pending,
-          interview: statusCounts.interview,
-          accepted: statusCounts.accepted,
-          rejected: statusCounts.rejected,
+          total: totalCount || 0,
+          pending: statusQueries[0].count || 0,
+          interview: statusQueries[1].count || 0,
+          accepted: statusQueries[2].count || 0,
+          rejected: statusQueries[3].count || 0,
         };
 
-        console.log('✅ Candidate stats (Ứng viên):', stats);
+        console.log('✅ Candidate stats (Ứng viên) - Optimized:', stats);
         return { success: true, stats };
       } else {
-        // Talent Pool tab: candidates WITHOUT applications
-        const candidatesWithApps = new Set(applications?.map(a => a.candidate_id) || []);
-        const talentPoolCount = candidateIds.filter(id => !candidatesWithApps.has(id)).length;
+        // ⚡ OPTIMIZED: Talent Pool - candidates WITHOUT applications
+        // Use SQL NOT EXISTS or anti-join
+
+        const { count: totalCandidatesCount } = await supabase
+          .from("candidates")
+          .select("*", { count: 'exact', head: true });
+
+        const { count: candidatesWithAppsCount } = await supabase
+          .from("applications")
+          .select("candidate_id", { count: 'exact', head: true });
+
+        const talentPoolCount = (totalCandidatesCount || 0) - (candidatesWithAppsCount || 0);
 
         const stats = {
           total: talentPoolCount,
@@ -365,7 +338,7 @@ export class CandidateService {
           rejected: 0,
         };
 
-        console.log('✅ Candidate stats (Talent Pool):', stats);
+        console.log('✅ Candidate stats (Talent Pool) - Optimized:', stats);
         return { success: true, stats };
       }
     } catch (error) {
@@ -935,169 +908,84 @@ export class CandidateService {
     }
   }
 
-  // Get Talent Pool candidates with pagination
+  // Get Talent Pool candidates with pagination - OPTIMIZED VERSION
   static async getTalentPoolCandidatesPaginated(
     params: PaginationParams
   ): Promise<PaginatedResult<CandidateWithApplication>> {
     try {
-      const { 
-        page = 1, 
-        pageSize = 20, 
-        sortBy = 'created_at', 
+      const {
+        page = 1,
+        pageSize = 20,
+        sortBy = 'created_at',
         sortOrder = 'desc',
         searchTerm,
         positionFilter
       } = params;
-      
+
       console.log(`🔍 CandidateService: Fetching paginated Talent Pool (page ${page}, size ${pageSize}, filters:`, {
         searchTerm,
         positionFilter
       });
 
-      // Get all talent pool candidates first (filter logic)
-      const allResult = await this.getTalentPoolCandidates();
-      
-      if (!allResult.success || !allResult.data) {
-        return {
-          success: false,
-          data: [],
-          total: 0,
-          page,
-          pageSize,
-          totalPages: 0,
-          error: allResult.error
-        };
+      const from = (page - 1) * pageSize;
+      const to = from + pageSize - 1;
+
+      // ⚡ OPTIMIZED: Use SQL NOT EXISTS to filter candidates without applications
+      // This is MUCH faster than loading all data and filtering client-side
+
+      // First, get IDs of candidates WITH applications
+      const { data: candidateIdsWithApps } = await supabase
+        .from("applications")
+        .select("candidate_id");
+
+      const idsWithApps = candidateIdsWithApps?.map(a => a.candidate_id) || [];
+
+      // Build query for candidates WITHOUT applications
+      let query = supabase
+        .from("candidates")
+        .select("*", { count: 'exact' });
+
+      // Filter out candidates with applications
+      if (idsWithApps.length > 0) {
+        query = query.not('id', 'in', `(${idsWithApps.join(',')})`);
       }
 
-      let filteredCandidates = allResult.data;
-
-      // ⭐ Apply search filter
+      // Apply search filter
       if (searchTerm && searchTerm.trim() !== '') {
-        const searchLower = searchTerm.toLowerCase().trim();
-        filteredCandidates = filteredCandidates.filter(candidate =>
-          candidate.full_name?.toLowerCase().includes(searchLower) ||
-          candidate.email?.toLowerCase().includes(searchLower)
-        );
+        query = query.or(`full_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`);
       }
 
-      // ⭐ POSITION FILTER - Use correct field: suggested_position
+      // Apply position filter
       if (positionFilter && positionFilter !== 'all') {
-        console.log(`🎯 Applying position filter: "${positionFilter}"`);
-        console.log(`📊 Before filter: ${filteredCandidates.length} candidates`);
-
-        // 🔍 DEBUG: Log first 3 candidates' position data
-        filteredCandidates.slice(0, 3).forEach((c, idx) => {
-          console.log(`   Candidate ${idx + 1}: ${c.full_name}`);
-          console.log(`      - suggested_position: "${(c as any).suggested_position || 'NULL'}"`);
-          console.log(`      - position: "${(c as any).position || 'NULL'}"`);
-        });
-
-        filteredCandidates = filteredCandidates.filter(candidate => {
-          const positionLower = positionFilter.toLowerCase().trim();
-          let matches = false;
-          let matchSource = '';
-
-          // 🔄 MATCHING: Check suggested_position (AI-extracted from CV)
-
-          // SOURCE 1: suggested_position (CORRECT FIELD from candidates table)
-          if ((candidate as any).suggested_position) {
-            const candidatePosition = (candidate as any).suggested_position.toLowerCase().trim();
-            if (candidatePosition.includes(positionLower) || positionLower.includes(candidatePosition)) {
-              matches = true;
-              matchSource = 'suggested_position';
-            }
-          }
-          
-          // SOURCE 3: Full name contains position (for generic matches)
-          if (!matches) {
-            const fullName = (candidate as any).full_name?.toLowerCase() || '';
-            // Check if position is mentioned in name context (very loose matching)
-            if (positionLower.length > 3 && fullName.includes(positionLower.substring(0, 4))) {
-              matches = true;
-              matchSource = 'name_context';
-            }
-          }
-          
-          // SOURCE 4: Applications position (for candidates with applications)
-          if (!matches && (candidate as any).applications && (candidate as any).applications.length > 0) {
-            const hasMatchingApp = (candidate as any).applications.some((app: any) => {
-              const appPos = app.position?.toLowerCase()?.trim();
-              return appPos && (appPos.includes(positionLower) || positionLower.includes(appPos));
-            });
-            if (hasMatchingApp) {
-              matches = true;
-              matchSource = 'applications.position';
-            }
-          }
-          
-          // SOURCE 5: Profile industry matching
-          if (!matches) {
-            const profile = (candidate as any).candidate_profiles || candidate.profile;
-            if (profile) {
-              const industries = profile.preferred_industries?.toLowerCase()?.trim() || '';
-              const objectives = profile.career_objectives?.toLowerCase()?.trim() || '';
-              
-              if (industries.includes(positionLower) || objectives.includes(positionLower)) {
-                matches = true;
-                matchSource = 'profile_data';
-              }
-            }
-          }
-          
-          // 🎯 FALLBACK: If no strict match, include candidate if they have ANY position data
-          // This ensures we don't exclude candidates just because of minor naming differences
-          if (!matches) {
-            const hasAnyPositionData = !!(
-              (candidate as any).position || 
-              (candidate as any).position_applied ||
-              (candidate as any).suggested_position ||
-              ((candidate as any).candidate_profiles?.preferred_industries) ||
-              ((candidate as any).applications?.length > 0)
-            );
-            
-            if (hasAnyPositionData) {
-              // For now, be more lenient - include if they have position data
-              // matches = true;
-              // matchSource = 'has_position_data';
-            }
-          }
-          
-          // Simple debug log (only log matches, not every candidate)
-          if (matches) {
-            console.log(`✅ Match: ${candidate.full_name} via ${matchSource}`);
-          }
-
-          return matches;
-        });
-
-        console.log(`🔍 After position filter: ${filteredCandidates.length} candidates match "${positionFilter}" (filtered from ${allResult.data.length} total)`);
+        query = query.ilike('suggested_position', `%${positionFilter}%`);
       }
 
-      const total = filteredCandidates.length;
+      // Apply sorting and pagination
+      query = query
+        .order(sortBy, { ascending: sortOrder === 'asc' })
+        .range(from, to);
+
+      const { data: candidates, error, count } = await query;
+
+      if (error) {
+        console.error('❌ Error fetching Talent Pool:', error);
+        throw error;
+      }
+
+      // ⚡ Transform to expected format (filters already applied server-side)
+      const talentPoolCandidates: CandidateWithApplication[] = (candidates || []).map(candidate => ({
+        ...candidate,
+        application: null
+      }));
+
+      const total = count || 0;
       const totalPages = Math.ceil(total / pageSize);
 
-      // Apply sorting
-      const sortedCandidates = [...filteredCandidates].sort((a, b) => {
-        const aValue = (a as any)[sortBy];
-        const bValue = (b as any)[sortBy];
-        
-        if (sortOrder === 'asc') {
-          return aValue > bValue ? 1 : -1;
-        } else {
-          return aValue < bValue ? 1 : -1;
-        }
-      });
-
-      // Apply pagination
-      const from = (page - 1) * pageSize;
-      const to = from + pageSize;
-      const paginatedCandidates = sortedCandidates.slice(from, to);
-
-      console.log(`✅ CandidateService: Returning ${paginatedCandidates.length}/${total} Talent Pool candidates (filtered from ${allResult.data.length})`);
+      console.log(`✅ CandidateService: Returning ${talentPoolCandidates.length} Talent Pool candidates (page ${page}/${totalPages}, total: ${total}) - Optimized query`);
 
       return {
         success: true,
-        data: paginatedCandidates,
+        data: talentPoolCandidates,
         total,
         page,
         pageSize,

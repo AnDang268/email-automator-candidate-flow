@@ -61,6 +61,9 @@ const CVImportDemo = lazy(() => import("./components/CVImportDemo"));
 // Evaluation Report
 const EvaluationReport = lazy(() => import("./pages/EvaluationReport"));
 
+// Analytics Dashboard
+const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
+
 // Interview Routing Configuration
 const RoutingTemplateManagement = lazy(() => import("./pages/RoutingTemplateManagement"));
 
@@ -364,6 +367,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải báo cáo đánh giá..." />}>
                           <EvaluationReport />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Analytics Dashboard */}
+                <Route
+                  path="/analytics"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Analytics Dashboard..." />}>
+                          <AnalyticsDashboard />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

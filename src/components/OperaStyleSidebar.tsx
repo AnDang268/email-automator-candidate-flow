@@ -63,6 +63,14 @@ const menuConfig = [
         color: "text-purple-600"
       },
       {
+        title: "Analytics Dashboard",
+        url: "/analytics",
+        icon: BarChart3,
+        description: "Phân tích hiệu quả tuyển dụng",
+        adminOnly: false,
+        color: "text-blue-600"
+      },
+      {
         title: "Quản lý Routing Templates",
         url: "/routing-templates",
         icon: Settings,
