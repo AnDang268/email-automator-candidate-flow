@@ -329,8 +329,9 @@ export class CalendarEventService {
           console.warn('⚠️ RPC function failed, falling back to direct query:', rpcError);
           useDirectQuery = true;
         } else {
-          data = rpcData || [];
-          console.log(`✅ RPC returned ${data.length} events`);
+          // Filter out cancelled events from RPC results
+          data = (rpcData || []).filter((e: any) => e.status !== 'cancelled');
+          console.log(`✅ RPC returned ${rpcData?.length || 0} events, after filtering cancelled: ${data.length}`);
         }
       } catch (rpcError) {
         console.warn('⚠️ RPC function error, using direct query:', rpcError);
