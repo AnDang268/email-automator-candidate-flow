@@ -648,6 +648,90 @@ export class InterviewSchedulingService {
     }
   }
 
+  /**
+   * Resend interview notification emails
+   * Call this to resend emails for an existing interview schedule
+   */
+  static async resendInterviewNotifications(
+    interviewScheduleId: string,
+    options: {
+      sendToInterviewer: boolean;
+      sendToCandidate: boolean;
+    }
+  ): Promise<ServiceResult<{ sentTo: string[] }>> {
+    try {
+      console.log('🔄 Resending interview notifications for schedule:', interviewScheduleId);
+
+      // Get interview schedule with candidate info
+      const { data: schedule, error: fetchError } = await supabase
+        .from('interview_schedules')
+        .select(`
+          *,
+          candidates (
+            id,
+            full_name,
+            email,
+            phone,
+            position_applied
+          )
+        `)
+        .eq('id', interviewScheduleId)
+        .single();
+
+      if (fetchError || !schedule) {
+        return { success: false, error: 'Interview schedule not found' };
+      }
+
+      const candidate = (schedule as any).candidates;
+      if (!candidate) {
+        return { success: false, error: 'Candidate not found' };
+      }
+
+      // Build input for notification function
+      const input: CreateInterviewScheduleInput = {
+        candidateId: candidate.id,
+        candidateName: candidate.full_name,
+        candidateEmail: candidate.email,
+        candidatePhone: candidate.phone,
+        position: candidate.position_applied,
+        interviewRound: schedule.interview_round,
+        scheduledDate: new Date(schedule.scheduled_date),
+        scheduledTime: schedule.scheduled_time,
+        durationMinutes: schedule.duration_minutes,
+        locationType: schedule.location_type,
+        location: schedule.location,
+        meetingLink: schedule.meeting_link,
+        interviewerId: schedule.interviewer_id,
+        interviewerName: schedule.interviewer_name,
+        interviewerEmail: schedule.interviewer_email,
+        interviewerPhone: schedule.interviewer_phone,
+        interviewerRole: schedule.interviewer_role,
+        notes: schedule.notes,
+        emailConfig: options
+      };
+
+      // Send notifications
+      await this.sendInterviewNotifications(schedule as unknown as InterviewSchedule, input);
+
+      const sentTo: string[] = [];
+      if (options.sendToInterviewer) sentTo.push(schedule.interviewer_name);
+      if (options.sendToCandidate) sentTo.push(candidate.full_name);
+
+      return {
+        success: true,
+        data: { sentTo },
+        message: `Email notifications resent to: ${sentTo.join(', ')}`
+      };
+
+    } catch (error) {
+      console.error('Error resending interview notifications:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to resend notifications'
+      };
+    }
+  }
+
   // ==========================================================================
   // Get Interview Schedules
   // ==========================================================================
