@@ -245,32 +245,83 @@ export class InterviewSchedulingService {
       }
 
       // Query company_contacts for potential interviewers
-      let query = supabase
-        .from('company_contacts')
-        .select(`
-          id,
-          employee_code,
-          full_name,
-          position_title,
-          position_code,
-          email,
-          phone,
-          extension,
-          department_id,
-          is_active,
-          can_be_interviewer
-        `)
-        .eq('is_active', true)
-        .eq('can_be_interviewer', true);
+      // First try with can_be_interviewer column (if migration applied)
+      let contacts: any[] = [];
+      let queryError: any = null;
 
-      // Filter by department if specified
-      if (departmentId) {
-        query = query.eq('department_id', departmentId);
+      try {
+        let query = supabase
+          .from('company_contacts')
+          .select(`
+            id,
+            employee_code,
+            full_name,
+            position_title,
+            position_code,
+            email,
+            phone,
+            extension,
+            department_id,
+            is_active,
+            can_be_interviewer
+          `)
+          .eq('is_active', true)
+          .eq('can_be_interviewer', true);
+
+        // Filter by department if specified
+        if (departmentId) {
+          query = query.eq('department_id', departmentId);
+        }
+
+        const result = await query;
+        contacts = result.data || [];
+        queryError = result.error;
+      } catch (err) {
+        console.warn('[InterviewScheduling] Query with can_be_interviewer failed, falling back:', err);
+        queryError = err;
       }
 
-      const { data: contacts, error } = await query;
+      // Fallback: If can_be_interviewer column doesn't exist or query failed
+      // Query without that column and filter by position title
+      if (queryError || contacts.length === 0) {
+        console.log('[InterviewScheduling] Fallback: querying by position title');
 
-      if (error) throw error;
+        let fallbackQuery = supabase
+          .from('company_contacts')
+          .select(`
+            id,
+            employee_code,
+            full_name,
+            position_title,
+            position_code,
+            email,
+            phone,
+            extension,
+            department_id,
+            is_active
+          `)
+          .eq('is_active', true);
+
+        // Filter by department if specified
+        if (departmentId) {
+          fallbackQuery = fallbackQuery.eq('department_id', departmentId);
+        }
+
+        const fallbackResult = await fallbackQuery;
+
+        if (fallbackResult.error) {
+          throw fallbackResult.error;
+        }
+
+        // Filter by position title containing relevant roles
+        const relevantTitles = ['manager', 'lead', 'senior', 'supervisor', 'head', 'director', 'chief'];
+        contacts = (fallbackResult.data || []).filter(contact => {
+          const title = contact.position_title?.toLowerCase() || '';
+          return relevantTitles.some(role => title.includes(role));
+        });
+
+        console.log('[InterviewScheduling] Fallback found:', contacts.length, 'potential interviewers');
+      }
 
       if (!contacts || contacts.length === 0) {
         return {

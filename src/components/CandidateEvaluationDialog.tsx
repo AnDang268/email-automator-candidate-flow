@@ -107,6 +107,29 @@ export function CandidateEvaluationDialog({
       if (result.success && result.data) {
         console.log('✅ [EvaluationDialog] Loaded', result.data.length, 'stage options');
         setStageOptions(result.data);
+
+        // Auto-detect next stage based on last evaluation
+        const { data: lastEvaluation } = await supabase
+          .from('candidate_evaluations')
+          .select('evaluation_stage, evaluation_type')
+          .eq('candidate_id', candidateId)
+          .order('evaluated_at', { ascending: false })
+          .limit(1)
+          .single();
+
+        if (lastEvaluation && (lastEvaluation.evaluation_type === 'accept' || lastEvaluation.evaluation_type === 'forward')) {
+          // Find the next stage after the last evaluation
+          const lastStageOption = result.data.find((s: StageOption) => s.value === lastEvaluation.evaluation_stage);
+          if (lastStageOption?.nextStage) {
+            const nextStageExists = result.data.some((s: StageOption) => s.value === lastStageOption.nextStage);
+            if (nextStageExists) {
+              console.log('📊 [EvaluationDialog] Auto-selecting next stage:', lastStageOption.nextStage, 'after:', lastEvaluation.evaluation_stage);
+              setEvaluationStage(lastStageOption.nextStage);
+            }
+          }
+        } else {
+          console.log('📊 [EvaluationDialog] No previous accepted evaluation, using default:', defaultStage);
+        }
       } else {
         console.warn('⚠️ [EvaluationDialog] Failed to load stage options:', result.error);
         // Fallback is already set in the service
@@ -124,6 +147,29 @@ export function CandidateEvaluationDialog({
     setIsSubmitting(true);
 
     try {
+      // Check for duplicate evaluation (same candidate + stage within last hour)
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { data: recentEval, error: checkError } = await supabase
+        .from('candidate_evaluations')
+        .select('id, evaluated_at')
+        .eq('candidate_id', candidateId)
+        .eq('evaluation_stage', evaluationStage)
+        .gte('evaluated_at', oneHourAgo)
+        .order('evaluated_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (recentEval && !checkError) {
+        const evalTime = new Date(recentEval.evaluated_at).toLocaleString('vi-VN');
+        toast({
+          title: "⚠️ Đánh giá trùng lặp",
+          description: `Đã có đánh giá cho giai đoạn ${evaluationStage} lúc ${evalTime}. Vui lòng chờ 1 giờ hoặc chọn giai đoạn khác.`,
+          variant: "destructive"
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       // Get current user
       const { data: { user }, error: userError } = await supabase.auth.getUser();
 
@@ -226,13 +272,30 @@ export function CandidateEvaluationDialog({
         description: `Đã lưu đánh giá cho ${candidateName}`,
       });
 
-      // Auto-create calendar event if next interview date is set
+      // Check if interview scheduling is required based on dynamic stages
+      const currentStageOption = stageOptions.find(s => s.value === evaluationStage);
+      const shouldScheduleInterview =
+        (evaluationType === 'accept' || evaluationType === 'forward') &&
+        currentStageOption?.nextStage &&
+        currentStageOption?.requiresInterviewer;
+
+      if (shouldScheduleInterview && currentStageOption?.nextStage) {
+        // User will schedule interview via dialog, which will create calendar event
+        // Don't auto-create here to avoid duplicates
+        console.log('📅 [EvaluationDialog] Opening InterviewSchedulingDialog - will create calendar there');
+        setSavedEvaluationId(savedEvaluation.id);
+        setShowInterviewScheduling(true);
+        onOpenChange(false);
+        return;
+      }
+
+      // Auto-create calendar event ONLY if not opening InterviewSchedulingDialog
+      // This is for cases where next interview date is set but no interviewer is required
       if (nextInterviewTimestamp && (evaluationType === 'accept' || evaluationType === 'forward')) {
-        console.log('📅 [EvaluationDialog] Auto-creating calendar event for next interview');
+        console.log('📅 [EvaluationDialog] Auto-creating calendar event (no scheduling dialog)');
         try {
           const nextDate = new Date(nextInterviewTimestamp);
-          const currentStageOpt = stageOptions.find(s => s.value === evaluationStage);
-          const nextStageName = currentStageOpt?.nextStage || 'Phỏng vấn tiếp theo';
+          const nextStageName = currentStageOption?.nextStage || 'Phỏng vấn tiếp theo';
 
           // Create calendar event for the next interview
           const calendarResult = await CalendarEventService.createEvent({
@@ -263,21 +326,6 @@ export function CandidateEvaluationDialog({
           console.error('❌ [EvaluationDialog] Error creating calendar event:', calendarError);
           // Don't fail the whole operation, just log the error
         }
-      }
-
-      // Check if interview scheduling is required based on dynamic stages
-      const currentStageOption = stageOptions.find(s => s.value === evaluationStage);
-      const shouldScheduleInterview =
-        (evaluationType === 'accept' || evaluationType === 'forward') &&
-        currentStageOption?.nextStage &&
-        currentStageOption?.requiresInterviewer;
-
-      if (shouldScheduleInterview && currentStageOption?.nextStage) {
-        // Save evaluation ID and show interview scheduling dialog
-        setSavedEvaluationId(savedEvaluation.id);
-        setShowInterviewScheduling(true);
-        onOpenChange(false);
-        return;
       }
 
       // Call callback if provided
