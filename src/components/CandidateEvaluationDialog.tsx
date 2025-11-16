@@ -521,6 +521,8 @@ export function CandidateEvaluationDialog({
           setSavedEvaluationId(null);
           onEvaluationSaved?.();
         }}
+        // Pre-fill from evaluation form
+        defaultDate={nextInterviewDate ? new Date(nextInterviewDate) : undefined}
       />
     )}
   </>
