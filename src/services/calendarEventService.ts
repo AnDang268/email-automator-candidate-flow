@@ -223,7 +223,16 @@ export class CalendarEventService {
 
       if (updateError) throw updateError;
 
-      console.log('✅ Calendar event updated:', eventId);
+      // Check if update actually happened (RLS policy might silently prevent it)
+      if (!updatedEvent) {
+        console.error('❌ Update did not return data - possibly blocked by RLS policy');
+        return {
+          success: false,
+          error: 'Không có quyền cập nhật sự kiện này. Chỉ người tạo mới có thể sửa.'
+        };
+      }
+
+      console.log('✅ Calendar event updated:', eventId, updatedEvent);
 
       // Sync with Google Calendar if connected
       if (existingEvent.google_calendar_id) {
@@ -265,12 +274,23 @@ export class CalendarEventService {
       }
 
       // Soft delete by marking as cancelled
-      const { error: deleteError } = await supabase
+      const { data: updatedEvent, error: deleteError } = await supabase
         .from('calendar_events')
         .update({ status: 'cancelled' })
-        .eq('id', eventId);
+        .eq('id', eventId)
+        .select()
+        .single();
 
       if (deleteError) throw deleteError;
+
+      // Check if update actually happened (RLS policy might silently prevent it)
+      if (!updatedEvent || updatedEvent.status !== 'cancelled') {
+        console.error('❌ Update did not take effect - possibly blocked by RLS policy');
+        return {
+          success: false,
+          error: 'Không có quyền xóa sự kiện này. Chỉ người tạo mới có thể xóa.'
+        };
+      }
 
       console.log('✅ Calendar event marked as cancelled:', eventId);
 
