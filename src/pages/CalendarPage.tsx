@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Calendar, Plus, Filter, RefreshCw, Settings, Share2 } from 'lucide-react';
+import { Calendar, Plus, Filter, RefreshCw, Settings, Share2, Loader2, FileSync } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -57,6 +57,7 @@ export default function CalendarPage() {
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [eventDetailDialogOpen, setEventDetailDialogOpen] = useState(false);
+  const [isSyncingEvaluations, setIsSyncingEvaluations] = useState(false);
 
   // Load data on mount
   useEffect(() => {
@@ -289,6 +290,47 @@ export default function CalendarPage() {
     setCreateDialogOpen(true);
   };
 
+  /**
+   * Sync evaluations with next_interview_date to calendar
+   */
+  const handleSyncEvaluations = async () => {
+    setIsSyncingEvaluations(true);
+    try {
+      const result = await CalendarEventService.syncEvaluationsToCalendar();
+
+      if (result.synced > 0) {
+        toast({
+          title: '✅ Đồng bộ thành công',
+          description: `Đã thêm ${result.synced} lịch phỏng vấn từ đánh giá vào calendar`,
+        });
+        // Reload events to show new ones
+        await loadEvents();
+      } else if (result.synced === 0 && result.failed === 0) {
+        toast({
+          title: 'ℹ️ Không có gì để đồng bộ',
+          description: 'Tất cả đánh giá đã có lịch phỏng vấn trong calendar',
+        });
+      }
+
+      if (result.failed > 0) {
+        toast({
+          title: '⚠️ Một số lỗi xảy ra',
+          description: `${result.failed} đánh giá không thể đồng bộ`,
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error syncing evaluations:', error);
+      toast({
+        title: '❌ Lỗi đồng bộ',
+        description: 'Không thể đồng bộ đánh giá vào calendar',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSyncingEvaluations(false);
+    }
+  };
+
   return (
     <div className="container mx-auto py-6 space-y-6">
       {/* Header */}
@@ -304,6 +346,20 @@ export default function CalendarPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSyncEvaluations}
+            disabled={isSyncingEvaluations}
+          >
+            {isSyncingEvaluations ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="w-4 h-4 mr-2" />
+            )}
+            Sync từ đánh giá
+          </Button>
+
           <Button
             variant="outline"
             size="sm"

@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { EvaluationStage } from '@/types/evaluation';
 import { toast } from 'sonner';
 import { CalendarEventService } from './calendarEventService';
+import { UnifiedEmailService } from './unifiedEmailService';
 
 // ============================================================================
 // Types & Interfaces
@@ -92,6 +93,12 @@ export interface CreateInterviewScheduleInput {
   interviewerRole?: string;
 
   notes?: string;
+
+  // Email notification config
+  emailConfig?: {
+    sendToInterviewer: boolean;
+    sendToCandidate: boolean;
+  };
 }
 
 interface ServiceResult<T> {
@@ -491,20 +498,139 @@ export class InterviewSchedulingService {
     input: CreateInterviewScheduleInput
   ): Promise<void> {
     try {
-      // TODO: Implement email sending using email templates
-      // For now, just log
       console.log('📧 Sending interview notifications for schedule:', schedule.id);
 
-      // 1. Send INTERVIEWER_ASSIGNMENT to interviewer
-      console.log(`→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`);
+      // Get email config - default to sending to interviewer only
+      const emailConfig = input.emailConfig || {
+        sendToInterviewer: true,
+        sendToCandidate: false
+      };
 
-      // 2. Send INTERVIEW_INVITATION to candidate
-      console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
+      console.log('📧 Email config:', emailConfig);
 
-      // 3. Schedule reminder 24h before
+      // If both are disabled, skip entirely
+      if (!emailConfig.sendToInterviewer && !emailConfig.sendToCandidate) {
+        console.log('⏸️ Email notifications disabled by user config');
+        return;
+      }
+
+      // Format date and time
+      const interviewDate = new Date(schedule.scheduled_date);
+      const formattedDate = interviewDate.toLocaleDateString('vi-VN', {
+        weekday: 'long',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+
+      // Convert interview round to Vietnamese
+      const interviewRoundLabel = input.interviewRound === 'interview_r1' ? 'Vòng 1' : 'Vòng 2';
+
+      // Get HR contact info
+      const { data: hrProfile } = await supabase
+        .from('profiles')
+        .select('full_name, email')
+        .eq('role', 'admin')
+        .limit(1)
+        .single();
+
+      const hrContactPerson = hrProfile?.full_name || 'Phòng Nhân sự';
+      const hrContactEmail = hrProfile?.email || 'nhansu@kienthanhtin.com';
+      const hrContactPhone = '0919 534 349';
+
+      // Prepare meeting link HTML
+      const meetingLinkHtml = input.meetingLink
+        ? `<p>🔗 Link tham gia: <a href="${input.meetingLink}">${input.meetingLink}</a></p>`
+        : '';
+
+      const meetingLinkText = input.meetingLink
+        ? `🔗 Link tham gia: ${input.meetingLink}`
+        : '';
+
+      // Get base URL for links
+      const baseUrl = window.location.origin || 'http://localhost:5173';
+
+      // 1. Send INTERVIEWER_ASSIGNMENT to interviewer (if enabled)
+      if (emailConfig.sendToInterviewer) {
+        console.log(`→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`);
+
+        const interviewerVariables: Record<string, string> = {
+          candidateName: input.candidateName,
+          candidateEmail: input.candidateEmail,
+          candidatePhone: input.candidatePhone || 'Không có',
+          position: input.position,
+          interviewRound: interviewRoundLabel,
+          interviewDate: formattedDate,
+          interviewTime: schedule.scheduled_time,
+          interviewLocation: schedule.location,
+          duration: schedule.duration_minutes.toString(),
+          meetingLink: meetingLinkHtml || meetingLinkText,
+          interviewerName: input.interviewerName,
+          interviewerTitle: input.interviewerRole || 'Anh/Chị',
+          candidateProfileLink: `${baseUrl}/candidates/${input.candidateId}`,
+          evaluationFormLink: `${baseUrl}/evaluations?candidate=${input.candidateId}`,
+          hrContactPerson,
+          hrContactPhone,
+          hrContactEmail,
+          notes: input.notes || ''
+        };
+
+        const interviewerEmailResult = await UnifiedEmailService.sendUnifiedEmail({
+          to: input.interviewerEmail,
+          candidateName: input.candidateName,
+          templateCode: 'TEMPLATE_INTERVIEWER_ASSIGNMENT',
+          variables: interviewerVariables
+        });
+
+        if (interviewerEmailResult.success) {
+          console.log('✅ Interviewer assignment email sent successfully');
+        } else {
+          console.warn('⚠️ Failed to send interviewer email:', interviewerEmailResult.message);
+        }
+      } else {
+        console.log(`⏸️ Skipping interviewer email (disabled by config): ${input.interviewerEmail}`);
+      }
+
+      // 2. Send INTERVIEW_INVITATION to candidate (if enabled)
+      if (emailConfig.sendToCandidate) {
+        console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
+
+        const candidateVariables: Record<string, string> = {
+          candidateName: input.candidateName,
+          position: input.position,
+          interviewRound: interviewRoundLabel,
+          interviewDate: formattedDate,
+          interviewTime: schedule.scheduled_time,
+          interviewLocation: schedule.location,
+          duration: schedule.duration_minutes.toString(),
+          meetingLink: meetingLinkHtml || meetingLinkText,
+          interviewerName: input.interviewerName,
+          companyName: 'Công ty TNHH Kiên Thành Tín',
+          hrContactPerson,
+          hrContactPhone,
+          hrContactEmail
+        };
+
+        const candidateEmailResult = await UnifiedEmailService.sendUnifiedEmail({
+          to: input.candidateEmail,
+          candidateName: input.candidateName,
+          templateCode: 'TEMPLATE_INTERVIEW_INVITATION',
+          variables: candidateVariables
+        });
+
+        if (candidateEmailResult.success) {
+          console.log('✅ Candidate invitation email sent successfully');
+        } else {
+          console.warn('⚠️ Failed to send candidate email:', candidateEmailResult.message);
+        }
+      } else {
+        console.log(`⏸️ Skipping candidate email (disabled by config): ${input.candidateEmail}`);
+      }
+
+      // 3. Schedule reminder 24h before (log for now, can implement with cron/background job)
       const reminderTime = new Date(schedule.scheduled_date);
       reminderTime.setDate(reminderTime.getDate() - 1);
-      console.log(`→ Scheduling reminder for ${reminderTime.toISOString()}`);
+      console.log(`→ Reminder scheduled for ${reminderTime.toISOString()}`);
 
       // Update notification tracking
       await supabase
@@ -514,9 +640,95 @@ export class InterviewSchedulingService {
         })
         .eq('id', schedule.id);
 
+      console.log('✅ Interview notification process completed');
+
     } catch (error) {
       console.error('Error sending interview notifications:', error);
       // Don't throw - notifications are not critical
+    }
+  }
+
+  /**
+   * Resend interview notification emails
+   * Call this to resend emails for an existing interview schedule
+   */
+  static async resendInterviewNotifications(
+    interviewScheduleId: string,
+    options: {
+      sendToInterviewer: boolean;
+      sendToCandidate: boolean;
+    }
+  ): Promise<ServiceResult<{ sentTo: string[] }>> {
+    try {
+      console.log('🔄 Resending interview notifications for schedule:', interviewScheduleId);
+
+      // Get interview schedule with candidate info
+      const { data: schedule, error: fetchError } = await supabase
+        .from('interview_schedules')
+        .select(`
+          *,
+          candidates (
+            id,
+            full_name,
+            email,
+            phone,
+            position_applied
+          )
+        `)
+        .eq('id', interviewScheduleId)
+        .single();
+
+      if (fetchError || !schedule) {
+        return { success: false, error: 'Interview schedule not found' };
+      }
+
+      const candidate = (schedule as any).candidates;
+      if (!candidate) {
+        return { success: false, error: 'Candidate not found' };
+      }
+
+      // Build input for notification function
+      const input: CreateInterviewScheduleInput = {
+        candidateId: candidate.id,
+        candidateName: candidate.full_name,
+        candidateEmail: candidate.email,
+        candidatePhone: candidate.phone,
+        position: candidate.position_applied,
+        interviewRound: schedule.interview_round,
+        scheduledDate: new Date(schedule.scheduled_date),
+        scheduledTime: schedule.scheduled_time,
+        durationMinutes: schedule.duration_minutes,
+        locationType: schedule.location_type,
+        location: schedule.location,
+        meetingLink: schedule.meeting_link,
+        interviewerId: schedule.interviewer_id,
+        interviewerName: schedule.interviewer_name,
+        interviewerEmail: schedule.interviewer_email,
+        interviewerPhone: schedule.interviewer_phone,
+        interviewerRole: schedule.interviewer_role,
+        notes: schedule.notes,
+        emailConfig: options
+      };
+
+      // Send notifications
+      await this.sendInterviewNotifications(schedule as unknown as InterviewSchedule, input);
+
+      const sentTo: string[] = [];
+      if (options.sendToInterviewer) sentTo.push(schedule.interviewer_name);
+      if (options.sendToCandidate) sentTo.push(candidate.full_name);
+
+      return {
+        success: true,
+        data: { sentTo },
+        message: `Email notifications resent to: ${sentTo.join(', ')}`
+      };
+
+    } catch (error) {
+      console.error('Error resending interview notifications:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to resend notifications'
+      };
     }
   }
 

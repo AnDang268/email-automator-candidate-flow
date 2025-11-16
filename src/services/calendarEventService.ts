@@ -688,7 +688,12 @@ export class CalendarEventService {
 **Thời gian**: ${interview.duration_minutes} phút
 **Hình thức**: ${interview.location_type}
 
-${interview.notes ? `**Ghi chú**: ${interview.notes}` : ''}
+${interview.notes ? `**Ghi chú phỏng vấn**: ${interview.notes}` : ''}
+
+---
+📌 **Nguồn**: Tự động tạo từ lịch phỏng vấn
+📅 **Mã lịch phỏng vấn**: ${interviewScheduleId}
+🕐 **Tạo lúc**: ${new Date().toLocaleString('vi-VN')}
         `.trim(),
         event_type: 'interview',
         start_date: interview.scheduled_date,
@@ -741,5 +746,137 @@ ${interview.notes ? `**Ghi chú**: ${interview.notes}` : ''}
     const endMinutes = totalMinutes % 60;
 
     return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`;
+  }
+
+  /**
+   * Sync evaluations with next_interview_date to calendar
+   * Creates calendar events for evaluations that don't have corresponding events
+   */
+  static async syncEvaluationsToCalendar(): Promise<{
+    success: boolean;
+    synced: number;
+    failed: number;
+    errors: string[];
+  }> {
+    try {
+      console.log('🔄 Syncing evaluations to calendar...');
+
+      // Get evaluations with next_interview_date but no interview_schedule_id
+      const { data: evaluations, error: evalError } = await supabase
+        .from('candidate_evaluations')
+        .select(`
+          id,
+          candidate_id,
+          next_interview_date,
+          next_interview_round,
+          next_interviewer_name,
+          evaluation_stage,
+          candidates (
+            full_name,
+            email,
+            position_applied
+          )
+        `)
+        .not('next_interview_date', 'is', null)
+        .is('interview_schedule_id', null)
+        .gte('next_interview_date', new Date().toISOString());
+
+      if (evalError) throw evalError;
+
+      if (!evaluations || evaluations.length === 0) {
+        console.log('ℹ️ No evaluations to sync');
+        return { success: true, synced: 0, failed: 0, errors: [] };
+      }
+
+      console.log(`📊 Found ${evaluations.length} evaluations to sync`);
+
+      let synced = 0;
+      let failed = 0;
+      const errors: string[] = [];
+
+      // Create calendar events for each evaluation
+      for (const evaluation of evaluations) {
+        try {
+          const candidate = evaluation.candidates as any;
+          const candidateName = candidate?.full_name || 'Ứng viên';
+          const position = candidate?.position_applied || 'Vị trí ứng tuyển';
+
+          // Parse interview date
+          const interviewDate = new Date(evaluation.next_interview_date);
+          const dateStr = interviewDate.toISOString().split('T')[0];
+          const timeStr = interviewDate.toTimeString().split(' ')[0].substring(0, 5);
+
+          // Map round to Vietnamese label
+          const roundLabels: Record<string, string> = {
+            screening: 'Sàng lọc',
+            interview_r1: 'Vòng 1',
+            interview_r2: 'Vòng 2',
+            final_decision: 'Quyết định'
+          };
+          const roundLabel = roundLabels[evaluation.next_interview_round] || evaluation.next_interview_round || 'Phỏng vấn';
+
+          // Create calendar event
+          const event: CalendarEvent = {
+            title: `Phỏng vấn ${roundLabel}: ${candidateName} - ${position}`,
+            description: `
+**Ứng viên**: ${candidateName}
+**Vị trí**: ${position}
+**Vòng phỏng vấn**: ${roundLabel}
+**Người phỏng vấn**: ${evaluation.next_interviewer_name || 'Chưa xác định'}
+
+---
+📌 **Nguồn**: Tự động tạo từ đánh giá ứng viên
+📋 **Mã đánh giá**: ${evaluation.id}
+📄 **Giai đoạn đánh giá**: ${roundLabels[evaluation.evaluation_stage] || evaluation.evaluation_stage}
+🕐 **Sync lúc**: ${new Date().toLocaleString('vi-VN')}
+            `.trim(),
+            event_type: 'interview',
+            start_date: dateStr,
+            start_time: timeStr,
+            end_date: dateStr,
+            end_time: this.calculateEndTime(timeStr, 60), // Default 60 minutes
+            attendees: candidate?.email
+              ? [{ email: candidate.email, name: candidateName, status: 'pending' as const }]
+              : [],
+            reminders: [
+              { minutes_before: 1440, method: 'email' as const },
+              { minutes_before: 60, method: 'notification' as const }
+            ],
+            related_entity_type: 'candidate_evaluation',
+            related_entity_id: evaluation.id
+          };
+
+          const result = await this.createEvent(event);
+
+          if (result.success) {
+            synced++;
+            console.log(`✅ Synced evaluation ${evaluation.id} to calendar`);
+          } else {
+            failed++;
+            errors.push(`Evaluation ${evaluation.id}: ${result.error}`);
+          }
+        } catch (evalSyncError) {
+          failed++;
+          errors.push(`Evaluation ${evaluation.id}: ${evalSyncError instanceof Error ? evalSyncError.message : 'Unknown error'}`);
+        }
+      }
+
+      console.log(`📊 Sync completed: ${synced} synced, ${failed} failed`);
+
+      return {
+        success: failed === 0,
+        synced,
+        failed,
+        errors
+      };
+    } catch (error) {
+      console.error('❌ Error syncing evaluations to calendar:', error);
+      return {
+        success: false,
+        synced: 0,
+        failed: 0,
+        errors: [error instanceof Error ? error.message : 'Unknown error']
+      };
+    }
   }
 }

@@ -30,7 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Share2, Users, UserPlus, Trash2, Calendar, Loader2 } from 'lucide-react';
+import { Share2, Users, UserPlus, Trash2, Calendar, Loader2, Mail } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { UnifiedEmailService } from '@/services/unifiedEmailService';
 
 interface CalendarShare {
   id: string;
@@ -81,6 +82,7 @@ export function CalendarSharingDialog({
   const [canEdit, setCanEdit] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [shareNotes, setShareNotes] = useState('');
+  const [sendEmailNotification, setSendEmailNotification] = useState(true);
 
   // Lists
   const [availableUsers, setAvailableUsers] = useState<UserOption[]>([]);
@@ -178,9 +180,86 @@ export function CalendarSharingDialog({
 
       if (error) throw error;
 
+      // Send email notification if enabled
+      if (sendEmailNotification) {
+        const selectedUserInfo = availableUsers.find(u => u.id === selectedUser);
+        if (selectedUserInfo) {
+          try {
+            // Get current user info
+            const { data: currentUserProfile } = await supabase
+              .from('profiles')
+              .select('full_name, email')
+              .eq('id', user.id)
+              .single();
+
+            const ownerName = currentUserProfile?.full_name || 'Người dùng';
+
+            // Build permission text
+            const permissions = [];
+            if (canView) permissions.push('Xem lịch');
+            if (canEdit) permissions.push('Sửa sự kiện');
+            if (canDelete) permissions.push('Xóa sự kiện');
+            const permissionText = permissions.join(', ');
+
+            // Send email
+            const emailResult = await UnifiedEmailService.sendEmail({
+              to: selectedUserInfo.email,
+              subject: `${ownerName} đã chia sẻ lịch với bạn`,
+              htmlContent: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                  <h2>🗓️ Lịch được chia sẻ</h2>
+                  <p>Xin chào <strong>${selectedUserInfo.full_name}</strong>,</p>
+                  <p><strong>${ownerName}</strong> đã chia sẻ lịch với bạn trong hệ thống HR.</p>
+
+                  <div style="background-color: #f5f5f5; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                    <h3 style="margin-top: 0;">📋 Chi tiết quyền truy cập</h3>
+                    <ul style="list-style: none; padding: 0;">
+                      <li>• Quyền: <strong>${permissionText}</strong></li>
+                      ${shareNotes ? `<li>• Ghi chú: ${shareNotes}</li>` : ''}
+                    </ul>
+                  </div>
+
+                  <p>Bạn có thể xem lịch được chia sẻ trong mục <strong>Calendar > Nhận chia sẻ</strong>.</p>
+
+                  <hr style="margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;"/>
+                  <p style="font-size: 12px; color: #6b7280;">
+                    Email này được gửi tự động từ hệ thống HR.<br/>
+                    Nếu bạn không mong đợi email này, vui lòng liên hệ quản trị viên.
+                  </p>
+                </div>
+              `,
+              textContent: `
+${ownerName} đã chia sẻ lịch với bạn
+
+Xin chào ${selectedUserInfo.full_name},
+
+${ownerName} đã chia sẻ lịch với bạn trong hệ thống HR.
+
+Chi tiết quyền truy cập:
+- Quyền: ${permissionText}
+${shareNotes ? `- Ghi chú: ${shareNotes}` : ''}
+
+Bạn có thể xem lịch được chia sẻ trong mục Calendar > Nhận chia sẻ.
+              `.trim()
+            });
+
+            if (emailResult.success) {
+              console.log('✅ Share notification email sent to:', selectedUserInfo.email);
+            } else {
+              console.warn('⚠️ Failed to send share notification:', emailResult.message);
+            }
+          } catch (emailError) {
+            console.error('Error sending share notification email:', emailError);
+            // Don't fail the share if email fails
+          }
+        }
+      }
+
       toast({
         title: 'Thành công',
-        description: 'Đã chia sẻ lịch thành công',
+        description: sendEmailNotification
+          ? 'Đã chia sẻ lịch và gửi email thông báo'
+          : 'Đã chia sẻ lịch thành công',
       });
 
       // Reset form
@@ -189,6 +268,7 @@ export function CalendarSharingDialog({
       setCanEdit(false);
       setCanDelete(false);
       setShareNotes('');
+      setSendEmailNotification(true);
 
       // Reload shares
       await loadShares();
@@ -369,9 +449,22 @@ export function CalendarSharingDialog({
                 />
               </div>
 
-              <Button onClick={handleShareCalendar} disabled={loading} className="w-full">
+              {/* Email notification option */}
+              <div className="flex items-center space-x-2 pt-2 border-t">
+                <Checkbox
+                  id="send_email"
+                  checked={sendEmailNotification}
+                  onCheckedChange={(checked) => setSendEmailNotification(checked as boolean)}
+                />
+                <label htmlFor="send_email" className="text-sm cursor-pointer flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-blue-500" />
+                  Gửi email thông báo cho người được chia sẻ
+                </label>
+              </div>
+
+              <Button onClick={handleShareCalendar} disabled={loading || !selectedUser} className="w-full">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Chia sẻ lịch
+                {sendEmailNotification ? 'Chia sẻ lịch và gửi email' : 'Chia sẻ lịch'}
               </Button>
             </div>
           </TabsContent>

@@ -15,8 +15,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from 'sonner';
-import { Calendar as CalendarIcon, Clock, MapPin, Video, User, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, MapPin, Video, User, Loader2, Mail } from 'lucide-react';
 import { format } from 'date-fns';
+import { Checkbox } from '@/components/ui/checkbox';
 import { vi } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import type { EvaluationStage } from '@/types/evaluation';
@@ -93,6 +94,10 @@ export function InterviewSchedulingDialog({
   const [meetingLink, setMeetingLink] = useState('');
   const [selectedInterviewer, setSelectedInterviewer] = useState<string>('');
   const [notes, setNotes] = useState('');
+
+  // Email notification settings
+  const [sendInterviewerEmail, setSendInterviewerEmail] = useState(true);
+  const [sendCandidateEmail, setSendCandidateEmail] = useState(false); // Default OFF - HR sends manually
 
   // Interviewers list
   const [interviewers, setInterviewers] = useState<InterviewerOption[]>([]);
@@ -210,7 +215,12 @@ export function InterviewSchedulingDialog({
         interviewerEmail: interviewer.email,
         interviewerPhone: interviewer.phone,
         interviewerRole: interviewer.position_title,
-        notes: notes || undefined
+        notes: notes || undefined,
+        // Email notification config
+        emailConfig: {
+          sendToInterviewer: sendInterviewerEmail,
+          sendToCandidate: sendCandidateEmail
+        }
       });
 
       if (!result.success) {
@@ -218,7 +228,17 @@ export function InterviewSchedulingDialog({
       }
 
       toast.success(`Đã lên lịch phỏng vấn ${STAGE_LABELS[nextStage]}`);
-      toast.info(`Email mời đã được gửi đến ${interviewer.full_name}`);
+
+      // Show email notification status
+      const emailsSent = [];
+      if (sendInterviewerEmail) emailsSent.push(interviewer.full_name);
+      if (sendCandidateEmail) emailsSent.push(candidateName);
+
+      if (emailsSent.length > 0) {
+        toast.info(`Email mời đã được gửi đến: ${emailsSent.join(', ')}`);
+      } else {
+        toast.info('Không gửi email thông báo (đã tắt)');
+      }
 
       // Reset form
       resetForm();
@@ -420,6 +440,52 @@ export function InterviewSchedulingDialog({
             </div>
           )}
 
+          {/* Email Notification Settings */}
+          <div className="space-y-4 border-t pt-4">
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-blue-500" />
+              <Label className="text-sm font-medium">Gửi email thông báo</Label>
+            </div>
+
+            <div className="space-y-3 pl-6">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="send-interviewer-email"
+                  checked={sendInterviewerEmail}
+                  onCheckedChange={(checked) => setSendInterviewerEmail(checked === true)}
+                />
+                <Label
+                  htmlFor="send-interviewer-email"
+                  className="text-sm font-normal cursor-pointer"
+                >
+                  Gửi email cho <strong>người phỏng vấn</strong>
+                  <span className="text-xs text-muted-foreground ml-1">(thông báo phân công)</span>
+                </Label>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="send-candidate-email"
+                  checked={sendCandidateEmail}
+                  onCheckedChange={(checked) => setSendCandidateEmail(checked === true)}
+                />
+                <Label
+                  htmlFor="send-candidate-email"
+                  className="text-sm font-normal cursor-pointer"
+                >
+                  Gửi email cho <strong>ứng viên</strong>
+                  <span className="text-xs text-muted-foreground ml-1">(mời phỏng vấn)</span>
+                </Label>
+              </div>
+            </div>
+
+            {!sendInterviewerEmail && !sendCandidateEmail && (
+              <p className="text-xs text-orange-600 pl-6">
+                ⚠️ Không gửi email nào. Bạn sẽ cần thông báo thủ công.
+              </p>
+            )}
+          </div>
+
           {/* Notes */}
           <div className="space-y-2">
             <Label htmlFor="notes">Ghi chú (tùy chọn)</Label>
@@ -439,7 +505,7 @@ export function InterviewSchedulingDialog({
           </Button>
           <Button onClick={handleSchedule} disabled={loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Lên lịch và gửi email mời
+            Lên lịch {(sendInterviewerEmail || sendCandidateEmail) ? 'và gửi email' : ''}
           </Button>
         </DialogFooter>
       </DialogContent>
