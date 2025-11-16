@@ -132,11 +132,12 @@ export function CandidateEvaluationDialog({
       }
 
       // Get user profile for evaluator info
+      // Use maybeSingle() to handle case where profile doesn't exist
       const { data: profile } = await supabase
         .from('profiles')
         .select('full_name, role')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
       // Map profile role to valid evaluator_role
       // Valid values: 'hr', 'interviewer', 'manager', 'director'

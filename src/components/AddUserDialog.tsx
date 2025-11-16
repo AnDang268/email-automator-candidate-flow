@@ -47,11 +47,12 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
     setLoading(true);
     try {
       // First check if user already exists
+      // Use maybeSingle() to avoid error when no profile exists (expected case)
       const { data: existingProfile } = await supabase
         .from("profiles")
         .select("email")
         .eq("email", formData.email)
-        .single();
+        .maybeSingle();
 
       if (existingProfile) {
         toast.error("Email này đã tồn tại trong hệ thống");

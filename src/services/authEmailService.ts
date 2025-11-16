@@ -356,12 +356,13 @@ export class AuthEmailService extends BaseService {
   static async sendPasswordResetEmail(email: string): Promise<boolean> {
     try {
       // Get user profile to get full name
+      // Use maybeSingle() to handle case where profile doesn't exist
       const { data: profile } = await supabase
         .from("profiles")
         .select("full_name")
         .eq("email", email)
         .eq("is_active", true)
-        .single();
+        .maybeSingle();
 
       const fullName = profile?.full_name || 'User';
       const resetToken = this.generateSecureToken();

@@ -186,11 +186,12 @@ export function CalendarSharingDialog({
         if (selectedUserInfo) {
           try {
             // Get current user info
+            // Use maybeSingle() to handle case where profile doesn't exist
             const { data: currentUserProfile } = await supabase
               .from('profiles')
               .select('full_name, email')
               .eq('id', user.id)
-              .single();
+              .maybeSingle();
 
             const ownerName = currentUserProfile?.full_name || 'Người dùng';
 
