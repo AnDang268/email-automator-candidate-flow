@@ -245,32 +245,79 @@ export class InterviewSchedulingService {
       }
 
       // Query company_contacts for potential interviewers
-      let query = supabase
-        .from('company_contacts')
-        .select(`
-          id,
-          employee_code,
-          full_name,
-          position_title,
-          position_code,
-          email,
-          phone,
-          extension,
-          department_id,
-          is_active,
-          can_be_interviewer
-        `)
-        .eq('is_active', true)
-        .eq('can_be_interviewer', true);
+      // First try with can_be_interviewer column (if migration applied)
+      let contacts: any[] = [];
+      let queryError: any = null;
 
-      // Filter by department if specified
-      if (departmentId) {
-        query = query.eq('department_id', departmentId);
+      try {
+        let query = supabase
+          .from('company_contacts')
+          .select(`
+            id,
+            employee_code,
+            full_name,
+            position_title,
+            position_code,
+            email,
+            phone,
+            extension,
+            department_id,
+            is_active,
+            can_be_interviewer
+          `)
+          .eq('is_active', true)
+          .eq('can_be_interviewer', true);
+
+        // Filter by department if specified
+        if (departmentId) {
+          query = query.eq('department_id', departmentId);
+        }
+
+        const result = await query;
+        contacts = result.data || [];
+        queryError = result.error;
+      } catch (err) {
+        console.warn('[InterviewScheduling] Query with can_be_interviewer failed, falling back:', err);
+        queryError = err;
       }
 
-      const { data: contacts, error } = await query;
+      // Fallback: If can_be_interviewer column doesn't exist or query failed
+      // Query without that column - let routing template rules filter them later
+      if (queryError || contacts.length === 0) {
+        console.log('[InterviewScheduling] Fallback: querying all active contacts (will filter by routing template)');
 
-      if (error) throw error;
+        let fallbackQuery = supabase
+          .from('company_contacts')
+          .select(`
+            id,
+            employee_code,
+            full_name,
+            position_title,
+            position_code,
+            email,
+            phone,
+            extension,
+            department_id,
+            is_active
+          `)
+          .eq('is_active', true);
+
+        // Filter by department if specified
+        if (departmentId) {
+          fallbackQuery = fallbackQuery.eq('department_id', departmentId);
+        }
+
+        const fallbackResult = await fallbackQuery;
+
+        if (fallbackResult.error) {
+          throw fallbackResult.error;
+        }
+
+        // Don't pre-filter here - let routing template rules (assignedInterviewerIds, defaultRoles) do the filtering
+        contacts = fallbackResult.data || [];
+
+        console.log('[InterviewScheduling] Fallback found:', contacts.length, 'active contacts for routing template filtering');
+      }
 
       if (!contacts || contacts.length === 0) {
         return {

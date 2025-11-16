@@ -49,8 +49,22 @@ import {
   ChevronsLeft,
   ChevronsRight,
   ArrowLeft,
-  FileText
+  FileText,
+  Trash2,
+  AlertTriangle,
+  Loader2
 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { EvaluationExportService } from '@/services/evaluationExportService';
@@ -162,6 +176,10 @@ export default function EvaluationReport() {
   const [detailSortOrder, setDetailSortOrder] = useState<'asc' | 'desc'>('desc');
   const [detailPage, setDetailPage] = useState(1);
   const [detailPageSize, setDetailPageSize] = useState(20);
+
+  // Delete functionality
+  const [isDeletingEvaluation, setIsDeletingEvaluation] = useState<string | null>(null);
+  const [isCleaningDuplicates, setIsCleaningDuplicates] = useState(false);
 
   useEffect(() => {
     fetchEvaluations();
@@ -459,6 +477,117 @@ export default function EvaluationReport() {
   const detailEndIndex = detailStartIndex + detailPageSize;
   const paginatedDetailEvaluations = detailEvaluations.slice(detailStartIndex, detailEndIndex);
 
+  // Delete single evaluation
+  const deleteEvaluation = async (evaluationId: string) => {
+    setIsDeletingEvaluation(evaluationId);
+    try {
+      const { error } = await supabase
+        .from('candidate_evaluations')
+        .delete()
+        .eq('id', evaluationId);
+
+      if (error) throw error;
+
+      toast.success('Đã xóa đánh giá');
+      fetchEvaluations(); // Refresh data
+    } catch (error) {
+      console.error('Delete evaluation error:', error);
+      toast.error('Không thể xóa đánh giá');
+    } finally {
+      setIsDeletingEvaluation(null);
+    }
+  };
+
+  // Find and clean duplicate evaluations
+  const cleanDuplicateEvaluations = async () => {
+    setIsCleaningDuplicates(true);
+    try {
+      console.log('🧹 [EvaluationReport] Starting duplicate cleanup...');
+
+      // Group evaluations by candidate_id + evaluation_stage
+      const groups = new Map<string, EvaluationWithCandidate[]>();
+
+      evaluations.forEach(evaluation => {
+        const key = `${evaluation.candidate_id}_${evaluation.evaluation_stage}`;
+        if (!groups.has(key)) {
+          groups.set(key, []);
+        }
+        groups.get(key)!.push(evaluation);
+      });
+
+      // Find duplicates (groups with more than 1 evaluation)
+      const duplicatesToDelete: string[] = [];
+
+      groups.forEach((group, key) => {
+        if (group.length > 1) {
+          // Sort by evaluated_at descending (keep the latest)
+          group.sort((a, b) => new Date(b.evaluated_at).getTime() - new Date(a.evaluated_at).getTime());
+
+          // Mark all except the first (latest) for deletion
+          for (let i = 1; i < group.length; i++) {
+            duplicatesToDelete.push(group[i].id);
+          }
+
+          console.log(`🗑️ [EvaluationReport] Found ${group.length - 1} duplicates for ${key}`);
+        }
+      });
+
+      if (duplicatesToDelete.length === 0) {
+        toast.info('Không tìm thấy đánh giá trùng lặp');
+        setIsCleaningDuplicates(false);
+        return;
+      }
+
+      console.log(`🗑️ [EvaluationReport] Deleting ${duplicatesToDelete.length} duplicate evaluations`);
+
+      // Delete duplicates in batches
+      const batchSize = 10;
+      let deleted = 0;
+
+      for (let i = 0; i < duplicatesToDelete.length; i += batchSize) {
+        const batch = duplicatesToDelete.slice(i, i + batchSize);
+        const { error } = await supabase
+          .from('candidate_evaluations')
+          .delete()
+          .in('id', batch);
+
+        if (error) {
+          console.error('Batch delete error:', error);
+          throw error;
+        }
+
+        deleted += batch.length;
+      }
+
+      toast.success(`Đã xóa ${deleted} đánh giá trùng lặp`);
+      fetchEvaluations(); // Refresh data
+
+    } catch (error) {
+      console.error('Clean duplicates error:', error);
+      toast.error('Lỗi khi xóa đánh giá trùng lặp');
+    } finally {
+      setIsCleaningDuplicates(false);
+    }
+  };
+
+  // Count duplicates
+  const countDuplicates = () => {
+    const groups = new Map<string, number>();
+    evaluations.forEach(evaluation => {
+      const key = `${evaluation.candidate_id}_${evaluation.evaluation_stage}`;
+      groups.set(key, (groups.get(key) || 0) + 1);
+    });
+
+    let duplicateCount = 0;
+    groups.forEach((count) => {
+      if (count > 1) {
+        duplicateCount += count - 1;
+      }
+    });
+
+    return duplicateCount;
+  };
+
   const exportToExcel = async () => {
     try {
       if (activeTab === 'overview') {
@@ -531,6 +660,46 @@ export default function EvaluationReport() {
               Quay lại
             </Button>
           )}
+
+          {/* Clean duplicates button */}
+          {countDuplicates() > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" disabled={isCleaningDuplicates}>
+                  {isCleaningDuplicates ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4 mr-2" />
+                  )}
+                  Xóa {countDuplicates()} trùng lặp
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-amber-500" />
+                    Xóa đánh giá trùng lặp
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tìm thấy <strong>{countDuplicates()}</strong> đánh giá trùng lặp (cùng ứng viên + cùng giai đoạn).
+                    Hệ thống sẽ giữ lại đánh giá mới nhất và xóa các bản cũ hơn.
+                    <br /><br />
+                    <strong>Thao tác này không thể hoàn tác!</strong>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Hủy</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={cleanDuplicateEvaluations}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Xóa đánh giá trùng
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+
           <Button onClick={exportToExcel} className="bg-green-600 hover:bg-green-700">
             <Download className="h-4 w-4 mr-2" />
             Xuất Excel
@@ -789,6 +958,7 @@ export default function EvaluationReport() {
                       <TableHead className="w-[100px]">Rating</TableHead>
                       <TableHead className="w-[150px]">Người đánh giá</TableHead>
                       <TableHead className="w-[120px]">Ngày đánh giá</TableHead>
+                      <TableHead className="w-[80px]">Thao tác</TableHead>
                     </TableRow>
                     {/* Column-level filters */}
                     <TableRow className="bg-gray-50/50">
@@ -848,7 +1018,7 @@ export default function EvaluationReport() {
                           </SelectContent>
                         </Select>
                       </TableHead>
-                      <TableHead className="py-2" colSpan={3}>
+                      <TableHead className="py-2" colSpan={4}>
                         {/* Clear filters button */}
                         <Button
                           variant="ghost"
@@ -918,6 +1088,49 @@ export default function EvaluationReport() {
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                          </TableCell>
+                          <TableCell>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                  disabled={isDeletingEvaluation === evaluation.id}
+                                >
+                                  {isDeletingEvaluation === evaluation.id ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="h-4 w-4" />
+                                  )}
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Xóa đánh giá</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Bạn có chắc muốn xóa đánh giá này?
+                                    <br />
+                                    <strong>Ứng viên:</strong> {evaluation.candidate_name}
+                                    <br />
+                                    <strong>Giai đoạn:</strong> {STAGE_LABELS[evaluation.evaluation_stage]}
+                                    <br />
+                                    <strong>Ngày:</strong> {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                                    <br /><br />
+                                    <span className="text-red-600">Thao tác này không thể hoàn tác!</span>
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => deleteEvaluation(evaluation.id)}
+                                    className="bg-red-600 hover:bg-red-700"
+                                  >
+                                    Xóa
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           </TableCell>
                         </TableRow>
                       );
