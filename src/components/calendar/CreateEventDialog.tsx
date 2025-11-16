@@ -148,13 +148,30 @@ export default function CreateEventDialog({
     setLoading(true);
 
     try {
-      // Validate
+      // Validate required fields
       if (!formData.title || !formData.event_type) {
         toast({
           title: 'Lỗi',
           description: 'Vui lòng điền đầy đủ thông tin bắt buộc',
           variant: 'destructive',
         });
+        setLoading(false);
+        return;
+      }
+
+      // Validate date is not in the past
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const startDate = new Date(formData.start_date || '');
+      startDate.setHours(0, 0, 0, 0);
+
+      if (startDate < today) {
+        toast({
+          title: 'Lỗi',
+          description: 'Không thể tạo hoặc sửa sự kiện về ngày trong quá khứ',
+          variant: 'destructive',
+        });
+        setLoading(false);
         return;
       }
 
@@ -165,14 +182,24 @@ export default function CreateEventDialog({
           description: 'Đã có sự kiện khác trong khoảng thời gian này. Vui lòng chọn thời gian khác.',
           variant: 'destructive',
         });
+        setLoading(false);
         return;
       }
 
       // Create or update event
       const isEditing = initialEvent?.id;
-      const result = isEditing 
+
+      console.log('📝 Submitting event:', {
+        isEditing,
+        eventId: initialEvent?.id,
+        formData
+      });
+
+      const result = isEditing
         ? await CalendarEventService.updateEvent(initialEvent.id!, formData as CalendarEvent)
         : await CalendarEventService.createEvent(formData as CalendarEvent);
+
+      console.log('📝 Result:', result);
 
       if (result.success && result.data) {
         onEventCreated(result.data);
@@ -256,6 +283,7 @@ export default function CreateEventDialog({
                 type="date"
                 value={formData.start_date}
                 onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                min={new Date().toISOString().split('T')[0]}
                 required
               />
             </div>
@@ -278,6 +306,7 @@ export default function CreateEventDialog({
                 type="date"
                 value={formData.end_date}
                 onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                min={formData.start_date || new Date().toISOString().split('T')[0]}
                 required
               />
             </div>
