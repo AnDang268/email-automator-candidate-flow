@@ -293,6 +293,105 @@ export type Database = {
           },
         ]
       }
+      candidate_evaluations: {
+        Row: {
+          id: string
+          candidate_id: string
+          application_id: string | null
+          evaluation_stage: string
+          evaluation_type: string
+          overall_rating: number | null
+          technical_rating: number | null
+          cultural_fit_rating: number | null
+          communication_rating: number | null
+          strengths: string[] | null
+          weaknesses: string[] | null
+          notes: string | null
+          decision_reason: string | null
+          salary_offered: number | null
+          offer_details: Json | null
+          evaluator_id: string | null
+          evaluator_name: string | null
+          evaluator_role: string | null
+          evaluator_department: string | null
+          evaluated_at: string
+          next_interview_date: string | null
+          can_reconsider: boolean
+          is_final: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          candidate_id: string
+          application_id?: string | null
+          evaluation_stage: string
+          evaluation_type: string
+          overall_rating?: number | null
+          technical_rating?: number | null
+          cultural_fit_rating?: number | null
+          communication_rating?: number | null
+          strengths?: string[] | null
+          weaknesses?: string[] | null
+          notes?: string | null
+          decision_reason?: string | null
+          salary_offered?: number | null
+          offer_details?: Json | null
+          evaluator_id?: string | null
+          evaluator_name?: string | null
+          evaluator_role?: string | null
+          evaluator_department?: string | null
+          evaluated_at?: string
+          next_interview_date?: string | null
+          can_reconsider?: boolean
+          is_final?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          candidate_id?: string
+          application_id?: string | null
+          evaluation_stage?: string
+          evaluation_type?: string
+          overall_rating?: number | null
+          technical_rating?: number | null
+          cultural_fit_rating?: number | null
+          communication_rating?: number | null
+          strengths?: string[] | null
+          weaknesses?: string[] | null
+          notes?: string | null
+          decision_reason?: string | null
+          salary_offered?: number | null
+          offer_details?: Json | null
+          evaluator_id?: string | null
+          evaluator_name?: string | null
+          evaluator_role?: string | null
+          evaluator_department?: string | null
+          evaluated_at?: string
+          next_interview_date?: string | null
+          can_reconsider?: boolean
+          is_final?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidate_evaluations_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_evaluations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       candidate_sources: {
         Row: {
           code: string
