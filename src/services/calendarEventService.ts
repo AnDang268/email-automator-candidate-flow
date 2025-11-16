@@ -86,6 +86,32 @@ export class CalendarEventService {
         return { success: false, error: 'User not authenticated' };
       }
 
+      // Check for duplicate event (same title, date, time, related_entity_id)
+      let duplicateQuery = supabase
+        .from('calendar_events')
+        .select('id, title, start_date, start_time')
+        .eq('title', event.title)
+        .eq('start_date', event.start_date)
+        .eq('status', 'scheduled');
+
+      if (event.start_time) {
+        duplicateQuery = duplicateQuery.eq('start_time', event.start_time);
+      }
+
+      if (event.related_entity_id) {
+        duplicateQuery = duplicateQuery.eq('related_entity_id', event.related_entity_id);
+      }
+
+      const { data: duplicates, error: dupError } = await duplicateQuery;
+
+      if (!dupError && duplicates && duplicates.length > 0) {
+        console.log('⚠️ Duplicate calendar event detected:', duplicates[0]);
+        return {
+          success: false,
+          error: `Lịch đã tồn tại: ${event.title} vào ngày ${event.start_date} lúc ${event.start_time || 'cả ngày'}`
+        };
+      }
+
       // Get user profile for organizer info
       const { data: userProfile } = await supabase
         .from('users')

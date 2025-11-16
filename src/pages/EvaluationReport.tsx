@@ -481,18 +481,32 @@ export default function EvaluationReport() {
   const deleteEvaluation = async (evaluationId: string) => {
     setIsDeletingEvaluation(evaluationId);
     try {
-      const { error } = await supabase
+      console.log('🗑️ [EvaluationReport] Deleting evaluation:', evaluationId);
+
+      const { data, error } = await supabase
         .from('candidate_evaluations')
         .delete()
-        .eq('id', evaluationId);
+        .eq('id', evaluationId)
+        .select();
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ [EvaluationReport] Delete error:', error);
+        throw error;
+      }
+
+      console.log('✅ [EvaluationReport] Delete result:', data);
+
+      if (!data || data.length === 0) {
+        throw new Error('Không tìm thấy đánh giá để xóa hoặc không có quyền xóa');
+      }
 
       toast.success('Đã xóa đánh giá');
-      fetchEvaluations(); // Refresh data
+
+      // Refresh data and wait for it to complete
+      await fetchEvaluations();
     } catch (error) {
       console.error('Delete evaluation error:', error);
-      toast.error('Không thể xóa đánh giá');
+      toast.error(error instanceof Error ? error.message : 'Không thể xóa đánh giá');
     } finally {
       setIsDeletingEvaluation(null);
     }
@@ -546,21 +560,24 @@ export default function EvaluationReport() {
 
       for (let i = 0; i < duplicatesToDelete.length; i += batchSize) {
         const batch = duplicatesToDelete.slice(i, i + batchSize);
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('candidate_evaluations')
           .delete()
-          .in('id', batch);
+          .in('id', batch)
+          .select();
 
         if (error) {
           console.error('Batch delete error:', error);
           throw error;
         }
 
-        deleted += batch.length;
+        const actualDeleted = data?.length || 0;
+        deleted += actualDeleted;
+        console.log(`🗑️ [EvaluationReport] Batch deleted: ${actualDeleted}/${batch.length}`);
       }
 
       toast.success(`Đã xóa ${deleted} đánh giá trùng lặp`);
-      fetchEvaluations(); // Refresh data
+      await fetchEvaluations(); // Refresh data
 
     } catch (error) {
       console.error('Clean duplicates error:', error);

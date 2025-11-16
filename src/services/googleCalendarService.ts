@@ -202,19 +202,20 @@ export class GoogleCalendarService {
         throw new Error(data.error_description || 'Failed to exchange code');
       }
 
-      // Save to database
+      // Save OAuth tokens to app_config with user-specific keys
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase
-          .from('google_calendar_config')
-          .upsert({
-            user_id: user.id,
-            access_token: data.access_token,
-            refresh_token: data.refresh_token,
-            token_expiry: new Date(Date.now() + data.expires_in * 1000).toISOString(),
-            sync_enabled: true,
-            updated_at: new Date().toISOString()
-          });
+        const tokenExpiry = new Date(Date.now() + data.expires_in * 1000).toISOString();
+
+        // Store user-specific OAuth tokens in app_config
+        await Promise.all([
+          this.configService.set(`google_calendar.user.${user.id}.access_token`, data.access_token),
+          this.configService.set(`google_calendar.user.${user.id}.refresh_token`, data.refresh_token),
+          this.configService.set(`google_calendar.user.${user.id}.token_expiry`, tokenExpiry),
+          this.configService.set(`google_calendar.user.${user.id}.connected`, true),
+        ]);
+
+        console.log('✅ Google Calendar OAuth tokens saved to app_config');
       }
 
       return {
@@ -240,24 +241,32 @@ export class GoogleCalendarService {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return null;
 
-      const { data: config } = await supabase
-        .from('google_calendar_config')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
+      // Get OAuth tokens from app_config
+      const [accessTokenResult, refreshTokenResult, tokenExpiryResult] = await Promise.all([
+        this.configService.get<string>(`google_calendar.user.${user.id}.access_token`, ''),
+        this.configService.get<string>(`google_calendar.user.${user.id}.refresh_token`, ''),
+        this.configService.get<string>(`google_calendar.user.${user.id}.token_expiry`, ''),
+      ]);
 
-      if (!config) return null;
+      const accessToken = accessTokenResult.success ? accessTokenResult.data : '';
+      const refreshToken = refreshTokenResult.success ? refreshTokenResult.data : '';
+      const tokenExpiry = tokenExpiryResult.success ? tokenExpiryResult.data : '';
+
+      if (!accessToken || !refreshToken) {
+        console.log('ℹ️ No OAuth tokens found in app_config');
+        return null;
+      }
 
       // Check if token is expired
       const now = new Date();
-      const expiry = new Date(config.token_expiry);
+      const expiry = new Date(tokenExpiry);
 
       if (now < expiry) {
-        return config.access_token;
+        return accessToken;
       }
 
       // Refresh token
-      const refreshed = await this.refreshAccessToken(config.refresh_token);
+      const refreshed = await this.refreshAccessToken(refreshToken);
       if (refreshed.success && refreshed.accessToken) {
         return refreshed.accessToken;
       }
@@ -301,17 +310,17 @@ export class GoogleCalendarService {
         throw new Error(data.error_description || 'Failed to refresh token');
       }
 
-      // Update database
+      // Update tokens in app_config
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase
-          .from('google_calendar_config')
-          .update({
-            access_token: data.access_token,
-            token_expiry: new Date(Date.now() + data.expires_in * 1000).toISOString(),
-            updated_at: new Date().toISOString()
-          })
-          .eq('user_id', user.id);
+        const tokenExpiry = new Date(Date.now() + data.expires_in * 1000).toISOString();
+
+        await Promise.all([
+          this.configService.set(`google_calendar.user.${user.id}.access_token`, data.access_token),
+          this.configService.set(`google_calendar.user.${user.id}.token_expiry`, tokenExpiry),
+        ]);
+
+        console.log('✅ Google Calendar OAuth token refreshed and saved to app_config');
       }
 
       return {
@@ -527,38 +536,52 @@ export class GoogleCalendarService {
 
   /**
    * Check if user has Google Calendar connected
+   * Checks both system config and user-specific OAuth tokens in app_config
    */
   static async isConnected(): Promise<boolean> {
     try {
+      // Check if Google Calendar is configured and enabled in system
+      const configResult = await this.isConfigured();
+      if (!configResult.configured || !configResult.enabled) {
+        return false;
+      }
+
+      // Check if user has OAuth tokens in app_config
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return false;
 
-      const { data: config } = await supabase
-        .from('google_calendar_config')
-        .select('sync_enabled')
-        .eq('user_id', user.id)
-        .single();
+      const connectedResult = await this.configService.get<boolean>(
+        `google_calendar.user.${user.id}.connected`,
+        false
+      );
 
-      return config?.sync_enabled || false;
+      return connectedResult.success && connectedResult.data === true;
     } catch (error) {
+      console.error('Error checking Google Calendar connection:', error);
       return false;
     }
   }
 
   /**
    * Disconnect Google Calendar
+   * Clears user's OAuth tokens from app_config
    */
   static async disconnect(): Promise<{ success: boolean }> {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return { success: false };
+      if (!user) {
+        return { success: false };
+      }
 
-      await supabase
-        .from('google_calendar_config')
-        .update({ sync_enabled: false })
-        .eq('user_id', user.id);
+      // Clear user's OAuth tokens from app_config
+      await Promise.all([
+        this.configService.set(`google_calendar.user.${user.id}.access_token`, ''),
+        this.configService.set(`google_calendar.user.${user.id}.refresh_token`, ''),
+        this.configService.set(`google_calendar.user.${user.id}.token_expiry`, ''),
+        this.configService.set(`google_calendar.user.${user.id}.connected`, false),
+      ]);
 
-      console.log('✅ Disconnected from Google Calendar');
+      console.log('✅ Google Calendar disconnected, OAuth tokens cleared from app_config');
       return { success: true };
     } catch (error) {
       console.error('Error disconnecting Google Calendar:', error);
