@@ -315,6 +315,7 @@ export type Database = {
           evaluator_role: string | null
           evaluator_department: string | null
           evaluated_at: string
+          next_interview_date: string | null
           can_reconsider: boolean
           is_final: boolean
           created_at: string
@@ -341,6 +342,7 @@ export type Database = {
           evaluator_role?: string | null
           evaluator_department?: string | null
           evaluated_at?: string
+          next_interview_date?: string | null
           can_reconsider?: boolean
           is_final?: boolean
           created_at?: string
@@ -367,6 +369,7 @@ export type Database = {
           evaluator_role?: string | null
           evaluator_department?: string | null
           evaluated_at?: string
+          next_interview_date?: string | null
           can_reconsider?: boolean
           is_final?: boolean
           created_at?: string

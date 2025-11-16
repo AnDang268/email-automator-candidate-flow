@@ -178,8 +178,12 @@ export function CandidateEvaluationDialog({
         ? new Date(evaluationDate).toISOString()
         : new Date().toISOString();
 
+      // Parse next interview date (optional)
+      const nextInterviewTimestamp = nextInterviewDate
+        ? new Date(nextInterviewDate).toISOString()
+        : null;
+
       // Create evaluation record
-      // Note: next_interview_date is handled separately through InterviewSchedulingDialog
       const evaluationData = {
         candidate_id: candidateId,
         application_id: applicationId,
@@ -197,6 +201,7 @@ export function CandidateEvaluationDialog({
         evaluator_name: profile?.full_name || user.email || 'Unknown',
         evaluator_role: mapToEvaluatorRole(profile?.role),
         evaluated_at: evaluatedAtTimestamp,
+        next_interview_date: nextInterviewTimestamp,
         is_final: evaluationStage === 'final_decision'
       };
 
