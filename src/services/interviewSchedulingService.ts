@@ -568,6 +568,13 @@ export class InterviewSchedulingService {
       }
 
       // 2. Send INTERVIEW_INVITATION to candidate
+      // TODO: Enable this when ready for automatic candidate emails
+      // Currently disabled - HR sends candidate emails manually
+      console.log(`⏸️ Skipping candidate email (manual mode): ${input.candidateEmail}`);
+      console.log('ℹ️ To enable automatic candidate emails, uncomment the code block below');
+
+      /*
+      // UNCOMMENT THIS BLOCK TO ENABLE AUTOMATIC CANDIDATE EMAILS
       console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
 
       const candidateVariables: Record<string, string> = {
@@ -600,6 +607,7 @@ export class InterviewSchedulingService {
         // Fallback: try sending with basic template
         console.log('🔄 Trying basic email fallback for candidate...');
       }
+      */
 
       // 3. Schedule reminder 24h before (log for now, can implement with cron/background job)
       const reminderTime = new Date(schedule.scheduled_date);
