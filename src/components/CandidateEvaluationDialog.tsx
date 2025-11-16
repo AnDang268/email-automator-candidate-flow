@@ -49,6 +49,7 @@ export function CandidateEvaluationDialog({
   // Dynamic stage options from routing template
   const [stageOptions, setStageOptions] = useState<StageOption[]>([]);
   const [isLoadingStages, setIsLoadingStages] = useState(true);
+  const [lastEvaluationStage, setLastEvaluationStage] = useState<string | null>(null);
 
   // Form state
   const [evaluationStage, setEvaluationStage] = useState<string>(defaultStage);
@@ -72,17 +73,10 @@ export function CandidateEvaluationDialog({
   );
   const [nextInterviewDate, setNextInterviewDate] = useState<string>('');
 
-  // Load stage options when dialog opens
+  // Reset form and load stage options when dialog opens
   useEffect(() => {
     if (open && candidateId) {
-      loadStageOptions();
-    }
-  }, [open, candidateId]);
-
-  // Reset form when dialog opens
-  useEffect(() => {
-    if (open) {
-      setEvaluationStage(defaultStage);
+      // Reset form first
       setEvaluationType('accept');
       setOverallRating(3);
       setTechnicalRating(3);
@@ -94,8 +88,14 @@ export function CandidateEvaluationDialog({
       setDecisionReason('');
       setEvaluationDate(new Date().toISOString().split('T')[0]);
       setNextInterviewDate('');
+      setLastEvaluationStage(null);
+      // Set default stage first
+      setEvaluationStage(defaultStage);
+
+      // Then load stage options (will override evaluationStage if there's previous evaluation)
+      loadStageOptions();
     }
-  }, [open, defaultStage]);
+  }, [open, candidateId, defaultStage]);
 
   const loadStageOptions = async () => {
     setIsLoadingStages(true);
@@ -106,6 +106,31 @@ export function CandidateEvaluationDialog({
       if (result.success && result.data) {
         console.log('✅ [EvaluationDialog] Loaded', result.data.length, 'stage options');
         setStageOptions(result.data);
+
+        // 🎯 Load last evaluation to determine next stage
+        const { data: lastEval, error: evalError } = await supabase
+          .from('candidate_evaluations')
+          .select('evaluation_stage, evaluation_type')
+          .eq('candidate_id', candidateId)
+          .order('evaluated_at', { ascending: false })
+          .limit(1)
+          .single();
+
+        if (!evalError && lastEval) {
+          console.log('📋 [EvaluationDialog] Last evaluation:', lastEval);
+          setLastEvaluationStage(lastEval.evaluation_stage);
+
+          // If last evaluation was "accept" or "forward", suggest next stage
+          if (lastEval.evaluation_type === 'accept' || lastEval.evaluation_type === 'forward') {
+            const lastStageOption = result.data.find(s => s.value === lastEval.evaluation_stage);
+            if (lastStageOption?.nextStage) {
+              console.log('🎯 [EvaluationDialog] Setting next stage:', lastStageOption.nextStage);
+              setEvaluationStage(lastStageOption.nextStage);
+            }
+          }
+        } else {
+          console.log('📋 [EvaluationDialog] No previous evaluation found, using default stage');
+        }
       } else {
         console.warn('⚠️ [EvaluationDialog] Failed to load stage options:', result.error);
         // Fallback is already set in the service
@@ -306,6 +331,13 @@ export function CandidateEvaluationDialog({
           {/* Evaluation Stage */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">Giai đoạn đánh giá</Label>
+            {lastEvaluationStage && (
+              <div className="text-xs bg-blue-50 text-blue-700 p-2 rounded border border-blue-200">
+                📋 <strong>Đánh giá gần nhất:</strong> {stageOptions.find(s => s.value === lastEvaluationStage)?.label || lastEvaluationStage}
+                <br />
+                ➡️ <strong>Vòng tiếp theo được đề xuất:</strong> {stageOptions.find(s => s.value === evaluationStage)?.label || evaluationStage}
+              </div>
+            )}
             {isLoadingStages ? (
               <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -320,6 +352,9 @@ export function CandidateEvaluationDialog({
                       {stage.label}
                       {stage.isFinalStage && (
                         <span className="ml-2 text-xs text-blue-600">(Vòng cuối)</span>
+                      )}
+                      {stage.value === lastEvaluationStage && (
+                        <span className="ml-2 text-xs text-green-600">(Đã đánh giá)</span>
                       )}
                     </Label>
                   </div>
