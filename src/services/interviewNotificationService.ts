@@ -87,6 +87,7 @@ export class InterviewNotificationService {
         // Links
         candidateProfileLink: `${window.location.origin}/?candidate=${schedule.candidate_id}`,
         evaluationFormLink: `${window.location.origin}/?action=evaluate&candidate=${schedule.candidate_id}&stage=${schedule.interview_stage}`,
+        myInterviewsLink: `${window.location.origin}/my-interviews`,
 
         // HR contact
         hrContactPerson: hrProfile?.full_name || 'Phòng Nhân sự',
@@ -175,7 +176,8 @@ export class InterviewNotificationService {
           ? `🔗 Link meeting: ${schedule.meeting_link}`
           : '',
         candidateProfileLink: `${window.location.origin}/?candidate=${schedule.candidate_id}`,
-        evaluationFormLink: `${window.location.origin}/?action=evaluate&candidate=${schedule.candidate_id}&stage=${schedule.interview_stage}`
+        evaluationFormLink: `${window.location.origin}/?action=evaluate&candidate=${schedule.candidate_id}&stage=${schedule.interview_stage}`,
+        myInterviewsLink: `${window.location.origin}/my-interviews`
       };
 
       // Send reminder email
