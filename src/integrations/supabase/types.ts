@@ -469,6 +469,12 @@ export type Database = {
           source: string | null
           suggested_position: string | null
           updated_at: string | null
+          status: string | null
+          status_updated_at: string | null
+          status_change_reason: string | null
+          current_stage: string | null
+          current_stage_updated_at: string | null
+          routing_template_id: string | null
         }
         Insert: {
           address?: string | null
@@ -487,6 +493,12 @@ export type Database = {
           source?: string | null
           suggested_position?: string | null
           updated_at?: string | null
+          status?: string | null
+          status_updated_at?: string | null
+          status_change_reason?: string | null
+          current_stage?: string | null
+          current_stage_updated_at?: string | null
+          routing_template_id?: string | null
         }
         Update: {
           address?: string | null
@@ -505,6 +517,12 @@ export type Database = {
           source?: string | null
           suggested_position?: string | null
           updated_at?: string | null
+          status?: string | null
+          status_updated_at?: string | null
+          status_change_reason?: string | null
+          current_stage?: string | null
+          current_stage_updated_at?: string | null
+          routing_template_id?: string | null
         }
         Relationships: [
           {
@@ -520,6 +538,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "candidate_sources"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "candidates_routing_template_id_fkey"
+            columns: ["routing_template_id"]
+            isOneToOne: false
+            referencedRelation: "routing_templates"
+            referencedColumns: ["id"]
           },
         ]
       }
