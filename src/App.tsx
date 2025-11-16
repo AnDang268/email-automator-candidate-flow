@@ -72,6 +72,9 @@ const CalendarPage = lazy(() => import("./pages/CalendarPage"));
 const GoogleCalendarCallback = lazy(() => import("./pages/GoogleCalendarCallback"));
 const FixCalendarEventsPage = lazy(() => import("./pages/FixCalendarEventsPage"));
 
+// Interviewer Dashboard
+const InterviewerDashboard = lazy(() => import("./pages/InterviewerDashboard"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -433,6 +436,19 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải trang sửa lỗi..." />}>
                           <FixCalendarEventsPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Interviewer Dashboard - for interviewers to view and evaluate assigned interviews */}
+                <Route
+                  path="/my-interviews"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải lịch phỏng vấn..." />}>
+                          <InterviewerDashboard />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>

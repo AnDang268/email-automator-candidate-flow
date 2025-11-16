@@ -923,9 +923,12 @@ const Dashboard = () => {
           candidateName={evaluationCandidate.full_name}
           applicationId={evaluationCandidate.application?.id || null}
           defaultStage={
-            evaluationCandidate.application?.status === 'INTERVIEW'
+            // 🎯 Priority 1: Use current_stage from database (most accurate)
+            evaluationCandidate.current_stage ||
+            // 🎯 Priority 2: Infer from application status (fallback)
+            (evaluationCandidate.application?.status === 'INTERVIEW'
               ? 'interview_r1'
-              : 'screening'
+              : 'screening')
           }
         />
       )}
