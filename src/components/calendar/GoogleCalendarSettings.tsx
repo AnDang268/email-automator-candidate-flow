@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Dialog,
   DialogContent,
@@ -18,7 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { GoogleCalendarService } from '@/services/googleCalendarService';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, XCircle, ExternalLink, Loader2 } from 'lucide-react';
+import { CheckCircle2, XCircle, ExternalLink, Loader2, AlertTriangle, Settings } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,6 +47,12 @@ export default function GoogleCalendarSettings({
   const [loading, setLoading] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [authUrl, setAuthUrl] = useState('');
+  const [configStatus, setConfigStatus] = useState<{
+    configured: boolean;
+    enabled: boolean;
+    missingFields: string[];
+  }>({ configured: false, enabled: false, missingFields: [] });
+  const [checkingConfig, setCheckingConfig] = useState(true);
 
   // Check connection status when dialog opens
   useEffect(() => {
@@ -55,6 +62,17 @@ export default function GoogleCalendarSettings({
   }, [open]);
 
   const checkConnection = async () => {
+    setCheckingConfig(true);
+
+    // First check if Google Calendar is properly configured
+    const configResult = await GoogleCalendarService.isConfigured();
+    setConfigStatus(configResult);
+
+    if (!configResult.configured) {
+      setCheckingConfig(false);
+      return; // Don't proceed if not configured
+    }
+
     const connected = await GoogleCalendarService.isConnected();
     setIsConnected(connected);
 
@@ -63,6 +81,8 @@ export default function GoogleCalendarSettings({
       const url = await GoogleCalendarService.getAuthUrl();
       setAuthUrl(url);
     }
+
+    setCheckingConfig(false);
   };
 
   const handleConnect = async () => {
@@ -196,73 +216,156 @@ export default function GoogleCalendarSettings({
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Connection Status */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Trạng thái kết nối</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {isConnected ? (
-                    <>
-                      <CheckCircle2 className="w-6 h-6 text-green-600" />
-                      <div>
-                        <div className="font-semibold">Đã kết nối</div>
-                        <div className="text-sm text-muted-foreground">
-                          Sự kiện sẽ tự động đồng bộ với Google Calendar
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <XCircle className="w-6 h-6 text-red-600" />
-                      <div>
-                        <div className="font-semibold">Chưa kết nối</div>
-                        <div className="text-sm text-muted-foreground">
-                          Kết nối để đồng bộ sự kiện với Google Calendar
-                        </div>
-                      </div>
-                    </>
-                  )}
+          {/* Loading State */}
+          {checkingConfig && (
+            <Card>
+              <CardContent className="py-8">
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Đang kiểm tra cấu hình...</span>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Not Configured Warning */}
+          {!checkingConfig && !configStatus.configured && (
+            <Card className="border-amber-300 bg-amber-50">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-6 h-6 text-amber-600" />
+                  <CardTitle className="text-lg text-amber-800">
+                    Chưa cấu hình Google Calendar
+                  </CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="text-sm text-amber-800">
+                  <p className="mb-2">
+                    Google Calendar chưa được cấu hình trong hệ thống. Vui lòng liên hệ Admin để
+                    thiết lập:
+                  </p>
+                  <ul className="list-disc list-inside space-y-1">
+                    {configStatus.missingFields.map((field) => (
+                      <li key={field}>
+                        <strong>{field}</strong>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                {isConnected ? (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive" disabled={loading}>
-                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Ngắt kết nối
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Ngắt kết nối Google Calendar</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Bạn có chắc muốn ngắt kết nối? Sự kiện sẽ không còn được đồng bộ tự động.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDisconnect}>
-                          Ngắt kết nối
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                ) : (
-                  <Button onClick={handleConnect} disabled={loading || !authUrl}>
-                    {loading ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <ExternalLink className="mr-2 h-4 w-4" />
-                    )}
-                    {loading ? 'Đang kết nối...' : 'Kết nối với Google'}
+                <div className="pt-2">
+                  <Button asChild variant="default" className="w-full">
+                    <Link
+                      to="/system-admin?tab=calendar"
+                      onClick={() => onOpenChange(false)}
+                    >
+                      <Settings className="mr-2 h-4 w-4" />
+                      Đi đến trang Cấu hình Google Calendar
+                    </Link>
                   </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                </div>
+
+                <div className="text-xs text-amber-700 bg-amber-100 p-3 rounded">
+                  <strong>Lưu ý:</strong> Chỉ Admin hệ thống mới có quyền cấu hình Google Calendar
+                  API credentials.
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Disabled Warning */}
+          {!checkingConfig && configStatus.configured && !configStatus.enabled && (
+            <Card className="border-orange-300 bg-orange-50">
+              <CardContent className="py-4">
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="w-5 h-5 text-orange-600" />
+                  <div>
+                    <div className="font-medium text-orange-800">
+                      Google Calendar đang bị tắt
+                    </div>
+                    <div className="text-sm text-orange-700">
+                      Tính năng đã được cấu hình nhưng đang bị vô hiệu hóa. Liên hệ Admin để bật.
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Connection Status - Only show if configured */}
+          {!checkingConfig && configStatus.configured && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Trạng thái kết nối</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {isConnected ? (
+                      <>
+                        <CheckCircle2 className="w-6 h-6 text-green-600" />
+                        <div>
+                          <div className="font-semibold">Đã kết nối</div>
+                          <div className="text-sm text-muted-foreground">
+                            Sự kiện sẽ tự động đồng bộ với Google Calendar
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-6 h-6 text-red-600" />
+                        <div>
+                          <div className="font-semibold">Chưa kết nối</div>
+                          <div className="text-sm text-muted-foreground">
+                            Kết nối để đồng bộ sự kiện với Google Calendar
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {isConnected ? (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" disabled={loading}>
+                          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Ngắt kết nối
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Ngắt kết nối Google Calendar</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Bạn có chắc muốn ngắt kết nối? Sự kiện sẽ không còn được đồng bộ tự
+                            động.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Hủy</AlertDialogCancel>
+                          <AlertDialogAction onClick={handleDisconnect}>
+                            Ngắt kết nối
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  ) : (
+                    <Button
+                      onClick={handleConnect}
+                      disabled={loading || !authUrl || !configStatus.enabled}
+                    >
+                      {loading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                      )}
+                      {loading ? 'Đang kết nối...' : 'Kết nối với Google'}
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Features */}
           <Card>

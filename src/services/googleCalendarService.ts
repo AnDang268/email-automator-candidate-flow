@@ -77,8 +77,8 @@ export class GoogleCalendarService {
   private static configService = AppConfigService.getInstance();
 
   /**
-   * Load Google Calendar config from database
-   * Falls back to environment variables for backward compatibility
+   * Load Google Calendar config from database (app_config table)
+   * No fallback to .env - must be configured in Admin > Cấu hình
    */
   private static async getConfig(): Promise<{
     enabled: boolean;
@@ -98,34 +98,46 @@ export class GoogleCalendarService {
           ),
         ]);
 
-      // If database config not found, fall back to env vars
+      // Only use database config - no fallback to .env
       const enabled = enabledResult.success ? enabledResult.data : false;
-      const clientId =
-        (clientIdResult.success && clientIdResult.data) ||
-        import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID ||
-        '';
-      const clientSecret =
-        (clientSecretResult.success && clientSecretResult.data) ||
-        import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_SECRET ||
-        '';
+      const clientId = (clientIdResult.success && clientIdResult.data) || '';
+      const clientSecret = (clientSecretResult.success && clientSecretResult.data) || '';
       const redirectUri =
         (redirectUriResult.success && redirectUriResult.data) ||
-        import.meta.env.VITE_GOOGLE_CALENDAR_REDIRECT_URI ||
         `${window.location.origin}/calendar/callback`;
 
       return { enabled, clientId, clientSecret, redirectUri };
     } catch (error) {
       console.error('Error loading Google Calendar config:', error);
-      // Fall back to env vars
+      // Return empty config - user must configure in admin panel
       return {
         enabled: false,
-        clientId: import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID || '',
-        clientSecret: import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_SECRET || '',
-        redirectUri:
-          import.meta.env.VITE_GOOGLE_CALENDAR_REDIRECT_URI ||
-          `${window.location.origin}/calendar/callback`,
+        clientId: '',
+        clientSecret: '',
+        redirectUri: `${window.location.origin}/calendar/callback`,
       };
     }
+  }
+
+  /**
+   * Check if Google Calendar is properly configured in app_config
+   */
+  static async isConfigured(): Promise<{
+    configured: boolean;
+    enabled: boolean;
+    missingFields: string[];
+  }> {
+    const config = await this.getConfig();
+    const missingFields: string[] = [];
+
+    if (!config.clientId) missingFields.push('Client ID');
+    if (!config.clientSecret) missingFields.push('Client Secret');
+
+    return {
+      configured: missingFields.length === 0,
+      enabled: config.enabled,
+      missingFields,
+    };
   }
 
   /**
@@ -266,16 +278,19 @@ export class GoogleCalendarService {
     expiresIn?: number;
   }> {
     try {
-      const clientId = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_ID;
-      const clientSecret = import.meta.env.VITE_GOOGLE_CALENDAR_CLIENT_SECRET;
+      const config = await this.getConfig();
+
+      if (!config.clientId || !config.clientSecret) {
+        throw new Error('Google Calendar credentials not configured');
+      }
 
       const response = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           refresh_token: refreshToken,
-          client_id: clientId,
-          client_secret: clientSecret,
+          client_id: config.clientId,
+          client_secret: config.clientSecret,
           grant_type: 'refresh_token'
         })
       });
