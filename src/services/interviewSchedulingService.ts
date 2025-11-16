@@ -93,6 +93,12 @@ export interface CreateInterviewScheduleInput {
   interviewerRole?: string;
 
   notes?: string;
+
+  // Email notification config
+  emailConfig?: {
+    sendToInterviewer: boolean;
+    sendToCandidate: boolean;
+  };
 }
 
 interface ServiceResult<T> {
@@ -494,6 +500,20 @@ export class InterviewSchedulingService {
     try {
       console.log('📧 Sending interview notifications for schedule:', schedule.id);
 
+      // Get email config - default to sending to interviewer only
+      const emailConfig = input.emailConfig || {
+        sendToInterviewer: true,
+        sendToCandidate: false
+      };
+
+      console.log('📧 Email config:', emailConfig);
+
+      // If both are disabled, skip entirely
+      if (!emailConfig.sendToInterviewer && !emailConfig.sendToCandidate) {
+        console.log('⏸️ Email notifications disabled by user config');
+        return;
+      }
+
       // Format date and time
       const interviewDate = new Date(schedule.scheduled_date);
       const formattedDate = interviewDate.toLocaleDateString('vi-VN', {
@@ -530,84 +550,82 @@ export class InterviewSchedulingService {
       // Get base URL for links
       const baseUrl = window.location.origin || 'http://localhost:5173';
 
-      // 1. Send INTERVIEWER_ASSIGNMENT to interviewer
-      console.log(`→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`);
+      // 1. Send INTERVIEWER_ASSIGNMENT to interviewer (if enabled)
+      if (emailConfig.sendToInterviewer) {
+        console.log(`→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`);
 
-      const interviewerVariables: Record<string, string> = {
-        candidateName: input.candidateName,
-        candidateEmail: input.candidateEmail,
-        candidatePhone: input.candidatePhone || 'Không có',
-        position: input.position,
-        interviewRound: interviewRoundLabel,
-        interviewDate: formattedDate,
-        interviewTime: schedule.scheduled_time,
-        interviewLocation: schedule.location,
-        duration: schedule.duration_minutes.toString(),
-        meetingLink: meetingLinkHtml || meetingLinkText,
-        interviewerName: input.interviewerName,
-        interviewerTitle: input.interviewerRole || 'Anh/Chị',
-        candidateProfileLink: `${baseUrl}/candidates/${input.candidateId}`,
-        evaluationFormLink: `${baseUrl}/evaluations?candidate=${input.candidateId}`,
-        hrContactPerson,
-        hrContactPhone,
-        hrContactEmail,
-        notes: input.notes || ''
-      };
+        const interviewerVariables: Record<string, string> = {
+          candidateName: input.candidateName,
+          candidateEmail: input.candidateEmail,
+          candidatePhone: input.candidatePhone || 'Không có',
+          position: input.position,
+          interviewRound: interviewRoundLabel,
+          interviewDate: formattedDate,
+          interviewTime: schedule.scheduled_time,
+          interviewLocation: schedule.location,
+          duration: schedule.duration_minutes.toString(),
+          meetingLink: meetingLinkHtml || meetingLinkText,
+          interviewerName: input.interviewerName,
+          interviewerTitle: input.interviewerRole || 'Anh/Chị',
+          candidateProfileLink: `${baseUrl}/candidates/${input.candidateId}`,
+          evaluationFormLink: `${baseUrl}/evaluations?candidate=${input.candidateId}`,
+          hrContactPerson,
+          hrContactPhone,
+          hrContactEmail,
+          notes: input.notes || ''
+        };
 
-      const interviewerEmailResult = await UnifiedEmailService.sendUnifiedEmail({
-        to: input.interviewerEmail,
-        candidateName: input.candidateName,
-        templateCode: 'TEMPLATE_INTERVIEWER_ASSIGNMENT',
-        variables: interviewerVariables
-      });
+        const interviewerEmailResult = await UnifiedEmailService.sendUnifiedEmail({
+          to: input.interviewerEmail,
+          candidateName: input.candidateName,
+          templateCode: 'TEMPLATE_INTERVIEWER_ASSIGNMENT',
+          variables: interviewerVariables
+        });
 
-      if (interviewerEmailResult.success) {
-        console.log('✅ Interviewer assignment email sent successfully');
+        if (interviewerEmailResult.success) {
+          console.log('✅ Interviewer assignment email sent successfully');
+        } else {
+          console.warn('⚠️ Failed to send interviewer email:', interviewerEmailResult.message);
+        }
       } else {
-        console.warn('⚠️ Failed to send interviewer email:', interviewerEmailResult.message);
+        console.log(`⏸️ Skipping interviewer email (disabled by config): ${input.interviewerEmail}`);
       }
 
-      // 2. Send INTERVIEW_INVITATION to candidate
-      // TODO: Enable this when ready for automatic candidate emails
-      // Currently disabled - HR sends candidate emails manually
-      console.log(`⏸️ Skipping candidate email (manual mode): ${input.candidateEmail}`);
-      console.log('ℹ️ To enable automatic candidate emails, uncomment the code block below');
+      // 2. Send INTERVIEW_INVITATION to candidate (if enabled)
+      if (emailConfig.sendToCandidate) {
+        console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
 
-      /*
-      // UNCOMMENT THIS BLOCK TO ENABLE AUTOMATIC CANDIDATE EMAILS
-      console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
+        const candidateVariables: Record<string, string> = {
+          candidateName: input.candidateName,
+          position: input.position,
+          interviewRound: interviewRoundLabel,
+          interviewDate: formattedDate,
+          interviewTime: schedule.scheduled_time,
+          interviewLocation: schedule.location,
+          duration: schedule.duration_minutes.toString(),
+          meetingLink: meetingLinkHtml || meetingLinkText,
+          interviewerName: input.interviewerName,
+          companyName: 'Công ty TNHH Kiên Thành Tín',
+          hrContactPerson,
+          hrContactPhone,
+          hrContactEmail
+        };
 
-      const candidateVariables: Record<string, string> = {
-        candidateName: input.candidateName,
-        position: input.position,
-        interviewRound: interviewRoundLabel,
-        interviewDate: formattedDate,
-        interviewTime: schedule.scheduled_time,
-        interviewLocation: schedule.location,
-        duration: schedule.duration_minutes.toString(),
-        meetingLink: meetingLinkHtml || meetingLinkText,
-        interviewerName: input.interviewerName,
-        companyName: 'Công ty TNHH Kiên Thành Tín',
-        hrContactPerson,
-        hrContactPhone,
-        hrContactEmail
-      };
+        const candidateEmailResult = await UnifiedEmailService.sendUnifiedEmail({
+          to: input.candidateEmail,
+          candidateName: input.candidateName,
+          templateCode: 'TEMPLATE_INTERVIEW_INVITATION',
+          variables: candidateVariables
+        });
 
-      const candidateEmailResult = await UnifiedEmailService.sendUnifiedEmail({
-        to: input.candidateEmail,
-        candidateName: input.candidateName,
-        templateCode: 'TEMPLATE_INTERVIEW_INVITATION',
-        variables: candidateVariables
-      });
-
-      if (candidateEmailResult.success) {
-        console.log('✅ Candidate invitation email sent successfully');
+        if (candidateEmailResult.success) {
+          console.log('✅ Candidate invitation email sent successfully');
+        } else {
+          console.warn('⚠️ Failed to send candidate email:', candidateEmailResult.message);
+        }
       } else {
-        console.warn('⚠️ Failed to send candidate email:', candidateEmailResult.message);
-        // Fallback: try sending with basic template
-        console.log('🔄 Trying basic email fallback for candidate...');
+        console.log(`⏸️ Skipping candidate email (disabled by config): ${input.candidateEmail}`);
       }
-      */
 
       // 3. Schedule reminder 24h before (log for now, can implement with cron/background job)
       const reminderTime = new Date(schedule.scheduled_date);
