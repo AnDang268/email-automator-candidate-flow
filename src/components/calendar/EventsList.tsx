@@ -1,9 +1,11 @@
 /**
- * Events List Component
+ * Events List Component - Vercel Standard Pattern
  *
- * Display events in a list format with filters and actions
+ * Display events with filters, bulk operations, and CRUD actions
+ * Following Vercel UI Design System Pattern 8
  */
 
+import { useState, useMemo } from 'react';
 import { CalendarEvent } from '@/services/calendarEventService';
 import {
   Table,
@@ -15,7 +17,9 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, MapPin, Video, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Calendar, Clock, MapPin, Video, Trash2, Edit, AlertTriangle } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,11 +34,14 @@ import {
 import { CalendarEventService } from '@/services/calendarEventService';
 import { useToast } from '@/hooks/use-toast';
 
+type FilterType = 'all' | 'upcoming' | 'past';
+
 interface EventsListProps {
   events: CalendarEvent[];
   onEventClick: (event: CalendarEvent) => void;
   onEventUpdated: (event: CalendarEvent) => void;
   onEventDeleted: (eventId: string) => void;
+  onEventEdit?: (event: CalendarEvent) => void;
 }
 
 export default function EventsList({
@@ -42,22 +49,16 @@ export default function EventsList({
   onEventClick,
   onEventUpdated,
   onEventDeleted,
+  onEventEdit,
 }: EventsListProps) {
   const { toast } = useToast();
+  const [filterType, setFilterType] = useState<FilterType>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
 
-  const handleDelete = async (eventId: string) => {
-    const result = await CalendarEventService.deleteEvent(eventId);
-    if (result.success) {
-      onEventDeleted(eventId);
-    } else {
-      toast({
-        title: 'Lỗi',
-        description: result.error || 'Không thể xóa sự kiện',
-        variant: 'destructive',
-      });
-    }
-  };
-
+  // Helper functions
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString('vi-VN', {
       weekday: 'short',
@@ -85,129 +86,457 @@ export default function EventsList({
     return colors[type] || colors.other;
   };
 
+  const isEventPast = (event: CalendarEvent) => {
+    const now = new Date();
+    const eventDate = new Date(event.start_date);
+    return eventDate < now;
+  };
+
+  const isEventProtected = (event: CalendarEvent) => {
+    // Events happening today or in the future cannot be bulk deleted
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const eventDate = new Date(event.start_date);
+    return eventDate >= today;
+  };
+
+  // Filter and paginate events
+  const filteredEvents = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    
+    return events.filter(event => {
+      const eventDate = new Date(event.start_date);
+      eventDate.setHours(0, 0, 0, 0);
+      
+      switch (filterType) {
+        case 'upcoming':
+          return eventDate >= now;
+        case 'past':
+          return eventDate < now;
+        default:
+          return true;
+      }
+    });
+  }, [events, filterType]);
+
+  const totalCount = events.length;
+  const upcomingCount = events.filter(e => !isEventPast(e)).length;
+  const pastCount = totalCount - upcomingCount;
+
+  // Pagination
+  const totalPages = Math.ceil(filteredEvents.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const paginatedEvents = filteredEvents.slice(startIndex, startIndex + pageSize);
+
+  // Selection handlers
+  const handleSelectToggle = (eventId: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(eventId)) {
+      newSelected.delete(eventId);
+    } else {
+      newSelected.add(eventId);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === paginatedEvents.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(paginatedEvents.map(e => e.id).filter(Boolean)));
+    }
+  };
+
+  // CRUD operations
+  const handleDelete = async (eventId: string) => {
+    const result = await CalendarEventService.deleteEvent(eventId);
+    if (result.success) {
+      onEventDeleted(eventId);
+      toast({
+        title: 'Thành công',
+        description: 'Đã xóa sự kiện',
+      });
+    } else {
+      toast({
+        title: 'Lỗi',
+        description: result.error || 'Không thể xóa sự kiện',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const eventId of selectedIds) {
+      try {
+        const result = await CalendarEventService.deleteEvent(eventId);
+        if (result.success) {
+          onEventDeleted(eventId);
+          successCount++;
+        } else {
+          errorCount++;
+        }
+      } catch (error) {
+        errorCount++;
+        console.error(`Failed to delete event ${eventId}:`, error);
+      }
+    }
+
+    setSelectedIds(new Set());
+    setBulkDeleteDialogOpen(false);
+
+    if (successCount > 0) {
+      toast({
+        title: 'Thành công',
+        description: `Đã xóa ${successCount} sự kiện`,
+      });
+    }
+    if (errorCount > 0) {
+      toast({
+        title: 'Cảnh báo',
+        description: `Lỗi khi xóa ${errorCount} sự kiện`,
+        variant: 'destructive',
+      });
+    }
+  };
+
+  // Reset pagination when filter changes
+  const handleFilterChange = (newFilter: FilterType) => {
+    setFilterType(newFilter);
+    setCurrentPage(1);
+    setSelectedIds(new Set());
+  };
+
   if (events.length === 0) {
     return (
-      <div className="text-center py-12">
-        <Calendar className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-        <p className="text-muted-foreground">Không có sự kiện nào</p>
-      </div>
+      <Card className="p-8">
+        <div className="text-center">
+          <Calendar className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Không có sự kiện nào</h3>
+          <p className="text-muted-foreground">Tạo sự kiện đầu tiên bằng cách click vào lịch</p>
+        </div>
+      </Card>
     );
   }
 
   return (
-    <div className="border rounded-lg">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Tiêu đề</TableHead>
-            <TableHead>Loại</TableHead>
-            <TableHead>Ngày</TableHead>
-            <TableHead>Thời gian</TableHead>
-            <TableHead>Địa điểm</TableHead>
-            <TableHead className="text-right">Thao tác</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {events.map((event) => (
-            <TableRow
-              key={event.id}
-              className="cursor-pointer hover:bg-muted/50"
-              onClick={() => onEventClick(event)}
-            >
-              <TableCell className="font-medium">
-                <div>
-                  <div>{event.title}</div>
-                  {event.description && (
-                    <div className="text-sm text-muted-foreground line-clamp-1">
-                      {event.description}
-                    </div>
-                  )}
+    <div className="space-y-6">
+      {/* Header with Filter Buttons */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+            <div>
+              <CardTitle>Danh sách sự kiện</CardTitle>
+              <CardDescription>
+                Trang {currentPage} / {totalPages} - Hiển thị {paginatedEvents.length} / {filteredEvents.length} sự kiện
+              </CardDescription>
+            </div>
+
+            {/* Filter Buttons */}
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                variant={filterType === 'all' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => handleFilterChange('all')}
+                className="min-h-[44px] md:min-h-[40px]"
+              >
+                Tất cả ({totalCount})
+              </Button>
+              <Button
+                variant={filterType === 'upcoming' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => handleFilterChange('upcoming')}
+                className="min-h-[44px] md:min-h-[40px]"
+              >
+                Sắp tới ({upcomingCount})
+              </Button>
+              <Button
+                variant={filterType === 'past' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => handleFilterChange('past')}
+                className="min-h-[44px] md:min-h-[40px]"
+              >
+                Đã qua ({pastCount})
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {/* Bulk Selection Toolbar */}
+          {paginatedEvents.length > 0 && (
+            <div className="flex items-center gap-4 mb-4">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={selectedIds.size === paginatedEvents.length && paginatedEvents.length > 0}
+                  onCheckedChange={handleSelectAll}
+                  aria-label="Chọn tất cả"
+                />
+                <span className="text-sm">
+                  {selectedIds.size > 0
+                    ? `Đã chọn ${selectedIds.size} / ${paginatedEvents.length}`
+                    : 'Chọn tất cả'}
+                </span>
+              </div>
+
+              {/* Bulk Actions */}
+              {selectedIds.size > 0 && (
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => setBulkDeleteDialogOpen(true)}
+                    variant="destructive"
+                    size="sm"
+                    className="min-h-[44px] md:min-h-[40px]"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Xóa {selectedIds.size} mục
+                  </Button>
                 </div>
-              </TableCell>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-              <TableCell>
-                <Badge className={getEventTypeColor(event.event_type)}>
-                  {event.event_type}
-                </Badge>
-              </TableCell>
-
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-muted-foreground" />
-                  {formatDate(event.start_date)}
-                </div>
-              </TableCell>
-
-              <TableCell>
-                {event.all_day ? (
-                  <Badge variant="outline">Cả ngày</Badge>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    {formatTime(event.start_time)} - {formatTime(event.end_time)}
-                  </div>
-                )}
-              </TableCell>
-
-              <TableCell>
-                <div className="space-y-1">
-                  {event.location && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <MapPin className="w-3 h-3 text-muted-foreground" />
-                      {event.location}
-                    </div>
-                  )}
-                  {event.meeting_link && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Video className="w-3 h-3 text-muted-foreground" />
-                      <a
-                        href={event.meeting_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:underline"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        Link meeting
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </TableCell>
-
-              <TableCell className="text-right">
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => e.stopPropagation()}
+      {/* Events Table */}
+      {filteredEvents.length === 0 ? (
+        <Card className="p-8">
+          <div className="text-center">
+            <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Không có sự kiện nào</h3>
+            <p className="text-muted-foreground mb-4">
+              {filterType === 'all' 
+                ? 'Chưa có sự kiện nào được tạo'
+                : `Không có sự kiện nào ở trạng thái ${filterType === 'upcoming' ? 'sắp tới' : 'đã qua'}`
+              }
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[50px]"></TableHead>
+                    <TableHead>Tiêu đề</TableHead>
+                    <TableHead>Loại</TableHead>
+                    <TableHead>Ngày</TableHead>
+                    <TableHead>Thời gian</TableHead>
+                    <TableHead>Địa điểm</TableHead>
+                    <TableHead className="text-right">Thao tác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedEvents.map((event) => (
+                    <TableRow
+                      key={event.id}
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => onEventClick(event)}
                     >
-                      <Trash2 className="w-4 h-4 text-red-600" />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động này không thể hoàn tác.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Hủy</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() => event.id && handleDelete(event.id)}
-                        className="bg-red-600 hover:bg-red-700"
-                      >
-                        Xóa
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedIds.has(event.id!)}
+                          onCheckedChange={() => handleSelectToggle(event.id!)}
+                          disabled={isEventProtected(event)}
+                          onClick={(e) => e.stopPropagation()}
+                          className={isEventProtected(event) ? 'opacity-50 cursor-not-allowed' : ''}
+                          aria-label={`Select ${event.title}`}
+                        />
+                      </TableCell>
+
+                      <TableCell className="font-medium">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            {event.title}
+                            {isEventProtected(event) && (
+                              <Badge variant="outline" className="text-xs">
+                                Được bảo vệ
+                              </Badge>
+                            )}
+                          </div>
+                          {event.description && (
+                            <div className="text-sm text-muted-foreground line-clamp-1">
+                              {event.description}
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+
+                      <TableCell>
+                        <Badge className={getEventTypeColor(event.event_type)}>
+                          {event.event_type}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-muted-foreground" />
+                          {formatDate(event.start_date)}
+                        </div>
+                      </TableCell>
+
+                      <TableCell>
+                        {event.all_day ? (
+                          <Badge variant="outline">Cả ngày</Badge>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Clock className="w-4 h-4 text-muted-foreground" />
+                            {formatTime(event.start_time)} - {formatTime(event.end_time)}
+                          </div>
+                        )}
+                      </TableCell>
+
+                      <TableCell>
+                        <div className="space-y-1">
+                          {event.location && (
+                            <div className="flex items-center gap-2 text-sm">
+                              <MapPin className="w-3 h-3 text-muted-foreground" />
+                              <span className="line-clamp-1">{event.location}</span>
+                            </div>
+                          )}
+                          {event.meeting_link && (
+                            <div className="flex items-center gap-2 text-sm">
+                              <Video className="w-3 h-3 text-muted-foreground" />
+                              <a
+                                href={event.meeting_link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-600 hover:underline"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                Link meeting
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="text-right">
+                        <div className="flex items-center gap-1 justify-end">
+                          {/* Edit Button */}
+                          {onEventEdit && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEventEdit(event);
+                              }}
+                              className="min-h-[44px] md:min-h-[40px]"
+                            >
+                              <Edit className="w-4 h-4 text-blue-600" />
+                            </Button>
+                          )}
+
+                          {/* Delete Button */}
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => e.stopPropagation()}
+                                className="min-h-[44px] md:min-h-[40px]"
+                              >
+                                <Trash2 className="w-4 h-4 text-red-600" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Bạn có chắc muốn xóa sự kiện "{event.title}"? Hành động này không thể hoàn tác.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => event.id && handleDelete(event.id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                >
+                                  Xóa
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">
+                Hiển thị {startIndex + 1}-{Math.min(startIndex + pageSize, filteredEvents.length)} của {filteredEvents.length} sự kiện
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1}
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
+                  Trước
+                </Button>
+                <span className="text-sm px-3 py-2">
+                  {currentPage} / {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                  disabled={currentPage === totalPages}
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
+                  Tiếp
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <AlertDialog open={bulkDeleteDialogOpen} onOpenChange={setBulkDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xóa nhiều sự kiện</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc muốn xóa {selectedIds.size} sự kiện đã chọn? Hành động này không thể hoàn tác.
+              {Array.from(selectedIds).some(id => {
+                const event = events.find(e => e.id === id);
+                return event && isEventProtected(event);
+              }) && (
+                <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-sm">
+                  <strong>Cảnh báo:</strong> Một số sự kiện được bảo vệ sẽ không thể xóa.
+                </div>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBulkDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Xóa {selectedIds.size} sự kiện
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

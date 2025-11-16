@@ -65,8 +65,23 @@ export default function GoogleCalendarSettings({
     }
   };
 
-  const handleConnect = () => {
-    if (authUrl) {
+  const handleConnect = async () => {
+    if (!authUrl) {
+      toast({
+        title: 'Lỗi',
+        description: 'Không thể tạo link xác thực. Vui lòng thử lại.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      toast({
+        title: 'Đang kết nối',
+        description: 'Đang mở cửa sổ xác thức Google...',
+      });
+
       // Open Google OAuth in new window
       const width = 600;
       const height = 700;
@@ -79,21 +94,64 @@ export default function GoogleCalendarSettings({
         `width=${width},height=${height},left=${left},top=${top}`
       );
 
+      if (!authWindow) {
+        throw new Error('Không thể mở cửa sổ xác thực. Vui lòng cho phép popup.');
+      }
+
       // Poll for OAuth callback
       const pollTimer = setInterval(() => {
         try {
-          if (authWindow?.closed) {
+          if (authWindow.closed) {
             clearInterval(pollTimer);
+            setLoading(false);
+            
             // Recheck connection after auth window closes
-            setTimeout(() => {
-              checkConnection();
-              onConnectionChanged();
-            }, 1000);
+            setTimeout(async () => {
+              const wasConnected = await GoogleCalendarService.isConnected();
+              if (wasConnected) {
+                setIsConnected(true);
+                onConnectionChanged();
+                toast({
+                  title: 'Thành công!',
+                  description: 'Đã kết nối Google Calendar thành công',
+                });
+              } else {
+                toast({
+                  title: 'Thông báo',
+                  description: 'Quá trình xác thực đã bị hủy hoặc thất bại',
+                  variant: 'destructive',
+                });
+              }
+            }, 1500);
           }
         } catch (error) {
           // Cross-origin errors are expected during OAuth flow
+          console.log('Polling error (expected):', error);
         }
-      }, 500);
+      }, 1000);
+
+      // Timeout after 5 minutes
+      setTimeout(() => {
+        if (!authWindow.closed) {
+          authWindow.close();
+          clearInterval(pollTimer);
+          setLoading(false);
+          toast({
+            title: 'Timeout',
+            description: 'Quá trình xác thực đã hết thời gian chờ',
+            variant: 'destructive',
+          });
+        }
+      }, 300000); // 5 minutes
+      
+    } catch (error) {
+      setLoading(false);
+      console.error('Connect error:', error);
+      toast({
+        title: 'Lỗi kết nối',
+        description: error instanceof Error ? error.message : 'Không thể kết nối Google Calendar',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -193,9 +251,13 @@ export default function GoogleCalendarSettings({
                     </AlertDialogContent>
                   </AlertDialog>
                 ) : (
-                  <Button onClick={handleConnect}>
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    Kết nối với Google
+                  <Button onClick={handleConnect} disabled={loading || !authUrl}>
+                    {loading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <ExternalLink className="mr-2 h-4 w-4" />
+                    )}
+                    {loading ? 'Đang kết nối...' : 'Kết nối với Google'}
                   </Button>
                 )}
               </div>

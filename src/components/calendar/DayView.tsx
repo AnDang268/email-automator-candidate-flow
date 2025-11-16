@@ -13,15 +13,25 @@ interface DayViewProps {
   currentDate: Date;
   events: CalendarEvent[];
   onEventClick: (event: CalendarEvent) => void;
+  onTimeSlotClick?: (date: Date, time: string) => void;
 }
 
 export default function DayView({
   currentDate,
   events,
   onEventClick,
+  onTimeSlotClick,
 }: DayViewProps) {
+  // Helper function to format date as YYYY-MM-DD without timezone issues
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   // Get events for current date
-  const dateStr = currentDate.toISOString().split('T')[0];
+  const dateStr = formatDateLocal(currentDate);
   const dayEvents = events
     .filter((event) => event.start_date === dateStr)
     .sort((a, b) => {
@@ -103,13 +113,20 @@ export default function DayView({
               </div>
 
               {/* Events */}
-              <div className="flex-1 space-y-2">
+              <div 
+                className="flex-1 space-y-2 min-h-[50px] cursor-pointer hover:bg-muted/30 rounded-lg p-2 transition-colors"
+                onClick={() => onTimeSlotClick?.(currentDate, time)}
+                title="Click để tạo sự kiện"
+              >
                 {slotEvents.length > 0 ? (
                   slotEvents.map((event) => (
                     <div
                       key={event.id}
                       className="p-3 border rounded-lg bg-blue-50 border-blue-200 cursor-pointer hover:bg-blue-100"
-                      onClick={() => onEventClick(event)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEventClick(event);
+                      }}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">

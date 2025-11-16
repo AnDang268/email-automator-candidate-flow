@@ -1,0 +1,273 @@
+/**
+ * Event Detail Dialog
+ *
+ * Dialog for viewing and quick editing calendar events
+ */
+
+import { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Calendar, Clock, MapPin, Video, Edit, Trash2, User } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { CalendarEvent, CalendarEventService } from '@/services/calendarEventService';
+import { useToast } from '@/hooks/use-toast';
+
+interface EventDetailDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  event: CalendarEvent | null;
+  onEventEdit: (event: CalendarEvent) => void;
+  onEventDeleted: (eventId: string) => void;
+}
+
+export default function EventDetailDialog({
+  open,
+  onOpenChange,
+  event,
+  onEventEdit,
+  onEventDeleted,
+}: EventDetailDialogProps) {
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+
+  if (!event) return null;
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString('vi-VN', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  };
+
+  const formatTime = (time?: string) => {
+    if (!time) return '';
+    return time;
+  };
+
+  const getEventTypeColor = (type: string) => {
+    const colors: Record<string, string> = {
+      interview: 'bg-blue-100 text-blue-800',
+      meeting: 'bg-purple-100 text-purple-800',
+      holiday: 'bg-red-100 text-red-800',
+      training: 'bg-green-100 text-green-800',
+      company_event: 'bg-yellow-100 text-yellow-800',
+      deadline: 'bg-orange-100 text-orange-800',
+      other: 'bg-gray-100 text-gray-800',
+    };
+    return colors[type] || colors.other;
+  };
+
+  const handleDelete = async () => {
+    setLoading(true);
+    try {
+      const result = await CalendarEventService.deleteEvent(event.id!);
+      if (result.success) {
+        onEventDeleted(event.id!);
+        onOpenChange(false);
+        toast({
+          title: 'Thành công',
+          description: 'Đã xóa sự kiện',
+        });
+      } else {
+        toast({
+          title: 'Lỗi',
+          description: result.error || 'Không thể xóa sự kiện',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting event:', error);
+      toast({
+        title: 'Lỗi',
+        description: 'Đã xảy ra lỗi khi xóa sự kiện',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEdit = () => {
+    onOpenChange(false);
+    onEventEdit(event);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <DialogTitle className="text-xl font-semibold mb-2">
+                {event.title}
+              </DialogTitle>
+              <div className="flex items-center gap-2">
+                <Badge className={getEventTypeColor(event.event_type)}>
+                  {event.event_type}
+                </Badge>
+                {event.all_day && (
+                  <Badge variant="outline">Cả ngày</Badge>
+                )}
+              </div>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Description */}
+          {event.description && (
+            <div>
+              <h4 className="font-medium mb-2">Mô tả</h4>
+              <p className="text-muted-foreground whitespace-pre-wrap">
+                {event.description}
+              </p>
+            </div>
+          )}
+
+          {/* Date & Time Info */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Date */}
+            <div className="space-y-2">
+              <h4 className="font-medium flex items-center gap-2">
+                <Calendar className="w-4 h-4" />
+                Thời gian
+              </h4>
+              <div className="text-sm space-y-1">
+                <div>
+                  <span className="text-muted-foreground">Bắt đầu: </span>
+                  {formatDate(event.start_date)}
+                  {!event.all_day && event.start_time && (
+                    <span className="ml-2 font-mono">
+                      {formatTime(event.start_time)}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Kết thúc: </span>
+                  {event.end_date === event.start_date ? 'Cùng ngày' : formatDate(event.end_date)}
+                  {!event.all_day && event.end_time && (
+                    <span className="ml-2 font-mono">
+                      {formatTime(event.end_time)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Location & Links */}
+            <div className="space-y-2">
+              <h4 className="font-medium">Địa điểm & Liên kết</h4>
+              <div className="text-sm space-y-1">
+                {event.location && (
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    <span>{event.location}</span>
+                  </div>
+                )}
+                {event.meeting_link && (
+                  <div className="flex items-center gap-2">
+                    <Video className="w-4 h-4 text-muted-foreground" />
+                    <a
+                      href={event.meeting_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline"
+                    >
+                      Link meeting
+                    </a>
+                  </div>
+                )}
+                {!event.location && !event.meeting_link && (
+                  <span className="text-muted-foreground italic">
+                    Chưa có thông tin địa điểm
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Additional Info */}
+          {(event.created_at || event.updated_at) && (
+            <div className="pt-4 border-t">
+              <div className="text-xs text-muted-foreground space-y-1">
+                {event.created_at && (
+                  <div>
+                    Tạo lúc: {new Date(event.created_at).toLocaleString('vi-VN')}
+                  </div>
+                )}
+                {event.updated_at && event.updated_at !== event.created_at && (
+                  <div>
+                    Cập nhật: {new Date(event.updated_at).toLocaleString('vi-VN')}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="flex justify-between">
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={handleEdit}
+            >
+              <Edit className="w-4 h-4 mr-2" />
+              Sửa
+            </Button>
+            
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" disabled={loading}>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Xóa
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Xóa sự kiện</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Bạn có chắc muốn xóa sự kiện "{event.title}"? 
+                    Hành động này không thể hoàn tác.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Hủy</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDelete}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Xóa
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Đóng
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

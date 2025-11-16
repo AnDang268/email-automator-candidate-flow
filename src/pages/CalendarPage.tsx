@@ -35,6 +35,7 @@ import WeekView from '@/components/calendar/WeekView';
 import DayView from '@/components/calendar/DayView';
 import EventsList from '@/components/calendar/EventsList';
 import GoogleCalendarSettings from '@/components/calendar/GoogleCalendarSettings';
+import EventDetailDialog from '@/components/calendar/EventDetailDialog';
 import { CalendarSharingDialog } from '@/components/calendar/CalendarSharingDialog';
 
 export default function CalendarPage() {
@@ -51,6 +52,11 @@ export default function CalendarPage() {
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [sharingDialogOpen, setSharingDialogOpen] = useState(false);
   const [isGoogleConnected, setIsGoogleConnected] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [eventDetailDialogOpen, setEventDetailDialogOpen] = useState(false);
 
   // Load data on mount
   useEffect(() => {
@@ -175,6 +181,24 @@ export default function CalendarPage() {
   };
 
   /**
+   * Handle event click to show detail dialog
+   */
+  const handleEventClick = (event: CalendarEvent) => {
+    setSelectedEvent(event);
+    setEventDetailDialogOpen(true);
+  };
+
+  /**
+   * Handle event edit from detail dialog
+   */
+  const handleEventEditFromDetail = (event: CalendarEvent) => {
+    setEditingEvent(event);
+    setSelectedDate(null);
+    setSelectedTime(null);
+    setCreateDialogOpen(true);
+  };
+
+  /**
    * Handle event created
    */
   const handleEventCreated = async (event: CalendarEvent) => {
@@ -247,6 +271,24 @@ export default function CalendarPage() {
     setCurrentDate(new Date());
   };
 
+  /**
+   * Handle date click - create event with selected date
+   */
+  const handleDateClick = (date: Date, time?: string) => {
+    setSelectedDate(date);
+    setSelectedTime(time || null);
+    setCreateDialogOpen(true);
+  };
+
+  /**
+   * Handle time slot click in day/week view
+   */
+  const handleTimeSlotClick = (date: Date, time: string) => {
+    setSelectedDate(date);
+    setSelectedTime(time);
+    setCreateDialogOpen(true);
+  };
+
   return (
     <div className="container mx-auto py-6 space-y-6">
       {/* Header */}
@@ -277,7 +319,7 @@ export default function CalendarPage() {
             onClick={() => setSettingsDialogOpen(true)}
           >
             <Settings className="w-4 h-4 mr-2" />
-            Cài đặt
+            Google Calendar
           </Button>
 
           <Button onClick={() => setCreateDialogOpen(true)}>
@@ -382,11 +424,8 @@ export default function CalendarPage() {
           <MonthView
             currentDate={currentDate}
             events={events}
-            onEventClick={(event) => console.log('Event clicked:', event)}
-            onDateClick={(date) => {
-              setCurrentDate(date);
-              setView('day');
-            }}
+            onEventClick={handleEventClick}
+            onDateClick={(date) => handleDateClick(date)}
           />
         </TabsContent>
 
@@ -394,7 +433,8 @@ export default function CalendarPage() {
           <WeekView
             currentDate={currentDate}
             events={events}
-            onEventClick={(event) => console.log('Event clicked:', event)}
+            onEventClick={handleEventClick}
+            onDateClick={(date) => handleDateClick(date)}
           />
         </TabsContent>
 
@@ -402,16 +442,18 @@ export default function CalendarPage() {
           <DayView
             currentDate={currentDate}
             events={events}
-            onEventClick={(event) => console.log('Event clicked:', event)}
+            onEventClick={handleEventClick}
+            onTimeSlotClick={(date, time) => handleTimeSlotClick(date, time)}
           />
         </TabsContent>
 
         <TabsContent value="list" className="mt-6">
           <EventsList
             events={events}
-            onEventClick={(event) => console.log('Event clicked:', event)}
+            onEventClick={handleEventClick}
             onEventUpdated={handleEventUpdated}
             onEventDeleted={handleEventDeleted}
+            onEventEdit={handleEventEditFromDetail}
           />
         </TabsContent>
       </Tabs>
@@ -419,14 +461,46 @@ export default function CalendarPage() {
       {/* Dialogs */}
       <CreateEventDialog
         open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
+        onOpenChange={(open) => {
+          setCreateDialogOpen(open);
+          if (!open) {
+            setSelectedDate(null);
+            setSelectedTime(null);
+            setEditingEvent(null);
+          }
+        }}
         onEventCreated={handleEventCreated}
+        existingEvents={events}
+        initialEvent={editingEvent || (selectedDate ? {
+          start_date: selectedDate.toISOString().split('T')[0],
+          end_date: selectedDate.toISOString().split('T')[0],
+          start_time: selectedTime || '09:00',
+          end_time: selectedTime ? 
+            (() => {
+              const [hours, minutes] = selectedTime.split(':').map(Number);
+              const endTime = new Date();
+              endTime.setHours(hours + 1, minutes);
+              return endTime.toTimeString().slice(0, 5);
+            })()
+            : '10:00'
+        } : undefined)}
       />
 
       <GoogleCalendarSettings
         open={settingsDialogOpen}
         onOpenChange={setSettingsDialogOpen}
         onConnectionChanged={handleGoogleConnectionChanged}
+      />
+
+      <EventDetailDialog
+        open={eventDetailDialogOpen}
+        onOpenChange={setEventDetailDialogOpen}
+        event={selectedEvent}
+        onEventEdit={handleEventEditFromDetail}
+        onEventDeleted={(eventId) => {
+          handleEventDeleted(eventId);
+          setEventDetailDialogOpen(false);
+        }}
       />
 
       <CalendarSharingDialog

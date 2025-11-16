@@ -12,12 +12,14 @@ interface WeekViewProps {
   currentDate: Date;
   events: CalendarEvent[];
   onEventClick: (event: CalendarEvent) => void;
+  onDateClick?: (date: Date) => void;
 }
 
 export default function WeekView({
   currentDate,
   events,
   onEventClick,
+  onDateClick,
 }: WeekViewProps) {
   // Get week days (Monday to Sunday)
   const getWeekDays = (): Date[] => {
@@ -37,9 +39,17 @@ export default function WeekView({
 
   const weekDays = getWeekDays();
 
+  // Helper function to format date as YYYY-MM-DD without timezone issues
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   // Get events for a specific date
   const getEventsForDate = (date: Date): CalendarEvent[] => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = formatDateLocal(date);
     return events.filter((event) => {
       return event.start_date === dateStr;
     });
@@ -66,9 +76,11 @@ export default function WeekView({
             <div
               key={date.toISOString()}
               className={`
-                p-3 border rounded-lg
+                p-3 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors
                 ${isTodayDate ? 'border-blue-500 border-2 bg-blue-50' : ''}
               `}
+              onClick={() => onDateClick?.(date)}
+              title="Click để tạo sự kiện"
             >
               {/* Date header */}
               <div className="text-center mb-3">
@@ -91,7 +103,10 @@ export default function WeekView({
                   <div
                     key={event.id}
                     className="text-xs p-2 rounded bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200"
-                    onClick={() => onEventClick(event)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEventClick(event);
+                    }}
                   >
                     <div className="font-semibold">{event.start_time}</div>
                     <div className="truncate">{event.title}</div>

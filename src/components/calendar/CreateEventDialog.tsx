@@ -34,6 +34,7 @@ interface CreateEventDialogProps {
   onOpenChange: (open: boolean) => void;
   onEventCreated: (event: CalendarEvent) => void;
   initialEvent?: Partial<CalendarEvent>;
+  existingEvents?: CalendarEvent[];
 }
 
 export default function CreateEventDialog({
@@ -41,8 +42,47 @@ export default function CreateEventDialog({
   onOpenChange,
   onEventCreated,
   initialEvent,
+  existingEvents = [],
 }: CreateEventDialogProps) {
   const { toast } = useToast();
+
+  // Check for time conflicts
+  const checkTimeConflict = (eventData: Partial<CalendarEvent>): boolean => {
+    if (eventData.all_day) return false; // All-day events don't conflict
+    
+    const conflictingEvents = existingEvents.filter(existingEvent => {
+      // Skip checking against the same event when editing
+      if (initialEvent?.id && existingEvent.id === initialEvent.id) {
+        return false;
+      }
+      
+      // Check if on same date
+      const isSameDate = existingEvent.start_date === eventData.start_date;
+      if (!isSameDate || existingEvent.all_day) return false;
+      
+      // Check time overlap
+      const newStart = eventData.start_time || '00:00';
+      const newEnd = eventData.end_time || '23:59';
+      const existingStart = existingEvent.start_time || '00:00';
+      const existingEnd = existingEvent.end_time || '23:59';
+      
+      // Convert to minutes for easier comparison
+      const toMinutes = (time: string) => {
+        const [hours, minutes] = time.split(':').map(Number);
+        return hours * 60 + minutes;
+      };
+      
+      const newStartMin = toMinutes(newStart);
+      const newEndMin = toMinutes(newEnd);
+      const existingStartMin = toMinutes(existingStart);
+      const existingEndMin = toMinutes(existingEnd);
+      
+      // Check for overlap: (start1 < end2) && (start2 < end1)
+      return (newStartMin < existingEndMin) && (existingStartMin < newEndMin);
+    });
+    
+    return conflictingEvents.length > 0;
+  };
 
   // State
   const [loading, setLoading] = useState(false);
@@ -118,20 +158,33 @@ export default function CreateEventDialog({
         return;
       }
 
-      // Create event
-      const result = await CalendarEventService.createEvent(formData as CalendarEvent);
+      // Check for time conflicts
+      if (checkTimeConflict(formData)) {
+        toast({
+          title: 'Xung đột thời gian',
+          description: 'Đã có sự kiện khác trong khoảng thời gian này. Vui lòng chọn thời gian khác.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // Create or update event
+      const isEditing = initialEvent?.id;
+      const result = isEditing 
+        ? await CalendarEventService.updateEvent(initialEvent.id!, formData as CalendarEvent)
+        : await CalendarEventService.createEvent(formData as CalendarEvent);
 
       if (result.success && result.data) {
         onEventCreated(result.data);
         onOpenChange(false);
         toast({
           title: 'Thành công',
-          description: 'Sự kiện đã được tạo',
+          description: isEditing ? 'Sự kiện đã được cập nhật' : 'Sự kiện đã được tạo',
         });
       } else {
         toast({
           title: 'Lỗi',
-          description: result.error || 'Không thể tạo sự kiện',
+          description: result.error || (isEditing ? 'Không thể cập nhật sự kiện' : 'Không thể tạo sự kiện'),
           variant: 'destructive',
         });
       }
@@ -151,7 +204,7 @@ export default function CreateEventDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Tạo sự kiện mới</DialogTitle>
+          <DialogTitle>{initialEvent?.id ? 'Sửa sự kiện' : 'Tạo sự kiện mới'}</DialogTitle>
           <DialogDescription>
             Tạo sự kiện trong lịch công ty. Sự kiện sẽ tự động đồng bộ với Google Calendar nếu đã kết nối.
           </DialogDescription>
@@ -326,7 +379,7 @@ export default function CreateEventDialog({
             </Button>
             <Button type="submit" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Tạo sự kiện
+              {initialEvent?.id ? 'Cập nhật' : 'Tạo sự kiện'}
             </Button>
           </DialogFooter>
         </form>

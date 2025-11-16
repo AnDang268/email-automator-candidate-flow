@@ -313,34 +313,66 @@ export class CalendarEventService {
         filters: filter
       });
 
-      // Use database function to get all accessible events
-      const { data, error } = await supabase
-        .rpc('get_accessible_calendar_events', {
-          user_uuid: user.id,
-          start_date_param: startDate,
-          end_date_param: endDate
-        });
+      let data: any[] = [];
+      let useDirectQuery = false;
 
-      if (error) {
-        console.error('❌ Error calling get_accessible_calendar_events:', error);
-        throw error;
+      // Try database function first
+      try {
+        const { data: rpcData, error: rpcError } = await supabase
+          .rpc('get_accessible_calendar_events', {
+            user_uuid: user.id,
+            start_date_param: startDate,
+            end_date_param: endDate
+          });
+
+        if (rpcError) {
+          console.warn('⚠️ RPC function failed, falling back to direct query:', rpcError);
+          useDirectQuery = true;
+        } else {
+          data = rpcData || [];
+          console.log(`✅ RPC returned ${data.length} events`);
+        }
+      } catch (rpcError) {
+        console.warn('⚠️ RPC function error, using direct query:', rpcError);
+        useDirectQuery = true;
       }
 
-      if (!data || data.length === 0) {
-        console.log('ℹ️ No accessible events found');
+      // Fallback to direct table query if RPC fails
+      if (useDirectQuery || data.length === 0) {
+        console.log('🔄 Using direct table query as fallback...');
+        
+        let query = supabase
+          .from('calendar_events')
+          .select('*')
+          .gte('start_date', startDate)
+          .lte('end_date', endDate)
+          .neq('status', 'cancelled')
+          .order('start_date', { ascending: true })
+          .order('start_time', { ascending: true });
+
+        // Filter by user's events (created by user or public events)
+        query = query.or(`created_by.eq.${user.id},visibility.eq.public`);
+
+        const { data: directData, error: directError } = await query;
+
+        if (directError) {
+          console.error('❌ Direct query also failed:', directError);
+          throw directError;
+        }
+
+        data = directData || [];
+        console.log(`✅ Direct query returned ${data.length} events`);
+      }
+
+      if (data.length === 0) {
+        console.log('ℹ️ No events found in date range');
         return [];
       }
-
-      console.log(`✅ Found ${data.length} accessible events`);
 
       // Apply additional filters
       let events = data;
 
-      if (!filter?.include_cancelled) {
-        events = events.filter((e: any) => e.status !== 'cancelled');
-      }
-
-      if (filter?.event_type) {
+      if (filter?.event_type && filter.event_type !== 'all') {
         events = events.filter((e: any) => e.event_type === filter.event_type);
       }
 
