@@ -527,38 +527,35 @@ export class GoogleCalendarService {
 
   /**
    * Check if user has Google Calendar connected
+   * For now, this checks if Google Calendar is configured and enabled in app_config
+   * Actual OAuth connection status would need user-specific storage
    */
   static async isConnected(): Promise<boolean> {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return false;
+      // Check if Google Calendar is configured and enabled in system
+      const configResult = await this.isConfigured();
+      if (!configResult.configured || !configResult.enabled) {
+        return false;
+      }
 
-      const { data: config } = await supabase
-        .from('google_calendar_config')
-        .select('sync_enabled')
-        .eq('user_id', user.id)
-        .single();
-
-      return config?.sync_enabled || false;
+      // TODO: When implementing actual OAuth flow, store user's connection status
+      // in a user-specific table (e.g., profiles or dedicated table)
+      // For now, return false as OAuth is not fully implemented
+      return false;
     } catch (error) {
+      console.error('Error checking Google Calendar connection:', error);
       return false;
     }
   }
 
   /**
    * Disconnect Google Calendar
+   * TODO: Implement when OAuth flow is complete
    */
   static async disconnect(): Promise<{ success: boolean }> {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return { success: false };
-
-      await supabase
-        .from('google_calendar_config')
-        .update({ sync_enabled: false })
-        .eq('user_id', user.id);
-
-      console.log('✅ Disconnected from Google Calendar');
+      // TODO: Clear user's OAuth tokens from user-specific storage
+      console.log('ℹ️ Google Calendar OAuth disconnect not yet implemented');
       return { success: true };
     } catch (error) {
       console.error('Error disconnecting Google Calendar:', error);
