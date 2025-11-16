@@ -48,7 +48,7 @@ export interface CalendarEvent {
   created_by?: string;
   google_calendar_id?: string;
   google_calendar_synced?: boolean;
-  is_cancelled?: boolean;
+  status?: 'scheduled' | 'cancelled' | 'completed' | 'rescheduled';
   created_at?: string;
   updated_at?: string;
 }
@@ -267,7 +267,7 @@ export class CalendarEventService {
       // Soft delete by marking as cancelled
       const { error: deleteError } = await supabase
         .from('calendar_events')
-        .update({ is_cancelled: true })
+        .update({ status: 'cancelled' })
         .eq('id', eventId);
 
       if (deleteError) throw deleteError;
@@ -486,7 +486,7 @@ export class CalendarEventService {
           .from('calendar_events')
           .select('*')
           .eq('meeting_room_id', roomId)
-          .eq('is_cancelled', false)
+          .neq('status', 'cancelled')
           .or(`start_date.lte.${endDate},end_date.gte.${startDate}`)
           .neq('id', excludeEventId || '');
 
