@@ -45,6 +45,9 @@ interface InterviewSchedulingDialogProps {
   nextStage: EvaluationStage;
   departmentId?: string;
   onScheduled?: () => void;
+  // Pre-fill from evaluation
+  defaultDate?: Date;
+  defaultInterviewerId?: string;
 }
 
 const STAGE_LABELS: Record<EvaluationStage, string> = {
@@ -79,20 +82,22 @@ export function InterviewSchedulingDialog({
   currentStage,
   nextStage,
   departmentId,
-  onScheduled
+  onScheduled,
+  defaultDate,
+  defaultInterviewerId
 }: InterviewSchedulingDialogProps) {
 
   const [loading, setLoading] = useState(false);
   const [loadingInterviewers, setLoadingInterviewers] = useState(false);
 
-  // Form state
-  const [selectedDate, setSelectedDate] = useState<Date>();
+  // Form state - initialize with defaults
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(defaultDate);
   const [selectedTime, setSelectedTime] = useState('14:00');
   const [duration, setDuration] = useState('60');
   const [locationType, setLocationType] = useState('office');
   const [locationDetails, setLocationDetails] = useState('');
   const [meetingLink, setMeetingLink] = useState('');
-  const [selectedInterviewer, setSelectedInterviewer] = useState<string>('');
+  const [selectedInterviewer, setSelectedInterviewer] = useState<string>(defaultInterviewerId || '');
   const [notes, setNotes] = useState('');
 
   // Email notification settings
@@ -101,6 +106,25 @@ export function InterviewSchedulingDialog({
 
   // Interviewers list
   const [interviewers, setInterviewers] = useState<InterviewerOption[]>([]);
+
+  // Update form when defaults change (e.g., from evaluation)
+  useEffect(() => {
+    if (defaultDate) {
+      setSelectedDate(defaultDate);
+      // Extract time from date if available
+      const hours = defaultDate.getHours();
+      const minutes = defaultDate.getMinutes();
+      if (hours > 0 || minutes > 0) {
+        setSelectedTime(`${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`);
+      }
+    }
+  }, [defaultDate]);
+
+  useEffect(() => {
+    if (defaultInterviewerId) {
+      setSelectedInterviewer(defaultInterviewerId);
+    }
+  }, [defaultInterviewerId]);
 
   // Load suggested interviewers when dialog opens
   useEffect(() => {

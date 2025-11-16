@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { InterviewSchedulingDialog } from './InterviewSchedulingDialog';
 import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
 import { RoutingTemplateService, type StageOption } from '@/services/routingTemplateService';
+import { CalendarEventService } from '@/services/calendarEventService';
 
 interface CandidateEvaluationDialogProps {
   open: boolean;
@@ -224,6 +225,45 @@ export function CandidateEvaluationDialog({
         title: "✅ Đánh giá đã lưu",
         description: `Đã lưu đánh giá cho ${candidateName}`,
       });
+
+      // Auto-create calendar event if next interview date is set
+      if (nextInterviewTimestamp && (evaluationType === 'accept' || evaluationType === 'forward')) {
+        console.log('📅 [EvaluationDialog] Auto-creating calendar event for next interview');
+        try {
+          const nextDate = new Date(nextInterviewTimestamp);
+          const currentStageOpt = stageOptions.find(s => s.value === evaluationStage);
+          const nextStageName = currentStageOpt?.nextStage || 'Phỏng vấn tiếp theo';
+
+          // Create calendar event for the next interview
+          const calendarResult = await CalendarEventService.createEvent({
+            title: `Phỏng vấn ${nextStageName} - ${candidateName || 'Ứng viên'}`,
+            description: `Lịch phỏng vấn ${nextStageName} cho ứng viên ${candidateName || ''}\nVị trí: ${position || 'Chưa xác định'}\n\nTự động tạo từ đánh giá ngày ${new Date().toLocaleDateString('vi-VN')}\n\nĐánh giá ID: ${savedEvaluation.id}\nGiai đoạn hiện tại: ${evaluationStage}\nKết quả: ${evaluationType}\nCandidate ID: ${candidateId}\nApplication ID: ${applicationId || 'N/A'}`,
+            event_type: 'interview',
+            start_date: nextDate.toISOString().split('T')[0],
+            start_time: '09:00', // Default time
+            end_date: nextDate.toISOString().split('T')[0],
+            end_time: '10:00', // Default 1 hour
+            all_day: false,
+            location: 'Chưa xác định - cần cập nhật',
+            status: 'scheduled',
+            related_entity_type: 'candidate_evaluation',
+            related_entity_id: savedEvaluation.id
+          });
+
+          if (calendarResult.success) {
+            console.log('✅ [EvaluationDialog] Calendar event created:', calendarResult.data?.id);
+            toast({
+              title: "📅 Đã thêm lịch phỏng vấn",
+              description: `Đã tự động thêm lịch phỏng vấn ${nextStageName} vào ngày ${nextDate.toLocaleDateString('vi-VN')}`,
+            });
+          } else {
+            console.warn('⚠️ [EvaluationDialog] Failed to create calendar event:', calendarResult.error);
+          }
+        } catch (calendarError) {
+          console.error('❌ [EvaluationDialog] Error creating calendar event:', calendarError);
+          // Don't fail the whole operation, just log the error
+        }
+      }
 
       // Check if interview scheduling is required based on dynamic stages
       const currentStageOption = stageOptions.find(s => s.value === evaluationStage);
@@ -521,6 +561,8 @@ export function CandidateEvaluationDialog({
           setSavedEvaluationId(null);
           onEvaluationSaved?.();
         }}
+        // Pre-fill from evaluation form
+        defaultDate={nextInterviewDate ? new Date(nextInterviewDate) : undefined}
       />
     )}
   </>
