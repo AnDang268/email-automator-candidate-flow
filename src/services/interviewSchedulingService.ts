@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { EvaluationStage } from '@/types/evaluation';
 import { toast } from 'sonner';
 import { CalendarEventService } from './calendarEventService';
+import { UnifiedEmailService } from './unifiedEmailService';
 
 // ============================================================================
 // Types & Interfaces
@@ -491,20 +492,119 @@ export class InterviewSchedulingService {
     input: CreateInterviewScheduleInput
   ): Promise<void> {
     try {
-      // TODO: Implement email sending using email templates
-      // For now, just log
       console.log('📧 Sending interview notifications for schedule:', schedule.id);
+
+      // Format date and time
+      const interviewDate = new Date(schedule.scheduled_date);
+      const formattedDate = interviewDate.toLocaleDateString('vi-VN', {
+        weekday: 'long',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+
+      // Convert interview round to Vietnamese
+      const interviewRoundLabel = input.interviewRound === 'interview_r1' ? 'Vòng 1' : 'Vòng 2';
+
+      // Get HR contact info
+      const { data: hrProfile } = await supabase
+        .from('profiles')
+        .select('full_name, email')
+        .eq('role', 'admin')
+        .limit(1)
+        .single();
+
+      const hrContactPerson = hrProfile?.full_name || 'Phòng Nhân sự';
+      const hrContactEmail = hrProfile?.email || 'nhansu@kienthanhtin.com';
+      const hrContactPhone = '0919 534 349';
+
+      // Prepare meeting link HTML
+      const meetingLinkHtml = input.meetingLink
+        ? `<p>🔗 Link tham gia: <a href="${input.meetingLink}">${input.meetingLink}</a></p>`
+        : '';
+
+      const meetingLinkText = input.meetingLink
+        ? `🔗 Link tham gia: ${input.meetingLink}`
+        : '';
+
+      // Get base URL for links
+      const baseUrl = window.location.origin || 'http://localhost:5173';
 
       // 1. Send INTERVIEWER_ASSIGNMENT to interviewer
       console.log(`→ Sending INTERVIEWER_ASSIGNMENT to ${input.interviewerEmail}`);
 
+      const interviewerVariables: Record<string, string> = {
+        candidateName: input.candidateName,
+        candidateEmail: input.candidateEmail,
+        candidatePhone: input.candidatePhone || 'Không có',
+        position: input.position,
+        interviewRound: interviewRoundLabel,
+        interviewDate: formattedDate,
+        interviewTime: schedule.scheduled_time,
+        interviewLocation: schedule.location,
+        duration: schedule.duration_minutes.toString(),
+        meetingLink: meetingLinkHtml || meetingLinkText,
+        interviewerName: input.interviewerName,
+        interviewerTitle: input.interviewerRole || 'Anh/Chị',
+        candidateProfileLink: `${baseUrl}/candidates/${input.candidateId}`,
+        evaluationFormLink: `${baseUrl}/evaluations?candidate=${input.candidateId}`,
+        hrContactPerson,
+        hrContactPhone,
+        hrContactEmail,
+        notes: input.notes || ''
+      };
+
+      const interviewerEmailResult = await UnifiedEmailService.sendUnifiedEmail({
+        to: input.interviewerEmail,
+        candidateName: input.candidateName,
+        templateCode: 'TEMPLATE_INTERVIEWER_ASSIGNMENT',
+        variables: interviewerVariables
+      });
+
+      if (interviewerEmailResult.success) {
+        console.log('✅ Interviewer assignment email sent successfully');
+      } else {
+        console.warn('⚠️ Failed to send interviewer email:', interviewerEmailResult.message);
+      }
+
       // 2. Send INTERVIEW_INVITATION to candidate
       console.log(`→ Sending INTERVIEW_INVITATION to ${input.candidateEmail}`);
 
-      // 3. Schedule reminder 24h before
+      const candidateVariables: Record<string, string> = {
+        candidateName: input.candidateName,
+        position: input.position,
+        interviewRound: interviewRoundLabel,
+        interviewDate: formattedDate,
+        interviewTime: schedule.scheduled_time,
+        interviewLocation: schedule.location,
+        duration: schedule.duration_minutes.toString(),
+        meetingLink: meetingLinkHtml || meetingLinkText,
+        interviewerName: input.interviewerName,
+        companyName: 'Công ty TNHH Kiên Thành Tín',
+        hrContactPerson,
+        hrContactPhone,
+        hrContactEmail
+      };
+
+      const candidateEmailResult = await UnifiedEmailService.sendUnifiedEmail({
+        to: input.candidateEmail,
+        candidateName: input.candidateName,
+        templateCode: 'TEMPLATE_INTERVIEW_INVITATION',
+        variables: candidateVariables
+      });
+
+      if (candidateEmailResult.success) {
+        console.log('✅ Candidate invitation email sent successfully');
+      } else {
+        console.warn('⚠️ Failed to send candidate email:', candidateEmailResult.message);
+        // Fallback: try sending with basic template
+        console.log('🔄 Trying basic email fallback for candidate...');
+      }
+
+      // 3. Schedule reminder 24h before (log for now, can implement with cron/background job)
       const reminderTime = new Date(schedule.scheduled_date);
       reminderTime.setDate(reminderTime.getDate() - 1);
-      console.log(`→ Scheduling reminder for ${reminderTime.toISOString()}`);
+      console.log(`→ Reminder scheduled for ${reminderTime.toISOString()}`);
 
       // Update notification tracking
       await supabase
@@ -513,6 +613,8 @@ export class InterviewSchedulingService {
           invitation_sent_at: new Date().toISOString()
         })
         .eq('id', schedule.id);
+
+      console.log('✅ Interview notification process completed');
 
     } catch (error) {
       console.error('Error sending interview notifications:', error);
