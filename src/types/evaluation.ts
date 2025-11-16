@@ -51,10 +51,15 @@ export interface CandidateEvaluation {
   evaluator_id?: string | null;
   evaluator_name?: string | null;
   evaluator_role?: EvaluatorRole | null;
+  evaluator_department?: string | null;
 
   // Metadata
   evaluated_at: string;
   next_interview_date?: string | null;
+  next_interview_round?: string | null;
+  next_interviewer_id?: string | null;
+  next_interviewer_name?: string | null;
+  interview_schedule_id?: string | null;
   can_reconsider: boolean;
   is_final: boolean;
 

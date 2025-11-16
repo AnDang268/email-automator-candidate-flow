@@ -316,6 +316,10 @@ export type Database = {
           evaluator_department: string | null
           evaluated_at: string
           next_interview_date: string | null
+          next_interview_round: string | null
+          next_interviewer_id: string | null
+          next_interviewer_name: string | null
+          interview_schedule_id: string | null
           can_reconsider: boolean
           is_final: boolean
           created_at: string
@@ -343,6 +347,10 @@ export type Database = {
           evaluator_department?: string | null
           evaluated_at?: string
           next_interview_date?: string | null
+          next_interview_round?: string | null
+          next_interviewer_id?: string | null
+          next_interviewer_name?: string | null
+          interview_schedule_id?: string | null
           can_reconsider?: boolean
           is_final?: boolean
           created_at?: string
@@ -370,6 +378,10 @@ export type Database = {
           evaluator_department?: string | null
           evaluated_at?: string
           next_interview_date?: string | null
+          next_interview_round?: string | null
+          next_interviewer_id?: string | null
+          next_interviewer_name?: string | null
+          interview_schedule_id?: string | null
           can_reconsider?: boolean
           is_final?: boolean
           created_at?: string
@@ -388,6 +400,20 @@ export type Database = {
             columns: ["application_id"]
             isOneToOne: false
             referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_evaluations_interview_schedule_id_fkey"
+            columns: ["interview_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "interview_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_evaluations_next_interviewer_id_fkey"
+            columns: ["next_interviewer_id"]
+            isOneToOne: false
+            referencedRelation: "company_contacts"
             referencedColumns: ["id"]
           },
         ]
