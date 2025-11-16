@@ -282,9 +282,9 @@ export class InterviewSchedulingService {
       }
 
       // Fallback: If can_be_interviewer column doesn't exist or query failed
-      // Query without that column and filter by position title
+      // Query without that column - let routing template rules filter them later
       if (queryError || contacts.length === 0) {
-        console.log('[InterviewScheduling] Fallback: querying by position title');
+        console.log('[InterviewScheduling] Fallback: querying all active contacts (will filter by routing template)');
 
         let fallbackQuery = supabase
           .from('company_contacts')
@@ -313,14 +313,10 @@ export class InterviewSchedulingService {
           throw fallbackResult.error;
         }
 
-        // Filter by position title containing relevant roles
-        const relevantTitles = ['manager', 'lead', 'senior', 'supervisor', 'head', 'director', 'chief'];
-        contacts = (fallbackResult.data || []).filter(contact => {
-          const title = contact.position_title?.toLowerCase() || '';
-          return relevantTitles.some(role => title.includes(role));
-        });
+        // Don't pre-filter here - let routing template rules (assignedInterviewerIds, defaultRoles) do the filtering
+        contacts = fallbackResult.data || [];
 
-        console.log('[InterviewScheduling] Fallback found:', contacts.length, 'potential interviewers');
+        console.log('[InterviewScheduling] Fallback found:', contacts.length, 'active contacts for routing template filtering');
       }
 
       if (!contacts || contacts.length === 0) {
