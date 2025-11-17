@@ -104,20 +104,52 @@ BEGIN
   END IF;
 END $$;
 
--- Step 2: Migrate data from old columns to new columns
--- Copy is_interviewer to can_be_interviewer
-UPDATE public.company_contacts
-SET can_be_interviewer = COALESCE(is_interviewer, false)
-WHERE can_be_interviewer IS NULL OR can_be_interviewer = false;
+-- Step 2: Migrate data from old columns to new columns (if they exist)
+-- Copy is_interviewer to can_be_interviewer (only if is_interviewer exists)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+    AND table_name = 'company_contacts'
+    AND column_name = 'is_interviewer'
+  ) THEN
+    UPDATE public.company_contacts
+    SET can_be_interviewer = COALESCE(is_interviewer, false)
+    WHERE can_be_interviewer IS NULL OR can_be_interviewer = false;
+    RAISE NOTICE 'Copied is_interviewer to can_be_interviewer';
+  ELSE
+    RAISE NOTICE 'is_interviewer column does not exist, skipping migration';
+  END IF;
+END $$;
 
--- Generate employee_code from position_code or id
-UPDATE public.company_contacts
-SET employee_code = COALESCE(
-  employee_code,
-  position_code,
-  'EMP_' || SUBSTRING(id::text, 1, 8)
-)
-WHERE employee_code IS NULL;
+-- Generate employee_code from position_code or id (if position_code exists)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+    AND table_name = 'company_contacts'
+    AND column_name = 'position_code'
+  ) THEN
+    UPDATE public.company_contacts
+    SET employee_code = COALESCE(
+      employee_code,
+      position_code,
+      'EMP_' || SUBSTRING(id::text, 1, 8)
+    )
+    WHERE employee_code IS NULL;
+    RAISE NOTICE 'Generated employee_code from position_code';
+  ELSE
+    UPDATE public.company_contacts
+    SET employee_code = COALESCE(
+      employee_code,
+      'EMP_' || SUBSTRING(id::text, 1, 8)
+    )
+    WHERE employee_code IS NULL;
+    RAISE NOTICE 'Generated employee_code from id';
+  END IF;
+END $$;
 
 -- Map department text to department_id if departments table exists
 DO $$
