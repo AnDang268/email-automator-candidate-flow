@@ -14,7 +14,12 @@ export type ResourceType =
   | 'analytics'
   | 'evaluation'
   | 'calendar'
-  | 'routing_templates';
+  | 'routing_templates'
+  | 'master_data'
+  | 'google_sheets'
+  | 'excel_import'
+  | 'migrations'
+  | 'system_debug';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -97,6 +102,11 @@ const ProtectedRoute = ({
         evaluation: 'Báo cáo Đánh giá',
         calendar: 'Quản lý Lịch',
         routing_templates: 'Routing Templates',
+        master_data: 'Quản lý Danh mục',
+        google_sheets: 'Google Sheets Config',
+        excel_import: 'Excel Import',
+        migrations: 'Database Migrations',
+        system_debug: 'System Debug',
       };
 
       return (

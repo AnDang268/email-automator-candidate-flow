@@ -35,6 +35,12 @@ export interface UserPermissions {
   evaluation?: Permission;
   calendar?: Permission;
   routing_templates?: Permission;
+  // Additional admin resource types
+  master_data?: Permission;
+  google_sheets?: Permission;
+  excel_import?: Permission;
+  migrations?: Permission;
+  system_debug?: Permission;
 }
 
 export interface Role {
@@ -179,6 +185,37 @@ export const usePermissions = () => {
         add: isAdmin,
         edit: isAdmin,
         delete: isAdmin,
+      },
+      // Additional admin resource types
+      master_data: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      google_sheets: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      excel_import: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: false, // No delete for imports
+      },
+      migrations: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: false, // No delete for migrations
+      },
+      system_debug: {
+        view: isAdmin,
+        add: false,
+        edit: false,
+        delete: false,
       },
     };
   }, []);
@@ -454,6 +491,34 @@ export const usePermissions = () => {
       canAccessEvaluation: () => can.viewEvaluation(),
       canAccessCalendar: () => can.viewCalendar(),
       canAccessRoutingTemplates: () => can.viewRoutingTemplates(),
+
+      // Master Data
+      viewMasterData: () => permissions?.master_data?.view || false,
+      addMasterData: () => permissions?.master_data?.add || false,
+      editMasterData: () => permissions?.master_data?.edit || false,
+      deleteMasterData: () => permissions?.master_data?.delete || false,
+
+      // Google Sheets
+      viewGoogleSheets: () => permissions?.google_sheets?.view || false,
+      editGoogleSheets: () => permissions?.google_sheets?.edit || false,
+
+      // Excel Import
+      viewExcelImport: () => permissions?.excel_import?.view || false,
+      addExcelImport: () => permissions?.excel_import?.add || false,
+
+      // Migrations
+      viewMigrations: () => permissions?.migrations?.view || false,
+      runMigrations: () => permissions?.migrations?.edit || false,
+
+      // System Debug
+      viewSystemDebug: () => permissions?.system_debug?.view || false,
+
+      // Additional access checks
+      canAccessMasterData: () => can.viewMasterData(),
+      canAccessGoogleSheets: () => can.viewGoogleSheets(),
+      canAccessExcelImport: () => can.viewExcelImport(),
+      canAccessMigrations: () => can.viewMigrations(),
+      canAccessSystemDebug: () => can.viewSystemDebug(),
     }),
     [permissions, profile],
   );

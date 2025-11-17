@@ -257,7 +257,7 @@ const App = () => {
                 <Route
                   path="/master-data-management"
                   element={
-                    <ProtectedRoute adminOnly>
+                    <ProtectedRoute requirePermission={{ resource: 'master_data' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải dữ liệu master..." />}>
                           <ImprovedMasterDataManagement />
@@ -547,7 +547,7 @@ const App = () => {
                 <Route
                   path="/excel-import"
                   element={
-                    <ProtectedRoute adminOnly>
+                    <ProtectedRoute requirePermission={{ resource: 'excel_import' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Excel Import..." />}>
                           <ExcelImport />
@@ -588,11 +588,13 @@ const App = () => {
                 <Route
                   path="/ai-debug"
                   element={
-                    <AppLayout>
-                      <Suspense fallback={<PageLoading message="Đang tải AI Debug..." />}>
-                        <AIDebugPage />
-                      </Suspense>
-                    </AppLayout>
+                    <ProtectedRoute requirePermission={{ resource: 'system_debug' }}>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải AI Debug..." />}>
+                          <AIDebugPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
                   }
                 />
 
@@ -611,7 +613,7 @@ const App = () => {
                 <Route
                   path="/cv-storage-demo"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải CV Storage Demo..." />}>
                           <CVStorageDemo />
@@ -623,7 +625,7 @@ const App = () => {
                 <Route
                   path="/cv-import-demo"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải CV Import Demo..." />}>
                           <CVImportDemo />
@@ -635,7 +637,7 @@ const App = () => {
                 <Route
                   path="/google-sheets-config"
                   element={
-                    <ProtectedRoute adminOnly>
+                    <ProtectedRoute requirePermission={{ resource: 'google_sheets' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Google Sheets Configuration..." />}>
                           <GoogleSheetsConfig />
@@ -646,13 +648,17 @@ const App = () => {
                 />
 
 
-                {/* Company Info Migration Route - NO AUTH REQUIRED */}
+                {/* Company Info Migration Route - ADMIN ONLY */}
                 <Route
                   path="/company-migration"
                   element={
-                    <Suspense fallback={<PageLoading message="Đang tải Company Info Migration..." />}>
-                      <CompanyInfoMigration />
-                    </Suspense>
+                    <ProtectedRoute requirePermission={{ resource: 'migrations' }}>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Company Info Migration..." />}>
+                          <CompanyInfoMigration />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
                   }
                 />
 
