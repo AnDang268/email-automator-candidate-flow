@@ -552,8 +552,10 @@ export class InterviewSchedulingService {
         };
       }
 
-      // Check for duplicate interview schedules and auto-cancel old ones
+      // Check for duplicate interview schedules (same stage + date + time)
       console.log('[InterviewScheduling] Checking for existing schedules...');
+      const scheduledDateStr = input.scheduledDate.toISOString().split('T')[0];
+
       const { data: existingSchedules, error: checkError } = await supabase
         .from('interview_schedules')
         .select('id, interview_round, scheduled_date, scheduled_time, status')
@@ -565,8 +567,45 @@ export class InterviewSchedulingService {
       if (checkError) {
         console.warn('[InterviewScheduling] Error checking existing schedules:', checkError);
       } else if (existingSchedules && existingSchedules.length > 0) {
-        // Auto-cancel old schedules for the same round (reschedule flow)
-        console.log('[InterviewScheduling] Found existing schedules, auto-canceling:', existingSchedules);
+        // Check for exact duplicate (same stage + date + time + interviewer)
+        const exactDuplicate = existingSchedules.find(
+          existing =>
+            existing.scheduled_date === scheduledDateStr &&
+            existing.scheduled_time === input.scheduledTime
+        );
+
+        if (exactDuplicate) {
+          // Block: exact duplicate found
+          const existingDate = new Date(exactDuplicate.scheduled_date).toLocaleDateString('vi-VN');
+          console.warn('[InterviewScheduling] Exact duplicate found:', exactDuplicate);
+          return {
+            success: false,
+            error: `Ứng viên đã có lịch phỏng vấn ${input.interviewRound} vào ngày ${existingDate} lúc ${exactDuplicate.scheduled_time} (trùng hoàn toàn). Vui lòng chọn ngày/giờ khác.`
+          };
+        }
+
+        // Check if same interviewer already has this slot booked for another candidate
+        const { data: interviewerConflict } = await supabase
+          .from('interview_schedules')
+          .select('id, interviewer_name, scheduled_date, scheduled_time')
+          .eq('interviewer_id', input.interviewerId)
+          .eq('scheduled_date', scheduledDateStr)
+          .eq('scheduled_time', input.scheduledTime)
+          .in('status', ['scheduled', 'confirmed', 'rescheduled'])
+          .limit(1)
+          .single();
+
+        if (interviewerConflict) {
+          const conflictDate = new Date(interviewerConflict.scheduled_date).toLocaleDateString('vi-VN');
+          console.warn('[InterviewScheduling] Interviewer conflict found:', interviewerConflict);
+          return {
+            success: false,
+            error: `Người phỏng vấn ${input.interviewerName} đã có lịch vào ngày ${conflictDate} lúc ${interviewerConflict.scheduled_time}. Vui lòng chọn giờ khác.`
+          };
+        }
+
+        // Auto-cancel old schedules with different date/time (reschedule flow)
+        console.log('[InterviewScheduling] Found existing schedules with different date/time, auto-canceling:', existingSchedules);
 
         for (const existing of existingSchedules) {
           const { error: cancelError } = await supabase
