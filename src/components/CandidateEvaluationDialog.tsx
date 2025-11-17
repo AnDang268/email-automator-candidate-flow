@@ -292,18 +292,26 @@ export function CandidateEvaluationDialog({
       // Show InterviewSchedulingDialog if:
       // 1. Evaluation is accept/forward (candidate passes)
       // 2. There is a next stage defined
-      // 3. Next stage requires interviewer (not current stage!)
+      // 3. Next stage requires interviewer OR next stage info is unknown (default to true for safety)
+      // Note: We want to ALWAYS open InterviewSchedulingDialog for interviews unless explicitly set to false
+      const nextStageRequiresInterviewer = nextStageOption?.requiresInterviewer;
       const shouldScheduleInterview =
         (evaluationType === 'accept' || evaluationType === 'forward') &&
         currentStageOption?.nextStage &&
-        (nextStageOption?.requiresInterviewer ?? true); // Default to true if unknown
+        (nextStageRequiresInterviewer !== false); // Default to TRUE unless explicitly FALSE
 
       console.log('📅 [EvaluationDialog] Schedule interview check:', {
         evaluationType,
         currentStage: evaluationStage,
         nextStage: currentStageOption?.nextStage,
-        nextStageRequiresInterviewer: nextStageOption?.requiresInterviewer,
-        shouldScheduleInterview
+        nextStageOption: nextStageOption ? {
+          value: nextStageOption.value,
+          label: nextStageOption.label,
+          requiresInterviewer: nextStageOption.requiresInterviewer
+        } : 'NOT FOUND',
+        nextStageRequiresInterviewer,
+        shouldScheduleInterview,
+        stageOptionsCount: stageOptions.length
       });
 
       if (shouldScheduleInterview && currentStageOption?.nextStage) {
