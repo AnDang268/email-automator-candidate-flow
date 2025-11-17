@@ -53,6 +53,14 @@ ALTER TABLE notification_queue
 ALTER TABLE notification_queue
   ADD COLUMN IF NOT EXISTS template_variables JSONB;
 
+-- Add related_entity_type column if it doesn't exist
+ALTER TABLE notification_queue
+  ADD COLUMN IF NOT EXISTS related_entity_type TEXT;
+
+-- Add related_entity_id column if it doesn't exist
+ALTER TABLE notification_queue
+  ADD COLUMN IF NOT EXISTS related_entity_id UUID;
+
 -- Add index for faster lookups by recipient
 CREATE INDEX IF NOT EXISTS idx_notification_queue_recipient_email
   ON notification_queue(recipient_email)
