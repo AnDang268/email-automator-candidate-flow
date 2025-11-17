@@ -86,28 +86,81 @@ export class InterviewersService extends BaseService {
         try {
           console.log('👥 Loading interviewers from company_contacts table');
 
-          let query = supabase
-            .from('company_contacts')
-            .select(`
-              *,
-              departments (
-                id,
-                code,
-                name
-              )
-            `)
-            .eq('can_be_interviewer', true)
-            .eq('is_active', true);
+          // First try with can_be_interviewer filter (if column exists)
+          let contactsData = null;
+          let contactsError = null;
 
-          if (departmentId) {
-            query = query.eq('department_id', departmentId);
+          try {
+            let query = supabase
+              .from('company_contacts')
+              .select(`
+                *,
+                departments (
+                  id,
+                  code,
+                  name
+                )
+              `)
+              .eq('can_be_interviewer', true)
+              .eq('is_active', true);
+
+            if (departmentId) {
+              query = query.eq('department_id', departmentId);
+            }
+
+            query = query.order('sort_order').order('full_name');
+
+            const result = await query;
+            contactsData = result.data;
+            contactsError = result.error;
+          } catch (filterError) {
+            // can_be_interviewer column might not exist yet
+            console.warn('⚠️ Filter by can_be_interviewer failed, trying without filter:', filterError);
           }
 
-          query = query.order('sort_order').order('full_name');
+          // If filtering failed (400 error), try fetching all and filtering in JS
+          if (contactsError || !contactsData) {
+            console.log('🔄 Fallback: Loading all contacts and filtering in JS');
 
-          const { data: contactsData, error: contactsError } = await query;
+            let query = supabase
+              .from('company_contacts')
+              .select(`
+                *,
+                departments (
+                  id,
+                  code,
+                  name
+                )
+              `);
 
-          if (contactsError) throw contactsError;
+            if (departmentId) {
+              query = query.eq('department_id', departmentId);
+            }
+
+            query = query.order('sort_order').order('full_name');
+
+            const { data: allContacts, error: allError } = await query;
+
+            if (allError) throw allError;
+
+            // Filter in JS - check if columns exist
+            if (allContacts && allContacts.length > 0) {
+              const hasCanBeInterviewer = 'can_be_interviewer' in allContacts[0];
+              const hasIsActive = 'is_active' in allContacts[0];
+
+              if (hasCanBeInterviewer && hasIsActive) {
+                contactsData = allContacts.filter(c => c.can_be_interviewer === true && c.is_active !== false);
+              } else if (hasIsActive) {
+                // If no can_be_interviewer, use all active contacts
+                contactsData = allContacts.filter(c => c.is_active !== false);
+              } else {
+                // Use all contacts
+                contactsData = allContacts;
+              }
+            } else {
+              contactsData = [];
+            }
+          }
 
           if (contactsData && contactsData.length > 0) {
             const contactInterviewers = contactsData.map(contact => ({
@@ -263,28 +316,76 @@ export class InterviewersService extends BaseService {
   private async getFromCompanyContacts(departmentId?: number): Promise<ServiceResult<InterviewerOption[]>> {
     return this.execute(
       async () => {
-        let query = supabase
-          .from('company_contacts')
-          .select(`
-            *,
-            departments (
-              id,
-              code,
-              name
-            )
-          `)
-          .eq('can_be_interviewer', true)
-          .eq('is_active', true);
+        // Try with can_be_interviewer filter first
+        let data = null;
+        let error = null;
 
-        if (departmentId) {
-          query = query.eq('department_id', departmentId);
+        try {
+          let query = supabase
+            .from('company_contacts')
+            .select(`
+              *,
+              departments (
+                id,
+                code,
+                name
+              )
+            `)
+            .eq('can_be_interviewer', true)
+            .eq('is_active', true);
+
+          if (departmentId) {
+            query = query.eq('department_id', departmentId);
+          }
+
+          query = query.order('sort_order').order('full_name');
+
+          const result = await query;
+          data = result.data;
+          error = result.error;
+        } catch (filterError) {
+          console.warn('⚠️ Filter by can_be_interviewer failed:', filterError);
         }
 
-        query = query.order('sort_order').order('full_name');
+        // Fallback: fetch all and filter in JS if columns don't exist
+        if (error || !data) {
+          let query = supabase
+            .from('company_contacts')
+            .select(`
+              *,
+              departments (
+                id,
+                code,
+                name
+              )
+            `);
 
-        const { data, error } = await query;
+          if (departmentId) {
+            query = query.eq('department_id', departmentId);
+          }
 
-        if (error) throw error;
+          query = query.order('sort_order').order('full_name');
+
+          const { data: allData, error: allError } = await query;
+
+          if (allError) throw allError;
+
+          // Filter in JS
+          if (allData && allData.length > 0) {
+            const hasCanBeInterviewer = 'can_be_interviewer' in allData[0];
+            const hasIsActive = 'is_active' in allData[0];
+
+            if (hasCanBeInterviewer && hasIsActive) {
+              data = allData.filter(c => c.can_be_interviewer === true && c.is_active !== false);
+            } else if (hasIsActive) {
+              data = allData.filter(c => c.is_active !== false);
+            } else {
+              data = allData;
+            }
+          } else {
+            data = [];
+          }
+        }
 
         // Transform to common format
         return (data || []).map(contact => ({
@@ -383,22 +484,50 @@ export class InterviewersService extends BaseService {
   private async getContactByCode(employeeCode: string): Promise<ServiceResult<any>> {
     return this.execute(
       async () => {
-        const { data, error } = await supabase
-          .from('company_contacts')
-          .select(`
-            *,
-            departments (
-              id,
-              code,
-              name
-            )
-          `)
-          .eq('employee_code', employeeCode)
-          .eq('can_be_interviewer', true)
-          .eq('is_active', true)
-          .maybeSingle();
+        // Try with filters first
+        let data = null;
+        let error = null;
 
-        if (error) throw error;
+        try {
+          const result = await supabase
+            .from('company_contacts')
+            .select(`
+              *,
+              departments (
+                id,
+                code,
+                name
+              )
+            `)
+            .eq('employee_code', employeeCode)
+            .eq('can_be_interviewer', true)
+            .eq('is_active', true)
+            .maybeSingle();
+
+          data = result.data;
+          error = result.error;
+        } catch (filterError) {
+          console.warn('⚠️ Filter by can_be_interviewer failed in getContactByCode:', filterError);
+        }
+
+        // Fallback: query without filters if columns don't exist
+        if (error || data === undefined) {
+          const { data: fallbackData, error: fallbackError } = await supabase
+            .from('company_contacts')
+            .select(`
+              *,
+              departments (
+                id,
+                code,
+                name
+              )
+            `)
+            .eq('employee_code', employeeCode)
+            .maybeSingle();
+
+          if (fallbackError) throw fallbackError;
+          data = fallbackData;
+        }
 
         if (!data) return null;
 

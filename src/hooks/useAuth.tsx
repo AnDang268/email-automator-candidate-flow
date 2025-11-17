@@ -54,11 +54,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       console.log('🔍 Fetching profile for user:', userId);
 
       // Simple direct query to avoid RPC call errors during authentication
+      // Use maybeSingle() to avoid 406 error when profile doesn't exist
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
       if (error) {
         // Only log error, don't show toast to avoid spam during auth flow
@@ -74,6 +75,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       if (data) {
         console.log('✅ Profile loaded successfully');
         setProfile(data);
+      } else {
+        console.warn('⚠️ Profile not found for user:', userId);
       }
     } catch (error: any) {
       console.error('💥 Critical error in fetchProfile:', error);
