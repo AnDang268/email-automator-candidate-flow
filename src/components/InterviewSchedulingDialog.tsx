@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from 'sonner';
-import { Calendar as CalendarIcon, Clock, MapPin, Video, User, Loader2, Mail } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, MapPin, Video, User, Loader2, Mail, AlertTriangle, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Checkbox } from '@/components/ui/checkbox';
 import { vi } from 'date-fns/locale';
@@ -23,6 +23,17 @@ import { cn } from '@/lib/utils';
 import type { EvaluationStage } from '@/types/evaluation';
 import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
 import { supabase } from '@/integrations/supabase/client';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+
+interface ExistingInterviewSchedule {
+  id: string;
+  interview_round: string;
+  scheduled_date: string;
+  scheduled_time: string;
+  interviewer_name: string;
+  status: string;
+}
 
 interface InterviewerOption {
   id: string;
@@ -109,6 +120,10 @@ export function InterviewSchedulingDialog({
   // Interviewers list
   const [interviewers, setInterviewers] = useState<InterviewerOption[]>([]);
 
+  // Existing interviews for this candidate
+  const [existingInterviews, setExistingInterviews] = useState<ExistingInterviewSchedule[]>([]);
+  const [loadingExisting, setLoadingExisting] = useState(false);
+
   // Update form when defaults change (e.g., from evaluation)
   useEffect(() => {
     if (defaultDate) {
@@ -132,8 +147,56 @@ export function InterviewSchedulingDialog({
   useEffect(() => {
     if (open) {
       loadSuggestedInterviewers();
+      loadExistingInterviews();
     }
   }, [open, nextStage, departmentId, routingTemplateId]);
+
+  // Load existing interviews for this candidate
+  const loadExistingInterviews = async () => {
+    setLoadingExisting(true);
+    try {
+      const { data, error } = await supabase
+        .from('interview_schedules')
+        .select('id, interview_round, scheduled_date, scheduled_time, interviewer_name, status')
+        .eq('candidate_id', candidateId)
+        .in('status', ['scheduled', 'confirmed', 'rescheduled'])
+        .order('scheduled_date', { ascending: true });
+
+      if (error) {
+        console.error('Error loading existing interviews:', error);
+      } else {
+        setExistingInterviews(data || []);
+      }
+    } catch (error) {
+      console.error('Error loading existing interviews:', error);
+    } finally {
+      setLoadingExisting(false);
+    }
+  };
+
+  // Cancel an existing interview
+  const handleCancelInterview = async (interviewId: string) => {
+    if (!confirm('Bạn có chắc muốn hủy lịch phỏng vấn này?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('interview_schedules')
+        .update({
+          status: 'cancelled',
+          cancelled_at: new Date().toISOString(),
+          cancellation_reason: 'Replaced by new schedule'
+        })
+        .eq('id', interviewId);
+
+      if (error) throw error;
+
+      toast.success('Đã hủy lịch phỏng vấn');
+      loadExistingInterviews(); // Reload list
+    } catch (error) {
+      console.error('Error canceling interview:', error);
+      toast.error('Không thể hủy lịch phỏng vấn');
+    }
+  };
 
   const loadSuggestedInterviewers = async () => {
     setLoadingInterviewers(true);
@@ -324,6 +387,53 @@ export function InterviewSchedulingDialog({
             Ứng viên: <strong>{candidateName}</strong> | Vị trí: <strong>{position}</strong>
           </DialogDescription>
         </DialogHeader>
+
+        {/* Existing Interviews Warning */}
+        {existingInterviews.length > 0 && (
+          <Alert variant="destructive" className="my-4">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <div className="space-y-2">
+                <p className="font-semibold">Ứng viên đã có lịch phỏng vấn:</p>
+                <div className="space-y-2">
+                  {existingInterviews.map((interview) => (
+                    <div
+                      key={interview.id}
+                      className="flex items-center justify-between bg-white/10 p-2 rounded"
+                    >
+                      <div className="text-sm">
+                        <span className="font-medium">
+                          {STAGE_LABELS[interview.interview_round as EvaluationStage] || interview.interview_round}
+                        </span>
+                        <span className="mx-2">|</span>
+                        <span>
+                          {new Date(interview.scheduled_date).toLocaleDateString('vi-VN')} lúc {interview.scheduled_time}
+                        </span>
+                        <span className="mx-2">|</span>
+                        <span>{interview.interviewer_name}</span>
+                        <Badge variant="outline" className="ml-2 text-xs">
+                          {interview.status}
+                        </Badge>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleCancelInterview(interview.id)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Hủy
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-sm mt-2">
+                  Vui lòng hủy lịch cũ trước khi tạo mới để tránh trùng lặp.
+                </p>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="space-y-6 py-4">
           {/* Interviewer Selection */}
