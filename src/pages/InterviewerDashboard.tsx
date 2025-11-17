@@ -166,58 +166,91 @@ export default function InterviewerDashboard() {
     try {
       console.log('📋 [InterviewerDashboard] Loading interviews for contact:', contactId);
 
-      // Get pending interviews
+      // Get pending interviews - simplified query without nested select
       const { data: pendingData, error: pendingError } = await supabase
         .from('interview_schedules')
-        .select(`
-          *,
-          candidates (
-            id,
-            full_name,
-            email,
-            phone,
-            position_applied
-          )
-        `)
+        .select('*')
         .eq('interviewer_id', contactId)
         .in('status', ['scheduled', 'confirmed'])
         .gte('scheduled_date', new Date().toISOString().split('T')[0])
-        .order('scheduled_date', { ascending: true })
-        .order('scheduled_time', { ascending: true });
+        .order('scheduled_date', { ascending: true });
 
-      if (pendingError) throw pendingError;
+      if (pendingError) {
+        console.error('❌ Pending query error:', pendingError);
+        throw pendingError;
+      }
 
       console.log('✅ [InterviewerDashboard] Pending interviews:', pendingData?.length);
-      setInterviews(pendingData || []);
+
+      // Fetch candidate details for each interview
+      const pendingWithCandidates = await Promise.all(
+        (pendingData || []).map(async (interview) => {
+          const { data: candidate } = await supabase
+            .from('candidates')
+            .select('id, full_name, email, phone, position_applied')
+            .eq('id', interview.candidate_id)
+            .maybeSingle();
+
+          return {
+            ...interview,
+            candidates: candidate || {
+              id: interview.candidate_id,
+              full_name: 'Không tìm thấy',
+              email: '',
+              phone: '',
+              position_applied: ''
+            }
+          };
+        })
+      );
+
+      setInterviews(pendingWithCandidates);
 
       // Get completed interviews
       const { data: completedData, error: completedError } = await supabase
         .from('interview_schedules')
-        .select(`
-          *,
-          candidates (
-            id,
-            full_name,
-            email,
-            phone,
-            position_applied
-          )
-        `)
+        .select('*')
         .eq('interviewer_id', contactId)
         .eq('status', 'completed')
         .order('completed_at', { ascending: false })
         .limit(20);
 
-      if (completedError) throw completedError;
+      if (completedError) {
+        console.error('❌ Completed query error:', completedError);
+        throw completedError;
+      }
 
       console.log('✅ [InterviewerDashboard] Completed interviews:', completedData?.length);
-      setCompletedInterviews(completedData || []);
+
+      // Fetch candidate details for completed interviews
+      const completedWithCandidates = await Promise.all(
+        (completedData || []).map(async (interview) => {
+          const { data: candidate } = await supabase
+            .from('candidates')
+            .select('id, full_name, email, phone, position_applied')
+            .eq('id', interview.candidate_id)
+            .maybeSingle();
+
+          return {
+            ...interview,
+            candidates: candidate || {
+              id: interview.candidate_id,
+              full_name: 'Không tìm thấy',
+              email: '',
+              phone: '',
+              position_applied: ''
+            }
+          };
+        })
+      );
+
+      setCompletedInterviews(completedWithCandidates);
 
       // Update stats
       setStats({
-        pending: pendingData?.length || 0,
-        completed: completedData?.length || 0,
-        total: (pendingData?.length || 0) + (completedData?.length || 0)
+        pending: pendingWithCandidates.length,
+        completed: completedWithCandidates.length,
+        total: pendingWithCandidates.length + completedWithCandidates.length
       });
 
     } catch (error) {
@@ -230,43 +263,50 @@ export default function InterviewerDashboard() {
     try {
       console.log('📋 [InterviewerDashboard] Loading interviews by email:', email);
 
-      // Get pending interviews by interviewer_email
+      // Get pending interviews by interviewer_email - simplified query
       const { data: pendingData, error: pendingError } = await supabase
         .from('interview_schedules')
-        .select(`
-          *,
-          candidates (
-            id,
-            full_name,
-            email,
-            phone,
-            position_applied
-          )
-        `)
+        .select('*')
         .eq('interviewer_email', email)
         .in('status', ['scheduled', 'confirmed'])
         .gte('scheduled_date', new Date().toISOString().split('T')[0])
-        .order('scheduled_date', { ascending: true })
-        .order('scheduled_time', { ascending: true });
+        .order('scheduled_date', { ascending: true });
 
-      if (pendingError) throw pendingError;
+      if (pendingError) {
+        console.error('❌ Pending query error:', pendingError);
+        throw pendingError;
+      }
 
       console.log('✅ [InterviewerDashboard] Pending interviews by email:', pendingData?.length);
-      setInterviews(pendingData || []);
+
+      // Fetch candidate details for each interview
+      const pendingWithCandidates = await Promise.all(
+        (pendingData || []).map(async (interview) => {
+          const { data: candidate } = await supabase
+            .from('candidates')
+            .select('id, full_name, email, phone, position_applied')
+            .eq('id', interview.candidate_id)
+            .maybeSingle();
+
+          return {
+            ...interview,
+            candidates: candidate || {
+              id: interview.candidate_id,
+              full_name: 'Không tìm thấy',
+              email: '',
+              phone: '',
+              position_applied: ''
+            }
+          };
+        })
+      );
+
+      setInterviews(pendingWithCandidates);
 
       // Get completed interviews
       const { data: completedData, error: completedError } = await supabase
         .from('interview_schedules')
-        .select(`
-          *,
-          candidates (
-            id,
-            full_name,
-            email,
-            phone,
-            position_applied
-          )
-        `)
+        .select('*')
         .eq('interviewer_email', email)
         .eq('status', 'completed')
         .order('completed_at', { ascending: false })
@@ -274,12 +314,34 @@ export default function InterviewerDashboard() {
 
       if (completedError) throw completedError;
 
-      setCompletedInterviews(completedData || []);
+      // Fetch candidate details for completed interviews
+      const completedWithCandidates = await Promise.all(
+        (completedData || []).map(async (interview) => {
+          const { data: candidate } = await supabase
+            .from('candidates')
+            .select('id, full_name, email, phone, position_applied')
+            .eq('id', interview.candidate_id)
+            .maybeSingle();
+
+          return {
+            ...interview,
+            candidates: candidate || {
+              id: interview.candidate_id,
+              full_name: 'Không tìm thấy',
+              email: '',
+              phone: '',
+              position_applied: ''
+            }
+          };
+        })
+      );
+
+      setCompletedInterviews(completedWithCandidates);
 
       setStats({
-        pending: pendingData?.length || 0,
-        completed: completedData?.length || 0,
-        total: (pendingData?.length || 0) + (completedData?.length || 0)
+        pending: pendingWithCandidates.length,
+        completed: completedWithCandidates.length,
+        total: pendingWithCandidates.length + completedWithCandidates.length
       });
 
     } catch (error) {
