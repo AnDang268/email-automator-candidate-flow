@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useSearchParams, NavLink } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { usePermissions } from "@/hooks/usePermissions";
+import { usePermissions, UserPermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
@@ -12,6 +12,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+
+// Type for resource-based permission check
+type ResourcePermissionCheck = {
+  resource: keyof UserPermissions;
+  action?: 'view' | 'add' | 'edit' | 'delete' | 'export';
+};
 
 // Menu configuration
 const menuConfig = [
@@ -61,7 +67,8 @@ const menuConfig = [
         icon: Star,
         description: "Tổng hợp đánh giá theo tháng",
         adminOnly: false,
-        color: "text-purple-600"
+        color: "text-purple-600",
+        requirePermission: { resource: 'evaluation' as keyof UserPermissions }
       },
       {
         title: "Analytics Dashboard",
@@ -69,15 +76,17 @@ const menuConfig = [
         icon: BarChart3,
         description: "Phân tích hiệu quả tuyển dụng",
         adminOnly: false,
-        color: "text-blue-600"
+        color: "text-blue-600",
+        requirePermission: { resource: 'analytics' as keyof UserPermissions }
       },
       {
         title: "Quản lý Routing Templates",
         url: "/routing-templates",
         icon: Settings,
         description: "Tạo và quản lý routing templates động",
-        adminOnly: true,
-        color: "text-indigo-600"
+        adminOnly: false,
+        color: "text-indigo-600",
+        requirePermission: { resource: 'routing_templates' as keyof UserPermissions }
       },
       {
         title: "Quản lý Lịch",
@@ -85,7 +94,8 @@ const menuConfig = [
         icon: Calendar,
         description: "Lịch phỏng vấn, cuộc họp và sự kiện",
         adminOnly: false,
-        color: "text-teal-600"
+        color: "text-teal-600",
+        requirePermission: { resource: 'calendar' as keyof UserPermissions }
       }
     ]
   },
@@ -137,15 +147,17 @@ const menuConfig = [
         icon: Bot,
         description: "AI-powered email composition",
         adminOnly: false,
-        color: "text-green-600"
+        color: "text-green-600",
+        requirePermission: { resource: 'email_automation' as keyof UserPermissions }
       },
       {
-        title: "ShareLink Processor", 
+        title: "ShareLink Processor",
         url: "/email/sharelink",
         icon: Link2,
         description: "Process AI links → Documents + Batch Mode",
         adminOnly: false,
-        color: "text-purple-600"
+        color: "text-purple-600",
+        requirePermission: { resource: 'email_automation' as keyof UserPermissions }
       },
     ]
   },
@@ -158,7 +170,8 @@ const menuConfig = [
         icon: Wifi,
         description: "Quản lý mạng, WiFi, ISP từ Google Sheets",
         adminOnly: false,
-        color: "text-cyan-600"
+        color: "text-cyan-600",
+        requirePermission: { resource: 'network' as keyof UserPermissions }
       },
       {
         title: "Tài sản & Thiết bị",
@@ -166,7 +179,8 @@ const menuConfig = [
         icon: Package,
         description: "Quản lý thiết bị, bảo hành, sửa chữa",
         adminOnly: false,
-        color: "text-orange-600"
+        color: "text-orange-600",
+        requirePermission: { resource: 'assets' as keyof UserPermissions }
       },
       {
         title: "Hợp đồng & Dịch vụ",
@@ -174,7 +188,8 @@ const menuConfig = [
         icon: ScrollText,
         description: "Quản lý hợp đồng mua sắm, bảo trì, dịch vụ",
         adminOnly: false,
-        color: "text-blue-600"
+        color: "text-blue-600",
+        requirePermission: { resource: 'contracts' as keyof UserPermissions }
       },
       {
         title: "Tài nguyên Người dùng",
@@ -182,7 +197,8 @@ const menuConfig = [
         icon: UserCog,
         description: "Quản lý cấp phát email, tài khoản, bàn giao",
         adminOnly: false,
-        color: "text-purple-600"
+        color: "text-purple-600",
+        requirePermission: { resource: 'user_resources' as keyof UserPermissions }
       }
     ]
   },
@@ -243,7 +259,7 @@ export function OperaStyleSidebar({
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { profile, signOut } = useAuth();
-  const { can } = usePermissions();
+  const { can, permissions } = usePermissions();
   const { toast } = useToast();
 
   const currentPath = location.pathname;
@@ -296,6 +312,13 @@ export function OperaStyleSidebar({
     return items.filter((item) => {
       if (item.adminOnly && !can.accessAdminFeatures()) return false;
       if (item.voteAdmin && !can.canManageVoteShow()) return false;
+      // Check resource-based permissions
+      if (item.requirePermission) {
+        const { resource, action = 'view' } = item.requirePermission;
+        const resourcePermissions = permissions?.[resource];
+        const hasPermission = resourcePermissions?.[action] || false;
+        if (!hasPermission) return false;
+      }
       return true;
     });
   };

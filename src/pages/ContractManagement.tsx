@@ -12,6 +12,7 @@ import {
   ResponsiveContainer
 } from "@/components/ui/responsive-layout";
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect, Component, ReactNode } from 'react';
 
 // DEBUG: Capture console logs and errors
@@ -74,6 +75,7 @@ class DebugErrorBoundary extends Component<
 
 export default function ContractManagement() {
   const { profile } = useAuth();
+  const { can } = usePermissions();
   const [debugError, setDebugError] = useState<Error | null>(null);
   const [debugLogs, setDebugLogs] = useState<string[]>([]);
   const [showDebug, setShowDebug] = useState(false);

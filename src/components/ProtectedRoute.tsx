@@ -4,19 +4,37 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent } from "@/components/ui/card";
 
+// Resource type for permission checking
+export type ResourceType =
+  | 'email_automation'
+  | 'assets'
+  | 'contracts'
+  | 'network'
+  | 'user_resources'
+  | 'analytics'
+  | 'evaluation'
+  | 'calendar'
+  | 'routing_templates';
+
 interface ProtectedRouteProps {
   children: ReactNode;
   adminOnly?: boolean;
   voteShowAdmin?: boolean;
+  // New: Require specific resource permission
+  requirePermission?: {
+    resource: ResourceType;
+    action?: 'view' | 'add' | 'edit' | 'delete' | 'export';
+  };
 }
 
 const ProtectedRoute = ({
   children,
   adminOnly = false,
   voteShowAdmin = false,
+  requirePermission,
 }: ProtectedRouteProps) => {
   const { user, profile, loading } = useAuth();
-  const { can, loading: permissionsLoading } = usePermissions();
+  const { can, permissions, loading: permissionsLoading } = usePermissions();
 
   if (loading || permissionsLoading) {
     return (
@@ -60,6 +78,39 @@ const ProtectedRoute = ({
         </Card>
       </div>
     );
+  }
+
+  // Check specific resource permission
+  if (requirePermission) {
+    const { resource, action = 'view' } = requirePermission;
+    const resourcePermissions = permissions?.[resource];
+    const hasPermission = resourcePermissions?.[action] || false;
+
+    if (!hasPermission) {
+      const resourceNames: Record<ResourceType, string> = {
+        email_automation: 'Email Automation',
+        assets: 'Quản lý Tài sản',
+        contracts: 'Quản lý Hợp đồng',
+        network: 'Hạ tầng Mạng',
+        user_resources: 'Tài nguyên Người dùng',
+        analytics: 'Analytics Dashboard',
+        evaluation: 'Báo cáo Đánh giá',
+        calendar: 'Quản lý Lịch',
+        routing_templates: 'Routing Templates',
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <Card>
+            <CardContent className="pt-6">
+              <p className="text-center text-muted-foreground">
+                Bạn không có quyền truy cập {resourceNames[resource]}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
   }
 
   if (profile && !profile.is_active) {

@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import { usePermissions } from "@/hooks/usePermissions";
 import {
   Card,
   CardContent,
@@ -218,6 +219,7 @@ const accessLevelOptions = [
 export const UserResourcesManager = () => {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { can } = usePermissions();
 
   // State management
   const [resources, setResources] = useState<UserResource[]>([]);
@@ -733,12 +735,14 @@ export const UserResourcesManager = () => {
           </p>
         </div>
         <HeaderActionButtonGroup>
-          <HeaderActionButton
-            icon={Plus}
-            onClick={() => handleOpenDialog()}
-          >
-            Cấp phát Tài nguyên
-          </HeaderActionButton>
+          {can.addUserResource() && (
+            <HeaderActionButton
+              icon={Plus}
+              onClick={() => handleOpenDialog()}
+            >
+              Cấp phát Tài nguyên
+            </HeaderActionButton>
+          )}
 
           {/* TEMPORARILY DISABLED: Unified Import/Export - Causing bundling errors */}
           {/* <ImportButton
@@ -961,26 +965,30 @@ export const UserResourcesManager = () => {
                             >
                               <FileText className="h-4 w-4" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleOpenDialog(resource)}
-                              title="Chỉnh sửa"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                if (confirm('Bạn có chắc chắn muốn xóa tài nguyên này?')) {
-                                  handleDelete(resource.id);
-                                }
-                              }}
-                              title="Xóa"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            {can.editUserResource() && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleOpenDialog(resource)}
+                                title="Chỉnh sửa"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                            {can.deleteUserResource() && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  if (confirm('Bạn có chắc chắn muốn xóa tài nguyên này?')) {
+                                    handleDelete(resource.id);
+                                  }
+                                }}
+                                title="Xóa"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>

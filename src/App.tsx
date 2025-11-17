@@ -368,7 +368,7 @@ const App = () => {
                 <Route
                   path="/evaluation-report"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'evaluation' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải báo cáo đánh giá..." />}>
                           <EvaluationReport />
@@ -381,7 +381,7 @@ const App = () => {
                 <Route
                   path="/analytics"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'analytics' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Analytics Dashboard..." />}>
                           <AnalyticsDashboard />
@@ -394,7 +394,7 @@ const App = () => {
                 <Route
                   path="/routing-templates"
                   element={
-                    <ProtectedRoute adminOnly>
+                    <ProtectedRoute requirePermission={{ resource: 'routing_templates' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải quản lý routing templates..." />}>
                           <RoutingTemplateManagement />
@@ -407,7 +407,7 @@ const App = () => {
                 <Route
                   path="/calendar"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'calendar' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải lịch..." />}>
                           <CalendarPage />
@@ -468,7 +468,7 @@ const App = () => {
                 <Route
                   path="/email/composer"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'email_automation' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Smart Email Composer..." />}>
                           <SmartEmailComposerPage />
@@ -480,7 +480,7 @@ const App = () => {
                 <Route
                   path="/email/sharelink"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'email_automation' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải ShareLink Processor..." />}>
                           <ShareLinkProcessorPage />
@@ -499,7 +499,7 @@ const App = () => {
                 <Route
                   path="/assets"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'assets' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài sản..." />}>
                           <AssetManagement />
@@ -511,7 +511,7 @@ const App = () => {
                 <Route
                   path="/contracts"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'contracts' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Quản lý Hợp đồng..." />}>
                           <ContractManagement />
@@ -523,7 +523,7 @@ const App = () => {
                 <Route
                   path="/network"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'network' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Quản lý Hạ tầng Mạng..." />}>
                           <NetworkInfrastructureManagement />
@@ -535,7 +535,7 @@ const App = () => {
                 <Route
                   path="/user-resources"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'user_resources' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Quản lý Tài Nguyên..." />}>
                           <UserResourceManagement />
@@ -573,7 +573,7 @@ const App = () => {
                 <Route
                   path="/system-admin"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải System Administration..." />}>
                           <SystemAdmin />
@@ -635,7 +635,7 @@ const App = () => {
                 <Route
                   path="/google-sheets-config"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute adminOnly>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải Google Sheets Configuration..." />}>
                           <GoogleSheetsConfig />

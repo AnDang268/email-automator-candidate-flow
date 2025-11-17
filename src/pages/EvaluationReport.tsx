@@ -68,6 +68,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { EvaluationExportService } from '@/services/evaluationExportService';
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface EvaluationWithCandidate {
   id: string;
@@ -122,6 +123,7 @@ const TYPE_LABELS = {
 };
 
 export default function EvaluationReport() {
+  const { can } = usePermissions();
   const [evaluations, setEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [filteredEvaluations, setFilteredEvaluations] = useState<EvaluationWithCandidate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -679,7 +681,7 @@ export default function EvaluationReport() {
           )}
 
           {/* Clean duplicates button */}
-          {countDuplicates() > 0 && (
+          {can.deleteEvaluation() && countDuplicates() > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" disabled={isCleaningDuplicates}>
@@ -717,14 +719,18 @@ export default function EvaluationReport() {
             </AlertDialog>
           )}
 
-          <Button onClick={exportToExcel} className="bg-green-600 hover:bg-green-700">
-            <Download className="h-4 w-4 mr-2" />
-            Xuất Excel
-          </Button>
-          <Button onClick={exportToCSV} variant="outline" className="border-green-600 text-green-600 hover:bg-green-50">
-            <Download className="h-4 w-4 mr-2" />
-            Xuất CSV
-          </Button>
+          {can.exportEvaluation() && (
+            <Button onClick={exportToExcel} className="bg-green-600 hover:bg-green-700">
+              <Download className="h-4 w-4 mr-2" />
+              Xuất Excel
+            </Button>
+          )}
+          {can.exportEvaluation() && (
+            <Button onClick={exportToCSV} variant="outline" className="border-green-600 text-green-600 hover:bg-green-50">
+              <Download className="h-4 w-4 mr-2" />
+              Xuất CSV
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1107,47 +1113,49 @@ export default function EvaluationReport() {
                             {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
                           </TableCell>
                           <TableCell>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                  disabled={isDeletingEvaluation === evaluation.id}
-                                >
-                                  {isDeletingEvaluation === evaluation.id ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <Trash2 className="h-4 w-4" />
-                                  )}
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Xóa đánh giá</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Bạn có chắc muốn xóa đánh giá này?
-                                    <br />
-                                    <strong>Ứng viên:</strong> {evaluation.candidate_name}
-                                    <br />
-                                    <strong>Giai đoạn:</strong> {STAGE_LABELS[evaluation.evaluation_stage]}
-                                    <br />
-                                    <strong>Ngày:</strong> {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
-                                    <br /><br />
-                                    <span className="text-red-600">Thao tác này không thể hoàn tác!</span>
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Hủy</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => deleteEvaluation(evaluation.id)}
-                                    className="bg-red-600 hover:bg-red-700"
+                            {can.deleteEvaluation() && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    disabled={isDeletingEvaluation === evaluation.id}
                                   >
-                                    Xóa
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                                    {isDeletingEvaluation === evaluation.id ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Trash2 className="h-4 w-4" />
+                                    )}
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Xóa đánh giá</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Bạn có chắc muốn xóa đánh giá này?
+                                      <br />
+                                      <strong>Ứng viên:</strong> {evaluation.candidate_name}
+                                      <br />
+                                      <strong>Giai đoạn:</strong> {STAGE_LABELS[evaluation.evaluation_stage]}
+                                      <br />
+                                      <strong>Ngày:</strong> {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
+                                      <br /><br />
+                                      <span className="text-red-600">Thao tác này không thể hoàn tác!</span>
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => deleteEvaluation(evaluation.id)}
+                                      className="bg-red-600 hover:bg-red-700"
+                                    >
+                                      Xóa
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
                           </TableCell>
                         </TableRow>
                       );

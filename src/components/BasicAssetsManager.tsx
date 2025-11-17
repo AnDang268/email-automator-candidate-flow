@@ -68,6 +68,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { DatabaseSetupService } from "@/services/databaseSetupService";
 
 interface BasicAsset {
@@ -137,6 +138,7 @@ const departmentOptions = [
 export const BasicAssetsManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { can } = usePermissions();
 
   // State
   const [assets, setAssets] = useState<BasicAsset[]>([]);
@@ -492,9 +494,11 @@ export const BasicAssetsManager = () => {
           <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
             Làm mới
           </HeaderActionButton>
-          <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
-            Thêm Tài Sản
-          </HeaderActionButton>
+          {can.addAsset() && (
+            <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
+              Thêm Tài Sản
+            </HeaderActionButton>
+          )}
         </HeaderActionButtonGroup>
       </div>
 
@@ -629,29 +633,33 @@ export const BasicAssetsManager = () => {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenDialog(asset)}
-                              className="min-h-[40px] min-w-[40px]"
-                              title="Sửa"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <AlertDialog>
+                            {can.editAsset() && (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  handleDelete(asset.id);
-                                }}
+                                onClick={() => handleOpenDialog(asset)}
                                 className="min-h-[40px] min-w-[40px]"
-                                title="Xóa"
+                                title="Sửa"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Edit className="h-4 w-4" />
                               </Button>
-                            </AlertDialog>
+                            )}
+                            {can.deleteAsset() && (
+                              <AlertDialog>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    handleDelete(asset.id);
+                                  }}
+                                  className="min-h-[40px] min-w-[40px]"
+                                  title="Xóa"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialog>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>

@@ -7,12 +7,17 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Link2, FileText, Download, Info, Bot, Upload, ExternalLink, Database } from 'lucide-react';
+import { Link2, FileText, Download, Info, Bot, Upload, ExternalLink, Database, ShieldAlert } from 'lucide-react';
 import ShareLinkProcessor from '@/components/ShareLinkProcessor';
 import ShareLinkHistory from '@/components/ShareLinkHistory';
 import ShareLinkErrorBoundary from '@/components/ShareLinkErrorBoundary';
+import { usePermissions } from "@/hooks/usePermissions";
 
 const ShareLinkProcessorPage = () => {
+  const { can } = usePermissions();
+
+  const hasProcessPermission = can.addEmailAutomation() || can.editEmailAutomation();
+
   return (
     <div className="space-y-8">
       {/* Page Header */}
@@ -26,17 +31,28 @@ const ShareLinkProcessorPage = () => {
         </div>
       </div>
 
-      {/* ShareLink Processor Component */}
-      <ShareLinkErrorBoundary>
-        <ShareLinkProcessor 
-          onDocumentGenerated={(result) => {
-            console.log('Document generated:', result);
-            // Refresh history when new document is generated
-            window.location.reload();
-          }}
-          maxFileSize={50 * 1024 * 1024} // 50MB
-        />
-      </ShareLinkErrorBoundary>
+      {/* Permission Check for ShareLink Processor */}
+      {!hasProcessPermission ? (
+        <Alert className="border-orange-200 bg-orange-50">
+          <ShieldAlert className="h-4 w-4 text-orange-600" />
+          <AlertDescription className="text-orange-800">
+            <strong>Permission Required:</strong> You do not have permission to process ShareLinks.
+            Please contact your administrator for access.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        /* ShareLink Processor Component */
+        <ShareLinkErrorBoundary>
+          <ShareLinkProcessor
+            onDocumentGenerated={(result) => {
+              console.log('Document generated:', result);
+              // Refresh history when new document is generated
+              window.location.reload();
+            }}
+            maxFileSize={50 * 1024 * 1024} // 50MB
+          />
+        </ShareLinkErrorBoundary>
+      )}
 
       {/* ShareLink History & Advanced Features */}
       <div className="space-y-6">

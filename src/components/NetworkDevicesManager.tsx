@@ -77,6 +77,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { BulkActionToolbar } from "@/components/ui/bulk-action-toolbar";
 import { AssetTableHeader } from "@/components/ui/asset-table-header";
@@ -212,7 +213,8 @@ const createNetworkDevicesTable = async () => {
 export const NetworkDevicesManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  
+  const { can } = usePermissions();
+
   // State
   const [devices, setDevices] = useState<NetworkDevice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -567,12 +569,14 @@ export const NetworkDevicesManager = () => {
           </p>
         </div>
         <HeaderActionButtonGroup>
-          <HeaderActionButton
-            icon={Plus}
-            onClick={() => handleOpenDialog()}
-          >
-            Thêm Thiết Bị
-          </HeaderActionButton>
+          {can.addNetwork() && (
+            <HeaderActionButton
+              icon={Plus}
+              onClick={() => handleOpenDialog()}
+            >
+              Thêm Thiết Bị
+            </HeaderActionButton>
+          )}
           <HeaderActionButton
             icon={showPasswords ? EyeOff : Eye}
             onClick={() => setShowPasswords(!showPasswords)}
@@ -759,40 +763,44 @@ export const NetworkDevicesManager = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleOpenDialog(device)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Bạn có chắc chắn muốn xóa thiết bị "{device.location}"?
-                                  Hành động này không thể hoàn tác.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Hủy</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(device.id)}
+                          {can.editNetwork() && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenDialog(device)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          )}
+                          {can.deleteNetwork() && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
                                 >
-                                  Xóa
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Bạn có chắc chắn muốn xóa thiết bị "{device.location}"?
+                                    Hành động này không thể hoàn tác.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Hủy</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleDelete(device.id)}
+                                  >
+                                    Xóa
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

@@ -37,9 +37,11 @@ import EventsList from '@/components/calendar/EventsList';
 import GoogleCalendarSettings from '@/components/calendar/GoogleCalendarSettings';
 import EventDetailDialog from '@/components/calendar/EventDetailDialog';
 import { CalendarSharingDialog } from '@/components/calendar/CalendarSharingDialog';
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function CalendarPage() {
   const { toast } = useToast();
+  const { can } = usePermissions();
 
   // State
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -378,10 +380,12 @@ export default function CalendarPage() {
             Google Calendar
           </Button>
 
-          <Button onClick={() => setCreateDialogOpen(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            Tạo sự kiện
-          </Button>
+          {can.addCalendarEvent() && (
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Tạo sự kiện
+            </Button>
+          )}
         </div>
       </div>
 
