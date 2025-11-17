@@ -536,6 +536,26 @@ export class InterviewSchedulingService {
         };
       }
 
+      // Check for duplicate interview schedules
+      const { data: existingSchedules, error: checkError } = await supabase
+        .from('interview_schedules')
+        .select('id, interview_round, scheduled_date, scheduled_time, status')
+        .eq('candidate_id', input.candidateId)
+        .eq('interview_round', input.interviewRound)
+        .in('status', ['scheduled', 'confirmed', 'rescheduled'])
+        .limit(1);
+
+      if (checkError) {
+        console.warn('[InterviewScheduling] Error checking duplicates:', checkError);
+      } else if (existingSchedules && existingSchedules.length > 0) {
+        const existing = existingSchedules[0];
+        const existingDate = new Date(existing.scheduled_date).toLocaleDateString('vi-VN');
+        return {
+          success: false,
+          error: `Ứng viên đã có lịch phỏng vấn ${input.interviewRound} vào ngày ${existingDate} lúc ${existing.scheduled_time} (trạng thái: ${existing.status}). Vui lòng hủy lịch cũ trước khi tạo mới.`
+        };
+      }
+
       // Create interview schedule record
       const { data: schedule, error: createError } = await supabase
         .from('interview_schedules')
