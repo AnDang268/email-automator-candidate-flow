@@ -252,19 +252,7 @@ export class InterviewSchedulingService {
       try {
         let query = supabase
           .from('company_contacts')
-          .select(`
-            id,
-            employee_code,
-            full_name,
-            position_title,
-            position_code,
-            email,
-            phone,
-            extension,
-            department_id,
-            is_active,
-            can_be_interviewer
-          `)
+          .select('*')
           .eq('is_active', true)
           .eq('can_be_interviewer', true);
 
@@ -286,35 +274,62 @@ export class InterviewSchedulingService {
       if (queryError || contacts.length === 0) {
         console.log('[InterviewScheduling] Fallback: querying all active contacts (will filter by routing template)');
 
-        let fallbackQuery = supabase
-          .from('company_contacts')
-          .select(`
-            id,
-            employee_code,
-            full_name,
-            position_title,
-            position_code,
-            email,
-            phone,
-            extension,
-            department_id,
-            is_active
-          `)
-          .eq('is_active', true);
+        // Try with is_active filter first
+        try {
+          let fallbackQuery = supabase
+            .from('company_contacts')
+            .select('*')
+            .eq('is_active', true);
 
-        // Filter by department if specified
-        if (departmentId) {
-          fallbackQuery = fallbackQuery.eq('department_id', departmentId);
+          // Filter by department if specified
+          if (departmentId) {
+            fallbackQuery = fallbackQuery.eq('department_id', departmentId);
+          }
+
+          const fallbackResult = await fallbackQuery;
+
+          if (fallbackResult.error) {
+            throw fallbackResult.error;
+          }
+
+          // Filter by is_interviewer (old schema) or use all contacts
+          if (fallbackResult.data && fallbackResult.data.length > 0) {
+            const hasIsInterviewer = 'is_interviewer' in fallbackResult.data[0];
+            if (hasIsInterviewer) {
+              contacts = fallbackResult.data.filter((c: any) => c.is_interviewer === true);
+            } else {
+              contacts = fallbackResult.data;
+            }
+          } else {
+            contacts = [];
+          }
+        } catch (fallbackError) {
+          console.warn('[InterviewScheduling] Fallback query failed:', fallbackError);
+          // Last resort: query all without filters
+          const { data: allContacts, error: allError } = await supabase
+            .from('company_contacts')
+            .select('*');
+
+          if (allError) {
+            throw allError;
+          }
+
+          // Filter active ones in JS
+          if (allContacts && allContacts.length > 0) {
+            const hasIsActive = 'is_active' in allContacts[0];
+            const hasIsInterviewer = 'is_interviewer' in allContacts[0];
+
+            if (hasIsInterviewer && hasIsActive) {
+              contacts = allContacts.filter((c: any) => c.is_interviewer === true && c.is_active !== false);
+            } else if (hasIsActive) {
+              contacts = allContacts.filter((c: any) => c.is_active !== false);
+            } else {
+              contacts = allContacts;
+            }
+          } else {
+            contacts = [];
+          }
         }
-
-        const fallbackResult = await fallbackQuery;
-
-        if (fallbackResult.error) {
-          throw fallbackResult.error;
-        }
-
-        // Don't pre-filter here - let routing template rules (assignedInterviewerIds, defaultRoles) do the filtering
-        contacts = fallbackResult.data || [];
 
         console.log('[InterviewScheduling] Fallback found:', contacts.length, 'active contacts for routing template filtering');
       }
@@ -377,19 +392,20 @@ export class InterviewSchedulingService {
             .eq('interviewer_id', contact.id)
             .in('status', ['scheduled', 'confirmed']);
 
+          // Handle both old and new schema
           const interviewer: InterviewerOption = {
             id: contact.id,
-            interviewer_code: contact.employee_code,
+            interviewer_code: contact.employee_code || contact.position_code || String(contact.id).substring(0, 8),
             full_name: contact.full_name,
-            position_title: contact.position_title,
+            position_title: contact.position_title || '',
             email: contact.email,
             phone: contact.phone || undefined,
             extension: contact.extension || undefined,
             department_id: contact.department_id || undefined,
-            department_name: (contact.departments as any)?.name,
+            department_name: (contact.departments as any)?.name || contact.department,
             department_code: (contact.departments as any)?.code,
-            can_send_emails: contact.can_send_emails || false,
-            can_be_hr_contact: contact.can_be_hr_contact || false,
+            can_send_emails: contact.can_send_emails ?? false,
+            can_be_hr_contact: contact.can_be_hr_contact ?? false,
             pendingInterviews: count || 0
           };
 
