@@ -678,11 +678,17 @@ export class CalendarEventService {
       console.log('📅 Creating calendar event from interview:', interviewScheduleId);
 
       // Check if calendar event already exists (may have been created by database trigger)
-      const { data: existingEvent } = await supabase
+      const { data: existingEvent, error: existingError } = await supabase
         .from('calendar_events')
         .select('*')
         .eq('interview_schedule_id', interviewScheduleId)
         .single();
+
+      if (existingError && existingError.code !== 'PGRST116') {
+        // PGRST116 = no rows found, which is expected
+        console.warn('⚠️ Error checking existing calendar event:', existingError);
+        // Don't fail, continue to create
+      }
 
       if (existingEvent) {
         console.log('✅ Calendar event already exists (created by database trigger):', existingEvent.id);
@@ -703,7 +709,12 @@ export class CalendarEventService {
         .eq('id', interviewScheduleId)
         .single();
 
-      if (fetchError || !interview) {
+      if (fetchError) {
+        console.error('❌ Error fetching interview schedule:', fetchError);
+        return { success: false, error: `Không thể lấy thông tin lịch phỏng vấn: ${fetchError.message}` };
+      }
+
+      if (!interview) {
         return { success: false, error: 'Interview schedule not found' };
       }
 
