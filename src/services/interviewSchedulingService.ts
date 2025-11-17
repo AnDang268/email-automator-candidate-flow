@@ -522,21 +522,115 @@ export class InterviewSchedulingService {
     input: CreateInterviewScheduleInput
   ): Promise<ServiceResult<InterviewSchedule>> {
     try {
+      console.log('[InterviewScheduling] Starting scheduleInterview with input:', {
+        candidateId: input.candidateId,
+        interviewRound: input.interviewRound,
+        scheduledDate: input.scheduledDate,
+        scheduledTime: input.scheduledTime,
+        interviewerId: input.interviewerId
+      });
+
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) {
+        console.error('[InterviewScheduling] User not authenticated');
         throw new Error('User not authenticated');
       }
+      console.log('[InterviewScheduling] User authenticated:', userData.user.id);
 
       // Validate date is not in the past
-      const scheduleDateTime = new Date(`${input.scheduledDate.toISOString().split('T')[0]}T${input.scheduledTime}`);
+      const scheduleDateStr = input.scheduledDate.toISOString().split('T')[0];
+      console.log('[InterviewScheduling] Schedule date string:', scheduleDateStr);
+
+      const scheduleDateTime = new Date(`${scheduleDateStr}T${input.scheduledTime}`);
+      console.log('[InterviewScheduling] Schedule datetime:', scheduleDateTime);
+
       if (scheduleDateTime < new Date()) {
+        console.warn('[InterviewScheduling] Date is in the past');
         return {
           success: false,
           error: 'Cannot schedule interview in the past'
         };
       }
 
+      // Check for duplicate interview schedules (same stage + date + time)
+      console.log('[InterviewScheduling] Checking for existing schedules...');
+      const scheduledDateStr = input.scheduledDate.toISOString().split('T')[0];
+
+      const { data: existingSchedules, error: checkError } = await supabase
+        .from('interview_schedules')
+        .select('id, interview_round, scheduled_date, scheduled_time, status')
+        .eq('candidate_id', input.candidateId)
+        .eq('interview_round', input.interviewRound)
+        .in('status', ['scheduled', 'confirmed', 'rescheduled'])
+        .limit(10);
+
+      if (checkError) {
+        console.warn('[InterviewScheduling] Error checking existing schedules:', checkError);
+      } else if (existingSchedules && existingSchedules.length > 0) {
+        // Check for exact duplicate (same stage + date + time + interviewer)
+        const exactDuplicate = existingSchedules.find(
+          existing =>
+            existing.scheduled_date === scheduledDateStr &&
+            existing.scheduled_time === input.scheduledTime
+        );
+
+        if (exactDuplicate) {
+          // Block: exact duplicate found
+          const existingDate = new Date(exactDuplicate.scheduled_date).toLocaleDateString('vi-VN');
+          console.warn('[InterviewScheduling] Exact duplicate found:', exactDuplicate);
+          return {
+            success: false,
+            error: `Ứng viên đã có lịch phỏng vấn ${input.interviewRound} vào ngày ${existingDate} lúc ${exactDuplicate.scheduled_time} (trùng hoàn toàn). Vui lòng chọn ngày/giờ khác.`
+          };
+        }
+
+        // Check if same interviewer already has this slot booked for another candidate
+        const { data: interviewerConflict } = await supabase
+          .from('interview_schedules')
+          .select('id, interviewer_name, scheduled_date, scheduled_time')
+          .eq('interviewer_id', input.interviewerId)
+          .eq('scheduled_date', scheduledDateStr)
+          .eq('scheduled_time', input.scheduledTime)
+          .in('status', ['scheduled', 'confirmed', 'rescheduled'])
+          .limit(1)
+          .single();
+
+        if (interviewerConflict) {
+          const conflictDate = new Date(interviewerConflict.scheduled_date).toLocaleDateString('vi-VN');
+          console.warn('[InterviewScheduling] Interviewer conflict found:', interviewerConflict);
+          return {
+            success: false,
+            error: `Người phỏng vấn ${input.interviewerName} đã có lịch vào ngày ${conflictDate} lúc ${interviewerConflict.scheduled_time}. Vui lòng chọn giờ khác.`
+          };
+        }
+
+        // Auto-cancel old schedules with different date/time (reschedule flow)
+        console.log('[InterviewScheduling] Found existing schedules with different date/time, auto-canceling:', existingSchedules);
+
+        for (const existing of existingSchedules) {
+          const { error: cancelError } = await supabase
+            .from('interview_schedules')
+            .update({
+              status: 'cancelled',
+              cancelled_at: new Date().toISOString(),
+              cancellation_reason: 'Automatically cancelled - rescheduled to new date/time'
+            })
+            .eq('id', existing.id);
+
+          if (cancelError) {
+            console.error('[InterviewScheduling] Error canceling old schedule:', cancelError);
+          } else {
+            const existingDate = new Date(existing.scheduled_date).toLocaleDateString('vi-VN');
+            console.log(`[InterviewScheduling] Cancelled old schedule: ${existingDate} ${existing.scheduled_time}`);
+          }
+        }
+
+        toast.info(`Đã tự động hủy ${existingSchedules.length} lịch phỏng vấn cũ cho ${input.interviewRound}`);
+      }
+      console.log('[InterviewScheduling] Proceeding to create new schedule');
+
       // Create interview schedule record
+      console.log('[InterviewScheduling] Inserting into database...');
       const { data: schedule, error: createError } = await supabase
         .from('interview_schedules')
         .insert({
@@ -568,11 +662,34 @@ export class InterviewSchedulingService {
         .select()
         .single();
 
-      if (createError) throw createError;
+      if (createError) {
+        console.error('[InterviewScheduling] Database insert error:', createError);
+
+        // Provide user-friendly error messages based on error type
+        let userMessage = 'Không thể tạo lịch phỏng vấn';
+
+        if (createError.code === '23514') {
+          // CHECK constraint violation
+          userMessage = `Lỗi ràng buộc dữ liệu: Vòng phỏng vấn "${input.interviewRound}" không hợp lệ. Vui lòng apply migration 20251117000002_fix_interview_round_constraint.sql để hỗ trợ các vòng tùy chỉnh.`;
+        } else if (createError.code === '42501') {
+          // RLS policy violation
+          userMessage = 'Bạn không có quyền tạo lịch phỏng vấn. Vui lòng kiểm tra role của bạn.';
+        } else if (createError.code === '23503') {
+          // Foreign key violation
+          userMessage = 'Dữ liệu tham chiếu không hợp lệ (ứng viên, người phỏng vấn không tồn tại).';
+        } else {
+          userMessage = `Lỗi database: ${createError.message} (${createError.code})`;
+        }
+
+        throw new Error(userMessage);
+      }
+
+      console.log('[InterviewScheduling] Schedule created successfully:', schedule.id);
 
       // Update evaluation record if provided
       if (input.evaluationId) {
-        await supabase
+        console.log('[InterviewScheduling] Updating evaluation record:', input.evaluationId);
+        const { error: evalError } = await supabase
           .from('candidate_evaluations')
           .update({
             next_interview_date: scheduleDateTime.toISOString(),
@@ -582,10 +699,15 @@ export class InterviewSchedulingService {
             interview_schedule_id: schedule.id
           })
           .eq('id', input.evaluationId);
+
+        if (evalError) {
+          console.warn('[InterviewScheduling] Error updating evaluation (non-critical):', evalError);
+        }
       }
 
       // Update candidate current stage
-      await supabase
+      console.log('[InterviewScheduling] Updating candidate stage...');
+      const { error: candidateError } = await supabase
         .from('candidates')
         .update({
           current_stage: input.interviewRound,
@@ -594,7 +716,12 @@ export class InterviewSchedulingService {
         })
         .eq('id', input.candidateId);
 
+      if (candidateError) {
+        console.warn('[InterviewScheduling] Error updating candidate (non-critical):', candidateError);
+      }
+
       // Send email notifications
+      console.log('[InterviewScheduling] Sending email notifications...');
       await this.sendInterviewNotifications(schedule, input);
 
       // Automatically create calendar event from interview schedule

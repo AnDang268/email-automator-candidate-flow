@@ -9,6 +9,17 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   Star,
   ThumbsUp,
@@ -22,11 +33,15 @@ import {
   XCircle,
   CircleDot,
   ArrowRight,
-  Loader2
+  Loader2,
+  Trash2,
+  CheckSquare,
+  Square
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { RoutingTemplateService, type StageOption } from '@/services/routingTemplateService';
+import { EvaluationService } from '@/services/evaluationService';
 
 interface Evaluation {
   id: string;
@@ -51,6 +66,7 @@ interface CandidateEvaluationHistoryProps {
   candidateId: string;
   candidateName: string;
   onEvaluate?: (stage: string) => void;
+  onRefresh?: () => void;
 }
 
 interface StageConfig {
@@ -108,7 +124,8 @@ const TYPE_CONFIG = {
 export function CandidateEvaluationHistory({
   candidateId,
   candidateName,
-  onEvaluate
+  onEvaluate,
+  onRefresh
 }: CandidateEvaluationHistoryProps) {
   const [evaluations, setEvaluations] = useState<Evaluation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -116,10 +133,22 @@ export function CandidateEvaluationHistory({
   const [stageConfig, setStageConfig] = useState<Record<string, StageConfig>>(FALLBACK_STAGE_CONFIG);
   const [isLoadingStages, setIsLoadingStages] = useState(true);
 
+  // Batch delete state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+
   useEffect(() => {
     loadStageOptions();
     fetchEvaluations();
   }, [candidateId]);
+
+  // Reset selection when evaluations change
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+  }, [evaluations.length]);
 
   const loadStageOptions = async () => {
     setIsLoadingStages(true);
@@ -220,6 +249,59 @@ export function CandidateEvaluationHistory({
   const hasAnyEvaluation = evaluations.length > 0;
   const latestEvaluation = evaluations[evaluations.length - 1];
 
+  // Selection helpers
+  const toggleSelection = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const selectAll = () => {
+    setSelectedIds(new Set(evaluations.map(e => e.id)));
+  };
+
+  const deselectAll = () => {
+    setSelectedIds(new Set());
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === evaluations.length) {
+      deselectAll();
+    } else {
+      selectAll();
+    }
+  };
+
+  // Batch delete handler
+  const handleBatchDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    setIsDeleting(true);
+    try {
+      const result = await EvaluationService.batchDeleteEvaluations(Array.from(selectedIds));
+
+      if (result.success) {
+        toast.success(`Đã xóa ${result.deletedCount} đánh giá thành công`);
+        setSelectedIds(new Set());
+        setSelectionMode(false);
+        fetchEvaluations();
+        onRefresh?.();
+      } else {
+        toast.error('Không thể xóa một số đánh giá');
+      }
+    } catch (error) {
+      console.error('Error deleting evaluations:', error);
+      toast.error('Lỗi khi xóa đánh giá');
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteDialogOpen(false);
+    }
+  };
+
   if (isLoading || isLoadingStages) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -250,12 +332,25 @@ export function CandidateEvaluationHistory({
   const renderEvaluationCard = (evaluation: Evaluation) => {
     const typeConfig = TYPE_CONFIG[evaluation.evaluation_type];
     const TypeIcon = typeConfig.icon;
+    const isSelected = selectedIds.has(evaluation.id);
 
     return (
       <div
         key={evaluation.id}
-        className={`border-l-4 pl-4 py-3 rounded-r-lg ${typeConfig.bgColor} border-l-${typeConfig.color.replace('text-', '')}`}
+        className={`border-l-4 pl-4 py-3 rounded-r-lg ${typeConfig.bgColor} border-l-${typeConfig.color.replace('text-', '')} ${
+          isSelected ? 'ring-2 ring-red-300' : ''
+        } relative`}
       >
+        {selectionMode && (
+          <div className="absolute top-2 right-2">
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={() => toggleSelection(evaluation.id)}
+              className="data-[state=checked]:bg-red-600 data-[state=checked]:border-red-600"
+            />
+          </div>
+        )}
+
         <div className="flex items-start justify-between mb-2">
           <div className="flex items-center gap-2">
             <TypeIcon className={`h-4 w-4 ${typeConfig.color}`} />
@@ -263,7 +358,7 @@ export function CandidateEvaluationHistory({
               {typeConfig.label}
             </span>
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span className={`text-xs text-muted-foreground ${selectionMode ? 'mr-6' : ''}`}>
             {new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN')}
           </span>
         </div>
@@ -393,17 +488,126 @@ export function CandidateEvaluationHistory({
             </div>
           </div>
 
-          {currentStage !== 'completed' && onEvaluate && (
-            <Button
-              onClick={() => onEvaluate(currentStage)}
-              className="bg-purple-600 hover:bg-purple-700"
-            >
-              <Award className="h-4 w-4 mr-2" />
-              Đánh giá {stageConfig[currentStage]?.label || currentStage}
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {hasAnyEvaluation && (
+              <>
+                {!selectionMode ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectionMode(true)}
+                    className="text-red-600 border-red-200 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" />
+                    Xóa hàng loạt
+                  </Button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={toggleSelectAll}
+                    >
+                      {selectedIds.size === evaluations.length ? (
+                        <>
+                          <Square className="h-4 w-4 mr-1" />
+                          Bỏ chọn tất cả
+                        </>
+                      ) : (
+                        <>
+                          <CheckSquare className="h-4 w-4 mr-1" />
+                          Chọn tất cả ({evaluations.length})
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => setIsDeleteDialogOpen(true)}
+                      disabled={selectedIds.size === 0}
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Xóa ({selectedIds.size})
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectionMode(false);
+                        setSelectedIds(new Set());
+                      }}
+                    >
+                      Hủy
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {currentStage !== 'completed' && onEvaluate && !selectionMode && (
+              <Button
+                onClick={() => onEvaluate(currentStage)}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                <Award className="h-4 w-4 mr-2" />
+                Đánh giá {stageConfig[currentStage]?.label || currentStage}
+              </Button>
+            )}
+          </div>
         </div>
+
+        {/* Selection indicator */}
+        {selectionMode && selectedIds.size > 0 && (
+          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <div className="flex items-center gap-2 text-red-700">
+              <Trash2 className="h-4 w-4" />
+              <span className="font-medium">
+                Đã chọn {selectedIds.size} đánh giá để xóa
+              </span>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600">
+              <Trash2 className="h-5 w-5" />
+              Xác nhận xóa đánh giá
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                Bạn đang chuẩn bị xóa <strong className="text-red-600">{selectedIds.size}</strong> đánh giá.
+              </p>
+              <p className="text-red-600 font-medium">
+                Hành động này không thể hoàn tác. Dữ liệu sẽ bị xóa vĩnh viễn.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Hủy bỏ</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBatchDelete}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Đang xóa...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Xóa {selectedIds.size} đánh giá
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Timeline */}
       <div className="space-y-4">

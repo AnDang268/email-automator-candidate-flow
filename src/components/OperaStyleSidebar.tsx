@@ -96,6 +96,14 @@ const menuConfig = [
         adminOnly: false,
         color: "text-teal-600",
         requirePermission: { resource: 'calendar' as keyof UserPermissions }
+      },
+      {
+        title: "Phỏng vấn của tôi",
+        url: "/my-interviews",
+        icon: UserCog,
+        description: "Xem và đánh giá các buổi phỏng vấn được giao",
+        adminOnly: false,
+        color: "text-amber-600"
       }
     ]
   },

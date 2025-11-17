@@ -369,4 +369,100 @@ export class EvaluationService {
       return { success: false, error };
     }
   }
+
+  /**
+   * Delete a single evaluation (hard delete)
+   */
+  static async deleteEvaluation(evaluationId: string): Promise<{
+    success: boolean;
+    error?: any;
+  }> {
+    try {
+      const { error } = await supabase
+        .from('candidate_evaluations')
+        .delete()
+        .eq('id', evaluationId);
+
+      if (error) {
+        console.error('❌ Error deleting evaluation:', error);
+        throw error;
+      }
+
+      console.log('✅ Evaluation deleted:', evaluationId);
+      return { success: true };
+    } catch (error) {
+      console.error('❌ EvaluationService.deleteEvaluation error:', error);
+      return { success: false, error };
+    }
+  }
+
+  /**
+   * Delete multiple evaluations (batch delete)
+   */
+  static async batchDeleteEvaluations(evaluationIds: string[]): Promise<{
+    success: boolean;
+    deletedCount: number;
+    errors: Array<{ id: string; error: any }>;
+  }> {
+    try {
+      if (!evaluationIds.length) {
+        return { success: true, deletedCount: 0, errors: [] };
+      }
+
+      console.log(`🗑️ Batch deleting ${evaluationIds.length} evaluations...`);
+
+      const { error, count } = await supabase
+        .from('candidate_evaluations')
+        .delete()
+        .in('id', evaluationIds);
+
+      if (error) {
+        console.error('❌ Error batch deleting evaluations:', error);
+        throw error;
+      }
+
+      console.log(`✅ Batch deleted ${count || evaluationIds.length} evaluations`);
+      return {
+        success: true,
+        deletedCount: count || evaluationIds.length,
+        errors: []
+      };
+    } catch (error) {
+      console.error('❌ EvaluationService.batchDeleteEvaluations error:', error);
+      return {
+        success: false,
+        deletedCount: 0,
+        errors: evaluationIds.map(id => ({ id, error }))
+      };
+    }
+  }
+
+  /**
+   * Delete all evaluations for a candidate
+   */
+  static async deleteAllCandidateEvaluations(candidateId: string): Promise<{
+    success: boolean;
+    deletedCount: number;
+    error?: any;
+  }> {
+    try {
+      console.log(`🗑️ Deleting all evaluations for candidate: ${candidateId}`);
+
+      const { error, count } = await supabase
+        .from('candidate_evaluations')
+        .delete()
+        .eq('candidate_id', candidateId);
+
+      if (error) {
+        console.error('❌ Error deleting all candidate evaluations:', error);
+        throw error;
+      }
+
+      console.log(`✅ Deleted ${count || 0} evaluations for candidate`);
+      return { success: true, deletedCount: count || 0 };
+    } catch (error) {
+      console.error('❌ EvaluationService.deleteAllCandidateEvaluations error:', error);
+      return { success: false, deletedCount: 0, error };
+    }
+  }
 }
