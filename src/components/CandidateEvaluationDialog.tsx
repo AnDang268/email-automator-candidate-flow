@@ -115,7 +115,7 @@ export function CandidateEvaluationDialog({
           .eq('candidate_id', candidateId)
           .order('evaluated_at', { ascending: false })
           .limit(1)
-          .single();
+          .maybeSingle();
 
         if (lastEvaluation && (lastEvaluation.evaluation_type === 'accept' || lastEvaluation.evaluation_type === 'forward')) {
           // Find the next stage after the last evaluation
@@ -157,7 +157,7 @@ export function CandidateEvaluationDialog({
         .gte('evaluated_at', oneHourAgo)
         .order('evaluated_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (recentEval && !checkError) {
         const evalTime = new Date(recentEval.evaluated_at).toLocaleString('vi-VN');
