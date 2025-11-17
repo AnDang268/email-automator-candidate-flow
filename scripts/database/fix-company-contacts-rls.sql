@@ -31,6 +31,8 @@ CREATE POLICY company_contacts_delete_policy ON public.company_contacts
 ALTER TABLE public.company_contacts ENABLE ROW LEVEL SECURITY;
 
 -- Verify data is accessible
-SELECT 'VERIFICATION' as status, count(*) as total_records,
-       count(*) FILTER (WHERE can_be_interviewer = true AND is_active = true) as active_interviewers
+SELECT 'VERIFICATION' as status, count(*) as total_records
 FROM public.company_contacts;
+
+-- Show current policies
+SELECT policyname, cmd FROM pg_policies WHERE tablename = 'company_contacts';
