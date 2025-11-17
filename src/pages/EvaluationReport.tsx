@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Calendar,
   Download,
@@ -52,7 +53,9 @@ import {
   FileText,
   Trash2,
   AlertTriangle,
-  Loader2
+  Loader2,
+  CheckSquare,
+  Square
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -180,6 +183,11 @@ export default function EvaluationReport() {
   // Delete functionality
   const [isDeletingEvaluation, setIsDeletingEvaluation] = useState<string | null>(null);
   const [isCleaningDuplicates, setIsCleaningDuplicates] = useState(false);
+
+  // Batch selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
+  const [isBatchDeleteDialogOpen, setIsBatchDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
     fetchEvaluations();
@@ -605,6 +613,85 @@ export default function EvaluationReport() {
     return duplicateCount;
   };
 
+  // Batch selection helpers
+  const toggleSelection = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const selectAllOnPage = () => {
+    const newSelected = new Set(selectedIds);
+    paginatedEvaluations.forEach(e => newSelected.add(e.id));
+    setSelectedIds(newSelected);
+  };
+
+  const deselectAllOnPage = () => {
+    const newSelected = new Set(selectedIds);
+    paginatedEvaluations.forEach(e => newSelected.delete(e.id));
+    setSelectedIds(newSelected);
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedIds(new Set(filteredEvaluations.map(e => e.id)));
+  };
+
+  const deselectAll = () => {
+    setSelectedIds(new Set());
+  };
+
+  const isAllOnPageSelected = () => {
+    return paginatedEvaluations.length > 0 && paginatedEvaluations.every(e => selectedIds.has(e.id));
+  };
+
+  const isSomeOnPageSelected = () => {
+    return paginatedEvaluations.some(e => selectedIds.has(e.id)) && !isAllOnPageSelected();
+  };
+
+  // Batch delete handler
+  const handleBatchDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    setIsBatchDeleting(true);
+    try {
+      console.log('🗑️ [EvaluationReport] Batch deleting', selectedIds.size, 'evaluations');
+
+      const idsToDelete = Array.from(selectedIds);
+      const batchSize = 10;
+      let totalDeleted = 0;
+
+      for (let i = 0; i < idsToDelete.length; i += batchSize) {
+        const batch = idsToDelete.slice(i, i + batchSize);
+        const { data, error } = await supabase
+          .from('candidate_evaluations')
+          .delete()
+          .in('id', batch)
+          .select();
+
+        if (error) {
+          console.error('Batch delete error:', error);
+          throw error;
+        }
+
+        totalDeleted += data?.length || 0;
+      }
+
+      toast.success(`Đã xóa ${totalDeleted} đánh giá thành công`);
+      setSelectedIds(new Set());
+      await fetchEvaluations();
+    } catch (error) {
+      console.error('Batch delete error:', error);
+      toast.error('Lỗi khi xóa đánh giá hàng loạt');
+    } finally {
+      setIsBatchDeleting(false);
+      setIsBatchDeleteDialogOpen(false);
+    }
+  };
+
   const exportToExcel = async () => {
     try {
       if (activeTab === 'overview') {
@@ -676,6 +763,65 @@ export default function EvaluationReport() {
               <ArrowLeft className="h-4 w-4 mr-2" />
               Quay lại
             </Button>
+          )}
+
+          {/* Batch selection controls */}
+          {activeTab === 'overview' && filteredEvaluations.length > 0 && (
+            <>
+              {selectedIds.size > 0 && (
+                <div className="flex items-center gap-2 bg-red-50 px-3 py-1 rounded-md border border-red-200">
+                  <span className="text-sm font-medium text-red-700">
+                    Đã chọn: {selectedIds.size}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={deselectAll}
+                    className="h-7 text-red-600 hover:text-red-700 hover:bg-red-100"
+                  >
+                    Bỏ chọn
+                  </Button>
+                </div>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (selectedIds.size === filteredEvaluations.length) {
+                    deselectAll();
+                  } else {
+                    selectAllFiltered();
+                  }
+                }}
+              >
+                {selectedIds.size === filteredEvaluations.length ? (
+                  <>
+                    <Square className="h-4 w-4 mr-1" />
+                    Bỏ chọn tất cả
+                  </>
+                ) : (
+                  <>
+                    <CheckSquare className="h-4 w-4 mr-1" />
+                    Chọn tất cả ({filteredEvaluations.length})
+                  </>
+                )}
+              </Button>
+              {selectedIds.size > 0 && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setIsBatchDeleteDialogOpen(true)}
+                  disabled={isBatchDeleting}
+                >
+                  {isBatchDeleting ? (
+                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4 mr-1" />
+                  )}
+                  Xóa đã chọn ({selectedIds.size})
+                </Button>
+              )}
+            </>
           )}
 
           {/* Clean duplicates button */}
@@ -966,6 +1112,19 @@ export default function EvaluationReport() {
                   <TableHeader>
                     {/* Column headers */}
                     <TableRow>
+                      <TableHead className="w-[50px]">
+                        <Checkbox
+                          checked={isAllOnPageSelected()}
+                          onCheckedChange={() => {
+                            if (isAllOnPageSelected()) {
+                              deselectAllOnPage();
+                            } else {
+                              selectAllOnPage();
+                            }
+                          }}
+                          aria-label="Chọn tất cả trên trang"
+                        />
+                      </TableHead>
                       <TableHead className="w-[180px]">Ứng viên</TableHead>
                       <TableHead className="w-[200px]">Email</TableHead>
                       <TableHead className="w-[100px]">Số lần</TableHead>
@@ -979,6 +1138,9 @@ export default function EvaluationReport() {
                     </TableRow>
                     {/* Column-level filters */}
                     <TableRow className="bg-gray-50/50">
+                      <TableHead className="py-2">
+                        {/* Checkbox column - no filter */}
+                      </TableHead>
                       <TableHead className="py-2">
                         <Input
                           placeholder="Lọc tên..."
@@ -1060,13 +1222,21 @@ export default function EvaluationReport() {
                       const TypeIcon = typeConfig.icon;
                       const evaluationCount = getEvaluationCountForCandidate(evaluation.candidate_id);
                       const latestStage = getLatestStageForCandidate(evaluation.candidate_id);
+                      const isSelected = selectedIds.has(evaluation.id);
 
                       return (
                         <TableRow
                           key={evaluation.id}
                           onDoubleClick={() => handleRowDoubleClick(evaluation)}
-                          className="cursor-pointer hover:bg-gray-50"
+                          className={`cursor-pointer hover:bg-gray-50 ${isSelected ? 'bg-red-50' : ''}`}
                         >
+                          <TableCell>
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => toggleSelection(evaluation.id)}
+                              aria-label={`Chọn đánh giá của ${evaluation.candidate_name}`}
+                            />
+                          </TableCell>
                           <TableCell className="font-medium">
                             {evaluation.candidate_name}
                           </TableCell>
@@ -1508,6 +1678,46 @@ export default function EvaluationReport() {
       )}
     </TabsContent>
   </Tabs>
+
+      {/* Batch Delete Confirmation Dialog */}
+      <AlertDialog open={isBatchDeleteDialogOpen} onOpenChange={setIsBatchDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600">
+              <Trash2 className="h-5 w-5" />
+              Xác nhận xóa hàng loạt
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                Bạn đang chuẩn bị xóa <strong className="text-red-600">{selectedIds.size}</strong> đánh giá.
+              </p>
+              <p className="text-red-600 font-medium">
+                Hành động này không thể hoàn tác. Dữ liệu sẽ bị xóa vĩnh viễn.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBatchDeleting}>Hủy bỏ</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBatchDelete}
+              disabled={isBatchDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isBatchDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Đang xóa...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Xóa {selectedIds.size} đánh giá
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
