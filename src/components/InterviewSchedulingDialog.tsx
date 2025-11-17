@@ -142,9 +142,11 @@ export function InterviewSchedulingDialog({
       });
 
       // Call interviewSchedulingService.getSuggestedInterviewers()
+      // Now accepts any stage name (phone_interview, interview_r1, etc.)
       const result = await InterviewSchedulingService.getSuggestedInterviewers(
-        nextStage as 'interview_r1' | 'interview_r2',
+        nextStage, // String stage name from routing templates
         departmentId
+        // TODO: Pass routingTemplateId if available for more accurate interviewer selection
       );
 
       console.log('[InterviewSchedulingDialog] Service result:', {

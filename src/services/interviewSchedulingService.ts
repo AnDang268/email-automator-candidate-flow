@@ -227,14 +227,102 @@ export class InterviewSchedulingService {
    * Get suggested interviewers for next round based on load balancing
    */
   static async getSuggestedInterviewers(
-    nextRound: 'interview_r1' | 'interview_r2',
-    departmentId?: string
+    nextRound: string, // Accept any stage name, not just interview_r1/r2
+    departmentId?: string,
+    routingTemplateId?: string // Add routing template ID for department-specific rules
   ): Promise<ServiceResult<InterviewerOption[]>> {
     try {
-      // Get current stage routing rules from database
-      const allRules = await this.loadRoutingRules();
-      const currentStage = nextRound === 'interview_r1' ? 'screening' : 'interview_r1';
-      const routingRule = allRules[currentStage];
+      console.log('[InterviewScheduling] Getting interviewers for stage:', nextRound, 'dept:', departmentId, 'template:', routingTemplateId);
+
+      // DIRECT QUERY: Get routing rule for the specific stage being scheduled
+      // Query by routing_template_id first (most specific), then fallback
+      let ruleData = null;
+      let ruleError = null;
+
+      // Try 1: Query by stage AND routing_template_id (most specific)
+      if (routingTemplateId) {
+        const result = await supabase
+          .from('interview_routing_rules')
+          .select('*')
+          .eq('stage', nextRound)
+          .eq('routing_template_id', routingTemplateId)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        ruleData = result.data;
+        ruleError = result.error;
+
+        if (ruleData) {
+          console.log('[InterviewScheduling] Found rule by template_id:', routingTemplateId);
+        }
+      }
+
+      // Try 2: Query by stage AND department_id
+      if (!ruleData && departmentId) {
+        const deptId = parseInt(String(departmentId));
+        const result = await supabase
+          .from('interview_routing_rules')
+          .select('*')
+          .eq('stage', nextRound)
+          .eq('department_id', deptId)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        if (!result.error && result.data) {
+          ruleData = result.data;
+          console.log('[InterviewScheduling] Found rule by department_id:', deptId);
+        }
+      }
+
+      // Try 3: Query by stage only (get first one with assigned_interviewer_ids if possible)
+      if (!ruleData) {
+        const result = await supabase
+          .from('interview_routing_rules')
+          .select('*')
+          .eq('stage', nextRound)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+          .limit(10); // Get multiple to find one with assigned IDs
+
+        if (!result.error && result.data && result.data.length > 0) {
+          // Prefer rule with assigned_interviewer_ids
+          ruleData = result.data.find(r => r.assigned_interviewer_ids && r.assigned_interviewer_ids.length > 0)
+            || result.data[0];
+          console.log('[InterviewScheduling] Found rule by stage only, hasAssignedIds:', ruleData.assigned_interviewer_ids?.length > 0);
+        }
+      }
+
+      let routingRule: RoutingRule;
+
+      if (ruleError || !ruleData) {
+        console.warn(`[InterviewScheduling] No routing rule found for stage "${nextRound}", using defaults`);
+        // Create a default rule
+        routingRule = {
+          nextStage: null,
+          requiresInterviewer: true,
+          defaultRoles: ['hr', 'manager', 'interviewer'],
+          assignedInterviewerIds: [],
+          autoSelectFromPool: true
+        };
+      } else {
+        console.log('[InterviewScheduling] Using routing rule:', {
+          id: ruleData.id,
+          stage: ruleData.stage,
+          stage_name: ruleData.stage_name,
+          routing_template_id: ruleData.routing_template_id,
+          assigned_interviewer_ids: ruleData.assigned_interviewer_ids,
+          default_roles: ruleData.default_roles,
+          requires_interviewer: ruleData.requires_interviewer
+        });
+
+        routingRule = {
+          nextStage: ruleData.next_stage as EvaluationStage | null,
+          requiresInterviewer: ruleData.requires_interviewer,
+          defaultRoles: Array.isArray(ruleData.default_roles) ? ruleData.default_roles : [],
+          assignedInterviewerIds: Array.isArray(ruleData.assigned_interviewer_ids) ? ruleData.assigned_interviewer_ids : [],
+          autoSelectFromPool: ruleData.auto_select_from_pool ?? true
+        };
+      }
 
       if (!routingRule.requiresInterviewer) {
         return {
