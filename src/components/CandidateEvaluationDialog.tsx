@@ -285,10 +285,26 @@ export function CandidateEvaluationDialog({
 
       // Check if interview scheduling is required based on dynamic stages
       const currentStageOption = stageOptions.find(s => s.value === evaluationStage);
+      const nextStageOption = currentStageOption?.nextStage
+        ? stageOptions.find(s => s.value === currentStageOption.nextStage)
+        : null;
+
+      // Show InterviewSchedulingDialog if:
+      // 1. Evaluation is accept/forward (candidate passes)
+      // 2. There is a next stage defined
+      // 3. Next stage requires interviewer (not current stage!)
       const shouldScheduleInterview =
         (evaluationType === 'accept' || evaluationType === 'forward') &&
         currentStageOption?.nextStage &&
-        currentStageOption?.requiresInterviewer;
+        (nextStageOption?.requiresInterviewer ?? true); // Default to true if unknown
+
+      console.log('📅 [EvaluationDialog] Schedule interview check:', {
+        evaluationType,
+        currentStage: evaluationStage,
+        nextStage: currentStageOption?.nextStage,
+        nextStageRequiresInterviewer: nextStageOption?.requiresInterviewer,
+        shouldScheduleInterview
+      });
 
       if (shouldScheduleInterview && currentStageOption?.nextStage) {
         // User will schedule interview via dialog, which will create calendar event
