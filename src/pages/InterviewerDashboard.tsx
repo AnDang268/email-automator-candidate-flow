@@ -15,6 +15,12 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
+  PageHeader,
+  ResponsiveContainer,
+  ResponsiveGrid,
+  StatsCard
+} from '@/components/ui/responsive-layout';
+import {
   Calendar,
   Clock,
   MapPin,
@@ -524,42 +530,41 @@ export default function InterviewerDashboard() {
                     profile?.role_code === 'hr_staff';
 
     return (
-      <Card key={interview.id} className="bg-white border border-gray-200 rounded-lg overflow-hidden hover:border-gray-300 hover:shadow-sm transition-all">
-        {/* Header - Prominent candidate name */}
-        <div className="border-b border-gray-100 bg-gray-50/50 px-5 py-4">
+      <Card key={interview.id} className="hover:shadow-lg transition-all duration-200">
+        <CardHeader className="pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="w-10 h-10 bg-gray-900 rounded-full flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
                 <span className="text-white font-medium text-base">
                   {candidate.full_name.charAt(0).toUpperCase()}
                 </span>
               </div>
               <div className="min-w-0">
-                <h3 className="font-semibold text-gray-900 text-base truncate">
+                <CardTitle className="text-base font-medium truncate">
                   {candidate.full_name}
-                </h3>
-                <p className="text-sm text-gray-600 truncate">
+                </CardTitle>
+                <CardDescription className="truncate">
                   {candidate.position_applied || 'Chưa xác định vị trí'}
-                </p>
+                </CardDescription>
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-              <Badge className={`${statusConfig.color} text-xs font-medium`}>
+              <Badge variant={interview.status === 'completed' ? 'secondary' : 'default'}>
                 {statusConfig.label}
               </Badge>
-              <span className="text-xs text-gray-500 font-medium">
+              <span className="text-xs text-muted-foreground">
                 {roundLabel}
               </span>
             </div>
           </div>
-        </div>
+        </CardHeader>
 
-        <div className="p-5 space-y-4">
+        <CardContent className="space-y-4">
           {/* Interviewer Info (admin only) */}
           {isAdmin && interview.interviewer_name && (
-            <div className="flex items-center gap-2 text-sm bg-amber-50 border border-amber-200 rounded px-3 py-2">
-              <Award className="h-4 w-4 text-amber-600" />
-              <span className="text-amber-900">
+            <div className="flex items-center gap-2 text-sm bg-blue-50 border border-blue-200 rounded px-3 py-2">
+              <Award className="h-4 w-4 text-blue-600" />
+              <span className="text-blue-900">
                 <span className="font-medium">Người phỏng vấn:</span> {interview.interviewer_name}
               </span>
             </div>
@@ -567,17 +572,15 @@ export default function InterviewerDashboard() {
 
           {/* Contact Information */}
           <div>
-            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-              Liên hệ
-            </h4>
+            <p className="text-sm font-medium mb-2">Liên hệ</p>
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-sm text-gray-700">
-                <Mail className="h-4 w-4 text-gray-400" />
+              <div className="flex items-center gap-2 text-sm">
+                <Mail className="h-4 w-4 text-muted-foreground" />
                 <span className="truncate">{candidate.email || 'Không có email'}</span>
               </div>
               {candidate.phone && (
-                <div className="flex items-center gap-2 text-sm text-gray-700">
-                  <Phone className="h-4 w-4 text-gray-400" />
+                <div className="flex items-center gap-2 text-sm">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
                   <span>{candidate.phone}</span>
                 </div>
               )}
@@ -586,23 +589,21 @@ export default function InterviewerDashboard() {
 
           {/* Schedule Information */}
           <div>
-            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-              Lịch phỏng vấn
-            </h4>
-            <div className="bg-gray-50 border border-gray-200 rounded p-3 space-y-2">
-              <div className="flex items-center gap-2 text-sm text-gray-900 font-medium">
-                <Calendar className="h-4 w-4 text-gray-500" />
+            <p className="text-sm font-medium mb-2">Lịch phỏng vấn</p>
+            <div className="bg-muted/50 rounded p-3 space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
                 {formatInterviewTime(interview.scheduled_date, interview.scheduled_time)}
               </div>
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Clock className="h-4 w-4 text-gray-400" />
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Clock className="h-4 w-4" />
                 {interview.duration_minutes} phút
               </div>
-              <div className="flex items-center gap-2 text-sm text-gray-600">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 {interview.location_type === 'google_meet' || interview.location_type === 'zoom' || interview.location_type === 'microsoft_teams' ? (
-                  <Video className="h-4 w-4 text-gray-400" />
+                  <Video className="h-4 w-4" />
                 ) : (
-                  <MapPin className="h-4 w-4 text-gray-400" />
+                  <MapPin className="h-4 w-4" />
                 )}
                 {interview.location}
               </div>
@@ -611,7 +612,7 @@ export default function InterviewerDashboard() {
                   href={interview.meeting_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 hover:underline"
+                  className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
                 >
                   Tham gia meeting →
                 </a>
@@ -620,7 +621,7 @@ export default function InterviewerDashboard() {
           </div>
 
           {interview.notes && (
-            <div className="text-xs text-gray-600 bg-yellow-50 border border-yellow-100 rounded p-2">
+            <div className="text-xs bg-yellow-50 border border-yellow-100 rounded p-2">
               <FileText className="h-3 w-3 inline mr-1 text-yellow-600" />
               {interview.notes}
             </div>
@@ -632,9 +633,9 @@ export default function InterviewerDashboard() {
               <Button
                 size="sm"
                 onClick={() => handleEvaluate(interview)}
-                className="flex-1 bg-gray-900 hover:bg-gray-800 text-white h-9"
+                className="flex-1 min-h-[40px]"
               >
-                <Star className="h-4 w-4 mr-1.5" />
+                <Star className="h-4 w-4 mr-2" />
                 Đánh giá
               </Button>
             )}
@@ -642,13 +643,13 @@ export default function InterviewerDashboard() {
               size="sm"
               variant="outline"
               onClick={() => handleViewHistory(interview)}
-              className={`${isPending ? 'flex-1' : 'w-full'} h-9 border-gray-300`}
+              className={`${isPending ? 'flex-1' : 'w-full'} min-h-[40px]`}
             >
-              <History className="h-4 w-4 mr-1.5" />
+              <History className="h-4 w-4 mr-2" />
               Lịch sử
             </Button>
           </div>
-        </div>
+        </CardContent>
       </Card>
     );
   };
@@ -665,124 +666,105 @@ export default function InterviewerDashboard() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      {/* Header - Vercel style */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900 tracking-tight">
-            Phỏng vấn của tôi
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {profile?.full_name || user?.email}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="h-9 border-gray-300 hover:bg-gray-50"
-        >
-          {refreshing ? (
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-          ) : (
-            <RefreshCw className="h-4 w-4 mr-2" />
-          )}
-          Làm mới
-        </Button>
-      </div>
-
-      {/* Stats Cards - Clean monochrome design */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-gray-200 rounded-lg p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Chờ đánh giá</p>
-              <p className="text-3xl font-semibold text-gray-900 mt-1">{stats.pending}</p>
-            </div>
-            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
-              <AlertCircle className="h-5 w-5 text-gray-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200 rounded-lg p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Hoàn thành</p>
-              <p className="text-3xl font-semibold text-gray-900 mt-1">{stats.completed}</p>
-            </div>
-            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5 text-gray-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200 rounded-lg p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">Tổng cộng</p>
-              <p className="text-3xl font-semibold text-gray-900 mt-1">{stats.total}</p>
-            </div>
-            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
-              <Star className="h-5 w-5 text-gray-600" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs - Clean design */}
-      <Tabs defaultValue="pending" className="space-y-6">
-        <TabsList className="bg-gray-100 p-1">
-          <TabsTrigger value="pending" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            Chờ đánh giá
-            {stats.pending > 0 && (
-              <span className="ml-2 bg-gray-900 text-white text-xs px-1.5 py-0.5 rounded-full">
-                {stats.pending}
-              </span>
+    <div className="space-y-6">
+      {/* Header - Standard PageHeader with red background */}
+      <PageHeader
+        title="Phỏng vấn của tôi"
+        description={`Xin chào, ${profile?.full_name || user?.email}`}
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="bg-white hover:bg-white/90 min-h-[40px]"
+          >
+            {refreshing ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-2" />
             )}
-          </TabsTrigger>
-          <TabsTrigger value="completed" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">
-            Đã hoàn thành
-          </TabsTrigger>
-        </TabsList>
+            Làm mới
+          </Button>
+        }
+      />
 
-        <TabsContent value="pending">
-          {interviews.length === 0 ? (
-            <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
-              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle2 className="h-6 w-6 text-gray-400" />
-              </div>
-              <h3 className="text-base font-medium text-gray-900 mb-1">Không có phỏng vấn nào</h3>
-              <p className="text-sm text-gray-500">
-                Bạn không có lịch phỏng vấn nào sắp tới
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {interviews.map((interview) => renderInterviewCard(interview, true))}
-            </div>
-          )}
-        </TabsContent>
+      <ResponsiveContainer>
+        {/* Stats Cards - Using StatsCard component */}
+        <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 3 }} className="mb-6">
+          <StatsCard
+            title="Chờ đánh giá"
+            value={stats.pending}
+            icon={<AlertCircle className="h-5 w-5" />}
+            description="Số buổi phỏng vấn đang chờ"
+          />
+          <StatsCard
+            title="Hoàn thành"
+            value={stats.completed}
+            icon={<CheckCircle2 className="h-5 w-5" />}
+            description="Số buổi đã đánh giá"
+          />
+          <StatsCard
+            title="Tổng cộng"
+            value={stats.total}
+            icon={<Star className="h-5 w-5" />}
+            description="Tổng số buổi phỏng vấn"
+          />
+        </ResponsiveGrid>
 
-        <TabsContent value="completed">
-          {completedInterviews.length === 0 ? (
-            <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
-              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <History className="h-6 w-6 text-gray-400" />
-              </div>
-              <h3 className="text-base font-medium text-gray-900 mb-1">Chưa có lịch sử</h3>
-              <p className="text-sm text-gray-500">
-                Bạn chưa hoàn thành phỏng vấn nào
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {completedInterviews.map((interview) => renderInterviewCard(interview, false))}
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+        {/* Tabs */}
+        <Tabs defaultValue="pending" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="pending">
+              Chờ đánh giá
+              {stats.pending > 0 && (
+                <Badge variant="default" className="ml-2">
+                  {stats.pending}
+                </Badge>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="completed">
+              Đã hoàn thành
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="pending">
+            {interviews.length === 0 ? (
+              <Card className="p-12 text-center">
+                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle2 className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <h3 className="text-base font-medium mb-1">Không có phỏng vấn nào</h3>
+                <p className="text-sm text-muted-foreground">
+                  Bạn không có lịch phỏng vấn nào sắp tới
+                </p>
+              </Card>
+            ) : (
+              <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
+                {interviews.map((interview) => renderInterviewCard(interview, true))}
+              </ResponsiveGrid>
+            )}
+          </TabsContent>
+
+          <TabsContent value="completed">
+            {completedInterviews.length === 0 ? (
+              <Card className="p-12 text-center">
+                <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                  <History className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <h3 className="text-base font-medium mb-1">Chưa có lịch sử</h3>
+                <p className="text-sm text-muted-foreground">
+                  Bạn chưa hoàn thành phỏng vấn nào
+                </p>
+              </Card>
+            ) : (
+              <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
+                {completedInterviews.map((interview) => renderInterviewCard(interview, false))}
+              </ResponsiveGrid>
+            )}
+          </TabsContent>
+        </Tabs>
+      </ResponsiveContainer>
 
       {/* Evaluation Dialog */}
       {selectedInterview && selectedInterview.candidates && (
