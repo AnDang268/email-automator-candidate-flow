@@ -552,28 +552,43 @@ export class InterviewSchedulingService {
         };
       }
 
-      // Check for duplicate interview schedules
-      console.log('[InterviewScheduling] Checking for duplicates...');
+      // Check for duplicate interview schedules and auto-cancel old ones
+      console.log('[InterviewScheduling] Checking for existing schedules...');
       const { data: existingSchedules, error: checkError } = await supabase
         .from('interview_schedules')
         .select('id, interview_round, scheduled_date, scheduled_time, status')
         .eq('candidate_id', input.candidateId)
         .eq('interview_round', input.interviewRound)
         .in('status', ['scheduled', 'confirmed', 'rescheduled'])
-        .limit(1);
+        .limit(10);
 
       if (checkError) {
-        console.warn('[InterviewScheduling] Error checking duplicates:', checkError);
+        console.warn('[InterviewScheduling] Error checking existing schedules:', checkError);
       } else if (existingSchedules && existingSchedules.length > 0) {
-        const existing = existingSchedules[0];
-        const existingDate = new Date(existing.scheduled_date).toLocaleDateString('vi-VN');
-        console.warn('[InterviewScheduling] Duplicate found:', existing);
-        return {
-          success: false,
-          error: `Ứng viên đã có lịch phỏng vấn ${input.interviewRound} vào ngày ${existingDate} lúc ${existing.scheduled_time} (trạng thái: ${existing.status}). Vui lòng hủy lịch cũ trước khi tạo mới.`
-        };
+        // Auto-cancel old schedules for the same round (reschedule flow)
+        console.log('[InterviewScheduling] Found existing schedules, auto-canceling:', existingSchedules);
+
+        for (const existing of existingSchedules) {
+          const { error: cancelError } = await supabase
+            .from('interview_schedules')
+            .update({
+              status: 'cancelled',
+              cancelled_at: new Date().toISOString(),
+              cancellation_reason: 'Automatically cancelled - rescheduled to new date/time'
+            })
+            .eq('id', existing.id);
+
+          if (cancelError) {
+            console.error('[InterviewScheduling] Error canceling old schedule:', cancelError);
+          } else {
+            const existingDate = new Date(existing.scheduled_date).toLocaleDateString('vi-VN');
+            console.log(`[InterviewScheduling] Cancelled old schedule: ${existingDate} ${existing.scheduled_time}`);
+          }
+        }
+
+        toast.info(`Đã tự động hủy ${existingSchedules.length} lịch phỏng vấn cũ cho ${input.interviewRound}`);
       }
-      console.log('[InterviewScheduling] No duplicates found');
+      console.log('[InterviewScheduling] Proceeding to create new schedule');
 
       // Create interview schedule record
       console.log('[InterviewScheduling] Inserting into database...');
