@@ -30,8 +30,8 @@ INSERT INTO calendar_events (
   visibility
 )
 SELECT
-  'Phỏng vấn: ' || COALESCE(c.full_name, 'Ứng viên') || ' - ' || COALESCE(c.position_applied, s.interview_round) as title,
-  'Phỏng vấn vòng ' || s.interview_round || ' cho vị trí ' || COALESCE(c.position_applied, 'N/A') as description,
+  'Phỏng vấn: ' || COALESCE(c.full_name, 'Ứng viên') || ' - ' || COALESCE(a.position, s.interview_round) as title,
+  'Phỏng vấn vòng ' || s.interview_round || ' cho vị trí ' || COALESCE(a.position, 'N/A') as description,
   'interview' as event_type,
   s.scheduled_date as start_date,
   s.scheduled_time as start_time,
@@ -64,6 +64,7 @@ SELECT
   'public' as visibility
 FROM interview_schedules s
 LEFT JOIN candidates c ON s.candidate_id = c.id
+LEFT JOIN applications a ON s.application_id = a.id
 LEFT JOIN calendar_events ce ON ce.interview_schedule_id = s.id
 WHERE ce.id IS NULL;  -- Only for schedules without calendar events
 

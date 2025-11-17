@@ -17,27 +17,27 @@
 CREATE OR REPLACE FUNCTION auto_create_calendar_event_for_interview()
 RETURNS TRIGGER AS $$
 DECLARE
-  candidate_record RECORD;
+  candidate_name TEXT;
+  position_name TEXT;
   event_title TEXT;
   event_description TEXT;
   created_event_id UUID;
 BEGIN
-  -- Get candidate info from candidates table
-  SELECT
-    full_name,
-    position_applied
-  INTO candidate_record
+  -- Get candidate name
+  SELECT full_name INTO candidate_name
   FROM candidates
   WHERE id = NEW.candidate_id;
 
-  -- Build event title and description
-  IF candidate_record IS NOT NULL THEN
-    event_title := 'Phỏng vấn: ' || COALESCE(candidate_record.full_name, 'Ứng viên') || ' - ' || COALESCE(candidate_record.position_applied, NEW.interview_round);
-    event_description := 'Phỏng vấn vòng ' || NEW.interview_round || ' cho vị trí ' || COALESCE(candidate_record.position_applied, 'N/A');
-  ELSE
-    event_title := 'Phỏng vấn: Ứng viên - ' || NEW.interview_round;
-    event_description := 'Phỏng vấn vòng ' || NEW.interview_round;
+  -- Get position from application if available
+  IF NEW.application_id IS NOT NULL THEN
+    SELECT position INTO position_name
+    FROM applications
+    WHERE id = NEW.application_id;
   END IF;
+
+  -- Build event title and description
+  event_title := 'Phỏng vấn: ' || COALESCE(candidate_name, 'Ứng viên') || ' - ' || COALESCE(position_name, NEW.interview_round);
+  event_description := 'Phỏng vấn vòng ' || NEW.interview_round || ' cho vị trí ' || COALESCE(position_name, 'N/A');
 
   -- Temporarily bypass RLS for this insert
   -- SECURITY DEFINER already runs with function owner's privileges
