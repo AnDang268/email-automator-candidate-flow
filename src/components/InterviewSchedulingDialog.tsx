@@ -41,9 +41,10 @@ interface InterviewSchedulingDialogProps {
   candidateId: string;
   candidateName: string;
   position: string;
-  currentStage: EvaluationStage;
-  nextStage: EvaluationStage;
+  currentStage: string; // Support dynamic stages from routing templates
+  nextStage: string; // Support dynamic stages from routing templates
   departmentId?: string;
+  routingTemplateId?: string; // Optional routing template ID for accurate interviewer selection
   onScheduled?: () => void;
   // Pre-fill from evaluation
   defaultDate?: Date;
@@ -82,6 +83,7 @@ export function InterviewSchedulingDialog({
   currentStage,
   nextStage,
   departmentId,
+  routingTemplateId,
   onScheduled,
   defaultDate,
   defaultInterviewerId
@@ -131,20 +133,24 @@ export function InterviewSchedulingDialog({
     if (open) {
       loadSuggestedInterviewers();
     }
-  }, [open, nextStage, departmentId]);
+  }, [open, nextStage, departmentId, routingTemplateId]);
 
   const loadSuggestedInterviewers = async () => {
     setLoadingInterviewers(true);
     try {
       console.log('[InterviewSchedulingDialog] Loading interviewers for:', {
         nextStage,
-        departmentId
+        departmentId,
+        routingTemplateId
       });
 
       // Call interviewSchedulingService.getSuggestedInterviewers()
+      // Now accepts any stage name (phone_interview, interview_r1, etc.)
+      // Pass routingTemplateId for accurate interviewer selection from routing template
       const result = await InterviewSchedulingService.getSuggestedInterviewers(
-        nextStage as 'interview_r1' | 'interview_r2',
-        departmentId
+        nextStage, // String stage name from routing templates
+        departmentId,
+        routingTemplateId || undefined // Pass routingTemplateId for department-specific rules
       );
 
       console.log('[InterviewSchedulingDialog] Service result:', {

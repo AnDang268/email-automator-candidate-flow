@@ -227,14 +227,102 @@ export class InterviewSchedulingService {
    * Get suggested interviewers for next round based on load balancing
    */
   static async getSuggestedInterviewers(
-    nextRound: 'interview_r1' | 'interview_r2',
-    departmentId?: string
+    nextRound: string, // Accept any stage name, not just interview_r1/r2
+    departmentId?: string,
+    routingTemplateId?: string // Add routing template ID for department-specific rules
   ): Promise<ServiceResult<InterviewerOption[]>> {
     try {
-      // Get current stage routing rules from database
-      const allRules = await this.loadRoutingRules();
-      const currentStage = nextRound === 'interview_r1' ? 'screening' : 'interview_r1';
-      const routingRule = allRules[currentStage];
+      console.log('[InterviewScheduling] Getting interviewers for stage:', nextRound, 'dept:', departmentId, 'template:', routingTemplateId);
+
+      // DIRECT QUERY: Get routing rule for the specific stage being scheduled
+      // Query by routing_template_id first (most specific), then fallback
+      let ruleData = null;
+      let ruleError = null;
+
+      // Try 1: Query by stage AND routing_template_id (most specific)
+      if (routingTemplateId) {
+        const result = await supabase
+          .from('interview_routing_rules')
+          .select('*')
+          .eq('stage', nextRound)
+          .eq('routing_template_id', routingTemplateId)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        ruleData = result.data;
+        ruleError = result.error;
+
+        if (ruleData) {
+          console.log('[InterviewScheduling] Found rule by template_id:', routingTemplateId);
+        }
+      }
+
+      // Try 2: Query by stage AND department_id
+      if (!ruleData && departmentId) {
+        const deptId = parseInt(String(departmentId));
+        const result = await supabase
+          .from('interview_routing_rules')
+          .select('*')
+          .eq('stage', nextRound)
+          .eq('department_id', deptId)
+          .eq('is_active', true)
+          .maybeSingle();
+
+        if (!result.error && result.data) {
+          ruleData = result.data;
+          console.log('[InterviewScheduling] Found rule by department_id:', deptId);
+        }
+      }
+
+      // Try 3: Query by stage only (get first one with assigned_interviewer_ids if possible)
+      if (!ruleData) {
+        const result = await supabase
+          .from('interview_routing_rules')
+          .select('*')
+          .eq('stage', nextRound)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+          .limit(10); // Get multiple to find one with assigned IDs
+
+        if (!result.error && result.data && result.data.length > 0) {
+          // Prefer rule with assigned_interviewer_ids
+          ruleData = result.data.find(r => r.assigned_interviewer_ids && r.assigned_interviewer_ids.length > 0)
+            || result.data[0];
+          console.log('[InterviewScheduling] Found rule by stage only, hasAssignedIds:', ruleData.assigned_interviewer_ids?.length > 0);
+        }
+      }
+
+      let routingRule: RoutingRule;
+
+      if (ruleError || !ruleData) {
+        console.warn(`[InterviewScheduling] No routing rule found for stage "${nextRound}", using defaults`);
+        // Create a default rule
+        routingRule = {
+          nextStage: null,
+          requiresInterviewer: true,
+          defaultRoles: ['hr', 'manager', 'interviewer'],
+          assignedInterviewerIds: [],
+          autoSelectFromPool: true
+        };
+      } else {
+        console.log('[InterviewScheduling] Using routing rule:', {
+          id: ruleData.id,
+          stage: ruleData.stage,
+          stage_name: ruleData.stage_name,
+          routing_template_id: ruleData.routing_template_id,
+          assigned_interviewer_ids: ruleData.assigned_interviewer_ids,
+          default_roles: ruleData.default_roles,
+          requires_interviewer: ruleData.requires_interviewer
+        });
+
+        routingRule = {
+          nextStage: ruleData.next_stage as EvaluationStage | null,
+          requiresInterviewer: ruleData.requires_interviewer,
+          defaultRoles: Array.isArray(ruleData.default_roles) ? ruleData.default_roles : [],
+          assignedInterviewerIds: Array.isArray(ruleData.assigned_interviewer_ids) ? ruleData.assigned_interviewer_ids : [],
+          autoSelectFromPool: ruleData.auto_select_from_pool ?? true
+        };
+      }
 
       if (!routingRule.requiresInterviewer) {
         return {
@@ -245,105 +333,106 @@ export class InterviewSchedulingService {
       }
 
       // Query company_contacts for potential interviewers
-      // First try with can_be_interviewer column (if migration applied)
       let contacts: any[] = [];
-      let queryError: any = null;
 
-      try {
-        let query = supabase
+      // PRIORITY 1: If routing rule has assigned_interviewer_ids, query directly by those IDs
+      if (routingRule.assignedInterviewerIds && routingRule.assignedInterviewerIds.length > 0) {
+        console.log('[InterviewScheduling] Querying by assigned_interviewer_ids:', routingRule.assignedInterviewerIds);
+
+        const { data: assignedContacts, error: assignedError } = await supabase
           .from('company_contacts')
-          .select(`
-            id,
-            employee_code,
-            full_name,
-            position_title,
-            position_code,
-            email,
-            phone,
-            extension,
-            department_id,
-            is_active,
-            can_be_interviewer
-          `)
-          .eq('is_active', true)
-          .eq('can_be_interviewer', true);
+          .select('*')
+          .in('id', routingRule.assignedInterviewerIds);
 
-        // Filter by department if specified
-        if (departmentId) {
-          query = query.eq('department_id', departmentId);
+        if (assignedError) {
+          console.warn('[InterviewScheduling] Error querying assigned interviewers:', assignedError);
+        } else if (assignedContacts && assignedContacts.length > 0) {
+          contacts = assignedContacts;
+          console.log('[InterviewScheduling] Found', contacts.length, 'assigned interviewers from routing rules');
         }
-
-        const result = await query;
-        contacts = result.data || [];
-        queryError = result.error;
-      } catch (err) {
-        console.warn('[InterviewScheduling] Query with can_be_interviewer failed, falling back:', err);
-        queryError = err;
       }
 
-      // Fallback: If can_be_interviewer column doesn't exist or query failed
-      // Query without that column - let routing template rules filter them later
-      if (queryError || contacts.length === 0) {
-        console.log('[InterviewScheduling] Fallback: querying all active contacts (will filter by routing template)');
+      // PRIORITY 2: If no assigned IDs or query failed, try general query
+      if (contacts.length === 0) {
+        console.log('[InterviewScheduling] No assigned interviewers, querying all contacts...');
 
-        let fallbackQuery = supabase
-          .from('company_contacts')
-          .select(`
-            id,
-            employee_code,
-            full_name,
-            position_title,
-            position_code,
-            email,
-            phone,
-            extension,
-            department_id,
-            is_active
-          `)
-          .eq('is_active', true);
+        let queryError: any = null;
 
-        // Filter by department if specified
-        if (departmentId) {
-          fallbackQuery = fallbackQuery.eq('department_id', departmentId);
+        try {
+          let query = supabase
+            .from('company_contacts')
+            .select('*')
+            .eq('is_active', true)
+            .eq('can_be_interviewer', true);
+
+          // Filter by department if specified
+          if (departmentId) {
+            query = query.eq('department_id', departmentId);
+          }
+
+          const result = await query;
+          contacts = result.data || [];
+          queryError = result.error;
+        } catch (err) {
+          console.warn('[InterviewScheduling] Query with can_be_interviewer failed, falling back:', err);
+          queryError = err;
         }
 
-        const fallbackResult = await fallbackQuery;
+        // Fallback: If can_be_interviewer column doesn't exist or query failed
+        if (queryError || contacts.length === 0) {
+          console.log('[InterviewScheduling] Fallback: querying all contacts');
 
-        if (fallbackResult.error) {
-          throw fallbackResult.error;
+          // Try basic query without column filters
+          const { data: allContacts, error: allError } = await supabase
+            .from('company_contacts')
+            .select('*');
+
+          if (allError) {
+            throw allError;
+          }
+
+          // Filter in JS
+          if (allContacts && allContacts.length > 0) {
+            const hasIsActive = 'is_active' in allContacts[0];
+            const hasIsInterviewer = 'is_interviewer' in allContacts[0];
+            const hasCanBeInterviewer = 'can_be_interviewer' in allContacts[0];
+
+            if (hasCanBeInterviewer && hasIsActive) {
+              contacts = allContacts.filter((c: any) => c.can_be_interviewer === true && c.is_active !== false);
+            } else if (hasIsInterviewer && hasIsActive) {
+              contacts = allContacts.filter((c: any) => c.is_interviewer === true && c.is_active !== false);
+            } else if (hasIsActive) {
+              contacts = allContacts.filter((c: any) => c.is_active !== false);
+            } else {
+              contacts = allContacts;
+            }
+
+            // Filter by department if specified
+            if (departmentId && contacts.length > 0) {
+              const deptIdNum = parseInt(String(departmentId));
+              contacts = contacts.filter((c: any) => c.department_id === deptIdNum || c.department_id === departmentId);
+            }
+          } else {
+            contacts = [];
+          }
+
+          console.log('[InterviewScheduling] Fallback found:', contacts.length, 'contacts');
         }
-
-        // Don't pre-filter here - let routing template rules (assignedInterviewerIds, defaultRoles) do the filtering
-        contacts = fallbackResult.data || [];
-
-        console.log('[InterviewScheduling] Fallback found:', contacts.length, 'active contacts for routing template filtering');
       }
 
       if (!contacts || contacts.length === 0) {
         return {
           success: false,
-          error: 'No available interviewers found',
+          error: 'No available interviewers found. Please check interview_routing_rules.assigned_interviewer_ids or company_contacts table.',
           data: []
         };
       }
 
-      // Priority 1: Filter by assigned interviewer pool if specified
+      // PRIORITY 3: If not using assigned pool, filter by default roles
       let filteredContacts = contacts;
-      if (routingRule.assignedInterviewerIds && routingRule.assignedInterviewerIds.length > 0) {
-        filteredContacts = contacts.filter(contact =>
-          routingRule.assignedInterviewerIds!.includes(contact.id)
-        );
+      const hasAssignedPool = routingRule.assignedInterviewerIds && routingRule.assignedInterviewerIds.length > 0;
 
-        console.log('[InterviewScheduling] Filtered by assigned pool:', {
-          poolSize: routingRule.assignedInterviewerIds.length,
-          matchedCount: filteredContacts.length,
-          poolIds: routingRule.assignedInterviewerIds
-        });
-      }
-
-      // Priority 2: Filter by position roles for this round (if pool filtering didn't narrow it down)
-      // More flexible matching: check both position_code and position_title
-      if (filteredContacts.length === 0 || !routingRule.assignedInterviewerIds || routingRule.assignedInterviewerIds.length === 0) {
+      if (!hasAssignedPool && routingRule.defaultRoles && routingRule.defaultRoles.length > 0) {
         filteredContacts = contacts.filter(contact => {
           const positionCode = contact.position_code?.toLowerCase() || '';
           const positionTitle = contact.position_title?.toLowerCase() || '';
@@ -363,10 +452,14 @@ export class InterviewSchedulingService {
           filteredCount: filteredContacts.length,
           routingRoles: routingRule.defaultRoles
         });
+
+        // If no one matches roles, use all contacts
+        if (filteredContacts.length === 0) {
+          filteredContacts = contacts;
+        }
       }
 
-      // If no one matches, use all available interviewers as fallback
-      const interviewerContacts = filteredContacts.length > 0 ? filteredContacts : contacts;
+      const interviewerContacts = filteredContacts;
 
       // Load balancing: Get pending interview count for each
       const interviewersWithLoad = await Promise.all(
@@ -377,19 +470,20 @@ export class InterviewSchedulingService {
             .eq('interviewer_id', contact.id)
             .in('status', ['scheduled', 'confirmed']);
 
+          // Handle both old and new schema
           const interviewer: InterviewerOption = {
             id: contact.id,
-            interviewer_code: contact.employee_code,
+            interviewer_code: contact.employee_code || contact.position_code || String(contact.id).substring(0, 8),
             full_name: contact.full_name,
-            position_title: contact.position_title,
+            position_title: contact.position_title || '',
             email: contact.email,
             phone: contact.phone || undefined,
             extension: contact.extension || undefined,
             department_id: contact.department_id || undefined,
-            department_name: (contact.departments as any)?.name,
+            department_name: (contact.departments as any)?.name || contact.department,
             department_code: (contact.departments as any)?.code,
-            can_send_emails: contact.can_send_emails || false,
-            can_be_hr_contact: contact.can_be_hr_contact || false,
+            can_send_emails: contact.can_send_emails ?? false,
+            can_be_hr_contact: contact.can_be_hr_contact ?? false,
             pendingInterviews: count || 0
           };
 

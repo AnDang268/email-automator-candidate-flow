@@ -47,6 +47,9 @@ export function CandidateEvaluationDialog({
   const [showInterviewScheduling, setShowInterviewScheduling] = useState(false);
   const [savedEvaluationId, setSavedEvaluationId] = useState<string | null>(null);
 
+  // Routing template context
+  const [routingTemplateId, setRoutingTemplateId] = useState<string | null>(null);
+
   // Dynamic stage options from routing template
   const [stageOptions, setStageOptions] = useState<StageOption[]>([]);
   const [isLoadingStages, setIsLoadingStages] = useState(true);
@@ -102,6 +105,14 @@ export function CandidateEvaluationDialog({
     setIsLoadingStages(true);
     try {
       console.log('📊 [EvaluationDialog] Loading stage options for candidate:', candidateId);
+
+      // First get the routing template to store template_id
+      const templateResult = await RoutingTemplateService.getCandidateRoutingTemplate(candidateId);
+      if (templateResult.success && templateResult.data) {
+        console.log('📊 [EvaluationDialog] Found routing template:', templateResult.data.name, 'ID:', templateResult.data.id);
+        setRoutingTemplateId(templateResult.data.id);
+      }
+
       const result = await RoutingTemplateService.getCandidateStageOptions(candidateId);
 
       if (result.success && result.data) {
@@ -604,6 +615,7 @@ export function CandidateEvaluationDialog({
         currentStage={evaluationStage}
         nextStage={stageOptions.find(s => s.value === evaluationStage)?.nextStage || 'interview_r1'}
         departmentId={departmentId}
+        routingTemplateId={routingTemplateId || undefined}
         onScheduled={() => {
           setShowInterviewScheduling(false);
           setSavedEvaluationId(null);
