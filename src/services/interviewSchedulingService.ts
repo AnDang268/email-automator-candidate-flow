@@ -588,7 +588,27 @@ export class InterviewSchedulingService {
         .select()
         .single();
 
-      if (createError) throw createError;
+      if (createError) {
+        console.error('[InterviewScheduling] Database insert error:', createError);
+
+        // Provide user-friendly error messages based on error type
+        let userMessage = 'Không thể tạo lịch phỏng vấn';
+
+        if (createError.code === '23514') {
+          // CHECK constraint violation
+          userMessage = `Lỗi ràng buộc dữ liệu: Vòng phỏng vấn "${input.interviewRound}" không hợp lệ. Vui lòng apply migration 20251117000002_fix_interview_round_constraint.sql để hỗ trợ các vòng tùy chỉnh.`;
+        } else if (createError.code === '42501') {
+          // RLS policy violation
+          userMessage = 'Bạn không có quyền tạo lịch phỏng vấn. Vui lòng kiểm tra role của bạn.';
+        } else if (createError.code === '23503') {
+          // Foreign key violation
+          userMessage = 'Dữ liệu tham chiếu không hợp lệ (ứng viên, người phỏng vấn không tồn tại).';
+        } else {
+          userMessage = `Lỗi database: ${createError.message} (${createError.code})`;
+        }
+
+        throw new Error(userMessage);
+      }
 
       // Update evaluation record if provided
       if (input.evaluationId) {
