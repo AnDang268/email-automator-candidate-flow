@@ -576,3 +576,50 @@ export const usePermissions = () => {
 };
 
 export default usePermissions;
+
+// UTILITY: Export all permission category keys for dynamic UI generation
+// When adding a new feature, add the category here and it will automatically appear everywhere
+export const getPermissionCategories = (): string[] => {
+  return [
+    'candidates',
+    'applications',
+    'users',
+    'email_templates',
+    'email_logs',
+    'reports',
+    'talent_pool',
+    'system',
+    'vote_show',
+    'email_automation',
+    'assets',
+    'contracts',
+    'network',
+    'user_resources',
+    'analytics',
+    'evaluation',
+    'calendar',
+    'routing_templates',
+    'master_data',
+    'google_sheets',
+    'excel_import',
+    'migrations',
+    'system_debug',
+  ];
+};
+
+// Generate a complete default permissions object with all categories
+export const generateCompletePermissions = (allTrue: boolean = false): UserPermissions => {
+  const categories = getPermissionCategories();
+  const perms: Record<string, Permission> = {};
+
+  categories.forEach(cat => {
+    perms[cat] = {
+      view: allTrue,
+      add: allTrue,
+      edit: allTrue,
+      delete: allTrue,
+    };
+  });
+
+  return perms as UserPermissions;
+};

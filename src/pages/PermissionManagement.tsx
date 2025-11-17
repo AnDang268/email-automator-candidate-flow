@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { usePermissions, Role, UserPermissions, Permission } from "@/hooks/usePermissions";
+import { usePermissions, Role, UserPermissions, Permission, getPermissionCategories, generateCompletePermissions } from "@/hooks/usePermissions";
 import { supabase } from "@/integrations/supabase/client";
 import { PermissionSystemHealthChecker } from "@/utils/permissionSystemHealth";
 import {
@@ -495,7 +495,7 @@ const PermissionManagement = () => {
     );
   };
 
-  // Enhanced permission change handler
+  // Enhanced permission change handler - supports all categories dynamically
   const handlePermissionChange = (
     resource: string,
     action: string,
@@ -504,31 +504,16 @@ const PermissionManagement = () => {
     console.log("🔄 Permission change:", { resource, action, value });
 
     setNewRoleData((prev) => {
-      // Create a default permissions structure
-      const defaultPermissions: UserPermissions = {
-        candidates: { view: false, add: false, edit: false, delete: false },
-        applications: { view: false, add: false, edit: false, delete: false },
-        users: { view: false, add: false, edit: false, delete: false },
-        email_templates: {
-          view: false,
-          add: false,
-          edit: false,
-          delete: false,
-        },
-        email_logs: { view: false, add: false, edit: false, delete: false },
-        reports: { view: false, add: false, edit: false, delete: false },
-        talent_pool: { view: false, add: false, edit: false, delete: false },
-        system: { view: false, add: false, edit: false, delete: false },
-        vote_show: { view: false, add: false, edit: false, delete: false },
-      };
+      // Use generateDefaultPermissions to ensure all categories exist
+      const defaultPermissions = generateDefaultPermissions();
 
       // Create a deep copy of current permissions
       const currentPermissions = prev.permissions || defaultPermissions;
-      
+
       // Ensure the resource exists in permissions
-      const resourcePermissions = currentPermissions[resource as keyof UserPermissions] || 
+      const resourcePermissions = currentPermissions[resource as keyof UserPermissions] ||
         { view: false, add: false, edit: false, delete: false };
-      
+
       const updatedPermissions = {
         ...currentPermissions,
         [resource]: {
@@ -548,6 +533,55 @@ const PermissionManagement = () => {
 
   // Admin check - allow hr_admin and super_admin to edit permissions
   const isAdmin = profile?.role_code === "super_admin" || profile?.role_code === "hr_admin";
+
+  // DYNAMIC: Auto-detect all permission categories from UserPermissions interface
+  // This mapping provides labels and icons for each category
+  const CATEGORY_LABELS: Record<string, { label: string; icon: string }> = {
+    candidates: { label: "Ứng viên", icon: "👥" },
+    applications: { label: "Đơn ứng tuyển", icon: "📋" },
+    users: { label: "Người dùng", icon: "👤" },
+    email_templates: { label: "Email Templates", icon: "📧" },
+    email_logs: { label: "Email Logs", icon: "📝" },
+    reports: { label: "Báo cáo", icon: "📊" },
+    talent_pool: { label: "Talent Pool", icon: "🎯" },
+    system: { label: "Hệ thống", icon: "⚙️" },
+    vote_show: { label: "Vote Show", icon: "🗳️" },
+    email_automation: { label: "Email Automation", icon: "🤖" },
+    assets: { label: "Tài sản", icon: "💼" },
+    contracts: { label: "Hợp đồng", icon: "📄" },
+    network: { label: "Network", icon: "🌐" },
+    user_resources: { label: "Tài nguyên User", icon: "📦" },
+    analytics: { label: "Analytics", icon: "📈" },
+    evaluation: { label: "Đánh giá", icon: "⭐" },
+    calendar: { label: "Lịch", icon: "📅" },
+    routing_templates: { label: "Routing Templates", icon: "🔀" },
+    master_data: { label: "Danh mục", icon: "🗂️" },
+    google_sheets: { label: "Google Sheets", icon: "📑" },
+    excel_import: { label: "Excel Import", icon: "📥" },
+    migrations: { label: "Migrations", icon: "🔄" },
+    system_debug: { label: "System Debug", icon: "🐛" },
+  };
+
+  // DYNAMIC: Get all categories directly from usePermissions utility
+  // When you add a new category in usePermissions.tsx, it will automatically appear here
+  const getAllPermissionCategories = useCallback(() => {
+    // Get categories from the single source of truth
+    const categoryKeys = getPermissionCategories();
+
+    // Map keys to objects with labels and icons
+    return categoryKeys.map(key => ({
+      key,
+      label: CATEGORY_LABELS[key]?.label || key.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase()),
+      icon: CATEGORY_LABELS[key]?.icon || "📁",
+    }));
+  }, []);
+
+  const ALL_PERMISSION_CATEGORIES = getAllPermissionCategories();
+
+  // Generate default permissions using the utility function
+  const generateDefaultPermissions = useCallback((): UserPermissions => {
+    return generateCompletePermissions(false);
+  }, []);
 
   // Health check and fix functions
   const handleHealthCheck = async () => {
@@ -757,62 +791,7 @@ const PermissionManagement = () => {
                         role_code: "",
                         role_name: "",
                         description: "",
-                        permissions: {
-                          candidates: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          applications: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          users: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          email_templates: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          email_logs: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          reports: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          talent_pool: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          system: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                          vote_show: {
-                            view: false,
-                            add: false,
-                            edit: false,
-                            delete: false,
-                          },
-                        },
+                        permissions: generateDefaultPermissions(),
                       });
                     }}
                     disabled={!isAdmin}
@@ -879,46 +858,39 @@ const PermissionManagement = () => {
                     </div>
 
                     <div className="space-y-4">
-                      <h4 className="font-semibold">Permissions</h4>
-                      <div className="grid gap-4">
-                        {[
-                          "candidates",
-                          "applications", 
-                          "users",
-                          "email_templates",
-                          "reports",
-                          "talent_pool",
-                          "system",
-                          "vote_show",
-                        ].map((resource) => (
-                          <Card key={resource}>
-                            <CardHeader className="pb-2">
-                              <CardTitle className="text-sm capitalize">
-                                {resource.replace("_", " ")}
+                      <h4 className="font-semibold">Permissions ({ALL_PERMISSION_CATEGORIES.length} nhóm quyền)</h4>
+                      <div className="grid gap-3 max-h-[400px] overflow-y-auto pr-2">
+                        {ALL_PERMISSION_CATEGORIES.map((category) => (
+                          <Card key={category.key} className="border-l-4 border-l-primary/30">
+                            <CardHeader className="pb-2 py-3">
+                              <CardTitle className="text-sm flex items-center gap-2">
+                                <span>{category.icon}</span>
+                                <span>{category.label}</span>
+                                <span className="text-xs text-muted-foreground">({category.key})</span>
                               </CardTitle>
                             </CardHeader>
-                            <CardContent>
-                              <div className="grid grid-cols-4 gap-2">
+                            <CardContent className="py-2">
+                              <div className="grid grid-cols-4 gap-3">
                                 {["view", "add", "edit", "delete"].map(
                                   (action) => (
                                     <div
                                       key={action}
                                       className="flex items-center space-x-2"
                                     >
-                                      <Label
-                                        htmlFor={`${resource}_${action}`}
-                                        className="text-xs"
-                                      >
-                                        {action}
-                                      </Label>
                                       <PermissionSwitch
-                                        resource={resource}
+                                        resource={category.key}
                                         action={action}
                                         permissions={
                                           newRoleData.permissions as UserPermissions || null
                                         }
                                         onChange={handlePermissionChange}
                                       />
+                                      <Label
+                                        htmlFor={`${category.key}_${action}`}
+                                        className="text-xs capitalize"
+                                      >
+                                        {action}
+                                      </Label>
                                     </div>
                                   ),
                                 )}
@@ -973,66 +945,25 @@ const PermissionManagement = () => {
                           size="sm"
                           onClick={() => {
                             setSelectedRole(role);
-                            const defaultPermissions: UserPermissions = {
-                              candidates: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              applications: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              users: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              email_templates: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              email_logs: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              reports: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              talent_pool: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              system: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                              vote_show: {
-                                view: false,
-                                add: false,
-                                edit: false,
-                                delete: false,
-                              },
-                            };
+                            // Merge existing role permissions with all default categories
+                            // This ensures new categories appear even if role doesn't have them yet
+                            const defaultPerms = generateDefaultPermissions();
+                            const existingPerms = role.permissions || {};
+                            const mergedPerms: Record<string, Permission> = { ...defaultPerms };
+
+                            // Override defaults with existing permissions
+                            Object.keys(existingPerms).forEach(key => {
+                              if (mergedPerms[key] && existingPerms[key as keyof UserPermissions]) {
+                                mergedPerms[key] = {
+                                  ...mergedPerms[key],
+                                  ...(existingPerms[key as keyof UserPermissions] as Permission)
+                                };
+                              }
+                            });
+
                             setNewRoleData({
                               ...role,
-                              permissions:
-                                role.permissions || defaultPermissions,
+                              permissions: mergedPerms as UserPermissions,
                             });
                             setIsEditRoleDialogOpen(true);
                           }}
