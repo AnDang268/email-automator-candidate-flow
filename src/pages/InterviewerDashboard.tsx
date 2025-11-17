@@ -513,8 +513,6 @@ export default function InterviewerDashboard() {
 
   const renderInterviewCard = (interview: InterviewSchedule, isPending: boolean = true) => {
     const candidate = interview.candidates;
-    if (!candidate) return null;
-
     const statusConfig = STATUS_CONFIG[interview.status] || STATUS_CONFIG.scheduled;
     const roundLabel = ROUND_LABELS[interview.interview_round] || interview.interview_round;
 
@@ -523,115 +521,138 @@ export default function InterviewerDashboard() {
                     profile?.role_code === 'hr_admin' ||
                     profile?.role_code === 'hr_staff';
 
+    // Fallback candidate info if not found
+    const candidateName = candidate?.full_name || 'Ứng viên không xác định';
+    const candidateEmail = candidate?.email || 'Không có email';
+    const candidatePhone = candidate?.phone || '';
+    const candidatePosition = candidate?.position_applied || 'Chưa xác định vị trí';
+
     return (
-      <Card key={interview.id} className="hover:shadow-md transition-shadow">
-        <CardContent className="p-4">
-          <div className="flex items-start justify-between mb-3">
-            <div>
-              <h3 className="font-semibold text-lg flex items-center gap-2">
-                <User className="h-5 w-5 text-blue-600" />
-                {candidate.full_name}
+      <Card key={interview.id} className="group bg-white border border-gray-200 rounded-lg overflow-hidden hover:border-gray-300 hover:shadow-lg transition-all duration-200">
+        {/* Header with candidate name - prominent display */}
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-3 border-b">
+          <div className="flex items-start justify-between">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-lg font-semibold text-gray-900 truncate flex items-center gap-2">
+                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
+                  <span className="text-white font-bold text-sm">
+                    {candidateName.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+                {candidateName}
               </h3>
-              <Badge variant="outline" className="mt-1">
+              <p className="text-sm text-gray-600 mt-1 font-medium">
+                {candidatePosition}
+              </p>
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <Badge className={statusConfig.color}>
+                {statusConfig.label}
+              </Badge>
+              <Badge variant="secondary" className="text-xs">
                 {roundLabel}
               </Badge>
             </div>
-            <Badge className={statusConfig.color}>
-              {statusConfig.label}
-            </Badge>
           </div>
+        </div>
 
+        <CardContent className="p-4 space-y-4">
           {/* Interviewer Info (for admin view) */}
           {isAdmin && interview.interviewer_name && (
-            <div className="bg-amber-50 p-2 rounded text-xs text-amber-800 mb-3">
-              <Award className="h-3 w-3 inline mr-1" />
-              <span className="font-medium">Người phỏng vấn:</span> {interview.interviewer_name}
-              {interview.interviewer_email && (
-                <span className="text-amber-600 ml-1">({interview.interviewer_email})</span>
-              )}
+            <div className="flex items-center gap-2 p-2 bg-amber-50 rounded-md border border-amber-100">
+              <Award className="h-4 w-4 text-amber-600 flex-shrink-0" />
+              <div className="text-sm">
+                <span className="font-medium text-amber-800">Người phỏng vấn:</span>
+                <span className="text-amber-700 ml-1">{interview.interviewer_name}</span>
+              </div>
             </div>
           )}
 
-          {/* Candidate Info */}
-          <div className="space-y-2 text-sm mb-4">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Mail className="h-4 w-4" />
-              <span>{candidate.email}</span>
+          {/* Candidate Contact Info */}
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              Thông tin liên hệ
+            </h4>
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm text-gray-700">
+                <Mail className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                <span className="truncate">{candidateEmail}</span>
+              </div>
+              {candidatePhone && (
+                <div className="flex items-center gap-2 text-sm text-gray-700">
+                  <Phone className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                  <span>{candidatePhone}</span>
+                </div>
+              )}
             </div>
-            {candidate.phone && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="h-4 w-4" />
-                <span>{candidate.phone}</span>
-              </div>
-            )}
-            {candidate.position_applied && (
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Briefcase className="h-4 w-4" />
-                <span>{candidate.position_applied}</span>
-              </div>
-            )}
           </div>
 
-          {/* Interview Details */}
-          <div className="bg-gray-50 p-3 rounded-lg space-y-2 text-sm mb-4">
-            <div className="flex items-center gap-2 font-medium">
-              <Calendar className="h-4 w-4 text-blue-600" />
-              <span>{formatInterviewTime(interview.scheduled_date, interview.scheduled_time)}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-gray-500" />
-              <span>{interview.duration_minutes} phút</span>
-            </div>
-            <div className="flex items-center gap-2">
-              {interview.location_type === 'google_meet' || interview.location_type === 'zoom' || interview.location_type === 'microsoft_teams' ? (
-                <Video className="h-4 w-4 text-purple-600" />
-              ) : (
-                <MapPin className="h-4 w-4 text-green-600" />
-              )}
-              <span>{interview.location}</span>
-            </div>
-            {interview.meeting_link && (
-              <div className="mt-2">
+          {/* Interview Schedule */}
+          <div className="space-y-2">
+            <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              Lịch phỏng vấn
+            </h4>
+            <div className="bg-gray-50 rounded-md p-3 space-y-2 border">
+              <div className="flex items-center gap-2 text-sm font-medium text-gray-900">
+                <Calendar className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                <span>{formatInterviewTime(interview.scheduled_date, interview.scheduled_time)}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <Clock className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                <span>Thời lượng: {interview.duration_minutes} phút</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                {interview.location_type === 'google_meet' || interview.location_type === 'zoom' || interview.location_type === 'microsoft_teams' ? (
+                  <Video className="h-4 w-4 text-purple-500 flex-shrink-0" />
+                ) : (
+                  <MapPin className="h-4 w-4 text-green-500 flex-shrink-0" />
+                )}
+                <span>{interview.location}</span>
+              </div>
+              {interview.meeting_link && (
                 <a
                   href={interview.meeting_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline text-xs break-all"
+                  className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 hover:underline mt-1"
                 >
-                  {interview.meeting_link}
+                  <Video className="h-3 w-3" />
+                  Tham gia cuộc họp
                 </a>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {interview.notes && (
-            <div className="bg-yellow-50 p-2 rounded text-xs text-yellow-800 mb-4">
+            <div className="bg-yellow-50 p-2 rounded-md text-xs text-yellow-800 border border-yellow-100">
               <FileText className="h-3 w-3 inline mr-1" />
-              {interview.notes}
+              <span className="font-medium">Ghi chú:</span> {interview.notes}
             </div>
           )}
 
           {/* Action Buttons */}
-          <div className="flex gap-2">
-            {isPending && (
+          <div className="flex gap-2 pt-2">
+            {isPending && candidate && (
               <Button
                 size="sm"
                 onClick={() => handleEvaluate(interview)}
-                className="flex-1 bg-blue-600 hover:bg-blue-700"
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
               >
-                <Star className="h-4 w-4 mr-1" />
-                Đánh giá
+                <Star className="h-4 w-4 mr-1.5" />
+                Đánh giá ứng viên
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleViewHistory(interview)}
-              className="flex-1"
-            >
-              <History className="h-4 w-4 mr-1" />
-              Lịch sử
-            </Button>
+            {candidate && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => handleViewHistory(interview)}
+                className={isPending ? "flex-1" : "w-full"}
+              >
+                <History className="h-4 w-4 mr-1.5" />
+                Xem lịch sử
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
