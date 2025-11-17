@@ -17,6 +17,9 @@
 -- Drop the restrictive INSERT policy
 DROP POLICY IF EXISTS "HR can create interview schedules" ON interview_schedules;
 
+-- Drop existing policy if it exists (to make migration idempotent)
+DROP POLICY IF EXISTS "Authenticated users can create interview schedules" ON interview_schedules;
+
 -- Create more permissive INSERT policy for all authenticated users
 CREATE POLICY "Authenticated users can create interview schedules"
   ON interview_schedules
