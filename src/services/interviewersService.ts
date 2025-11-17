@@ -122,6 +122,7 @@ export class InterviewersService extends BaseService {
           if (contactsError || !contactsData) {
             console.log('🔄 Fallback: Loading all contacts and filtering in JS');
 
+            // Query without ordering by sort_order (might not exist)
             let query = supabase
               .from('company_contacts')
               .select(`
@@ -137,46 +138,83 @@ export class InterviewersService extends BaseService {
               query = query.eq('department_id', departmentId);
             }
 
-            query = query.order('sort_order').order('full_name');
+            // Try to order, but don't fail if columns don't exist
+            try {
+              query = query.order('sort_order').order('full_name');
+            } catch {
+              query = query.order('full_name');
+            }
 
             const { data: allContacts, error: allError } = await query;
 
-            if (allError) throw allError;
+            if (allError) {
+              // If even basic query fails, try minimal query
+              console.warn('⚠️ Full query failed, trying minimal query:', allError);
+              const { data: minimalContacts, error: minimalError } = await supabase
+                .from('company_contacts')
+                .select('*')
+                .order('full_name');
 
-            // Filter in JS - check if columns exist
-            if (allContacts && allContacts.length > 0) {
-              const hasCanBeInterviewer = 'can_be_interviewer' in allContacts[0];
-              const hasIsActive = 'is_active' in allContacts[0];
+              if (minimalError) throw minimalError;
 
-              if (hasCanBeInterviewer && hasIsActive) {
-                contactsData = allContacts.filter(c => c.can_be_interviewer === true && c.is_active !== false);
-              } else if (hasIsActive) {
-                // If no can_be_interviewer, use all active contacts
-                contactsData = allContacts.filter(c => c.is_active !== false);
+              // Use minimal data
+              if (minimalContacts && minimalContacts.length > 0) {
+                const hasCanBeInterviewer = 'can_be_interviewer' in minimalContacts[0];
+                const hasIsInterviewer = 'is_interviewer' in minimalContacts[0];
+                const hasIsActive = 'is_active' in minimalContacts[0];
+
+                if (hasCanBeInterviewer && hasIsActive) {
+                  contactsData = minimalContacts.filter(c => c.can_be_interviewer === true && c.is_active !== false);
+                } else if (hasIsInterviewer && hasIsActive) {
+                  // Use old column name
+                  contactsData = minimalContacts.filter(c => c.is_interviewer === true && c.is_active !== false);
+                } else if (hasIsActive) {
+                  contactsData = minimalContacts.filter(c => c.is_active !== false);
+                } else {
+                  contactsData = minimalContacts;
+                }
               } else {
-                // Use all contacts
-                contactsData = allContacts;
+                contactsData = [];
               }
             } else {
-              contactsData = [];
+              // Filter in JS - check if columns exist
+              if (allContacts && allContacts.length > 0) {
+                const hasCanBeInterviewer = 'can_be_interviewer' in allContacts[0];
+                const hasIsInterviewer = 'is_interviewer' in allContacts[0];
+                const hasIsActive = 'is_active' in allContacts[0];
+
+                if (hasCanBeInterviewer && hasIsActive) {
+                  contactsData = allContacts.filter(c => c.can_be_interviewer === true && c.is_active !== false);
+                } else if (hasIsInterviewer && hasIsActive) {
+                  // Use old column name
+                  contactsData = allContacts.filter(c => c.is_interviewer === true && c.is_active !== false);
+                } else if (hasIsActive) {
+                  contactsData = allContacts.filter(c => c.is_active !== false);
+                } else {
+                  contactsData = allContacts;
+                }
+              } else {
+                contactsData = [];
+              }
             }
           }
 
           if (contactsData && contactsData.length > 0) {
             const contactInterviewers = contactsData.map(contact => ({
-              id: `CC_${contact.employee_code}`,
-              interviewer_code: contact.employee_code,
+              // Handle both old and new schema
+              id: `CC_${contact.employee_code || contact.position_code || contact.id}`,
+              interviewer_code: contact.employee_code || contact.position_code || String(contact.id).substring(0, 8),
               full_name: contact.full_name,
-              position_title: contact.position_title,
+              position_title: contact.position_title || '',
               email: contact.email,
               phone: contact.phone,
               extension: contact.extension,
               department_id: contact.department_id,
-              department_name: contact.departments?.name,
+              department_name: contact.departments?.name || contact.department,
               department_code: contact.departments?.code,
               source_table: 'company_contacts' as const,
-              can_send_emails: contact.can_send_emails,
-              can_be_hr_contact: contact.can_be_hr_contact,
+              can_send_emails: contact.can_send_emails ?? false,
+              can_be_hr_contact: contact.can_be_hr_contact ?? false,
               company_name: contact.company_name,
               company_logo_url: contact.company_logo_url,
               signature_html_template: contact.signature_html_template,
