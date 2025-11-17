@@ -143,14 +143,6 @@ export function InterviewSchedulingDialog({
     }
   }, [defaultInterviewerId]);
 
-  // Load suggested interviewers when dialog opens
-  useEffect(() => {
-    if (open) {
-      loadSuggestedInterviewers();
-      loadExistingInterviews();
-    }
-  }, [open, nextStage, departmentId, routingTemplateId]);
-
   // Load existing interviews for this candidate
   const loadExistingInterviews = async () => {
     setLoadingExisting(true);
@@ -173,6 +165,15 @@ export function InterviewSchedulingDialog({
       setLoadingExisting(false);
     }
   };
+
+  // Load suggested interviewers when dialog opens
+  useEffect(() => {
+    if (open) {
+      loadSuggestedInterviewers();
+      loadExistingInterviews();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, nextStage, departmentId, routingTemplateId, candidateId]);
 
   // Cancel an existing interview
   const handleCancelInterview = async (interviewId: string) => {
