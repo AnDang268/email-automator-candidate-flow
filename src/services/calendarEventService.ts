@@ -672,6 +672,25 @@ export class CalendarEventService {
     try {
       console.log('📅 Creating calendar event from interview:', interviewScheduleId);
 
+      // Check if calendar event already exists (created by database trigger)
+      const { data: existingEvent, error: checkError } = await supabase
+        .from('calendar_events')
+        .select('id, title, start_date, start_time')
+        .eq('interview_schedule_id', interviewScheduleId)
+        .eq('status', 'scheduled')
+        .single();
+
+      if (!checkError && existingEvent) {
+        console.log('✅ Calendar event already exists (created by trigger):', existingEvent.id);
+        return {
+          success: true,
+          data: existingEvent as CalendarEvent,
+          error: undefined
+        };
+      }
+
+      console.log('📝 No existing event found, creating new one...');
+
       // Get interview schedule details with candidate info
       const { data: interview, error: fetchError } = await supabase
         .from('interview_schedules')
@@ -699,7 +718,9 @@ export class CalendarEventService {
       // Map interview round to Vietnamese label
       const roundLabels = {
         interview_r1: 'Vòng 1',
-        interview_r2: 'Vòng 2'
+        interview_r2: 'Vòng 2',
+        phone_interview: 'Phỏng vấn điện thoại',
+        screening: 'Sàng lọc'
       };
       const roundLabel = roundLabels[interview.interview_round as keyof typeof roundLabels] || interview.interview_round;
 
