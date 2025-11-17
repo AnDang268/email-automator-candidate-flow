@@ -1057,7 +1057,7 @@ export default function EvaluationReport() {
                   placeholder="Nhập tên hoặc email..."
                   value={filters.search}
                   onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                  className="pl-10"
+                  className="pl-10 bg-gray-50 border-gray-200 focus:bg-white focus:border-gray-400 focus:ring-2 focus:ring-gray-200 transition-colors"
                 />
               </div>
             </div>
@@ -1237,10 +1237,10 @@ export default function EvaluationReport() {
                               aria-label={`Chọn đánh giá của ${evaluation.candidate_name}`}
                             />
                           </TableCell>
-                          <TableCell className="font-medium">
+                          <TableCell className="font-medium whitespace-nowrap">
                             {evaluation.candidate_name}
                           </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
+                          <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                             {evaluation.candidate_email}
                           </TableCell>
                           <TableCell>
