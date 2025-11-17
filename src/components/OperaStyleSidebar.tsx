@@ -225,11 +225,12 @@ const menuConfig = [
       },
       {
         title: "Danh mục",
-        url: "/master-data",
+        url: "/master-data-management",
         icon: Database,
         description: "Quản lý danh mục & email",
-        adminOnly: true,
-        color: "text-slate-600"
+        adminOnly: false,
+        color: "text-slate-600",
+        requirePermission: { resource: 'master_data' as keyof UserPermissions }
       },
       {
         title: "Google Sheets",
@@ -238,6 +239,22 @@ const menuConfig = [
         description: "Cấu hình đồng bộ Google Sheets",
         adminOnly: true,
         color: "text-emerald-600"
+      },
+      {
+        title: "Excel Import",
+        url: "/excel-import",
+        icon: FileText,
+        description: "Nhập dữ liệu hàng loạt từ Excel",
+        adminOnly: true,
+        color: "text-green-600"
+      },
+      {
+        title: "Voting Settings",
+        url: "/voting/settings",
+        icon: Settings,
+        description: "Cấu hình rules và settings voting",
+        adminOnly: true,
+        color: "text-pink-600"
       }
     ]
   }
