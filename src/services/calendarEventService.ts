@@ -138,7 +138,7 @@ export class CalendarEventService {
       }
 
       // Prepare event data
-      const eventData = {
+      const eventData: Record<string, unknown> = {
         title: event.title,
         description: event.description,
         event_type: event.event_type,
@@ -160,6 +160,11 @@ export class CalendarEventService {
         related_entity_id: event.related_entity_id,
         created_by: user.id
       };
+
+      // Map related_entity_id to specific foreign key columns
+      if (event.related_entity_type === 'interview_schedule' && event.related_entity_id) {
+        eventData.interview_schedule_id = event.related_entity_id;
+      }
 
       // Insert into database
       const { data: createdEvent, error: dbError } = await supabase
@@ -671,6 +676,18 @@ export class CalendarEventService {
   ): Promise<{ success: boolean; data?: CalendarEvent; error?: string }> {
     try {
       console.log('📅 Creating calendar event from interview:', interviewScheduleId);
+
+      // Check if calendar event already exists (may have been created by database trigger)
+      const { data: existingEvent } = await supabase
+        .from('calendar_events')
+        .select('*')
+        .eq('interview_schedule_id', interviewScheduleId)
+        .single();
+
+      if (existingEvent) {
+        console.log('✅ Calendar event already exists (created by database trigger):', existingEvent.id);
+        return { success: true, data: existingEvent as CalendarEvent };
+      }
 
       // Get interview schedule details with candidate info
       const { data: interview, error: fetchError } = await supabase
