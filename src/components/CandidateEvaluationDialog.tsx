@@ -182,7 +182,7 @@ export function CandidateEvaluationDialog({
         .from('profiles')
         .select('full_name, role')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
       // Map profile role to valid evaluator_role
       // Valid values: 'hr', 'interviewer', 'manager', 'director'
