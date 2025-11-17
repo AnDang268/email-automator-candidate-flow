@@ -147,6 +147,8 @@ export function InterviewSchedulingDialog({
   const loadExistingInterviews = async () => {
     setLoadingExisting(true);
     try {
+      console.log('[InterviewSchedulingDialog] Loading existing interviews for candidate:', candidateId);
+
       const { data, error } = await supabase
         .from('interview_schedules')
         .select('id, interview_round, scheduled_date, scheduled_time, interviewer_name, status')
@@ -155,12 +157,14 @@ export function InterviewSchedulingDialog({
         .order('scheduled_date', { ascending: true });
 
       if (error) {
-        console.error('Error loading existing interviews:', error);
+        console.error('[InterviewSchedulingDialog] Error loading existing interviews:', error);
+        toast.error('Không thể tải danh sách lịch phỏng vấn hiện có');
       } else {
+        console.log('[InterviewSchedulingDialog] Found existing interviews:', data);
         setExistingInterviews(data || []);
       }
     } catch (error) {
-      console.error('Error loading existing interviews:', error);
+      console.error('[InterviewSchedulingDialog] Exception loading existing interviews:', error);
     } finally {
       setLoadingExisting(false);
     }
