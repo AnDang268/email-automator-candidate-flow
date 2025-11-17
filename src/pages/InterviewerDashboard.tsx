@@ -52,6 +52,8 @@ interface InterviewSchedule {
   meeting_link?: string;
   status: string;
   notes?: string;
+  interviewer_name?: string;
+  interviewer_email?: string;
   candidates?: {
     id: string;
     full_name: string;
@@ -112,6 +114,18 @@ export default function InterviewerDashboard() {
     setLoading(true);
     try {
       console.log('🔍 [InterviewerDashboard] Finding company contact for user:', user?.email);
+      console.log('🔍 [InterviewerDashboard] User role:', profile?.role_code);
+
+      // Check if user is admin - admin sees all interviews
+      const isAdmin = profile?.role_code === 'super_admin' ||
+                      profile?.role_code === 'hr_admin' ||
+                      profile?.role_code === 'hr_staff';
+
+      if (isAdmin) {
+        console.log('👑 [InterviewerDashboard] User is admin, loading all interviews');
+        await loadAllInterviews();
+        return;
+      }
 
       // Method 1: Try to find company contact by email
       let contactId: string | null = null;
@@ -159,6 +173,102 @@ export default function InterviewerDashboard() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Load all interviews for admin users
+  const loadAllInterviews = async () => {
+    try {
+      console.log('📋 [InterviewerDashboard] Loading ALL interviews (admin mode)');
+
+      // Get all pending interviews
+      const { data: pendingData, error: pendingError } = await supabase
+        .from('interview_schedules')
+        .select('*')
+        .in('status', ['scheduled', 'confirmed'])
+        .gte('scheduled_date', new Date().toISOString().split('T')[0])
+        .order('scheduled_date', { ascending: true });
+
+      if (pendingError) {
+        console.error('❌ Pending query error:', pendingError);
+        throw pendingError;
+      }
+
+      console.log('✅ [InterviewerDashboard] All pending interviews:', pendingData?.length);
+
+      // Fetch candidate details for each interview
+      const pendingWithCandidates = await Promise.all(
+        (pendingData || []).map(async (interview) => {
+          const { data: candidate } = await supabase
+            .from('candidates')
+            .select('id, full_name, email, phone, position_applied')
+            .eq('id', interview.candidate_id)
+            .maybeSingle();
+
+          return {
+            ...interview,
+            candidates: candidate || {
+              id: interview.candidate_id,
+              full_name: 'Không tìm thấy',
+              email: '',
+              phone: '',
+              position_applied: ''
+            }
+          };
+        })
+      );
+
+      setInterviews(pendingWithCandidates);
+
+      // Get all completed interviews
+      const { data: completedData, error: completedError } = await supabase
+        .from('interview_schedules')
+        .select('*')
+        .eq('status', 'completed')
+        .order('completed_at', { ascending: false })
+        .limit(50);
+
+      if (completedError) {
+        console.error('❌ Completed query error:', completedError);
+        throw completedError;
+      }
+
+      console.log('✅ [InterviewerDashboard] All completed interviews:', completedData?.length);
+
+      // Fetch candidate details for completed interviews
+      const completedWithCandidates = await Promise.all(
+        (completedData || []).map(async (interview) => {
+          const { data: candidate } = await supabase
+            .from('candidates')
+            .select('id, full_name, email, phone, position_applied')
+            .eq('id', interview.candidate_id)
+            .maybeSingle();
+
+          return {
+            ...interview,
+            candidates: candidate || {
+              id: interview.candidate_id,
+              full_name: 'Không tìm thấy',
+              email: '',
+              phone: '',
+              position_applied: ''
+            }
+          };
+        })
+      );
+
+      setCompletedInterviews(completedWithCandidates);
+
+      // Update stats
+      setStats({
+        pending: pendingWithCandidates.length,
+        completed: completedWithCandidates.length,
+        total: pendingWithCandidates.length + completedWithCandidates.length
+      });
+
+    } catch (error) {
+      console.error('❌ [InterviewerDashboard] Error loading all interviews:', error);
+      throw error;
     }
   };
 
@@ -353,7 +463,14 @@ export default function InterviewerDashboard() {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      if (companyContactId) {
+      // Check if user is admin
+      const isAdmin = profile?.role_code === 'super_admin' ||
+                      profile?.role_code === 'hr_admin' ||
+                      profile?.role_code === 'hr_staff';
+
+      if (isAdmin) {
+        await loadAllInterviews();
+      } else if (companyContactId) {
         await loadInterviews(companyContactId);
       } else if (user?.email) {
         await loadInterviewsByEmail(user.email);
@@ -401,6 +518,11 @@ export default function InterviewerDashboard() {
     const statusConfig = STATUS_CONFIG[interview.status] || STATUS_CONFIG.scheduled;
     const roundLabel = ROUND_LABELS[interview.interview_round] || interview.interview_round;
 
+    // Check if user is admin
+    const isAdmin = profile?.role_code === 'super_admin' ||
+                    profile?.role_code === 'hr_admin' ||
+                    profile?.role_code === 'hr_staff';
+
     return (
       <Card key={interview.id} className="hover:shadow-md transition-shadow">
         <CardContent className="p-4">
@@ -418,6 +540,17 @@ export default function InterviewerDashboard() {
               {statusConfig.label}
             </Badge>
           </div>
+
+          {/* Interviewer Info (for admin view) */}
+          {isAdmin && interview.interviewer_name && (
+            <div className="bg-amber-50 p-2 rounded text-xs text-amber-800 mb-3">
+              <Award className="h-3 w-3 inline mr-1" />
+              <span className="font-medium">Người phỏng vấn:</span> {interview.interviewer_name}
+              {interview.interviewer_email && (
+                <span className="text-amber-600 ml-1">({interview.interviewer_email})</span>
+              )}
+            </div>
+          )}
 
           {/* Candidate Info */}
           <div className="space-y-2 text-sm mb-4">
