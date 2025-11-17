@@ -237,10 +237,44 @@ export const usePermissions = () => {
         console.warn("Roles table not available, using fallback permissions:", roleError);
       }
 
-      // If we have role data with permissions, use it
+      // If we have role data with permissions, merge with defaults
       if (roleData?.permissions) {
         setRole(roleData);
-        setPermissions(roleData.permissions as UserPermissions);
+        // Merge database permissions with default permissions to ensure all categories exist
+        const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
+        const dbPerms = roleData.permissions as Partial<UserPermissions>;
+
+        // Deep merge: use database permissions where available, fallback to defaults
+        const mergedPermissions: UserPermissions = {
+          ...defaultPerms,
+          ...dbPerms,
+          // Ensure nested permission objects are properly merged
+          candidates: { ...defaultPerms.candidates, ...(dbPerms.candidates || {}) },
+          applications: { ...defaultPerms.applications, ...(dbPerms.applications || {}) },
+          users: { ...defaultPerms.users, ...(dbPerms.users || {}) },
+          email_templates: { ...defaultPerms.email_templates, ...(dbPerms.email_templates || {}) },
+          email_logs: { ...defaultPerms.email_logs, ...(dbPerms.email_logs || {}) },
+          reports: { ...defaultPerms.reports, ...(dbPerms.reports || {}) },
+          talent_pool: { ...defaultPerms.talent_pool, ...(dbPerms.talent_pool || {}) },
+          system: { ...defaultPerms.system, ...(dbPerms.system || {}) },
+          vote_show: { ...defaultPerms.vote_show, ...(dbPerms.vote_show || {}) },
+          email_automation: { ...defaultPerms.email_automation, ...(dbPerms.email_automation || {}) },
+          assets: { ...defaultPerms.assets, ...(dbPerms.assets || {}) },
+          contracts: { ...defaultPerms.contracts, ...(dbPerms.contracts || {}) },
+          network: { ...defaultPerms.network, ...(dbPerms.network || {}) },
+          user_resources: { ...defaultPerms.user_resources, ...(dbPerms.user_resources || {}) },
+          analytics: { ...defaultPerms.analytics, ...(dbPerms.analytics || {}) },
+          evaluation: { ...defaultPerms.evaluation, ...(dbPerms.evaluation || {}) },
+          calendar: { ...defaultPerms.calendar, ...(dbPerms.calendar || {}) },
+          routing_templates: { ...defaultPerms.routing_templates, ...(dbPerms.routing_templates || {}) },
+          master_data: { ...defaultPerms.master_data, ...(dbPerms.master_data || {}) },
+          google_sheets: { ...defaultPerms.google_sheets, ...(dbPerms.google_sheets || {}) },
+          excel_import: { ...defaultPerms.excel_import, ...(dbPerms.excel_import || {}) },
+          migrations: { ...defaultPerms.migrations, ...(dbPerms.migrations || {}) },
+          system_debug: { ...defaultPerms.system_debug, ...(dbPerms.system_debug || {}) },
+        };
+
+        setPermissions(mergedPermissions);
         return;
       }
 
