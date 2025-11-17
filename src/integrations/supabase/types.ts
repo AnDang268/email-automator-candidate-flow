@@ -418,6 +418,157 @@ export type Database = {
           },
         ]
       }
+      calendar_events: {
+        Row: {
+          id: string
+          title: string
+          description: string | null
+          event_type: string
+          start_date: string
+          start_time: string | null
+          end_date: string
+          end_time: string | null
+          all_day: boolean | null
+          timezone: string | null
+          location: string | null
+          location_type: string | null
+          meeting_link: string | null
+          meeting_room_id: string | null
+          organizer_id: string | null
+          organizer_name: string | null
+          organizer_email: string | null
+          attendees: Json | null
+          related_entity_type: string | null
+          related_entity_id: string | null
+          interview_schedule_id: string | null
+          candidate_id: string | null
+          application_id: string | null
+          is_recurring: boolean | null
+          recurrence_rule: string | null
+          recurrence_end_date: string | null
+          reminders: Json | null
+          google_calendar_id: string | null
+          google_event_id: string | null
+          sync_status: string | null
+          last_synced_at: string | null
+          sync_error: string | null
+          status: string | null
+          visibility: string | null
+          notes: string | null
+          tags: string[] | null
+          custom_fields: Json | null
+          created_by: string | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          title: string
+          description?: string | null
+          event_type: string
+          start_date: string
+          start_time?: string | null
+          end_date: string
+          end_time?: string | null
+          all_day?: boolean | null
+          timezone?: string | null
+          location?: string | null
+          location_type?: string | null
+          meeting_link?: string | null
+          meeting_room_id?: string | null
+          organizer_id?: string | null
+          organizer_name?: string | null
+          organizer_email?: string | null
+          attendees?: Json | null
+          related_entity_type?: string | null
+          related_entity_id?: string | null
+          interview_schedule_id?: string | null
+          candidate_id?: string | null
+          application_id?: string | null
+          is_recurring?: boolean | null
+          recurrence_rule?: string | null
+          recurrence_end_date?: string | null
+          reminders?: Json | null
+          google_calendar_id?: string | null
+          google_event_id?: string | null
+          sync_status?: string | null
+          last_synced_at?: string | null
+          sync_error?: string | null
+          status?: string | null
+          visibility?: string | null
+          notes?: string | null
+          tags?: string[] | null
+          custom_fields?: Json | null
+          created_by?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          title?: string
+          description?: string | null
+          event_type?: string
+          start_date?: string
+          start_time?: string | null
+          end_date?: string
+          end_time?: string | null
+          all_day?: boolean | null
+          timezone?: string | null
+          location?: string | null
+          location_type?: string | null
+          meeting_link?: string | null
+          meeting_room_id?: string | null
+          organizer_id?: string | null
+          organizer_name?: string | null
+          organizer_email?: string | null
+          attendees?: Json | null
+          related_entity_type?: string | null
+          related_entity_id?: string | null
+          interview_schedule_id?: string | null
+          candidate_id?: string | null
+          application_id?: string | null
+          is_recurring?: boolean | null
+          recurrence_rule?: string | null
+          recurrence_end_date?: string | null
+          reminders?: Json | null
+          google_calendar_id?: string | null
+          google_event_id?: string | null
+          sync_status?: string | null
+          last_synced_at?: string | null
+          sync_error?: string | null
+          status?: string | null
+          visibility?: string | null
+          notes?: string | null
+          tags?: string[] | null
+          custom_fields?: Json | null
+          created_by?: string | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_events_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_events_interview_schedule_id_fkey"
+            columns: ["interview_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "interview_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       candidate_sources: {
         Row: {
           code: string
@@ -986,6 +1137,121 @@ export type Database = {
             columns: ["department_id"]
             isOneToOne: false
             referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interview_schedules: {
+        Row: {
+          id: string
+          candidate_id: string
+          application_id: string | null
+          evaluation_id: string | null
+          interview_round: string
+          scheduled_date: string
+          scheduled_time: string
+          duration_minutes: number | null
+          location_type: string
+          location: string
+          meeting_link: string | null
+          interviewer_id: string | null
+          interviewer_name: string
+          interviewer_email: string
+          interviewer_phone: string | null
+          interviewer_role: string | null
+          status: string
+          invitation_sent_at: string | null
+          reminder_sent_at: string | null
+          confirmed_at: string | null
+          completed_at: string | null
+          cancelled_at: string | null
+          notes: string | null
+          cancellation_reason: string | null
+          reschedule_count: number | null
+          created_at: string | null
+          updated_at: string | null
+          created_by: string | null
+        }
+        Insert: {
+          id?: string
+          candidate_id: string
+          application_id?: string | null
+          evaluation_id?: string | null
+          interview_round: string
+          scheduled_date: string
+          scheduled_time: string
+          duration_minutes?: number | null
+          location_type?: string
+          location: string
+          meeting_link?: string | null
+          interviewer_id?: string | null
+          interviewer_name: string
+          interviewer_email: string
+          interviewer_phone?: string | null
+          interviewer_role?: string | null
+          status?: string
+          invitation_sent_at?: string | null
+          reminder_sent_at?: string | null
+          confirmed_at?: string | null
+          completed_at?: string | null
+          cancelled_at?: string | null
+          notes?: string | null
+          cancellation_reason?: string | null
+          reschedule_count?: number | null
+          created_at?: string | null
+          updated_at?: string | null
+          created_by?: string | null
+        }
+        Update: {
+          id?: string
+          candidate_id?: string
+          application_id?: string | null
+          evaluation_id?: string | null
+          interview_round?: string
+          scheduled_date?: string
+          scheduled_time?: string
+          duration_minutes?: number | null
+          location_type?: string
+          location?: string
+          meeting_link?: string | null
+          interviewer_id?: string | null
+          interviewer_name?: string
+          interviewer_email?: string
+          interviewer_phone?: string | null
+          interviewer_role?: string | null
+          status?: string
+          invitation_sent_at?: string | null
+          reminder_sent_at?: string | null
+          confirmed_at?: string | null
+          completed_at?: string | null
+          cancelled_at?: string | null
+          notes?: string | null
+          cancellation_reason?: string | null
+          reschedule_count?: number | null
+          created_at?: string | null
+          updated_at?: string | null
+          created_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interview_schedules_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "candidates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interview_schedules_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interview_schedules_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: false
+            referencedRelation: "candidate_evaluations"
             referencedColumns: ["id"]
           },
         ]
