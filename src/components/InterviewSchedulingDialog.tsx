@@ -390,7 +390,13 @@ export function InterviewSchedulingDialog({
         </DialogHeader>
 
         {/* Existing Interviews Warning */}
-        {existingInterviews.length > 0 && (
+        {loadingExisting && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground my-4">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Đang kiểm tra lịch phỏng vấn hiện có...
+          </div>
+        )}
+        {!loadingExisting && existingInterviews.length > 0 && (
           <Alert variant="destructive" className="my-4">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
