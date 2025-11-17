@@ -86,6 +86,14 @@ const menuConfig = [
         description: "Lịch phỏng vấn, cuộc họp và sự kiện",
         adminOnly: false,
         color: "text-teal-600"
+      },
+      {
+        title: "Phỏng vấn của tôi",
+        url: "/my-interviews",
+        icon: UserCog,
+        description: "Xem và đánh giá các buổi phỏng vấn được giao",
+        adminOnly: false,
+        color: "text-amber-600"
       }
     ]
   },
