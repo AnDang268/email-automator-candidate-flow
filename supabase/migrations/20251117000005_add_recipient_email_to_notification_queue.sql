@@ -37,6 +37,18 @@ ALTER TABLE notification_queue
 ALTER TABLE notification_queue
   ADD COLUMN IF NOT EXISTS sender_name TEXT;
 
+-- Add notification_type column if it doesn't exist
+ALTER TABLE notification_queue
+  ADD COLUMN IF NOT EXISTS notification_type TEXT;
+
+-- Add variables/metadata column if it doesn't exist
+ALTER TABLE notification_queue
+  ADD COLUMN IF NOT EXISTS variables JSONB;
+
+-- Add metadata column if it doesn't exist
+ALTER TABLE notification_queue
+  ADD COLUMN IF NOT EXISTS metadata JSONB;
+
 -- Add index for faster lookups by recipient
 CREATE INDEX IF NOT EXISTS idx_notification_queue_recipient_email
   ON notification_queue(recipient_email)
