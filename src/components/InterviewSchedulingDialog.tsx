@@ -143,14 +143,6 @@ export function InterviewSchedulingDialog({
     }
   }, [defaultInterviewerId]);
 
-  // Load suggested interviewers when dialog opens
-  useEffect(() => {
-    if (open) {
-      loadSuggestedInterviewers();
-      loadExistingInterviews();
-    }
-  }, [open, nextStage, departmentId, routingTemplateId]);
-
   // Load existing interviews for this candidate
   const loadExistingInterviews = async () => {
     setLoadingExisting(true);
@@ -173,6 +165,15 @@ export function InterviewSchedulingDialog({
       setLoadingExisting(false);
     }
   };
+
+  // Load suggested interviewers when dialog opens
+  useEffect(() => {
+    if (open) {
+      loadSuggestedInterviewers();
+      loadExistingInterviews();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, nextStage, departmentId, routingTemplateId, candidateId]);
 
   // Cancel an existing interview
   const handleCancelInterview = async (interviewId: string) => {
@@ -389,7 +390,13 @@ export function InterviewSchedulingDialog({
         </DialogHeader>
 
         {/* Existing Interviews Warning */}
-        {existingInterviews.length > 0 && (
+        {loadingExisting && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground my-4">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Đang kiểm tra lịch phỏng vấn hiện có...
+          </div>
+        )}
+        {!loadingExisting && existingInterviews.length > 0 && (
           <Alert variant="destructive" className="my-4">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
