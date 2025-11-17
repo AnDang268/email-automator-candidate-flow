@@ -216,10 +216,10 @@ export function InterviewSchedulingDialog({
       const interviewer = interviewers.find(i => i.id === selectedInterviewer);
       if (!interviewer) throw new Error('Interviewer not found');
 
-      // Get candidate email
+      // Get candidate email and phone
       const { data: candidateData } = await supabase
         .from('candidates')
-        .select('email')
+        .select('email, phone')
         .eq('id', candidateId)
         .single();
 
@@ -232,8 +232,9 @@ export function InterviewSchedulingDialog({
         candidateId,
         candidateName,
         candidateEmail: candidateData.email,
+        candidatePhone: candidateData.phone || undefined,
         position,
-        interviewRound: nextStage as 'interview_r1' | 'interview_r2',
+        interviewRound: nextStage, // Now supports any stage from routing templates
         scheduledDate: selectedDate,
         scheduledTime: selectedTime,
         durationMinutes: parseInt(duration),
@@ -257,7 +258,7 @@ export function InterviewSchedulingDialog({
         throw new Error(result.error || 'Failed to schedule interview');
       }
 
-      toast.success(`Đã lên lịch phỏng vấn ${STAGE_LABELS[nextStage]}`);
+      toast.success(`Đã lên lịch phỏng vấn ${STAGE_LABELS[nextStage as EvaluationStage] || nextStage}`);
 
       // Show email notification status
       const emailsSent = [];
@@ -302,7 +303,7 @@ export function InterviewSchedulingDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Lên lịch {STAGE_LABELS[nextStage]}</DialogTitle>
+          <DialogTitle>Lên lịch {STAGE_LABELS[nextStage as EvaluationStage] || nextStage}</DialogTitle>
           <DialogDescription>
             Ứng viên: <strong>{candidateName}</strong> | Vị trí: <strong>{position}</strong>
           </DialogDescription>
