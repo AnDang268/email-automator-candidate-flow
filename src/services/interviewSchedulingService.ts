@@ -21,7 +21,7 @@ export interface InterviewSchedule {
   application_id?: string;
   evaluation_id?: string;
 
-  interview_round: 'interview_r1' | 'interview_r2';
+  interview_round: string; // Now supports dynamic stages from routing templates
   scheduled_date: string; // Date
   scheduled_time: string; // Time
   duration_minutes: number;
@@ -73,11 +73,12 @@ export interface CreateInterviewScheduleInput {
   candidateId: string;
   candidateName: string;
   candidateEmail: string;
+  candidatePhone?: string;
   position: string;
   applicationId?: string;
   evaluationId?: string;
 
-  interviewRound: 'interview_r1' | 'interview_r2';
+  interviewRound: string; // Now supports dynamic stages from routing templates
   scheduledDate: Date;
   scheduledTime: string;
   durationMinutes: number;
@@ -665,7 +666,15 @@ export class InterviewSchedulingService {
       });
 
       // Convert interview round to Vietnamese
-      const interviewRoundLabel = input.interviewRound === 'interview_r1' ? 'Vòng 1' : 'Vòng 2';
+      const roundLabels: Record<string, string> = {
+        'screening': 'Sàng lọc',
+        'phone_interview': 'Phỏng vấn điện thoại',
+        'interview_r1': 'Vòng 1',
+        'interview_r2': 'Vòng 2',
+        'technical_test': 'Kiểm tra kỹ thuật',
+        'final_decision': 'Quyết định cuối cùng'
+      };
+      const interviewRoundLabel = roundLabels[input.interviewRound] || input.interviewRound;
 
       // Get HR contact info
       const { data: hrProfile } = await supabase
