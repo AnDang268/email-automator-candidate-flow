@@ -78,6 +78,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
 // TEMPORARILY DISABLED: Causing bundling errors
 // import { ImportButton, ExportButton } from '@/components/ImportExport';
 // import { contractsImportConfig } from '@/config/unifiedImportConfigs';
@@ -152,6 +153,7 @@ const defaultFormData: FormData = {
 export const ContractsManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { can } = usePermissions();
 
   // Contract State
   const [contracts, setContracts] = useState<Contract[]>([]);
@@ -867,12 +869,14 @@ export const ContractsManager = () => {
           </p>
         </div>
         <HeaderActionButtonGroup>
-          <HeaderActionButton
-            icon={Plus}
-            onClick={() => handleOpenDialog()}
-          >
-            Thêm Hợp Đồng
-          </HeaderActionButton>
+          {can.addContract() && (
+            <HeaderActionButton
+              icon={Plus}
+              onClick={() => handleOpenDialog()}
+            >
+              Thêm Hợp Đồng
+            </HeaderActionButton>
+          )}
 
           {/* TEMPORARILY DISABLED: Unified Import/Export - Causing bundling errors */}
           {/* <ImportButton
@@ -948,14 +952,16 @@ export const ContractsManager = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Bulk Actions Toolbar */}
-          <BulkActionToolbar
-            selectedCount={selectedIds.size}
-            totalCount={contracts.length}
-            allSelected={selectedIds.size === contracts.length && contracts.length > 0}
-            onSelectAll={handleSelectAll}
-            onBulkDelete={() => setShowBulkDeleteDialog(true)}
-            itemName="hợp đồng"
-          />
+          {can.deleteContract() && (
+            <BulkActionToolbar
+              selectedCount={selectedIds.size}
+              totalCount={contracts.length}
+              allSelected={selectedIds.size === contracts.length && contracts.length > 0}
+              onSelectAll={handleSelectAll}
+              onBulkDelete={() => setShowBulkDeleteDialog(true)}
+              itemName="hợp đồng"
+            />
+          )}
 
           <div className="overflow-x-auto">
             <Table>
@@ -1064,49 +1070,53 @@ export const ContractsManager = () => {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleOpenDialog(contract)}
-                            className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                            title="Chỉnh sửa hợp đồng"
-                          >
-                            <Edit className="h-4 w-4" />
-                            <span className="sr-only">Chỉnh sửa</span>
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
-                                title="Xóa hợp đồng"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Xóa</span>
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Bạn có chắc chắn muốn xóa hợp đồng "{contract.contract_title}"?
-                                  Hành động này không thể hoàn tác.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-                                <AlertDialogCancel className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
-                                  Hủy
-                                </AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(contract.id)}
-                                  className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+                          {can.editContract() && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenDialog(contract)}
+                              className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                              title="Chỉnh sửa hợp đồng"
+                            >
+                              <Edit className="h-4 w-4" />
+                              <span className="sr-only">Chỉnh sửa</span>
+                            </Button>
+                          )}
+                          {can.deleteContract() && (
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="min-w-[40px] min-h-[40px] md:min-w-[32px] md:min-h-[32px]"
+                                  title="Xóa hợp đồng"
                                 >
-                                  Xóa
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
+                                  <Trash2 className="h-4 w-4" />
+                                  <span className="sr-only">Xóa</span>
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Bạn có chắc chắn muốn xóa hợp đồng "{contract.contract_title}"?
+                                    Hành động này không thể hoàn tác.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+                                  <AlertDialogCancel className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto">
+                                    Hủy
+                                  </AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => handleDelete(contract.id)}
+                                    className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+                                  >
+                                    Xóa
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

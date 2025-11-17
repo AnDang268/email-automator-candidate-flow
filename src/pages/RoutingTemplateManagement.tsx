@@ -66,6 +66,7 @@ import {
 import { CreateRoutingTemplateDialog } from '@/components/routing-templates/CreateRoutingTemplateDialog';
 import { EditRoutingTemplateDialog } from '@/components/routing-templates/EditRoutingTemplateDialog';
 import { RoutingTemplateService, type RoutingTemplate } from '@/services/routingTemplateService';
+import { usePermissions } from "@/hooks/usePermissions";
 
 interface TemplateWithStats extends RoutingTemplate {
   rounds_count?: number;
@@ -79,6 +80,7 @@ interface Department {
 }
 
 export default function RoutingTemplateManagement() {
+  const { can } = usePermissions();
   const [templates, setTemplates] = useState<TemplateWithStats[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -351,10 +353,12 @@ export default function RoutingTemplateManagement() {
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
-          <Button onClick={() => setIsCreating(true)} className="bg-blue-600 hover:bg-blue-700">
-            <Plus className="h-4 w-4 mr-2" />
-            Tạo Template Mới
-          </Button>
+          {can.addRoutingTemplate() && (
+            <Button onClick={() => setIsCreating(true)} className="bg-blue-600 hover:bg-blue-700">
+              <Plus className="h-4 w-4 mr-2" />
+              Tạo Template Mới
+            </Button>
+          )}
         </div>
       </div>
 
@@ -458,14 +462,16 @@ export default function RoutingTemplateManagement() {
                   Bỏ chọn tất cả
                 </Button>
               </div>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => setShowBulkDeleteDialog(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Xóa đã chọn
-              </Button>
+              {can.deleteRoutingTemplate() && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setShowBulkDeleteDialog(true)}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Xóa đã chọn
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -574,16 +580,18 @@ export default function RoutingTemplateManagement() {
                       </TableCell>
                       <TableCell>
                         <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedTemplate(template);
-                              setIsEditing(true);
-                            }}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
+                          {can.editRoutingTemplate() && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedTemplate(template);
+                                setIsEditing(true);
+                              }}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          )}
                           <Button
                             variant="outline"
                             size="sm"
@@ -591,14 +599,16 @@ export default function RoutingTemplateManagement() {
                           >
                             {template.is_active ? 'Vô hiệu' : 'Kích hoạt'}
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setTemplateToDelete(template)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          {can.deleteRoutingTemplate() && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setTemplateToDelete(template)}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

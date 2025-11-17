@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Bot, Mail, Zap, AlertCircle } from 'lucide-react';
 import SmartEmailComposer from '@/components/SmartEmailComposer';
+import { usePermissions } from "@/hooks/usePermissions";
 
 // Error Boundary component
 interface ErrorBoundaryProps {
@@ -64,6 +65,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
 const SmartEmailComposerPage = () => {
   const [error, setError] = useState<string | null>(null);
+  const { can } = usePermissions();
 
   const handleEmailComposerError = (error: Error) => {
     console.error('🚨 SmartEmailComposer Error:', error);
@@ -152,10 +154,12 @@ const SmartEmailComposerPage = () => {
         </CardHeader>
         <CardContent>
           <ErrorBoundary onError={handleEmailComposerError}>
-            <SmartEmailComposer 
+            <SmartEmailComposer
               onEmailSent={(result) => {
                 console.log('Email sent successfully:', result);
               }}
+              canSendEmail={can.addEmailAutomation()}
+              canEditTemplate={can.editEmailAutomation()}
             />
           </ErrorBoundary>
         </CardContent>

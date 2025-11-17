@@ -25,6 +25,22 @@ export interface UserPermissions {
   talent_pool: Permission;
   system: Permission;
   vote_show?: Permission;
+  // New resource types for new screens
+  email_automation?: Permission;
+  assets?: Permission;
+  contracts?: Permission;
+  network?: Permission;
+  user_resources?: Permission;
+  analytics?: Permission;
+  evaluation?: Permission;
+  calendar?: Permission;
+  routing_templates?: Permission;
+  // Additional admin resource types
+  master_data?: Permission;
+  google_sheets?: Permission;
+  excel_import?: Permission;
+  migrations?: Permission;
+  system_debug?: Permission;
 }
 
 export interface Role {
@@ -110,6 +126,96 @@ export const usePermissions = () => {
         edit: isAdmin || roleCode === 'vote_admin',
         delete: isAdmin || roleCode === 'vote_admin',
         export: isAdmin || roleCode === 'vote_admin',
+      },
+      // New resource types for new screens
+      email_automation: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+      },
+      assets: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        export: isAdmin || isStaff,
+      },
+      contracts: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        export: isAdmin || isStaff,
+      },
+      network: {
+        view: isAdmin || isStaff,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      user_resources: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+      },
+      analytics: {
+        view: isAdmin || isStaff,
+        add: false,
+        edit: false,
+        delete: false,
+        export: isAdmin || isStaff,
+      },
+      evaluation: {
+        view: isAdmin || isStaff,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+        export: isAdmin || isStaff,
+      },
+      calendar: {
+        view: true,
+        add: isAdmin || isStaff,
+        edit: isAdmin || isStaff,
+        delete: isAdmin,
+      },
+      routing_templates: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      // Additional admin resource types
+      master_data: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      google_sheets: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: isAdmin,
+      },
+      excel_import: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: false, // No delete for imports
+      },
+      migrations: {
+        view: isAdmin,
+        add: isAdmin,
+        edit: isAdmin,
+        delete: false, // No delete for migrations
+      },
+      system_debug: {
+        view: isAdmin,
+        add: false,
+        edit: false,
+        delete: false,
       },
     };
   }, []);
@@ -319,6 +425,100 @@ export const usePermissions = () => {
         }
         return can.editUser();
       },
+
+      // Email Automation
+      viewEmailAutomation: () => permissions?.email_automation?.view || false,
+      addEmailAutomation: () => permissions?.email_automation?.add || false,
+      editEmailAutomation: () => permissions?.email_automation?.edit || false,
+      deleteEmailAutomation: () => permissions?.email_automation?.delete || false,
+
+      // Assets
+      viewAssets: () => permissions?.assets?.view || false,
+      addAsset: () => permissions?.assets?.add || false,
+      editAsset: () => permissions?.assets?.edit || false,
+      deleteAsset: () => permissions?.assets?.delete || false,
+      exportAssets: () => permissions?.assets?.export || false,
+
+      // Contracts
+      viewContracts: () => permissions?.contracts?.view || false,
+      addContract: () => permissions?.contracts?.add || false,
+      editContract: () => permissions?.contracts?.edit || false,
+      deleteContract: () => permissions?.contracts?.delete || false,
+      exportContracts: () => permissions?.contracts?.export || false,
+
+      // Network
+      viewNetwork: () => permissions?.network?.view || false,
+      addNetwork: () => permissions?.network?.add || false,
+      editNetwork: () => permissions?.network?.edit || false,
+      deleteNetwork: () => permissions?.network?.delete || false,
+
+      // User Resources
+      viewUserResources: () => permissions?.user_resources?.view || false,
+      addUserResource: () => permissions?.user_resources?.add || false,
+      editUserResource: () => permissions?.user_resources?.edit || false,
+      deleteUserResource: () => permissions?.user_resources?.delete || false,
+
+      // Analytics
+      viewAnalytics: () => permissions?.analytics?.view || false,
+      exportAnalytics: () => permissions?.analytics?.export || false,
+
+      // Evaluation
+      viewEvaluation: () => permissions?.evaluation?.view || false,
+      addEvaluation: () => permissions?.evaluation?.add || false,
+      editEvaluation: () => permissions?.evaluation?.edit || false,
+      deleteEvaluation: () => permissions?.evaluation?.delete || false,
+      exportEvaluation: () => permissions?.evaluation?.export || false,
+
+      // Calendar
+      viewCalendar: () => permissions?.calendar?.view || false,
+      addCalendarEvent: () => permissions?.calendar?.add || false,
+      editCalendarEvent: () => permissions?.calendar?.edit || false,
+      deleteCalendarEvent: () => permissions?.calendar?.delete || false,
+
+      // Routing Templates
+      viewRoutingTemplates: () => permissions?.routing_templates?.view || false,
+      addRoutingTemplate: () => permissions?.routing_templates?.add || false,
+      editRoutingTemplate: () => permissions?.routing_templates?.edit || false,
+      deleteRoutingTemplate: () => permissions?.routing_templates?.delete || false,
+
+      // Access checks for new screens
+      canAccessEmailAutomation: () => can.viewEmailAutomation(),
+      canAccessAssets: () => can.viewAssets(),
+      canAccessContracts: () => can.viewContracts(),
+      canAccessNetwork: () => can.viewNetwork(),
+      canAccessUserResources: () => can.viewUserResources(),
+      canAccessAnalytics: () => can.viewAnalytics(),
+      canAccessEvaluation: () => can.viewEvaluation(),
+      canAccessCalendar: () => can.viewCalendar(),
+      canAccessRoutingTemplates: () => can.viewRoutingTemplates(),
+
+      // Master Data
+      viewMasterData: () => permissions?.master_data?.view || false,
+      addMasterData: () => permissions?.master_data?.add || false,
+      editMasterData: () => permissions?.master_data?.edit || false,
+      deleteMasterData: () => permissions?.master_data?.delete || false,
+
+      // Google Sheets
+      viewGoogleSheets: () => permissions?.google_sheets?.view || false,
+      editGoogleSheets: () => permissions?.google_sheets?.edit || false,
+
+      // Excel Import
+      viewExcelImport: () => permissions?.excel_import?.view || false,
+      addExcelImport: () => permissions?.excel_import?.add || false,
+
+      // Migrations
+      viewMigrations: () => permissions?.migrations?.view || false,
+      runMigrations: () => permissions?.migrations?.edit || false,
+
+      // System Debug
+      viewSystemDebug: () => permissions?.system_debug?.view || false,
+
+      // Additional access checks
+      canAccessMasterData: () => can.viewMasterData(),
+      canAccessGoogleSheets: () => can.viewGoogleSheets(),
+      canAccessExcelImport: () => can.viewExcelImport(),
+      canAccessMigrations: () => can.viewMigrations(),
+      canAccessSystemDebug: () => can.viewSystemDebug(),
     }),
     [permissions, profile],
   );

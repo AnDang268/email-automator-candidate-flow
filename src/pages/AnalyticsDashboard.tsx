@@ -27,6 +27,7 @@ import {
   ResponsiveContainer,
   ResponsiveGrid
 } from '@/components/ui/responsive-layout';
+import { usePermissions } from "@/hooks/usePermissions";
 
 // Types for analytics data
 interface FunnelStage {
@@ -68,6 +69,7 @@ interface SourceQuality {
 const AnalyticsDashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { can } = usePermissions();
 
   // State
   const [loading, setLoading] = useState(true);

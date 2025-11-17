@@ -5,14 +5,16 @@
  */
 
 import { NetworkDevicesManager } from '@/components/NetworkDevicesManager';
-import { 
-  PageHeader, 
-  ResponsiveContainer 
+import {
+  PageHeader,
+  ResponsiveContainer
 } from "@/components/ui/responsive-layout";
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function NetworkInfrastructureManagement() {
   const { profile } = useAuth();
+  const { can } = usePermissions();
 
   return (
     <ResponsiveContainer className="page-background">

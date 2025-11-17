@@ -57,6 +57,8 @@ export interface SmartEmailComposerProps {
   initialRecipients?: string[];
   onEmailSent?: (result: Record<string, unknown>) => void;
   config?: Partial<EmailComposerConfig>;
+  canSendEmail?: boolean;
+  canEditTemplate?: boolean;
 }
 
 
@@ -75,11 +77,13 @@ const TEMPLATE_OPTIONS = [
   { value: 'TEMPLATE_PASSWORD_RESET', label: 'Đặt lại mật khẩu', category: 'system' },
 ];
 
-export default function SmartEmailComposer({ 
-  initialTemplate, 
-  initialRecipients = [], 
+export default function SmartEmailComposer({
+  initialTemplate,
+  initialRecipients = [],
   onEmailSent,
-  config: propsConfig = {}
+  config: propsConfig = {},
+  canSendEmail = true,
+  canEditTemplate = true
 }: SmartEmailComposerProps) {
   console.log('🧪 SmartEmailComposer: Component initializing...', {
     initialTemplate,
@@ -671,9 +675,10 @@ export default function SmartEmailComposer({
                       value={aiLinkInput}
                       onChange={(e) => setAiLinkInput(e.target.value)}
                       placeholder="Paste ChatGPT, Google Docs, Notion link..."
-                      onKeyDown={(e) => e.key === 'Enter' && addAiShareLink()}
+                      onKeyDown={(e) => e.key === 'Enter' && canEditTemplate && addAiShareLink()}
+                      disabled={!canEditTemplate}
                     />
-                    <Button onClick={addAiShareLink} size="sm">
+                    <Button onClick={addAiShareLink} size="sm" disabled={!canEditTemplate}>
                       <Link className="h-4 w-4" />
                     </Button>
                   </div>
@@ -731,9 +736,9 @@ export default function SmartEmailComposer({
                 </div>
 
                 {/* Generate Button */}
-                <Button 
-                  onClick={generateAIContent} 
-                  disabled={isGenerating}
+                <Button
+                  onClick={generateAIContent}
+                  disabled={isGenerating || !canEditTemplate}
                   className="w-full"
                 >
                   {isGenerating ? (
@@ -755,9 +760,10 @@ export default function SmartEmailComposer({
 
                 {/* Test button to simulate AI result */}
                 {process.env.NODE_ENV === 'development' && (
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!canEditTemplate}
                     onClick={() => {
                       const mockResult = {
                         subject: "Thư mời phỏng vấn - Vị trí Frontend Developer",
@@ -986,9 +992,10 @@ export default function SmartEmailComposer({
                   value={recipientInput}
                   onChange={(e) => setRecipientInput(e.target.value)}
                   placeholder="email@example.com"
-                  onKeyDown={(e) => e.key === 'Enter' && addRecipient()}
+                  onKeyDown={(e) => e.key === 'Enter' && canSendEmail && addRecipient()}
+                  disabled={!canSendEmail}
                 />
-                <Button onClick={addRecipient} size="sm">
+                <Button onClick={addRecipient} size="sm" disabled={!canSendEmail}>
                   +
                 </Button>
               </div>
@@ -1124,9 +1131,9 @@ export default function SmartEmailComposer({
           )}
 
           {/* Send Button */}
-          <Button 
-            onClick={sendEmail} 
-            disabled={isSending || !activeEmailConfig || loadingConfig}
+          <Button
+            onClick={sendEmail}
+            disabled={isSending || !activeEmailConfig || loadingConfig || !canSendEmail}
             className="w-full"
             size="lg"
           >

@@ -10,9 +10,11 @@ import {
   ResponsiveContainer
 } from "@/components/ui/responsive-layout";
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function UserResourceManagement() {
   const { profile } = useAuth();
+  const { can } = usePermissions();
 
   return (
     <ResponsiveContainer className="page-background">

@@ -2182,20 +2182,24 @@ const ImprovedMasterDataManagement = () => {
       ]}
       actions={
         <div className="flex gap-1">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => handleGenderEdit(gender)}
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setItemToDelete({ type: 'gender', item: gender as unknown as Record<string, unknown> })}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          {can.editMasterData() && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => handleGenderEdit(gender)}
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+          {can.deleteMasterData() && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setItemToDelete({ type: 'gender', item: gender as unknown as Record<string, unknown> })}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       }
     />
@@ -2215,24 +2219,28 @@ const ImprovedMasterDataManagement = () => {
       ]}
       actions={
         <div className="flex gap-1">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setSelectedLocation(location);
-              setLocationFormData(location);
-              setIsLocationDialogOpen(true);
-            }}
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setItemToDelete({ type: 'location', item: location as unknown as Record<string, unknown> })}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          {can.editMasterData() && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setSelectedLocation(location);
+                setLocationFormData(location);
+                setIsLocationDialogOpen(true);
+              }}
+            >
+              <Edit className="h-4 w-4" />
+            </Button>
+          )}
+          {can.deleteMasterData() && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setItemToDelete({ type: 'location', item: location as unknown as Record<string, unknown> })}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       }
     />
@@ -2337,10 +2345,12 @@ const ImprovedMasterDataManagement = () => {
                     <p className="text-sm text-muted-foreground">Quản lý các tùy chọn giới tính cho ứng viên</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button onClick={handleGenderAdd} className="min-h-[40px]">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Thêm
-                    </Button>
+                    {can.addMasterData() && (
+                      <Button onClick={handleGenderAdd} className="min-h-[40px]">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Thêm
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -2402,10 +2412,12 @@ const ImprovedMasterDataManagement = () => {
                         <Button onClick={async () => { await handleGenderBulkEnable(Array.from(selectedGenders), false); setSelectedGenders(new Set()); }} variant="outline" size="sm" className="min-h-[40px]">
                           Tắt {selectedGenders.size}
                         </Button>
-                        <Button onClick={async () => { await handleGenderBulkDelete(Array.from(selectedGenders)); setSelectedGenders(new Set()); }} variant="destructive" size="sm" className="min-h-[40px]">
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Xóa {selectedGenders.size}
-                        </Button>
+                        {can.deleteMasterData() && (
+                          <Button onClick={async () => { await handleGenderBulkDelete(Array.from(selectedGenders)); setSelectedGenders(new Set()); }} variant="destructive" size="sm" className="min-h-[40px]">
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Xóa {selectedGenders.size}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2468,8 +2480,12 @@ const ImprovedMasterDataManagement = () => {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => handleGenderEdit(gender)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
-                              <Button variant="ghost" size="sm" onClick={() => handleGenderDelete(gender)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              {can.editMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={() => handleGenderEdit(gender)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              )}
+                              {can.deleteMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={() => handleGenderDelete(gender)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -2514,10 +2530,12 @@ const ImprovedMasterDataManagement = () => {
                     <p className="text-sm text-muted-foreground">Quản lý các địa điểm cho ứng viên</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button onClick={() => { setSelectedLocation(null); setLocationFormData({ code: '', label: '', is_active: true, sort_order: (locationOptions?.length || 0) + 1 }); setIsLocationDialogOpen(true); }} className="min-h-[40px]">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Thêm
-                    </Button>
+                    {can.addMasterData() && (
+                      <Button onClick={() => { setSelectedLocation(null); setLocationFormData({ code: '', label: '', is_active: true, sort_order: (locationOptions?.length || 0) + 1 }); setIsLocationDialogOpen(true); }} className="min-h-[40px]">
+                        <Plus className="h-4 w-4 mr-2" />
+                        Thêm
+                      </Button>
+                    )}
                   </div>
                 </div>
 
@@ -2584,7 +2602,9 @@ const ImprovedMasterDataManagement = () => {
                         <div className="flex items-center space-x-2">
                           <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), true); setSelectedLocations(new Set()); }} variant="outline" size="sm">Bật {selectedLocations.size}</Button>
                           <Button onClick={async () => { await handleLocationBulkEnable(Array.from(selectedLocations), false); setSelectedLocations(new Set()); }} variant="outline" size="sm">Tắt {selectedLocations.size}</Button>
-                          <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations)); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
+                          {can.deleteMasterData() && (
+                            <Button onClick={async () => { await handleLocationBulkDelete(Array.from(selectedLocations)); setSelectedLocations(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2" />Xóa {selectedLocations.size}</Button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2659,8 +2679,12 @@ const ImprovedMasterDataManagement = () => {
                           <TableCell><Badge variant={loc.is_active ? 'default' : 'secondary'}>{loc.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => { setSelectedLocation(loc); setLocationFormData({ code: loc.code, label: loc.label, is_active: loc.is_active, sort_order: loc.sort_order }); setIsLocationDialogOpen(true); }} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
-                              <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('location_options').delete().eq('id', loc.id); if (error) throw error; await fetchLocationOptions(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              {can.editMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={() => { setSelectedLocation(loc); setLocationFormData({ code: loc.code, label: loc.label, is_active: loc.is_active, sort_order: loc.sort_order }); setIsLocationDialogOpen(true); }} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              )}
+                              {can.deleteMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('location_options').delete().eq('id', loc.id); if (error) throw error; await fetchLocationOptions(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -2690,7 +2714,9 @@ const ImprovedMasterDataManagement = () => {
                     <p className="text-sm text-muted-foreground">Quản lý các nguồn tuyển dụng ứng viên</p>
                   </div>
                   <div>
-                    <Button onClick={handleSourceAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                    {can.addMasterData() && (
+                      <Button onClick={handleSourceAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                    )}
                   </div>
                 </div>
 
@@ -2742,15 +2768,17 @@ const ImprovedMasterDataManagement = () => {
                         <XCircle className="h-4 w-4 mr-1" />
                         Tắt ({selectedSources.size})
                       </Button>
-                      <Button
-                        onClick={handleSourceBulkDelete}
-                        size="sm"
-                        variant="destructive"
-                        className="min-h-[36px]"
-                      >
-                        <Trash2 className="h-4 w-4 mr-1" />
-                        Xóa ({selectedSources.size})
-                      </Button>
+                      {can.deleteMasterData() && (
+                        <Button
+                          onClick={handleSourceBulkDelete}
+                          size="sm"
+                          variant="destructive"
+                          className="min-h-[36px]"
+                        >
+                          <Trash2 className="h-4 w-4 mr-1" />
+                          Xóa ({selectedSources.size})
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -2823,12 +2851,16 @@ const ImprovedMasterDataManagement = () => {
                             <TableCell>{source.sort_order || "—"}</TableCell>
                             <TableCell>
                               <div className="flex gap-1">
-                                <Button variant="ghost" size="sm" onClick={() => handleSourceEdit(source)}>
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="sm" onClick={() => handleSourceDelete(source)}>
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
+                                {can.editMasterData() && (
+                                  <Button variant="ghost" size="sm" onClick={() => handleSourceEdit(source)}>
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                {can.deleteMasterData() && (
+                                  <Button variant="ghost" size="sm" onClick={() => handleSourceDelete(source)}>
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
                               </div>
                             </TableCell>
                           </TableRow>
@@ -2876,7 +2908,9 @@ const ImprovedMasterDataManagement = () => {
                     <p className="text-sm text-muted-foreground">Quản lý các phòng ban trong công ty</p>
                   </div>
                   <div>
-                    <Button onClick={handleDepartmentAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                    {can.addMasterData() && (
+                      <Button onClick={handleDepartmentAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                    )}
                   </div>
                 </div>
 
@@ -2924,7 +2958,9 @@ const ImprovedMasterDataManagement = () => {
                       <div className="flex items-center space-x-2">
                         <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments), true); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Bật {selectedDepartments.size}</Button>
                         <Button onClick={async () => { await handleDepartmentBulkEnable(Array.from(selectedDepartments), false); setSelectedDepartments(new Set()); }} variant="outline" size="sm">Tắt {selectedDepartments.size}</Button>
-                        <Button onClick={async () => { await handleDepartmentBulkDelete(Array.from(selectedDepartments)); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
+                        {can.deleteMasterData() && (
+                          <Button onClick={async () => { await handleDepartmentBulkDelete(Array.from(selectedDepartments)); setSelectedDepartments(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedDepartments.size}</Button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2975,8 +3011,12 @@ const ImprovedMasterDataManagement = () => {
                           <TableCell><Badge variant={dept.is_active ? 'default' : 'secondary'}>{dept.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => handleDepartmentEdit(dept)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
-                              <Button variant="ghost" size="sm" onClick={() => handleDepartmentDelete(dept)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              {can.editMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={() => handleDepartmentEdit(dept)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              )}
+                              {can.deleteMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={() => handleDepartmentDelete(dept)} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -3006,7 +3046,9 @@ const ImprovedMasterDataManagement = () => {
                     <p className="text-sm text-muted-foreground">Quản lý danh sách người phỏng vấn từ bảng Company Contacts</p>
                   </div>
                   <div>
-                    <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                    {can.addMasterData() && (
+                      <Button onClick={handleContactAdd} className="min-h-[40px]"><Plus className="h-4 w-4 mr-2"/>Thêm</Button>
+                    )}
                   </div>
                 </div>
 
@@ -3067,7 +3109,9 @@ const ImprovedMasterDataManagement = () => {
                       <div className="flex items-center space-x-2">
                         <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers), true); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Bật {selectedInterviewers.size}</Button>
                         <Button onClick={async () => { await handleInterviewerBulkEnable(Array.from(selectedInterviewers), false); setSelectedInterviewers(new Set()); }} variant="outline" size="sm">Tắt {selectedInterviewers.size}</Button>
-                        <Button onClick={async () => { await handleInterviewerBulkDelete(Array.from(selectedInterviewers)); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
+                        {can.deleteMasterData() && (
+                          <Button onClick={async () => { await handleInterviewerBulkDelete(Array.from(selectedInterviewers)); setSelectedInterviewers(new Set()); }} variant="destructive" size="sm"><Trash2 className="h-4 w-4 mr-2"/>Xóa {selectedInterviewers.size}</Button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -3118,8 +3162,12 @@ const ImprovedMasterDataManagement = () => {
                           <TableCell><Badge variant={iv.is_active ? 'default' : 'secondary'}>{iv.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <Button variant="ghost" size="sm" onClick={() => handleContactEdit(iv)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
-                              <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('company_contacts').delete().eq('id', iv.id); if (error) throw error; await fetchCompanyContacts(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              {can.editMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={() => handleContactEdit(iv)} className="min-h-[40px]"><Edit className="h-4 w-4" /></Button>
+                              )}
+                              {can.deleteMasterData() && (
+                                <Button variant="ghost" size="sm" onClick={async () => { const { error } = await supabase.from('company_contacts').delete().eq('id', iv.id); if (error) throw error; await fetchCompanyContacts(); }} className="text-red-600 min-h-[40px]"><Trash2 className="h-4 w-4" /></Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -3164,22 +3212,26 @@ const ImprovedMasterDataManagement = () => {
                                   <p className="text-gray-600">{company.company_name_en}</p>
                                 </div>
                                 <div className="flex gap-2">
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => handleCompanyInfoEdit(company)}
-                                  >
-                                    <Edit className="w-4 h-4 mr-2" />
-                                    Chỉnh sửa
-                                  </Button>
-                                  <Button
-                                    variant="destructive"
-                                    size="sm"
-                                    onClick={() => handleCompanyInfoDelete(company)}
-                                  >
-                                    <Trash2 className="w-4 h-4 mr-2" />
-                                    Xóa
-                                  </Button>
+                                  {can.editMasterData() && (
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleCompanyInfoEdit(company)}
+                                    >
+                                      <Edit className="w-4 h-4 mr-2" />
+                                      Chỉnh sửa
+                                    </Button>
+                                  )}
+                                  {can.deleteMasterData() && (
+                                    <Button
+                                      variant="destructive"
+                                      size="sm"
+                                      onClick={() => handleCompanyInfoDelete(company)}
+                                    >
+                                      <Trash2 className="w-4 h-4 mr-2" />
+                                      Xóa
+                                    </Button>
+                                  )}
                                 </div>
                               </div>
 
@@ -3242,21 +3294,25 @@ const ImprovedMasterDataManagement = () => {
                           Thêm thông tin công ty để sử dụng trong email templates và hệ thống
                         </p>
                         <div className="flex justify-center gap-4">
-                          <Button
-                            onClick={handleCreateCompanyInfoTable}
-                            disabled={loading}
-                          >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Tạo bảng Company Info
-                          </Button>
-                          <Button
-                            onClick={handleCompanyInfoAdd}
-                            variant="outline"
-                            disabled={loading}
-                          >
-                            <Building className="h-4 w-4 mr-2" />
-                            Thêm thông tin công ty
-                          </Button>
+                          {can.addMasterData() && (
+                            <Button
+                              onClick={handleCreateCompanyInfoTable}
+                              disabled={loading}
+                            >
+                              <Plus className="h-4 w-4 mr-2" />
+                              Tạo bảng Company Info
+                            </Button>
+                          )}
+                          {can.addMasterData() && (
+                            <Button
+                              onClick={handleCompanyInfoAdd}
+                              variant="outline"
+                              disabled={loading}
+                            >
+                              <Building className="h-4 w-4 mr-2" />
+                              Thêm thông tin công ty
+                            </Button>
+                          )}
                           <Button
                             onClick={handleVerifyCompanyTable}
                             variant="outline"
