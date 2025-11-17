@@ -228,6 +228,18 @@ export function InterviewSchedulingDialog({
       }
 
       // Call interviewSchedulingService.scheduleInterview()
+      console.log('[InterviewSchedulingDialog] Calling scheduleInterview with:', {
+        candidateId,
+        candidateName,
+        candidateEmail: candidateData.email,
+        position,
+        interviewRound: nextStage,
+        scheduledDate: selectedDate,
+        scheduledTime: selectedTime,
+        interviewerId: interviewer.id,
+        interviewerName: interviewer.full_name,
+      });
+
       const result = await InterviewSchedulingService.scheduleInterview({
         candidateId,
         candidateName,
@@ -254,8 +266,12 @@ export function InterviewSchedulingDialog({
         }
       });
 
+      console.log('[InterviewSchedulingDialog] scheduleInterview result:', result);
+
       if (!result.success) {
-        throw new Error(result.error || 'Failed to schedule interview');
+        const errorMsg = result.error || 'Unknown error from service';
+        console.error('[InterviewSchedulingDialog] Service returned error:', errorMsg);
+        throw new Error(errorMsg);
       }
 
       toast.success(`Đã lên lịch phỏng vấn ${STAGE_LABELS[nextStage as EvaluationStage] || nextStage}`);
