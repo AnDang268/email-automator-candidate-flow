@@ -36,15 +36,18 @@ import {
   FileText,
   Loader2,
   RefreshCw,
-  Award
+  Award,
+  Send
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { CandidateEvaluationDialog } from '@/components/CandidateEvaluationDialog';
 import { CandidateEvaluationHistory } from '@/components/CandidateEvaluationHistory';
+import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
+import { toast as sonnerToast } from 'sonner';
 
 interface InterviewSchedule {
   id: string;
@@ -109,6 +112,7 @@ export default function InterviewerDashboard() {
   const [showEvaluationDialog, setShowEvaluationDialog] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
   const [selectedInterview, setSelectedInterview] = useState<InterviewSchedule | null>(null);
+  const [resendingEmail, setResendingEmail] = useState<string | null>(null);
 
   useEffect(() => {
     if (user?.email) {
@@ -512,6 +516,36 @@ export default function InterviewerDashboard() {
     await handleRefresh();
   };
 
+  const handleResendEmail = async (interview: InterviewSchedule) => {
+    setResendingEmail(interview.id);
+    try {
+      console.log('🔄 Resending email for interview:', interview.id);
+
+      const result = await InterviewSchedulingService.resendInterviewNotifications(
+        interview.id,
+        {
+          sendToInterviewer: true, // Gửi cho người phỏng vấn
+          sendToCandidate: false   // Không gửi cho ứng viên
+        }
+      );
+
+      if (result.success) {
+        sonnerToast.success('Email đã được gửi lại thành công!', {
+          description: result.message
+        });
+      } else {
+        throw new Error(result.error || 'Không thể gửi email');
+      }
+    } catch (error) {
+      console.error('❌ Error resending email:', error);
+      sonnerToast.error('Không thể gửi lại email', {
+        description: error instanceof Error ? error.message : 'Lỗi không xác định'
+      });
+    } finally {
+      setResendingEmail(null);
+    }
+  };
+
   const formatInterviewTime = (date: string, time: string) => {
     const dateObj = new Date(`${date}T${time}`);
     return format(dateObj, "EEEE, dd/MM/yyyy 'lúc' HH:mm", { locale: vi });
@@ -630,20 +664,37 @@ export default function InterviewerDashboard() {
           {/* Actions */}
           <div className="flex gap-2 pt-1">
             {isPending && (
-              <Button
-                size="sm"
-                onClick={() => handleEvaluate(interview)}
-                className="flex-1 min-h-[40px]"
-              >
-                <Star className="h-4 w-4 mr-2" />
-                Đánh giá
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  onClick={() => handleEvaluate(interview)}
+                  className="flex-1 min-h-[40px]"
+                >
+                  <Star className="h-4 w-4 mr-2" />
+                  Đánh giá
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleResendEmail(interview)}
+                  disabled={resendingEmail === interview.id}
+                  className="flex-1 min-h-[40px]"
+                  title="Gửi lại email thông báo phỏng vấn"
+                >
+                  {resendingEmail === interview.id ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4 mr-2" />
+                  )}
+                  Gửi lại
+                </Button>
+              </>
             )}
             <Button
               size="sm"
               variant="outline"
               onClick={() => handleViewHistory(interview)}
-              className={`${isPending ? 'flex-1' : 'w-full'} min-h-[40px]`}
+              className={`${isPending ? '' : 'flex-1'} min-h-[40px]`}
             >
               <History className="h-4 w-4 mr-2" />
               Lịch sử
