@@ -712,6 +712,9 @@ const PermissionManagement = () => {
           <Card className="hr-card fade-in">
             <CardHeader className="hr-card-header">
               <CardTitle className="hr-card-title">👥 Quản lý người dùng</CardTitle>
+              <p className="text-sm text-muted-foreground mt-2">
+                Chọn role cho mỗi user. Để chỉnh sửa quyền chi tiết của từng role, vui lòng chuyển sang tab "⚙️ Roles & Permissions"
+              </p>
             </CardHeader>
             <CardContent>
               <Table>
@@ -778,28 +781,34 @@ const PermissionManagement = () => {
         <TabsContent value="roles" className="space-y-4">
           <Card className="hr-card fade-in">
             <CardHeader className="hr-card-header">
-              <CardTitle className="hr-card-title">⚙️ Quản lý Roles</CardTitle>
-              <Dialog
-                open={isEditRoleDialogOpen}
-                onOpenChange={setIsEditRoleDialogOpen}
-              >
-                <DialogTrigger asChild>
-                  <Button
-                    onClick={() => {
-                      setSelectedRole(null);
-                      setNewRoleData({
-                        role_code: "",
-                        role_name: "",
-                        description: "",
-                        permissions: generateDefaultPermissions(),
-                      });
-                    }}
-                    disabled={!isAdmin}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Thêm Role
-                  </Button>
-                </DialogTrigger>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="hr-card-title">⚙️ Quản lý Roles & Permissions</CardTitle>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Nhấp vào nút "Chỉnh sửa quyền" bên phải mỗi role để phân quyền chi tiết
+                  </p>
+                </div>
+                <Dialog
+                  open={isEditRoleDialogOpen}
+                  onOpenChange={setIsEditRoleDialogOpen}
+                >
+                  <DialogTrigger asChild>
+                    <Button
+                      onClick={() => {
+                        setSelectedRole(null);
+                        setNewRoleData({
+                          role_code: "",
+                          role_name: "",
+                          description: "",
+                          permissions: generateDefaultPermissions(),
+                        });
+                      }}
+                      disabled={!isAdmin}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Thêm Role Mới
+                    </Button>
+                  </DialogTrigger>
                 <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle>
@@ -938,10 +947,10 @@ const PermissionManagement = () => {
                           {role.description || 'No description available'}
                         </p>
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center gap-2">
                         {getRoleBadge(role.role_code || '')}
                         <Button
-                          variant="outline"
+                          variant="default"
                           size="sm"
                           onClick={() => {
                             setSelectedRole(role);
@@ -968,8 +977,10 @@ const PermissionManagement = () => {
                             setIsEditRoleDialogOpen(true);
                           }}
                           disabled={!isAdmin}
+                          className="bg-primary text-primary-foreground hover:bg-primary/90"
                         >
-                          <Edit className="h-4 w-4" />
+                          <Edit className="h-4 w-4 mr-2" />
+                          Chỉnh sửa quyền
                         </Button>
                       </div>
                     </CardHeader>
