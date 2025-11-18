@@ -60,10 +60,11 @@ BEGIN
   RAISE NOTICE '🔔 Trigger fired: Creating calendar event for interview schedule %', NEW.id;
 
   -- Get candidate info (join with applications to get position)
+  -- Prioritize position from applications, fallback to candidates.position
   SELECT
     c.full_name,
     c.email,
-    a.position as position_applied
+    COALESCE(a.position, c.position) as position_applied
   INTO candidate_record
   FROM candidates c
   LEFT JOIN applications a ON a.candidate_id = c.id AND a.id = NEW.application_id
@@ -223,10 +224,10 @@ INSERT INTO calendar_events (
   visibility
 )
 SELECT
-  'Phỏng vấn: ' || COALESCE(c.full_name, 'Ứng viên') || ' - ' || COALESCE(a.position, s.interview_round) as title,
+  'Phỏng vấn: ' || COALESCE(c.full_name, 'Ứng viên') || ' - ' || COALESCE(a.position, c.position, s.interview_round) as title,
   '📋 Phỏng vấn vòng ' || s.interview_round || E'\n' ||
   '👤 Ứng viên: ' || COALESCE(c.full_name, 'N/A') || E'\n' ||
-  '💼 Vị trí: ' || COALESCE(a.position, 'N/A') || E'\n' ||
+  '💼 Vị trí: ' || COALESCE(a.position, c.position, 'N/A') || E'\n' ||
   '🎯 Người phỏng vấn: ' || COALESCE(s.interviewer_name, 'N/A') as description,
   'interview' as event_type,
   s.scheduled_date as start_date,
