@@ -111,27 +111,32 @@ export default function InterviewerDashboard() {
   const [selectedInterview, setSelectedInterview] = useState<InterviewSchedule | null>(null);
 
   useEffect(() => {
-    if (user?.email) {
+    if (user?.email && profile) {
       findCompanyContactAndLoadInterviews();
     }
-  }, [user?.email]);
+  }, [user?.email, profile]);
 
   const findCompanyContactAndLoadInterviews = async () => {
     setLoading(true);
     try {
       console.log('🔍 [InterviewerDashboard] Finding company contact for user:', user?.email);
-      console.log('🔍 [InterviewerDashboard] User role:', profile?.role_code);
+      console.log('🔍 [InterviewerDashboard] User profile:', profile);
+      console.log('🔍 [InterviewerDashboard] User role_code:', profile?.role_code);
 
       // Check if user is admin - admin sees all interviews
       const isAdmin = profile?.role_code === 'super_admin' ||
                       profile?.role_code === 'hr_admin' ||
                       profile?.role_code === 'hr_staff';
 
+      console.log('🔍 [InterviewerDashboard] Is admin?', isAdmin);
+
       if (isAdmin) {
-        console.log('👑 [InterviewerDashboard] User is admin, loading all interviews');
+        console.log('👑 [InterviewerDashboard] User is ADMIN - Loading ALL interviews in system');
         await loadAllInterviews();
         return;
       }
+
+      console.log('👤 [InterviewerDashboard] User is regular interviewer - Loading only assigned interviews');
 
       // Method 1: Try to find company contact by email
       let contactId: string | null = null;
