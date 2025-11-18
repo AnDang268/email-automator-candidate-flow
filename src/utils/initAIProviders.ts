@@ -134,14 +134,17 @@ export async function initializeAIProviders(): Promise<{ success: boolean; messa
       );
     }
 
-    // Batch insert
-    const { error: insertError } = await supabase
+    // Batch upsert (update if exists, insert if not)
+    const { data: upserted, error: upsertError } = await supabase
       .from('app_config')
-      .insert(configRows);
+      .upsert(configRows, { onConflict: 'key', ignoreDuplicates: false });
 
-    if (insertError) {
-      console.error('❌ Failed to insert AI provider configs:', insertError);
-      throw insertError;
+    if (upsertError) {
+      console.error('❌ Failed to upsert AI provider configs:', upsertError);
+      throw upsertError;
+    }
+    if (upserted) {
+      console.log('📝 Upserted/updated config keys:', upserted.map(row => row.key));
     }
 
     // Set default active provider

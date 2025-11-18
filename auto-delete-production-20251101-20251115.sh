@@ -1,0 +1,65 @@
+#!/bin/bash
+
+# Batch xóa production deployment từ 1/11/2025 đến 15/11/2025
+urls=(
+"https://email-automator-candidate-flow-km078exd4-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-3awg78fjv-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-oojjkseqa-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-p2adcb8dp-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-p58jwrf1b-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-pcv7k8hyg-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-e0025y6qh-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-euusoz6zi-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-62xf2etn6-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-q6hx6mg17-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-qn2kgr7oe-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-o7kk45ps9-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-icac82trm-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-oryqtz9e7-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-n1ww2cxkv-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-pv5uxl1s2-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-mz1l3gw9p-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-6s9u1fz7y-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-9l32674o7-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-qenj9h2x0-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-lqmzqn2p7-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-grslqpon9-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-5yz9pjl2a-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-4btq2wnml-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-eqhdwdz63-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-c8cl005fw-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-cpwiyhzo6-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-6k2frr69w-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-j6nvk2iqt-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-7he230h37-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-n5ftyv63u-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-gjxbtg2bu-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-56xlw6fuh-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-k6yl1bqms-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-gdld4nic5-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-l2kojvl7l-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-2ve0w6v0t-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-pe4l1gh4i-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-7vk3w58m4-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-1ob4nn15k-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-bjucsukz1-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-2rx535jes-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-kbw51fylj-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-12mepuehg-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-lf0cj3iyj-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-3jqoqdnaa-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-7ux3yntvi-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-85z9c0b5w-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-49v66tj6w-khoi-dangs-projects.vercel.app"
+"https://email-automator-candidate-flow-r77trltcz-khoi-dangs-projects.vercel.app"
+)
+
+count=0
+for url in "${urls[@]}"; do
+    echo "Deleting $url..."
+    vercel rm "$url" --yes
+    count=$((count + 1))
+    echo "Deleted $count/${#urls[@]}"
+done
+
+echo "Batch completed! Deleted $count deployments."
