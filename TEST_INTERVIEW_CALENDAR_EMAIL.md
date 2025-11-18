@@ -198,25 +198,27 @@ LIMIT 10;
 
 **Kiểm tra cấu hình email:**
 ```sql
--- Check email config
+-- Check email config from app_config table
 SELECT
-  id,
-  config_name,
-  email_method,
-  is_active,
-  smtp_host,
-  smtp_port,
-  smtp_username
-FROM email_configs
-WHERE is_active = true
-ORDER BY priority ASC
-LIMIT 1;
+  key,
+  value,
+  category,
+  updated_at
+FROM app_config
+WHERE key IN (
+  'smtp_host', 'smtp_port', 'smtp_secure',
+  'smtp_username', 'smtp_password',
+  'smtp_from_email', 'smtp_from_name'
+)
+ORDER BY key;
 ```
 
 **Expected:**
-- Phải có ít nhất 1 config active
-- `email_method` = 'DIRECT' (SMTP) hoặc 'N8N' (webhook)
-- SMTP credentials phải đúng (nếu dùng DIRECT)
+- Phải có đầy đủ 7 keys: smtp_host, smtp_port, smtp_secure, smtp_username, smtp_password, smtp_from_email, smtp_from_name
+- `smtp_host` phải là SMTP server hợp lệ (ví dụ: smtp.gmail.com)
+- `smtp_port` thường là 587 (TLS) hoặc 465 (SSL)
+- `smtp_username` và `smtp_password` phải đúng
+- Gmail yêu cầu App Password (16 ký tự)
 
 **Test email service:**
 ```typescript
@@ -351,37 +353,43 @@ Enable Google Calendar sync trong `CalendarEventService`:
 
 ### 🎯 User Actions Required:
 1. **Apply migration**: Run `20251118000000_fix_calendar_and_email_for_interviews.sql`
-2. **Verify email config**: Ensure có 1 active email config trong `email_configs` table
+2. **Verify email config**: Ensure có SMTP config trong `app_config` table
 3. **Test**: Create một interview schedule mới và verify calendar + email
 
 ### 📧 Email Config Setup (If Not Done):
 
+**Hệ thống sử dụng `app_config` table để lưu SMTP config** (KHÔNG phải `email_configs` table!)
+
 ```sql
--- Insert test email config (replace with real credentials)
-INSERT INTO email_configs (
-  config_name,
-  email_method,
-  smtp_host,
-  smtp_port,
-  smtp_username,
-  smtp_password,
-  smtp_from_name,
-  smtp_from_email,
-  is_active,
-  priority
-) VALUES (
-  'Production SMTP',
-  'DIRECT',
-  'smtp.gmail.com',
-  587,
-  'your-email@gmail.com',
-  'your-app-password',
-  'HR System - Kiên Thành Tín',
-  'nhansu@kienthanhtin.com',
-  true,
-  1
-);
+-- Check current email config in app_config
+SELECT key, value, category
+FROM app_config
+WHERE key IN (
+  'smtp_host', 'smtp_port', 'smtp_secure',
+  'smtp_username', 'smtp_password',
+  'smtp_from_email', 'smtp_from_name'
+)
+ORDER BY key;
+
+-- If empty, insert SMTP config (replace with real credentials)
+INSERT INTO app_config (key, value, category, data_type, description, is_public, updated_at)
+VALUES
+  ('smtp_host', 'smtp.gmail.com', 'email', 'string', 'SMTP server hostname', false, NOW()),
+  ('smtp_port', '587', 'email', 'string', 'SMTP server port', false, NOW()),
+  ('smtp_secure', 'false', 'email', 'string', 'Use SSL (true/false, TLS when false)', false, NOW()),
+  ('smtp_username', 'your-email@gmail.com', 'email', 'string', 'SMTP username (usually email)', false, NOW()),
+  ('smtp_password', 'your-app-password', 'email', 'string', 'SMTP password or app password', false, NOW()),
+  ('smtp_from_email', 'nhansu@kienthanhtin.com', 'email', 'string', 'From email address', false, NOW()),
+  ('smtp_from_name', 'HR System - Kiên Thành Tín', 'email', 'string', 'From display name', false, NOW())
+ON CONFLICT (key) DO UPDATE SET
+  value = EXCLUDED.value,
+  updated_at = NOW();
 ```
+
+**Lưu ý:**
+- **Gmail**: Phải dùng **App Password** (16 ký tự), không dùng password thường
+- **Port**: 587 (TLS) hoặc 465 (SSL)
+- **smtp_secure**: 'false' cho TLS (port 587), 'true' cho SSL (port 465)
 
 ## 🎉 Done!
 
