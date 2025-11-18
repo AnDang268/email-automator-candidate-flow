@@ -9,21 +9,9 @@ import { supabase } from '@/integrations/supabase/client';
 
 export async function initializeAIProviders(): Promise<{ success: boolean; message: string }> {
   try {
-    console.log('🔄 Initializing AI provider configurations...');
+    console.log('🔄 Initializing/updating AI provider configurations...');
 
-    // Check if configs already exist
-    const { data: existingConfigs } = await supabase
-      .from('app_config')
-      .select('key')
-      .like('key', 'ai.providers.%')
-      .limit(1);
-
-    if (existingConfigs && existingConfigs.length > 0) {
-      console.log('✅ AI provider configs already exist');
-      return { success: true, message: 'AI providers already initialized' };
-    }
-
-    console.log('📝 Creating default AI provider configurations...');
+    console.log('📝 Upserting default AI provider configurations...');
 
     // Default providers configuration
     const defaultProviders = [
@@ -59,11 +47,12 @@ export async function initializeAIProviders(): Promise<{ success: boolean; messa
       }
     ];
 
-    // Insert configurations for each provider
+    // Upsert configurations for each provider (update if exists, insert if not)
     const configRows = [];
-    
+    const upsertedKeys: string[] = [];
+
     for (const provider of defaultProviders) {
-      configRows.push(
+      const providerConfigs = [
         // enabled
         {
           key: `ai.providers.${provider.id}.enabled`,
@@ -131,18 +120,26 @@ export async function initializeAIProviders(): Promise<{ success: boolean; messa
           is_encrypted: false,
           description: `Timeout in milliseconds for ${provider.id} provider`
         }
-      );
+      ];
+
+      configRows.push(...providerConfigs);
+      upsertedKeys.push(`ai.providers.${provider.id}.*`);
     }
 
-    // Batch insert
-    const { error: insertError } = await supabase
+    // Batch upsert with onConflict to handle existing configs
+    const { error: upsertError } = await supabase
       .from('app_config')
-      .insert(configRows);
+      .upsert(configRows, {
+        onConflict: 'key',
+        ignoreDuplicates: false // Update if exists
+      });
 
-    if (insertError) {
-      console.error('❌ Failed to insert AI provider configs:', insertError);
-      throw insertError;
+    if (upsertError) {
+      console.error('❌ Failed to upsert AI provider configs:', upsertError);
+      throw upsertError;
     }
+
+    console.log('✅ Upserted config keys:', upsertedKeys.join(', '));
 
     // Set default active provider
     const { error: activeProviderError } = await supabase
@@ -164,13 +161,13 @@ export async function initializeAIProviders(): Promise<{ success: boolean; messa
       throw activeProviderError;
     }
 
-    console.log('✅ AI provider configurations initialized successfully');
-    console.log('📋 Created configs for: gemini (enabled), openai (disabled), claude (disabled)');
+    console.log('✅ AI provider configurations upserted successfully');
+    console.log('📋 Upserted configs for: gemini (enabled), openai (disabled), claude (disabled)');
     console.log('⚠️ Please set API keys via System Admin → AI/ML Configuration');
 
-    return { 
-      success: true, 
-      message: 'AI providers initialized. Please configure API keys via System Admin.' 
+    return {
+      success: true,
+      message: 'AI providers upserted (created/updated). Config is now up-to-date. Please configure API keys via System Admin if needed.'
     };
 
   } catch (error) {
