@@ -703,7 +703,7 @@ export class CalendarEventService {
           candidates (
             full_name,
             email,
-            position_applied
+            position
           )
         `)
         .eq('id', interviewScheduleId)
@@ -722,7 +722,7 @@ export class CalendarEventService {
       const candidate = interview.candidates as any;
       const candidateName = candidate?.full_name || 'Ứng viên';
       const candidateEmail = candidate?.email;
-      const position = candidate?.position_applied || 'Vị trí ứng tuyển';
+      const position = candidate?.position || 'Vị trí ứng tuyển';
 
       // Map interview round to Vietnamese label
       const roundLabels = {
@@ -828,7 +828,7 @@ ${interview.notes ? `**Ghi chú phỏng vấn**: ${interview.notes}` : ''}
           candidates (
             full_name,
             email,
-            position_applied
+            position
           )
         `)
         .not('next_interview_date', 'is', null)
@@ -853,7 +853,7 @@ ${interview.notes ? `**Ghi chú phỏng vấn**: ${interview.notes}` : ''}
         try {
           const candidate = evaluation.candidates as any;
           const candidateName = candidate?.full_name || 'Ứng viên';
-          const position = candidate?.position_applied || 'Vị trí ứng tuyển';
+          const position = candidate?.position || 'Vị trí ứng tuyển';
 
           // Parse interview date
           const interviewDate = new Date(evaluation.next_interview_date);

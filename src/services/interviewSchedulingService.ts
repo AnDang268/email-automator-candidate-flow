@@ -959,7 +959,7 @@ export class InterviewSchedulingService {
             full_name,
             email,
             phone,
-            position_applied
+            position
           )
         `)
         .eq('id', interviewScheduleId)
@@ -980,7 +980,7 @@ export class InterviewSchedulingService {
         candidateName: candidate.full_name,
         candidateEmail: candidate.email,
         candidatePhone: candidate.phone,
-        position: candidate.position_applied,
+        position: candidate.position,
         interviewRound: schedule.interview_round,
         scheduledDate: new Date(schedule.scheduled_date),
         scheduledTime: schedule.scheduled_time,
@@ -1039,7 +1039,7 @@ export class InterviewSchedulingService {
             full_name,
             email,
             phone,
-            position_applied
+            position
           )
         `)
         .eq('interviewer_id', interviewerId)

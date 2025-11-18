@@ -406,7 +406,7 @@ ${content.substring(0, 3000)}
       if (classification.category === 'resume') {
         const { data: candidates } = await supabase
           .from('candidates')
-          .select('id, full_name, email, position_applied')
+          .select('id, full_name, email, position')
           .limit(10);
 
         if (candidates) {
@@ -417,7 +417,7 @@ ${content.substring(0, 3000)}
               name: c.full_name,
               similarity: this.calculateTextSimilarity(
                 content.toLowerCase(),
-                `${c.full_name} ${c.email} ${c.position_applied}`.toLowerCase()
+                `${c.full_name} ${c.email} ${c.position}`.toLowerCase()
               )
             }))
             .filter(c => c.similarity > 0.2)
