@@ -256,6 +256,7 @@ export class AppConfigService extends BaseService {
       category?: string;
       dataType?: 'string' | 'number' | 'boolean' | 'json';
       isPublic?: boolean;
+      isEncrypted?: boolean;
     } = {}
   ): Promise<ServiceResult<void>> {
     return this.execute(
@@ -264,22 +265,38 @@ export class AppConfigService extends BaseService {
           description,
           category = 'general',
           dataType = 'string',
-          isPublic = false
+          isPublic = false,
+          isEncrypted = false
         } = options;
 
         // Convert value to string for storage
         const stringValue = this.stringifyConfigValue(value, dataType);
 
+        // Prepare upsert data based on encryption setting
+        const upsertData: any = {
+          key,
+          description,
+          category,
+          data_type: dataType,
+          is_public: isPublic,
+          is_encrypted: isEncrypted,
+          updated_at: new Date().toISOString()
+        };
+
+        // If encrypted, store in encrypted_value column and clear plain value
+        if (isEncrypted) {
+          upsertData.encrypted_value = stringValue;
+          upsertData.value = null;
+        } else {
+          upsertData.value = stringValue;
+          upsertData.encrypted_value = null;
+        }
+
         const { error } = await supabase
           .from('app_config')
-          .upsert({
-            key,
-            value: stringValue,
-            description,
-            category,
-            data_type: dataType,
-            is_public: isPublic,
-            updated_at: new Date().toISOString()
+          .upsert(upsertData, {
+            onConflict: 'key',
+            ignoreDuplicates: false
           });
 
         if (error) {
@@ -290,7 +307,7 @@ export class AppConfigService extends BaseService {
         this.cache.delete(key);
         this.cacheExpiry.delete(key);
 
-        logger.info(`Config updated: ${key}`, 'AppConfigService');
+        logger.info(`Config ${isEncrypted ? '(encrypted) ' : ''}updated: ${key}`, 'AppConfigService');
       },
       'set',
       { key }
@@ -362,27 +379,32 @@ export class AppConfigService extends BaseService {
    * Helper: Parse configuration value based on data type
    */
   private parseConfigValue(config: AppConfig): string | number | boolean | object | null {
-    const { value, data_type } = config;
+    // Prefer encrypted_value if it exists and is_encrypted is true
+    const rawValue = config.is_encrypted && config.encrypted_value
+      ? config.encrypted_value
+      : config.value;
 
-    if (value === null) {
+    if (rawValue === null) {
       return null;
     }
 
+    const { data_type } = config;
+
     switch (data_type) {
       case 'number':
-        return Number(value);
+        return Number(rawValue);
       case 'boolean':
-        return value === 'true';
+        return rawValue === 'true';
       case 'json':
         try {
-          return JSON.parse(value);
+          return JSON.parse(rawValue);
         } catch {
           logger.warn(`Failed to parse JSON config: ${config.key}`, 'AppConfigService');
-          return value;
+          return rawValue;
         }
       case 'string':
       default:
-        return value;
+        return rawValue;
     }
   }
 
