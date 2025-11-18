@@ -722,7 +722,14 @@ export class InterviewSchedulingService {
 
       // Send email notifications
       console.log('[InterviewScheduling] Sending email notifications...');
-      await this.sendInterviewNotifications(schedule, input);
+      try {
+        await this.sendInterviewNotifications(schedule, input);
+        console.log('✅ Email notifications sent successfully');
+      } catch (emailError) {
+        console.error('❌ Error sending email notifications:', emailError);
+        toast.error('Lịch phỏng vấn đã tạo nhưng gửi email thất bại. Vui lòng gửi thủ công.');
+        // Don't fail - schedule was already created
+      }
 
       // Automatically create calendar event from interview schedule
       try {
@@ -731,12 +738,15 @@ export class InterviewSchedulingService {
 
         if (calendarResult.success) {
           console.log('✅ Calendar event created successfully:', calendarResult.data?.id);
+          toast.success('Đã tạo sự kiện trên Calendar');
         } else {
-          console.warn('⚠️ Failed to create calendar event:', calendarResult.error);
+          console.error('❌ Calendar event creation failed:', calendarResult.error);
+          toast.warning(`Lịch đã tạo nhưng không thể thêm vào Calendar: ${calendarResult.error}`);
           // Don't fail the entire operation if calendar creation fails
         }
       } catch (calendarError) {
         console.error('❌ Error creating calendar event:', calendarError);
+        toast.warning('Lịch đã tạo nhưng không thể thêm vào Calendar. Vui lòng thêm thủ công.');
         // Don't fail the entire operation if calendar creation fails
       }
 
