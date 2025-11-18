@@ -332,11 +332,37 @@ export const CandidatesManager = () => {
 
       await loadCandidates();
       handleCloseDialog();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving candidate:', error);
+
+      // Check for specific error types
+      let errorTitle = "Lỗi lưu dữ liệu";
+      let errorDescription = "Không thể lưu thông tin ứng viên";
+
+      // Detect duplicate email error
+      if (error?.code === '23505' || error?.message?.includes('duplicate key') || error?.message?.includes('unique constraint')) {
+        if (error?.message?.includes('email') || error?.message?.includes('candidates_email')) {
+          errorTitle = "Email đã tồn tại";
+          errorDescription = `Email "${formData.email}" đã được sử dụng cho ứng viên khác. Vui lòng sử dụng email khác hoặc để trống.`;
+        } else {
+          errorTitle = "Dữ liệu bị trùng";
+          errorDescription = "Thông tin này đã tồn tại trong hệ thống. Vui lòng kiểm tra lại.";
+        }
+      }
+      // Detect NOT NULL constraint error
+      else if (error?.code === '23502' || error?.message?.includes('null value')) {
+        errorTitle = "Thiếu thông tin bắt buộc";
+        errorDescription = "Vui lòng điền đầy đủ các trường thông tin bắt buộc (có dấu *)";
+      }
+      // Detect foreign key constraint error
+      else if (error?.code === '23503' || error?.message?.includes('foreign key')) {
+        errorTitle = "Lỗi liên kết dữ liệu";
+        errorDescription = "Dữ liệu liên quan không tồn tại. Vui lòng kiểm tra lại.";
+      }
+
       toast({
-        title: "Lỗi lưu dữ liệu",
-        description: "Không thể lưu thông tin ứng viên",
+        title: errorTitle,
+        description: errorDescription,
         variant: "destructive"
       });
     } finally {
