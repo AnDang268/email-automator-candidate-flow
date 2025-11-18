@@ -13,7 +13,19 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import {
   PageHeader,
   ResponsiveContainer,
@@ -36,13 +48,18 @@ import {
   FileText,
   Loader2,
   RefreshCw,
-  Award
+  Award,
+  Search,
+  XCircle,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { CandidateEvaluationDialog } from '@/components/CandidateEvaluationDialog';
 import { CandidateEvaluationHistory } from '@/components/CandidateEvaluationHistory';
+import { InterviewSchedulingService } from '@/services/interviewSchedulingService';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
@@ -105,10 +122,22 @@ export default function InterviewerDashboard() {
   const [stats, setStats] = useState<Stats>({ pending: 0, completed: 0, total: 0 });
   const [companyContactId, setCompanyContactId] = useState<string | null>(null);
 
+  // Search & Pagination states
+  const [searchTerm, setSearchTerm] = useState('');
+  const [pendingPage, setPendingPage] = useState(1);
+  const [completedPage, setCompletedPage] = useState(1);
+  const [pageSize, setPageSize] = useState(9); // 9 items per page (3x3 grid)
+
   // Dialog states
   const [showEvaluationDialog, setShowEvaluationDialog] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
   const [selectedInterview, setSelectedInterview] = useState<InterviewSchedule | null>(null);
+
+  // Cancel dialog states
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [interviewToCancel, setInterviewToCancel] = useState<InterviewSchedule | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (user?.email && profile) {
@@ -517,10 +546,103 @@ export default function InterviewerDashboard() {
     await handleRefresh();
   };
 
+  const handleCancelInterview = (interview: InterviewSchedule) => {
+    setInterviewToCancel(interview);
+    setCancelReason('');
+    setShowCancelDialog(true);
+  };
+
+  const confirmCancelInterview = async () => {
+    if (!interviewToCancel || !cancelReason.trim()) {
+      toast({
+        title: "Lỗi",
+        description: "Vui lòng nhập lý do hủy lịch",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setCancelling(true);
+    try {
+      const result = await InterviewSchedulingService.cancelInterview(
+        interviewToCancel.id,
+        cancelReason
+      );
+
+      if (result.success) {
+        toast({
+          title: "Đã hủy lịch phỏng vấn",
+          description: `Lịch phỏng vấn với ${interviewToCancel.candidates?.full_name} đã được hủy`
+        });
+        setShowCancelDialog(false);
+        setInterviewToCancel(null);
+        setCancelReason('');
+        await handleRefresh();
+      } else {
+        throw new Error(result.error || 'Failed to cancel interview');
+      }
+    } catch (error) {
+      console.error('Error canceling interview:', error);
+      toast({
+        title: "Lỗi hủy lịch",
+        description: error instanceof Error ? error.message : "Không thể hủy lịch phỏng vấn",
+        variant: "destructive"
+      });
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const formatInterviewTime = (date: string, time: string) => {
     const dateObj = new Date(`${date}T${time}`);
     return format(dateObj, "EEEE, dd/MM/yyyy 'lúc' HH:mm", { locale: vi });
   };
+
+  // Filter interviews by search term
+  const filterInterviews = (interviewList: InterviewSchedule[]) => {
+    if (!searchTerm.trim()) return interviewList;
+
+    const term = searchTerm.toLowerCase();
+    return interviewList.filter(interview => {
+      const candidate = interview.candidates;
+      if (!candidate) return false;
+
+      return (
+        candidate.full_name?.toLowerCase().includes(term) ||
+        candidate.email?.toLowerCase().includes(term) ||
+        candidate.position?.toLowerCase().includes(term) ||
+        interview.interviewer_name?.toLowerCase().includes(term)
+      );
+    });
+  };
+
+  // Paginate data
+  const paginateData = (data: InterviewSchedule[], currentPage: number) => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return data.slice(startIndex, endIndex);
+  };
+
+  // Calculate total pages
+  const getTotalPages = (dataLength: number) => {
+    return Math.ceil(dataLength / pageSize);
+  };
+
+  // Get filtered and paginated data
+  const filteredPendingInterviews = filterInterviews(interviews);
+  const filteredCompletedInterviews = filterInterviews(completedInterviews);
+
+  const paginatedPendingInterviews = paginateData(filteredPendingInterviews, pendingPage);
+  const paginatedCompletedInterviews = paginateData(filteredCompletedInterviews, completedPage);
+
+  const pendingTotalPages = getTotalPages(filteredPendingInterviews.length);
+  const completedTotalPages = getTotalPages(filteredCompletedInterviews.length);
+
+  // Reset to page 1 when search term changes
+  useEffect(() => {
+    setPendingPage(1);
+    setCompletedPage(1);
+  }, [searchTerm]);
 
   const renderInterviewCard = (interview: InterviewSchedule, isPending: boolean = true) => {
     const candidate = interview.candidates;
@@ -633,29 +755,115 @@ export default function InterviewerDashboard() {
           )}
 
           {/* Actions */}
-          <div className="flex gap-2 pt-1">
+          <div className="flex flex-col gap-2 pt-1">
+            <div className="flex gap-2">
+              {isPending && (
+                <Button
+                  size="sm"
+                  onClick={() => handleEvaluate(interview)}
+                  className="flex-1 min-h-[40px]"
+                >
+                  <Star className="h-4 w-4 mr-2" />
+                  Đánh giá
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => handleViewHistory(interview)}
+                className={`${isPending ? 'flex-1' : 'w-full'} min-h-[40px]`}
+              >
+                <History className="h-4 w-4 mr-2" />
+                Lịch sử
+              </Button>
+            </div>
             {isPending && (
               <Button
                 size="sm"
-                onClick={() => handleEvaluate(interview)}
-                className="flex-1 min-h-[40px]"
+                variant="destructive"
+                onClick={() => handleCancelInterview(interview)}
+                className="w-full min-h-[40px]"
               >
-                <Star className="h-4 w-4 mr-2" />
-                Đánh giá
+                <XCircle className="h-4 w-4 mr-2" />
+                Hủy lịch
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleViewHistory(interview)}
-              className={`${isPending ? 'flex-1' : 'w-full'} min-h-[40px]`}
-            >
-              <History className="h-4 w-4 mr-2" />
-              Lịch sử
-            </Button>
           </div>
         </CardContent>
       </Card>
+    );
+  };
+
+  // Pagination Component
+  const PaginationControls = ({
+    currentPage,
+    totalPages,
+    onPageChange,
+    itemCount
+  }: {
+    currentPage: number;
+    totalPages: number;
+    onPageChange: (page: number) => void;
+    itemCount: number;
+  }) => {
+    if (totalPages <= 1) return null;
+
+    const pages = [];
+    for (let i = 1; i <= totalPages; i++) {
+      // Show first page, last page, current page, and pages around current
+      if (
+        i === 1 ||
+        i === totalPages ||
+        (i >= currentPage - 1 && i <= currentPage + 1)
+      ) {
+        pages.push(i);
+      } else if (pages[pages.length - 1] !== '...') {
+        pages.push('...');
+      }
+    }
+
+    return (
+      <div className="flex items-center justify-between pt-4 border-t">
+        <p className="text-sm text-muted-foreground">
+          Hiển thị {itemCount} kết quả
+        </p>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+
+          {pages.map((page, idx) =>
+            page === '...' ? (
+              <span key={`ellipsis-${idx}`} className="px-2">
+                ...
+              </span>
+            ) : (
+              <Button
+                key={page}
+                size="sm"
+                variant={currentPage === page ? 'default' : 'outline'}
+                onClick={() => onPageChange(page as number)}
+              >
+                {page}
+              </Button>
+            )
+          )}
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
     );
   };
 
@@ -695,6 +903,38 @@ export default function InterviewerDashboard() {
       />
 
       <ResponsiveContainer>
+        {/* Search Bar and Page Size Selector */}
+        <div className="flex flex-col sm:flex-row gap-4 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Tìm kiếm theo tên ứng viên, email, vị trí..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Select
+            value={pageSize.toString()}
+            onValueChange={(value) => {
+              setPageSize(Number(value));
+              setPendingPage(1);
+              setCompletedPage(1);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectValue placeholder="Số lượng/trang" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="6">6 / trang</SelectItem>
+              <SelectItem value="9">9 / trang</SelectItem>
+              <SelectItem value="12">12 / trang</SelectItem>
+              <SelectItem value="18">18 / trang</SelectItem>
+              <SelectItem value="24">24 / trang</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
         {/* Stats Cards - Using StatsCard component */}
         <ResponsiveGrid cols={{ base: 1, sm: 2, lg: 3 }} className="mb-6">
           <StatsCard
@@ -734,38 +974,62 @@ export default function InterviewerDashboard() {
           </TabsList>
 
           <TabsContent value="pending">
-            {interviews.length === 0 ? (
+            {filteredPendingInterviews.length === 0 ? (
               <Card className="p-12 text-center">
                 <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 className="h-6 w-6 text-muted-foreground" />
                 </div>
-                <h3 className="text-base font-medium mb-1">Không có phỏng vấn nào</h3>
+                <h3 className="text-base font-medium mb-1">
+                  {searchTerm ? 'Không tìm thấy kết quả' : 'Không có phỏng vấn nào'}
+                </h3>
                 <p className="text-sm text-muted-foreground">
-                  Bạn không có lịch phỏng vấn nào sắp tới
+                  {searchTerm
+                    ? 'Thử thay đổi từ khóa tìm kiếm'
+                    : 'Bạn không có lịch phỏng vấn nào sắp tới'}
                 </p>
               </Card>
             ) : (
-              <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
-                {interviews.map((interview) => renderInterviewCard(interview, true))}
-              </ResponsiveGrid>
+              <div className="space-y-4">
+                <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
+                  {paginatedPendingInterviews.map((interview) => renderInterviewCard(interview, true))}
+                </ResponsiveGrid>
+                <PaginationControls
+                  currentPage={pendingPage}
+                  totalPages={pendingTotalPages}
+                  onPageChange={setPendingPage}
+                  itemCount={filteredPendingInterviews.length}
+                />
+              </div>
             )}
           </TabsContent>
 
           <TabsContent value="completed">
-            {completedInterviews.length === 0 ? (
+            {filteredCompletedInterviews.length === 0 ? (
               <Card className="p-12 text-center">
                 <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                   <History className="h-6 w-6 text-muted-foreground" />
                 </div>
-                <h3 className="text-base font-medium mb-1">Chưa có lịch sử</h3>
+                <h3 className="text-base font-medium mb-1">
+                  {searchTerm ? 'Không tìm thấy kết quả' : 'Chưa có lịch sử'}
+                </h3>
                 <p className="text-sm text-muted-foreground">
-                  Bạn chưa hoàn thành phỏng vấn nào
+                  {searchTerm
+                    ? 'Thử thay đổi từ khóa tìm kiếm'
+                    : 'Bạn chưa hoàn thành phỏng vấn nào'}
                 </p>
               </Card>
             ) : (
-              <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
-                {completedInterviews.map((interview) => renderInterviewCard(interview, false))}
-              </ResponsiveGrid>
+              <div className="space-y-4">
+                <ResponsiveGrid cols={{ base: 1, md: 2, xl: 3 }}>
+                  {paginatedCompletedInterviews.map((interview) => renderInterviewCard(interview, false))}
+                </ResponsiveGrid>
+                <PaginationControls
+                  currentPage={completedPage}
+                  totalPages={completedTotalPages}
+                  onPageChange={setCompletedPage}
+                  itemCount={filteredCompletedInterviews.length}
+                />
+              </div>
             )}
           </TabsContent>
         </Tabs>
@@ -805,6 +1069,60 @@ export default function InterviewerDashboard() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Cancel Interview Dialog */}
+      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <XCircle className="h-5 w-5 text-destructive" />
+              Xác nhận hủy lịch phỏng vấn
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc muốn hủy lịch phỏng vấn với{' '}
+              <span className="font-semibold">
+                {interviewToCancel?.candidates?.full_name}
+              </span>
+              ?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="py-4">
+            <label className="text-sm font-medium mb-2 block">
+              Lý do hủy <span className="text-destructive">*</span>
+            </label>
+            <Input
+              placeholder="Nhập lý do hủy lịch phỏng vấn..."
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              className="w-full"
+            />
+          </div>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelling}>
+              Không
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              onClick={confirmCancelInterview}
+              disabled={cancelling || !cancelReason.trim()}
+            >
+              {cancelling ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Đang hủy...
+                </>
+              ) : (
+                <>
+                  <XCircle className="h-4 w-4 mr-2" />
+                  Xác nhận hủy
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
