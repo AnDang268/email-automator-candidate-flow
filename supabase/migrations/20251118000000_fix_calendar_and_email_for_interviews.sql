@@ -66,14 +66,16 @@ BEGIN
   -- Log trigger execution
   RAISE NOTICE '🔔 Trigger fired: Creating calendar event for interview schedule %', NEW.id;
 
-  -- Get candidate info from candidates table
+  -- Get candidate info (join with applications to get position)
   SELECT
-    full_name,
-    email,
-    position_applied
+    c.full_name,
+    c.email,
+    a.position as position_applied
   INTO candidate_record
-  FROM candidates
-  WHERE id = NEW.candidate_id;
+  FROM candidates c
+  LEFT JOIN applications a ON a.candidate_id = c.id AND a.id = NEW.application_id
+  WHERE c.id = NEW.candidate_id
+  LIMIT 1;
 
   IF candidate_record IS NULL THEN
     RAISE WARNING 'Candidate % not found, using defaults', NEW.candidate_id;
@@ -233,10 +235,10 @@ INSERT INTO calendar_events (
   visibility
 )
 SELECT
-  'Phỏng vấn: ' || COALESCE(c.full_name, 'Ứng viên') || ' - ' || COALESCE(c.position_applied, s.interview_round) as title,
+  'Phỏng vấn: ' || COALESCE(c.full_name, 'Ứng viên') || ' - ' || COALESCE(a.position, s.interview_round) as title,
   '📋 Phỏng vấn vòng ' || s.interview_round || E'\n' ||
   '👤 Ứng viên: ' || COALESCE(c.full_name, 'N/A') || E'\n' ||
-  '💼 Vị trí: ' || COALESCE(c.position_applied, 'N/A') || E'\n' ||
+  '💼 Vị trí: ' || COALESCE(a.position, 'N/A') || E'\n' ||
   '🎯 Người phỏng vấn: ' || COALESCE(s.interviewer_name, 'N/A') as description,
   'interview' as event_type,
   s.scheduled_date as start_date,
@@ -281,6 +283,7 @@ SELECT
   'public' as visibility
 FROM interview_schedules s
 LEFT JOIN candidates c ON s.candidate_id = c.id
+LEFT JOIN applications a ON a.candidate_id = c.id AND a.id = s.application_id
 LEFT JOIN calendar_events ce ON ce.interview_schedule_id = s.id
 WHERE ce.id IS NULL  -- Only for schedules without calendar events
   AND s.status NOT IN ('cancelled');  -- Don't create events for cancelled interviews
