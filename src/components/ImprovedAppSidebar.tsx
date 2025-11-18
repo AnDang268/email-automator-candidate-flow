@@ -22,7 +22,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useState, useEffect } from "react";
 import { DashboardStatsService, DashboardStats } from "@/services/dashboardStatsService";
 
-// Menu configuration with better organization
+// Menu configuration with permission-based access control
 const menuConfig = [
   {
     group: "Trang chủ",
@@ -32,7 +32,7 @@ const menuConfig = [
         url: "/",
         icon: Home,
         description: "Tổng quan hệ thống",
-        adminOnly: false,
+        permissionCheck: "always", // Always visible
       }
     ]
   },
@@ -44,21 +44,21 @@ const menuConfig = [
         url: "/?tab=candidates",
         icon: Users,
         description: "Xem tất cả ứng viên",
-        adminOnly: false,
+        permissionCheck: "viewCandidates",
       },
       {
         title: "Thêm ứng viên",
         url: "/?action=add-candidate",
         icon: UserPlus,
         description: "Tạo hồ sơ mới",
-        adminOnly: false,
+        permissionCheck: "addCandidate",
       },
       {
         title: "Import CV",
         url: "/?action=import",
         icon: FileText,
         description: "Nhập từ file",
-        adminOnly: false,
+        permissionCheck: "importCandidates",
       }
     ]
   },
@@ -70,30 +70,28 @@ const menuConfig = [
         url: "/voting",
         icon: Vote,
         description: "Bảng điều khiển voting",
-        adminOnly: false
+        permissionCheck: "canViewVoteShow"
       },
       {
         title: "Quản lý Voting",
         url: "/voting/admin",
         icon: Settings,
         description: "Cấu hình và quản lý",
-        adminOnly: false,
-        voteAdmin: true
+        permissionCheck: "canManageVoteShow"
       },
       {
         title: "Kết quả",
         url: "/voting/results",
         icon: Award,
         description: "Xem kết quả bình chọn",
-        adminOnly: false,
+        permissionCheck: "canViewVoteShow",
       },
       {
         title: "Thống kê",
         url: "/voting/analytics",
         icon: BarChart3,
         description: "Phân tích dữ liệu",
-        adminOnly: false,
-        voteAdmin: true
+        permissionCheck: "canManageVoteShow"
       }
     ]
   },
@@ -105,14 +103,14 @@ const menuConfig = [
         url: "/users",
         icon: UserSearch,
         description: "Quản lý tài khoản và quyền hạn",
-        adminOnly: true,
+        permissionCheck: "viewUsers",
       },
       {
         title: "Danh mục",
         url: "/master-data",
         icon: Database,
         description: "Quản lý danh mục",
-        adminOnly: true,
+        permissionCheck: "viewMasterData",
       }
     ]
   }
@@ -185,11 +183,83 @@ export function ImprovedAppSidebar() {
       ? "bg-primary text-primary-foreground font-medium shadow-sm"
       : "hover:bg-accent/50 transition-colors";
 
-  // Filter menu items based on permissions
+  // Filter menu items based on actual permissions
   const getVisibleMenuItems = (items: typeof menuConfig[0]['items']) => {
     return items.filter((item) => {
-      if (item.adminOnly && !can.accessAdminFeatures()) return false;
-      if (item.voteAdmin && !can.canManageVoteShow()) return false;
+      const check = item.permissionCheck;
+
+      // Always show items marked as "always"
+      if (check === "always") return true;
+
+      // Check specific permission functions
+      const permissionMap: Record<string, () => boolean> = {
+        // Candidates
+        viewCandidates: can.viewCandidates,
+        addCandidate: can.addCandidate,
+        editCandidate: can.editCandidate,
+        deleteCandidate: can.deleteCandidate,
+        exportCandidates: can.exportCandidates,
+        importCandidates: can.importCandidates,
+
+        // Applications
+        viewApplications: can.viewApplications,
+        addApplication: can.addApplication,
+        editApplication: can.editApplication,
+        deleteApplication: can.deleteApplication,
+
+        // Users
+        viewUsers: can.viewUsers,
+        addUser: can.addUser,
+        editUser: can.editUser,
+        deleteUser: can.deleteUser,
+
+        // Email
+        viewEmailTemplates: can.viewEmailTemplates,
+        viewEmailLogs: can.viewEmailLogs,
+
+        // Reports
+        viewReports: can.viewReports,
+        exportReports: can.exportReports,
+
+        // Talent Pool
+        viewTalentPool: can.viewTalentPool,
+
+        // System
+        systemSettings: can.systemSettings,
+
+        // Vote Show
+        canViewVoteShow: can.canViewVoteShow,
+        canManageVoteShow: can.canManageVoteShow,
+        canAddVoteContent: can.canAddVoteContent,
+        canEditVoteContent: can.canEditVoteContent,
+        canDeleteVoteContent: can.canDeleteVoteContent,
+
+        // New resource types
+        viewAssets: can.viewAssets,
+        viewContracts: can.viewContracts,
+        viewNetwork: can.viewNetwork,
+        viewUserResources: can.viewUserResources,
+        viewAnalytics: can.viewAnalytics,
+        viewEvaluation: can.viewEvaluation,
+        viewCalendar: can.viewCalendar,
+        viewRoutingTemplates: can.viewRoutingTemplates,
+        viewMasterData: can.viewMasterData,
+        viewGoogleSheets: can.viewGoogleSheets,
+        viewExcelImport: can.viewExcelImport,
+        viewMigrations: can.viewMigrations,
+        viewSystemDebug: can.viewSystemDebug,
+
+        // Admin features (fallback)
+        accessAdminFeatures: can.accessAdminFeatures,
+      };
+
+      const checkFn = permissionMap[check];
+      if (checkFn) {
+        return checkFn();
+      }
+
+      // Default: show if no specific check defined
+      console.warn(`Unknown permission check: ${check}`);
       return true;
     });
   };

@@ -21,25 +21,25 @@ const menuItems = [
     title: "Trang chủ",
     url: "/",
     icon: Home,
-    adminOnly: false,
+    permissionCheck: "always",
   },
   {
     title: "Hệ thống Voting",
     url: "/voting",
     icon: Vote,
-    adminOnly: false,
+    permissionCheck: "canViewVoteShow",
   },
   {
     title: "Quản lý người dùng",
     url: "/users",
     icon: Users,
-    adminOnly: true,
+    permissionCheck: "viewUsers",
   },
   {
     title: "Danh mục",
     url: "/master-data",
     icon: Database,
-    adminOnly: true,
+    permissionCheck: "viewMasterData",
   },
 ];
 
@@ -59,12 +59,23 @@ export function AppSidebar() {
     });
   };
 
-  // Filter menu items based on user permissions
+  // Filter menu items based on actual user permissions
   const visibleMenuItems = menuItems.filter((item) => {
-    if (item.adminOnly) {
-      return can.accessAdminFeatures();
-    }
-    return true;
+    const check = item.permissionCheck;
+
+    if (check === "always") return true;
+
+    const permissionMap: Record<string, () => boolean> = {
+      viewCandidates: can.viewCandidates,
+      viewUsers: can.viewUsers,
+      viewMasterData: can.viewMasterData,
+      canViewVoteShow: can.canViewVoteShow,
+      canManageVoteShow: can.canManageVoteShow,
+      accessAdminFeatures: can.accessAdminFeatures,
+    };
+
+    const checkFn = permissionMap[check];
+    return checkFn ? checkFn() : true;
   });
 
   const getNavClass = ({ isActive }: { isActive: boolean }) =>
