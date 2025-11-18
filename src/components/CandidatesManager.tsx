@@ -91,7 +91,7 @@ interface Candidate {
   full_name: string;
   email?: string;
   phone?: string;
-  position_applied?: string;
+  position?: string;
   experience_years?: number;
   education_level?: string;
   location?: string;
@@ -128,7 +128,7 @@ const defaultFormData: FormData = {
   full_name: '',
   email: '',
   phone: '',
-  position_applied: '',
+  position: '',
   experience_years: 0,
   education_level: '',
   location: '',
@@ -376,7 +376,7 @@ export const CandidatesManager = () => {
         full_name: candidate.full_name,
         email: candidate.email || '',
         phone: candidate.phone || '',
-        position_applied: candidate.position_applied || '',
+        position: candidate.position || '',
         experience_years: candidate.experience_years || 0,
         education_level: candidate.education_level || '',
         location: candidate.location || '',
@@ -614,7 +614,7 @@ export const CandidatesManager = () => {
                       </TableCell>
                       <TableCell>
                         <div className="max-w-xs">
-                          <div className="truncate">{candidate.position_applied || '-'}</div>
+                          <div className="truncate">{candidate.position || '-'}</div>
                           {candidate.location && (
                             <div className="text-xs text-muted-foreground flex items-center gap-1">
                               <MapPin className="h-3 w-3" />
@@ -804,11 +804,11 @@ export const CandidatesManager = () => {
                   </div>
                   
                   <div>
-                    <Label htmlFor="position_applied">Vị trí ứng tuyển</Label>
+                    <Label htmlFor="position">Vị trí ứng tuyển</Label>
                     <Input
-                      id="position_applied"
-                      value={formData.position_applied}
-                      onChange={(e) => setFormData(prev => ({ ...prev, position_applied: e.target.value }))}
+                      id="position"
+                      value={formData.position}
+                      onChange={(e) => setFormData(prev => ({ ...prev, position: e.target.value }))}
                     />
                   </div>
 

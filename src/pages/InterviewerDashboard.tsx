@@ -65,7 +65,7 @@ interface InterviewSchedule {
     full_name: string;
     email: string;
     phone?: string;
-    position_applied?: string;
+    position?: string;
   };
 }
 
@@ -207,7 +207,7 @@ export default function InterviewerDashboard() {
         (pendingData || []).map(async (interview) => {
           const { data: candidate } = await supabase
             .from('candidates')
-            .select('id, full_name, email, phone, position_applied')
+            .select('id, full_name, email, phone, position')
             .eq('id', interview.candidate_id)
             .maybeSingle();
 
@@ -218,7 +218,7 @@ export default function InterviewerDashboard() {
               full_name: 'Không tìm thấy',
               email: '',
               phone: '',
-              position_applied: ''
+              position: ''
             }
           };
         })
@@ -246,7 +246,7 @@ export default function InterviewerDashboard() {
         (completedData || []).map(async (interview) => {
           const { data: candidate } = await supabase
             .from('candidates')
-            .select('id, full_name, email, phone, position_applied')
+            .select('id, full_name, email, phone, position')
             .eq('id', interview.candidate_id)
             .maybeSingle();
 
@@ -257,7 +257,7 @@ export default function InterviewerDashboard() {
               full_name: 'Không tìm thấy',
               email: '',
               phone: '',
-              position_applied: ''
+              position: ''
             }
           };
         })
@@ -303,7 +303,7 @@ export default function InterviewerDashboard() {
         (pendingData || []).map(async (interview) => {
           const { data: candidate } = await supabase
             .from('candidates')
-            .select('id, full_name, email, phone, position_applied')
+            .select('id, full_name, email, phone, position')
             .eq('id', interview.candidate_id)
             .maybeSingle();
 
@@ -314,7 +314,7 @@ export default function InterviewerDashboard() {
               full_name: 'Không tìm thấy',
               email: '',
               phone: '',
-              position_applied: ''
+              position: ''
             }
           };
         })
@@ -343,7 +343,7 @@ export default function InterviewerDashboard() {
         (completedData || []).map(async (interview) => {
           const { data: candidate } = await supabase
             .from('candidates')
-            .select('id, full_name, email, phone, position_applied')
+            .select('id, full_name, email, phone, position')
             .eq('id', interview.candidate_id)
             .maybeSingle();
 
@@ -354,7 +354,7 @@ export default function InterviewerDashboard() {
               full_name: 'Không tìm thấy',
               email: '',
               phone: '',
-              position_applied: ''
+              position: ''
             }
           };
         })
@@ -400,7 +400,7 @@ export default function InterviewerDashboard() {
         (pendingData || []).map(async (interview) => {
           const { data: candidate } = await supabase
             .from('candidates')
-            .select('id, full_name, email, phone, position_applied')
+            .select('id, full_name, email, phone, position')
             .eq('id', interview.candidate_id)
             .maybeSingle();
 
@@ -411,7 +411,7 @@ export default function InterviewerDashboard() {
               full_name: 'Không tìm thấy',
               email: '',
               phone: '',
-              position_applied: ''
+              position: ''
             }
           };
         })
@@ -435,7 +435,7 @@ export default function InterviewerDashboard() {
         (completedData || []).map(async (interview) => {
           const { data: candidate } = await supabase
             .from('candidates')
-            .select('id, full_name, email, phone, position_applied')
+            .select('id, full_name, email, phone, position')
             .eq('id', interview.candidate_id)
             .maybeSingle();
 
@@ -446,7 +446,7 @@ export default function InterviewerDashboard() {
               full_name: 'Không tìm thấy',
               email: '',
               phone: '',
-              position_applied: ''
+              position: ''
             }
           };
         })
@@ -544,7 +544,7 @@ export default function InterviewerDashboard() {
                   {candidate.full_name}
                 </CardTitle>
                 <CardDescription className="truncate">
-                  {candidate.position_applied || 'Chưa xác định vị trí'}
+                  {candidate.position || 'Chưa xác định vị trí'}
                 </CardDescription>
               </div>
             </div>
@@ -777,7 +777,7 @@ export default function InterviewerDashboard() {
           candidateId={selectedInterview.candidate_id}
           candidateName={selectedInterview.candidates.full_name}
           candidateEmail={selectedInterview.candidates.email}
-          position={selectedInterview.candidates.position_applied || ''}
+          position={selectedInterview.candidates.position || ''}
           defaultStage={selectedInterview.interview_round}
           onEvaluationSaved={handleEvaluationSaved}
         />
