@@ -122,6 +122,17 @@ export default function InterviewerDashboard() {
       console.log('🔍 [InterviewerDashboard] Finding company contact for user:', user?.email);
       console.log('🔍 [InterviewerDashboard] User role:', profile?.role_code);
 
+      // Check if user is admin - admin sees all interviews
+      const isAdmin = profile?.role_code === 'super_admin' ||
+                      profile?.role_code === 'hr_admin' ||
+                      profile?.role_code === 'hr_staff';
+
+      if (isAdmin) {
+        console.log('👑 [InterviewerDashboard] User is admin, loading all interviews');
+        await loadAllInterviews();
+        return;
+      }
+
       // Method 1: Try to find company contact by email
       let contactId: string | null = null;
 
@@ -171,7 +182,7 @@ export default function InterviewerDashboard() {
     }
   };
 
-  // Load all interviews (currently unused - kept for future admin view feature)
+  // Load all interviews for admin users
   const loadAllInterviews = async () => {
     try {
       console.log('📋 [InterviewerDashboard] Loading ALL interviews (admin mode)');
@@ -458,7 +469,14 @@ export default function InterviewerDashboard() {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      if (companyContactId) {
+      // Check if user is admin
+      const isAdmin = profile?.role_code === 'super_admin' ||
+                      profile?.role_code === 'hr_admin' ||
+                      profile?.role_code === 'hr_staff';
+
+      if (isAdmin) {
+        await loadAllInterviews();
+      } else if (companyContactId) {
         await loadInterviews(companyContactId);
       } else if (user?.email) {
         await loadInterviewsByEmail(user.email);
