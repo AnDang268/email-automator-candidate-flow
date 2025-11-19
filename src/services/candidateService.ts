@@ -1039,4 +1039,50 @@ export class CandidateService {
       throw error;
     }
   }
+
+  // Get single candidate by ID with full details
+  static async getCandidateById(candidateId: string): Promise<{
+    success: boolean;
+    data?: CandidateWithApplication;
+    error?: any;
+  }> {
+    try {
+      console.log(`🔍 CandidateService: Fetching candidate by ID: ${candidateId}`);
+
+      // Fetch candidate with profile and applications
+      const { data: candidate, error: candidateError } = await supabase
+        .from("candidates")
+        .select(`
+          *,
+          candidate_profiles (
+            preferred_industries,
+            career_objectives,
+            current_position,
+            preferred_location,
+            career_level,
+            skills
+          ),
+          applications!candidate_id (*)
+        `)
+        .eq("id", candidateId)
+        .single();
+
+      if (candidateError) {
+        console.error('❌ CandidateService: Error fetching candidate:', candidateError);
+        return { success: false, error: candidateError };
+      }
+
+      if (!candidate) {
+        console.warn('⚠️ CandidateService: Candidate not found:', candidateId);
+        return { success: false, error: 'Candidate not found' };
+      }
+
+      console.log('✅ CandidateService: Fetched candidate:', candidate.full_name);
+
+      return { success: true, data: candidate as CandidateWithApplication };
+    } catch (error) {
+      console.error('❌ CandidateService: Error:', error);
+      return { success: false, error };
+    }
+  }
 }

@@ -75,6 +75,10 @@ const FixCalendarEventsPage = lazy(() => import("./pages/FixCalendarEventsPage")
 // Interviewer Dashboard
 const InterviewerDashboard = lazy(() => import("./pages/InterviewerDashboard"));
 
+// Candidate & Evaluation Pages (for email links)
+const CandidateDetailPage = lazy(() => import("./pages/CandidateDetailPage"));
+const EvaluationFormPage = lazy(() => import("./pages/EvaluationFormPage"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -449,6 +453,32 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải phỏng vấn của bạn..." />}>
                           <InterviewerDashboard />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Candidate Detail Page (for email links) */}
+                <Route
+                  path="/candidates/:id"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải hồ sơ ứng viên..." />}>
+                          <CandidateDetailPage />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                {/* Evaluation Form Page (for email links) */}
+                <Route
+                  path="/evaluations"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải form đánh giá..." />}>
+                          <EvaluationFormPage />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
