@@ -4,9 +4,16 @@
  * Display calendar events in a month grid view
  */
 
+import { useState } from 'react';
 import { CalendarEvent } from '@/services/calendarEventService';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Clock } from 'lucide-react';
 
 interface MonthViewProps {
   currentDate: Date;
@@ -21,6 +28,7 @@ export default function MonthView({
   onEventClick,
   onDateClick,
 }: MonthViewProps) {
+  const [openPopoverId, setOpenPopoverId] = useState<string | null>(null);
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
 
@@ -137,22 +145,84 @@ export default function MonthView({
 
               {/* Events */}
               <div className="space-y-1">
-                {dayEvents.slice(0, 3).map((event) => (
+                {dayEvents.slice(0, 2).map((event) => (
                   <div
                     key={event.id}
-                    className="text-xs px-1 py-0.5 rounded bg-blue-100 text-blue-800 truncate hover:bg-blue-200"
+                    className="text-xs px-1 py-0.5 rounded bg-blue-100 text-blue-800 truncate hover:bg-blue-200 transition-colors"
                     onClick={(e) => {
                       e.stopPropagation();
                       onEventClick(event);
                     }}
+                    title={event.title}
                   >
-                    {event.start_time} {event.title}
+                    <span className="font-medium">{event.start_time}</span> {event.title}
                   </div>
                 ))}
-                {dayEvents.length > 3 && (
-                  <div className="text-xs text-muted-foreground">
-                    +{dayEvents.length - 3} khác
-                  </div>
+                {dayEvents.length > 2 && (
+                  <Popover
+                    open={openPopoverId === `${index}-${formatDateLocal(date)}`}
+                    onOpenChange={(open) => setOpenPopoverId(open ? `${index}-${formatDateLocal(date)}` : null)}
+                  >
+                    <PopoverTrigger asChild>
+                      <div
+                        className="text-xs text-blue-600 hover:text-blue-800 font-medium cursor-pointer hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        +{dayEvents.length - 2} sự kiện khác
+                      </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-80 p-0" align="start">
+                      <div className="p-3 border-b bg-muted/50">
+                        <h4 className="font-semibold text-sm">
+                          {date.toLocaleDateString('vi-VN', {
+                            weekday: 'long',
+                            day: 'numeric',
+                            month: 'long'
+                          })}
+                        </h4>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {dayEvents.length} sự kiện
+                        </p>
+                      </div>
+                      <div className="max-h-[400px] overflow-y-auto">
+                        {dayEvents.map((event) => (
+                          <div
+                            key={event.id}
+                            className="p-3 hover:bg-muted/50 cursor-pointer border-b last:border-b-0 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onEventClick(event);
+                              setOpenPopoverId(null);
+                            }}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="font-medium text-sm truncate">
+                                  {event.title}
+                                </div>
+                                {event.description && (
+                                  <div className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                                    {event.description}
+                                  </div>
+                                )}
+                                <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
+                                  <Clock className="w-3 h-3" />
+                                  {event.all_day ? (
+                                    'Cả ngày'
+                                  ) : (
+                                    `${event.start_time} - ${event.end_time}`
+                                  )}
+                                </div>
+                              </div>
+                              <Badge variant="outline" className="text-xs shrink-0">
+                                {event.event_type}
+                              </Badge>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 )}
               </div>
             </div>

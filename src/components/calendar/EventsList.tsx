@@ -19,7 +19,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar, Clock, MapPin, Video, Trash2, Edit, AlertTriangle } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Calendar, Clock, MapPin, Video, Trash2, Edit, AlertTriangle, Search, Filter, X } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,6 +64,8 @@ export default function EventsList({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [eventTypeFilter, setEventTypeFilter] = useState<string>('all');
   const pageSize = 10;
 
   // Helper functions
@@ -100,25 +110,46 @@ export default function EventsList({
     return eventDate >= today;
   };
 
+  // Get unique event types from all events
+  const uniqueEventTypes = useMemo(() => {
+    const types = new Set(events.map(e => e.event_type));
+    return Array.from(types).sort();
+  }, [events]);
+
   // Filter and paginate events
   const filteredEvents = useMemo(() => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
-    
+
     return events.filter(event => {
       const eventDate = new Date(event.start_date);
       eventDate.setHours(0, 0, 0, 0);
-      
+
+      // Time-based filter
+      let passesTimeFilter = true;
       switch (filterType) {
         case 'upcoming':
-          return eventDate >= now;
+          passesTimeFilter = eventDate >= now;
+          break;
         case 'past':
-          return eventDate < now;
+          passesTimeFilter = eventDate < now;
+          break;
         default:
-          return true;
+          passesTimeFilter = true;
       }
+
+      // Event type filter
+      const passesEventTypeFilter = eventTypeFilter === 'all' || event.event_type === eventTypeFilter;
+
+      // Search filter
+      const passesSearchFilter = searchQuery === '' ||
+        event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (event.description && event.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        (event.location && event.location.toLowerCase().includes(searchQuery.toLowerCase()));
+
+      return passesTimeFilter && passesEventTypeFilter && passesSearchFilter;
     });
-  }, [events, filterType]);
+  }, [events, filterType, eventTypeFilter, searchQuery]);
 
   const totalCount = events.length;
   const upcomingCount = events.filter(e => !isEventPast(e)).length;
@@ -210,6 +241,18 @@ export default function EventsList({
     setSelectedIds(new Set());
   };
 
+  // Reset all filters
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setEventTypeFilter('all');
+    setFilterType('all');
+    setCurrentPage(1);
+    setSelectedIds(new Set());
+  };
+
+  // Check if any filter is active
+  const hasActiveFilters = searchQuery !== '' || eventTypeFilter !== 'all' || filterType !== 'all';
+
   if (events.length === 0) {
     return (
       <Card className="p-8">
@@ -227,40 +270,113 @@ export default function EventsList({
       {/* Header with Filter Buttons */}
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <div>
-              <CardTitle>Danh sách sự kiện</CardTitle>
-              <CardDescription>
-                Trang {currentPage} / {totalPages} - Hiển thị {paginatedEvents.length} / {filteredEvents.length} sự kiện
-              </CardDescription>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+              <div>
+                <CardTitle>Danh sách sự kiện</CardTitle>
+                <CardDescription>
+                  Trang {currentPage} / {totalPages} - Hiển thị {paginatedEvents.length} / {filteredEvents.length} sự kiện
+                  {hasActiveFilters && ' (có lọc)'}
+                </CardDescription>
+              </div>
+
+              {/* Time-based Filter Buttons */}
+              <div className="flex gap-2 flex-wrap">
+                <Button
+                  variant={filterType === 'all' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => handleFilterChange('all')}
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
+                  Tất cả ({totalCount})
+                </Button>
+                <Button
+                  variant={filterType === 'upcoming' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => handleFilterChange('upcoming')}
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
+                  Sắp tới ({upcomingCount})
+                </Button>
+                <Button
+                  variant={filterType === 'past' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => handleFilterChange('past')}
+                  className="min-h-[44px] md:min-h-[40px]"
+                >
+                  Đã qua ({pastCount})
+                </Button>
+              </div>
             </div>
 
-            {/* Filter Buttons */}
-            <div className="flex gap-2 flex-wrap">
-              <Button
-                variant={filterType === 'all' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleFilterChange('all')}
-                className="min-h-[44px] md:min-h-[40px]"
-              >
-                Tất cả ({totalCount})
-              </Button>
-              <Button
-                variant={filterType === 'upcoming' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleFilterChange('upcoming')}
-                className="min-h-[44px] md:min-h-[40px]"
-              >
-                Sắp tới ({upcomingCount})
-              </Button>
-              <Button
-                variant={filterType === 'past' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => handleFilterChange('past')}
-                className="min-h-[44px] md:min-h-[40px]"
-              >
-                Đã qua ({pastCount})
-              </Button>
+            {/* Advanced Filters */}
+            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+              {/* Search Input */}
+              <div className="flex-1 w-full">
+                <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
+                  Tìm kiếm
+                </label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Tìm theo tên, mô tả, địa điểm..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="pl-9 min-h-[44px] md:min-h-[40px]"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Event Type Filter */}
+              <div className="w-full sm:w-[220px]">
+                <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
+                  Loại sự kiện
+                </label>
+                <Select
+                  value={eventTypeFilter}
+                  onValueChange={(value) => {
+                    setEventTypeFilter(value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger className="min-h-[44px] md:min-h-[40px]">
+                    <Filter className="w-4 h-4 mr-2" />
+                    <SelectValue placeholder="Chọn loại" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tất cả loại</SelectItem>
+                    {uniqueEventTypes.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {type}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Clear Filters Button */}
+              {hasActiveFilters && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleClearFilters}
+                  className="min-h-[44px] md:min-h-[40px] whitespace-nowrap"
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Xóa bộ lọc
+                </Button>
+              )}
             </div>
           </div>
         </CardHeader>

@@ -113,21 +113,27 @@ export default function DayView({
               </div>
 
               {/* Events */}
-              <div 
-                className="flex-1 space-y-2 min-h-[50px] cursor-pointer hover:bg-muted/30 rounded-lg p-2 transition-colors"
+              <div
+                className="flex-1 min-h-[50px] cursor-pointer hover:bg-muted/30 rounded-lg p-2 transition-colors"
                 onClick={() => onTimeSlotClick?.(currentDate, time)}
                 title="Click để tạo sự kiện"
               >
                 {slotEvents.length > 0 ? (
-                  slotEvents.map((event) => (
-                    <div
-                      key={event.id}
-                      className="p-3 border rounded-lg bg-blue-50 border-blue-200 cursor-pointer hover:bg-blue-100"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEventClick(event);
-                      }}
-                    >
+                  <div className="grid gap-2" style={{
+                    gridTemplateColumns: slotEvents.length > 1 ? `repeat(${Math.min(slotEvents.length, 3)}, 1fr)` : '1fr'
+                  }}>
+                    {slotEvents.map((event, idx) => (
+                      <div
+                        key={event.id}
+                        className="p-3 border rounded-lg bg-blue-50 border-blue-200 cursor-pointer hover:bg-blue-100 hover:shadow-md transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEventClick(event);
+                        }}
+                        style={{
+                          gridColumn: slotEvents.length > 3 && idx >= 3 ? 'span 1' : undefined
+                        }}
+                      >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="font-semibold">{event.title}</div>
@@ -166,10 +172,11 @@ export default function DayView({
                           </div>
                         </div>
 
-                        <Badge className="ml-2">{event.event_type}</Badge>
+                        <Badge className="ml-2 shrink-0">{event.event_type}</Badge>
                       </div>
                     </div>
-                  ))
+                    ))}
+                  </div>
                 ) : (
                   <div className="h-12 border-t border-dashed border-muted-foreground/20" />
                 )}
