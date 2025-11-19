@@ -589,13 +589,16 @@ export default function EventsList({
         </Card>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
+      {/* Pagination - Always show for better UX */}
+      {filteredEvents.length > 0 && (
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="text-sm text-muted-foreground">
                 Hiển thị {startIndex + 1}-{Math.min(startIndex + pageSize, filteredEvents.length)} của {filteredEvents.length} sự kiện
+                {totalPages === 1 && filteredEvents.length < pageSize && (
+                  <span className="ml-2 text-xs opacity-70">(tất cả trên 1 trang)</span>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -607,8 +610,8 @@ export default function EventsList({
                 >
                   Trước
                 </Button>
-                <span className="text-sm px-3 py-2">
-                  {currentPage} / {totalPages}
+                <span className="text-sm px-3 py-2 bg-muted rounded">
+                  Trang {currentPage} / {totalPages}
                 </span>
                 <Button
                   variant="outline"
