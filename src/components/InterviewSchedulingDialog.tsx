@@ -143,6 +143,15 @@ export function InterviewSchedulingDialog({
     }
   }, [defaultInterviewerId]);
 
+  // 🐛 FIX: Reset email checkboxes when dialog opens
+  // This ensures checkboxes are always in the correct default state
+  useEffect(() => {
+    if (open) {
+      setSendInterviewerEmail(true);  // Always default to sending to interviewer
+      setSendCandidateEmail(false);   // Default OFF for candidate (HR sends manually)
+    }
+  }, [open]);
+
   // Load existing interviews for this candidate
   const loadExistingInterviews = async () => {
     setLoadingExisting(true);
