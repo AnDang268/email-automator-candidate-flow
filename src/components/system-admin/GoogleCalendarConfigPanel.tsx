@@ -23,6 +23,8 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Upload,
+  FileJson,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AppConfigService } from '@/services/appConfigService';
@@ -85,6 +87,53 @@ export const GoogleCalendarConfigPanel = () => {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleImportJson = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const json = JSON.parse(text);
+
+      // Google OAuth credentials JSON format
+      // {"web":{"client_id":"...","client_secret":"...",...}}
+      // or {"installed":{"client_id":"...","client_secret":"...",...}}
+
+      const credentials = json.web || json.installed;
+
+      if (!credentials) {
+        throw new Error('Invalid JSON format. Expected "web" or "installed" key.');
+      }
+
+      if (!credentials.client_id || !credentials.client_secret) {
+        throw new Error('Missing client_id or client_secret in JSON file');
+      }
+
+      // Auto-fill config from JSON
+      setConfig(prev => ({
+        ...prev,
+        client_id: credentials.client_id,
+        client_secret: credentials.client_secret,
+        // Redirect URI stays the same (our app's callback URL)
+      }));
+
+      toast({
+        title: 'Thành công',
+        description: `Đã import credentials từ file JSON. Client ID: ${credentials.client_id.substring(0, 20)}...`,
+      });
+
+      // Clear file input
+      event.target.value = '';
+    } catch (error) {
+      console.error('Failed to import JSON:', error);
+      toast({
+        title: 'Lỗi import JSON',
+        description: error instanceof Error ? error.message : 'File JSON không hợp lệ',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -216,11 +265,49 @@ export const GoogleCalendarConfigPanel = () => {
               <li>
                 Authorized redirect URIs: <code className="bg-gray-100 px-1 rounded">{config.redirect_uri}</code>
               </li>
-              <li>Copy Client ID và Client Secret vào form bên dưới</li>
+              <li>Download JSON hoặc copy Client ID và Client Secret vào form bên dưới</li>
             </ol>
           </div>
         </AlertDescription>
       </Alert>
+
+      {/* Import JSON Card */}
+      <Card className="border-dashed">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <FileJson className="h-5 w-5 text-blue-600" />
+            <CardTitle className="text-base">Import từ JSON (Tùy chọn)</CardTitle>
+          </div>
+          <CardDescription>
+            Tải lên file JSON credentials từ Google Cloud Console để tự động điền Client ID và Client Secret
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleImportJson}
+                className="hidden"
+                id="json-upload"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => document.getElementById('json-upload')?.click()}
+                className="w-full"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                Chọn file JSON
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              File JSON có dạng: <code className="bg-gray-100 px-1 rounded text-xs">client_secret_xxxxx.json</code>
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Configuration Form */}
       <Card>
