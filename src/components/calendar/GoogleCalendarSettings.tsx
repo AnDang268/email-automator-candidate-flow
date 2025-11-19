@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { ConnectedGoogleAccounts } from './ConnectedGoogleAccounts';
 
 interface GoogleCalendarSettingsProps {
   open: boolean;
@@ -293,78 +294,9 @@ export default function GoogleCalendarSettings({
             </Card>
           )}
 
-          {/* Connection Status - Only show if configured */}
+          {/* Connected Accounts - Multi-account support */}
           {!checkingConfig && configStatus.configured && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Trạng thái kết nối</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    {isConnected ? (
-                      <>
-                        <CheckCircle2 className="w-6 h-6 text-green-600" />
-                        <div>
-                          <div className="font-semibold">Đã kết nối</div>
-                          <div className="text-sm text-muted-foreground">
-                            Sự kiện sẽ tự động đồng bộ với Google Calendar
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="w-6 h-6 text-red-600" />
-                        <div>
-                          <div className="font-semibold">Chưa kết nối</div>
-                          <div className="text-sm text-muted-foreground">
-                            Kết nối để đồng bộ sự kiện với Google Calendar
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {isConnected ? (
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="destructive" disabled={loading}>
-                          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Ngắt kết nối
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Ngắt kết nối Google Calendar</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Bạn có chắc muốn ngắt kết nối? Sự kiện sẽ không còn được đồng bộ tự
-                            động.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Hủy</AlertDialogCancel>
-                          <AlertDialogAction onClick={handleDisconnect}>
-                            Ngắt kết nối
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  ) : (
-                    <Button
-                      onClick={handleConnect}
-                      disabled={loading || !authUrl || !configStatus.enabled}
-                    >
-                      {loading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <ExternalLink className="mr-2 h-4 w-4" />
-                      )}
-                      {loading ? 'Đang kết nối...' : 'Kết nối với Google'}
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            <ConnectedGoogleAccounts />
           )}
 
           {/* Features */}
