@@ -11,21 +11,21 @@ SELECT
         ELSE '❌ Template KHÔNG tồn tại - cần chạy migration'
     END as status,
     COUNT(*) as template_count,
-    string_agg(code, ', ') as template_codes
+    string_agg(template_code, ', ') as template_codes
 FROM email_templates
-WHERE code IN ('TEMPLATE_ACCOUNT_ACTIVATION', 'TEMPLATE_PASSWORD_RESET')
+WHERE template_code IN ('TEMPLATE_ACCOUNT_ACTIVATION', 'TEMPLATE_PASSWORD_RESET')
     AND is_active = true;
 
 -- 2. Kiểm tra chi tiết template TEMPLATE_ACCOUNT_ACTIVATION
 SELECT
     '2. TEMPLATE DETAIL CHECK' as check_type,
-    code,
-    name,
+    template_code,
+    template_name,
     subject_template,
     is_active,
     created_at
 FROM email_templates
-WHERE code = 'TEMPLATE_ACCOUNT_ACTIVATION'
+WHERE template_code = 'TEMPLATE_ACCOUNT_ACTIVATION'
 LIMIT 1;
 
 -- 3. Kiểm tra cấu hình SMTP trong app_config
@@ -108,11 +108,11 @@ LIMIT 5;
 -- ============================================================
 SELECT
     '7. SUMMARY CHECK' as check_type,
-    (SELECT COUNT(*) FROM email_templates WHERE code = 'TEMPLATE_ACCOUNT_ACTIVATION' AND is_active = true) as template_exists,
+    (SELECT COUNT(*) FROM email_templates WHERE template_code = 'TEMPLATE_ACCOUNT_ACTIVATION' AND is_active = true) as template_exists,
     (SELECT COUNT(*) FROM app_config WHERE key IN ('smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_from_email')) as smtp_config_count,
     CASE
         WHEN
-            (SELECT COUNT(*) FROM email_templates WHERE code = 'TEMPLATE_ACCOUNT_ACTIVATION' AND is_active = true) > 0
+            (SELECT COUNT(*) FROM email_templates WHERE template_code = 'TEMPLATE_ACCOUNT_ACTIVATION' AND is_active = true) > 0
             AND (SELECT COUNT(*) FROM app_config WHERE key IN ('smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_from_email')) >= 5
         THEN '✅ HỆ THỐNG SẴN SÀNG GỬI EMAIL'
         ELSE '❌ HỆ THỐNG CHƯA SẴN SÀNG'
