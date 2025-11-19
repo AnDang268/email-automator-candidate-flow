@@ -7,6 +7,10 @@
 -- Fix log_security_event to use security_audit_logs instead of hr_actions
 -- =============================================================================
 
+-- Drop the old function first (it has parameter name 'acting_user_id')
+DROP FUNCTION IF EXISTS public.log_security_event(text, uuid, jsonb);
+
+-- Create the new function with corrected logic
 CREATE OR REPLACE FUNCTION public.log_security_event(
     event_type text,
     user_id uuid,
