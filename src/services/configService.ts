@@ -618,8 +618,8 @@ ${companyInfo.branch_address}
   }> {
     // Import NETWORK constant for fallback
     const { NETWORK } = await import('@/config/constants');
-    const defaultUrl = process.env.NODE_ENV === 'production' 
-      ? NETWORK.PRODUCTION.BASE_URL 
+    const defaultUrl = process.env.NODE_ENV === 'production'
+      ? NETWORK.PRODUCTION.BASE_URL
       : NETWORK.DEVELOPMENT.BASE_URL;
     const baseUrl = await this.getConfig('general.base_url', defaultUrl) || defaultUrl;
     return {
@@ -627,6 +627,41 @@ ${companyInfo.branch_address}
       apiUrl: await this.getConfig('general.api_url', `${baseUrl}/api`) || `${baseUrl}/api`,
       logoUrl: await this.getConfig('general.logo_url', `${baseUrl}/logo-ktt-do.png`) || `${baseUrl}/logo-ktt-do.png`
     };
+  }
+
+  /**
+   * Get System Administrator contact info for system emails (activation, notifications, etc.)
+   */
+  async getSystemAdminInfo(): Promise<{
+    name: string;
+    email: string;
+    phone: string;
+    title: string;
+  }> {
+    try {
+      const [name, email, phone, title] = await Promise.all([
+        this.getConfig('system.admin.name', 'System Administrator'),
+        this.getConfig('system.admin.email', 'andang0376435133@gmail.com'),
+        this.getConfig('system.admin.phone', '0919 534 349'),
+        this.getConfig('system.admin.title', 'System Administrator')
+      ]);
+
+      return {
+        name: name || 'System Administrator',
+        email: email || 'andang0376435133@gmail.com',
+        phone: phone || '0919 534 349',
+        title: title || 'System Administrator'
+      };
+    } catch (error) {
+      logger.error('Error getting system admin info:', error);
+      // Return fallback values
+      return {
+        name: 'System Administrator',
+        email: 'andang0376435133@gmail.com',
+        phone: '0919 534 349',
+        title: 'System Administrator'
+      };
+    }
   }
 }
 

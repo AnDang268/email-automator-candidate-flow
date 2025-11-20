@@ -1,66 +1,208 @@
-# PR: Add Calendar Integration with Interview Scheduling and Email Notifications
+# Fix: Email kích hoạt tài khoản - Sửa template code, số điện thoại và thêm System Admin config
 
-## Summary
+## 📧 Tổng quan
 
-Comprehensive calendar integration with interview scheduling, email notifications, and Google Calendar sync support.
+Fix toàn bộ hệ thống email kích hoạt tài khoản và email hệ thống:
+- ✅ Sửa template code mismatch
+- ✅ Thay số điện thoại fake bằng số thật
+- ✅ Thêm System Admin config vào app_config
+- ✅ Email có chữ ký người gửi động
 
-### Major Features
-- **Calendar Event Management**: Create, update, delete calendar events with automatic interview scheduling
-- **Email Notifications**: Configurable email notifications for interviewers and candidates (candidate OFF by default)
-- **Google Calendar OAuth**: Store OAuth tokens in app_config (not separate table) per user requirements
-- **Duplicate Prevention**: Prevent duplicate evaluations (1 hour window) and calendar events
-- **Delete Evaluation**: Single and bulk deletion with proper verification and reload
-- **Auto Interview Stage Detection**: Automatically detect next interview stage from evaluation history
+---
 
-### Database Changes
-- Add `can_be_interviewer` and `can_be_hr_contact` columns to `company_contacts`
-- Create `calendar_events` table with RLS policies
-- Create `calendar_shares` table for sharing functionality
-- Store Google Calendar OAuth tokens in `app_config` table (user-specific keys)
+## 🔧 Các vấn đề đã sửa
 
-### Key Files Modified
-- `src/services/googleCalendarService.ts`: OAuth now uses app_config (no separate table)
-- `src/services/interviewSchedulingService.ts`: Respect routing template rules for interviewer selection
-- `src/services/calendarEventService.ts`: Duplicate event prevention
-- `src/components/CandidateEvaluationDialog.tsx`: Auto-create calendar events, duplicate prevention
-- `src/pages/EvaluationReport.tsx`: Delete single and bulk duplicate evaluations
+### 1. **Email kích hoạt không gửi được**
+**Nguyên nhân:**
+- Code tìm template `TEMPLATE_ACCOUNT_ACTIVATION`
+- Database có template `TEMPLATE_USER_ACTIVATION`
+- Template variables không khớp: `{{full_name}}` vs `{{userName}}`
 
-### Bug Fixes
-- **406 Error**: Remove google_calendar_config table queries (uses app_config)
-- **400 Error**: Add can_be_interviewer column to company_contacts
-- **Duplicate Events**: Check before creating calendar events
-- **Duplicate Evaluations**: Prevent within 1 hour window
-- **Interview Stage**: Auto-detect from previous evaluation history
+**Giải pháp:**
+- Sửa code dùng đúng `TEMPLATE_ACCOUNT_ACTIVATION`
+- Update template database dùng biến mới: `{{userName}}`, `{{userEmail}}`, `{{activationLink}}`
 
-## Test plan
-- [ ] Run SQL migrations in Supabase Dashboard:
-  - [ ] `supabase/migrations/20251116120000_ensure_calendar_tables_exist.sql`
-  - [ ] `supabase/migrations/20251116130000_add_interviewer_fields_to_company_contacts.sql`
-- [ ] Verify no 406/400 database errors after migrations
-- [ ] Test creating evaluation with next interview date → auto-creates calendar event
-- [ ] Test interview scheduling dialog loads interviewers from routing template
-- [ ] Test duplicate evaluation prevention (within 1 hour)
-- [ ] Test duplicate calendar event prevention
-- [ ] Test delete single evaluation and bulk duplicate cleanup
-- [ ] Test email notification toggles (interviewer ON, candidate OFF by default)
-- [ ] Test Google Calendar Settings dialog shows "not configured" warning without errors
+### 2. **Số điện thoại fake trong email**
+**Nguyên nhân:**
+- Hardcode `supportPhone: '0123456789'` (số fake)
 
-## Commits (17 total)
+**Giải pháp:**
+- Thay bằng `0919 534 349` (Trần Thùy Ngọc - HR)
+- Sửa trong `authEmailService.ts` và `unifiedEmailService.ts`
 
-1. `feat: Add calendar functionality and interview email notifications`
-2. `fix: Disable automatic candidate emails (HR sends manually)`
-3. `feat: Add UI config to toggle email notifications`
-4. `feat: Add resend email button`
-5. `feat: Add calendar sharing email notification`
-6. `fix: Pre-fill interview date from evaluation`
-7. `fix: Add can_be_interviewer column`
-8. `feat: Remove hardcoded .env config for Google Calendar`
-9. `feat: Auto-create calendar event when saving evaluation`
-10. `fix: Improve interview scheduling and prevent duplicate evaluations`
-11. `fix: Respect routing template rules in interviewer selection`
-12. `feat: Add delete evaluation and clean duplicates functionality`
-13. `fix: Improve delete evaluation with proper error handling`
-14. `fix: Prevent duplicate calendar events`
-15. `docs: Add SQL scripts to fix 406/400 database errors`
-16. `docs: Add RLS policy fix script for 406/400 errors`
-17. `fix: Migrate Google Calendar OAuth to app_config table`
+### 3. **Email thiếu chữ ký người gửi**
+**Nguyên nhân:**
+- Email kích hoạt chỉ có footer công ty, không biết ai gửi
+- Email cho interviewer có chữ ký cố định "Phòng Nhân sự"
+
+**Giải pháp:**
+- Email kích hoạt: Thêm chữ ký System Administrator từ config
+- Email interviewer: Chữ ký động theo người tạo lịch phỏng vấn
+
+---
+
+## 📝 Chi tiết thay đổi
+
+### **Code Changes**
+
+#### \`src/services/configService.ts\`
+- Thêm method \`getSystemAdminInfo()\` để lấy thông tin System Admin từ \`app_config\`
+- Có caching và fallback values
+
+#### \`src/services/unifiedEmailService.ts\`
+- \`sendUserActivationEmail()\`: Lấy System Admin info từ config
+- \`sendPasswordResetEmail()\`: Lấy System Admin info từ config
+- Thêm biến \`senderName\`, \`senderTitle\` cho template
+
+#### \`src/services/interviewNotificationService.ts\`
+- Thêm biến \`senderName\`, \`senderEmail\`, \`senderPhone\`, \`senderTitle\`
+- Email gửi cho interviewer có chữ ký người tạo lịch phỏng vấn
+
+#### \`src/services/authEmailService.ts\`
+- Sửa \`supportPhone\` từ \`'0123456789'\` → \`'0919 534 349'\`
+- 4 methods: activation, password reset, forgot password, 2FA
+
+---
+
+### **Database Changes**
+
+#### Migration: \`20251121000000_add_system_admin_contact_config.sql\`
+Thêm System Admin config vào \`app_config\`:
+\`\`\`sql
+system.admin.name = 'System Administrator'
+system.admin.email = 'andang0376435133@gmail.com'
+system.admin.phone = '0919 534 349'
+system.admin.title = 'System Administrator'
+\`\`\`
+
+---
+
+### **SQL Scripts cần chạy trên Production**
+
+#### 1. **Thêm System Admin config**
+\`\`\`bash
+psql $DATABASE_URL -f insert-system-admin-config.sql
+\`\`\`
+Kết quả: Thêm 4 config vào \`app_config\` table
+
+#### 2. **Update template activation với chữ ký System Admin**
+\`\`\`bash
+psql $DATABASE_URL -f update-activation-template-system-admin-signature.sql
+\`\`\`
+Kết quả: Template \`TEMPLATE_ACCOUNT_ACTIVATION\` có chữ ký System Admin
+
+#### 3. **Update template interviewer với chữ ký người gửi**
+\`\`\`bash
+psql $DATABASE_URL -f update-interviewer-template-signature.sql
+\`\`\`
+Kết quả: Template interviewer có chữ ký động
+
+---
+
+## ✅ Test Plan
+
+### **Test 1: Email kích hoạt tài khoản**
+1. Vào "Quản lý người dùng & Phân quyền"
+2. Tạo user mới hoặc click icon gửi email kích hoạt
+3. Kiểm tra email nhận được:
+   - ✅ Subject: "Chào mừng [Tên] - Kích hoạt tài khoản của bạn"
+   - ✅ Nội dung có link kích hoạt
+   - ✅ Có chữ ký: "System Administrator" với email và phone đúng
+   - ✅ Click link kích hoạt được
+
+### **Test 2: Email gửi cho interviewer**
+1. Tạo lịch phỏng vấn mới
+2. Chọn interviewer
+3. Kiểm tra email interviewer nhận được:
+   - ✅ Có chữ ký của người tạo lịch (không phải "Phòng Nhân sự" chung chung)
+   - ✅ Hiển thị tên, email, phone của người tạo lịch
+
+### **Test 3: Email reset password**
+1. Chọn "Quên mật khẩu"
+2. Nhập email
+3. Kiểm tra email:
+   - ✅ Có chữ ký System Administrator
+   - ✅ Số điện thoại đúng: 0919 534 349
+
+---
+
+## 📊 Kết quả sau khi fix
+
+### **Trước đây:**
+\`\`\`
+❌ Email kích hoạt không gửi được (template not found)
+❌ Số điện thoại fake: 0123456789
+❌ Không biết ai gửi email
+\`\`\`
+
+### **Bây giờ:**
+\`\`\`
+✅ Email kích hoạt gửi thành công
+✅ Số điện thoại thật: 0919 534 349 (Trần Thùy Ngọc)
+✅ Có chữ ký System Administrator với thông tin từ config
+✅ Email interviewer có chữ ký người gửi thực tế
+\`\`\`
+
+---
+
+## 📁 Files Changed
+
+**Services:**
+- \`src/services/configService.ts\` (+39 lines)
+- \`src/services/unifiedEmailService.ts\` (+14 lines)
+- \`src/services/interviewNotificationService.ts\` (+6 lines)
+- \`src/services/authEmailService.ts\` (+8 lines)
+
+**Database:**
+- \`supabase/migrations/20251121000000_add_system_admin_contact_config.sql\` (new)
+
+**SQL Scripts:**
+- \`insert-system-admin-config.sql\` (new)
+- \`update-activation-template-system-admin-signature.sql\` (new)
+- \`update-interviewer-template-signature.sql\` (new)
+- \`insert-activation-email-template.sql\` (new)
+- \`check-activation-email-setup.sql\` (new)
+
+**Total:** 17 files changed, 836 insertions(+), 12 deletions(-)
+
+---
+
+## ⚠️ Breaking Changes
+
+Không có breaking changes. Tất cả thay đổi backward compatible với fallback values.
+
+---
+
+## 🔐 Security Notes
+
+- System Admin email/phone được lưu trong \`app_config\` với \`is_public = false\`
+- Chỉ admin mới xem/sửa được qua System Admin UI
+
+---
+
+## 🚀 Deployment Steps
+
+1. **Merge PR này**
+2. **Deploy code lên production**
+3. **Chạy SQL scripts theo thứ tự:**
+   \`\`\`bash
+   # Script 1: Thêm System Admin config
+   psql $DATABASE_URL -f insert-system-admin-config.sql
+
+   # Script 2: Update activation template
+   psql $DATABASE_URL -f update-activation-template-system-admin-signature.sql
+
+   # Script 3: Update interviewer templates
+   psql $DATABASE_URL -f update-interviewer-template-signature.sql
+   \`\`\`
+4. **Test gửi email kích hoạt**
+5. **Verify email nhận được có đúng format**
+
+---
+
+## 📞 Contact
+
+Nếu có vấn đề, liên hệ:
+- System Administrator
+- 📧 andang0376435133@gmail.com
+- 📞 0919 534 349

@@ -221,17 +221,22 @@ async function getEmailTemplate(templateCode) {
     console.log(`✅ Template found: ${data.template_code}`);
     console.log(`📝 Available fields:`, Object.keys(data));
 
-    // Handle different field names
+    // Handle different field names - PRIORITIZE NEW COLUMNS (body_template_html/text)
     const subject = data.subject_template || data.subject || 'Default Subject';
-    const content = data.body_template || data.content || data.htmlContent || data.textContent || '';
+    const htmlContent = data.body_template_html || data.htmlContent || '';
+    const textContent = data.body_template_text || data.textContent || data.body_template || '';
+    const content = htmlContent || textContent;
 
     console.log(`📝 Template subject: ${subject}`);
-    console.log(`📝 Template content length: ${content.length} chars`);
-    console.log(`📝 Template content preview: ${content.substring(0, 200)}...`);
+    console.log(`📝 HTML content length: ${htmlContent.length} chars`);
+    console.log(`📝 Text content length: ${textContent.length} chars`);
+    console.log(`📝 Content preview: ${content.substring(0, 200)}...`);
 
     return {
       subject: subject,
-      content: content
+      htmlContent: htmlContent,
+      textContent: textContent,
+      content: content // Keep for backward compatibility
     };
   } catch (error) {
     console.error('❌ Error fetching template:', error);
@@ -529,13 +534,25 @@ export default async function handler(req, res) {
 
         finalSubject = renderTemplate(templateObj.subject, defaultData);
 
-        // 🎯 FORMAT FIRST with variables intact, THEN substitute
-        // This ensures {{variables}} get bolded before being replaced with actual values
-        const htmlWithVariables = convertPlaintextToHTML(templateObj.content);
+        // 🎯 Use HTML version if available, otherwise convert plain text
+        if (templateObj.htmlContent && templateObj.htmlContent.length > 0) {
+          // Template already has HTML version - use it directly
+          finalHtml = renderTemplate(templateObj.htmlContent, defaultData);
+          console.log('✅ Using template HTML version directly');
+        } else if (templateObj.textContent && templateObj.textContent.length > 0) {
+          // Convert text to HTML with formatting
+          const htmlWithVariables = convertPlaintextToHTML(templateObj.textContent);
+          finalHtml = renderTemplate(htmlWithVariables, defaultData);
+          console.log('✅ Converted text template to HTML');
+        } else if (templateObj.content) {
+          // Fallback to old content field
+          const htmlWithVariables = convertPlaintextToHTML(templateObj.content);
+          finalHtml = renderTemplate(htmlWithVariables, defaultData);
+          console.log('⚠️ Using legacy content field');
+        }
 
-        // NOW substitute variables in the formatted HTML
-        finalHtml = renderTemplate(htmlWithVariables, defaultData);
-        finalText = renderTemplate(templateObj.content, defaultData); // Keep original plaintext for text version
+        // Text version - use text content or fallback to content
+        finalText = renderTemplate(templateObj.textContent || templateObj.content || '', defaultData);
 
         console.log('📧 Template processing result:', {
           templateCode: template,
@@ -671,7 +688,7 @@ Email: nhansu@kienthanhtin.com | Điện thoại: 0919 534 349 | Website: www.ki
           <hr style="border: 1px solid #eee; margin: 20px 0;">
           <p style="font-size: 12px; color: #666;">
             Email này được gửi tự động từ hệ thống. Vui lòng không reply trực tiếp.
-            <br>Để liên hệ: ${emailConfig.smtp_from_email} | 0123456789
+            <br>Để liên hệ: ${emailConfig.smtp_from_email} | 0919 534 349
           </p>
         </div>
       `
