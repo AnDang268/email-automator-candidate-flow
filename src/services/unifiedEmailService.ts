@@ -589,26 +589,26 @@ export class UnifiedEmailService {
 
     return await this.sendEmail({
       to: email,
-      subject: `Chào mừng ${fullName} - Kích hoạt tài khoản của bạn`,
+      subject: `Kích hoạt tài khoản - ${email} | ${companyName}`,
       templateCode: 'TEMPLATE_ACCOUNT_ACTIVATION',
       templateVariables: {
+        // Template variables theo format mới
         userName: fullName,
         userEmail: email,
-        activationToken: activationToken || '',
         activationLink: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth/activate?token=${activationToken || ''}`,
-        companyName: companyName,
         expirationTime: '24 giờ',
+        companyName: companyName,
         supportEmail: systemAdmin.email,
         supportPhone: systemAdmin.phone,
+        companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM',
         senderName: systemAdmin.name,
-        senderTitle: systemAdmin.title,
-        companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
+        senderTitle: systemAdmin.title
       }
     });
   }
 
   /**
-   * Gửi email reset password
+   * Gửi email reset password (dùng cho TEMPLATE_PASSWORD_RESET)
    */
   static async sendPasswordResetEmail(
     email: string,
@@ -620,24 +620,50 @@ export class UnifiedEmailService {
     // Lấy thông tin System Admin từ config
     const systemAdmin = await configService.getSystemAdminInfo();
 
+    const resetUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth/reset-password?token=${resetToken}`;
+
     return await this.sendEmail({
       to: email,
       subject: `Yêu cầu đặt lại mật khẩu - ${fullName}`,
       templateCode: 'TEMPLATE_PASSWORD_RESET',
       templateVariables: {
-        userName: fullName,
-        userEmail: email,
-        resetToken: resetToken,
-        resetLink: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth/reset-password?token=${resetToken}`,
-        companyName: companyName,
-        expirationTime: '1 giờ',
-        requestTime: new Date().toLocaleString('vi-VN'),
-        requestIP: 'Unknown',
-        supportEmail: systemAdmin.email,
-        supportPhone: systemAdmin.phone,
-        senderName: systemAdmin.name,
-        senderTitle: systemAdmin.title,
-        companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
+        // Template variables theo SQL template
+        full_name: fullName,
+        reset_url: resetUrl,
+        company_name: companyName,
+        support_email: systemAdmin.email,
+        support_phone: systemAdmin.phone,
+        company_website: 'www.kienthanhtin.com'
+      }
+    });
+  }
+
+  /**
+   * Gửi email quên mật khẩu/khôi phục (dùng cho TEMPLATE_FORGOT_PASSWORD)
+   */
+  static async sendForgotPasswordEmail(
+    email: string,
+    fullName: string,
+    recoveryToken: string
+  ): Promise<EmailResult> {
+    const companyName = await this.getCompanyName();
+
+    // Lấy thông tin System Admin từ config
+    const systemAdmin = await configService.getSystemAdminInfo();
+
+    const recoveryUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth/reset-password?token=${recoveryToken}`;
+
+    return await this.sendEmail({
+      to: email,
+      subject: `Hướng dẫn khôi phục mật khẩu - ${fullName}`,
+      templateCode: 'TEMPLATE_FORGOT_PASSWORD',
+      templateVariables: {
+        // Template variables theo SQL template
+        full_name: fullName,
+        recovery_url: recoveryUrl,
+        company_name: companyName,
+        support_email: systemAdmin.email,
+        support_phone: systemAdmin.phone
       }
     });
   }
