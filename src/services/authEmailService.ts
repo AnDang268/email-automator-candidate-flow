@@ -352,19 +352,40 @@ export class AuthEmailService extends BaseService {
 
   /**
    * Send password reset email using active config (Backward compatibility)
+   *
+   * ✅ FIX: Removed is_active filter to allow password reset for all users,
+   * including those who haven't activated their accounts yet.
    */
   static async sendPasswordResetEmail(email: string): Promise<boolean> {
     try {
-      // Get user profile to get full name
-      const { data: profile } = await supabase
+      // ✅ FIX: Get user profile WITHOUT is_active filter
+      // This allows password reset for users who registered but haven't activated yet
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("full_name")
+        .select("full_name, email")
         .eq("email", email)
-        .eq("is_active", true)
-        .single();
+        .maybeSingle();
 
-      const fullName = profile?.full_name || 'User';
+      // If profile doesn't exist at all, show a more helpful error
+      if (profileError) {
+        console.error("Error fetching profile:", profileError);
+        toast.error("Có lỗi khi kiểm tra tài khoản");
+        return false;
+      }
+
+      if (!profile) {
+        // Email not found in profiles - might not be registered yet
+        console.warn(`Email not found in profiles: ${email}`);
+        // Don't reveal if email exists or not (security best practice)
+        // Still return success message to prevent email enumeration
+        toast.info("Nếu email tồn tại trong hệ thống, link đặt lại mật khẩu sẽ được gửi đến email của bạn");
+        return false;
+      }
+
+      const fullName = profile.full_name || email.split('@')[0];
       const resetToken = this.generateSecureToken();
+
+      console.log(`Sending password reset email to: ${email}, fullName: ${fullName}`);
 
       const result = await UnifiedEmailService.sendPasswordResetEmail(
         email,
@@ -373,11 +394,12 @@ export class AuthEmailService extends BaseService {
       );
 
       if (result.success) {
+        console.log(`✅ Password reset email sent successfully to: ${email}`);
         toast.success(`Email đặt lại mật khẩu đã được gửi qua ${result.method}!`);
         return true;
       } else {
         console.error("Error sending password reset email:", result.message);
-        toast.error(`Lỗi gửi email đặt lại mật khẩu: ${result.message}`);
+        toast.error(`Lỗi gửi email: ${result.message}`);
         return false;
       }
     } catch (error) {

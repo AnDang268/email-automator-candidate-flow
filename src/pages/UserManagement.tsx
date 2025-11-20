@@ -23,7 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
-import { Mail } from "lucide-react";
+import { Mail, KeyRound } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
 
@@ -217,6 +217,40 @@ const UserManagement = () => {
     }
   };
 
+  const sendPasswordResetEmail = async (email: string) => {
+    try {
+      // Find user profile to confirm they exist
+      const profile = profiles.find(p => p.email === email);
+      if (!profile) {
+        toast.error("Không tìm thấy thông tin người dùng");
+        return;
+      }
+
+      // Confirm action with user
+      const confirmReset = window.confirm(
+        `Bạn có chắc chắn muốn gửi email đặt lại mật khẩu cho:\n\n${profile.full_name || 'User'} (${email})\n\nEmail sẽ được gửi đến hộp thư của người dùng.`
+      );
+
+      if (!confirmReset) {
+        return;
+      }
+
+      toast.info("Đang gửi email đặt lại mật khẩu...");
+
+      // Use AuthEmailService to send password reset email
+      const success = await AuthEmailService.sendPasswordResetEmail(email);
+
+      if (!success) {
+        // Error toast is already handled in AuthEmailService
+        console.warn("Password reset email not sent for:", email);
+      }
+      // Success toast is handled inside AuthEmailService
+    } catch (error) {
+      console.error("Error sending password reset email:", error);
+      toast.error("Lỗi khi gửi email đặt lại mật khẩu: " + (error instanceof Error ? error.message : 'Unknown error'));
+    }
+  };
+
   // Check if current user has admin permissions
   if (!can.accessAdminFeatures()) {
     return (
@@ -373,6 +407,16 @@ const UserManagement = () => {
                                 className="px-2"
                               >
                                 <Mail className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => sendPasswordResetEmail(profile.email)}
+                                disabled={updating.has(profile.id)}
+                                title="Gửi email đặt lại mật khẩu"
+                                className="px-2"
+                              >
+                                <KeyRound className="w-4 h-4" />
                               </Button>
                             </div>
                           </>

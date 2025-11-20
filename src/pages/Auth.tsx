@@ -160,13 +160,18 @@ const Auth = () => {
         // Translate common errors to Vietnamese
         const errorMessages: Record<string, string> = {
           'Invalid login credentials': 'Email hoặc mật khẩu không đúng',
-          'Email not confirmed': 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư',
+          'Email not confirmed': '❌ Email chưa được xác nhận.\n\n📧 Vui lòng kiểm tra hộp thư (và thư mục spam) để xác nhận tài khoản trước khi đăng nhập.\n\nℹ️ Nếu không nhận được email, hãy sử dụng tab "Quên mật khẩu" để nhận link mới.',
           'Too many requests': 'Quá nhiều lần thử. Vui lòng đợi một chút',
           'User not found': 'Không tìm thấy tài khoản với email này'
         };
-        
+
         const translatedError = errorMessages[error.message] || error.message;
         setMessage(translatedError);
+
+        // Show toast for email confirmation error
+        if (error.message === 'Email not confirmed') {
+          toast.error('Email chưa được xác nhận! Vui lòng kiểm tra hộp thư.');
+        }
       } else {
         toast.success("Đăng nhập thành công!");
         navigate("/");
