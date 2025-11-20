@@ -8,17 +8,17 @@ SELECT
     '=' as separator2;
 
 SELECT
-    code,
-    name,
-    subject,
-    LENGTH("htmlContent") as html_length,
-    LENGTH("textContent") as text_length,
-    -- Show last 500 chars of htmlContent (footer area)
-    RIGHT("htmlContent", 500) as html_footer,
-    -- Show last 300 chars of textContent (footer area)
-    RIGHT("textContent", 300) as text_footer
+    template_code,
+    template_name,
+    subject_template,
+    LENGTH(body_template_html) as html_length,
+    LENGTH(body_template_text) as text_length,
+    -- Show last 500 chars of body_template_html (footer area)
+    RIGHT(body_template_html, 500) as html_footer,
+    -- Show last 300 chars of body_template_text (footer area)
+    RIGHT(body_template_text, 300) as text_footer
 FROM email_templates
-WHERE code = 'TEMPLATE_ACCOUNT_ACTIVATION';
+WHERE template_code = 'TEMPLATE_ACCOUNT_ACTIVATION';
 
 -- 2. Kiểm tra template interviewer
 SELECT
@@ -27,30 +27,29 @@ SELECT
     '=' as separator2;
 
 SELECT
-    code,
-    name,
-    subject,
-    LENGTH("htmlContent") as html_length,
-    LENGTH("textContent") as text_length,
-    -- Show last 500 chars of htmlContent (footer area)
-    RIGHT("htmlContent", 500) as html_footer,
-    -- Show last 300 chars of textContent (footer area)
-    RIGHT("textContent", 300) as text_footer
+    template_code,
+    template_name,
+    subject_template,
+    LENGTH(body_template_html) as html_length,
+    LENGTH(body_template_text) as text_length,
+    -- Show last 500 chars of body_template_html (footer area)
+    RIGHT(body_template_html, 500) as html_footer,
+    -- Show last 300 chars of body_template_text (footer area)
+    RIGHT(body_template_text, 300) as text_footer
 FROM email_templates
-WHERE code = 'TEMPLATE_INTERVIEWER_ASSIGNMENT';
+WHERE template_code = 'TEMPLATE_INTERVIEWER_ASSIGNMENT';
 
--- 3. List all templates có chứa "TEMPLATE_" trong code
+-- 3. List all templates có chứa "TEMPLATE_" trong template_code
 SELECT
     '=' as separator,
     '📋 ALL TEMPLATES' as info,
     '=' as separator2;
 
 SELECT
-    code,
-    name,
-    category,
-    "isActive",
+    template_code,
+    template_name,
+    is_active,
     updated_at
 FROM email_templates
-WHERE code LIKE '%TEMPLATE_%'
-ORDER BY code;
+WHERE template_code LIKE '%TEMPLATE_%'
+ORDER BY template_code;

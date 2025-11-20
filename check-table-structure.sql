@@ -51,13 +51,12 @@ SELECT
 
 SELECT
     id,
-    code,
-    name,
-    subject,
-    category,
-    "isActive",
+    template_code,
+    template_name,
+    subject_template,
+    is_active,
     created_at,
     updated_at
 FROM email_templates
-WHERE code LIKE '%TEMPLATE_%'
+WHERE template_code LIKE '%TEMPLATE_%'
 LIMIT 5;
