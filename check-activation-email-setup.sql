@@ -93,13 +93,12 @@ WHERE sent_at > NOW() - INTERVAL '7 days';
 -- 6. Kiểm tra email logs cho activation emails
 SELECT
     '6. ACTIVATION EMAIL LOGS' as check_type,
-    recipient_email,
+    candidate_email,
     status,
     error_message,
     sent_at
 FROM email_logs
 WHERE template_used LIKE '%ACTIVATION%'
-    OR template_code LIKE '%ACTIVATION%'
 ORDER BY sent_at DESC
 LIMIT 5;
 
