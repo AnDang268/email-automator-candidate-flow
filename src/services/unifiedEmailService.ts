@@ -585,13 +585,17 @@ export class UnifiedEmailService {
     return await this.sendEmail({
       to: email,
       subject: `Chào mừng ${fullName} - Kích hoạt tài khoản của bạn`,
-      templateCode: 'TEMPLATE_USER_ACTIVATION',
+      templateCode: 'TEMPLATE_ACCOUNT_ACTIVATION',
       templateVariables: {
-        full_name: fullName,
-        email: email,
-        activation_token: activationToken || '',
-        activation_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?activate=${activationToken || ''}`,
-        company_name: companyName
+        userName: fullName,
+        userEmail: email,
+        activationToken: activationToken || '',
+        activationLink: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth/activate?token=${activationToken || ''}`,
+        companyName: companyName,
+        expirationTime: '24 giờ',
+        supportEmail: 'nhansu@kienthanhtin.com',
+        supportPhone: '0123456789',
+        companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
       }
     });
   }
@@ -611,11 +615,17 @@ export class UnifiedEmailService {
       subject: `Yêu cầu đặt lại mật khẩu - ${fullName}`,
       templateCode: 'TEMPLATE_PASSWORD_RESET',
       templateVariables: {
-        full_name: fullName,
-        email: email,
-        reset_token: resetToken,
-        reset_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth?reset=${resetToken}`,
-        company_name: companyName
+        userName: fullName,
+        userEmail: email,
+        resetToken: resetToken,
+        resetLink: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth/reset-password?token=${resetToken}`,
+        companyName: companyName,
+        expirationTime: '1 giờ',
+        requestTime: new Date().toLocaleString('vi-VN'),
+        requestIP: 'Unknown',
+        supportEmail: 'nhansu@kienthanhtin.com',
+        supportPhone: '0123456789',
+        companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
       }
     });
   }
