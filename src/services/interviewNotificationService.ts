@@ -93,6 +93,12 @@ export class InterviewNotificationService {
         hrContactPhone: hrProfile?.phone || '0919 534 349',
         hrContactEmail: hrProfile?.email || 'nhansu@kienthanhtin.com',
 
+        // Sender info (người gửi email - dùng cho chữ ký)
+        senderName: hrProfile?.full_name || 'Phòng Nhân sự',
+        senderEmail: hrProfile?.email || 'nhansu@kienthanhtin.com',
+        senderPhone: hrProfile?.phone || '0919 534 349',
+        senderTitle: 'Nhân viên Nhân sự',
+
         // Notes
         notes: schedule.notes
           ? `\n📝 GHI CHÚ:\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n${schedule.notes}\n`
