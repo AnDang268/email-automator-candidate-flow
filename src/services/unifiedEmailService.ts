@@ -14,6 +14,7 @@ import { EmailConfigService } from "./emailConfigService";
 import { RealSMTPService } from "./realSMTPService";
 import { EmailFormatConverter } from "../utils/emailFormatConverter";
 import { companyInfoService } from "./companyInfoService";
+import { configService } from "./configService";
 import { logger } from "../utils/logger";
 import type { EmailConfig } from "../types/emailConfig";
 
@@ -582,6 +583,10 @@ export class UnifiedEmailService {
     activationToken?: string
   ): Promise<EmailResult> {
     const companyName = await this.getCompanyName();
+
+    // Lấy thông tin System Admin từ config
+    const systemAdmin = await configService.getSystemAdminInfo();
+
     return await this.sendEmail({
       to: email,
       subject: `Chào mừng ${fullName} - Kích hoạt tài khoản của bạn`,
@@ -593,8 +598,10 @@ export class UnifiedEmailService {
         activationLink: `${typeof window !== 'undefined' ? window.location.origin : 'https://hrflow.kienthanhtin.com'}/auth/activate?token=${activationToken || ''}`,
         companyName: companyName,
         expirationTime: '24 giờ',
-        supportEmail: 'nhansu@kienthanhtin.com',
-        supportPhone: '0919 534 349',
+        supportEmail: systemAdmin.email,
+        supportPhone: systemAdmin.phone,
+        senderName: systemAdmin.name,
+        senderTitle: systemAdmin.title,
         companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
       }
     });
@@ -610,6 +617,9 @@ export class UnifiedEmailService {
   ): Promise<EmailResult> {
     const companyName = await this.getCompanyName();
 
+    // Lấy thông tin System Admin từ config
+    const systemAdmin = await configService.getSystemAdminInfo();
+
     return await this.sendEmail({
       to: email,
       subject: `Yêu cầu đặt lại mật khẩu - ${fullName}`,
@@ -623,8 +633,10 @@ export class UnifiedEmailService {
         expirationTime: '1 giờ',
         requestTime: new Date().toLocaleString('vi-VN'),
         requestIP: 'Unknown',
-        supportEmail: 'nhansu@kienthanhtin.com',
-        supportPhone: '0919 534 349',
+        supportEmail: systemAdmin.email,
+        supportPhone: systemAdmin.phone,
+        senderName: systemAdmin.name,
+        senderTitle: systemAdmin.title,
         companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
       }
     });
