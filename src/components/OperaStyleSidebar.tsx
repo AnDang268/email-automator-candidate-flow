@@ -255,14 +255,6 @@ const menuConfig = [
         description: "Nhập dữ liệu hàng loạt từ Excel",
         adminOnly: true,
         color: "text-green-600"
-      },
-      {
-        title: "Voting Settings",
-        url: "/voting/settings",
-        icon: Settings,
-        description: "Cấu hình rules và settings voting",
-        adminOnly: true,
-        color: "text-pink-600"
       }
     ]
   }

@@ -1,5 +1,6 @@
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "../../integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
@@ -10,8 +11,9 @@ import { Badge } from "../../components/ui/badge";
 import { Textarea } from "../../components/ui/textarea";
 import { Label } from "../../components/ui/label";
 import { Switch } from "../../components/ui/switch";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../components/ui/tabs";
 import { toast } from "sonner";
-import { Copy, ExternalLink, Settings, RotateCcw, Trash2, Mail, Send } from "lucide-react";
+import { Copy, ExternalLink, Settings, RotateCcw, Trash2, Mail, Send, Users, Music, Award, Clock, Shield, Database, CheckCircle, AlertTriangle, Save } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { usePermissions } from "../../hooks/usePermissions";
 import type { VoteAct, VoteJudge, VoteScoringCriteria } from "../../types/voting";
@@ -50,6 +52,40 @@ async function fetchVoteScoringCriteria(): Promise<VoteScoringCriteria[]> {
   return data ?? [];
 }
 
+// Type for system settings
+interface VotingSystemSettings {
+  id: string;
+  contest_name: string;
+  contest_description?: string;
+  contest_start_date?: string;
+  contest_end_date?: string;
+  scoring_deadline?: string;
+  allow_judge_comments: boolean;
+  show_partial_results: boolean;
+  require_all_criteria: boolean;
+  auto_send_reminders: boolean;
+  reminder_frequency_hours: number;
+  max_score_per_criteria: number;
+  email_notifications_enabled: boolean;
+  public_results_enabled: boolean;
+  judge_can_edit_scores: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+async function fetchVotingSettings(): Promise<VotingSystemSettings | null> {
+  const { data, error } = await supabase
+    .from("vote_system_settings")
+    .select("*")
+    .single();
+
+  if (error && error.code !== 'PGRST116') { // Not found error
+    throw error;
+  }
+
+  return data;
+}
+
 // Generate judge link helper
 function generateJudgeLink(token: string): string {
   const baseUrl = window.location.origin;
@@ -57,6 +93,10 @@ function generateJudgeLink(token: string): string {
 }
 
 const VotingAdmin: React.FC = () => {
+  // URL params for tab navigation
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'judges';
+
   // Set page metadata
   React.useEffect(() => {
     document.title = "Voting System Admin - HR Management";
@@ -88,19 +128,53 @@ const VotingAdmin: React.FC = () => {
     queryFn: fetchVoteJudges 
   });
 
-  const { 
-    data: criteria, 
-    isLoading: loadingCriteria, 
-    error: errorCriteria 
-  } = useQuery({ 
-    queryKey: ["vote_scoring_criteria"], 
-    queryFn: fetchVoteScoringCriteria 
+  const {
+    data: criteria,
+    isLoading: loadingCriteria,
+    error: errorCriteria
+  } = useQuery({
+    queryKey: ["vote_scoring_criteria"],
+    queryFn: fetchVoteScoringCriteria
+  });
+
+  const {
+    data: systemSettings,
+    isLoading: loadingSettings
+  } = useQuery({
+    queryKey: ["voting_settings"],
+    queryFn: fetchVotingSettings
   });
 
   // Check if user is admin (from HR system or Vote Show permissions)
   const { can } = usePermissions();
   const isAdmin = can.canManageVoteShow();
   const canWrite = isAdmin;
+
+  // Settings tab state
+  const [isDirty, setIsDirty] = React.useState(false);
+  const [settings, setSettings] = React.useState<Partial<VotingSystemSettings>>({
+    contest_name: "Cuộc thi tài năng",
+    contest_description: "",
+    contest_start_date: "",
+    contest_end_date: "",
+    scoring_deadline: "",
+    allow_judge_comments: true,
+    show_partial_results: false,
+    require_all_criteria: true,
+    auto_send_reminders: true,
+    reminder_frequency_hours: 24,
+    max_score_per_criteria: 20,
+    email_notifications_enabled: true,
+    public_results_enabled: true,
+    judge_can_edit_scores: true,
+  });
+
+  // Initialize settings from DB
+  React.useEffect(() => {
+    if (systemSettings) {
+      setSettings(systemSettings);
+    }
+  }, [systemSettings]);
 
   // Local form states
   const [newActName, setNewActName] = React.useState("");
@@ -369,12 +443,75 @@ const VotingAdmin: React.FC = () => {
       const { error } = await supabase.from("vote_scoring_criteria").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { 
-      qc.invalidateQueries({ queryKey: ["vote_scoring_criteria"] }); 
-      toast.success("Đã xóa tiêu chí"); 
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["vote_scoring_criteria"] });
+      toast.success("Đã xóa tiêu chí");
     },
     onError: (e: Error) => toast.error(e.message || "Không thể xóa tiêu chí"),
   });
+
+  // Mutations for Settings
+  const mSaveSettings = useMutation({
+    mutationFn: async (newSettings: Partial<VotingSystemSettings>) => {
+      const { error } = await supabase
+        .from("vote_system_settings")
+        .upsert([{
+          id: systemSettings?.id || "default",
+          ...newSettings,
+          updated_at: new Date().toISOString()
+        }], {
+          onConflict: 'id'
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["voting_settings"] });
+      toast.success("Đã lưu cài đặt hệ thống");
+      setIsDirty(false);
+    },
+    onError: (error) => {
+      toast.error(`Lỗi lưu cài đặt: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  });
+
+  // Helper functions for Settings tab
+  const updateSetting = (key: keyof VotingSystemSettings, value: string | boolean | number) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+    setIsDirty(true);
+  };
+
+  const handleSaveSettings = () => {
+    if (!canWrite) {
+      toast.error("Cần quyền admin để thay đổi cài đặt");
+      return;
+    }
+    mSaveSettings.mutate(settings);
+  };
+
+  const handleResetSettings = () => {
+    if (systemSettings) {
+      setSettings(systemSettings);
+    } else {
+      setSettings({
+        contest_name: "Cuộc thi tài năng",
+        contest_description: "",
+        contest_start_date: "",
+        contest_end_date: "",
+        scoring_deadline: "",
+        allow_judge_comments: true,
+        show_partial_results: false,
+        require_all_criteria: true,
+        auto_send_reminders: true,
+        reminder_frequency_hours: 24,
+        max_score_per_criteria: 20,
+        email_notifications_enabled: true,
+        public_results_enabled: true,
+        judge_can_edit_scores: true,
+      });
+    }
+    setIsDirty(false);
+  };
 
   // Reset all scores function
   const resetAllScores = async () => {
@@ -382,7 +519,7 @@ const VotingAdmin: React.FC = () => {
       toast.error("Cần quyền admin để thực hiện chức năng này");
       return;
     }
-    
+
     if (!confirm("⚠️ CẢNH BÁO: Bạn có chắc muốn xóa TẤT CẢ điểm từ database?\n\nHành động này sẽ:\n• Xóa tất cả điểm của giám khảo\n• Xóa tất cả điểm chi tiết theo tiêu chí\n• KHÔNG THỂ HOÀN TÁC!")) {
       return;
     }
@@ -395,13 +532,13 @@ const VotingAdmin: React.FC = () => {
       }
 
       toast.loading("Đang xóa tất cả điểm...");
-      
+
       // Clear all detailed scores first (due to foreign key constraints)
       const { error: detailedError } = await supabase
         .from("vote_detailed_scores")
         .delete()
         .gte('id', '00000000-0000-0000-0000-000000000000');
-      
+
       if (detailedError) {
         toast.error("Lỗi xóa điểm chi tiết: " + detailedError.message);
         return;
@@ -412,12 +549,12 @@ const VotingAdmin: React.FC = () => {
         .from("vote_scores")
         .delete()
         .gte('id', '00000000-0000-0000-0000-000000000000');
-      
+
       if (scoresError) {
         toast.error("Lỗi xóa điểm tổng: " + scoresError.message);
         return;
       }
-      
+
       toast.success("✅ Đã xóa tất cả điểm từ database thành công");
     } catch (error) {
       toast.error("Lỗi hệ thống: " + (error as Error).message);
@@ -452,9 +589,9 @@ const VotingAdmin: React.FC = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 pb-12 space-y-10 max-w-6xl">
+      <main className="container mx-auto px-4 pb-12 max-w-6xl">
         {!canWrite && (
-          <Card className="border-amber-200 bg-amber-50">
+          <Card className="border-amber-200 bg-amber-50 mt-6">
             <CardContent className="py-4">
               <div className="flex items-center gap-2">
                 <div className="text-amber-600">⚠️</div>
@@ -466,8 +603,33 @@ const VotingAdmin: React.FC = () => {
           </Card>
         )}
 
-        {/* Acts Management */}
-        <section>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setSearchParams({ tab: value })}
+          className="mt-6"
+        >
+          <TabsList className="grid w-full grid-cols-4 mb-8">
+            <TabsTrigger value="judges" className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              <span className="hidden sm:inline">Giám khảo</span>
+            </TabsTrigger>
+            <TabsTrigger value="acts" className="flex items-center gap-2">
+              <Music className="h-4 w-4" />
+              <span className="hidden sm:inline">Tiết mục</span>
+            </TabsTrigger>
+            <TabsTrigger value="criteria" className="flex items-center gap-2">
+              <Award className="h-4 w-4" />
+              <span className="hidden sm:inline">Tiêu chí</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">Cài đặt</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Tab: Acts Management */}
+          <TabsContent value="acts" className="space-y-6">
+            <section>
           <Card>
             <CardHeader>
               <CardTitle>Quản lý Tiết mục</CardTitle>
@@ -586,10 +748,13 @@ const VotingAdmin: React.FC = () => {
               )}
             </CardContent>
           </Card>
-        </section>
+            </section>
+          </TabsContent>
 
-        {/* Contest Settings */}
-        <section>
+          {/* Tab: Judges Management */}
+          <TabsContent value="judges" className="space-y-6">
+            {/* Contest Settings - for email context */}
+            <section>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -631,10 +796,10 @@ const VotingAdmin: React.FC = () => {
               </div>
             </CardContent>
           </Card>
-        </section>
+            </section>
 
-        {/* Judges Management */}
-        <section>
+            {/* Judges Management */}
+            <section>
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -868,10 +1033,12 @@ const VotingAdmin: React.FC = () => {
               )}
             </CardContent>
           </Card>
-        </section>
+            </section>
+          </TabsContent>
 
-        {/* Scoring Criteria Management */}
-        <section>
+          {/* Tab: Scoring Criteria Management */}
+          <TabsContent value="criteria" className="space-y-6">
+            <section>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -1155,11 +1322,11 @@ const VotingAdmin: React.FC = () => {
               )}
             </CardContent>
           </Card>
-        </section>
+            </section>
 
-        {/* Data Management - Admin only */}
-        {canWrite && (
-          <section className="mt-12">
+            {/* Data Management - Admin only */}
+            {canWrite && (
+              <section>
             <Card className="border-orange-200 bg-orange-50/50">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-orange-800">
@@ -1204,8 +1371,345 @@ const VotingAdmin: React.FC = () => {
                 </div>
               </CardContent>
             </Card>
-          </section>
-        )}
+              </section>
+            )}
+          </TabsContent>
+
+          {/* Tab: Settings */}
+          <TabsContent value="settings" className="space-y-6">
+            {loadingSettings ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : (
+              <>
+                {isDirty && (
+                  <Card className="border-yellow-200 bg-yellow-50">
+                    <CardContent className="py-4">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="w-5 h-5 text-yellow-600" />
+                        <p className="text-sm text-yellow-800 font-medium">
+                          Có thay đổi chưa được lưu
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Contest Information */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Settings className="w-5 h-5" />
+                      Thông tin cuộc thi
+                    </CardTitle>
+                    <CardDescription>
+                      Cài đặt thông tin cơ bản về cuộc thi
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div>
+                        <Label htmlFor="settings-contest-name">Tên cuộc thi *</Label>
+                        <Input
+                          id="settings-contest-name"
+                          value={settings.contest_name || ""}
+                          onChange={(e) => updateSetting('contest_name', e.target.value)}
+                          disabled={!canWrite}
+                          placeholder="VD: Cuộc thi tài năng 2024"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="settings-max-score">Điểm tối đa mỗi tiêu chí</Label>
+                        <Input
+                          id="settings-max-score"
+                          type="number"
+                          min="1"
+                          max="100"
+                          value={settings.max_score_per_criteria || 20}
+                          onChange={(e) => updateSetting('max_score_per_criteria', parseInt(e.target.value))}
+                          disabled={!canWrite}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <Label htmlFor="settings-contest-description">Mô tả cuộc thi</Label>
+                      <Textarea
+                        id="settings-contest-description"
+                        value={settings.contest_description || ""}
+                        onChange={(e) => updateSetting('contest_description', e.target.value)}
+                        disabled={!canWrite}
+                        placeholder="Mô tả chi tiết về cuộc thi, quy tắc, giải thưởng..."
+                        rows={3}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Time Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Clock className="w-5 h-5" />
+                      Thời gian
+                    </CardTitle>
+                    <CardDescription>
+                      Cài đặt thời gian diễn ra cuộc thi và hạn chót chấm điểm
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <div>
+                        <Label htmlFor="settings-start-date">Ngày bắt đầu</Label>
+                        <Input
+                          id="settings-start-date"
+                          type="datetime-local"
+                          value={settings.contest_start_date || ""}
+                          onChange={(e) => updateSetting('contest_start_date', e.target.value)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="settings-end-date">Ngày kết thúc</Label>
+                        <Input
+                          id="settings-end-date"
+                          type="datetime-local"
+                          value={settings.contest_end_date || ""}
+                          onChange={(e) => updateSetting('contest_end_date', e.target.value)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="settings-scoring-deadline">Hạn chót chấm điểm</Label>
+                        <Input
+                          id="settings-scoring-deadline"
+                          type="datetime-local"
+                          value={settings.scoring_deadline || ""}
+                          onChange={(e) => updateSetting('scoring_deadline', e.target.value)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Scoring Rules */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="w-5 h-5" />
+                      Quy tắc chấm điểm
+                    </CardTitle>
+                    <CardDescription>
+                      Cài đặt các quy tắc và ràng buộc khi chấm điểm
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid gap-6 md:grid-cols-2">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label>Bắt buộc chấm tất cả tiêu chí</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Giám khảo phải chấm điểm cho tất cả tiêu chí
+                          </p>
+                        </div>
+                        <Switch
+                          checked={settings.require_all_criteria}
+                          onCheckedChange={(checked) => updateSetting('require_all_criteria', checked)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label>Cho phép ghi chú</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Giám khảo có thể thêm ghi chú cho từng tiêu chí
+                          </p>
+                        </div>
+                        <Switch
+                          checked={settings.allow_judge_comments}
+                          onCheckedChange={(checked) => updateSetting('allow_judge_comments', checked)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label>Giám khảo có thể sửa điểm</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Cho phép sửa điểm đã chấm trước đó
+                          </p>
+                        </div>
+                        <Switch
+                          checked={settings.judge_can_edit_scores}
+                          onCheckedChange={(checked) => updateSetting('judge_can_edit_scores', checked)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label>Hiển thị kết quả từng phần</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Cho phép xem kết quả khi chưa hoàn thành
+                          </p>
+                        </div>
+                        <Switch
+                          checked={settings.show_partial_results}
+                          onCheckedChange={(checked) => updateSetting('show_partial_results', checked)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Email & Notifications */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Mail className="w-5 h-5" />
+                      Email & Thông báo
+                    </CardTitle>
+                    <CardDescription>
+                      Cài đặt hệ thống email và thông báo tự động
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid gap-6 md:grid-cols-2">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label>Bật thông báo email</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Gửi email mời và nhắc nhở giám khảo
+                          </p>
+                        </div>
+                        <Switch
+                          checked={settings.email_notifications_enabled}
+                          onCheckedChange={(checked) => updateSetting('email_notifications_enabled', checked)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label>Nhắc nhở tự động</Label>
+                          <p className="text-sm text-muted-foreground">
+                            Tự động gửi email nhắc nhở giám khảo
+                          </p>
+                        </div>
+                        <Switch
+                          checked={settings.auto_send_reminders}
+                          onCheckedChange={(checked) => updateSetting('auto_send_reminders', checked)}
+                          disabled={!canWrite}
+                        />
+                      </div>
+                    </div>
+
+                    {settings.auto_send_reminders && (
+                      <div>
+                        <Label htmlFor="settings-reminder-frequency">Tần suất nhắc nhở (giờ)</Label>
+                        <Input
+                          id="settings-reminder-frequency"
+                          type="number"
+                          min="1"
+                          max="168"
+                          value={settings.reminder_frequency_hours || 24}
+                          onChange={(e) => updateSetting('reminder_frequency_hours', parseInt(e.target.value))}
+                          disabled={!canWrite}
+                          className="w-32"
+                        />
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Gửi email nhắc nhở mỗi {settings.reminder_frequency_hours || 24} giờ
+                        </p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Public Access */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Database className="w-5 h-5" />
+                      Truy cập công khai
+                    </CardTitle>
+                    <CardDescription>
+                      Cài đặt quyền truy cập kết quả cho công chúng
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <Label>Cho phép xem kết quả công khai</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Mọi người có thể xem kết quả tại /voting/results
+                        </p>
+                      </div>
+                      <Switch
+                        checked={settings.public_results_enabled}
+                        onCheckedChange={(checked) => updateSetting('public_results_enabled', checked)}
+                        disabled={!canWrite}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Action Buttons */}
+                <Card>
+                  <CardContent className="py-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        {systemSettings ? (
+                          <div className="flex items-center gap-2 text-green-600">
+                            <CheckCircle className="w-4 h-4" />
+                            <span className="text-sm">Cài đặt đã được lưu</span>
+                            <span className="text-xs text-muted-foreground">
+                              {new Date(systemSettings.updated_at).toLocaleString('vi-VN')}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">
+                            Chưa có cài đặt nào được lưu
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={handleResetSettings}
+                          disabled={!canWrite || !isDirty}
+                        >
+                          <RotateCcw className="w-4 h-4 mr-2" />
+                          Hoàn tác
+                        </Button>
+                        <Button
+                          onClick={handleSaveSettings}
+                          disabled={!canWrite || !isDirty || mSaveSettings.isPending}
+                        >
+                          {mSaveSettings.isPending ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                              Đang lưu...
+                            </>
+                          ) : (
+                            <>
+                              <Save className="w-4 h-4 mr-2" />
+                              Lưu cài đặt
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </>
+            )}
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
