@@ -26,6 +26,7 @@ import EditUserDialog from "@/components/EditUserDialog";
 import { Mail, KeyRound } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
+import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 
 interface Profile {
   id: string;
@@ -418,6 +419,12 @@ const UserManagement = () => {
                               >
                                 <KeyRound className="w-4 h-4" />
                               </Button>
+                              <ChangePasswordDialog
+                                userId={profile.id}
+                                userEmail={profile.email}
+                                userName={profile.full_name || profile.email}
+                                onPasswordChanged={fetchProfiles}
+                              />
                             </div>
                           </>
                         )}
