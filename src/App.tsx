@@ -32,7 +32,6 @@ const VotingAdmin = lazy(() => import("./pages/Voting/VotingAdmin"));
 const JudgeScoring = lazy(() => import("./pages/Voting/JudgeScoring"));
 const VotingResults = lazy(() => import("./pages/Voting/VotingResults"));
 const VotingAnalytics = lazy(() => import("./pages/Voting/VotingAnalytics"));
-const VotingSettings = lazy(() => import("./pages/Voting/VotingSettings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Email Automation Pages
@@ -346,17 +345,10 @@ const App = () => {
                     </Suspense>
                   }
                 />
+                {/* Redirect voting settings to voting admin tab */}
                 <Route
                   path="/voting/settings"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải cài đặt voting..." />}>
-                          <VotingSettings />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
+                  element={<Navigate to="/voting/admin?tab=settings" replace />}
                 />
                 {/* Dashboard route for compatibility */}
                 <Route
