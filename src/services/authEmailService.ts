@@ -383,7 +383,7 @@ export class AuthEmailService extends BaseService {
       }
 
       const fullName = profile.full_name || email.split('@')[0];
-      const resetToken = this.generateSecureToken();
+      const resetToken = AuthEmailService.generateSecureToken();
 
       console.log(`Sending password reset email to: ${email}, fullName: ${fullName}`);
 
@@ -694,9 +694,9 @@ export class AuthEmailService extends BaseService {
   }
 
   /**
-   * Generate secure random token
+   * Generate secure random token (static for backward compatibility)
    */
-  private generateSecureToken(): string {
+  private static generateSecureToken(): string {
     const array = new Uint8Array(32);
     crypto.getRandomValues(array);
     return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');

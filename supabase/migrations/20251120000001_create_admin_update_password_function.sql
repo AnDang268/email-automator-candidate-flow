@@ -3,6 +3,9 @@
 --
 -- SECURITY: This is a privileged operation and should only be accessible to admins
 
+-- Enable pgcrypto extension for password hashing
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- Drop existing function if exists
 DROP FUNCTION IF EXISTS admin_update_user_password(uuid, text);
 
