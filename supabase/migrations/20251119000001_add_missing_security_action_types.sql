@@ -14,8 +14,7 @@ VALUES
     ('ROLE_CHANGE', 'Thay đổi vai trò', 'Thay đổi vai trò của người dùng trong hệ thống', true, 106)
 ON CONFLICT (code) DO UPDATE SET
     label = EXCLUDED.label,
-    description = EXCLUDED.description,
-    updated_at = NOW();
+    description = EXCLUDED.description;
 
 -- Add comment
 COMMENT ON TABLE public.hr_action_types IS
