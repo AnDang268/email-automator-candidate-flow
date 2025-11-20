@@ -74,6 +74,9 @@ const AnalyticsDashboard = () => {
   // State
   const [loading, setLoading] = useState(true);
   const [dateRange, setDateRange] = useState('last_30_days');
+  const [filterRole, setFilterRole] = useState<string>('all');
+  const [filterStage, setFilterStage] = useState<string>('all');
+  const [filterType, setFilterType] = useState<string>('all');
   const [funnelData, setFunnelData] = useState<FunnelStage[]>([]);
   const [evaluatorData, setEvaluatorData] = useState<EvaluatorPerformance[]>([]);
   const [rejectionData, setRejectionData] = useState<RejectionReason[]>([]);
@@ -98,23 +101,40 @@ const AnalyticsDashboard = () => {
         startDate.setFullYear(2020, 0, 1); // Start from 2020
       }
 
+      // Prepare filter parameters
+      const filterParams = {
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+        filter_evaluator_role: filterRole === 'all' ? null : filterRole,
+        filter_evaluation_stage: filterStage === 'all' ? null : filterStage,
+        filter_evaluation_type: filterType === 'all' ? null : filterType
+      };
+
       // Fetch all analytics in parallel
       const [funnelResult, evaluatorResult, rejectionResult, sourceResult] = await Promise.all([
         supabase.rpc('get_recruitment_funnel_analytics', {
-          start_date: startDate.toISOString(),
-          end_date: endDate.toISOString()
+          start_date: filterParams.start_date,
+          end_date: filterParams.end_date,
+          filter_evaluator_role: filterParams.filter_evaluator_role,
+          filter_evaluation_type: filterParams.filter_evaluation_type
         }),
         supabase.rpc('compare_evaluator_performance', {
-          start_date: startDate.toISOString(),
-          end_date: endDate.toISOString()
+          start_date: filterParams.start_date,
+          end_date: filterParams.end_date,
+          filter_evaluation_stage: filterParams.filter_evaluation_stage,
+          filter_evaluation_type: filterParams.filter_evaluation_type
         }),
         supabase.rpc('get_rejection_analysis', {
-          start_date: startDate.toISOString(),
-          end_date: endDate.toISOString()
+          start_date: filterParams.start_date,
+          end_date: filterParams.end_date,
+          filter_evaluator_role: filterParams.filter_evaluator_role,
+          filter_evaluation_stage: filterParams.filter_evaluation_stage
         }),
         supabase.rpc('get_candidate_quality_by_source', {
-          start_date: startDate.toISOString(),
-          end_date: endDate.toISOString()
+          start_date: filterParams.start_date,
+          end_date: filterParams.end_date,
+          filter_evaluator_role: filterParams.filter_evaluator_role,
+          filter_evaluation_stage: filterParams.filter_evaluation_stage
         })
       ]);
 
@@ -164,7 +184,7 @@ const AnalyticsDashboard = () => {
 
   useEffect(() => {
     fetchAnalytics();
-  }, [dateRange]);
+  }, [dateRange, filterRole, filterStage, filterType]);
 
   // Render recruitment funnel chart
   const renderFunnelChart = () => {
@@ -401,19 +421,113 @@ const AnalyticsDashboard = () => {
         {/* Filters */}
         <Card>
           <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <Filter className="h-5 w-5 text-muted-foreground" />
-              <Select value={dateRange} onValueChange={setDateRange}>
-                <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Chọn khoảng thời gian" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="last_7_days">7 ngày qua</SelectItem>
-                  <SelectItem value="last_30_days">30 ngày qua</SelectItem>
-                  <SelectItem value="last_90_days">90 ngày qua</SelectItem>
-                  <SelectItem value="all_time">Tất cả</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-2">
+                <Filter className="h-5 w-5 text-muted-foreground" />
+                <span className="font-medium text-sm">Bộ lọc phân tích</span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Date Range Filter */}
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Khoảng thời gian</label>
+                  <Select value={dateRange} onValueChange={setDateRange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Chọn khoảng thời gian" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="last_7_days">7 ngày qua</SelectItem>
+                      <SelectItem value="last_30_days">30 ngày qua</SelectItem>
+                      <SelectItem value="last_90_days">90 ngày qua</SelectItem>
+                      <SelectItem value="all_time">Tất cả</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Evaluator Role Filter */}
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Vai trò đánh giá</label>
+                  <Select value={filterRole} onValueChange={setFilterRole}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Chọn vai trò" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả vai trò</SelectItem>
+                      <SelectItem value="hr">HR</SelectItem>
+                      <SelectItem value="interviewer">Interviewer</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      <SelectItem value="director">Director</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Evaluation Stage Filter */}
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Giai đoạn đánh giá</label>
+                  <Select value={filterStage} onValueChange={setFilterStage}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Chọn giai đoạn" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả giai đoạn</SelectItem>
+                      <SelectItem value="screening">Sàng lọc CV</SelectItem>
+                      <SelectItem value="interview_r1">Phỏng vấn vòng 1</SelectItem>
+                      <SelectItem value="interview_r2">Phỏng vấn vòng 2</SelectItem>
+                      <SelectItem value="final_decision">Quyết định cuối</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Evaluation Type Filter */}
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Loại quyết định</label>
+                  <Select value={filterType} onValueChange={setFilterType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Chọn loại" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tất cả quyết định</SelectItem>
+                      <SelectItem value="accept">Chấp nhận</SelectItem>
+                      <SelectItem value="reject">Từ chối</SelectItem>
+                      <SelectItem value="hold">Giữ lại</SelectItem>
+                      <SelectItem value="forward">Chuyển tiếp</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Filter Summary */}
+              {(filterRole !== 'all' || filterStage !== 'all' || filterType !== 'all') && (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Đang lọc:</span>
+                  {filterRole !== 'all' && (
+                    <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
+                      Vai trò: {filterRole}
+                    </span>
+                  )}
+                  {filterStage !== 'all' && (
+                    <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
+                      Giai đoạn: {filterStage}
+                    </span>
+                  )}
+                  {filterType !== 'all' && (
+                    <span className="bg-primary/10 text-primary px-2 py-1 rounded-md">
+                      Quyết định: {filterType}
+                    </span>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setFilterRole('all');
+                      setFilterStage('all');
+                      setFilterType('all');
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </Button>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
