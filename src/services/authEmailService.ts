@@ -353,16 +353,14 @@ export class AuthEmailService extends BaseService {
   /**
    * Send password reset email using active config (Backward compatibility)
    *
-   * ✅ FIX: Removed is_active filter to allow password reset for all users,
-   * including those who haven't activated their accounts yet.
+   * ✅ CHECK is_active status before sending reset password email
    */
   static async sendPasswordResetEmail(email: string): Promise<boolean> {
     try {
-      // ✅ FIX: Get user profile WITHOUT is_active filter
-      // This allows password reset for users who registered but haven't activated yet
+      // ✅ Get user profile WITH is_active check
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("full_name, email")
+        .select("full_name, email, is_active")
         .eq("email", email)
         .maybeSingle();
 
@@ -379,6 +377,13 @@ export class AuthEmailService extends BaseService {
         // Don't reveal if email exists or not (security best practice)
         // Still return success message to prevent email enumeration
         toast.info("Nếu email tồn tại trong hệ thống, link đặt lại mật khẩu sẽ được gửi đến email của bạn");
+        return false;
+      }
+
+      // ✅ CHECK: User must be active to receive password reset email
+      if (!profile.is_active) {
+        console.warn(`Cannot send password reset email to inactive user: ${email}`);
+        toast.error("❌ Tài khoản của bạn đã bị vô hiệu hóa. Không thể gửi email đặt lại mật khẩu. Vui lòng liên hệ quản trị viên.");
         return false;
       }
 

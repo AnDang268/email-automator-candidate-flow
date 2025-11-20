@@ -151,7 +151,7 @@ const Auth = () => {
 
     try {
       // Standard Supabase sign in
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: authData, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password: password
       });
@@ -172,9 +172,36 @@ const Auth = () => {
         if (error.message === 'Email not confirmed') {
           toast.error('Email chưa được xác nhận! Vui lòng kiểm tra hộp thư.');
         }
-      } else {
-        toast.success("Đăng nhập thành công!");
-        navigate("/");
+      } else if (authData?.user) {
+        // ✅ CHECK: User must be active to login
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("is_active, full_name")
+          .eq("id", authData.user.id)
+          .maybeSingle();
+
+        if (profileError) {
+          console.error("Error checking user status:", profileError);
+          setMessage("Có lỗi khi kiểm tra trạng thái tài khoản");
+          // Sign out the user since we can't verify their status
+          await supabase.auth.signOut();
+        } else if (!profile) {
+          console.error("Profile not found for user:", authData.user.id);
+          setMessage("Không tìm thấy thông tin tài khoản");
+          // Sign out the user since profile doesn't exist
+          await supabase.auth.signOut();
+        } else if (!profile.is_active) {
+          // User is inactive - prevent login
+          console.warn(`Inactive user attempted login: ${email}`);
+          setMessage("❌ Tài khoản của bạn đã bị vô hiệu hóa.\n\n🚫 Bạn không thể đăng nhập vào hệ thống.\n\n📞 Vui lòng liên hệ quản trị viên để được hỗ trợ.");
+          toast.error("Tài khoản đã bị vô hiệu hóa!");
+          // Sign out the user immediately
+          await supabase.auth.signOut();
+        } else {
+          // User is active - allow login
+          toast.success("Đăng nhập thành công!");
+          navigate("/");
+        }
       }
     } catch (error) {
       console.error('Sign in error:', error);
