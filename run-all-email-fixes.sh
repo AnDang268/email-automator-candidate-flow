@@ -43,20 +43,33 @@ read -p "Bấm ENTER để tiếp tục... "
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "🔧 BƯỚC 3: UPDATE ACTIVATION TEMPLATE (thêm chữ ký System Admin)"
+echo "🔧 BƯỚC 3: MIGRATE ACTIVATION TEMPLATE (body_template → HTML/TEXT + chữ ký)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
-psql "$DATABASE_URL" -f update-activation-template-system-admin-signature.sql
+psql "$DATABASE_URL" -f migrate-activation-template-to-new-format.sql
 
 echo ""
-echo "✅ Đã update activation template!"
+echo "✅ Đã migrate activation template với chữ ký System Admin!"
 echo ""
 read -p "Bấm ENTER để tiếp tục... "
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "🔧 BƯỚC 4: UPDATE INTERVIEWER TEMPLATES (thêm chữ ký động)"
+echo "🔧 BƯỚC 4: MIGRATE PASSWORD TEMPLATES (Forgot/Reset Password)"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo ""
+
+psql "$DATABASE_URL" -f migrate-password-templates-to-new-format.sql
+
+echo ""
+echo "✅ Đã migrate password templates!"
+echo ""
+read -p "Bấm ENTER để tiếp tục... "
+
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "🔧 BƯỚC 5: UPDATE INTERVIEWER TEMPLATES (thêm chữ ký động)"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
 
@@ -71,9 +84,17 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "🎉 HOÀN THÀNH TẤT CẢ CÁC FIXES!"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
-echo "📋 Các bước tiếp theo:"
+echo "📋 ĐÃ THỰC HIỆN:"
+echo "   ✅ Thêm System Admin config (name, email, phone, title)"
+echo "   ✅ Migrate TEMPLATE_ACCOUNT_ACTIVATION → HTML/TEXT format với chữ ký"
+echo "   ✅ Migrate TEMPLATE_FORGOT_PASSWORD → HTML/TEXT format"
+echo "   ✅ Migrate TEMPLATE_PASSWORD_RESET → HTML/TEXT format"
+echo "   ✅ Update interviewer templates với chữ ký động"
+echo ""
+echo "📋 CÁC BƯỚC TIẾP THEO:"
 echo "   1. Deploy code mới lên production (git pull trên server)"
 echo "   2. Restart ứng dụng"
 echo "   3. Test gửi email kích hoạt từ User Management"
-echo "   4. Kiểm tra email logs bằng: psql \$DATABASE_URL -f debug-email-logs.sql"
+echo "   4. Test quên mật khẩu/đặt lại mật khẩu"
+echo "   5. Kiểm tra email logs: psql \$DATABASE_URL -f debug-email-logs.sql"
 echo ""
