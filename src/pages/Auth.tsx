@@ -112,11 +112,14 @@ const Auth = () => {
         );
       }
 
+      // Use configured SITE_URL or fallback to current origin
+      const siteUrl = import.meta.env.VITE_SITE_URL || import.meta.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${siteUrl}/`,
           data: {
             full_name: fullName,
           },

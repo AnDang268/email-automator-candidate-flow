@@ -83,7 +83,8 @@ export class AuthEmailService extends BaseService {
         }
 
         const token = tokenData.data!;
-        const activationLink = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/activate?token=${token.token}`;
+        const siteUrl = import.meta.env.VITE_SITE_URL || import.meta.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+        const activationLink = `${siteUrl}/auth/activate?token=${token.token}`;
 
         // Chuẩn bị variables cho template
         const variables = {
@@ -175,7 +176,8 @@ export class AuthEmailService extends BaseService {
         }
 
         const token = tokenData.data!;
-        const resetLink = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/reset-password?token=${token.token}`;
+        const siteUrl = import.meta.env.VITE_SITE_URL || import.meta.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+        const resetLink = `${siteUrl}/auth/reset-password?token=${token.token}`;
 
         // Chuẩn bị variables cho template
         const variables = {
@@ -239,7 +241,8 @@ export class AuthEmailService extends BaseService {
         }
 
         const token = tokenData.data!;
-        const recoveryLink = `${process.env.NEXT_PUBLIC_SITE_URL}/auth/recover-password?token=${token.token}`;
+        const siteUrl = import.meta.env.VITE_SITE_URL || import.meta.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+        const recoveryLink = `${siteUrl}/auth/recover-password?token=${token.token}`;
 
         // Chuẩn bị variables cho template
         const variables = {
