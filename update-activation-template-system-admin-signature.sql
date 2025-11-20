@@ -3,9 +3,9 @@
 
 UPDATE email_templates
 SET
-    -- UPDATE HTML htmlContent
-    "htmlContent" = REPLACE(
-        "htmlContent",
+    -- UPDATE HTML body_template_html
+    body_template_html = REPLACE(
+        body_template_html,
         -- TÌM footer cũ:
         '<div class="footer">
             <p><strong>{{companyName}}</strong></p>
@@ -28,9 +28,9 @@ SET
         </div>'
     ),
 
-    -- UPDATE text textContent
-    "textContent" = REPLACE(
-        "textContent",
+    -- UPDATE text body_template_text
+    body_template_text = REPLACE(
+        body_template_text,
         -- TÌM footer cũ:
         'LIÊN HỆ HỖ TRỢ:
 ════════════════════════════════════════════════════════════════════════════════
@@ -52,25 +52,25 @@ Email: {{supportEmail}} | Điện thoại: {{supportPhone}}
 
     updated_at = NOW()
 
-WHERE code = 'TEMPLATE_ACCOUNT_ACTIVATION';
+WHERE template_code = 'TEMPLATE_ACCOUNT_ACTIVATION';
 
 -- Kiểm tra kết quả
 SELECT
     '✅ CẬP NHẬT THÀNH CÔNG' as status,
-    code,
-    name,
+    template_code,
+    template_name,
     CASE
-        WHEN "htmlContent" LIKE '%{{senderName}}%' THEN '✅ Có biến senderName'
+        WHEN body_template_html LIKE '%{{senderName}}%' THEN '✅ Có biến senderName'
         ELSE '❌ Thiếu senderName'
     END as has_sender_name,
     CASE
-        WHEN "htmlContent" LIKE '%{{senderTitle}}%' THEN '✅ Có biến senderTitle'
+        WHEN body_template_html LIKE '%{{senderTitle}}%' THEN '✅ Có biến senderTitle'
         ELSE '❌ Thiếu senderTitle'
     END as has_sender_title,
     CASE
-        WHEN "htmlContent" LIKE '%Trân trọng%' THEN '✅ Có chữ ký'
+        WHEN body_template_html LIKE '%Trân trọng%' THEN '✅ Có chữ ký'
         ELSE '❌ Thiếu chữ ký'
     END as has_signature,
     updated_at
 FROM email_templates
-WHERE code = 'TEMPLATE_ACCOUNT_ACTIVATION';
+WHERE template_code = 'TEMPLATE_ACCOUNT_ACTIVATION';

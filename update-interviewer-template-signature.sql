@@ -4,9 +4,9 @@
 
 UPDATE email_templates
 SET
-    -- UPDATE HTML htmlContent
-    "htmlContent" = REPLACE(
-        "htmlContent",
+    -- UPDATE HTML body_template_html
+    body_template_html = REPLACE(
+        body_template_html,
         -- TÌM chữ ký cũ (hardcoded):
         '<div style="font-size: 12px; color: #6b7280;">
       <p style="margin: 5px 0;"><strong>Phòng Nhân sự</strong></p>
@@ -31,9 +31,9 @@ SET
     </div>'
     ),
 
-    -- UPDATE text textContent
-    "textContent" = REPLACE(
-        "textContent",
+    -- UPDATE text body_template_text
+    body_template_text = REPLACE(
+        body_template_text,
         -- TÌM chữ ký cũ:
         '---
 Phòng Nhân sự
@@ -60,25 +60,25 @@ Website: www.kienthanhtin.com'
 
     updated_at = NOW()
 
-WHERE code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
+WHERE template_code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
 
 -- Kiểm tra kết quả
 SELECT
     '✅ CẬP NHẬT THÀNH CÔNG' as status,
-    code,
-    name,
+    template_code,
+    template_name,
     CASE
-        WHEN "htmlContent" LIKE '%{{senderName}}%' THEN '✅'
+        WHEN body_template_html LIKE '%{{senderName}}%' THEN '✅'
         ELSE '❌'
     END as has_sender_name,
     CASE
-        WHEN "htmlContent" LIKE '%{{senderEmail}}%' THEN '✅'
+        WHEN body_template_html LIKE '%{{senderEmail}}%' THEN '✅'
         ELSE '❌'
     END as has_sender_email,
     CASE
-        WHEN "htmlContent" LIKE '%{{senderPhone}}%' THEN '✅'
+        WHEN body_template_html LIKE '%{{senderPhone}}%' THEN '✅'
         ELSE '❌'
     END as has_sender_phone,
     updated_at
 FROM email_templates
-WHERE code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
+WHERE template_code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
