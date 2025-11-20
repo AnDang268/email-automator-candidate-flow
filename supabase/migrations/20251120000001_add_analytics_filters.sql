@@ -8,6 +8,14 @@
  */
 
 -- ==========================================
+-- DROP OLD FUNCTIONS FIRST
+-- ==========================================
+DROP FUNCTION IF EXISTS get_recruitment_funnel_analytics(timestamptz, timestamptz) CASCADE;
+DROP FUNCTION IF EXISTS compare_evaluator_performance(integer) CASCADE;
+DROP FUNCTION IF EXISTS get_rejection_analysis(integer) CASCADE;
+DROP FUNCTION IF EXISTS get_candidate_quality_by_source(integer) CASCADE;
+
+-- ==========================================
 -- UPDATE: Recruitment Funnel Analytics
 -- ==========================================
 CREATE OR REPLACE FUNCTION get_recruitment_funnel_analytics(

@@ -10,18 +10,24 @@ Analytics Dashboard hiện tại không hiển thị dữ liệu vì:
 
 ### Bước 1: Cập nhật RPC Functions (Migration)
 
-Mở **Supabase Dashboard** > **SQL Editor** và chạy nội dung file:
-```
-supabase/migrations/20251120000001_add_analytics_filters.sql
+Mở **Supabase Dashboard** > **SQL Editor** và chạy SQL sau:
+
+```sql
+-- Drop old functions first to avoid "function name is not unique" error
+DROP FUNCTION IF EXISTS get_recruitment_funnel_analytics(timestamptz, timestamptz) CASCADE;
+DROP FUNCTION IF EXISTS compare_evaluator_performance(integer) CASCADE;
+DROP FUNCTION IF EXISTS get_rejection_analysis(integer) CASCADE;
+DROP FUNCTION IF EXISTS get_candidate_quality_by_source(integer) CASCADE;
 ```
 
-Hoặc copy SQL này vào SQL Editor:
+**Sau đó**, copy toàn bộ nội dung file `supabase/migrations/20251120000001_add_analytics_filters.sql` và chạy trong SQL Editor.
 
 <details>
-<summary>Click để xem SQL Migration (đã có trong file migration)</summary>
+<summary>Hoặc chạy migration đầy đủ (đã bao gồm DROP commands)</summary>
 
 ```sql
 -- Xem trong file: supabase/migrations/20251120000001_add_analytics_filters.sql
+-- File đã được cập nhật với DROP commands
 ```
 
 </details>
