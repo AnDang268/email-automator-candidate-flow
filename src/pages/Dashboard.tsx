@@ -508,7 +508,8 @@ const Dashboard = () => {
           ]}
           actions={
             <HeaderActionButtonGroup>
-              {can.importCandidates() && (
+              {/* Hidden Import CV and Import Batch buttons */}
+              {/* {can.importCandidates() && (
                 <>
                   <HeaderActionButton
                     icon={Upload}
@@ -523,7 +524,7 @@ const Dashboard = () => {
                     Import Batch
                   </HeaderActionButton>
                 </>
-              )}
+              )} */}
               {selectedCandidates.length > 0 && (
                 <HeaderActionButton
                   icon={Mail}
