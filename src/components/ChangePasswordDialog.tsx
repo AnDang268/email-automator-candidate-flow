@@ -79,23 +79,31 @@ const ChangePasswordDialog = ({
     setLoading(true);
 
     try {
-      // Call RPC function to update password
-      // This function has SECURITY DEFINER and will check admin permissions
-      const { data, error } = await supabase.rpc('admin_update_user_password', {
-        target_user_id: userId,
-        new_password: newPassword
+      // Get current session for authorization
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        toast.error("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.");
+        return;
+      }
+
+      // Call Edge Function to update password using Supabase Admin API
+      const { data, error } = await supabase.functions.invoke('admin-update-password', {
+        body: {
+          targetUserId: userId,
+          newPassword: newPassword
+        }
       });
 
       if (error) {
-        console.error("Error calling RPC function:", error);
+        console.error("Error calling Edge Function:", error);
         toast.error(`Lỗi: ${error.message}`);
         return;
       }
 
-      // Check RPC function result
+      // Check Edge Function result
       if (data && data.success === false) {
-        console.error("RPC function returned error:", data.error);
-        toast.error(data.error || "Không thể đổi mật khẩu");
+        console.error("Edge Function returned error:", data.error || data.message);
+        toast.error(data.message || data.error || "Không thể đổi mật khẩu");
         return;
       }
 
@@ -111,10 +119,12 @@ const ChangePasswordDialog = ({
         if (onPasswordChanged) {
           onPasswordChanged();
         }
+      } else {
+        toast.error("Không thể đổi mật khẩu: Phản hồi không hợp lệ");
       }
     } catch (error) {
       console.error("Exception changing password:", error);
-      toast.error("Có lỗi xảy ra khi đổi mật khẩu");
+      toast.error("Có lỗi xảy ra khi đổi mật khẩu: " + (error instanceof Error ? error.message : 'Unknown error'));
     } finally {
       setLoading(false);
     }
