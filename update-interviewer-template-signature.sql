@@ -4,9 +4,9 @@
 
 UPDATE email_templates
 SET
-    -- UPDATE HTML body_template
-    body_template = REPLACE(
-        body_template,
+    -- UPDATE HTML htmlContent
+    "htmlContent" = REPLACE(
+        "htmlContent",
         -- TÌM chữ ký cũ (hardcoded):
         '<div style="font-size: 12px; color: #6b7280;">
       <p style="margin: 5px 0;"><strong>Phòng Nhân sự</strong></p>
@@ -31,9 +31,9 @@ SET
     </div>'
     ),
 
-    -- UPDATE text_template
-    text_template = REPLACE(
-        text_template,
+    -- UPDATE text textContent
+    "textContent" = REPLACE(
+        "textContent",
         -- TÌM chữ ký cũ:
         '---
 Phòng Nhân sự
@@ -58,47 +58,27 @@ CÔNG TY TNHH KIÊN THÀNH TÍN
 Website: www.kienthanhtin.com'
     ),
 
-    -- Thêm sender variables vào template_variables nếu chưa có
-    template_variables =
-        CASE
-            WHEN template_variables::text NOT LIKE '%senderName%' THEN
-                template_variables ||
-                '[
-                    {"key": "senderName", "label": "Tên người gửi", "required": true, "type": "text", "defaultValue": "Phòng Nhân sự"},
-                    {"key": "senderEmail", "label": "Email người gửi", "required": true, "type": "email", "defaultValue": "nhansu@kienthanhtin.com"},
-                    {"key": "senderPhone", "label": "SĐT người gửi", "required": true, "type": "text", "defaultValue": "0919 534 349"},
-                    {"key": "senderTitle", "label": "Chức danh người gửi", "required": false, "type": "text", "defaultValue": "Nhân viên Nhân sự"}
-                ]'::jsonb
-            ELSE
-                template_variables
-        END,
-
     updated_at = NOW()
 
-WHERE template_code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
+WHERE code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
 
 -- Kiểm tra kết quả
 SELECT
     '✅ CẬP NHẬT THÀNH CÔNG' as status,
-    template_code,
-    template_name,
+    code,
+    name,
     CASE
-        WHEN body_template LIKE '%{{senderName}}%' THEN '✅'
+        WHEN "htmlContent" LIKE '%{{senderName}}%' THEN '✅'
         ELSE '❌'
     END as has_sender_name,
     CASE
-        WHEN body_template LIKE '%{{senderEmail}}%' THEN '✅'
+        WHEN "htmlContent" LIKE '%{{senderEmail}}%' THEN '✅'
         ELSE '❌'
     END as has_sender_email,
     CASE
-        WHEN body_template LIKE '%{{senderPhone}}%' THEN '✅'
+        WHEN "htmlContent" LIKE '%{{senderPhone}}%' THEN '✅'
         ELSE '❌'
     END as has_sender_phone,
-    CASE
-        WHEN body_template NOT LIKE '%nhansu@kienthanhtin.com%'
-             OR body_template LIKE '%{{senderEmail}}%' THEN '✅ Không còn email cố định'
-        ELSE '⚠️ Còn email cố định'
-    END as no_hardcoded_email,
     updated_at
 FROM email_templates
-WHERE template_code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
+WHERE code IN ('TEMPLATE_INTERVIEWER_ASSIGNMENT', 'TEMPLATE_INTERVIEWER_NOTIFICATION', 'TEMPLATE_INTERVIEWER_REMINDER');
