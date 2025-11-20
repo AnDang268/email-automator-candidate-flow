@@ -93,7 +93,7 @@ export class AuthEmailService extends BaseService {
           expirationTime: '24 giờ',
           companyName: '',
           supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0123456789',
+          supportPhone: '0919 534 349',
           companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM',
           ...request.customVariables
         };
@@ -187,7 +187,7 @@ export class AuthEmailService extends BaseService {
           requestIP: request.metadata?.ipAddress || 'Unknown',
           companyName: '',
           supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0123456789',
+          supportPhone: '0919 534 349',
           companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM',
           ...request.customVariables
         };
@@ -249,7 +249,7 @@ export class AuthEmailService extends BaseService {
           expirationTime: '2 giờ',
           companyName: '',
           supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0123456789',
+          supportPhone: '0919 534 349',
           companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM',
           ...request.customVariables
         };
@@ -318,7 +318,7 @@ export class AuthEmailService extends BaseService {
           location: request.metadata?.location || 'Unknown',
           companyName: '',
           supportEmail: 'nhansu@kienthanhtin.com',
-          supportPhone: '0123456789',
+          supportPhone: '0919 534 349',
           ...request.customVariables
         };
 

@@ -594,7 +594,7 @@ export class UnifiedEmailService {
         companyName: companyName,
         expirationTime: '24 giờ',
         supportEmail: 'nhansu@kienthanhtin.com',
-        supportPhone: '0123456789',
+        supportPhone: '0919 534 349',
         companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
       }
     });
@@ -624,7 +624,7 @@ export class UnifiedEmailService {
         requestTime: new Date().toLocaleString('vi-VN'),
         requestIP: 'Unknown',
         supportEmail: 'nhansu@kienthanhtin.com',
-        supportPhone: '0123456789',
+        supportPhone: '0919 534 349',
         companyAddress: '66 An Dương Vương, P. An Lạc, TP. HCM'
       }
     });
