@@ -510,6 +510,38 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
   };
 
+  // Remove role from group (set role_group_id to null)
+  const removeRoleFromGroup = async (roleCode: string) => {
+    try {
+      const { error } = await supabase
+        .from('roles')
+        .update({ role_group_id: null })
+        .eq('code', roleCode);
+      if (error) throw error;
+      toast({ title: "Thành công", description: "Đã xóa role khỏi nhóm" });
+      fetchData();
+    } catch (error) {
+      console.error('Error removing role from group:', error);
+      toast({ title: "Lỗi", description: "Không thể xóa role khỏi nhóm", variant: "destructive" });
+    }
+  };
+
+  // Add role to group
+  const addRoleToGroup = async (roleCode: string, groupId: string) => {
+    try {
+      const { error } = await supabase
+        .from('roles')
+        .update({ role_group_id: groupId })
+        .eq('code', roleCode);
+      if (error) throw error;
+      toast({ title: "Thành công", description: "Đã thêm role vào nhóm" });
+      fetchData();
+    } catch (error) {
+      console.error('Error adding role to group:', error);
+      toast({ title: "Lỗi", description: "Không thể thêm role vào nhóm", variant: "destructive" });
+    }
+  };
+
   // Open edit role dialog
   const openEditRoleDialog = (role: Role) => {
     setEditingRole(role);
@@ -945,15 +977,52 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </CardHeader>
                     <CardContent>
                       <p className="text-sm text-gray-600 mb-3">{group.description}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {roles
-                          .filter(role => role.role_group_id === group.id)
-                          .map(role => (
-                            <Badge key={role.code} variant="outline" className="text-xs">
-                              {role.name}
-                            </Badge>
-                          ))
-                        }
+
+                      {/* Roles in this group */}
+                      <div className="mb-3">
+                        <Label className="text-xs font-medium text-gray-500">Roles trong nhóm:</Label>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {roles
+                            .filter(role => role.role_group_id === group.id)
+                            .map(role => (
+                              <div key={role.code} className="flex items-center">
+                                <Badge variant="outline" className="text-xs pr-1">
+                                  {role.name}
+                                  <button
+                                    onClick={() => removeRoleFromGroup(role.code)}
+                                    className="ml-1 text-red-500 hover:text-red-700"
+                                    title="Xóa khỏi nhóm"
+                                  >
+                                    ×
+                                  </button>
+                                </Badge>
+                              </div>
+                            ))
+                          }
+                          {roles.filter(role => role.role_group_id === group.id).length === 0 && (
+                            <span className="text-xs text-gray-400 italic">Chưa có role</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Add role to group */}
+                      <div>
+                        <Label className="text-xs font-medium text-gray-500">Thêm role:</Label>
+                        <Select onValueChange={(val) => addRoleToGroup(val, group.id)}>
+                          <SelectTrigger className="h-8 text-xs mt-1">
+                            <SelectValue placeholder="Chọn role để thêm..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roles
+                              .filter(role => role.role_group_id !== group.id)
+                              .map(role => (
+                                <SelectItem key={role.code} value={role.code}>
+                                  {role.name}
+                                </SelectItem>
+                              ))
+                            }
+                          </SelectContent>
+                        </Select>
                       </div>
                     </CardContent>
                   </Card>
