@@ -233,6 +233,14 @@ export const usePermissions = () => {
         .eq("is_active", true)
         .single();
 
+      console.log("🔍 Permission fetch:", {
+        role_code: profile?.role_code,
+        roleData,
+        roleError,
+        dbPermissions: roleData?.permissions,
+        hasVoteShow: roleData?.permissions?.vote_show,
+      });
+
       if (roleError && roleError.code !== 'PGRST116') {
         console.warn("Roles table not available, using fallback permissions:", roleError);
       }
