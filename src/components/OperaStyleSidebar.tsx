@@ -7,7 +7,7 @@ import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
-  UserCog
+  UserCog, ChevronDown, ChevronRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,8 +19,37 @@ type ResourcePermissionCheck = {
   action?: 'view' | 'add' | 'edit' | 'delete' | 'export';
 };
 
+// Menu item type
+type MenuItem = {
+  title: string;
+  url: string;
+  icon: any;
+  description: string;
+  adminOnly: boolean;
+  color: string;
+  requirePermission?: ResourcePermissionCheck;
+  customCheck?: (can: any, permissions: any) => boolean;
+  badge?: string;
+};
+
+// Subgroup type
+type MenuSubgroup = {
+  subgroup: string;
+  collapsible: boolean;
+  defaultCollapsed?: boolean;
+  items: MenuItem[];
+};
+
+// Group type
+type MenuGroup = {
+  group: string;
+  collapsible?: boolean;
+  defaultCollapsed?: boolean;
+  items: (MenuItem | MenuSubgroup)[];
+};
+
 // Menu configuration
-const menuConfig = [
+const menuConfig: MenuGroup[] = [
   {
     group: "Chính",
     items: [
@@ -35,97 +64,116 @@ const menuConfig = [
     ]
   },
   {
-    group: "Ứng viên",
+    group: "📋 Ứng viên",
+    collapsible: true,
+    defaultCollapsed: false,  // Important group - open by default
     items: [
+      // Quick Actions sub-group
       {
-        title: "Danh sách",
-        url: "/?tab=candidates",
-        icon: Users,
-        description: "Xem tất cả ứng viên",
-        adminOnly: false,
-        color: "text-green-600"
+        subgroup: "📊 Quick Actions",
+        collapsible: true,
+        defaultCollapsed: false,
+        items: [
+          {
+            title: "Danh sách",
+            url: "/?tab=candidates",
+            icon: Users,
+            description: "Xem tất cả ứng viên",
+            adminOnly: false,
+            color: "text-green-600"
+          },
+          {
+            title: "Thêm mới",
+            url: "/?action=add-candidate",
+            icon: UserPlus,
+            description: "Tạo hồ sơ mới",
+            adminOnly: false,
+            color: "text-emerald-600"
+          },
+          {
+            title: "Import CV",
+            url: "/?action=import",
+            icon: FileText,
+            description: "Nhập từ file",
+            adminOnly: false,
+            color: "text-orange-600"
+          }
+        ]
       },
+      // Reports & Analytics sub-group
       {
-        title: "Thêm mới",
-        url: "/?action=add-candidate",
-        icon: UserPlus,
-        description: "Tạo hồ sơ mới",
-        adminOnly: false,
-        color: "text-emerald-600"
+        subgroup: "📈 Báo cáo & Phân tích",
+        collapsible: true,
+        defaultCollapsed: true,
+        items: [
+          {
+            title: "Báo cáo đánh giá",
+            url: "/evaluation-report",
+            icon: Star,
+            description: "Tổng hợp đánh giá theo tháng",
+            adminOnly: false,
+            color: "text-purple-600",
+            requirePermission: { resource: 'evaluation' as keyof UserPermissions }
+          },
+          {
+            title: "Analytics Dashboard",
+            url: "/analytics",
+            icon: BarChart3,
+            description: "Phân tích hiệu quả tuyển dụng",
+            adminOnly: false,
+            color: "text-blue-600",
+            requirePermission: { resource: 'analytics' as keyof UserPermissions }
+          },
+          {
+            title: "Routing Templates",
+            url: "/routing-templates",
+            icon: Settings,
+            description: "Quản lý routing templates",
+            adminOnly: false,
+            color: "text-indigo-600",
+            requirePermission: { resource: 'routing_templates' as keyof UserPermissions }
+          }
+        ]
       },
+      // Calendar & Interviews sub-group
       {
-        title: "Import CV",
-        url: "/?action=import",
-        icon: FileText,
-        description: "Nhập từ file",
-        adminOnly: false,
-        color: "text-orange-600"
-      },
-      {
-        title: "Báo cáo đánh giá",
-        url: "/evaluation-report",
-        icon: Star,
-        description: "Tổng hợp đánh giá theo tháng",
-        adminOnly: false,
-        color: "text-purple-600",
-        requirePermission: { resource: 'evaluation' as keyof UserPermissions }
-      },
-      {
-        title: "Analytics Dashboard",
-        url: "/analytics",
-        icon: BarChart3,
-        description: "Phân tích hiệu quả tuyển dụng",
-        adminOnly: false,
-        color: "text-blue-600",
-        requirePermission: { resource: 'analytics' as keyof UserPermissions }
-      },
-      {
-        title: "Quản lý Routing Templates",
-        url: "/routing-templates",
-        icon: Settings,
-        description: "Tạo và quản lý routing templates động",
-        adminOnly: false,
-        color: "text-indigo-600",
-        requirePermission: { resource: 'routing_templates' as keyof UserPermissions }
-      },
-      {
-        title: "Quản lý Lịch",
-        url: "/calendar",
-        icon: Calendar,
-        description: "Lịch phỏng vấn, cuộc họp và sự kiện",
-        adminOnly: false,
-        color: "text-teal-600",
-        requirePermission: { resource: 'calendar' as keyof UserPermissions }
-      },
-      {
-        title: "Phỏng vấn của tôi",
-        url: "/my-interviews",
-        icon: UserCog,
-        description: "Xem và đánh giá các buổi phỏng vấn được giao",
-        adminOnly: false,
-        color: "text-amber-600"
+        subgroup: "📅 Lịch & Phỏng vấn",
+        collapsible: true,
+        defaultCollapsed: true,
+        items: [
+          {
+            title: "Quản lý Lịch",
+            url: "/calendar",
+            icon: Calendar,
+            description: "Lịch phỏng vấn, cuộc họp",
+            adminOnly: false,
+            color: "text-teal-600",
+            requirePermission: { resource: 'calendar' as keyof UserPermissions }
+          },
+          {
+            title: "Phỏng vấn của tôi",
+            url: "/my-interviews",
+            icon: UserCog,
+            description: "Đánh giá buổi phỏng vấn",
+            adminOnly: false,
+            color: "text-amber-600"
+          }
+        ]
       }
     ]
   },
   {
-    group: "Voting",
+    group: "🗳️ Voting",
+    collapsible: true,
+    defaultCollapsed: false,
     items: [
       {
-        title: "Voting Management",
+        title: "Dashboard",
         url: "/voting",
         icon: Vote,
         description: "Bảng điều khiển voting",
         adminOnly: false,
         color: "text-pink-600"
-      },
-      {
-        title: "Quản lý",
-        url: "/voting/admin",
-        icon: Settings,
-        description: "Cấu hình và quản lý",
-        adminOnly: false,
-        voteAdmin: true,
-        color: "text-indigo-600"
       },
       {
         title: "Kết quả",
@@ -135,19 +183,38 @@ const menuConfig = [
         adminOnly: false,
         color: "text-yellow-600"
       },
+      // Admin sub-group
       {
-        title: "Thống kê",
-        url: "/voting/analytics", 
-        icon: BarChart3,
-        description: "Phân tích dữ liệu",
-        adminOnly: false,
-        voteAdmin: true,
-        color: "text-cyan-600"
+        subgroup: "⚙️ Quản trị",
+        collapsible: true,
+        defaultCollapsed: true,
+        items: [
+          {
+            title: "Quản lý hệ thống",
+            url: "/voting/admin",
+            icon: Settings,
+            description: "Cấu hình và quản lý (với tabs)",
+            adminOnly: false,
+            voteAdmin: true,
+            color: "text-indigo-600"
+          },
+          {
+            title: "Thống kê",
+            url: "/voting/analytics",
+            icon: BarChart3,
+            description: "Phân tích dữ liệu",
+            adminOnly: false,
+            voteAdmin: true,
+            color: "text-cyan-600"
+          }
+        ]
       }
     ]
   },
   {
     group: "📧 Email Automation",
+    collapsible: true,
+    defaultCollapsed: true,  // Less frequently used - collapsed by default
     items: [
       {
         title: "Smart Composer",
@@ -171,12 +238,14 @@ const menuConfig = [
   },
   {
     group: "🏭 Quản lý Tài sản",
+    collapsible: true,
+    defaultCollapsed: true,  // Less frequently used - collapsed by default
     items: [
       {
         title: "Hạ tầng Mạng",
         url: "/network",
         icon: Wifi,
-        description: "Quản lý mạng, WiFi, ISP từ Google Sheets",
+        description: "Quản lý mạng, WiFi, ISP",
         adminOnly: false,
         color: "text-cyan-600",
         requirePermission: { resource: 'network' as keyof UserPermissions }
@@ -185,7 +254,7 @@ const menuConfig = [
         title: "Tài sản & Thiết bị",
         url: "/assets",
         icon: Package,
-        description: "Quản lý thiết bị, bảo hành, sửa chữa",
+        description: "Quản lý thiết bị, bảo hành",
         adminOnly: false,
         color: "text-orange-600",
         requirePermission: { resource: 'assets' as keyof UserPermissions }
@@ -194,7 +263,7 @@ const menuConfig = [
         title: "Hợp đồng & Dịch vụ",
         url: "/contracts",
         icon: ScrollText,
-        description: "Quản lý hợp đồng mua sắm, bảo trì, dịch vụ",
+        description: "Quản lý hợp đồng, dịch vụ",
         adminOnly: false,
         color: "text-blue-600",
         requirePermission: { resource: 'contracts' as keyof UserPermissions }
@@ -203,7 +272,7 @@ const menuConfig = [
         title: "Tài nguyên Người dùng",
         url: "/user-resources",
         icon: UserCog,
-        description: "Quản lý cấp phát email, tài khoản, bàn giao",
+        description: "Cấp phát email, tài khoản",
         adminOnly: false,
         color: "text-purple-600",
         requirePermission: { resource: 'user_resources' as keyof UserPermissions }
@@ -211,18 +280,18 @@ const menuConfig = [
     ]
   },
   {
-    group: "Quản trị",
+    group: "⚙️ Quản trị",
+    collapsible: true,
+    defaultCollapsed: true,  // Admin features - collapsed by default
     items: [
       {
         title: "Cấu hình hệ thống",
         url: "/system-admin",
         icon: Settings,
-        description: "Quản lý Email, AI, Database",
+        description: "Email, AI, Database",
         adminOnly: true,
         color: "text-blue-600"
       },
-
-
       {
         title: "Người dùng",
         url: "/users",
@@ -244,7 +313,7 @@ const menuConfig = [
         title: "Google Sheets",
         url: "/google-sheets-config",
         icon: Database,
-        description: "Cấu hình đồng bộ Google Sheets",
+        description: "Đồng bộ Google Sheets",
         adminOnly: true,
         color: "text-emerald-600"
       },
@@ -252,7 +321,7 @@ const menuConfig = [
         title: "Excel Import",
         url: "/excel-import",
         icon: FileText,
-        description: "Nhập dữ liệu hàng loạt từ Excel",
+        description: "Nhập dữ liệu từ Excel",
         adminOnly: true,
         color: "text-green-600"
       }
@@ -266,10 +335,10 @@ interface OperaStyleSidebarProps {
   onMobileMenuToggle?: (open: boolean) => void;
 }
 
-export function OperaStyleSidebar({ 
-  onToggle, 
-  isMobileMenuOpen = false, 
-  onMobileMenuToggle 
+export function OperaStyleSidebar({
+  onToggle,
+  isMobileMenuOpen = false,
+  onMobileMenuToggle
 }: OperaStyleSidebarProps) {
   const [isExpanded, setIsExpanded] = useState(false); // Start collapsed
 
@@ -280,6 +349,47 @@ export function OperaStyleSidebar({
   const { toast } = useToast();
 
   const currentPath = location.pathname;
+
+  // Collapsed state for groups and subgroups
+  const [collapsedState, setCollapsedState] = useState<Record<string, boolean>>(() => {
+    // Initialize from localStorage
+    const saved = localStorage.getItem('sidebar-collapsed-state');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return {};
+      }
+    }
+
+    // Initialize from menuConfig defaults
+    const initialState: Record<string, boolean> = {};
+    menuConfig.forEach(group => {
+      if (group.collapsible) {
+        initialState[group.group] = group.defaultCollapsed ?? false;
+      }
+      group.items.forEach((item) => {
+        if ('subgroup' in item && item.collapsible) {
+          const key = `${group.group}::${item.subgroup}`;
+          initialState[key] = item.defaultCollapsed ?? false;
+        }
+      });
+    });
+    return initialState;
+  });
+
+  // Save to localStorage whenever collapsed state changes
+  useEffect(() => {
+    localStorage.setItem('sidebar-collapsed-state', JSON.stringify(collapsedState));
+  }, [collapsedState]);
+
+  // Toggle group or subgroup
+  const toggleCollapsed = (key: string) => {
+    setCollapsedState(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
 
   // Initialize parent state on mount
   useEffect(() => {
@@ -325,19 +435,123 @@ export function OperaStyleSidebar({
     return currentPath === url;
   };
 
-  const getVisibleMenuItems = (items: typeof menuConfig[0]['items']) => {
+  // Check if a single menu item is visible
+  const isMenuItemVisible = (item: MenuItem) => {
+    if ('adminOnly' in item && item.adminOnly && !can.accessAdminFeatures()) return false;
+    if ('voteAdmin' in item && item.voteAdmin && !can.canManageVoteShow()) return false;
+    // Check resource-based permissions
+    if (item.requirePermission) {
+      const { resource, action = 'view' } = item.requirePermission;
+      const resourcePermissions = permissions?.[resource];
+      const hasPermission = resourcePermissions?.[action] || false;
+      if (!hasPermission) return false;
+    }
+    // Check custom permission check
+    if (item.customCheck && !item.customCheck(can, permissions)) return false;
+    return true;
+  };
+
+  // Check if a subgroup has any visible items
+  const hasVisibleSubgroupItems = (subgroup: MenuSubgroup) => {
+    return subgroup.items.some(item => isMenuItemVisible(item));
+  };
+
+  // Get visible items/subgroups in a group
+  const getVisibleGroupItems = (items: (MenuItem | MenuSubgroup)[]) => {
     return items.filter((item) => {
-      if (item.adminOnly && !can.accessAdminFeatures()) return false;
-      if (item.voteAdmin && !can.canManageVoteShow()) return false;
-      // Check resource-based permissions
-      if (item.requirePermission) {
-        const { resource, action = 'view' } = item.requirePermission;
-        const resourcePermissions = permissions?.[resource];
-        const hasPermission = resourcePermissions?.[action] || false;
-        if (!hasPermission) return false;
+      if ('subgroup' in item) {
+        // It's a subgroup - check if it has any visible items
+        return hasVisibleSubgroupItems(item);
+      } else {
+        // It's a regular menu item
+        return isMenuItemVisible(item);
       }
-      return true;
     });
+  };
+
+  // Render a single menu item
+  const renderMenuItem = (item: MenuItem, itemIndex: number) => (
+    <NavLink
+      key={itemIndex}
+      to={item.url}
+      onClick={() => {
+        // Close mobile menu when navigating
+        if (onMobileMenuToggle) {
+          onMobileMenuToggle(false);
+        }
+      }}
+      className={() => {
+        const active = isActive(item.url);
+        return cn(
+          "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+          active
+            ? "bg-blue-50 text-blue-700 shadow-sm"
+            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+        );
+      }}
+    >
+      <div className={cn("flex-shrink-0", item.color)}>
+        <item.icon className="h-5 w-5" />
+      </div>
+
+      {(isExpanded || isMobileMenuOpen) ? (
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between">
+            <span className="truncate">{item.title}</span>
+            {item.badge && (
+              <Badge variant="secondary" className="ml-2 text-xs">
+                {item.badge}
+              </Badge>
+            )}
+          </div>
+          <p className="text-xs text-gray-500 truncate">
+            {item.description}
+          </p>
+        </div>
+      ) : (
+        <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
+          {item.title}
+        </div>
+      )}
+    </NavLink>
+  );
+
+  // Render a subgroup
+  const renderSubgroup = (subgroup: MenuSubgroup, groupName: string, subgroupIndex: number) => {
+    const subgroupKey = `${groupName}::${subgroup.subgroup}`;
+    const isCollapsed = collapsedState[subgroupKey] ?? false;
+    const visibleItems = subgroup.items.filter(isMenuItemVisible);
+
+    if (visibleItems.length === 0) return null;
+
+    return (
+      <div key={subgroupIndex} className="mb-2">
+        {/* Subgroup header */}
+        {subgroup.collapsible && (isExpanded || isMobileMenuOpen) && (
+          <button
+            onClick={() => toggleCollapsed(subgroupKey)}
+            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
+          >
+            {isCollapsed ? (
+              <ChevronRight className="h-3 w-3" />
+            ) : (
+              <ChevronDown className="h-3 w-3" />
+            )}
+            <span>{subgroup.subgroup}</span>
+          </button>
+        )}
+
+        {/* Subgroup items */}
+        {!isCollapsed && (
+          <div className={cn(
+            "space-y-1",
+            subgroup.collapsible && (isExpanded || isMobileMenuOpen) ? "ml-4 mt-1" : ""
+          )}>
+            {visibleItems.map((item, itemIndex) => renderMenuItem(item, itemIndex))}
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -430,71 +644,59 @@ export function OperaStyleSidebar({
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto py-2 min-h-0">
-          {menuConfig.map((section, sectionIndex) => {
-            const visibleItems = getVisibleMenuItems(section.items);
-            
+          {menuConfig.map((group, groupIndex) => {
+            const visibleItems = getVisibleGroupItems(group.items);
+
             if (!visibleItems || visibleItems.length === 0) return null;
 
+            const groupKey = group.group;
+            const isGroupCollapsed = group.collapsible ? (collapsedState[groupKey] ?? false) : false;
+
             return (
-              <div key={sectionIndex} className="mb-4">
+              <div key={groupIndex} className="mb-4">
+                {/* Group header */}
                 <div className="px-4 py-2">
-                  <h3 className={cn(
-                    "text-xs font-semibold text-gray-500 uppercase tracking-wider",
-                    isExpanded ? "block" : "sr-only"
-                  )}>
-                    {section.group}
-                  </h3>
-                  {!isExpanded && (
-                    <div className="w-full h-px bg-gray-200 my-2" />
+                  {group.collapsible && (isExpanded || isMobileMenuOpen) ? (
+                    <button
+                      onClick={() => toggleCollapsed(groupKey)}
+                      className="w-full flex items-center gap-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors"
+                    >
+                      {isGroupCollapsed ? (
+                        <ChevronRight className="h-3 w-3" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3" />
+                      )}
+                      <span>{group.group}</span>
+                    </button>
+                  ) : (
+                    <>
+                      <h3 className={cn(
+                        "text-xs font-semibold text-gray-500 uppercase tracking-wider",
+                        isExpanded || isMobileMenuOpen ? "block" : "sr-only"
+                      )}>
+                        {group.group}
+                      </h3>
+                      {!isExpanded && !isMobileMenuOpen && (
+                        <div className="w-full h-px bg-gray-200 my-2" />
+                      )}
+                    </>
                   )}
                 </div>
-                
-                <div className="space-y-1 px-2">
-                  {visibleItems.map((item, itemIndex) => (
-                    <NavLink
-                      key={itemIndex}
-                      to={item.url}
-                      onClick={() => {
-                        // Close mobile menu when navigating
-                        if (onMobileMenuToggle) {
-                          onMobileMenuToggle(false);
-                        }
-                      }}
-                      className={() => {
-                        // Use custom isActive logic instead of NavLink's default
-                        const active = isActive(item.url);
-                        return cn(
-                          "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                          active
-                            ? "bg-blue-50 text-blue-700 shadow-sm"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                        );
-                      }}
-                    >
-                      <div className={cn("flex-shrink-0", item.color)}>
-                        <item.icon className="h-5 w-5" />
-                      </div>
-                      
-                      {(isExpanded || isMobileMenuOpen) ? (
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <span className="truncate">{item.title}</span>
-                            {/* Badge removed - no longer needed */}
-                          </div>
-                          <p className="text-xs text-gray-500 truncate">
-                            {item.description}
-                          </p>
-                        </div>
-                      ) : (
-                        // Tooltip for collapsed state
-                        <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
-                          {item.title}
-                          {/* Badge removed from tooltip */}
-                        </div>
-                      )}
-                    </NavLink>
-                  ))}
-                </div>
+
+                {/* Group items */}
+                {!isGroupCollapsed && (
+                  <div className="space-y-1 px-2">
+                    {visibleItems.map((item, itemIndex) => {
+                      if ('subgroup' in item) {
+                        // Render subgroup
+                        return renderSubgroup(item, group.group, itemIndex);
+                      } else {
+                        // Render regular menu item
+                        return renderMenuItem(item, itemIndex);
+                      }
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
