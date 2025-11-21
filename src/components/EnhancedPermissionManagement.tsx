@@ -147,22 +147,35 @@ const EnhancedPermissionManagement: React.FC = () => {
   });
   const [editRolePermissions, setEditRolePermissions] = useState<Record<string, Record<string, boolean>>>({});
 
-  // Permission categories for editing
-  const permissionCategories = [
-    { key: 'users', label: 'Người dùng' },
-    { key: 'candidates', label: 'Ứng viên' },
-    { key: 'applications', label: 'Đơn ứng tuyển' },
-    { key: 'email_templates', label: 'Email Templates' },
-    { key: 'email_logs', label: 'Email Logs' },
-    { key: 'reports', label: 'Báo cáo' },
-    { key: 'talent_pool', label: 'Talent Pool' },
-    { key: 'system', label: 'Hệ thống' },
-    { key: 'vote_show', label: 'Vote Show' },
-    { key: 'assets', label: 'Tài sản' },
-    { key: 'contracts', label: 'Hợp đồng' },
-    { key: 'analytics', label: 'Thống kê' },
-    { key: 'calendar', label: 'Lịch' },
-  ];
+  // Permission category labels (Vietnamese translations)
+  const categoryLabels: Record<string, string> = {
+    users: 'Người dùng',
+    candidates: 'Ứng viên',
+    applications: 'Đơn ứng tuyển',
+    email_templates: 'Email Templates',
+    email_logs: 'Email Logs',
+    reports: 'Báo cáo',
+    talent_pool: 'Talent Pool',
+    system: 'Hệ thống',
+    vote_show: 'Vote Show',
+    email_automation: 'Email Automation',
+    assets: 'Tài sản',
+    contracts: 'Hợp đồng',
+    network: 'Mạng lưới',
+    user_resources: 'Tài nguyên người dùng',
+    analytics: 'Thống kê',
+    evaluation: 'Đánh giá',
+    calendar: 'Lịch',
+    routing_templates: 'Routing Templates',
+    master_data: 'Master Data',
+    google_sheets: 'Google Sheets',
+    excel_import: 'Excel Import',
+    migrations: 'Migrations',
+    system_debug: 'System Debug',
+  };
+
+  // Dynamic permission categories - fetched from existing roles permissions
+  const [permissionCategories, setPermissionCategories] = useState<Array<{ key: string; label: string }>>([]);
 
   const permissionActions = [
     { key: 'view', label: 'Xem' },
@@ -170,6 +183,38 @@ const EnhancedPermissionManagement: React.FC = () => {
     { key: 'edit', label: 'Sửa' },
     { key: 'delete', label: 'Xóa' },
   ];
+
+  // Extract permission categories from roles data
+  useEffect(() => {
+    if (roles.length > 0) {
+      const allCategories = new Set<string>();
+
+      // Collect all permission keys from all roles
+      roles.forEach(role => {
+        if (role.permissions && typeof role.permissions === 'object') {
+          Object.keys(role.permissions).forEach(key => allCategories.add(key));
+        }
+      });
+
+      // Add default categories if not present
+      const defaultCategories = [
+        'users', 'candidates', 'applications', 'email_templates', 'email_logs',
+        'reports', 'talent_pool', 'system', 'vote_show', 'assets', 'contracts',
+        'analytics', 'calendar'
+      ];
+      defaultCategories.forEach(cat => allCategories.add(cat));
+
+      // Convert to array with labels
+      const categories = Array.from(allCategories)
+        .sort((a, b) => a.localeCompare(b))
+        .map(key => ({
+          key,
+          label: categoryLabels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+        }));
+
+      setPermissionCategories(categories);
+    }
+  }, [roles]);
 
   // State for role group dialog
   const [groupDialog, setGroupDialog] = useState(false);
