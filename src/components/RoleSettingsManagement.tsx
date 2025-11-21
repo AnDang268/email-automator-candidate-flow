@@ -620,12 +620,12 @@ const RoleSettingsManagement: React.FC = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Nhóm quyền</Label>
-                <Select value={roleForm.role_group_id} onValueChange={(v) => setRoleForm({ ...roleForm, role_group_id: v })}>
+                <Select value={roleForm.role_group_id || "none"} onValueChange={(v) => setRoleForm({ ...roleForm, role_group_id: v === "none" ? "" : v })}>
                   <SelectTrigger>
                     <SelectValue placeholder="Chọn nhóm..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">-- Không chọn --</SelectItem>
+                    <SelectItem value="none">-- Không chọn --</SelectItem>
                     {roleGroups.map((g) => (
                       <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
                     ))}
