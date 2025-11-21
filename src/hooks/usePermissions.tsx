@@ -246,50 +246,35 @@ export const usePermissions = () => {
 
         // Helper function to merge permission objects
         // Database values take priority over defaults (even if false)
-        const mergePermission = (defaultPerm: Permission, dbPerm: Permission | undefined): Permission => {
-          if (!dbPerm) return defaultPerm;
-          return {
-            view: dbPerm.view !== undefined ? dbPerm.view : defaultPerm.view,
-            add: dbPerm.add !== undefined ? dbPerm.add : defaultPerm.add,
-            edit: dbPerm.edit !== undefined ? dbPerm.edit : defaultPerm.edit,
-            delete: dbPerm.delete !== undefined ? dbPerm.delete : defaultPerm.delete,
-            export: dbPerm.export !== undefined ? dbPerm.export : defaultPerm.export,
-            import: dbPerm.import !== undefined ? dbPerm.import : defaultPerm.import,
-            status_change: dbPerm.status_change !== undefined ? dbPerm.status_change : defaultPerm.status_change,
-            role_change: dbPerm.role_change !== undefined ? dbPerm.role_change : defaultPerm.role_change,
-            backup: dbPerm.backup !== undefined ? dbPerm.backup : defaultPerm.backup,
-            settings: dbPerm.settings !== undefined ? dbPerm.settings : defaultPerm.settings,
-          };
+        const mergePermission = (defaultPerm: Permission | undefined, dbPerm: Permission | undefined): Permission => {
+          const base = defaultPerm || { view: false, add: false, edit: false, delete: false };
+          if (!dbPerm) return base;
+
+          const result: Permission = { ...base };
+          // Iterate over all keys in dbPerm, database values take priority
+          Object.keys(dbPerm).forEach(key => {
+            const k = key as keyof Permission;
+            if (dbPerm[k] !== undefined) {
+              result[k] = dbPerm[k];
+            }
+          });
+          return result;
         };
 
-        // Deep merge: database values take priority over defaults
-        const mergedPermissions: UserPermissions = {
-          candidates: mergePermission(defaultPerms.candidates, dbPerms.candidates),
-          applications: mergePermission(defaultPerms.applications, dbPerms.applications),
-          users: mergePermission(defaultPerms.users, dbPerms.users),
-          email_templates: mergePermission(defaultPerms.email_templates, dbPerms.email_templates),
-          email_logs: mergePermission(defaultPerms.email_logs, dbPerms.email_logs),
-          reports: mergePermission(defaultPerms.reports, dbPerms.reports),
-          talent_pool: mergePermission(defaultPerms.talent_pool, dbPerms.talent_pool),
-          system: mergePermission(defaultPerms.system, dbPerms.system),
-          vote_show: mergePermission(defaultPerms.vote_show!, dbPerms.vote_show),
-          email_automation: mergePermission(defaultPerms.email_automation!, dbPerms.email_automation),
-          assets: mergePermission(defaultPerms.assets!, dbPerms.assets),
-          contracts: mergePermission(defaultPerms.contracts!, dbPerms.contracts),
-          network: mergePermission(defaultPerms.network!, dbPerms.network),
-          user_resources: mergePermission(defaultPerms.user_resources!, dbPerms.user_resources),
-          analytics: mergePermission(defaultPerms.analytics!, dbPerms.analytics),
-          evaluation: mergePermission(defaultPerms.evaluation!, dbPerms.evaluation),
-          calendar: mergePermission(defaultPerms.calendar!, dbPerms.calendar),
-          routing_templates: mergePermission(defaultPerms.routing_templates!, dbPerms.routing_templates),
-          master_data: mergePermission(defaultPerms.master_data!, dbPerms.master_data),
-          google_sheets: mergePermission(defaultPerms.google_sheets!, dbPerms.google_sheets),
-          excel_import: mergePermission(defaultPerms.excel_import!, dbPerms.excel_import),
-          migrations: mergePermission(defaultPerms.migrations!, dbPerms.migrations),
-          system_debug: mergePermission(defaultPerms.system_debug!, dbPerms.system_debug),
-        };
+        // Dynamic merge: iterate over all categories from defaults and database
+        const allCategories = new Set([
+          ...Object.keys(defaultPerms),
+          ...Object.keys(dbPerms)
+        ]);
 
-        setPermissions(mergedPermissions);
+        const mergedPermissions: Record<string, Permission> = {};
+        allCategories.forEach(category => {
+          const defaultPerm = defaultPerms[category as keyof UserPermissions];
+          const dbPerm = dbPerms[category as keyof UserPermissions];
+          mergedPermissions[category] = mergePermission(defaultPerm, dbPerm);
+        });
+
+        setPermissions(mergedPermissions as UserPermissions);
         return;
       }
 
