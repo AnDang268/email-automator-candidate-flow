@@ -242,7 +242,7 @@ const EnhancedPermissionManagement: React.FC = () => {
           : r
         ),
         supabase.from('role_templates').select('*').order('name'),
-        supabase.from('profiles').select('id, email, full_name, is_active').eq('is_active', true).order('email')
+        supabase.from('profiles').select('id, email, full_name, is_active').order('email')
       ]);
 
       processApiResponses(responses);
@@ -603,81 +603,94 @@ const EnhancedPermissionManagement: React.FC = () => {
         <TabsContent value="users">
           <Card>
             <CardHeader>
-              <CardTitle>Quản lý người dùng và quyền</CardTitle>
+              <CardTitle>Quản lý người dùng và quyền ({users.length} người dùng)</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {Object.values(groupedUsers).map((userGroup) => (
-                  <div key={userGroup.user_email} className="border rounded-lg p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <div>
-                        <h3 className="font-medium">{userGroup.user_name}</h3>
-                        <p className="text-sm text-gray-600">{userGroup.user_email}</p>
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            <MoreHorizontal className="w-4 h-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          <DropdownMenuItem onClick={() => {
-                            setSelectedUser(userGroup.user_id);
-                            setCopyTemplateDialog(true);
-                          }}>
-                            <Copy className="w-4 h-4 mr-2" />
-                            Áp dụng Template
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => {
-                            setSelectedUser(userGroup.user_id);
-                            setNewRoleDialog(true);
-                          }}>
-                            <Plus className="w-4 h-4 mr-2" />
-                            Thêm quyền
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => {
-                            setSourceUser(userGroup.user_id);
-                            setCopyTemplateDialog(true);
-                          }}>
-                            <Users className="w-4 h-4 mr-2" />
-                            Copy roles từ user này
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                    
-                    <div className="flex flex-wrap gap-2">
-                      {userGroup.roles.map((role: UserRole) => {
-                        const Icon = getRoleIcon(role.role_group_name);
-                        return (
-                          <div key={`${role.user_id}-${role.role_code}`} className="flex items-center gap-1">
-                            <Badge 
-                              variant={role.is_primary ? "default" : "secondary"}
-                              className="flex items-center gap-1"
-                            >
-                              <Icon className="w-3 h-3" />
-                              {role.role_name}
-                              {role.is_primary && (
-                                <span className="text-xs">(Chính)</span>
-                              )}
-                            </Badge>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0"
-                              onClick={() => removeUserRole(userGroup.user_id, role.role_code)}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </Button>
-                          </div>
-                        );
-                      })}
-                      {userGroup.roles.length === 0 && (
-                        <span className="text-sm text-gray-500">Chưa có quyền</span>
-                      )}
-                    </div>
+                {users.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>Không có người dùng nào</p>
+                    <p className="text-sm">Vui lòng kiểm tra kết nối database</p>
                   </div>
-                ))}
+                ) : (
+                  users.map((user) => {
+                    const userRolesList = userRoles.filter(ur => ur.user_id === user.id);
+                    return (
+                      <div key={user.id} className="border rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div>
+                            <h3 className="font-medium">{user.full_name || user.email}</h3>
+                            <p className="text-sm text-gray-600">{user.email}</p>
+                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm">
+                                <MoreHorizontal className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                              <DropdownMenuItem onClick={() => {
+                                setSelectedUser(user.id);
+                                setCopyTemplateDialog(true);
+                              }}>
+                                <Copy className="w-4 h-4 mr-2" />
+                                Áp dụng Template
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => {
+                                setSelectedUser(user.id);
+                                setNewRoleDialog(true);
+                              }}>
+                                <Plus className="w-4 h-4 mr-2" />
+                                Thêm quyền
+                              </DropdownMenuItem>
+                              {userRolesList.length > 0 && (
+                                <DropdownMenuItem onClick={() => {
+                                  setSourceUser(user.id);
+                                  setCopyTemplateDialog(true);
+                                }}>
+                                  <Users className="w-4 h-4 mr-2" />
+                                  Copy roles từ user này
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {userRolesList.map((role: UserRole) => {
+                            const Icon = getRoleIcon(role.role_group_name);
+                            return (
+                              <div key={`${role.user_id}-${role.role_code}`} className="flex items-center gap-1">
+                                <Badge
+                                  variant={role.is_primary ? "default" : "secondary"}
+                                  className="flex items-center gap-1"
+                                >
+                                  <Icon className="w-3 h-3" />
+                                  {role.role_name}
+                                  {role.is_primary && (
+                                    <span className="text-xs">(Chính)</span>
+                                  )}
+                                </Badge>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 w-6 p-0"
+                                  onClick={() => removeUserRole(user.id, role.role_code)}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            );
+                          })}
+                          {userRolesList.length === 0 && (
+                            <span className="text-sm text-gray-500 italic">Chưa có quyền - click menu để thêm</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </CardContent>
           </Card>
@@ -759,9 +772,16 @@ const EnhancedPermissionManagement: React.FC = () => {
         <TabsContent value="groups">
           <Card>
             <CardHeader>
-              <CardTitle>Nhóm quyền</CardTitle>
+              <CardTitle>Nhóm quyền ({roleGroups.length} nhóm)</CardTitle>
             </CardHeader>
             <CardContent>
+              {roleGroups.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Tag className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Chưa có nhóm quyền nào</p>
+                  <p className="text-sm">Dữ liệu sẽ được tạo tự động từ database</p>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {roleGroups.map((group) => (
                   <Card key={group.id} className="border-l-4" style={{ borderLeftColor: group.color }}>
@@ -789,6 +809,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                   </Card>
                 ))}
               </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -797,9 +818,16 @@ const EnhancedPermissionManagement: React.FC = () => {
         <TabsContent value="templates">
           <Card>
             <CardHeader>
-              <CardTitle>Role Templates</CardTitle>
+              <CardTitle>Role Templates ({roleTemplates.length} template)</CardTitle>
             </CardHeader>
             <CardContent>
+              {roleTemplates.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Copy className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>Chưa có template nào</p>
+                  <p className="text-sm">Templates giúp gán nhanh nhiều quyền cho người dùng</p>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {roleTemplates.map((template) => (
                   <Card key={template.id}>
@@ -827,8 +855,8 @@ const EnhancedPermissionManagement: React.FC = () => {
                           })}
                         </div>
                       </div>
-                      <Button 
-                        className="w-full mt-3" 
+                      <Button
+                        className="w-full mt-3"
                         size="sm"
                         onClick={() => handleCopyTemplateToUser(template.id, selectedUser)}
                         disabled={!selectedUser}
@@ -840,6 +868,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                   </Card>
                 ))}
               </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
