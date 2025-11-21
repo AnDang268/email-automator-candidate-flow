@@ -55,37 +55,29 @@ const menuConfig: MenuGroup[] = [
     collapsible: true,
     defaultCollapsed: false,  // Important group - open by default
     items: [
-      // Quick Actions sub-group
       {
-        subgroup: "Quick Actions",
-        collapsible: true,
-        defaultCollapsed: false,
-        items: [
-          {
-            title: "Danh sách",
-            url: "/?tab=candidates",
-            icon: Users,
-            description: "Xem tất cả ứng viên",
-            adminOnly: false,
-            color: "text-green-600"
-          },
-          {
-            title: "Thêm mới",
-            url: "/?action=add-candidate",
-            icon: UserPlus,
-            description: "Tạo hồ sơ mới",
-            adminOnly: false,
-            color: "text-emerald-600"
-          },
-          {
-            title: "Import CV",
-            url: "/?action=import",
-            icon: FileText,
-            description: "Nhập từ file",
-            adminOnly: false,
-            color: "text-orange-600"
-          }
-        ]
+        title: "Danh sách",
+        url: "/?tab=candidates",
+        icon: Users,
+        description: "Xem tất cả ứng viên",
+        adminOnly: false,
+        color: "text-green-600"
+      },
+      {
+        title: "Thêm mới",
+        url: "/?action=add-candidate",
+        icon: UserPlus,
+        description: "Tạo hồ sơ mới",
+        adminOnly: false,
+        color: "text-emerald-600"
+      },
+      {
+        title: "Import CV",
+        url: "/?action=import",
+        icon: FileText,
+        description: "Nhập từ file",
+        adminOnly: false,
+        color: "text-orange-600"
       },
       // Reports & Analytics sub-group
       {
