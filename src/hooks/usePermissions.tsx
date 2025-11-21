@@ -121,7 +121,7 @@ export const usePermissions = () => {
         settings: isAdmin,
       },
       vote_show: {
-        view: true,
+        view: isAdmin || roleCode === 'vote_admin',
         add: isAdmin || roleCode === 'vote_admin',
         edit: isAdmin || roleCode === 'vote_admin',
         delete: isAdmin || roleCode === 'vote_admin',
