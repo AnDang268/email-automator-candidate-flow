@@ -239,22 +239,6 @@ const menuConfig: MenuGroup[] = [
         color: "text-slate-600",
         requirePermission: { resource: 'master_data' as keyof UserPermissions }
       },
-      {
-        title: "Google Sheets",
-        url: "/google-sheets-config",
-        icon: Database,
-        description: "Đồng bộ Google Sheets",
-        adminOnly: true,
-        color: "text-emerald-600"
-      },
-      {
-        title: "Excel Import",
-        url: "/excel-import",
-        icon: FileText,
-        description: "Nhập dữ liệu từ Excel",
-        adminOnly: true,
-        color: "text-green-600"
-      }
     ]
   }
 ];

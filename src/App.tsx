@@ -38,7 +38,6 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const CompanyInfoMigration = lazy(() => import("./pages/CompanyInfoMigration"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
-const GoogleSheetsConfig = lazy(() => import("./pages/GoogleSheetsConfig"));
 // OCR components removed - now integrated into System Admin
 
 // Asset Management Pages
@@ -46,7 +45,6 @@ const AssetManagement = lazy(() => import("./pages/AssetManagement"));
 const ContractManagement = lazy(() => import("./pages/ContractManagement"));
 const NetworkInfrastructureManagement = lazy(() => import("./pages/NetworkInfrastructureManagement"));
 const UserResourceManagement = lazy(() => import("./pages/UserResourceManagement"));
-const ExcelImport = lazy(() => import("./pages/ExcelImport"));
 const ImportConfigSetup = lazy(() => import("./pages/ImportConfigSetup"));
 
 // Debug Pages
@@ -564,18 +562,6 @@ const App = () => {
                     </ProtectedRoute>
                   }
                 />
-                <Route
-                  path="/excel-import"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'excel_import' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Excel Import..." />}>
-                          <ExcelImport />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
 
                 <Route
                   path="/import-config-setup"
@@ -649,18 +635,6 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải CV Import Demo..." />}>
                           <CVImportDemo />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/google-sheets-config"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'google_sheets' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Google Sheets Configuration..." />}>
-                          <GoogleSheetsConfig />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
