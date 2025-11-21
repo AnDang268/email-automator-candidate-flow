@@ -57,6 +57,10 @@ import { ErrorBoundaryWrapper } from '@/components/ErrorBoundaryWrapper';
 import EmailMethodSwitcher from '@/components/EmailMethodSwitcher';
 import OCRProviderStatusInline from '@/components/ocr-config/OCRProviderStatusInline';
 import { GoogleCalendarConfigPanel } from '@/components/system-admin/GoogleCalendarConfigPanel';
+import ShareLinkProcessor from '@/components/ShareLinkProcessor';
+import ShareLinkHistory from '@/components/ShareLinkHistory';
+import ShareLinkErrorBoundary from '@/components/ShareLinkErrorBoundary';
+import { Link2 } from 'lucide-react';
 
 // SystemStatus interface moved to service
 
@@ -65,9 +69,9 @@ const SystemAdministration = () => {
   const navigate = useNavigate();
   
   // States
-  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr' | 'calendar'>(() => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink'>(() => {
     const tabParam = searchParams.get('tab');
-    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr' || tabParam === 'calendar')
+    return (tabParam === 'email' || tabParam === 'ai' || tabParam === 'ocr' || tabParam === 'calendar' || tabParam === 'sharelink')
       ? tabParam : 'overview';
   });
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
@@ -277,11 +281,11 @@ const SystemAdministration = () => {
 
       {/* Main Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => {
-        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr' | 'calendar';
+        const newTab = value as 'overview' | 'email' | 'ai' | 'ocr' | 'calendar' | 'sharelink';
         setActiveTab(newTab);
         setSearchParams(newTab === 'overview' ? {} : { tab: newTab });
       }} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
             Tổng quan
@@ -301,6 +305,10 @@ const SystemAdministration = () => {
           <TabsTrigger value="calendar" className="flex items-center gap-2">
             <Calendar className="h-4 w-4" />
             Calendar
+          </TabsTrigger>
+          <TabsTrigger value="sharelink" className="flex items-center gap-2">
+            <Link2 className="h-4 w-4" />
+            ShareLink
           </TabsTrigger>
         </TabsList>
 
@@ -623,6 +631,49 @@ const SystemAdministration = () => {
         {/* Google Calendar Configuration Tab */}
         <TabsContent value="calendar" className="space-y-4">
           <GoogleCalendarConfigPanel />
+        </TabsContent>
+
+        {/* ShareLink Document Processor Tab */}
+        <TabsContent value="sharelink" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Link2 className="h-5 w-5 text-purple-600" />
+                ShareLink Document Processor
+              </CardTitle>
+              <CardDescription>
+                Process AI conversations and documents into structured formats (PDF, DOCX, Excel)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ShareLinkErrorBoundary>
+                <ShareLinkProcessor
+                  onDocumentGenerated={(result) => {
+                    console.log('Document generated:', result);
+                    toast({
+                      title: "Tài liệu đã tạo",
+                      description: "Tài liệu đã được xử lý thành công"
+                    });
+                  }}
+                  maxFileSize={50 * 1024 * 1024}
+                />
+              </ShareLinkErrorBoundary>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Database className="h-5 w-5 text-gray-600" />
+                Processing History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ShareLinkErrorBoundary>
+                <ShareLinkHistory maxItems={10} />
+              </ShareLinkErrorBoundary>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
