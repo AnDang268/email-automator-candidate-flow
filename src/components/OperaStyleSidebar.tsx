@@ -55,97 +55,73 @@ const menuConfig: MenuGroup[] = [
     collapsible: true,
     defaultCollapsed: false,  // Important group - open by default
     items: [
-      // Quick Actions sub-group
       {
-        subgroup: "Quick Actions",
-        collapsible: true,
-        defaultCollapsed: false,
-        items: [
-          {
-            title: "Danh sách",
-            url: "/?tab=candidates",
-            icon: Users,
-            description: "Xem tất cả ứng viên",
-            adminOnly: false,
-            color: "text-green-600"
-          },
-          {
-            title: "Thêm mới",
-            url: "/?action=add-candidate",
-            icon: UserPlus,
-            description: "Tạo hồ sơ mới",
-            adminOnly: false,
-            color: "text-emerald-600"
-          },
-          {
-            title: "Import CV",
-            url: "/?action=import",
-            icon: FileText,
-            description: "Nhập từ file",
-            adminOnly: false,
-            color: "text-orange-600"
-          }
-        ]
+        title: "Danh sách",
+        url: "/?tab=candidates",
+        icon: Users,
+        description: "Xem tất cả ứng viên",
+        adminOnly: false,
+        color: "text-green-600"
       },
-      // Reports & Analytics sub-group
       {
-        subgroup: "Báo cáo",
-        collapsible: true,
-        defaultCollapsed: true,
-        items: [
-          {
-            title: "Báo cáo đánh giá",
-            url: "/evaluation-report",
-            icon: Star,
-            description: "Tổng hợp đánh giá theo tháng",
-            adminOnly: false,
-            color: "text-purple-600",
-            requirePermission: { resource: 'evaluation' as keyof UserPermissions }
-          },
-          {
-            title: "Analytics Dashboard",
-            url: "/analytics",
-            icon: BarChart3,
-            description: "Phân tích hiệu quả tuyển dụng",
-            adminOnly: false,
-            color: "text-blue-600",
-            requirePermission: { resource: 'analytics' as keyof UserPermissions }
-          },
-          {
-            title: "Routing Templates",
-            url: "/routing-templates",
-            icon: Settings,
-            description: "Quản lý routing templates",
-            adminOnly: false,
-            color: "text-indigo-600",
-            requirePermission: { resource: 'routing_templates' as keyof UserPermissions }
-          }
-        ]
+        title: "Thêm mới",
+        url: "/?action=add-candidate",
+        icon: UserPlus,
+        description: "Tạo hồ sơ mới",
+        adminOnly: false,
+        color: "text-emerald-600"
       },
-      // Calendar & Interviews sub-group
       {
-        subgroup: "Lịch phỏng vấn",
-        collapsible: true,
-        defaultCollapsed: true,
-        items: [
-          {
-            title: "Quản lý Lịch",
-            url: "/calendar",
-            icon: Calendar,
-            description: "Lịch phỏng vấn, cuộc họp",
-            adminOnly: false,
-            color: "text-teal-600",
-            requirePermission: { resource: 'calendar' as keyof UserPermissions }
-          },
-          {
-            title: "Phỏng vấn của tôi",
-            url: "/my-interviews",
-            icon: UserCog,
-            description: "Đánh giá buổi phỏng vấn",
-            adminOnly: false,
-            color: "text-amber-600"
-          }
-        ]
+        title: "Import CV",
+        url: "/?action=import",
+        icon: FileText,
+        description: "Nhập từ file",
+        adminOnly: false,
+        color: "text-orange-600"
+      },
+      {
+        title: "Báo cáo đánh giá",
+        url: "/evaluation-report",
+        icon: Star,
+        description: "Tổng hợp đánh giá theo tháng",
+        adminOnly: false,
+        color: "text-purple-600",
+        requirePermission: { resource: 'evaluation' as keyof UserPermissions }
+      },
+      {
+        title: "Analytics Dashboard",
+        url: "/analytics",
+        icon: BarChart3,
+        description: "Phân tích hiệu quả tuyển dụng",
+        adminOnly: false,
+        color: "text-blue-600",
+        requirePermission: { resource: 'analytics' as keyof UserPermissions }
+      },
+      {
+        title: "Routing Templates",
+        url: "/routing-templates",
+        icon: Settings,
+        description: "Quản lý routing templates",
+        adminOnly: false,
+        color: "text-indigo-600",
+        requirePermission: { resource: 'routing_templates' as keyof UserPermissions }
+      },
+      {
+        title: "Quản lý Lịch",
+        url: "/calendar",
+        icon: Calendar,
+        description: "Lịch phỏng vấn, cuộc họp",
+        adminOnly: false,
+        color: "text-teal-600",
+        requirePermission: { resource: 'calendar' as keyof UserPermissions }
+      },
+      {
+        title: "Phỏng vấn của tôi",
+        url: "/my-interviews",
+        icon: UserCog,
+        description: "Đánh giá buổi phỏng vấn",
+        adminOnly: false,
+        color: "text-amber-600"
       }
     ]
   },
@@ -170,31 +146,23 @@ const menuConfig: MenuGroup[] = [
         adminOnly: false,
         color: "text-yellow-600"
       },
-      // Admin sub-group
       {
-        subgroup: "Quản trị",
-        collapsible: true,
-        defaultCollapsed: true,
-        items: [
-          {
-            title: "Quản lý hệ thống",
-            url: "/voting/admin",
-            icon: Settings,
-            description: "Cấu hình và quản lý (với tabs)",
-            adminOnly: false,
-            voteAdmin: true,
-            color: "text-indigo-600"
-          },
-          {
-            title: "Thống kê",
-            url: "/voting/analytics",
-            icon: BarChart3,
-            description: "Phân tích dữ liệu",
-            adminOnly: false,
-            voteAdmin: true,
-            color: "text-cyan-600"
-          }
-        ]
+        title: "Quản lý hệ thống",
+        url: "/voting/admin",
+        icon: Settings,
+        description: "Cấu hình và quản lý (với tabs)",
+        adminOnly: false,
+        voteAdmin: true,
+        color: "text-indigo-600"
+      },
+      {
+        title: "Thống kê",
+        url: "/voting/analytics",
+        icon: BarChart3,
+        description: "Phân tích dữ liệu",
+        adminOnly: false,
+        voteAdmin: true,
+        color: "text-cyan-600"
       }
     ]
   },
