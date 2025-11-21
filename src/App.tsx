@@ -34,8 +34,7 @@ const VotingResults = lazy(() => import("./pages/Voting/VotingResults"));
 const VotingAnalytics = lazy(() => import("./pages/Voting/VotingAnalytics"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Email Automation Pages - ShareLink moved to SystemAdmin
-const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
+// Email Automation Pages removed - ShareLink moved to SystemAdmin
 const CompanyInfoMigration = lazy(() => import("./pages/CompanyInfoMigration"));
 
 const SystemAdmin = lazy(() => import("./pages/SystemAdmin"));
