@@ -1,10 +1,9 @@
 /**
  * Asset Import Service
- * Handles importing asset data from various sources including Google Sheets
+ * Handles importing asset data from various sources
  */
 
 import { supabase } from '@/integrations/supabase/client';
-import { GoogleSheetsService, GoogleSheetsConfig } from './googleSheetsService';
 
 // Types for import system
 export interface ColumnMapping {
@@ -67,50 +66,8 @@ export interface GoogleSheetsConfig {
 }
 
 export class AssetImportService {
-  private googleSheetsService: GoogleSheetsService;
-  
   constructor() {
-    this.googleSheetsService = new GoogleSheetsService();
-  }
-  
-  /**
-   * Import assets from Google Sheets
-   */
-  async importFromGoogleSheets(
-    config: GoogleSheetsConfig,
-    mapping: ColumnMapping
-  ): Promise<ImportResult> {
-    try {
-      console.log('🔄 Importing from Google Sheets...');
-      
-      // Read data from Google Sheets
-      const sheetsData = await this.googleSheetsService.readPublicSheet({
-        spreadsheetId: config.spreadsheet_id,
-        sheetName: config.sheet_name,
-        range: config.range,
-        hasHeader: config.has_header
-      });
-      
-      console.log(`📊 Found ${sheetsData.rows.length} rows with ${sheetsData.headers.length} columns`);
-      
-      return await this.processImportData(sheetsData.rows, mapping, 'GOOGLE_SHEETS');
-      
-    } catch (error) {
-      console.error('❌ Google Sheets import error:', error);
-      return {
-        success: false,
-        imported_count: 0,
-        failed_count: 0,
-        errors: [{ row: 0, field: 'general', value: '', error: error.message }],
-        summary: {
-          total_rows: 0,
-          successful_imports: 0,
-          failed_imports: 0,
-          duplicate_skipped: 0,
-          warnings: [error.message]
-        }
-      };
-    }
+    // no initialization needed
   }
 
   /**
