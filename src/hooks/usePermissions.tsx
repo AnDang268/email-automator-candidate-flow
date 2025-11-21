@@ -376,44 +376,38 @@ export const usePermissions = () => {
 
       // Vote Show specific permissions
       canAccessVoteShow: () => {
-        // Allow any authenticated user to access Vote Show
+        // First check database permissions
+        if (permissions?.vote_show?.view !== undefined) {
+          return permissions.vote_show.view;
+        }
+        // Fallback for users without configured permissions
         return !!profile && profile.is_active;
       },
 
       canManageVoteShow: () => {
+        // First check database permissions - if explicitly set, use them
+        if (permissions?.vote_show) {
+          return permissions.vote_show.edit || permissions.vote_show.add || false;
+        }
+
+        // Fallback only if no vote_show permissions configured in database
         const role_code = profile?.role_code;
         const role = profile?.role;
-        
-        // Check vote_show specific permissions first
-        if (permissions?.vote_show?.edit || permissions?.vote_show?.add) {
-          return true;
-        }
-        
-        // Primary permission check via role codes
-        if (role_code === "super_admin" || 
-            role_code === "hr_admin" || 
+
+        if (role_code === "super_admin" ||
             role_code === "vote_admin" ||
-            role === "admin" ||
-            role === "super_admin" ||
-            role === "hr_admin") {
+            role === "super_admin") {
           return true;
         }
-        
-        // Fallback: If no specific role codes, allow any authenticated user to manage Vote Show
-        // This provides a fallback when permissions system is not fully configured
-        if (!!profile && profile.is_active && !role_code) {
-          // Using fallback permission for user without role_code
-          return true;
-        }
-        
+
         return false;
       },
 
       // Vote Show specific permission methods
-      canViewVoteShow: () => permissions?.vote_show?.view || can.canAccessVoteShow(),
-      canAddVoteContent: () => permissions?.vote_show?.add || can.canManageVoteShow(),
-      canEditVoteContent: () => permissions?.vote_show?.edit || can.canManageVoteShow(),
-      canDeleteVoteContent: () => permissions?.vote_show?.delete || can.canManageVoteShow(),
+      canViewVoteShow: () => permissions?.vote_show?.view || false,
+      canAddVoteContent: () => permissions?.vote_show?.add || false,
+      canEditVoteContent: () => permissions?.vote_show?.edit || false,
+      canDeleteVoteContent: () => permissions?.vote_show?.delete || false,
 
       // Consistency checks for UI elements
       canAccessUserManagement: () => {
