@@ -123,6 +123,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     email: string;
     full_name?: string;
     is_active: boolean;
+    role_code?: string;
   }>>([]);
 
   // State for dialogs and forms
@@ -260,7 +261,7 @@ const EnhancedPermissionManagement: React.FC = () => {
           : r
         ),
         supabase.from('role_templates').select('*').order('name'),
-        supabase.from('profiles').select('id, email, full_name, is_active').order('email')
+        supabase.from('profiles').select('id, email, full_name, is_active, role_code').order('email')
       ]);
 
       processApiResponses(responses);
@@ -817,7 +818,19 @@ const EnhancedPermissionManagement: React.FC = () => {
                             );
                           })}
                           {userRolesList.length === 0 && (
-                            <span className="text-sm text-gray-500 italic">Chưa có quyền - click menu để thêm</span>
+                            user.role_code ? (
+                              <Badge variant="outline" className="text-blue-600 border-blue-300 bg-blue-50">
+                                <Shield className="w-3 h-3 mr-1" />
+                                {user.role_code === 'super_admin' ? '👑 Super Admin'
+                                  : user.role_code === 'hr_admin' ? '🛡️ HR Admin'
+                                  : user.role_code === 'hr_staff' ? '👥 HR Staff'
+                                  : user.role_code === 'vote_admin' ? '🗳️ Vote Admin'
+                                  : user.role_code}
+                                <span className="ml-1 text-xs opacity-70">(Kế thừa)</span>
+                              </Badge>
+                            ) : (
+                              <span className="text-sm text-gray-500 italic">Chưa có quyền - click menu để thêm</span>
+                            )
                           )}
                         </div>
                       </div>
