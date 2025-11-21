@@ -137,6 +137,15 @@ const EnhancedPermissionManagement: React.FC = () => {
   const [selectedGroup, setSelectedGroup] = useState<string>("");
   const [setPrimaryRole, setSetPrimaryRole] = useState(false);
 
+  // State for edit role dialog
+  const [editRoleDialog, setEditRoleDialog] = useState(false);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
+  const [editRoleForm, setEditRoleForm] = useState({
+    name: '',
+    description: '',
+    role_group_id: '',
+  });
+
   // Handler for role selection to avoid deep nesting
   const handleRoleSelection = useCallback((roleCode: string, checked: boolean) => {
     if (checked) {
@@ -417,6 +426,51 @@ const EnhancedPermissionManagement: React.FC = () => {
       toast({
         title: "Lỗi",
         description: "Không thể thêm quyền",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Open edit role dialog
+  const openEditRoleDialog = (role: Role) => {
+    setEditingRole(role);
+    setEditRoleForm({
+      name: role.name,
+      description: role.description,
+      role_group_id: role.role_group_id || '',
+    });
+    setEditRoleDialog(true);
+  };
+
+  // Save edited role
+  const saveEditedRole = async () => {
+    if (!editingRole) return;
+
+    try {
+      const { error } = await supabase
+        .from('roles')
+        .update({
+          name: editRoleForm.name,
+          description: editRoleForm.description,
+          role_group_id: editRoleForm.role_group_id || null,
+        })
+        .eq('code', editingRole.code);
+
+      if (error) throw error;
+
+      toast({
+        title: "Thành công",
+        description: "Đã cập nhật role",
+      });
+
+      setEditRoleDialog(false);
+      setEditingRole(null);
+      fetchData();
+    } catch (error) {
+      console.error('Error updating role:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể cập nhật role",
         variant: "destructive",
       });
     }
@@ -754,7 +808,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Button variant="ghost" size="sm">
+                          <Button variant="ghost" size="sm" onClick={() => openEditRoleDialog(role)}>
                             <Edit className="w-4 h-4" />
                           </Button>
                         </TableCell>
@@ -1005,6 +1059,65 @@ const EnhancedPermissionManagement: React.FC = () => {
                 className="flex-1"
               >
                 Thêm {selectedRoles.length} quyền
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Role Dialog */}
+      <Dialog open={editRoleDialog} onOpenChange={setEditRoleDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Chỉnh sửa Role</DialogTitle>
+            <DialogDescription>
+              Cập nhật thông tin role: {editingRole?.code}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Tên Role</Label>
+              <input
+                type="text"
+                className="w-full mt-1 px-3 py-2 border rounded-md"
+                value={editRoleForm.name}
+                onChange={(e) => setEditRoleForm({ ...editRoleForm, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Mô tả</Label>
+              <textarea
+                className="w-full mt-1 px-3 py-2 border rounded-md"
+                rows={3}
+                value={editRoleForm.description}
+                onChange={(e) => setEditRoleForm({ ...editRoleForm, description: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Nhóm quyền</Label>
+              <Select
+                value={editRoleForm.role_group_id || 'none'}
+                onValueChange={(val) => setEditRoleForm({ ...editRoleForm, role_group_id: val === 'none' ? '' : val })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn nhóm" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Không có nhóm</SelectItem>
+                  {roleGroups.map(group => (
+                    <SelectItem key={group.id} value={group.id}>
+                      {group.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
+                Hủy
+              </Button>
+              <Button onClick={saveEditedRole} className="flex-1">
+                Lưu thay đổi
               </Button>
             </div>
           </div>
