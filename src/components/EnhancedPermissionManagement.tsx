@@ -145,6 +145,31 @@ const EnhancedPermissionManagement: React.FC = () => {
     description: '',
     role_group_id: '',
   });
+  const [editRolePermissions, setEditRolePermissions] = useState<Record<string, Record<string, boolean>>>({});
+
+  // Permission categories for editing
+  const permissionCategories = [
+    { key: 'users', label: 'Người dùng' },
+    { key: 'candidates', label: 'Ứng viên' },
+    { key: 'applications', label: 'Đơn ứng tuyển' },
+    { key: 'email_templates', label: 'Email Templates' },
+    { key: 'email_logs', label: 'Email Logs' },
+    { key: 'reports', label: 'Báo cáo' },
+    { key: 'talent_pool', label: 'Talent Pool' },
+    { key: 'system', label: 'Hệ thống' },
+    { key: 'vote_show', label: 'Vote Show' },
+    { key: 'assets', label: 'Tài sản' },
+    { key: 'contracts', label: 'Hợp đồng' },
+    { key: 'analytics', label: 'Thống kê' },
+    { key: 'calendar', label: 'Lịch' },
+  ];
+
+  const permissionActions = [
+    { key: 'view', label: 'Xem' },
+    { key: 'add', label: 'Thêm' },
+    { key: 'edit', label: 'Sửa' },
+    { key: 'delete', label: 'Xóa' },
+  ];
 
   // State for role group dialog
   const [groupDialog, setGroupDialog] = useState(false);
@@ -510,6 +535,38 @@ const EnhancedPermissionManagement: React.FC = () => {
     }
   };
 
+  // Remove role from group (set role_group_id to null)
+  const removeRoleFromGroup = async (roleCode: string) => {
+    try {
+      const { error } = await supabase
+        .from('roles')
+        .update({ role_group_id: null })
+        .eq('code', roleCode);
+      if (error) throw error;
+      toast({ title: "Thành công", description: "Đã xóa role khỏi nhóm" });
+      fetchData();
+    } catch (error) {
+      console.error('Error removing role from group:', error);
+      toast({ title: "Lỗi", description: "Không thể xóa role khỏi nhóm", variant: "destructive" });
+    }
+  };
+
+  // Add role to group
+  const addRoleToGroup = async (roleCode: string, groupId: string) => {
+    try {
+      const { error } = await supabase
+        .from('roles')
+        .update({ role_group_id: groupId })
+        .eq('code', roleCode);
+      if (error) throw error;
+      toast({ title: "Thành công", description: "Đã thêm role vào nhóm" });
+      fetchData();
+    } catch (error) {
+      console.error('Error adding role to group:', error);
+      toast({ title: "Lỗi", description: "Không thể thêm role vào nhóm", variant: "destructive" });
+    }
+  };
+
   // Open edit role dialog
   const openEditRoleDialog = (role: Role) => {
     setEditingRole(role);
@@ -518,6 +575,17 @@ const EnhancedPermissionManagement: React.FC = () => {
       description: role.description,
       role_group_id: role.role_group_id || '',
     });
+    // Load existing permissions or create empty structure
+    const perms: Record<string, Record<string, boolean>> = {};
+    permissionCategories.forEach(cat => {
+      perms[cat.key] = {
+        view: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.view || false,
+        add: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.add || false,
+        edit: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.edit || false,
+        delete: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.delete || false,
+      };
+    });
+    setEditRolePermissions(perms);
     setEditRoleDialog(true);
   };
 
@@ -532,6 +600,7 @@ const EnhancedPermissionManagement: React.FC = () => {
           name: editRoleForm.name,
           description: editRoleForm.description,
           role_group_id: editRoleForm.role_group_id || null,
+          permissions: editRolePermissions,
         })
         .eq('code', editingRole.code);
 
@@ -539,7 +608,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       toast({
         title: "Thành công",
-        description: "Đã cập nhật role",
+        description: "Đã cập nhật role và quyền",
       });
 
       setEditRoleDialog(false);
@@ -553,6 +622,30 @@ const EnhancedPermissionManagement: React.FC = () => {
         variant: "destructive",
       });
     }
+  };
+
+  // Toggle permission for a category
+  const togglePermission = (category: string, action: string) => {
+    setEditRolePermissions(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        [action]: !prev[category]?.[action],
+      }
+    }));
+  };
+
+  // Toggle all permissions for a category
+  const toggleAllForCategory = (category: string, value: boolean) => {
+    setEditRolePermissions(prev => ({
+      ...prev,
+      [category]: {
+        view: value,
+        add: value,
+        edit: value,
+        delete: value,
+      }
+    }));
   };
 
   // Remove role from user
@@ -945,15 +1038,52 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </CardHeader>
                     <CardContent>
                       <p className="text-sm text-gray-600 mb-3">{group.description}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {roles
-                          .filter(role => role.role_group_id === group.id)
-                          .map(role => (
-                            <Badge key={role.code} variant="outline" className="text-xs">
-                              {role.name}
-                            </Badge>
-                          ))
-                        }
+
+                      {/* Roles in this group */}
+                      <div className="mb-3">
+                        <Label className="text-xs font-medium text-gray-500">Roles trong nhóm:</Label>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {roles
+                            .filter(role => role.role_group_id === group.id)
+                            .map(role => (
+                              <div key={role.code} className="flex items-center">
+                                <Badge variant="outline" className="text-xs pr-1">
+                                  {role.name}
+                                  <button
+                                    onClick={() => removeRoleFromGroup(role.code)}
+                                    className="ml-1 text-red-500 hover:text-red-700"
+                                    title="Xóa khỏi nhóm"
+                                  >
+                                    ×
+                                  </button>
+                                </Badge>
+                              </div>
+                            ))
+                          }
+                          {roles.filter(role => role.role_group_id === group.id).length === 0 && (
+                            <span className="text-xs text-gray-400 italic">Chưa có role</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Add role to group */}
+                      <div>
+                        <Label className="text-xs font-medium text-gray-500">Thêm role:</Label>
+                        <Select onValueChange={(val) => addRoleToGroup(val, group.id)}>
+                          <SelectTrigger className="h-8 text-xs mt-1">
+                            <SelectValue placeholder="Chọn role để thêm..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roles
+                              .filter(role => role.role_group_id !== group.id)
+                              .map(role => (
+                                <SelectItem key={role.code} value={role.code}>
+                                  {role.name}
+                                </SelectItem>
+                              ))
+                            }
+                          </SelectContent>
+                        </Select>
                       </div>
                     </CardContent>
                   </Card>
@@ -1163,52 +1293,106 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       {/* Edit Role Dialog */}
       <Dialog open={editRoleDialog} onOpenChange={setEditRoleDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Chỉnh sửa Role</DialogTitle>
+            <DialogTitle>Chỉnh sửa Role: {editingRole?.code}</DialogTitle>
             <DialogDescription>
-              Cập nhật thông tin role: {editingRole?.code}
+              Cập nhật thông tin và phân quyền cho role này
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Tên Role</Label>
-              <input
-                type="text"
-                className="w-full mt-1 px-3 py-2 border rounded-md"
-                value={editRoleForm.name}
-                onChange={(e) => setEditRoleForm({ ...editRoleForm, name: e.target.value })}
-              />
+          <div className="space-y-6">
+            {/* Basic Info */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Tên Role</Label>
+                <input
+                  type="text"
+                  className="w-full mt-1 px-3 py-2 border rounded-md"
+                  value={editRoleForm.name}
+                  onChange={(e) => setEditRoleForm({ ...editRoleForm, name: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Nhóm quyền</Label>
+                <Select
+                  value={editRoleForm.role_group_id || 'none'}
+                  onValueChange={(val) => setEditRoleForm({ ...editRoleForm, role_group_id: val === 'none' ? '' : val })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Chọn nhóm" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Không có nhóm</SelectItem>
+                    {roleGroups.map(group => (
+                      <SelectItem key={group.id} value={group.id}>
+                        {group.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div>
               <Label>Mô tả</Label>
               <textarea
                 className="w-full mt-1 px-3 py-2 border rounded-md"
-                rows={3}
+                rows={2}
                 value={editRoleForm.description}
                 onChange={(e) => setEditRoleForm({ ...editRoleForm, description: e.target.value })}
               />
             </div>
+
+            {/* Permissions Table */}
             <div>
-              <Label>Nhóm quyền</Label>
-              <Select
-                value={editRoleForm.role_group_id || 'none'}
-                onValueChange={(val) => setEditRoleForm({ ...editRoleForm, role_group_id: val === 'none' ? '' : val })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Chọn nhóm" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Không có nhóm</SelectItem>
-                  {roleGroups.map(group => (
-                    <SelectItem key={group.id} value={group.id}>
-                      {group.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label className="text-base font-semibold">Phân quyền chi tiết</Label>
+              <div className="mt-2 border rounded-lg overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-gray-50">
+                      <TableHead className="w-40">Chức năng</TableHead>
+                      {permissionActions.map(action => (
+                        <TableHead key={action.key} className="text-center w-20">{action.label}</TableHead>
+                      ))}
+                      <TableHead className="text-center w-24">Tất cả</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {permissionCategories.map(cat => (
+                      <TableRow key={cat.key}>
+                        <TableCell className="font-medium">{cat.label}</TableCell>
+                        {permissionActions.map(action => (
+                          <TableCell key={action.key} className="text-center">
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 rounded"
+                              checked={editRolePermissions[cat.key]?.[action.key] || false}
+                              onChange={() => togglePermission(cat.key, action.key)}
+                            />
+                          </TableCell>
+                        ))}
+                        <TableCell className="text-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-xs"
+                            onClick={() => {
+                              const allChecked = permissionActions.every(
+                                a => editRolePermissions[cat.key]?.[a.key]
+                              );
+                              toggleAllForCategory(cat.key, !allChecked);
+                            }}
+                          >
+                            {permissionActions.every(a => editRolePermissions[cat.key]?.[a.key]) ? 'Bỏ hết' : 'Chọn hết'}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
-            <div className="flex gap-2">
+
+            <div className="flex gap-2 pt-4 border-t">
               <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
                 Hủy
               </Button>
