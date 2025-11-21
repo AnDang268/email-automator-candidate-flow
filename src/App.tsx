@@ -34,8 +34,7 @@ const VotingResults = lazy(() => import("./pages/Voting/VotingResults"));
 const VotingAnalytics = lazy(() => import("./pages/Voting/VotingAnalytics"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Email Automation Pages
-const SmartEmailComposerPage = lazy(() => import("./pages/Email/SmartEmailComposerPage"));
+// Email Automation Pages - ShareLink moved to SystemAdmin
 const ShareLinkProcessorPage = lazy(() => import("./pages/Email/ShareLinkProcessorPage"));
 const CompanyInfoMigration = lazy(() => import("./pages/CompanyInfoMigration"));
 
@@ -502,30 +501,14 @@ const App = () => {
                   }
                 />
                 
-                {/* Email Automation Routes */}
-                <Route
-                  path="/email/composer"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'email_automation' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải Smart Email Composer..." />}>
-                          <SmartEmailComposerPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
-                />
+                {/* ShareLink Processor - redirect to System Admin */}
                 <Route
                   path="/email/sharelink"
-                  element={
-                    <ProtectedRoute requirePermission={{ resource: 'email_automation' }}>
-                      <AppLayout>
-                        <Suspense fallback={<PageLoading message="Đang tải ShareLink Processor..." />}>
-                          <ShareLinkProcessorPage />
-                        </Suspense>
-                      </AppLayout>
-                    </ProtectedRoute>
-                  }
+                  element={<Navigate to="/system-admin?tab=sharelink" replace />}
+                />
+                <Route
+                  path="/email/composer"
+                  element={<Navigate to="/system-admin?tab=sharelink" replace />}
                 />
 
                 {/* Redirect AI Config to System Admin */}

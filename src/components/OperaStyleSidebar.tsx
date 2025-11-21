@@ -167,31 +167,6 @@ const menuConfig: MenuGroup[] = [
     ]
   },
   {
-    group: "Email",
-    collapsible: true,
-    defaultCollapsed: true,  // Less frequently used - collapsed by default
-    items: [
-      {
-        title: "Smart Composer",
-        url: "/email/composer",
-        icon: Bot,
-        description: "AI-powered email composition",
-        adminOnly: false,
-        color: "text-green-600",
-        requirePermission: { resource: 'email_automation' as keyof UserPermissions }
-      },
-      {
-        title: "ShareLink Processor",
-        url: "/email/sharelink",
-        icon: Link2,
-        description: "Process AI links → Documents + Batch Mode",
-        adminOnly: false,
-        color: "text-purple-600",
-        requirePermission: { resource: 'email_automation' as keyof UserPermissions }
-      },
-    ]
-  },
-  {
     group: "Tài sản",
     collapsible: true,
     defaultCollapsed: true,  // Less frequently used - collapsed by default
