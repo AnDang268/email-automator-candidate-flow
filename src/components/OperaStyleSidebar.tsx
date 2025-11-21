@@ -51,26 +51,13 @@ type MenuGroup = {
 // Menu configuration
 const menuConfig: MenuGroup[] = [
   {
-    group: "Chính",
-    items: [
-      {
-        title: "HR Management",
-        url: "/",
-        icon: Home,
-        description: "Tổng quan hệ thống",
-        adminOnly: false,
-        color: "text-blue-600"
-      }
-    ]
-  },
-  {
-    group: "📋 Ứng viên",
+    group: "Ứng viên",
     collapsible: true,
     defaultCollapsed: false,  // Important group - open by default
     items: [
       // Quick Actions sub-group
       {
-        subgroup: "📊 Quick Actions",
+        subgroup: "Quick Actions",
         collapsible: true,
         defaultCollapsed: false,
         items: [
@@ -102,7 +89,7 @@ const menuConfig: MenuGroup[] = [
       },
       // Reports & Analytics sub-group
       {
-        subgroup: "📈 Báo cáo & Phân tích",
+        subgroup: "Báo cáo",
         collapsible: true,
         defaultCollapsed: true,
         items: [
@@ -137,7 +124,7 @@ const menuConfig: MenuGroup[] = [
       },
       // Calendar & Interviews sub-group
       {
-        subgroup: "📅 Lịch & Phỏng vấn",
+        subgroup: "Lịch phỏng vấn",
         collapsible: true,
         defaultCollapsed: true,
         items: [
@@ -163,7 +150,7 @@ const menuConfig: MenuGroup[] = [
     ]
   },
   {
-    group: "🗳️ Voting",
+    group: "Voting",
     collapsible: true,
     defaultCollapsed: false,
     items: [
@@ -185,7 +172,7 @@ const menuConfig: MenuGroup[] = [
       },
       // Admin sub-group
       {
-        subgroup: "⚙️ Quản trị",
+        subgroup: "Quản trị",
         collapsible: true,
         defaultCollapsed: true,
         items: [
@@ -212,7 +199,7 @@ const menuConfig: MenuGroup[] = [
     ]
   },
   {
-    group: "📧 Email Automation",
+    group: "Email",
     collapsible: true,
     defaultCollapsed: true,  // Less frequently used - collapsed by default
     items: [
@@ -237,7 +224,7 @@ const menuConfig: MenuGroup[] = [
     ]
   },
   {
-    group: "🏭 Quản lý Tài sản",
+    group: "Tài sản",
     collapsible: true,
     defaultCollapsed: true,  // Less frequently used - collapsed by default
     items: [
@@ -280,7 +267,7 @@ const menuConfig: MenuGroup[] = [
     ]
   },
   {
-    group: "⚙️ Quản trị",
+    group: "Quản trị",
     collapsible: true,
     defaultCollapsed: true,  // Admin features - collapsed by default
     items: [
@@ -530,7 +517,7 @@ export function OperaStyleSidebar({
         {subgroup.collapsible && (isExpanded || isMobileMenuOpen) && (
           <button
             onClick={() => toggleCollapsed(subgroupKey)}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
+            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-100 rounded transition-colors"
           >
             {isCollapsed ? (
               <ChevronRight className="h-3 w-3" />
@@ -659,7 +646,7 @@ export function OperaStyleSidebar({
                   {group.collapsible && (isExpanded || isMobileMenuOpen) ? (
                     <button
                       onClick={() => toggleCollapsed(groupKey)}
-                      className="w-full flex items-center gap-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors"
+                      className="w-full flex items-center gap-2 text-sm font-semibold text-gray-600 tracking-wide hover:text-gray-700 transition-colors"
                     >
                       {isGroupCollapsed ? (
                         <ChevronRight className="h-3 w-3" />
@@ -671,7 +658,7 @@ export function OperaStyleSidebar({
                   ) : (
                     <>
                       <h3 className={cn(
-                        "text-xs font-semibold text-gray-500 uppercase tracking-wider",
+                        "text-sm font-semibold text-gray-600 tracking-wide",
                         isExpanded || isMobileMenuOpen ? "block" : "sr-only"
                       )}>
                         {group.group}
