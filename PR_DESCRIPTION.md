@@ -30,12 +30,49 @@ PR này sửa các vấn đề quan trọng trong hệ thống quản lý phân 
 **Giải pháp:**
 - ✅ Migration `20251122000002_fix_foreign_key_names.sql`
 
+### Vấn đề 4: Các tabs khác thiếu dữ liệu
+**Nguyên nhân:**
+- Bảng `user_roles`, `role_groups`, `role_templates` thiếu data
+- Roles không được link với role_groups
+
+**Giải pháp:**
+- ✅ Migration `20251122000003_populate_enhanced_permission_data.sql`
+
+### Vấn đề 5: RLS policies block UPDATE
+**Nguyên nhân:**
+- Function `is_current_user_hr()` không nhận diện đúng admin
+- RLS policies không cho phép admin UPDATE
+
+**Giải pháp:**
+- ✅ Migration `20251122000004_master_fix_permission_system.sql` (MASTER FIX)
+
 ## 📦 Files Changed
 
-### Migrations (3 files)
-- `supabase/migrations/20251122000000_add_permissions_column_to_roles.sql`
-- `supabase/migrations/20251122000001_add_missing_user_roles_functions.sql`
-- `supabase/migrations/20251122000002_fix_foreign_key_names.sql`
+### Migrations (5 files) - Apply theo thứ tự hoặc chỉ cần apply file cuối
+- `20251122000000_add_permissions_column_to_roles.sql`
+- `20251122000001_add_missing_user_roles_functions.sql`
+- `20251122000002_fix_foreign_key_names.sql`
+- `20251122000003_populate_enhanced_permission_data.sql`
+- `20251122000004_master_fix_permission_system.sql` ⭐ **MASTER FIX - Sửa tất cả**
 
-## ⚠️ LƯU Ý
-Sau khi merge, PHẢI apply 3 migrations vào database!
+### Documentation
+- `APPLY_PERMISSIONS_MIGRATION.md`
+- `FIX_ENHANCED_PERMISSIONS.md`
+
+## ✅ Testing Checklist
+
+Sau khi apply migrations:
+
+### Trang "Quản lý phân quyền"
+- [ ] TAB "Người dùng" - Xem danh sách users, đổi role
+- [ ] TAB "Roles & Permissions" - Click "Chỉnh sửa quyền", toggle permissions, Lưu thành công
+
+### Trang "Quản lý phân quyền nâng cao"
+- [ ] TAB "Người dùng" - Xem users với multiple roles
+- [ ] TAB "Roles & Quyền" - Xem roles với nhóm
+- [ ] TAB "Nhóm quyền" - Xem 4 nhóm (Quản trị, Nhân sự, Ứng viên, Khách)
+- [ ] TAB "Templates" - Xem templates, apply cho user
+
+## ⚠️ LƯU Ý QUAN TRỌNG
+Sau khi merge, apply migration `20251122000004_master_fix_permission_system.sql` vào database!
+Đây là Master Fix, sửa tất cả vấn đề trong 1 lần.
