@@ -47,23 +47,24 @@ BEGIN
   IF v_current_user_role_code != 'super_admin' AND v_current_user_role != 'admin' THEN
     -- Log unauthorized attempt
     INSERT INTO public.security_audit_logs (
-      user_id,
       event_type,
-      event_description,
+      table_name,
+      user_id,
+      event_details,
       ip_address,
-      severity,
-      metadata
+      created_at
     ) VALUES (
-      v_current_user_id,
       'UNAUTHORIZED_DELETE_ATTEMPT',
-      'Attempted to delete user without super_admin permission',
-      inet_client_addr()::text,
-      'high',
+      'user_management',
+      v_current_user_id,
       jsonb_build_object(
         'attempted_target_user_id', user_id_to_delete,
         'current_role', v_current_user_role,
-        'current_role_code', v_current_user_role_code
-      )
+        'current_role_code', v_current_user_role_code,
+        'action', 'Attempted to delete user without super_admin permission'
+      ),
+      inet_client_addr(),
+      NOW()
     );
 
     RETURN jsonb_build_object(
@@ -95,18 +96,16 @@ BEGIN
 
   -- Log deletion attempt BEFORE deleting
   INSERT INTO public.security_audit_logs (
-    user_id,
     event_type,
-    event_description,
+    table_name,
+    user_id,
+    event_details,
     ip_address,
-    severity,
-    metadata
+    created_at
   ) VALUES (
-    v_current_user_id,
     'USER_DELETED_PERMANENTLY',
-    format('Admin deleted user permanently: %s (%s)', v_target_user_name, v_target_user_email),
-    inet_client_addr()::text,
-    'critical',
+    'user_management',
+    v_current_user_id,
     jsonb_build_object(
       'deleted_user_id', user_id_to_delete,
       'deleted_user_email', v_target_user_email,
@@ -115,11 +114,12 @@ BEGIN
       'deleted_at', NOW(),
       'action', 'PERMANENT_DELETE',
       'cascade_deletion', true
-    )
+    ),
+    inet_client_addr(),
+    NOW()
   );
 
   -- Delete user from auth.users (CASCADE will automatically delete profile and related data)
-  -- This uses Supabase's auth schema which requires SECURITY DEFINER to access
   BEGIN
     DELETE FROM auth.users WHERE id = user_id_to_delete;
 
@@ -133,23 +133,24 @@ BEGIN
 
     -- Log successful deletion
     INSERT INTO public.security_audit_logs (
-      user_id,
       event_type,
-      event_description,
+      table_name,
+      user_id,
+      event_details,
       ip_address,
-      severity,
-      metadata
+      created_at
     ) VALUES (
-      v_current_user_id,
       'USER_DELETE_SUCCESS',
-      format('Successfully deleted user: %s (%s)', v_target_user_name, v_target_user_email),
-      inet_client_addr()::text,
-      'critical',
+      'user_management',
+      v_current_user_id,
       jsonb_build_object(
         'deleted_user_id', user_id_to_delete,
         'deleted_user_email', v_target_user_email,
+        'deleted_user_name', v_target_user_name,
         'result', 'success'
-      )
+      ),
+      inet_client_addr(),
+      NOW()
     );
 
     RETURN v_result;
@@ -158,23 +159,24 @@ BEGIN
     WHEN OTHERS THEN
       -- Log deletion failure
       INSERT INTO public.security_audit_logs (
-        user_id,
         event_type,
-        event_description,
+        table_name,
+        user_id,
+        event_details,
         ip_address,
-        severity,
-        metadata
+        created_at
       ) VALUES (
-        v_current_user_id,
         'USER_DELETE_FAILED',
-        format('Failed to delete user: %s (%s) - Error: %s', v_target_user_name, v_target_user_email, SQLERRM),
-        inet_client_addr()::text,
-        'high',
+        'user_management',
+        v_current_user_id,
         jsonb_build_object(
           'target_user_id', user_id_to_delete,
+          'target_user_email', v_target_user_email,
           'error_message', SQLERRM,
           'error_detail', SQLSTATE
-        )
+        ),
+        inet_client_addr(),
+        NOW()
       );
 
       RETURN jsonb_build_object(
@@ -194,15 +196,3 @@ COMMENT ON FUNCTION delete_user_permanently(uuid) IS
 'Permanently delete a user from the system (auth.users + cascade to profiles).
 Only super_admin can execute. All deletions are logged to security_audit_logs.
 Cannot delete own account. Requires multi-step confirmation in UI.';
-
--- =====================================================
--- VERIFICATION QUERY (for testing)
--- =====================================================
--- To test if function works, run:
--- SELECT delete_user_permanently('user-uuid-here');
---
--- Check security logs:
--- SELECT * FROM security_audit_logs
--- WHERE event_type LIKE 'USER_DELETE%'
--- ORDER BY created_at DESC LIMIT 10;
--- =====================================================
