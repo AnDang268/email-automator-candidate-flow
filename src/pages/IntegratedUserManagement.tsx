@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, Shield, Settings } from "lucide-react";
 
 // Import existing components
 import UserManagement from "./UserManagement";
 import EnhancedPermissionManagement from "@/components/EnhancedPermissionManagement";
+import RoleSettingsManagement from "@/components/RoleSettingsManagement";
 
 const IntegratedUserManagement: React.FC = () => {
   const [activeTab, setActiveTab] = useState("users");
@@ -46,21 +46,7 @@ const IntegratedUserManagement: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="w-5 h-5" />
-                Cài đặt roles và templates
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12 text-gray-500">
-                <Settings className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>Tính năng đang phát triển</p>
-                <p className="text-sm">Sẽ bao gồm: Tạo role templates, Export/Import settings</p>
-              </div>
-            </CardContent>
-          </Card>
+          <RoleSettingsManagement />
         </TabsContent>
       </Tabs>
     </div>
