@@ -121,7 +121,7 @@ export const usePermissions = () => {
         settings: isAdmin,
       },
       vote_show: {
-        view: isAdmin || roleCode === 'vote_admin',
+        view: true,
         add: isAdmin || roleCode === 'vote_admin',
         edit: isAdmin || roleCode === 'vote_admin',
         delete: isAdmin || roleCode === 'vote_admin',
@@ -244,34 +244,49 @@ export const usePermissions = () => {
         const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
         const dbPerms = roleData.permissions as Partial<UserPermissions>;
 
-        // Deep merge: use database permissions where available, fallback to defaults
+        // Helper function to merge permission objects
+        // Database values take priority over defaults (even if false)
+        const mergePermission = (defaultPerm: Permission, dbPerm: Permission | undefined): Permission => {
+          if (!dbPerm) return defaultPerm;
+          return {
+            view: dbPerm.view !== undefined ? dbPerm.view : defaultPerm.view,
+            add: dbPerm.add !== undefined ? dbPerm.add : defaultPerm.add,
+            edit: dbPerm.edit !== undefined ? dbPerm.edit : defaultPerm.edit,
+            delete: dbPerm.delete !== undefined ? dbPerm.delete : defaultPerm.delete,
+            export: dbPerm.export !== undefined ? dbPerm.export : defaultPerm.export,
+            import: dbPerm.import !== undefined ? dbPerm.import : defaultPerm.import,
+            status_change: dbPerm.status_change !== undefined ? dbPerm.status_change : defaultPerm.status_change,
+            role_change: dbPerm.role_change !== undefined ? dbPerm.role_change : defaultPerm.role_change,
+            backup: dbPerm.backup !== undefined ? dbPerm.backup : defaultPerm.backup,
+            settings: dbPerm.settings !== undefined ? dbPerm.settings : defaultPerm.settings,
+          };
+        };
+
+        // Deep merge: database values take priority over defaults
         const mergedPermissions: UserPermissions = {
-          ...defaultPerms,
-          ...dbPerms,
-          // Ensure nested permission objects are properly merged
-          candidates: { ...defaultPerms.candidates, ...(dbPerms.candidates || {}) },
-          applications: { ...defaultPerms.applications, ...(dbPerms.applications || {}) },
-          users: { ...defaultPerms.users, ...(dbPerms.users || {}) },
-          email_templates: { ...defaultPerms.email_templates, ...(dbPerms.email_templates || {}) },
-          email_logs: { ...defaultPerms.email_logs, ...(dbPerms.email_logs || {}) },
-          reports: { ...defaultPerms.reports, ...(dbPerms.reports || {}) },
-          talent_pool: { ...defaultPerms.talent_pool, ...(dbPerms.talent_pool || {}) },
-          system: { ...defaultPerms.system, ...(dbPerms.system || {}) },
-          vote_show: { ...defaultPerms.vote_show, ...(dbPerms.vote_show || {}) },
-          email_automation: { ...defaultPerms.email_automation, ...(dbPerms.email_automation || {}) },
-          assets: { ...defaultPerms.assets, ...(dbPerms.assets || {}) },
-          contracts: { ...defaultPerms.contracts, ...(dbPerms.contracts || {}) },
-          network: { ...defaultPerms.network, ...(dbPerms.network || {}) },
-          user_resources: { ...defaultPerms.user_resources, ...(dbPerms.user_resources || {}) },
-          analytics: { ...defaultPerms.analytics, ...(dbPerms.analytics || {}) },
-          evaluation: { ...defaultPerms.evaluation, ...(dbPerms.evaluation || {}) },
-          calendar: { ...defaultPerms.calendar, ...(dbPerms.calendar || {}) },
-          routing_templates: { ...defaultPerms.routing_templates, ...(dbPerms.routing_templates || {}) },
-          master_data: { ...defaultPerms.master_data, ...(dbPerms.master_data || {}) },
-          google_sheets: { ...defaultPerms.google_sheets, ...(dbPerms.google_sheets || {}) },
-          excel_import: { ...defaultPerms.excel_import, ...(dbPerms.excel_import || {}) },
-          migrations: { ...defaultPerms.migrations, ...(dbPerms.migrations || {}) },
-          system_debug: { ...defaultPerms.system_debug, ...(dbPerms.system_debug || {}) },
+          candidates: mergePermission(defaultPerms.candidates, dbPerms.candidates),
+          applications: mergePermission(defaultPerms.applications, dbPerms.applications),
+          users: mergePermission(defaultPerms.users, dbPerms.users),
+          email_templates: mergePermission(defaultPerms.email_templates, dbPerms.email_templates),
+          email_logs: mergePermission(defaultPerms.email_logs, dbPerms.email_logs),
+          reports: mergePermission(defaultPerms.reports, dbPerms.reports),
+          talent_pool: mergePermission(defaultPerms.talent_pool, dbPerms.talent_pool),
+          system: mergePermission(defaultPerms.system, dbPerms.system),
+          vote_show: mergePermission(defaultPerms.vote_show!, dbPerms.vote_show),
+          email_automation: mergePermission(defaultPerms.email_automation!, dbPerms.email_automation),
+          assets: mergePermission(defaultPerms.assets!, dbPerms.assets),
+          contracts: mergePermission(defaultPerms.contracts!, dbPerms.contracts),
+          network: mergePermission(defaultPerms.network!, dbPerms.network),
+          user_resources: mergePermission(defaultPerms.user_resources!, dbPerms.user_resources),
+          analytics: mergePermission(defaultPerms.analytics!, dbPerms.analytics),
+          evaluation: mergePermission(defaultPerms.evaluation!, dbPerms.evaluation),
+          calendar: mergePermission(defaultPerms.calendar!, dbPerms.calendar),
+          routing_templates: mergePermission(defaultPerms.routing_templates!, dbPerms.routing_templates),
+          master_data: mergePermission(defaultPerms.master_data!, dbPerms.master_data),
+          google_sheets: mergePermission(defaultPerms.google_sheets!, dbPerms.google_sheets),
+          excel_import: mergePermission(defaultPerms.excel_import!, dbPerms.excel_import),
+          migrations: mergePermission(defaultPerms.migrations!, dbPerms.migrations),
+          system_debug: mergePermission(defaultPerms.system_debug!, dbPerms.system_debug),
         };
 
         setPermissions(mergedPermissions);
