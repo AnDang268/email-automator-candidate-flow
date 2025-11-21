@@ -27,6 +27,7 @@ import { Mail, KeyRound } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
+import DeleteUserDialog from "@/components/DeleteUserDialog";
 
 interface Profile {
   id: string;
@@ -42,12 +43,32 @@ const UserManagement = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<Set<string>>(new Set()); // Track updating profiles
+  const [currentUserRoleCode, setCurrentUserRoleCode] = useState<string>("");
   const { user } = useAuth();
   const { can } = usePermissions();
 
   useEffect(() => {
     fetchProfiles();
+    fetchCurrentUserRole();
   }, []);
+
+  const fetchCurrentUserRole = async () => {
+    if (!user?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role_code")
+        .eq("id", user.id)
+        .single();
+
+      if (!error && data) {
+        setCurrentUserRoleCode(data.role_code || "");
+      }
+    } catch (error) {
+      console.error("Error fetching current user role:", error);
+    }
+  };
 
   const fetchProfiles = async () => {
     try {
@@ -425,6 +446,15 @@ const UserManagement = () => {
                                 userName={profile.full_name || profile.email}
                                 onPasswordChanged={fetchProfiles}
                               />
+                              {/* Delete button - Only visible to super_admin */}
+                              {currentUserRoleCode === "super_admin" && (
+                                <DeleteUserDialog
+                                  userId={profile.id}
+                                  userEmail={profile.email}
+                                  userName={profile.full_name || profile.email}
+                                  onUserDeleted={fetchProfiles}
+                                />
+                              )}
                             </div>
                           </>
                         )}
