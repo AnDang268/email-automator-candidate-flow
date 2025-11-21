@@ -146,6 +146,15 @@ const EnhancedPermissionManagement: React.FC = () => {
     role_group_id: '',
   });
 
+  // State for role group dialog
+  const [groupDialog, setGroupDialog] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<RoleGroup | null>(null);
+  const [groupForm, setGroupForm] = useState({
+    name: '',
+    description: '',
+    color: '#3B82F6',
+  });
+
   // Handler for role selection to avoid deep nesting
   const handleRoleSelection = useCallback((roleCode: string, checked: boolean) => {
     if (checked) {
@@ -428,6 +437,76 @@ const EnhancedPermissionManagement: React.FC = () => {
         description: "Không thể thêm quyền",
         variant: "destructive",
       });
+    }
+  };
+
+  // Open group dialog (create or edit)
+  const openGroupDialog = (group?: RoleGroup) => {
+    if (group) {
+      setEditingGroup(group);
+      setGroupForm({
+        name: group.name,
+        description: group.description,
+        color: group.color,
+      });
+    } else {
+      setEditingGroup(null);
+      setGroupForm({ name: '', description: '', color: '#3B82F6' });
+    }
+    setGroupDialog(true);
+  };
+
+  // Save group (create or update)
+  const saveGroup = async () => {
+    if (!groupForm.name.trim()) {
+      toast({ title: "Lỗi", description: "Vui lòng nhập tên nhóm", variant: "destructive" });
+      return;
+    }
+
+    try {
+      if (editingGroup) {
+        const { error } = await supabase
+          .from('role_groups')
+          .update({
+            name: groupForm.name,
+            description: groupForm.description,
+            color: groupForm.color,
+          })
+          .eq('id', editingGroup.id);
+        if (error) throw error;
+        toast({ title: "Thành công", description: "Đã cập nhật nhóm quyền" });
+      } else {
+        const { error } = await supabase
+          .from('role_groups')
+          .insert({
+            name: groupForm.name,
+            description: groupForm.description,
+            color: groupForm.color,
+            icon: '📁',
+            is_system: false,
+          });
+        if (error) throw error;
+        toast({ title: "Thành công", description: "Đã tạo nhóm quyền mới" });
+      }
+      setGroupDialog(false);
+      fetchData();
+    } catch (error) {
+      console.error('Error saving group:', error);
+      toast({ title: "Lỗi", description: "Không thể lưu nhóm quyền", variant: "destructive" });
+    }
+  };
+
+  // Delete group
+  const deleteGroup = async (groupId: string) => {
+    if (!confirm('Bạn có chắc muốn xóa nhóm quyền này?')) return;
+    try {
+      const { error } = await supabase.from('role_groups').delete().eq('id', groupId);
+      if (error) throw error;
+      toast({ title: "Thành công", description: "Đã xóa nhóm quyền" });
+      fetchData();
+    } catch (error) {
+      console.error('Error deleting group:', error);
+      toast({ title: "Lỗi", description: "Không thể xóa nhóm quyền", variant: "destructive" });
     }
   };
 
@@ -825,15 +904,22 @@ const EnhancedPermissionManagement: React.FC = () => {
         {/* Groups Tab */}
         <TabsContent value="groups">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Nhóm quyền ({roleGroups.length} nhóm)</CardTitle>
+              <Button onClick={() => openGroupDialog()} size="sm">
+                <Plus className="w-4 h-4 mr-2" />
+                Tạo nhóm mới
+              </Button>
             </CardHeader>
             <CardContent>
               {roleGroups.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <Tag className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>Chưa có nhóm quyền nào</p>
-                  <p className="text-sm">Dữ liệu sẽ được tạo tự động từ database</p>
+                  <Button onClick={() => openGroupDialog()} className="mt-4">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Tạo nhóm đầu tiên
+                  </Button>
                 </div>
               ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -842,9 +928,19 @@ const EnhancedPermissionManagement: React.FC = () => {
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between">
                         <CardTitle className="text-lg">{group.name}</CardTitle>
-                        {group.is_system && (
-                          <Badge variant="secondary" className="text-xs">System</Badge>
-                        )}
+                        <div className="flex items-center gap-1">
+                          {group.is_system && (
+                            <Badge variant="secondary" className="text-xs">System</Badge>
+                          )}
+                          <Button variant="ghost" size="sm" onClick={() => openGroupDialog(group)}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          {!group.is_system && (
+                            <Button variant="ghost" size="sm" onClick={() => deleteGroup(group.id)}>
+                              <Trash2 className="w-4 h-4 text-red-500" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent>
@@ -1118,6 +1214,65 @@ const EnhancedPermissionManagement: React.FC = () => {
               </Button>
               <Button onClick={saveEditedRole} className="flex-1">
                 Lưu thay đổi
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Group Dialog */}
+      <Dialog open={groupDialog} onOpenChange={setGroupDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingGroup ? 'Chỉnh sửa nhóm quyền' : 'Tạo nhóm quyền mới'}</DialogTitle>
+            <DialogDescription>
+              {editingGroup ? 'Cập nhật thông tin nhóm quyền' : 'Tạo một nhóm quyền mới để phân loại các roles'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Tên nhóm</Label>
+              <input
+                type="text"
+                className="w-full mt-1 px-3 py-2 border rounded-md"
+                placeholder="VD: Quản trị hệ thống"
+                value={groupForm.name}
+                onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Mô tả</Label>
+              <textarea
+                className="w-full mt-1 px-3 py-2 border rounded-md"
+                rows={2}
+                placeholder="Mô tả ngắn về nhóm quyền này"
+                value={groupForm.description}
+                onChange={(e) => setGroupForm({ ...groupForm, description: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Màu sắc</Label>
+              <div className="flex items-center gap-2 mt-1">
+                <input
+                  type="color"
+                  className="w-12 h-10 border rounded cursor-pointer"
+                  value={groupForm.color}
+                  onChange={(e) => setGroupForm({ ...groupForm, color: e.target.value })}
+                />
+                <input
+                  type="text"
+                  className="flex-1 px-3 py-2 border rounded-md"
+                  value={groupForm.color}
+                  onChange={(e) => setGroupForm({ ...groupForm, color: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setGroupDialog(false)} className="flex-1">
+                Hủy
+              </Button>
+              <Button onClick={saveGroup} className="flex-1">
+                {editingGroup ? 'Lưu thay đổi' : 'Tạo nhóm'}
               </Button>
             </div>
           </div>
