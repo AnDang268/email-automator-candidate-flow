@@ -19,7 +19,8 @@ export type ResourceType =
   | 'google_sheets'
   | 'excel_import'
   | 'migrations'
-  | 'system_debug';
+  | 'system_debug'
+  | 'vote_show';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -107,6 +108,7 @@ const ProtectedRoute = ({
         excel_import: 'Excel Import',
         migrations: 'Database Migrations',
         system_debug: 'System Debug',
+        vote_show: 'Hệ thống Voting',
       };
 
       return (

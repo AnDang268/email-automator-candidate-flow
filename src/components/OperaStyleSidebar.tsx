@@ -136,7 +136,8 @@ const menuConfig: MenuGroup[] = [
         icon: Vote,
         description: "Bảng điều khiển voting",
         adminOnly: false,
-        color: "text-pink-600"
+        color: "text-pink-600",
+        requirePermission: { resource: 'vote_show' as keyof UserPermissions }
       },
       {
         title: "Kết quả",
@@ -144,7 +145,8 @@ const menuConfig: MenuGroup[] = [
         icon: Award,
         description: "Xem kết quả bình chọn",
         adminOnly: false,
-        color: "text-yellow-600"
+        color: "text-yellow-600",
+        requirePermission: { resource: 'vote_show' as keyof UserPermissions }
       },
       {
         title: "Quản lý hệ thống",
