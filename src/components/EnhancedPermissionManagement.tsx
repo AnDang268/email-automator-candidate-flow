@@ -175,6 +175,145 @@ const EnhancedPermissionManagement: React.FC = () => {
     system_debug: 'System Debug',
   };
 
+  // Granular permission structure for all modules
+  const granularPermissionStructure: Record<string, any> = {
+    vote_show: {
+      label: 'Vote Show',
+      pages: {
+        dashboard: { label: 'Dashboard', actions: ['view'] },
+        results: { label: 'Kết quả', actions: ['view', 'export'] },
+        analytics: { label: 'Thống kê', actions: ['view', 'export'] },
+        admin: {
+          label: 'Quản lý hệ thống',
+          actions: ['view'],
+          tabs: {
+            settings: { label: 'Cài đặt', actions: ['view', 'edit'] },
+            judges: { label: 'Giám khảo', actions: ['view', 'add', 'edit', 'delete', 'invite'] },
+            acts: { label: 'Tiết mục', actions: ['view', 'add', 'edit', 'delete', 'reorder'] },
+            categories: { label: 'Tiêu chí', actions: ['view', 'add', 'edit', 'delete'] },
+          }
+        }
+      }
+    },
+    candidates: {
+      label: 'Ứng viên',
+      pages: {
+        list: { label: 'Danh sách', actions: ['view'] },
+        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
+        add: { label: 'Thêm mới', actions: ['add'] },
+        import: { label: 'Import', actions: ['import'] },
+        export: { label: 'Export', actions: ['export'] },
+      }
+    },
+    applications: {
+      label: 'Đơn ứng tuyển',
+      pages: {
+        list: { label: 'Danh sách', actions: ['view'] },
+        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
+        status: { label: 'Trạng thái', actions: ['view', 'edit'] },
+      }
+    },
+    assets: {
+      label: 'Tài sản',
+      pages: {
+        list: { label: 'Danh sách', actions: ['view'] },
+        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
+        add: { label: 'Thêm mới', actions: ['add'] },
+        maintenance: { label: 'Bảo trì', actions: ['view', 'edit'] },
+        export: { label: 'Export', actions: ['export'] },
+      }
+    },
+    contracts: {
+      label: 'Hợp đồng',
+      pages: {
+        list: { label: 'Danh sách', actions: ['view'] },
+        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
+        add: { label: 'Thêm mới', actions: ['add'] },
+        renewal: { label: 'Gia hạn', actions: ['view', 'edit'] },
+        export: { label: 'Export', actions: ['export'] },
+      }
+    },
+    network: {
+      label: 'Mạng lưới',
+      pages: {
+        devices: { label: 'Thiết bị', actions: ['view', 'add', 'edit', 'delete'] },
+        wifi: { label: 'WiFi', actions: ['view', 'edit'] },
+        isp: { label: 'Nhà mạng', actions: ['view', 'edit'] },
+        monitoring: { label: 'Giám sát', actions: ['view'] },
+      }
+    },
+    user_resources: {
+      label: 'Tài nguyên người dùng',
+      pages: {
+        email: { label: 'Email', actions: ['view', 'add', 'edit', 'delete'] },
+        accounts: { label: 'Tài khoản', actions: ['view', 'add', 'edit', 'delete'] },
+        licenses: { label: 'License', actions: ['view', 'add', 'edit', 'delete'] },
+      }
+    },
+    analytics: {
+      label: 'Thống kê',
+      pages: {
+        dashboard: { label: 'Dashboard', actions: ['view'] },
+        recruitment: { label: 'Tuyển dụng', actions: ['view', 'export'] },
+        performance: { label: 'Hiệu suất', actions: ['view', 'export'] },
+        custom: { label: 'Tùy chỉnh', actions: ['view', 'create', 'edit'] },
+      }
+    },
+    evaluation: {
+      label: 'Đánh giá',
+      pages: {
+        list: { label: 'Danh sách', actions: ['view'] },
+        create: { label: 'Tạo mới', actions: ['add'] },
+        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
+        reports: { label: 'Báo cáo', actions: ['view', 'export'] },
+      }
+    },
+    calendar: {
+      label: 'Lịch',
+      pages: {
+        view: { label: 'Xem lịch', actions: ['view'] },
+        interviews: { label: 'Phỏng vấn', actions: ['view', 'add', 'edit', 'delete'] },
+        meetings: { label: 'Họp', actions: ['view', 'add', 'edit', 'delete'] },
+        sync: { label: 'Đồng bộ', actions: ['sync'] },
+      }
+    },
+    email_templates: {
+      label: 'Email Templates',
+      pages: {
+        list: { label: 'Danh sách', actions: ['view'] },
+        create: { label: 'Tạo mới', actions: ['add'] },
+        edit: { label: 'Chỉnh sửa', actions: ['edit'] },
+        preview: { label: 'Xem trước', actions: ['view'] },
+      }
+    },
+    email_automation: {
+      label: 'Email Automation',
+      pages: {
+        workflows: { label: 'Workflows', actions: ['view', 'add', 'edit', 'delete'] },
+        triggers: { label: 'Triggers', actions: ['view', 'add', 'edit', 'delete'] },
+        logs: { label: 'Logs', actions: ['view'] },
+      }
+    },
+    routing_templates: {
+      label: 'Routing Templates',
+      pages: {
+        list: { label: 'Danh sách', actions: ['view'] },
+        create: { label: 'Tạo mới', actions: ['add'] },
+        edit: { label: 'Chỉnh sửa', actions: ['edit'] },
+        assign: { label: 'Phân bổ', actions: ['assign'] },
+      }
+    },
+    master_data: {
+      label: 'Master Data',
+      pages: {
+        departments: { label: 'Phòng ban', actions: ['view', 'add', 'edit', 'delete'] },
+        positions: { label: 'Vị trí', actions: ['view', 'add', 'edit', 'delete'] },
+        locations: { label: 'Địa điểm', actions: ['view', 'add', 'edit', 'delete'] },
+        categories: { label: 'Danh mục', actions: ['view', 'add', 'edit', 'delete'] },
+      }
+    },
+  };
+
   // Dynamic permission categories - fetched from existing roles permissions
   const [permissionCategories, setPermissionCategories] = useState<Array<{ key: string; label: string }>>([]);
 
@@ -692,6 +831,40 @@ const EnhancedPermissionManagement: React.FC = () => {
         delete: value,
       }
     }));
+  };
+
+  // Helper function to get nested permission value
+  const getNestedPermission = (path: string): boolean => {
+    const parts = path.split('.');
+    let current: any = editRolePermissions;
+    for (const part of parts) {
+      if (current === undefined || current === null) return false;
+      current = current[part];
+    }
+    return typeof current === 'boolean' ? current : false;
+  };
+
+  // Helper function to set nested permission value
+  const setNestedPermission = (path: string, value: boolean) => {
+    const parts = path.split('.');
+    setEditRolePermissions(prev => {
+      const newPerms = { ...prev };
+      let current: any = newPerms;
+
+      // Navigate to the parent of the target property
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
+          current[parts[i]] = {};
+        } else {
+          current[parts[i]] = { ...current[parts[i]] };
+        }
+        current = current[parts[i]];
+      }
+
+      // Set the final property
+      current[parts[parts.length - 1]] = value;
+      return newPerms;
+    });
   };
 
   // Remove role from user
@@ -1449,6 +1622,109 @@ const EnhancedPermissionManagement: React.FC = () => {
                 </Table>
               </div>
             </div>
+
+            {/* Granular Permissions for All Modules */}
+            {Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
+              // Only show if module permission is enabled
+              if (!editRolePermissions[moduleKey]) return null;
+
+              return (
+                <div key={moduleKey} className="space-y-4">
+                  <div className="flex items-center gap-2 border-t pt-4">
+                    <Shield className="w-5 h-5 text-purple-600" />
+                    <Label className="text-base font-semibold">Phân quyền chi tiết {moduleConfig.label}</Label>
+                  </div>
+
+                  <div className="border rounded-lg p-4 bg-gray-50 space-y-4">
+                    {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
+                      const hasTabs = pageConfig.tabs && Object.keys(pageConfig.tabs).length > 0;
+                      const isLast = Object.keys(moduleConfig.pages).indexOf(pageKey) === Object.keys(moduleConfig.pages).length - 1;
+
+                      return (
+                        <div key={pageKey} className={!isLast ? 'border-b pb-3' : ''}>
+                          {/* Page-level permissions */}
+                          <div className={hasTabs ? 'mb-3' : 'mb-2'}>
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium text-sm">{pageConfig.label}</span>
+                              <div className="flex items-center gap-4">
+                                {pageConfig.actions && pageConfig.actions.map((action: string) => {
+                                  const actionLabels: Record<string, string> = {
+                                    view: 'Xem',
+                                    add: 'Thêm',
+                                    edit: 'Sửa',
+                                    delete: 'Xóa',
+                                    export: 'Export',
+                                    import: 'Import',
+                                    invite: 'Mời',
+                                    reorder: 'Sắp xếp',
+                                    sync: 'Đồng bộ',
+                                    assign: 'Phân bổ',
+                                    create: 'Tạo',
+                                  };
+                                  const path = hasTabs
+                                    ? `${moduleKey}.${pageKey}.${action}`
+                                    : `${moduleKey}.${pageKey}.${action}`;
+
+                                  return (
+                                    <label key={action} className="flex items-center gap-2 text-sm">
+                                      <input
+                                        type="checkbox"
+                                        className="w-4 h-4 rounded"
+                                        checked={getNestedPermission(path)}
+                                        onChange={(e) => setNestedPermission(path, e.target.checked)}
+                                      />
+                                      <span className="text-gray-700">{actionLabels[action] || action}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Tab-level permissions */}
+                          {hasTabs && (
+                            <div className="ml-6 space-y-3 bg-white p-3 rounded border">
+                              {Object.entries(pageConfig.tabs).map(([tabKey, tabConfig]: [string, any]) => (
+                                <div key={tabKey} className="flex items-center justify-between text-sm">
+                                  <span className="text-gray-700">▸ Tab {tabConfig.label}</span>
+                                  <div className="flex items-center gap-3">
+                                    {tabConfig.actions && tabConfig.actions.map((action: string) => {
+                                      const actionLabels: Record<string, string> = {
+                                        view: 'Xem',
+                                        add: 'Thêm',
+                                        edit: 'Sửa',
+                                        delete: 'Xóa',
+                                        export: 'Export',
+                                        import: 'Import',
+                                        invite: 'Mời',
+                                        reorder: 'Sắp xếp',
+                                      };
+                                      const path = `${moduleKey}.${pageKey}.${tabKey}.${action}`;
+
+                                      return (
+                                        <label key={action} className="flex items-center gap-1.5">
+                                          <input
+                                            type="checkbox"
+                                            className="w-3.5 h-3.5 rounded"
+                                            checked={getNestedPermission(path)}
+                                            onChange={(e) => setNestedPermission(path, e.target.checked)}
+                                          />
+                                          <span className="text-xs">{actionLabels[action] || action}</span>
+                                        </label>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
 
             <div className="flex gap-2 pt-4 border-t">
               <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
