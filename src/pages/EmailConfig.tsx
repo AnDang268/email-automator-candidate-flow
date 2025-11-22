@@ -28,6 +28,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig, EmailConfigInsert } from '@/types/emailConfig';
+import { ScheduledEmailWorkerSettings } from '@/components/ScheduledEmailWorkerSettings';
 // import { AuthDebugService } from '@/services/authDebugService'; // REMOVED DEBUG SERVICE
 
 const EmailConfigPage = () => {
@@ -319,9 +320,10 @@ const EmailConfigPage = () => {
       )}
 
       <Tabs defaultValue="current" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="current">Current Configurations</TabsTrigger>
           <TabsTrigger value="create">Create New</TabsTrigger>
+          <TabsTrigger value="worker">Scheduled Email Worker</TabsTrigger>
         </TabsList>
 
         {/* Current Configurations Tab */}
@@ -559,6 +561,11 @@ const EmailConfigPage = () => {
               </Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Scheduled Email Worker Tab */}
+        <TabsContent value="worker">
+          <ScheduledEmailWorkerSettings />
         </TabsContent>
       </Tabs>
 
