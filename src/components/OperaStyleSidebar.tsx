@@ -140,7 +140,7 @@ const menuConfig: MenuGroup[] = [
         description: "Bảng điều khiển voting",
         adminOnly: false,
         color: "text-pink-600",
-        requirePermission: { resource: 'vote_show' as keyof UserPermissions }
+        customCheck: (can: any) => can.check('vote_show.dashboard.view')
       },
       {
         title: "Kết quả",
@@ -149,7 +149,7 @@ const menuConfig: MenuGroup[] = [
         description: "Xem kết quả bình chọn",
         adminOnly: false,
         color: "text-yellow-600",
-        requirePermission: { resource: 'vote_show' as keyof UserPermissions }
+        customCheck: (can: any) => can.check('vote_show.results.view')
       },
       {
         title: "Quản lý hệ thống",
@@ -157,8 +157,8 @@ const menuConfig: MenuGroup[] = [
         icon: Settings,
         description: "Cấu hình và quản lý (với tabs)",
         adminOnly: false,
-        voteAdmin: true,
-        color: "text-indigo-600"
+        color: "text-indigo-600",
+        customCheck: (can: any) => can.check('vote_show.admin.view')
       },
       {
         title: "Thống kê",
@@ -166,8 +166,8 @@ const menuConfig: MenuGroup[] = [
         icon: BarChart3,
         description: "Phân tích dữ liệu",
         adminOnly: false,
-        voteAdmin: true,
-        color: "text-cyan-600"
+        color: "text-cyan-600",
+        customCheck: (can: any) => can.check('vote_show.analytics.view')
       }
     ]
   },

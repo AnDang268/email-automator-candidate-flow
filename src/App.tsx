@@ -276,7 +276,7 @@ const App = () => {
                 <Route
                   path="/voting"
                   element={
-                    <ProtectedRoute requirePermission={{ resource: 'vote_show' }}>
+                    <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
                           <ImprovedVotingDashboard />
@@ -288,7 +288,7 @@ const App = () => {
                 <Route
                   path="/voting/dashboard"
                   element={
-                    <ProtectedRoute requirePermission={{ resource: 'vote_show' }}>
+                    <ProtectedRoute requirePermissionPath="vote_show.dashboard.view">
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
                           <ImprovedVotingDashboard />
@@ -300,7 +300,7 @@ const App = () => {
                 <Route
                   path="/voting/admin"
                   element={
-                    <ProtectedRoute voteShowAdmin>
+                    <ProtectedRoute requirePermissionPath="vote_show.admin.view">
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải quản trị voting..." />}>
                           <VotingAdmin />
@@ -312,7 +312,7 @@ const App = () => {
                 <Route
                   path="/voting/results"
                   element={
-                    <ProtectedRoute requirePermission={{ resource: 'vote_show' }}>
+                    <ProtectedRoute requirePermissionPath="vote_show.results.view">
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
                           <VotingResults />
@@ -324,7 +324,7 @@ const App = () => {
                 <Route
                   path="/voting/analytics"
                   element={
-                    <ProtectedRoute voteShowAdmin>
+                    <ProtectedRoute requirePermissionPath="vote_show.analytics.view">
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải analytics voting..." />}>
                           <VotingAnalytics />

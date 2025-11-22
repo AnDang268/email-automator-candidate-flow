@@ -15,6 +15,60 @@ export interface Permission {
   settings?: boolean;
 }
 
+// Granular permission structure for Voting module
+export interface VoteShowPermission {
+  // Module-level (backward compatible)
+  view: boolean;
+  add: boolean;
+  edit: boolean;
+  delete: boolean;
+  export: boolean;
+
+  // Sub-pages
+  dashboard?: {
+    view: boolean;
+  };
+
+  results?: {
+    view: boolean;
+    export: boolean;
+  };
+
+  admin?: {
+    view: boolean;
+    // Tabs within Admin
+    settings?: {
+      view: boolean;
+      edit: boolean;
+    };
+    judges?: {
+      view: boolean;
+      add: boolean;
+      edit: boolean;
+      delete: boolean;
+      invite: boolean;
+    };
+    acts?: {
+      view: boolean;
+      add: boolean;
+      edit: boolean;
+      delete: boolean;
+      reorder: boolean;
+    };
+    categories?: {
+      view: boolean;
+      add: boolean;
+      edit: boolean;
+      delete: boolean;
+    };
+  };
+
+  analytics?: {
+    view: boolean;
+    export: boolean;
+  };
+}
+
 export interface UserPermissions {
   candidates: Permission;
   applications: Permission;
@@ -24,7 +78,7 @@ export interface UserPermissions {
   reports: Permission;
   talent_pool: Permission;
   system: Permission;
-  vote_show?: Permission;
+  vote_show?: VoteShowPermission;  // Now uses granular structure
   // New resource types for new screens
   email_automation?: Permission;
   assets?: Permission;
@@ -121,11 +175,52 @@ export const usePermissions = () => {
         settings: isAdmin,
       },
       vote_show: {
+        // Module-level (backward compatible)
         view: false, // Must be explicitly enabled in database
         add: isAdmin || roleCode === 'vote_admin',
         edit: isAdmin || roleCode === 'vote_admin',
         delete: isAdmin || roleCode === 'vote_admin',
         export: isAdmin || roleCode === 'vote_admin',
+
+        // Sub-pages - all default to false for granular control
+        dashboard: {
+          view: false,
+        },
+        results: {
+          view: false,
+          export: false,
+        },
+        admin: {
+          view: false,
+          settings: {
+            view: false,
+            edit: false,
+          },
+          judges: {
+            view: false,
+            add: false,
+            edit: false,
+            delete: false,
+            invite: false,
+          },
+          acts: {
+            view: false,
+            add: false,
+            edit: false,
+            delete: false,
+            reorder: false,
+          },
+          categories: {
+            view: false,
+            add: false,
+            edit: false,
+            delete: false,
+          },
+        },
+        analytics: {
+          view: false,
+          export: false,
+        },
       },
       // New resource types for new screens
       email_automation: {
@@ -403,11 +498,29 @@ export const usePermissions = () => {
         return false;
       },
 
-      // Vote Show specific permission methods
+      // Vote Show specific permission methods (backward compatible)
       canViewVoteShow: () => permissions?.vote_show?.view || false,
       canAddVoteContent: () => permissions?.vote_show?.add || false,
       canEditVoteContent: () => permissions?.vote_show?.edit || false,
       canDeleteVoteContent: () => permissions?.vote_show?.delete || false,
+
+      // Dynamic permission checker - NO HARDCODE
+      // Usage: can.check('vote_show.dashboard.view')
+      //        can.check('vote_show.admin.judges.add')
+      //        can.check('assets.list.view')
+      check: (path: string): boolean => {
+        if (!permissions) return false;
+
+        const parts = path.split('.');
+        let current: any = permissions;
+
+        for (const part of parts) {
+          if (current === undefined || current === null) return false;
+          current = current[part];
+        }
+
+        return typeof current === 'boolean' ? current : false;
+      },
 
       // Consistency checks for UI elements
       canAccessUserManagement: () => {

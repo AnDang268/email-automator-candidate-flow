@@ -93,10 +93,6 @@ function generateJudgeLink(token: string): string {
 }
 
 const VotingAdmin: React.FC = () => {
-  // URL params for tab navigation
-  const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'judges';
-
   // Set page metadata
   React.useEffect(() => {
     document.title = "Voting System Admin - HR Management";
@@ -145,10 +141,39 @@ const VotingAdmin: React.FC = () => {
     queryFn: fetchVotingSettings
   });
 
-  // Check if user is admin (from HR system or Vote Show permissions)
+  // Check permissions dynamically (NO HARDCODE)
   const { can } = usePermissions();
+
+  // Tab visibility checks using dynamic permission paths
+  const canViewSettingsTab = can.check('vote_show.admin.settings.view');
+  const canViewJudgesTab = can.check('vote_show.admin.judges.view');
+  const canViewActsTab = can.check('vote_show.admin.acts.view');
+  const canViewCriteriaTab = can.check('vote_show.admin.categories.view'); // Using categories as criteria
+
+  // Write permissions
+  const canEditSettings = can.check('vote_show.admin.settings.edit');
+  const canManageJudges = can.check('vote_show.admin.judges.add') || can.check('vote_show.admin.judges.edit');
+  const canManageActs = can.check('vote_show.admin.acts.add') || can.check('vote_show.admin.acts.edit');
+  const canManageCriteria = can.check('vote_show.admin.categories.add') || can.check('vote_show.admin.categories.edit');
+
+  // Legacy admin check for backward compatibility
   const isAdmin = can.canManageVoteShow();
   const canWrite = isAdmin;
+
+  // URL params for tab navigation
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Determine available tabs based on permissions
+  const availableTabs = [
+    { value: 'judges', canView: canViewJudgesTab },
+    { value: 'acts', canView: canViewActsTab },
+    { value: 'criteria', canView: canViewCriteriaTab },
+    { value: 'settings', canView: canViewSettingsTab }
+  ].filter(tab => tab.canView);
+
+  // Set default tab to first available tab
+  const defaultTab = availableTabs[0]?.value || 'judges';
+  const activeTab = searchParams.get('tab') || defaultTab;
 
   // Settings tab state
   const [isDirty, setIsDirty] = React.useState(false);
@@ -608,26 +633,35 @@ const VotingAdmin: React.FC = () => {
           onValueChange={(value) => setSearchParams({ tab: value })}
           className="mt-6"
         >
-          <TabsList className="grid w-full grid-cols-4 mb-8">
-            <TabsTrigger value="judges" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Giám khảo</span>
-            </TabsTrigger>
-            <TabsTrigger value="acts" className="flex items-center gap-2">
-              <Music className="h-4 w-4" />
-              <span className="hidden sm:inline">Tiết mục</span>
-            </TabsTrigger>
-            <TabsTrigger value="criteria" className="flex items-center gap-2">
-              <Award className="h-4 w-4" />
-              <span className="hidden sm:inline">Tiêu chí</span>
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">Cài đặt</span>
-            </TabsTrigger>
+          <TabsList className={`grid w-full mb-8`} style={{ gridTemplateColumns: `repeat(${availableTabs.length}, 1fr)` }}>
+            {canViewJudgesTab && (
+              <TabsTrigger value="judges" className="flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                <span className="hidden sm:inline">Giám khảo</span>
+              </TabsTrigger>
+            )}
+            {canViewActsTab && (
+              <TabsTrigger value="acts" className="flex items-center gap-2">
+                <Music className="h-4 w-4" />
+                <span className="hidden sm:inline">Tiết mục</span>
+              </TabsTrigger>
+            )}
+            {canViewCriteriaTab && (
+              <TabsTrigger value="criteria" className="flex items-center gap-2">
+                <Award className="h-4 w-4" />
+                <span className="hidden sm:inline">Tiêu chí</span>
+              </TabsTrigger>
+            )}
+            {canViewSettingsTab && (
+              <TabsTrigger value="settings" className="flex items-center gap-2">
+                <Settings className="h-4 w-4" />
+                <span className="hidden sm:inline">Cài đặt</span>
+              </TabsTrigger>
+            )}
           </TabsList>
 
-          {/* Tab: Acts Management */}
+          {/* Tab: Acts Management - Only render if user has permission */}
+          {canViewActsTab && (
           <TabsContent value="acts" className="space-y-6">
             <section>
           <Card>
@@ -750,8 +784,10 @@ const VotingAdmin: React.FC = () => {
           </Card>
             </section>
           </TabsContent>
+          )}
 
-          {/* Tab: Judges Management */}
+          {/* Tab: Judges Management - Only render if user has permission */}
+          {canViewJudgesTab && (
           <TabsContent value="judges" className="space-y-6">
             {/* Contest Settings - for email context */}
             <section>
@@ -1035,8 +1071,10 @@ const VotingAdmin: React.FC = () => {
           </Card>
             </section>
           </TabsContent>
+          )}
 
-          {/* Tab: Scoring Criteria Management */}
+          {/* Tab: Scoring Criteria Management - Only render if user has permission */}
+          {canViewCriteriaTab && (
           <TabsContent value="criteria" className="space-y-6">
             <section>
           <Card>
@@ -1374,8 +1412,10 @@ const VotingAdmin: React.FC = () => {
               </section>
             )}
           </TabsContent>
+          )}
 
-          {/* Tab: Settings */}
+          {/* Tab: Settings - Only render if user has permission */}
+          {canViewSettingsTab && (
           <TabsContent value="settings" className="space-y-6">
             {loadingSettings ? (
               <div className="flex items-center justify-center py-12">
@@ -1709,7 +1749,25 @@ const VotingAdmin: React.FC = () => {
               </>
             )}
           </TabsContent>
+          )}
         </Tabs>
+
+        {/* No access message if user has no tabs available */}
+        {availableTabs.length === 0 && (
+          <Card className="border-red-200 bg-red-50 mt-6">
+            <CardContent className="py-8">
+              <div className="text-center">
+                <Shield className="h-12 w-12 text-red-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-red-800 mb-2">
+                  Không có quyền truy cập
+                </h3>
+                <p className="text-sm text-red-600">
+                  Bạn không có quyền xem bất kỳ tab nào trong trang quản lý hệ thống Voting.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );
