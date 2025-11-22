@@ -646,46 +646,49 @@ const RoleSettingsManagement: React.FC = () => {
               </div>
             </div>
 
-            {/* Permissions Grid */}
-            <div className="space-y-2">
-              <Label>Phân quyền chi tiết</Label>
-              <div className="border rounded-lg overflow-hidden">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-gray-50">
-                      <TableHead className="w-40">Module</TableHead>
-                      <TableHead className="text-center">Tất cả</TableHead>
-                      {["view", "add", "edit", "delete", "export", "import", "status_change", "role_change", "settings", "admin_features"].map((a) => (
-                        <TableHead key={a} className="text-center text-xs">{a}</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {PERMISSION_MODULES.map((mod) => (
-                      <TableRow key={mod.key}>
-                        <TableCell className="font-medium">{mod.label}</TableCell>
-                        <TableCell className="text-center">
-                          <Checkbox
-                            checked={mod.actions.every((a) => roleForm.permissions[mod.key]?.[a])}
-                            onCheckedChange={() => toggleAllModulePermissions(mod.key, mod.actions)}
-                          />
-                        </TableCell>
-                        {["view", "add", "edit", "delete", "export", "import", "status_change", "role_change", "settings", "admin_features"].map((action) => (
-                          <TableCell key={action} className="text-center">
-                            {mod.actions.includes(action) ? (
-                              <Checkbox
-                                checked={!!roleForm.permissions[mod.key]?.[action]}
-                                onCheckedChange={() => togglePermission(mod.key, action)}
-                              />
-                            ) : (
-                              <span className="text-gray-300">-</span>
-                            )}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+            {/* Permissions - Link to Advanced Permission Management */}
+            <div className="space-y-3 border-t pt-4 mt-4">
+              <div>
+                <Label className="text-base font-semibold">Phân quyền</Label>
+                <p className="text-sm text-gray-500 mt-1">
+                  Để cấu hình phân quyền chi tiết (pages, tabs, actions) cho role này,
+                  vui lòng sử dụng trang <strong>"Quản lý phân quyền nâng cao"</strong>
+                </p>
+              </div>
+
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Shield className="w-5 h-5 text-blue-600 mt-0.5" />
+                  <div className="flex-1">
+                    <h4 className="font-medium text-blue-900">Phân quyền chi tiết</h4>
+                    <p className="text-sm text-blue-700 mt-1">
+                      Quản lý permissions theo từng page, tab và action cho 14+ modules
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="default"
+                  className="w-full"
+                  onClick={() => {
+                    // Navigate to Enhanced Permission Management page
+                    // Save current role first if editing
+                    if (editingRole) {
+                      window.location.href = `/users?tab=roles&role=${editingRole.code}`;
+                    } else {
+                      window.location.href = '/users?tab=roles';
+                    }
+                  }}
+                >
+                  <Users className="w-4 h-4 mr-2" />
+                  Mở Quản lý phân quyền nâng cao
+                </Button>
+
+                <p className="text-xs text-blue-600">
+                  💡 Trang "Quản lý phân quyền nâng cao" cho phép bạn cấu hình permissions chi tiết
+                  ở cấp độ page/tab/button, thay vì chỉ module-level như trước đây.
+                </p>
               </div>
             </div>
           </div>

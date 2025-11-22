@@ -898,6 +898,27 @@ const EnhancedPermissionManagement: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
+  // Auto-open role edit dialog from URL params (e.g., ?role=admin)
+  useEffect(() => {
+    if (roles.length === 0) return; // Wait for roles to load
+
+    const params = new URLSearchParams(window.location.search);
+    const roleCode = params.get('role');
+
+    if (roleCode) {
+      const role = roles.find(r => r.code === roleCode);
+      if (role) {
+        // Auto-open the edit dialog for this role
+        openEditRoleDialog(role);
+
+        // Clean up URL param after opening
+        const url = new URL(window.location.href);
+        url.searchParams.delete('role');
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+  }, [roles]); // Run when roles are loaded
+
   // Get role icon based on group
   const getRoleIcon = (groupName: string) => {
     switch (groupName) {
