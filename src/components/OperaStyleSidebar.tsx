@@ -61,7 +61,8 @@ const menuConfig: MenuGroup[] = [
         icon: Users,
         description: "Xem tất cả ứng viên",
         adminOnly: false,
-        color: "text-green-600"
+        color: "text-green-600",
+        requirePermission: { resource: 'candidates' as keyof UserPermissions }
       },
       {
         title: "Thêm mới",
@@ -69,7 +70,8 @@ const menuConfig: MenuGroup[] = [
         icon: UserPlus,
         description: "Tạo hồ sơ mới",
         adminOnly: false,
-        color: "text-emerald-600"
+        color: "text-emerald-600",
+        customCheck: (can: any) => can.addCandidate()
       },
       {
         title: "Import CV",
@@ -77,7 +79,8 @@ const menuConfig: MenuGroup[] = [
         icon: FileText,
         description: "Nhập từ file",
         adminOnly: false,
-        color: "text-orange-600"
+        color: "text-orange-600",
+        customCheck: (can: any) => can.importCandidates()
       },
       {
         title: "Báo cáo đánh giá",

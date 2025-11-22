@@ -88,13 +88,13 @@ export const usePermissions = () => {
         role_change: isAdmin,
       },
       email_templates: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin,
         edit: isAdmin,
         delete: isAdmin,
       },
       email_logs: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: false,
         edit: false,
         delete: false,
@@ -129,90 +129,90 @@ export const usePermissions = () => {
       },
       // New resource types for new screens
       email_automation: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
       },
       assets: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
         export: isAdmin || isStaff,
       },
       contracts: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
         export: isAdmin || isStaff,
       },
       network: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin,
         edit: isAdmin,
         delete: isAdmin,
       },
       user_resources: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
       },
       analytics: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: false,
         edit: false,
         delete: false,
         export: isAdmin || isStaff,
       },
       evaluation: {
-        view: isAdmin || isStaff,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
         export: isAdmin || isStaff,
       },
       calendar: {
-        view: true,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
       },
       routing_templates: {
-        view: isAdmin,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin,
         edit: isAdmin,
         delete: isAdmin,
       },
       // Additional admin resource types
       master_data: {
-        view: isAdmin,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin,
         edit: isAdmin,
         delete: isAdmin,
       },
       google_sheets: {
-        view: isAdmin,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin,
         edit: isAdmin,
         delete: isAdmin,
       },
       excel_import: {
-        view: isAdmin,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin,
         edit: isAdmin,
         delete: false, // No delete for imports
       },
       migrations: {
-        view: isAdmin,
+        view: false, // Must be explicitly enabled in database
         add: isAdmin,
         edit: isAdmin,
         delete: false, // No delete for migrations
       },
       system_debug: {
-        view: isAdmin,
+        view: false, // Must be explicitly enabled in database
         add: false,
         edit: false,
         delete: false,
