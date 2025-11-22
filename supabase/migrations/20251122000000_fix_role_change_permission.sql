@@ -1,8 +1,11 @@
 -- Fix role change permission to include super_admin
 -- Issue: Users with super_admin role cannot change other users' roles
 
--- Drop and recreate function with updated permission check
-CREATE OR REPLACE FUNCTION public.update_user_role_safe(user_id uuid, new_role text, new_role_code text)
+-- Drop existing function first (to allow return type change)
+DROP FUNCTION IF EXISTS public.update_user_role_safe(uuid, text, text);
+
+-- Recreate function with updated permission check
+CREATE FUNCTION public.update_user_role_safe(user_id uuid, new_role text, new_role_code text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
