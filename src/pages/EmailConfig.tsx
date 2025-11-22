@@ -26,11 +26,14 @@ import {
   Info
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/usePermissions';
 import { EmailConfigService } from '@/services/emailConfigService';
 import type { EmailConfig, EmailConfigInsert } from '@/types/emailConfig';
+import { ScheduledEmailWorkerSettings } from '@/components/ScheduledEmailWorkerSettings';
 // import { AuthDebugService } from '@/services/authDebugService'; // REMOVED DEBUG SERVICE
 
 const EmailConfigPage = () => {
+  const { can } = usePermissions();
   const [configs, setConfigs] = useState<EmailConfig[]>([]);
   const [activeConfig, setActiveConfig] = useState<EmailConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -319,9 +322,12 @@ const EmailConfigPage = () => {
       )}
 
       <Tabs defaultValue="current" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className={`grid w-full ${can.systemSettings() ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <TabsTrigger value="current">Current Configurations</TabsTrigger>
           <TabsTrigger value="create">Create New</TabsTrigger>
+          {can.systemSettings() && (
+            <TabsTrigger value="worker">Scheduled Email Worker</TabsTrigger>
+          )}
         </TabsList>
 
         {/* Current Configurations Tab */}
@@ -559,6 +565,11 @@ const EmailConfigPage = () => {
               </Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Scheduled Email Worker Tab */}
+        <TabsContent value="worker">
+          <ScheduledEmailWorkerSettings />
         </TabsContent>
       </Tabs>
 
