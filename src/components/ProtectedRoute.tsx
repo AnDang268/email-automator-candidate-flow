@@ -31,6 +31,9 @@ interface ProtectedRouteProps {
     resource: ResourceType;
     action?: 'view' | 'add' | 'edit' | 'delete' | 'export';
   };
+  // New: Dynamic permission path check (NO HARDCODE)
+  // Usage: requirePermissionPath="vote_show.dashboard.view"
+  requirePermissionPath?: string;
 }
 
 const ProtectedRoute = ({
@@ -38,6 +41,7 @@ const ProtectedRoute = ({
   adminOnly = false,
   voteShowAdmin = false,
   requirePermission,
+  requirePermissionPath,
 }: ProtectedRouteProps) => {
   const { user, profile, loading } = useAuth();
   const { can, permissions, loading: permissionsLoading } = usePermissions();
@@ -117,6 +121,32 @@ const ProtectedRoute = ({
             <CardContent className="pt-6">
               <p className="text-center text-muted-foreground">
                 Bạn không có quyền truy cập {resourceNames[resource]}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+  }
+
+  // Check dynamic permission path (NO HARDCODE)
+  if (requirePermissionPath) {
+    if (!can.check(requirePermissionPath)) {
+      // Extract readable name from path
+      const pathParts = requirePermissionPath.split('.');
+      const moduleName = pathParts[0];
+      const pageName = pathParts[1];
+      const displayName = `${moduleName}${pageName ? ` - ${pageName}` : ''}`;
+
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <Card>
+            <CardContent className="pt-6">
+              <p className="text-center text-muted-foreground">
+                Bạn không có quyền truy cập: {displayName}
+              </p>
+              <p className="text-center text-xs text-gray-400 mt-2">
+                {requirePermissionPath}
               </p>
             </CardContent>
           </Card>
