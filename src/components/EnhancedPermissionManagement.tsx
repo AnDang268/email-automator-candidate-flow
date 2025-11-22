@@ -175,6 +175,28 @@ const EnhancedPermissionManagement: React.FC = () => {
     system_debug: 'System Debug',
   };
 
+  // Granular permission structure for special modules
+  const granularPermissionStructure: Record<string, any> = {
+    vote_show: {
+      label: 'Vote Show',
+      pages: {
+        dashboard: { label: 'Dashboard', actions: ['view'] },
+        results: { label: 'Kết quả', actions: ['view', 'export'] },
+        analytics: { label: 'Thống kê', actions: ['view', 'export'] },
+        admin: {
+          label: 'Quản lý hệ thống',
+          actions: ['view'],
+          tabs: {
+            settings: { label: 'Cài đặt', actions: ['view', 'edit'] },
+            judges: { label: 'Giám khảo', actions: ['view', 'add', 'edit', 'delete', 'invite'] },
+            acts: { label: 'Tiết mục', actions: ['view', 'add', 'edit', 'delete', 'reorder'] },
+            categories: { label: 'Tiêu chí', actions: ['view', 'add', 'edit', 'delete'] },
+          }
+        }
+      }
+    }
+  };
+
   // Dynamic permission categories - fetched from existing roles permissions
   const [permissionCategories, setPermissionCategories] = useState<Array<{ key: string; label: string }>>([]);
 
@@ -692,6 +714,40 @@ const EnhancedPermissionManagement: React.FC = () => {
         delete: value,
       }
     }));
+  };
+
+  // Helper function to get nested permission value
+  const getNestedPermission = (path: string): boolean => {
+    const parts = path.split('.');
+    let current: any = editRolePermissions;
+    for (const part of parts) {
+      if (current === undefined || current === null) return false;
+      current = current[part];
+    }
+    return typeof current === 'boolean' ? current : false;
+  };
+
+  // Helper function to set nested permission value
+  const setNestedPermission = (path: string, value: boolean) => {
+    const parts = path.split('.');
+    setEditRolePermissions(prev => {
+      const newPerms = { ...prev };
+      let current: any = newPerms;
+
+      // Navigate to the parent of the target property
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
+          current[parts[i]] = {};
+        } else {
+          current[parts[i]] = { ...current[parts[i]] };
+        }
+        current = current[parts[i]];
+      }
+
+      // Set the final property
+      current[parts[parts.length - 1]] = value;
+      return newPerms;
+    });
   };
 
   // Remove role from user
@@ -1449,6 +1505,283 @@ const EnhancedPermissionManagement: React.FC = () => {
                 </Table>
               </div>
             </div>
+
+            {/* Granular Permissions for Vote Show */}
+            {editRolePermissions.vote_show && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 border-t pt-4">
+                  <Shield className="w-5 h-5 text-purple-600" />
+                  <Label className="text-base font-semibold">Phân quyền chi tiết Vote Show</Label>
+                </div>
+
+                <div className="border rounded-lg p-4 bg-gray-50 space-y-4">
+                  {/* Dashboard Page */}
+                  <div className="border-b pb-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-medium text-sm">📊 Dashboard</span>
+                      <div className="flex items-center gap-4">
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded"
+                            checked={getNestedPermission('vote_show.dashboard.view')}
+                            onChange={(e) => setNestedPermission('vote_show.dashboard.view', e.target.checked)}
+                          />
+                          <span className="text-gray-700">Xem</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Results Page */}
+                  <div className="border-b pb-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-medium text-sm">📈 Kết quả</span>
+                      <div className="flex items-center gap-4">
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded"
+                            checked={getNestedPermission('vote_show.results.view')}
+                            onChange={(e) => setNestedPermission('vote_show.results.view', e.target.checked)}
+                          />
+                          <span className="text-gray-700">Xem</span>
+                        </label>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded"
+                            checked={getNestedPermission('vote_show.results.export')}
+                            onChange={(e) => setNestedPermission('vote_show.results.export', e.target.checked)}
+                          />
+                          <span className="text-gray-700">Export</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Admin Page */}
+                  <div className="border-b pb-3">
+                    <div className="mb-3">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium text-sm">⚙️ Quản lý hệ thống</span>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded"
+                            checked={getNestedPermission('vote_show.admin.view')}
+                            onChange={(e) => setNestedPermission('vote_show.admin.view', e.target.checked)}
+                          />
+                          <span className="text-gray-700">Truy cập</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Admin Tabs */}
+                    <div className="ml-6 space-y-3 bg-white p-3 rounded border">
+                      {/* Settings Tab */}
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-700">▸ Tab Cài đặt</span>
+                        <div className="flex items-center gap-3">
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.settings.view')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.settings.view', e.target.checked)}
+                            />
+                            <span className="text-xs">Xem</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.settings.edit')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.settings.edit', e.target.checked)}
+                            />
+                            <span className="text-xs">Sửa</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Judges Tab */}
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-700">▸ Tab Giám khảo</span>
+                        <div className="flex items-center gap-3">
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.judges.view')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.judges.view', e.target.checked)}
+                            />
+                            <span className="text-xs">Xem</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.judges.add')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.judges.add', e.target.checked)}
+                            />
+                            <span className="text-xs">Thêm</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.judges.edit')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.judges.edit', e.target.checked)}
+                            />
+                            <span className="text-xs">Sửa</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.judges.delete')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.judges.delete', e.target.checked)}
+                            />
+                            <span className="text-xs">Xóa</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.judges.invite')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.judges.invite', e.target.checked)}
+                            />
+                            <span className="text-xs">Mời</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Acts Tab */}
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-700">▸ Tab Tiết mục</span>
+                        <div className="flex items-center gap-3">
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.acts.view')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.acts.view', e.target.checked)}
+                            />
+                            <span className="text-xs">Xem</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.acts.add')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.acts.add', e.target.checked)}
+                            />
+                            <span className="text-xs">Thêm</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.acts.edit')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.acts.edit', e.target.checked)}
+                            />
+                            <span className="text-xs">Sửa</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.acts.delete')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.acts.delete', e.target.checked)}
+                            />
+                            <span className="text-xs">Xóa</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.acts.reorder')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.acts.reorder', e.target.checked)}
+                            />
+                            <span className="text-xs">Sắp xếp</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Categories Tab */}
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-gray-700">▸ Tab Tiêu chí</span>
+                        <div className="flex items-center gap-3">
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.categories.view')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.categories.view', e.target.checked)}
+                            />
+                            <span className="text-xs">Xem</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.categories.add')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.categories.add', e.target.checked)}
+                            />
+                            <span className="text-xs">Thêm</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.categories.edit')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.categories.edit', e.target.checked)}
+                            />
+                            <span className="text-xs">Sửa</span>
+                          </label>
+                          <label className="flex items-center gap-1.5">
+                            <input
+                              type="checkbox"
+                              className="w-3.5 h-3.5 rounded"
+                              checked={getNestedPermission('vote_show.admin.categories.delete')}
+                              onChange={(e) => setNestedPermission('vote_show.admin.categories.delete', e.target.checked)}
+                            />
+                            <span className="text-xs">Xóa</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Analytics Page */}
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm">📊 Thống kê</span>
+                      <div className="flex items-center gap-4">
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded"
+                            checked={getNestedPermission('vote_show.analytics.view')}
+                            onChange={(e) => setNestedPermission('vote_show.analytics.view', e.target.checked)}
+                          />
+                          <span className="text-gray-700">Xem</span>
+                        </label>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded"
+                            checked={getNestedPermission('vote_show.analytics.export')}
+                            onChange={(e) => setNestedPermission('vote_show.analytics.export', e.target.checked)}
+                          />
+                          <span className="text-gray-700">Export</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-2 pt-4 border-t">
               <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
