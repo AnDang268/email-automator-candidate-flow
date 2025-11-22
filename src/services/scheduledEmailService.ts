@@ -68,6 +68,15 @@ export class ScheduledEmailService {
     try {
       console.log('📅 Scheduling email:', input);
 
+      // Determine entity_id (required field)
+      const entityId = input.related_entity_id || input.candidate_id;
+      if (!entityId) {
+        return {
+          success: false,
+          error: 'entity_id is required (provide either related_entity_id or candidate_id)'
+        };
+      }
+
       const insertData: NotificationQueueInsert = {
         recipient_email: input.recipient_email,
         recipient_name: input.recipient_name,
@@ -80,8 +89,12 @@ export class ScheduledEmailService {
         status: 'PENDING',
         notification_type: 'SCHEDULED_CANDIDATE_EMAIL',
         candidate_id: input.candidate_id,
+        // Required fields from original schema
+        entity_type: input.related_entity_type || 'candidate',
+        entity_id: entityId,
+        // Additional fields for flexibility
         related_entity_type: input.related_entity_type || 'candidate',
-        related_entity_id: input.related_entity_id || input.candidate_id,
+        related_entity_id: entityId,
         retry_count: 0,
         max_retries: 3,
       };
