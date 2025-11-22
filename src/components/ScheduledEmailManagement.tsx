@@ -6,6 +6,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -63,6 +64,7 @@ export function ScheduledEmailManagement() {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   const { toast } = useToast();
+  const { can } = usePermissions();
 
   const fetchScheduledEmails = useCallback(async () => {
     try {
@@ -365,30 +367,36 @@ export function ScheduledEmailManagement() {
                       <div className="flex justify-end gap-2">
                         {email.status === 'PENDING' && (
                           <>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleEditEmail(email)}
-                              title="Chỉnh sửa"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleTriggerSend(email.id)}
-                              title="Gửi ngay"
-                            >
-                              <Send className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setDeleteConfirm(email.id)}
-                              title="Hủy/Xóa"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-600" />
-                            </Button>
+                            {can.editEmailAutomation() && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEditEmail(email)}
+                                title="Chỉnh sửa"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                            {can.editEmailAutomation() && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleTriggerSend(email.id)}
+                                title="Gửi ngay"
+                              >
+                                <Send className="h-4 w-4" />
+                              </Button>
+                            )}
+                            {can.deleteEmailAutomation() && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setDeleteConfirm(email.id)}
+                                title="Hủy/Xóa"
+                              >
+                                <Trash2 className="h-4 w-4 text-red-600" />
+                              </Button>
+                            )}
                           </>
                         )}
                         {email.status === 'FAILED' && email.error_message && (
