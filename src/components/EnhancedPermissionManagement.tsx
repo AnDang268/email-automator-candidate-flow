@@ -898,6 +898,27 @@ const EnhancedPermissionManagement: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
+  // Auto-open role edit dialog from URL params (e.g., ?role=admin)
+  useEffect(() => {
+    if (roles.length === 0) return; // Wait for roles to load
+
+    const params = new URLSearchParams(window.location.search);
+    const roleCode = params.get('role');
+
+    if (roleCode) {
+      const role = roles.find(r => r.code === roleCode);
+      if (role) {
+        // Auto-open the edit dialog for this role
+        openEditRoleDialog(role);
+
+        // Clean up URL param after opening
+        const url = new URL(window.location.href);
+        url.searchParams.delete('role');
+        window.history.replaceState({}, '', url.toString());
+      }
+    }
+  }, [roles]); // Run when roles are loaded
+
   // Get role icon based on group
   const getRoleIcon = (groupName: string) => {
     switch (groupName) {
@@ -1524,7 +1545,7 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       {/* Edit Role Dialog */}
       <Dialog open={editRoleDialog} onOpenChange={setEditRoleDialog}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Chỉnh sửa Role: {editingRole?.code}</DialogTitle>
             <DialogDescription>
@@ -1573,9 +1594,12 @@ const EnhancedPermissionManagement: React.FC = () => {
               />
             </div>
 
-            {/* Permissions Table */}
+            {/* Permissions Table - Only for modules WITHOUT granular permissions */}
             <div>
-              <Label className="text-base font-semibold">Phân quyền chi tiết</Label>
+              <Label className="text-base font-semibold">Phân quyền cơ bản</Label>
+              <p className="text-sm text-gray-500 mt-1 mb-2">
+                Các module có phân quyền chi tiết (pages/tabs) sẽ hiển thị ở phần bên dưới
+              </p>
               <div className="mt-2 border rounded-lg overflow-hidden">
                 <Table>
                   <TableHeader>
@@ -1588,7 +1612,9 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {permissionCategories.map(cat => (
+                    {permissionCategories
+                      .filter(cat => !granularPermissionStructure[cat.key]) // Exclude modules with granular permissions
+                      .map(cat => (
                       <TableRow key={cat.key}>
                         <TableCell className="font-medium">{cat.label}</TableCell>
                         {permissionActions.map(action => (
@@ -1623,17 +1649,54 @@ const EnhancedPermissionManagement: React.FC = () => {
               </div>
             </div>
 
-            {/* Granular Permissions for All Modules */}
-            {Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
-              // Only show if module permission is enabled
-              if (!editRolePermissions[moduleKey]) return null;
+            {/* Granular Permissions Section */}
+            <div className="border-t pt-6 mt-6">
+              <div className="mb-4">
+                <Label className="text-lg font-bold">Phân quyền chi tiết theo Pages & Tabs</Label>
+                <p className="text-sm text-gray-500 mt-1">
+                  Quản lý quyền truy cập chi tiết cho từng trang và tab trong các module
+                </p>
+              </div>
 
-              return (
-                <div key={moduleKey} className="space-y-4">
-                  <div className="flex items-center gap-2 border-t pt-4">
-                    <Shield className="w-5 h-5 text-purple-600" />
-                    <Label className="text-base font-semibold">Phân quyền chi tiết {moduleConfig.label}</Label>
-                  </div>
+              {/* Granular Permissions for All Modules */}
+              {Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
+                // Check if any permission exists for this module
+                const hasAnyPermission = editRolePermissions[moduleKey];
+
+                return (
+                  <div key={moduleKey} className="space-y-4 mb-6">
+                    <div className="flex items-center justify-between gap-2 bg-purple-50 border border-purple-200 rounded-lg p-3">
+                      <div className="flex items-center gap-2">
+                        <Shield className="w-5 h-5 text-purple-600" />
+                        <Label className="text-base font-semibold">{moduleConfig.label}</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-600">Bật module:</span>
+                        <input
+                          type="checkbox"
+                          className="w-5 h-5 rounded"
+                          checked={hasAnyPermission || false}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              // Enable module with default view permissions
+                              setEditRolePermissions(prev => ({
+                                ...prev,
+                                [moduleKey]: { view: true }
+                              }));
+                            } else {
+                              // Disable module completely
+                              setEditRolePermissions(prev => {
+                                const newPerms = { ...prev };
+                                delete newPerms[moduleKey];
+                                return newPerms;
+                              });
+                            }
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {hasAnyPermission && (
 
                   <div className="border rounded-lg p-4 bg-gray-50 space-y-4">
                     {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
@@ -1722,9 +1785,11 @@ const EnhancedPermissionManagement: React.FC = () => {
                       );
                     })}
                   </div>
-                </div>
-              );
-            })}
+                    )}
+                  </div>
+                );
+              })}
+            </div>
 
             <div className="flex gap-2 pt-4 border-t">
               <Button variant="outline" onClick={() => setEditRoleDialog(false)} className="flex-1">
