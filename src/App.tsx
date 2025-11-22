@@ -276,7 +276,7 @@ const App = () => {
                 <Route
                   path="/voting"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'vote_show' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
                           <ImprovedVotingDashboard />
@@ -288,7 +288,7 @@ const App = () => {
                 <Route
                   path="/voting/dashboard"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'vote_show' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải bảng điều khiển voting..." />}>
                           <ImprovedVotingDashboard />
@@ -312,7 +312,7 @@ const App = () => {
                 <Route
                   path="/voting/results"
                   element={
-                    <ProtectedRoute>
+                    <ProtectedRoute requirePermission={{ resource: 'vote_show' }}>
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải kết quả voting..." />}>
                           <VotingResults />

@@ -402,21 +402,23 @@ export function ImprovedAppSidebar() {
                 </div>
                 
                 {/* Quick Actions */}
-                <div className="grid grid-cols-2 gap-2">
-                  <NavLink 
+                <div className={`grid ${can.canViewVoteShow() ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                  <NavLink
                     to="/?action=add-candidate"
                     className="text-center py-2 px-3 bg-blue-50 hover:bg-blue-100 rounded-lg text-blue-700 transition-colors"
                   >
                     <UserPlus className="h-4 w-4 mx-auto mb-1" />
                     <span className="text-xs font-medium">Thêm ứng viên</span>
                   </NavLink>
-                  <NavLink 
-                    to="/voting"
-                    className="text-center py-2 px-3 bg-purple-50 hover:bg-purple-100 rounded-lg text-purple-700 transition-colors"
-                  >
-                    <Vote className="h-4 w-4 mx-auto mb-1" />
-                    <span className="text-xs font-medium">Voting</span>
-                  </NavLink>
+                  {can.canViewVoteShow() && (
+                    <NavLink
+                      to="/voting"
+                      className="text-center py-2 px-3 bg-purple-50 hover:bg-purple-100 rounded-lg text-purple-700 transition-colors"
+                    >
+                      <Vote className="h-4 w-4 mx-auto mb-1" />
+                      <span className="text-xs font-medium">Voting</span>
+                    </NavLink>
+                  )}
                 </div>
               </div>
               
