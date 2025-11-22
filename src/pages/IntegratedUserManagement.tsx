@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, Shield, Settings } from "lucide-react";
 
@@ -8,7 +8,21 @@ import EnhancedPermissionManagement from "@/components/EnhancedPermissionManagem
 import RoleSettingsManagement from "@/components/RoleSettingsManagement";
 
 const IntegratedUserManagement: React.FC = () => {
-  const [activeTab, setActiveTab] = useState("users");
+  // Read tab from URL params (e.g., ?tab=roles)
+  const getInitialTab = () => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    return tab && ['users', 'roles', 'settings'].includes(tab) ? tab : 'users';
+  };
+
+  const [activeTab, setActiveTab] = useState(getInitialTab());
+
+  // Update URL when tab changes
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', activeTab);
+    window.history.replaceState({}, '', url.toString());
+  }, [activeTab]);
 
   return (
     <div className="container mx-auto max-w-[1170px] py-6 space-y-6">
