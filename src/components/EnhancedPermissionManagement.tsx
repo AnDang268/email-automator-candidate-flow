@@ -286,14 +286,6 @@ const EnhancedPermissionManagement: React.FC = () => {
         preview: { label: 'Xem trước', actions: ['view'] },
       }
     },
-    email_automation: {
-      label: 'Email Automation',
-      pages: {
-        workflows: { label: 'Workflows', actions: ['view', 'add', 'edit', 'delete'] },
-        triggers: { label: 'Triggers', actions: ['view', 'add', 'edit', 'delete'] },
-        logs: { label: 'Logs', actions: ['view'] },
-      }
-    },
     routing_templates: {
       label: 'Routing Templates',
       pages: {
@@ -345,8 +337,7 @@ const EnhancedPermissionManagement: React.FC = () => {
         // Modules with granular permissions (will NOT show in basic table)
         'vote_show', 'candidates', 'applications', 'email_templates',
         'assets', 'contracts', 'analytics', 'calendar', 'network',
-        'user_resources', 'evaluation', 'email_automation',
-        'routing_templates', 'master_data'
+        'user_resources', 'evaluation', 'routing_templates', 'master_data'
       ];
       defaultCategories.forEach(cat => allCategories.add(cat));
 
@@ -1703,94 +1694,169 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </div>
 
                     {hasAnyPermission && (
+                      <div className="border rounded-lg overflow-hidden bg-white">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-gray-50">
+                              <TableHead className="w-48 font-semibold">Page / Tab</TableHead>
+                              <TableHead className="text-center w-20">Xem</TableHead>
+                              <TableHead className="text-center w-20">Thêm</TableHead>
+                              <TableHead className="text-center w-20">Sửa</TableHead>
+                              <TableHead className="text-center w-20">Xóa</TableHead>
+                              <TableHead className="text-center w-24">Khác</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
+                              const hasTabs = pageConfig.tabs && Object.keys(pageConfig.tabs).length > 0;
+                              const actionLabels: Record<string, string> = {
+                                view: 'Xem',
+                                add: 'Thêm',
+                                edit: 'Sửa',
+                                delete: 'Xóa',
+                                export: 'Export',
+                                import: 'Import',
+                                invite: 'Mời',
+                                reorder: 'Sắp xếp',
+                                sync: 'Đồng bộ',
+                                assign: 'Phân bổ',
+                                create: 'Tạo',
+                              };
 
-                  <div className="border rounded-lg p-4 bg-gray-50 space-y-4">
-                    {Object.entries(moduleConfig.pages).map(([pageKey, pageConfig]: [string, any]) => {
-                      const hasTabs = pageConfig.tabs && Object.keys(pageConfig.tabs).length > 0;
-                      const isLast = Object.keys(moduleConfig.pages).indexOf(pageKey) === Object.keys(moduleConfig.pages).length - 1;
+                              return (
+                                <React.Fragment key={pageKey}>
+                                  {/* Page row */}
+                                  <TableRow className={hasTabs ? 'bg-blue-50' : ''}>
+                                    <TableCell className="font-medium">
+                                      {hasTabs && <span className="mr-2">📄</span>}
+                                      {pageConfig.label}
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                      {pageConfig.actions?.includes('view') && (
+                                        <input
+                                          type="checkbox"
+                                          className="w-4 h-4 rounded"
+                                          checked={getNestedPermission(`${moduleKey}.${pageKey}.view`)}
+                                          onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.view`, e.target.checked)}
+                                        />
+                                      )}
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                      {pageConfig.actions?.includes('add') && (
+                                        <input
+                                          type="checkbox"
+                                          className="w-4 h-4 rounded"
+                                          checked={getNestedPermission(`${moduleKey}.${pageKey}.add`)}
+                                          onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.add`, e.target.checked)}
+                                        />
+                                      )}
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                      {pageConfig.actions?.includes('edit') && (
+                                        <input
+                                          type="checkbox"
+                                          className="w-4 h-4 rounded"
+                                          checked={getNestedPermission(`${moduleKey}.${pageKey}.edit`)}
+                                          onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.edit`, e.target.checked)}
+                                        />
+                                      )}
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                      {pageConfig.actions?.includes('delete') && (
+                                        <input
+                                          type="checkbox"
+                                          className="w-4 h-4 rounded"
+                                          checked={getNestedPermission(`${moduleKey}.${pageKey}.delete`)}
+                                          onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.delete`, e.target.checked)}
+                                        />
+                                      )}
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                      {pageConfig.actions && pageConfig.actions
+                                        .filter((a: string) => !['view', 'add', 'edit', 'delete'].includes(a))
+                                        .map((action: string) => (
+                                          <label key={action} className="inline-flex items-center gap-1 text-xs mr-2">
+                                            <input
+                                              type="checkbox"
+                                              className="w-3.5 h-3.5 rounded"
+                                              checked={getNestedPermission(`${moduleKey}.${pageKey}.${action}`)}
+                                              onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${action}`, e.target.checked)}
+                                            />
+                                            <span>{actionLabels[action]}</span>
+                                          </label>
+                                        ))}
+                                    </TableCell>
+                                  </TableRow>
 
-                      return (
-                        <div key={pageKey} className={!isLast ? 'border-b pb-3' : ''}>
-                          {/* Page-level permissions */}
-                          <div className={hasTabs ? 'mb-3' : 'mb-2'}>
-                            <div className="flex items-center justify-between">
-                              <span className="font-medium text-sm">{pageConfig.label}</span>
-                              <div className="flex items-center gap-4">
-                                {pageConfig.actions && pageConfig.actions.map((action: string) => {
-                                  const actionLabels: Record<string, string> = {
-                                    view: 'Xem',
-                                    add: 'Thêm',
-                                    edit: 'Sửa',
-                                    delete: 'Xóa',
-                                    export: 'Export',
-                                    import: 'Import',
-                                    invite: 'Mời',
-                                    reorder: 'Sắp xếp',
-                                    sync: 'Đồng bộ',
-                                    assign: 'Phân bổ',
-                                    create: 'Tạo',
-                                  };
-                                  const path = hasTabs
-                                    ? `${moduleKey}.${pageKey}.${action}`
-                                    : `${moduleKey}.${pageKey}.${action}`;
-
-                                  return (
-                                    <label key={action} className="flex items-center gap-2 text-sm">
-                                      <input
-                                        type="checkbox"
-                                        className="w-4 h-4 rounded"
-                                        checked={getNestedPermission(path)}
-                                        onChange={(e) => setNestedPermission(path, e.target.checked)}
-                                      />
-                                      <span className="text-gray-700">{actionLabels[action] || action}</span>
-                                    </label>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Tab-level permissions */}
-                          {hasTabs && (
-                            <div className="ml-6 space-y-3 bg-white p-3 rounded border">
-                              {Object.entries(pageConfig.tabs).map(([tabKey, tabConfig]: [string, any]) => (
-                                <div key={tabKey} className="flex items-center justify-between text-sm">
-                                  <span className="text-gray-700">▸ Tab {tabConfig.label}</span>
-                                  <div className="flex items-center gap-3">
-                                    {tabConfig.actions && tabConfig.actions.map((action: string) => {
-                                      const actionLabels: Record<string, string> = {
-                                        view: 'Xem',
-                                        add: 'Thêm',
-                                        edit: 'Sửa',
-                                        delete: 'Xóa',
-                                        export: 'Export',
-                                        import: 'Import',
-                                        invite: 'Mời',
-                                        reorder: 'Sắp xếp',
-                                      };
-                                      const path = `${moduleKey}.${pageKey}.${tabKey}.${action}`;
-
-                                      return (
-                                        <label key={action} className="flex items-center gap-1.5">
+                                  {/* Tab rows */}
+                                  {hasTabs && Object.entries(pageConfig.tabs).map(([tabKey, tabConfig]: [string, any]) => (
+                                    <TableRow key={`${pageKey}-${tabKey}`} className="bg-gray-50">
+                                      <TableCell className="pl-8 text-sm text-gray-700">
+                                        <span className="mr-2">↳</span>{tabConfig.label}
+                                      </TableCell>
+                                      <TableCell className="text-center">
+                                        {tabConfig.actions?.includes('view') && (
                                           <input
                                             type="checkbox"
-                                            className="w-3.5 h-3.5 rounded"
-                                            checked={getNestedPermission(path)}
-                                            onChange={(e) => setNestedPermission(path, e.target.checked)}
+                                            className="w-4 h-4 rounded"
+                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.view`)}
+                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.view`, e.target.checked)}
                                           />
-                                          <span className="text-xs">{actionLabels[action] || action}</span>
-                                        </label>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="text-center">
+                                        {tabConfig.actions?.includes('add') && (
+                                          <input
+                                            type="checkbox"
+                                            className="w-4 h-4 rounded"
+                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.add`)}
+                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.add`, e.target.checked)}
+                                          />
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="text-center">
+                                        {tabConfig.actions?.includes('edit') && (
+                                          <input
+                                            type="checkbox"
+                                            className="w-4 h-4 rounded"
+                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.edit`)}
+                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.edit`, e.target.checked)}
+                                          />
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="text-center">
+                                        {tabConfig.actions?.includes('delete') && (
+                                          <input
+                                            type="checkbox"
+                                            className="w-4 h-4 rounded"
+                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.delete`)}
+                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.delete`, e.target.checked)}
+                                          />
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="text-center">
+                                        {tabConfig.actions && tabConfig.actions
+                                          .filter((a: string) => !['view', 'add', 'edit', 'delete'].includes(a))
+                                          .map((action: string) => (
+                                            <label key={action} className="inline-flex items-center gap-1 text-xs mr-2">
+                                              <input
+                                                type="checkbox"
+                                                className="w-3.5 h-3.5 rounded"
+                                                checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`)}
+                                                onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`, e.target.checked)}
+                                              />
+                                              <span>{actionLabels[action]}</span>
+                                            </label>
+                                          ))}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </React.Fragment>
+                              );
+                            })}
+                          </TableBody>
+                        </Table>
+                      </div>
                     )}
                   </div>
                 );
