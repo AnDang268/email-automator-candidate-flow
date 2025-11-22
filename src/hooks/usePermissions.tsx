@@ -339,20 +339,42 @@ export const usePermissions = () => {
         const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
         const dbPerms = roleData.permissions as Partial<UserPermissions>;
 
-        // Helper function to merge permission objects
-        // Database values take priority over defaults (even if false)
-        const mergePermission = (defaultPerm: Permission | undefined, dbPerm: Permission | undefined): Permission => {
-          const base = defaultPerm || { view: false, add: false, edit: false, delete: false };
-          if (!dbPerm) return base;
+        // Deep merge function for nested permission structures
+        // Database values ALWAYS take priority over defaults (even if false)
+        const deepMergePermissions = (defaultObj: any, dbObj: any): any => {
+          // If database has explicit value (including false), use it
+          if (dbObj === null || dbObj === undefined) {
+            return defaultObj;
+          }
 
-          const result: Permission = { ...base };
-          // Iterate over all keys in dbPerm, database values take priority
-          Object.keys(dbPerm).forEach(key => {
-            const k = key as keyof Permission;
-            if (dbPerm[k] !== undefined) {
-              result[k] = dbPerm[k];
+          // If dbObj is a boolean or primitive, use it directly (database priority)
+          if (typeof dbObj !== 'object' || dbObj === null) {
+            return dbObj;
+          }
+
+          // If dbObj is an object, deep merge
+          const result: any = Array.isArray(dbObj) ? [...dbObj] : { ...defaultObj };
+
+          Object.keys(dbObj).forEach(key => {
+            if (dbObj[key] !== undefined) {
+              // Check if both are objects and need deep merge
+              if (
+                typeof dbObj[key] === 'object' &&
+                dbObj[key] !== null &&
+                !Array.isArray(dbObj[key]) &&
+                typeof defaultObj?.[key] === 'object' &&
+                defaultObj[key] !== null &&
+                !Array.isArray(defaultObj[key])
+              ) {
+                // Deep merge nested objects
+                result[key] = deepMergePermissions(defaultObj[key], dbObj[key]);
+              } else {
+                // Direct assignment for primitives (database priority)
+                result[key] = dbObj[key];
+              }
             }
           });
+
           return result;
         };
 
@@ -362,11 +384,13 @@ export const usePermissions = () => {
           ...Object.keys(dbPerms)
         ]);
 
-        const mergedPermissions: Record<string, Permission> = {};
+        const mergedPermissions: Record<string, any> = {};
         allCategories.forEach(category => {
           const defaultPerm = defaultPerms[category as keyof UserPermissions];
           const dbPerm = dbPerms[category as keyof UserPermissions];
-          mergedPermissions[category] = mergePermission(defaultPerm, dbPerm);
+
+          // Use deep merge for all permissions (handles both flat and nested)
+          mergedPermissions[category] = deepMergePermissions(defaultPerm, dbPerm);
         });
 
         setPermissions(mergedPermissions as UserPermissions);
