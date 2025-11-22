@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import {
   UserPlus, Download, Users, Eye, Edit, Trash2, RefreshCw,
-  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail, Award
+  Upload, Vote, Settings, CheckCircle2, Zap, Clock, UserX, Target, Star, Mail, Award, Calendar
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,8 @@ import { BulkDeleteDialog } from "@/components/BulkDeleteDialog";
 import { EmailSendDialog } from "@/components/EmailSendDialog";
 import { BulkEmailDialog } from "@/components/BulkEmailDialog";
 import { CandidateEvaluationDialog } from "@/components/CandidateEvaluationDialog";
+import { ScheduledEmailDialog } from "@/components/ScheduledEmailDialog";
+import { ScheduledEmailManagement } from "@/components/ScheduledEmailManagement";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Pagination,
@@ -86,6 +88,7 @@ const Dashboard = () => {
   const [candidateToDelete, setCandidateToDelete] = useState<CandidateWithApplication | null>(null);
   const [applicationCandidate, setApplicationCandidate] = useState<CandidateWithApplication | null>(null);
   const [emailCandidate, setEmailCandidate] = useState<CandidateWithApplication | null>(null);
+  const [scheduledEmailCandidate, setScheduledEmailCandidate] = useState<CandidateWithApplication | null>(null);
 
   // 📊 Evaluation dialog state (optional feature - non-intrusive)
   const [evaluationCandidate, setEvaluationCandidate] = useState<CandidateWithApplication | null>(null);
@@ -400,12 +403,24 @@ const Dashboard = () => {
               size="sm"
               variant="outline"
               onClick={() => setEmailCandidate(candidate)}
-              title="Gửi Email"
+              title="Gửi Email ngay"
               className="text-green-600 hover:text-green-800"
             >
               <Mail className="h-4 w-4 mr-1" />
               Email
             </Button>
+            {can.addEmailAutomation() && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setScheduledEmailCandidate(candidate)}
+                title="Đặt lịch gửi email"
+                className="text-orange-600 hover:text-orange-800"
+              >
+                <Calendar className="h-4 w-4 mr-1" />
+                Đặt lịch
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -598,9 +613,12 @@ const Dashboard = () => {
             }}
             className="w-full"
           >
-            <TabsList className="grid w-fit grid-cols-2 h-8">
+            <TabsList className={`grid w-fit h-8 ${can.viewEmailAutomation() ? 'grid-cols-3' : 'grid-cols-2'}`}>
               <TabsTrigger value="candidates" className="text-sm px-3 py-1">Ứng viên ({candidates?.length || 0})</TabsTrigger>
               <TabsTrigger value="talent-pool" className="text-sm px-3 py-1">Talent Pool ({talentPoolCandidates?.length || 0})</TabsTrigger>
+              {can.viewEmailAutomation() && (
+                <TabsTrigger value="scheduled-emails" className="text-sm px-3 py-1">Email đã đặt lịch</TabsTrigger>
+              )}
             </TabsList>
             
             <TabsContent value="candidates" className="mt-6">
@@ -811,6 +829,10 @@ const Dashboard = () => {
                 }
               />
             </TabsContent>
+
+            <TabsContent value="scheduled-emails" className="mt-6">
+              <ScheduledEmailManagement />
+            </TabsContent>
           </Tabs>
         </div>
       </div>
@@ -895,6 +917,16 @@ const Dashboard = () => {
           candidate={emailCandidate}
           open={!!emailCandidate}
           onOpenChange={(open) => !open && setEmailCandidate(null)}
+          onUpdate={fetchCandidates}
+        />
+      )}
+
+      {/* Scheduled Email Dialog */}
+      {scheduledEmailCandidate && (
+        <ScheduledEmailDialog
+          candidate={scheduledEmailCandidate}
+          open={!!scheduledEmailCandidate}
+          onOpenChange={(open) => !open && setScheduledEmailCandidate(null)}
           onUpdate={fetchCandidates}
         />
       )}
