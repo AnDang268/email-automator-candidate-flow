@@ -338,9 +338,15 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       // Add default categories if not present
       const defaultCategories = [
-        'users', 'candidates', 'applications', 'email_templates', 'email_logs',
-        'reports', 'talent_pool', 'system', 'vote_show', 'assets', 'contracts',
-        'analytics', 'calendar'
+        // Modules without granular permissions (will show in basic table)
+        'users', 'email_logs', 'reports', 'talent_pool', 'system',
+        'google_sheets', 'excel_import', 'migrations', 'system_debug',
+
+        // Modules with granular permissions (will NOT show in basic table)
+        'vote_show', 'candidates', 'applications', 'email_templates',
+        'assets', 'contracts', 'analytics', 'calendar', 'network',
+        'user_resources', 'evaluation', 'email_automation',
+        'routing_templates', 'master_data'
       ];
       defaultCategories.forEach(cat => allCategories.add(cat));
 
