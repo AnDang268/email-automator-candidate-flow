@@ -1591,7 +1591,31 @@ const EnhancedPermissionManagement: React.FC = () => {
                     <TableRow className="bg-gray-50">
                       <TableHead className="w-40">Chức năng</TableHead>
                       {permissionActions.map(action => (
-                        <TableHead key={action.key} className="text-center w-20">{action.label}</TableHead>
+                        <TableHead key={action.key} className="text-center w-20">
+                          <div className="flex flex-col items-center gap-1">
+                            <span>{action.label}</span>
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 rounded cursor-pointer"
+                              checked={(() => {
+                                const basicCategories = permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
+                                return basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key]);
+                              })()}
+                              onChange={(e) => {
+                                const basicCategories = permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
+                                basicCategories.forEach(cat => {
+                                  setEditRolePermissions(prev => ({
+                                    ...prev,
+                                    [cat.key]: {
+                                      ...prev[cat.key],
+                                      [action.key]: e.target.checked,
+                                    }
+                                  }));
+                                });
+                              }}
+                            />
+                          </div>
+                        </TableHead>
                       ))}
                       <TableHead className="text-center w-24">Tất cả</TableHead>
                     </TableRow>
