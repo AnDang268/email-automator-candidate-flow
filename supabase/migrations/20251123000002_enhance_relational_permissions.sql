@@ -81,8 +81,10 @@ BEGIN
     -- Main email_automation module permission
     INSERT INTO permissions (code, name, description, module, path, level)
     VALUES ('email_automation', 'Email Automation', 'Access to email automation features', 'email', 'email_automation', 0)
-    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level
-    RETURNING id INTO email_auto_id;
+    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level;
+
+    -- Get the ID
+    SELECT id INTO email_auto_id FROM permissions WHERE code = 'email_automation';
 
     -- Scheduled Email tab (nested under email_automation)
     INSERT INTO permissions (code, name, description, module, path, level, parent_id)
@@ -114,8 +116,9 @@ BEGIN
 
     INSERT INTO permissions (code, name, description, module, path, level)
     VALUES ('email_templates', 'Email Templates', 'Access to email template management', 'email', 'email_templates', 0)
-    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level
-    RETURNING id INTO email_templates_module_id;
+    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level;
+
+    SELECT id INTO email_templates_module_id FROM permissions WHERE code = 'email_templates';
 
     INSERT INTO permissions (code, name, description, module, path, level, parent_id)
     VALUES
@@ -138,28 +141,32 @@ BEGIN
     -- Main vote_show module
     INSERT INTO permissions (code, name, description, module, path, level)
     VALUES ('vote_show', 'Vote Show', 'Access to Vote Show module', 'vote_show', 'vote_show', 0)
-    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level
-    RETURNING id INTO vote_show_id;
+    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level;
+
+    SELECT id INTO vote_show_id FROM permissions WHERE code = 'vote_show';
 
     -- Dashboard page
     INSERT INTO permissions (code, name, description, module, path, level, parent_id)
     VALUES ('vote_show_dashboard_view', 'Dashboard - View', 'View Vote Show dashboard', 'vote_show', 'vote_show.dashboard.view', 2, vote_show_id)
-    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id
-    RETURNING id INTO vote_dashboard_id;
+    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id;
+
+    SELECT id INTO vote_dashboard_id FROM permissions WHERE code = 'vote_show_dashboard_view';
 
     -- Results page
     INSERT INTO permissions (code, name, description, module, path, level, parent_id)
     VALUES
         ('vote_show_results_view', 'Results - View', 'View voting results', 'vote_show', 'vote_show.results.view', 2, vote_show_id),
         ('vote_show_results_export', 'Results - Export', 'Export voting results', 'vote_show', 'vote_show.results.export', 2, vote_show_id)
-    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id
-    RETURNING id INTO vote_results_id;
+    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id;
+
+    SELECT id INTO vote_results_id FROM permissions WHERE code = 'vote_show_results_view';
 
     -- Admin page (has tabs)
     INSERT INTO permissions (code, name, description, module, path, level, parent_id)
     VALUES ('vote_show_admin_view', 'Admin - View', 'Access Vote Show admin panel', 'vote_show', 'vote_show.admin.view', 2, vote_show_id)
-    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id
-    RETURNING id INTO vote_admin_id;
+    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id;
+
+    SELECT id INTO vote_admin_id FROM permissions WHERE code = 'vote_show_admin_view';
 
     -- Admin > Settings tab
     INSERT INTO permissions (code, name, description, module, path, level, parent_id)
@@ -202,8 +209,9 @@ BEGIN
     VALUES
         ('vote_show_analytics_view', 'Analytics - View', 'View voting analytics', 'vote_show', 'vote_show.analytics.view', 2, vote_show_id),
         ('vote_show_analytics_export', 'Analytics - Export', 'Export analytics data', 'vote_show', 'vote_show.analytics.export', 2, vote_show_id)
-    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id
-    RETURNING id INTO vote_analytics_id;
+    ON CONFLICT (code) DO UPDATE SET path = EXCLUDED.path, level = EXCLUDED.level, parent_id = EXCLUDED.parent_id;
+
+    SELECT id INTO vote_analytics_id FROM permissions WHERE code = 'vote_show_analytics_view';
 
     RAISE NOTICE '✅ Vote Show granular permissions created';
 
