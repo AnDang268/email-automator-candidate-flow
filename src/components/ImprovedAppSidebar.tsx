@@ -11,10 +11,12 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { 
-  Home, Users, UserSearch, LogOut, Vote, Database, 
+import {
+  Home, Users, UserSearch, LogOut, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
-  Target, Zap
+  Target, Zap, Package, FileContract, Network as NetworkIcon,
+  FolderKanban, Calendar as CalendarIcon, ClipboardCheck,
+  Mail, Upload, Route, Wrench, TrendingUp, Star
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -96,6 +98,84 @@ const menuConfig = [
     ]
   },
   {
+    group: "Báo cáo & Phân tích",
+    items: [
+      {
+        title: "Analytics",
+        url: "/analytics",
+        icon: TrendingUp,
+        description: "Phân tích dữ liệu tổng quan",
+        permissionCheck: "viewAnalytics",
+      },
+      {
+        title: "Báo cáo đánh giá",
+        url: "/evaluation-report",
+        icon: ClipboardCheck,
+        description: "Báo cáo đánh giá ứng viên",
+        permissionCheck: "viewEvaluation",
+      }
+    ]
+  },
+  {
+    group: "Quản lý tài sản & Hạ tầng",
+    items: [
+      {
+        title: "Tài sản",
+        url: "/assets",
+        icon: Package,
+        description: "Quản lý tài sản công ty",
+        permissionCheck: "viewAssets",
+      },
+      {
+        title: "Hợp đồng",
+        url: "/contracts",
+        icon: FileContract,
+        description: "Quản lý hợp đồng",
+        permissionCheck: "viewContracts",
+      },
+      {
+        title: "Hạ tầng mạng",
+        url: "/network",
+        icon: NetworkIcon,
+        description: "Quản lý hạ tầng mạng",
+        permissionCheck: "viewNetwork",
+      },
+      {
+        title: "Tài nguyên người dùng",
+        url: "/user-resources",
+        icon: FolderKanban,
+        description: "Quản lý tài nguyên",
+        permissionCheck: "viewUserResources",
+      }
+    ]
+  },
+  {
+    group: "Lịch & Phỏng vấn",
+    items: [
+      {
+        title: "Lịch",
+        url: "/calendar",
+        icon: CalendarIcon,
+        description: "Quản lý lịch làm việc",
+        permissionCheck: "viewCalendar",
+      },
+      {
+        title: "Phỏng vấn của tôi",
+        url: "/my-interviews",
+        icon: Users,
+        description: "Lịch phỏng vấn cá nhân",
+        permissionCheck: "always", // Always visible for authenticated users
+      },
+      {
+        title: "Đánh giá",
+        url: "/evaluations",
+        icon: Star,
+        description: "Đánh giá ứng viên",
+        permissionCheck: "viewEvaluation",
+      }
+    ]
+  },
+  {
     group: "Quản trị hệ thống",
     items: [
       {
@@ -111,6 +191,34 @@ const menuConfig = [
         icon: Database,
         description: "Quản lý danh mục",
         permissionCheck: "viewMasterData",
+      },
+      {
+        title: "System Admin",
+        url: "/system-admin",
+        icon: Wrench,
+        description: "Quản trị hệ thống nâng cao",
+        permissionCheck: "accessAdminFeatures",
+      },
+      {
+        title: "Cấu hình Email",
+        url: "/email-config",
+        icon: Mail,
+        description: "Cấu hình gửi email",
+        permissionCheck: "accessAdminFeatures",
+      },
+      {
+        title: "Cấu hình Import",
+        url: "/import-config-setup",
+        icon: Upload,
+        description: "Cấu hình import dữ liệu",
+        permissionCheck: "accessAdminFeatures",
+      },
+      {
+        title: "Routing Templates",
+        url: "/routing-templates",
+        icon: Route,
+        description: "Quản lý routing templates",
+        permissionCheck: "viewRoutingTemplates",
       }
     ]
   }

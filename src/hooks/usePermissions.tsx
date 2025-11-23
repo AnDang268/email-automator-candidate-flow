@@ -409,7 +409,12 @@ export const usePermissions = () => {
 
   // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
   const can = useMemo(
-    () => ({
+    () => {
+      // ⭐ SUPER ADMIN BYPASS: Only for CRITICAL functions (Users, System)
+      // Other features: super_admin must manually enable for cleaner UI
+      const isSuperAdmin = profile?.role_code === 'super_admin';
+
+      return {
       // Candidates
       viewCandidates: () => permissions?.candidates?.view || false,
       addCandidate: () => permissions?.candidates?.add || false,
@@ -426,11 +431,11 @@ export const usePermissions = () => {
       changeStatus: () => permissions?.applications?.status_change || false,
 
       // Users
-      viewUsers: () => permissions?.users?.view || false,
-      addUser: () => permissions?.users?.add || false,
-      editUser: () => permissions?.users?.edit || false,
-      deleteUser: () => permissions?.users?.delete || false,
-      changeRole: () => permissions?.users?.role_change || false,
+      viewUsers: () => isSuperAdmin || permissions?.users?.view || false,
+      addUser: () => isSuperAdmin || permissions?.users?.add || false,
+      editUser: () => isSuperAdmin || permissions?.users?.edit || false,
+      deleteUser: () => isSuperAdmin || permissions?.users?.delete || false,
+      changeRole: () => isSuperAdmin || permissions?.users?.role_change || false,
 
       // Email Templates
       viewEmailTemplates: () => permissions?.email_templates?.view || false,
@@ -453,7 +458,7 @@ export const usePermissions = () => {
 
       // System
       systemBackup: () => permissions?.system?.backup || false,
-      systemSettings: () => permissions?.system?.settings || false,
+      systemSettings: () => isSuperAdmin || permissions?.system?.settings || false,
       viewWorkflow: () => permissions?.system?.view || false,
       viewEmailAutomation: () => permissions?.email_templates?.view || false,
 
@@ -660,7 +665,8 @@ export const usePermissions = () => {
       canAccessMasterData: () => can.viewMasterData(),
       canAccessMigrations: () => can.viewMigrations(),
       canAccessSystemDebug: () => can.viewSystemDebug(),
-    }),
+    };
+    },
     [permissions, profile],
   );
 
