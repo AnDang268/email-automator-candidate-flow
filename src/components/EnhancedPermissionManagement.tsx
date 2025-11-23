@@ -169,8 +169,6 @@ const EnhancedPermissionManagement: React.FC = () => {
     calendar: 'Lịch',
     routing_templates: 'Routing Templates',
     master_data: 'Master Data',
-    google_sheets: 'Google Sheets',
-    excel_import: 'Excel Import',
     migrations: 'Migrations',
     system_debug: 'System Debug',
   };
@@ -332,7 +330,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       const defaultCategories = [
         // Modules without granular permissions (will show in basic table)
         'users', 'email_logs', 'reports', 'talent_pool', 'system',
-        'google_sheets', 'excel_import', 'migrations', 'system_debug',
+        'migrations', 'system_debug',
 
         // Modules with granular permissions (will NOT show in basic table)
         'vote_show', 'candidates', 'applications', 'email_templates',

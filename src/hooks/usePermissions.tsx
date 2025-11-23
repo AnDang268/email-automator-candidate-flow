@@ -91,8 +91,6 @@ export interface UserPermissions {
   routing_templates?: Permission;
   // Additional admin resource types
   master_data?: Permission;
-  google_sheets?: Permission;
-  excel_import?: Permission;
   migrations?: Permission;
   system_debug?: Permission;
 }
@@ -287,18 +285,6 @@ export const usePermissions = () => {
         add: isAdmin,
         edit: isAdmin,
         delete: isAdmin,
-      },
-      google_sheets: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin,
-        edit: isAdmin,
-        delete: isAdmin,
-      },
-      excel_import: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin,
-        edit: isAdmin,
-        delete: false, // No delete for imports
       },
       migrations: {
         view: false, // Must be explicitly enabled in database
@@ -663,14 +649,6 @@ export const usePermissions = () => {
       editMasterData: () => permissions?.master_data?.edit || false,
       deleteMasterData: () => permissions?.master_data?.delete || false,
 
-      // Google Sheets
-      viewGoogleSheets: () => permissions?.google_sheets?.view || false,
-      editGoogleSheets: () => permissions?.google_sheets?.edit || false,
-
-      // Excel Import
-      viewExcelImport: () => permissions?.excel_import?.view || false,
-      addExcelImport: () => permissions?.excel_import?.add || false,
-
       // Migrations
       viewMigrations: () => permissions?.migrations?.view || false,
       runMigrations: () => permissions?.migrations?.edit || false,
@@ -680,8 +658,6 @@ export const usePermissions = () => {
 
       // Additional access checks
       canAccessMasterData: () => can.viewMasterData(),
-      canAccessGoogleSheets: () => can.viewGoogleSheets(),
-      canAccessExcelImport: () => can.viewExcelImport(),
       canAccessMigrations: () => can.viewMigrations(),
       canAccessSystemDebug: () => can.viewSystemDebug(),
     }),
@@ -721,7 +697,6 @@ export const getPermissionCategories = (): string[] => {
     'talent_pool',
     'system',
     'vote_show',
-    'email_automation',
     'assets',
     'contracts',
     'network',
@@ -731,8 +706,6 @@ export const getPermissionCategories = (): string[] => {
     'calendar',
     'routing_templates',
     'master_data',
-    'google_sheets',
-    'excel_import',
     'migrations',
     'system_debug',
   ];

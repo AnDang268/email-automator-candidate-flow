@@ -244,8 +244,6 @@ export function ImprovedAppSidebar() {
         viewCalendar: can.viewCalendar,
         viewRoutingTemplates: can.viewRoutingTemplates,
         viewMasterData: can.viewMasterData,
-        viewGoogleSheets: can.viewGoogleSheets,
-        viewExcelImport: can.viewExcelImport,
         viewMigrations: can.viewMigrations,
         viewSystemDebug: can.viewSystemDebug,
 
