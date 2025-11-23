@@ -253,37 +253,6 @@ export function ScheduledEmailManagement() {
 
   return (
     <div className="space-y-6">
-      {/* Statistics Cards */}
-      {statistics && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <StatsCard
-            title="Tổng email đã đặt"
-            value={statistics.total_scheduled}
-            icon={<Mail className="h-4 w-4" />}
-            description="Tất cả email trong hệ thống"
-          />
-          <StatsCard
-            title="Đã gửi thành công"
-            value={statistics.total_sent}
-            icon={<CheckCircle2 className="h-4 w-4 text-green-600" />}
-            description={`Tỷ lệ thành công: ${statistics.success_rate}%`}
-            trend={statistics.success_rate >= 80 ? "up" : "down"}
-          />
-          <StatsCard
-            title="Đang chờ gửi"
-            value={statistics.total_pending}
-            icon={<Clock className="h-4 w-4 text-yellow-600" />}
-            description="Email sẽ được gửi"
-          />
-          <StatsCard
-            title="Gửi 24h qua"
-            value={statistics.last_24h_sent}
-            icon={<TrendingUp className="h-4 w-4 text-blue-600" />}
-            description={`7 ngày: ${statistics.last_7d_sent} | 30 ngày: ${statistics.last_30d_sent}`}
-          />
-        </div>
-      )}
-
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <Input
