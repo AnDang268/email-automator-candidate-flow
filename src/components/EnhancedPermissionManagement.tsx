@@ -317,16 +317,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   // Extract permission categories from roles data
   useEffect(() => {
     if (roles.length > 0) {
-      const allCategories = new Set<string>();
-
-      // Collect all permission keys from all roles
-      roles.forEach(role => {
-        if (role.permissions && typeof role.permissions === 'object') {
-          Object.keys(role.permissions).forEach(key => allCategories.add(key));
-        }
-      });
-
-      // Add default categories if not present
+      // ONLY use approved default categories (ignore old/unused permissions from database)
       const defaultCategories = [
         // Modules without granular permissions (will show in basic table)
         'users', 'email_logs', 'reports', 'talent_pool', 'system',
@@ -337,10 +328,9 @@ const EnhancedPermissionManagement: React.FC = () => {
         'assets', 'contracts', 'analytics', 'calendar', 'network',
         'user_resources', 'evaluation', 'routing_templates', 'master_data'
       ];
-      defaultCategories.forEach(cat => allCategories.add(cat));
 
       // Convert to array with labels
-      const categories = Array.from(allCategories)
+      const categories = defaultCategories
         .sort((a, b) => a.localeCompare(b))
         .map(key => ({
           key,
