@@ -24,6 +24,12 @@ COMMENT ON COLUMN permissions.path IS 'Dot-separated path like "vote_show.admin.
 COMMENT ON COLUMN permissions.level IS 'Depth level: 0=module, 1=page, 2=tab, 3=action';
 COMMENT ON COLUMN permissions.metadata IS 'Additional metadata like display_order, icon, etc.';
 
+-- Add granted column to role_permissions for explicit grant/deny support
+ALTER TABLE role_permissions
+ADD COLUMN IF NOT EXISTS granted BOOLEAN DEFAULT true;
+
+COMMENT ON COLUMN role_permissions.granted IS 'true = granted, false = explicitly denied';
+
 -- =============================================================================
 -- 2. Create performance indexes
 -- =============================================================================
@@ -37,7 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_permissions_parent_id ON permissions(parent_id);
 -- Index for module filtering
 CREATE INDEX IF NOT EXISTS idx_permissions_module ON permissions(module);
 
--- Composite index for role_permissions lookups
+-- Composite index for role_permissions lookups (only granted permissions)
 CREATE INDEX IF NOT EXISTS idx_role_permissions_lookup
 ON role_permissions(role_id, permission_id)
 WHERE granted = true;
