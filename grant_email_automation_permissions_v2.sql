@@ -60,22 +60,22 @@ BEGIN
 
         RAISE NOTICE '✅ Granted view/add/edit email_automation permissions to hr_admin';
     END IF;
+
+    RAISE NOTICE '';
+    RAISE NOTICE '✅ Email automation permissions granted successfully!';
+    RAISE NOTICE '📋 Permissions added:';
+    RAISE NOTICE '   - email_automation_view (View scheduled emails tab)';
+    RAISE NOTICE '   - email_automation_add (Schedule button)';
+    RAISE NOTICE '   - email_automation_edit (Edit/Trigger emails)';
+    RAISE NOTICE '   - email_automation_delete (Cancel/Delete emails)';
+    RAISE NOTICE '   - email_automation_worker (Worker Settings tab)';
+    RAISE NOTICE '';
+    RAISE NOTICE '👥 Roles updated:';
+    RAISE NOTICE '   - super_admin: ALL permissions';
+    RAISE NOTICE '   - hr_admin: view/add/edit (NO delete, NO worker)';
 END $$;
 
--- Step 3: Verify the assignments
-SELECT
-    r.code as role_code,
-    r.name as role_name,
-    p.code as permission_code,
-    p.name as permission_name,
-    p.module
-FROM role_permissions rp
-JOIN roles r ON r.id = rp.role_id
-JOIN permissions p ON p.id = rp.permission_id
-WHERE p.module = 'email_automation'
-ORDER BY r.code, p.code;
-
--- Step 4: ALSO update JSONB permissions for backward compatibility
+-- Step 3: ALSO update JSONB permissions for backward compatibility
 UPDATE roles
 SET permissions = jsonb_set(
   COALESCE(permissions, '{}'::jsonb),
@@ -101,14 +101,15 @@ SET permissions = jsonb_set(
 )
 WHERE code IN ('hr_admin', 'super_admin');
 
-RAISE NOTICE '✅ Email automation permissions granted successfully!';
-RAISE NOTICE '📋 Permissions added:';
-RAISE NOTICE '   - email_automation_view (View scheduled emails tab)';
-RAISE NOTICE '   - email_automation_add (Schedule button)';
-RAISE NOTICE '   - email_automation_edit (Edit/Trigger emails)';
-RAISE NOTICE '   - email_automation_delete (Cancel/Delete emails)';
-RAISE NOTICE '   - email_automation_worker (Worker Settings tab)';
-RAISE NOTICE '';
-RAISE NOTICE '👥 Roles updated:';
-RAISE NOTICE '   - super_admin: ALL permissions';
-RAISE NOTICE '   - hr_admin: view/add/edit (NO delete, NO worker)';
+-- Step 4: Verify the assignments
+SELECT
+    r.code as role_code,
+    r.name as role_name,
+    p.code as permission_code,
+    p.name as permission_name,
+    p.module
+FROM role_permissions rp
+JOIN roles r ON r.id = rp.role_id
+JOIN permissions p ON p.id = rp.permission_id
+WHERE p.module = 'email_automation'
+ORDER BY r.code, p.code;
