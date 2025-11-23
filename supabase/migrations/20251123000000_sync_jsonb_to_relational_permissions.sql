@@ -122,7 +122,7 @@ DECLARE
     perm_key text;
     perm_actions jsonb;
     action_key text;
-    action_value boolean;
+    action_value text;
     perm_code text;
     perm_id uuid;
     synced_count integer := 0;
@@ -143,26 +143,33 @@ BEGIN
             IF jsonb_typeof(perm_actions) = 'object' THEN
                 -- Loop through each action for this resource
                 FOR action_key IN SELECT jsonb_object_keys(perm_actions) LOOP
-                    action_value := (perm_actions->>action_key)::boolean;
+                    -- Get the value as text first
+                    action_value := perm_actions->>action_key;
 
-                    -- Skip if action is nested object (for granular permissions)
-                    IF action_value IS NOT NULL AND action_value = true THEN
-                        -- Construct permission code
-                        perm_code := perm_key || '_' || action_key;
+                    -- Only process if it's a boolean value (not a nested object)
+                    IF action_value IN ('true', 'false') THEN
+                        -- Only insert if value is true
+                        IF action_value = 'true' THEN
+                            -- Construct permission code
+                            perm_code := perm_key || '_' || action_key;
 
-                        -- Get permission ID
-                        SELECT id INTO perm_id FROM permissions WHERE code = perm_code;
+                            -- Get permission ID
+                            SELECT id INTO perm_id FROM permissions WHERE code = perm_code;
 
-                        IF perm_id IS NOT NULL THEN
-                            -- Insert into role_permissions
-                            INSERT INTO role_permissions (role_id, permission_id)
-                            VALUES (role_record.id, perm_id)
-                            ON CONFLICT (role_id, permission_id) DO NOTHING;
+                            IF perm_id IS NOT NULL THEN
+                                -- Insert into role_permissions
+                                INSERT INTO role_permissions (role_id, permission_id)
+                                VALUES (role_record.id, perm_id)
+                                ON CONFLICT (role_id, permission_id) DO NOTHING;
 
-                            synced_count := synced_count + 1;
-                        ELSE
-                            RAISE NOTICE 'Permission not found: % (skipping)', perm_code;
+                                synced_count := synced_count + 1;
+                            ELSE
+                                RAISE NOTICE 'Permission not found: % (skipping)', perm_code;
+                            END IF;
                         END IF;
+                    ELSE
+                        -- This is a nested object (like vote_show.dashboard), skip it
+                        RAISE NOTICE 'Skipping nested object: %.%', perm_key, action_key;
                     END IF;
                 END LOOP;
             END IF;
@@ -196,7 +203,7 @@ DECLARE
     perm_key text;
     perm_actions jsonb;
     action_key text;
-    action_value boolean;
+    action_value text;
     perm_code text;
     perm_id uuid;
 BEGIN
@@ -210,17 +217,21 @@ BEGIN
 
             IF jsonb_typeof(perm_actions) = 'object' THEN
                 FOR action_key IN SELECT jsonb_object_keys(perm_actions) LOOP
-                    action_value := (perm_actions->>action_key)::boolean;
+                    -- Get value as text first
+                    action_value := perm_actions->>action_key;
 
-                    IF action_value IS NOT NULL AND action_value = true THEN
-                        perm_code := perm_key || '_' || action_key;
+                    -- Only process boolean values (skip nested objects)
+                    IF action_value IN ('true', 'false') THEN
+                        IF action_value = 'true' THEN
+                            perm_code := perm_key || '_' || action_key;
 
-                        SELECT id INTO perm_id FROM permissions WHERE code = perm_code;
+                            SELECT id INTO perm_id FROM permissions WHERE code = perm_code;
 
-                        IF perm_id IS NOT NULL THEN
-                            INSERT INTO role_permissions (role_id, permission_id)
-                            VALUES (NEW.id, perm_id)
-                            ON CONFLICT (role_id, permission_id) DO NOTHING;
+                            IF perm_id IS NOT NULL THEN
+                                INSERT INTO role_permissions (role_id, permission_id)
+                                VALUES (NEW.id, perm_id)
+                                ON CONFLICT (role_id, permission_id) DO NOTHING;
+                            END IF;
                         END IF;
                     END IF;
                 END LOOP;

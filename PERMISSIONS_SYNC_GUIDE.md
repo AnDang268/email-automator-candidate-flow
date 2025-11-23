@@ -81,7 +81,7 @@ After applying the migrations:
 
 ## Permission Structure
 
-### Resource-Based Permissions (Flat)
+### Resource-Based Permissions (Flat) - SYNCED to Relational Tables
 ```json
 {
   "candidates": {"view": true, "add": true, "edit": true, "delete": true},
@@ -89,7 +89,9 @@ After applying the migrations:
 }
 ```
 
-### Granular Permissions (Nested - Vote Show)
+These simple permissions are automatically synced to the `role_permissions` table.
+
+### Granular Permissions (Nested - Vote Show) - JSONB ONLY
 ```json
 {
   "vote_show": {
@@ -107,6 +109,12 @@ After applying the migrations:
   }
 }
 ```
+
+**Important Notes**:
+- **Nested permissions** (like `vote_show.dashboard.view`, `vote_show.admin.judges.add`) remain **JSONB-only**
+- The sync function **skips nested objects** to avoid complexity
+- These granular permissions are checked using the `can.check('vote_show.dashboard.view')` method in `usePermissions.tsx`
+- Only the top-level boolean values (like `vote_show.view`) are synced to relational tables
 
 ## Role Permission Defaults
 
