@@ -409,53 +409,57 @@ export const usePermissions = () => {
 
   // Helper functions for common permission checks - MEMOIZED to prevent infinite re-renders
   const can = useMemo(
-    () => ({
+    () => {
+      // ⭐ SUPER ADMIN BYPASS: super_admin has ALL permissions automatically
+      const isSuperAdmin = profile?.role_code === 'super_admin';
+
+      return {
       // Candidates
-      viewCandidates: () => permissions?.candidates?.view || false,
-      addCandidate: () => permissions?.candidates?.add || false,
-      editCandidate: () => permissions?.candidates?.edit || false,
-      deleteCandidate: () => permissions?.candidates?.delete || false,
-      exportCandidates: () => permissions?.candidates?.export || false,
-      importCandidates: () => permissions?.candidates?.import || false,
+      viewCandidates: () => isSuperAdmin || permissions?.candidates?.view || false,
+      addCandidate: () => isSuperAdmin || permissions?.candidates?.add || false,
+      editCandidate: () => isSuperAdmin || permissions?.candidates?.edit || false,
+      deleteCandidate: () => isSuperAdmin || permissions?.candidates?.delete || false,
+      exportCandidates: () => isSuperAdmin || permissions?.candidates?.export || false,
+      importCandidates: () => isSuperAdmin || permissions?.candidates?.import || false,
 
       // Applications
-      viewApplications: () => permissions?.applications?.view || false,
-      addApplication: () => permissions?.applications?.add || false,
-      editApplication: () => permissions?.applications?.edit || false,
-      deleteApplication: () => permissions?.applications?.delete || false,
-      changeStatus: () => permissions?.applications?.status_change || false,
+      viewApplications: () => isSuperAdmin || permissions?.applications?.view || false,
+      addApplication: () => isSuperAdmin || permissions?.applications?.add || false,
+      editApplication: () => isSuperAdmin || permissions?.applications?.edit || false,
+      deleteApplication: () => isSuperAdmin || permissions?.applications?.delete || false,
+      changeStatus: () => isSuperAdmin || permissions?.applications?.status_change || false,
 
       // Users
-      viewUsers: () => permissions?.users?.view || false,
-      addUser: () => permissions?.users?.add || false,
-      editUser: () => permissions?.users?.edit || false,
-      deleteUser: () => permissions?.users?.delete || false,
-      changeRole: () => permissions?.users?.role_change || false,
+      viewUsers: () => isSuperAdmin || permissions?.users?.view || false,
+      addUser: () => isSuperAdmin || permissions?.users?.add || false,
+      editUser: () => isSuperAdmin || permissions?.users?.edit || false,
+      deleteUser: () => isSuperAdmin || permissions?.users?.delete || false,
+      changeRole: () => isSuperAdmin || permissions?.users?.role_change || false,
 
       // Email Templates
-      viewEmailTemplates: () => permissions?.email_templates?.view || false,
-      addEmailTemplate: () => permissions?.email_templates?.add || false,
-      editEmailTemplate: () => permissions?.email_templates?.edit || false,
-      deleteEmailTemplate: () => permissions?.email_templates?.delete || false,
+      viewEmailTemplates: () => isSuperAdmin || permissions?.email_templates?.view || false,
+      addEmailTemplate: () => isSuperAdmin || permissions?.email_templates?.add || false,
+      editEmailTemplate: () => isSuperAdmin || permissions?.email_templates?.edit || false,
+      deleteEmailTemplate: () => isSuperAdmin || permissions?.email_templates?.delete || false,
 
       // Email Logs
-      viewEmailLogs: () => permissions?.email_logs?.view || false,
+      viewEmailLogs: () => isSuperAdmin || permissions?.email_logs?.view || false,
 
       // Reports
-      viewReports: () => permissions?.reports?.view || false,
-      exportReports: () => permissions?.reports?.export || false,
+      viewReports: () => isSuperAdmin || permissions?.reports?.view || false,
+      exportReports: () => isSuperAdmin || permissions?.reports?.export || false,
 
       // Talent Pool
-      viewTalentPool: () => permissions?.talent_pool?.view || false,
-      addToTalentPool: () => permissions?.talent_pool?.add || false,
-      editTalentPool: () => permissions?.talent_pool?.edit || false,
-      deleteFromTalentPool: () => permissions?.talent_pool?.delete || false,
+      viewTalentPool: () => isSuperAdmin || permissions?.talent_pool?.view || false,
+      addToTalentPool: () => isSuperAdmin || permissions?.talent_pool?.add || false,
+      editTalentPool: () => isSuperAdmin || permissions?.talent_pool?.edit || false,
+      deleteFromTalentPool: () => isSuperAdmin || permissions?.talent_pool?.delete || false,
 
       // System
-      systemBackup: () => permissions?.system?.backup || false,
-      systemSettings: () => permissions?.system?.settings || false,
-      viewWorkflow: () => permissions?.system?.view || false,
-      viewEmailAutomation: () => permissions?.email_templates?.view || false,
+      systemBackup: () => isSuperAdmin || permissions?.system?.backup || false,
+      systemSettings: () => isSuperAdmin || permissions?.system?.settings || false,
+      viewWorkflow: () => isSuperAdmin || permissions?.system?.view || false,
+      viewEmailAutomation: () => isSuperAdmin || permissions?.email_templates?.view || false,
 
       // Special checks
       editAcceptedApplication: () => {
@@ -509,16 +513,19 @@ export const usePermissions = () => {
       },
 
       // Vote Show specific permission methods (backward compatible)
-      canViewVoteShow: () => permissions?.vote_show?.view || false,
-      canAddVoteContent: () => permissions?.vote_show?.add || false,
-      canEditVoteContent: () => permissions?.vote_show?.edit || false,
-      canDeleteVoteContent: () => permissions?.vote_show?.delete || false,
+      canViewVoteShow: () => isSuperAdmin || permissions?.vote_show?.view || false,
+      canAddVoteContent: () => isSuperAdmin || permissions?.vote_show?.add || false,
+      canEditVoteContent: () => isSuperAdmin || permissions?.vote_show?.edit || false,
+      canDeleteVoteContent: () => isSuperAdmin || permissions?.vote_show?.delete || false,
 
       // Dynamic permission checker - NO HARDCODE
       // Usage: can.check('vote_show.dashboard.view')
       //        can.check('vote_show.admin.judges.add')
       //        can.check('assets.list.view')
       check: (path: string): boolean => {
+        // ⭐ SUPER ADMIN BYPASS: always return true
+        if (isSuperAdmin) return true;
+
         if (!permissions) return false;
 
         const parts = path.split('.');
@@ -578,59 +585,59 @@ export const usePermissions = () => {
       },
 
       // Email Automation
-      viewEmailAutomation: () => permissions?.email_automation?.view || false,
-      addEmailAutomation: () => permissions?.email_automation?.add || false,
-      editEmailAutomation: () => permissions?.email_automation?.edit || false,
-      deleteEmailAutomation: () => permissions?.email_automation?.delete || false,
+      viewEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.view || false,
+      addEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.add || false,
+      editEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.edit || false,
+      deleteEmailAutomation: () => isSuperAdmin || permissions?.email_automation?.delete || false,
 
       // Assets
-      viewAssets: () => permissions?.assets?.view || false,
-      addAsset: () => permissions?.assets?.add || false,
-      editAsset: () => permissions?.assets?.edit || false,
-      deleteAsset: () => permissions?.assets?.delete || false,
-      exportAssets: () => permissions?.assets?.export || false,
+      viewAssets: () => isSuperAdmin || permissions?.assets?.view || false,
+      addAsset: () => isSuperAdmin || permissions?.assets?.add || false,
+      editAsset: () => isSuperAdmin || permissions?.assets?.edit || false,
+      deleteAsset: () => isSuperAdmin || permissions?.assets?.delete || false,
+      exportAssets: () => isSuperAdmin || permissions?.assets?.export || false,
 
       // Contracts
-      viewContracts: () => permissions?.contracts?.view || false,
-      addContract: () => permissions?.contracts?.add || false,
-      editContract: () => permissions?.contracts?.edit || false,
-      deleteContract: () => permissions?.contracts?.delete || false,
-      exportContracts: () => permissions?.contracts?.export || false,
+      viewContracts: () => isSuperAdmin || permissions?.contracts?.view || false,
+      addContract: () => isSuperAdmin || permissions?.contracts?.add || false,
+      editContract: () => isSuperAdmin || permissions?.contracts?.edit || false,
+      deleteContract: () => isSuperAdmin || permissions?.contracts?.delete || false,
+      exportContracts: () => isSuperAdmin || permissions?.contracts?.export || false,
 
       // Network
-      viewNetwork: () => permissions?.network?.view || false,
-      addNetwork: () => permissions?.network?.add || false,
-      editNetwork: () => permissions?.network?.edit || false,
-      deleteNetwork: () => permissions?.network?.delete || false,
+      viewNetwork: () => isSuperAdmin || permissions?.network?.view || false,
+      addNetwork: () => isSuperAdmin || permissions?.network?.add || false,
+      editNetwork: () => isSuperAdmin || permissions?.network?.edit || false,
+      deleteNetwork: () => isSuperAdmin || permissions?.network?.delete || false,
 
       // User Resources
-      viewUserResources: () => permissions?.user_resources?.view || false,
-      addUserResource: () => permissions?.user_resources?.add || false,
-      editUserResource: () => permissions?.user_resources?.edit || false,
-      deleteUserResource: () => permissions?.user_resources?.delete || false,
+      viewUserResources: () => isSuperAdmin || permissions?.user_resources?.view || false,
+      addUserResource: () => isSuperAdmin || permissions?.user_resources?.add || false,
+      editUserResource: () => isSuperAdmin || permissions?.user_resources?.edit || false,
+      deleteUserResource: () => isSuperAdmin || permissions?.user_resources?.delete || false,
 
       // Analytics
-      viewAnalytics: () => permissions?.analytics?.view || false,
-      exportAnalytics: () => permissions?.analytics?.export || false,
+      viewAnalytics: () => isSuperAdmin || permissions?.analytics?.view || false,
+      exportAnalytics: () => isSuperAdmin || permissions?.analytics?.export || false,
 
       // Evaluation
-      viewEvaluation: () => permissions?.evaluation?.view || false,
-      addEvaluation: () => permissions?.evaluation?.add || false,
-      editEvaluation: () => permissions?.evaluation?.edit || false,
-      deleteEvaluation: () => permissions?.evaluation?.delete || false,
-      exportEvaluation: () => permissions?.evaluation?.export || false,
+      viewEvaluation: () => isSuperAdmin || permissions?.evaluation?.view || false,
+      addEvaluation: () => isSuperAdmin || permissions?.evaluation?.add || false,
+      editEvaluation: () => isSuperAdmin || permissions?.evaluation?.edit || false,
+      deleteEvaluation: () => isSuperAdmin || permissions?.evaluation?.delete || false,
+      exportEvaluation: () => isSuperAdmin || permissions?.evaluation?.export || false,
 
       // Calendar
-      viewCalendar: () => permissions?.calendar?.view || false,
-      addCalendarEvent: () => permissions?.calendar?.add || false,
-      editCalendarEvent: () => permissions?.calendar?.edit || false,
-      deleteCalendarEvent: () => permissions?.calendar?.delete || false,
+      viewCalendar: () => isSuperAdmin || permissions?.calendar?.view || false,
+      addCalendarEvent: () => isSuperAdmin || permissions?.calendar?.add || false,
+      editCalendarEvent: () => isSuperAdmin || permissions?.calendar?.edit || false,
+      deleteCalendarEvent: () => isSuperAdmin || permissions?.calendar?.delete || false,
 
       // Routing Templates
-      viewRoutingTemplates: () => permissions?.routing_templates?.view || false,
-      addRoutingTemplate: () => permissions?.routing_templates?.add || false,
-      editRoutingTemplate: () => permissions?.routing_templates?.edit || false,
-      deleteRoutingTemplate: () => permissions?.routing_templates?.delete || false,
+      viewRoutingTemplates: () => isSuperAdmin || permissions?.routing_templates?.view || false,
+      addRoutingTemplate: () => isSuperAdmin || permissions?.routing_templates?.add || false,
+      editRoutingTemplate: () => isSuperAdmin || permissions?.routing_templates?.edit || false,
+      deleteRoutingTemplate: () => isSuperAdmin || permissions?.routing_templates?.delete || false,
 
       // Access checks for new screens
       canAccessEmailAutomation: () => can.viewEmailAutomation(),
@@ -644,23 +651,24 @@ export const usePermissions = () => {
       canAccessRoutingTemplates: () => can.viewRoutingTemplates(),
 
       // Master Data
-      viewMasterData: () => permissions?.master_data?.view || false,
-      addMasterData: () => permissions?.master_data?.add || false,
-      editMasterData: () => permissions?.master_data?.edit || false,
-      deleteMasterData: () => permissions?.master_data?.delete || false,
+      viewMasterData: () => isSuperAdmin || permissions?.master_data?.view || false,
+      addMasterData: () => isSuperAdmin || permissions?.master_data?.add || false,
+      editMasterData: () => isSuperAdmin || permissions?.master_data?.edit || false,
+      deleteMasterData: () => isSuperAdmin || permissions?.master_data?.delete || false,
 
       // Migrations
-      viewMigrations: () => permissions?.migrations?.view || false,
-      runMigrations: () => permissions?.migrations?.edit || false,
+      viewMigrations: () => isSuperAdmin || permissions?.migrations?.view || false,
+      runMigrations: () => isSuperAdmin || permissions?.migrations?.edit || false,
 
       // System Debug
-      viewSystemDebug: () => permissions?.system_debug?.view || false,
+      viewSystemDebug: () => isSuperAdmin || permissions?.system_debug?.view || false,
 
       // Additional access checks
       canAccessMasterData: () => can.viewMasterData(),
       canAccessMigrations: () => can.viewMigrations(),
       canAccessSystemDebug: () => can.viewSystemDebug(),
-    }),
+    };
+    },
     [permissions, profile],
   );
 
