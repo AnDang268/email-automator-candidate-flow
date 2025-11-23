@@ -432,7 +432,7 @@ export class ScheduledEmailService {
   }
 
   /**
-   * Manually trigger sending of a scheduled email (for testing)
+   * Manually trigger sending of a scheduled email immediately
    */
   static async triggerSend(id: string): Promise<{
     success: boolean;
@@ -441,25 +441,62 @@ export class ScheduledEmailService {
     try {
       console.log('🚀 Manually triggering email send:', id);
 
-      // Update scheduled time to now
-      const { error } = await supabase
+      // Get the scheduled email details
+      const { data: email, error: fetchError } = await supabase
         .from('notification_queue')
-        .update({ scheduled_send_time: new Date().toISOString() })
+        .select('*')
         .eq('id', id)
-        .eq('status', 'PENDING');
+        .eq('status', 'PENDING')
+        .single();
 
-      if (error) {
-        return { success: false, error: error.message };
+      if (fetchError || !email) {
+        return { success: false, error: 'Email không tồn tại hoặc đã được gửi' };
       }
 
-      console.log('✅ Email scheduled for immediate sending');
-      return {
-        success: true,
-      };
+      // Import UnifiedEmailService dynamically
+      const { UnifiedEmailService } = await import('./unifiedEmailService');
+
+      // Send email immediately
+      console.log(`📧 Sending email to ${email.recipient_email}...`);
+      const result = await UnifiedEmailService.sendUnifiedEmail({
+        to: email.recipient_email,
+        candidateName: email.recipient_name,
+        templateCode: email.template_code,
+        variables: email.template_variables || {},
+      });
+
+      if (result.success) {
+        // Mark as sent
+        await supabase
+          .from('notification_queue')
+          .update({
+            status: 'SENT',
+            sent_at: new Date().toISOString(),
+          })
+          .eq('id', id);
+
+        console.log('✅ Email sent successfully');
+        return { success: true };
+      } else {
+        // Mark as failed
+        await supabase
+          .from('notification_queue')
+          .update({
+            status: 'FAILED',
+            error_message: result.message || 'Unknown error',
+            retry_count: (email.retry_count || 0) + 1,
+          })
+          .eq('id', id);
+
+        return { success: false, error: result.message || 'Failed to send email' };
+      }
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('❌ Error triggering send:', errorMessage);
+
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: errorMessage
       };
     }
   }
