@@ -320,7 +320,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       // ONLY use approved default categories (ignore old/unused permissions from database)
       const defaultCategories = [
         // Modules without granular permissions (will show in basic table)
-        'users', 'email_logs', 'reports', 'talent_pool', 'system',
+        'users', 'email_logs', 'email_automation', 'reports', 'talent_pool', 'system',
         'migrations', 'system_debug',
 
         // Modules with granular permissions (will NOT show in basic table)
