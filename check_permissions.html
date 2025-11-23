@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Check Permissions</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .success { color: green; }
+        .error { color: red; }
+        .warning { color: orange; }
+        pre { background: #f5f5f5; padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Permission Checker</h1>
+    <button onclick="checkPerms()">Check Permissions</button>
+    <div id="result"></div>
+    
+    <script>
+        function checkPerms() {
+            const perms = localStorage.getItem('userPermissions');
+            const result = document.getElementById('result');
+            
+            if (!perms) {
+                result.innerHTML = '<p class="error">❌ Không tìm thấy permissions trong localStorage</p><p>→ Cần logout và login lại!</p>';
+                return;
+            }
+            
+            try {
+                const permissions = JSON.parse(perms);
+                let html = '<h2>📋 Current Permissions:</h2>';
+                html += '<pre>' + JSON.stringify(permissions, null, 2) + '</pre>';
+                
+                html += '<h2>✅ Email Automation Check:</h2>';
+                if (permissions.email_automation) {
+                    html += '<ul>';
+                    html += '<li class="' + (permissions.email_automation.view ? 'success' : 'error') + '">view: ' + permissions.email_automation.view + (permissions.email_automation.view ? ' ✅' : ' ❌ → Không thấy tab') + '</li>';
+                    html += '<li class="' + (permissions.email_automation.add ? 'success' : 'error') + '">add: ' + permissions.email_automation.add + (permissions.email_automation.add ? ' ✅' : ' ❌ → Không thấy nút') + '</li>';
+                    html += '<li class="' + (permissions.email_automation.edit ? 'success' : 'error') + '">edit: ' + permissions.email_automation.edit + '</li>';
+                    html += '<li class="' + (permissions.email_automation.delete ? 'success' : 'error') + '">delete: ' + permissions.email_automation.delete + '</li>';
+                    html += '</ul>';
+                } else {
+                    html += '<p class="error">❌ Không có email_automation permissions!</p>';
+                }
+                
+                html += '<h2>⚙️ System Check:</h2>';
+                if (permissions.system) {
+                    html += '<ul>';
+                    html += '<li class="' + (permissions.system.view ? 'success' : 'error') + '">view: ' + permissions.system.view + (permissions.system.view ? ' ✅' : ' ❌') + '</li>';
+                    html += '</ul>';
+                } else {
+                    html += '<p class="warning">⚠️ Không có system permissions (không sao nếu không cần Worker Settings)</p>';
+                }
+                
+                result.innerHTML = html;
+            } catch (e) {
+                result.innerHTML = '<p class="error">❌ Lỗi parse JSON: ' + e.message + '</p>';
+            }
+        }
+    </script>
+</body>
+</html>
