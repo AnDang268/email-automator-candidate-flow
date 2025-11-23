@@ -306,24 +306,28 @@ export const usePermissions = () => {
       setLoading(true);
       setError(null);
 
-      // Check if roles table exists and try to get permissions from there
-      const { data: roleData, error: roleError } = await supabase
-        .from("roles")
-        .select("*")
-        .eq("code", profile?.role_code)
-        .eq("is_active", true)
-        .single();
+      // PRIORITY 1: Try to get permissions from relational tables via RPC
+      const { data: relationalPerms, error: rpcError } = await supabase
+        .rpc('get_user_permissions_relational', { p_user_id: profile?.id });
 
-      if (roleError && roleError.code !== 'PGRST116') {
-        console.warn("Roles table not available, using fallback permissions:", roleError);
-      }
+      if (!rpcError && relationalPerms) {
+        console.log("✅ Loaded permissions from relational tables");
 
-      // If we have role data with permissions, merge with defaults
-      if (roleData?.permissions) {
-        setRole(roleData);
-        // Merge database permissions with default permissions to ensure all categories exist
+        // Get role data for metadata
+        const { data: roleData } = await supabase
+          .from("roles")
+          .select("*")
+          .eq("code", profile?.role_code)
+          .eq("is_active", true)
+          .single();
+
+        if (roleData) {
+          setRole(roleData);
+        }
+
+        // Merge with defaults to ensure all categories exist
         const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
-        const dbPerms = roleData.permissions as Partial<UserPermissions>;
+        const dbPerms = relationalPerms as Partial<UserPermissions>;
 
         // Deep merge function for nested permission structures
         // Database values ALWAYS take priority over defaults (even if false)
@@ -383,7 +387,64 @@ export const usePermissions = () => {
         return;
       }
 
-      // Fallback: Create default permissions based on role_code or role
+      // FALLBACK 1: RPC failed, try JSONB from roles table
+      console.warn("⚠️ Relational permissions not available, falling back to JSONB");
+      const { data: roleData, error: roleError } = await supabase
+        .from("roles")
+        .select("*")
+        .eq("code", profile?.role_code)
+        .eq("is_active", true)
+        .single();
+
+      if (!roleError && roleData?.permissions) {
+        console.log("✅ Loaded permissions from JSONB fallback");
+        setRole(roleData);
+
+        const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
+        const dbPerms = roleData.permissions as Partial<UserPermissions>;
+
+        const deepMergePermissions = (defaultObj: any, dbObj: any): any => {
+          if (dbObj === null || dbObj === undefined) return defaultObj;
+          if (typeof dbObj !== 'object' || dbObj === null) return dbObj;
+
+          const result: any = Array.isArray(dbObj) ? [...dbObj] : { ...defaultObj };
+          Object.keys(dbObj).forEach(key => {
+            if (dbObj[key] !== undefined) {
+              if (
+                typeof dbObj[key] === 'object' &&
+                dbObj[key] !== null &&
+                !Array.isArray(dbObj[key]) &&
+                typeof defaultObj?.[key] === 'object' &&
+                defaultObj[key] !== null &&
+                !Array.isArray(defaultObj[key])
+              ) {
+                result[key] = deepMergePermissions(defaultObj[key], dbObj[key]);
+              } else {
+                result[key] = dbObj[key];
+              }
+            }
+          });
+          return result;
+        };
+
+        const allCategories = new Set([
+          ...Object.keys(defaultPerms),
+          ...Object.keys(dbPerms)
+        ]);
+
+        const mergedPermissions: Record<string, any> = {};
+        allCategories.forEach(category => {
+          const defaultPerm = defaultPerms[category as keyof UserPermissions];
+          const dbPerm = dbPerms[category as keyof UserPermissions];
+          mergedPermissions[category] = deepMergePermissions(defaultPerm, dbPerm);
+        });
+
+        setPermissions(mergedPermissions as UserPermissions);
+        return;
+      }
+
+      // FALLBACK 2: Everything failed, use defaults
+      console.warn("⚠️ All permission sources failed, using defaults");
       const defaultPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
       setPermissions(defaultPermissions);
       
@@ -460,7 +521,6 @@ export const usePermissions = () => {
       systemBackup: () => permissions?.system?.backup || false,
       systemSettings: () => isSuperAdmin || permissions?.system?.settings || false,
       viewWorkflow: () => permissions?.system?.view || false,
-      viewEmailAutomation: () => permissions?.email_templates?.view || false,
 
       // Special checks
       editAcceptedApplication: () => {
