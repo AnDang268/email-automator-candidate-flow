@@ -1687,10 +1687,171 @@ const EnhancedPermissionManagement: React.FC = () => {
                           <TableHeader>
                             <TableRow className="bg-gray-50">
                               <TableHead className="w-48 font-semibold">Page / Tab</TableHead>
-                              <TableHead className="text-center w-20">Xem</TableHead>
-                              <TableHead className="text-center w-20">Thêm</TableHead>
-                              <TableHead className="text-center w-20">Sửa</TableHead>
-                              <TableHead className="text-center w-20">Xóa</TableHead>
+                              <TableHead className="text-center w-20">
+                                <div className="flex flex-col items-center gap-1">
+                                  <span>Xem</span>
+                                  <input
+                                    type="checkbox"
+                                    className="w-4 h-4 rounded cursor-pointer"
+                                    checked={(() => {
+                                      // Check if all view permissions are enabled in this module
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('view')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.view`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('view')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                    })()}
+                                    onChange={(e) => {
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('view')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.view`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('view')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.view`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+                                    }}
+                                  />
+                                </div>
+                              </TableHead>
+                              <TableHead className="text-center w-20">
+                                <div className="flex flex-col items-center gap-1">
+                                  <span>Thêm</span>
+                                  <input
+                                    type="checkbox"
+                                    className="w-4 h-4 rounded cursor-pointer"
+                                    checked={(() => {
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('add')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.add`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('add')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                    })()}
+                                    onChange={(e) => {
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('add')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.add`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('add')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.add`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+                                    }}
+                                  />
+                                </div>
+                              </TableHead>
+                              <TableHead className="text-center w-20">
+                                <div className="flex flex-col items-center gap-1">
+                                  <span>Sửa</span>
+                                  <input
+                                    type="checkbox"
+                                    className="w-4 h-4 rounded cursor-pointer"
+                                    checked={(() => {
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('edit')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.edit`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('edit')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                    })()}
+                                    onChange={(e) => {
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('edit')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.edit`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('edit')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.edit`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+                                    }}
+                                  />
+                                </div>
+                              </TableHead>
+                              <TableHead className="text-center w-20">
+                                <div className="flex flex-col items-center gap-1">
+                                  <span>Xóa</span>
+                                  <input
+                                    type="checkbox"
+                                    className="w-4 h-4 rounded cursor-pointer"
+                                    checked={(() => {
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('delete')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.delete`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('delete')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      return allPaths.length > 0 && allPaths.every(path => getNestedPermission(path));
+                                    })()}
+                                    onChange={(e) => {
+                                      const allPaths: string[] = [];
+                                      Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                                        if (pageConfig.actions?.includes('delete')) {
+                                          allPaths.push(`${moduleKey}.${pageKey}.delete`);
+                                        }
+                                        if (pageConfig.tabs) {
+                                          Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                                            if (tabConfig.actions?.includes('delete')) {
+                                              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.delete`);
+                                            }
+                                          });
+                                        }
+                                      });
+                                      allPaths.forEach(path => setNestedPermission(path, e.target.checked));
+                                    }}
+                                  />
+                                </div>
+                              </TableHead>
                               <TableHead className="text-center w-24">Khác</TableHead>
                             </TableRow>
                           </TableHeader>
