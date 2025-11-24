@@ -284,6 +284,19 @@ const EnhancedPermissionManagement: React.FC = () => {
         preview: { label: 'Xem trước', actions: ['view'] },
       }
     },
+    email_automation: {
+      label: 'Email Automation',
+      pages: {
+        scheduled: {
+          label: 'Email đã đặt lịch',
+          actions: ['view', 'add', 'edit', 'delete']
+        },
+        worker: {
+          label: 'Worker Settings',
+          actions: ['view', 'edit']
+        },
+      }
+    },
     routing_templates: {
       label: 'Routing Templates',
       pages: {
@@ -870,6 +883,52 @@ const EnhancedPermissionManagement: React.FC = () => {
       current[parts[parts.length - 1]] = value;
       return newPerms;
     });
+  };
+
+  // Toggle all permissions for a module (cascade to all pages, tabs, actions)
+  const toggleModulePermissions = (moduleKey: string, value: boolean) => {
+    const moduleConfig = granularPermissionStructure[moduleKey];
+    if (!moduleConfig) {
+      // Fallback for basic modules (no granular structure)
+      toggleAllForCategory(moduleKey, value);
+      return;
+    }
+
+    // Collect all permission paths in this module
+    const allPaths: string[] = [];
+
+    Object.entries(moduleConfig.pages).forEach(([pageKey, pageConfig]: [string, any]) => {
+      // Page-level actions
+      if (pageConfig.actions) {
+        pageConfig.actions.forEach((action: string) => {
+          allPaths.push(`${moduleKey}.${pageKey}.${action}`);
+        });
+      }
+
+      // Tab-level actions
+      if (pageConfig.tabs) {
+        Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+          if (tabConfig.actions) {
+            tabConfig.actions.forEach((action: string) => {
+              allPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
+            });
+          }
+        });
+      }
+    });
+
+    // Set all permissions to the same value
+    if (value) {
+      // Enable all permissions
+      allPaths.forEach(path => setNestedPermission(path, true));
+    } else {
+      // Disable module completely
+      setEditRolePermissions(prev => {
+        const newPerms = { ...prev };
+        delete newPerms[moduleKey];
+        return newPerms;
+      });
+    }
   };
 
   // Remove role from user
@@ -1700,26 +1759,14 @@ const EnhancedPermissionManagement: React.FC = () => {
                         <Label className="text-base font-semibold">{moduleConfig.label}</Label>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm text-gray-600">Bật module:</span>
+                        <span className="text-sm text-gray-600">Bật module (chọn tất cả):</span>
                         <input
                           type="checkbox"
-                          className="w-5 h-5 rounded"
+                          className="w-5 h-5 rounded cursor-pointer"
+                          title={hasAnyPermission ? "Bỏ chọn tất cả permissions trong module này" : "Chọn tất cả permissions trong module này"}
                           checked={hasAnyPermission || false}
                           onChange={(e) => {
-                            if (e.target.checked) {
-                              // Enable module with default view permissions
-                              setEditRolePermissions(prev => ({
-                                ...prev,
-                                [moduleKey]: { view: true }
-                              }));
-                            } else {
-                              // Disable module completely
-                              setEditRolePermissions(prev => {
-                                const newPerms = { ...prev };
-                                delete newPerms[moduleKey];
-                                return newPerms;
-                              });
-                            }
+                            toggleModulePermissions(moduleKey, e.target.checked);
                           }}
                         />
                       </div>
