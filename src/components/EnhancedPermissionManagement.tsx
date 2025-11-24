@@ -758,16 +758,23 @@ const EnhancedPermissionManagement: React.FC = () => {
       description: role.description,
       role_group_id: role.role_group_id || '',
     });
-    // Load existing permissions or create empty structure
-    const perms: Record<string, Record<string, boolean>> = {};
+
+    // IMPORTANT: Preserve ALL existing permissions (including nested ones)
+    // Start with the full permissions object from the role
+    const perms: Record<string, any> = { ...(role.permissions || {}) };
+
+    // Ensure all basic categories have proper structure
     permissionCategories.forEach(cat => {
-      perms[cat.key] = {
-        view: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.view || false,
-        add: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.add || false,
-        edit: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.edit || false,
-        delete: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.delete || false,
-      };
+      if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
+        perms[cat.key] = {};
+      }
+      // Only set default values if they don't already exist
+      if (perms[cat.key].view === undefined) perms[cat.key].view = false;
+      if (perms[cat.key].add === undefined) perms[cat.key].add = false;
+      if (perms[cat.key].edit === undefined) perms[cat.key].edit = false;
+      if (perms[cat.key].delete === undefined) perms[cat.key].delete = false;
     });
+
     setEditRolePermissions(perms);
     setEditRoleDialog(true);
   };
