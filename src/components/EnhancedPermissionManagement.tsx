@@ -112,11 +112,14 @@ interface UserRoleWithRelations {
 const EnhancedPermissionManagement: React.FC = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  
+
   // State for data
   const [roleGroups, setRoleGroups] = useState<RoleGroup[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [userRoles, setUserRoles] = useState<UserRole[]>([]);
+
+  // DYNAMIC PERMISSION STRUCTURE - loaded from database (not hardcoded!)
+  const [granularPermissionStructure, setGranularPermissionStructure] = useState<Record<string, any>>({});
   const [roleTemplates, setRoleTemplates] = useState<RoleTemplate[]>([]);
   const [users, setUsers] = useState<Array<{
     id: string;
@@ -173,149 +176,9 @@ const EnhancedPermissionManagement: React.FC = () => {
     system_debug: 'System Debug',
   };
 
-  // Granular permission structure for all modules
-  const granularPermissionStructure: Record<string, any> = {
-    vote_show: {
-      label: 'Vote Show',
-      pages: {
-        dashboard: { label: 'Dashboard', actions: ['view'] },
-        results: { label: 'Kết quả', actions: ['view', 'export'] },
-        analytics: { label: 'Thống kê', actions: ['view', 'export'] },
-        admin: {
-          label: 'Quản lý hệ thống',
-          actions: ['view'],
-          tabs: {
-            settings: { label: 'Cài đặt', actions: ['view', 'edit'] },
-            judges: { label: 'Giám khảo', actions: ['view', 'add', 'edit', 'delete', 'invite'] },
-            acts: { label: 'Tiết mục', actions: ['view', 'add', 'edit', 'delete', 'reorder'] },
-            categories: { label: 'Tiêu chí', actions: ['view', 'add', 'edit', 'delete'] },
-          }
-        }
-      }
-    },
-    candidates: {
-      label: 'Ứng viên',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        add: { label: 'Thêm mới', actions: ['add'] },
-        import: { label: 'Import', actions: ['import'] },
-        export: { label: 'Export', actions: ['export'] },
-      }
-    },
-    applications: {
-      label: 'Đơn ứng tuyển',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        status: { label: 'Trạng thái', actions: ['view', 'edit'] },
-      }
-    },
-    assets: {
-      label: 'Tài sản',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        add: { label: 'Thêm mới', actions: ['add'] },
-        maintenance: { label: 'Bảo trì', actions: ['view', 'edit'] },
-        export: { label: 'Export', actions: ['export'] },
-      }
-    },
-    contracts: {
-      label: 'Hợp đồng',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        add: { label: 'Thêm mới', actions: ['add'] },
-        renewal: { label: 'Gia hạn', actions: ['view', 'edit'] },
-        export: { label: 'Export', actions: ['export'] },
-      }
-    },
-    network: {
-      label: 'Mạng lưới',
-      pages: {
-        devices: { label: 'Thiết bị', actions: ['view', 'add', 'edit', 'delete'] },
-        wifi: { label: 'WiFi', actions: ['view', 'edit'] },
-        isp: { label: 'Nhà mạng', actions: ['view', 'edit'] },
-        monitoring: { label: 'Giám sát', actions: ['view'] },
-      }
-    },
-    user_resources: {
-      label: 'Tài nguyên người dùng',
-      pages: {
-        email: { label: 'Email', actions: ['view', 'add', 'edit', 'delete'] },
-        accounts: { label: 'Tài khoản', actions: ['view', 'add', 'edit', 'delete'] },
-        licenses: { label: 'License', actions: ['view', 'add', 'edit', 'delete'] },
-      }
-    },
-    analytics: {
-      label: 'Thống kê',
-      pages: {
-        dashboard: { label: 'Dashboard', actions: ['view'] },
-        recruitment: { label: 'Tuyển dụng', actions: ['view', 'export'] },
-        performance: { label: 'Hiệu suất', actions: ['view', 'export'] },
-        custom: { label: 'Tùy chỉnh', actions: ['view', 'create', 'edit'] },
-      }
-    },
-    evaluation: {
-      label: 'Đánh giá',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        create: { label: 'Tạo mới', actions: ['add'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        reports: { label: 'Báo cáo', actions: ['view', 'export'] },
-      }
-    },
-    calendar: {
-      label: 'Lịch',
-      pages: {
-        view: { label: 'Xem lịch', actions: ['view'] },
-        interviews: { label: 'Phỏng vấn', actions: ['view', 'add', 'edit', 'delete'] },
-        meetings: { label: 'Họp', actions: ['view', 'add', 'edit', 'delete'] },
-        sync: { label: 'Đồng bộ', actions: ['sync'] },
-      }
-    },
-    email_templates: {
-      label: 'Email Templates',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        create: { label: 'Tạo mới', actions: ['add'] },
-        edit: { label: 'Chỉnh sửa', actions: ['edit'] },
-        preview: { label: 'Xem trước', actions: ['view'] },
-      }
-    },
-    email_automation: {
-      label: 'Email Automation',
-      pages: {
-        scheduled: {
-          label: 'Email đã đặt lịch',
-          actions: ['view', 'add', 'edit', 'delete']
-        },
-        worker: {
-          label: 'Worker Settings',
-          actions: ['view', 'edit']
-        },
-      }
-    },
-    routing_templates: {
-      label: 'Routing Templates',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        create: { label: 'Tạo mới', actions: ['add'] },
-        edit: { label: 'Chỉnh sửa', actions: ['edit'] },
-        assign: { label: 'Phân bổ', actions: ['assign'] },
-      }
-    },
-    master_data: {
-      label: 'Master Data',
-      pages: {
-        departments: { label: 'Phòng ban', actions: ['view', 'add', 'edit', 'delete'] },
-        positions: { label: 'Vị trí', actions: ['view', 'add', 'edit', 'delete'] },
-        locations: { label: 'Địa điểm', actions: ['view', 'add', 'edit', 'delete'] },
-        categories: { label: 'Danh mục', actions: ['view', 'add', 'edit', 'delete'] },
-      }
-    },
-  };
+  // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
+  // No more hardcoding! Structure comes from get_permission_structure() RPC
+  // This will be populated in useEffect below
 
   // Dynamic permission categories - fetched from existing roles permissions
   const [permissionCategories, setPermissionCategories] = useState<Array<{ key: string; label: string }>>([]);
@@ -353,6 +216,34 @@ const EnhancedPermissionManagement: React.FC = () => {
       setPermissionCategories(categories);
     }
   }, [roles]);
+
+  // 🚀 LOAD DYNAMIC PERMISSION STRUCTURE FROM DATABASE
+  useEffect(() => {
+    const loadPermissionStructure = async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_permission_structure');
+
+        if (error) {
+          console.error('Failed to load permission structure:', error);
+          toast({
+            title: "Lỗi",
+            description: "Không thể tải cấu trúc phân quyền từ database",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (data) {
+          console.log('✅ Loaded dynamic permission structure from database:', data);
+          setGranularPermissionStructure(data);
+        }
+      } catch (error) {
+        console.error('Error loading permission structure:', error);
+      }
+    };
+
+    loadPermissionStructure();
+  }, []); // Load once on mount
 
   // State for role group dialog
   const [groupDialog, setGroupDialog] = useState(false);
