@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -112,11 +112,14 @@ interface UserRoleWithRelations {
 const EnhancedPermissionManagement: React.FC = () => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  
+
   // State for data
   const [roleGroups, setRoleGroups] = useState<RoleGroup[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [userRoles, setUserRoles] = useState<UserRole[]>([]);
+
+  // DYNAMIC PERMISSION STRUCTURE - loaded from database (not hardcoded!)
+  const [granularPermissionStructure, setGranularPermissionStructure] = useState<Record<string, any>>({});
   const [roleTemplates, setRoleTemplates] = useState<RoleTemplate[]>([]);
   const [users, setUsers] = useState<Array<{
     id: string;
@@ -173,149 +176,9 @@ const EnhancedPermissionManagement: React.FC = () => {
     system_debug: 'System Debug',
   };
 
-  // Granular permission structure for all modules
-  const granularPermissionStructure: Record<string, any> = {
-    vote_show: {
-      label: 'Vote Show',
-      pages: {
-        dashboard: { label: 'Dashboard', actions: ['view'] },
-        results: { label: 'Kết quả', actions: ['view', 'export'] },
-        analytics: { label: 'Thống kê', actions: ['view', 'export'] },
-        admin: {
-          label: 'Quản lý hệ thống',
-          actions: ['view'],
-          tabs: {
-            settings: { label: 'Cài đặt', actions: ['view', 'edit'] },
-            judges: { label: 'Giám khảo', actions: ['view', 'add', 'edit', 'delete', 'invite'] },
-            acts: { label: 'Tiết mục', actions: ['view', 'add', 'edit', 'delete', 'reorder'] },
-            categories: { label: 'Tiêu chí', actions: ['view', 'add', 'edit', 'delete'] },
-          }
-        }
-      }
-    },
-    candidates: {
-      label: 'Ứng viên',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        add: { label: 'Thêm mới', actions: ['add'] },
-        import: { label: 'Import', actions: ['import'] },
-        export: { label: 'Export', actions: ['export'] },
-      }
-    },
-    applications: {
-      label: 'Đơn ứng tuyển',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        status: { label: 'Trạng thái', actions: ['view', 'edit'] },
-      }
-    },
-    assets: {
-      label: 'Tài sản',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        add: { label: 'Thêm mới', actions: ['add'] },
-        maintenance: { label: 'Bảo trì', actions: ['view', 'edit'] },
-        export: { label: 'Export', actions: ['export'] },
-      }
-    },
-    contracts: {
-      label: 'Hợp đồng',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        add: { label: 'Thêm mới', actions: ['add'] },
-        renewal: { label: 'Gia hạn', actions: ['view', 'edit'] },
-        export: { label: 'Export', actions: ['export'] },
-      }
-    },
-    network: {
-      label: 'Mạng lưới',
-      pages: {
-        devices: { label: 'Thiết bị', actions: ['view', 'add', 'edit', 'delete'] },
-        wifi: { label: 'WiFi', actions: ['view', 'edit'] },
-        isp: { label: 'Nhà mạng', actions: ['view', 'edit'] },
-        monitoring: { label: 'Giám sát', actions: ['view'] },
-      }
-    },
-    user_resources: {
-      label: 'Tài nguyên người dùng',
-      pages: {
-        email: { label: 'Email', actions: ['view', 'add', 'edit', 'delete'] },
-        accounts: { label: 'Tài khoản', actions: ['view', 'add', 'edit', 'delete'] },
-        licenses: { label: 'License', actions: ['view', 'add', 'edit', 'delete'] },
-      }
-    },
-    analytics: {
-      label: 'Thống kê',
-      pages: {
-        dashboard: { label: 'Dashboard', actions: ['view'] },
-        recruitment: { label: 'Tuyển dụng', actions: ['view', 'export'] },
-        performance: { label: 'Hiệu suất', actions: ['view', 'export'] },
-        custom: { label: 'Tùy chỉnh', actions: ['view', 'create', 'edit'] },
-      }
-    },
-    evaluation: {
-      label: 'Đánh giá',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        create: { label: 'Tạo mới', actions: ['add'] },
-        detail: { label: 'Chi tiết', actions: ['view', 'edit'] },
-        reports: { label: 'Báo cáo', actions: ['view', 'export'] },
-      }
-    },
-    calendar: {
-      label: 'Lịch',
-      pages: {
-        view: { label: 'Xem lịch', actions: ['view'] },
-        interviews: { label: 'Phỏng vấn', actions: ['view', 'add', 'edit', 'delete'] },
-        meetings: { label: 'Họp', actions: ['view', 'add', 'edit', 'delete'] },
-        sync: { label: 'Đồng bộ', actions: ['sync'] },
-      }
-    },
-    email_templates: {
-      label: 'Email Templates',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        create: { label: 'Tạo mới', actions: ['add'] },
-        edit: { label: 'Chỉnh sửa', actions: ['edit'] },
-        preview: { label: 'Xem trước', actions: ['view'] },
-      }
-    },
-    email_automation: {
-      label: 'Email Automation',
-      pages: {
-        scheduled: {
-          label: 'Email đã đặt lịch',
-          actions: ['view', 'add', 'edit', 'delete']
-        },
-        worker: {
-          label: 'Worker Settings',
-          actions: ['view', 'edit']
-        },
-      }
-    },
-    routing_templates: {
-      label: 'Routing Templates',
-      pages: {
-        list: { label: 'Danh sách', actions: ['view'] },
-        create: { label: 'Tạo mới', actions: ['add'] },
-        edit: { label: 'Chỉnh sửa', actions: ['edit'] },
-        assign: { label: 'Phân bổ', actions: ['assign'] },
-      }
-    },
-    master_data: {
-      label: 'Master Data',
-      pages: {
-        departments: { label: 'Phòng ban', actions: ['view', 'add', 'edit', 'delete'] },
-        positions: { label: 'Vị trí', actions: ['view', 'add', 'edit', 'delete'] },
-        locations: { label: 'Địa điểm', actions: ['view', 'add', 'edit', 'delete'] },
-        categories: { label: 'Danh mục', actions: ['view', 'add', 'edit', 'delete'] },
-      }
-    },
-  };
+  // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
+  // No more hardcoding! Structure comes from get_permission_structure() RPC
+  // This will be populated in useEffect below
 
   // Dynamic permission categories - fetched from existing roles permissions
   const [permissionCategories, setPermissionCategories] = useState<Array<{ key: string; label: string }>>([]);
@@ -353,6 +216,47 @@ const EnhancedPermissionManagement: React.FC = () => {
       setPermissionCategories(categories);
     }
   }, [roles]);
+
+  // 🚀 LOAD DYNAMIC PERMISSION STRUCTURE FROM DATABASE
+  useEffect(() => {
+    const loadPermissionStructure = async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_permission_structure');
+
+        if (error) {
+          console.error('Failed to load permission structure:', error);
+          toast({
+            title: "Lỗi",
+            description: "Không thể tải cấu trúc phân quyền từ database",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (data) {
+          console.log('✅ Loaded dynamic permission structure from database:', data);
+          setGranularPermissionStructure(data);
+        }
+      } catch (error) {
+        console.error('Error loading permission structure:', error);
+      }
+    };
+
+    loadPermissionStructure();
+  }, []); // Load once on mount
+
+  // 🔧 FIX: Compute basic vs granular categories REACTIVELY
+  // This ensures UI updates correctly when granularPermissionStructure loads
+  const basicCategories = useMemo(() => {
+    return permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
+  }, [permissionCategories, granularPermissionStructure]);
+
+  const granularCategories = useMemo(() => {
+    return permissionCategories.filter(cat => granularPermissionStructure[cat.key]);
+  }, [permissionCategories, granularPermissionStructure]);
+
+  // Loading state for permission structure
+  const isStructureLoaded = Object.keys(granularPermissionStructure).length > 0;
 
   // State for role group dialog
   const [groupDialog, setGroupDialog] = useState(false);
@@ -758,16 +662,23 @@ const EnhancedPermissionManagement: React.FC = () => {
       description: role.description,
       role_group_id: role.role_group_id || '',
     });
-    // Load existing permissions or create empty structure
-    const perms: Record<string, Record<string, boolean>> = {};
+
+    // IMPORTANT: Preserve ALL existing permissions (including nested ones)
+    // Start with the full permissions object from the role
+    const perms: Record<string, any> = { ...(role.permissions || {}) };
+
+    // Ensure all basic categories have proper structure
     permissionCategories.forEach(cat => {
-      perms[cat.key] = {
-        view: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.view || false,
-        add: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.add || false,
-        edit: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.edit || false,
-        delete: (role.permissions as Record<string, Record<string, boolean>>)?.[cat.key]?.delete || false,
-      };
+      if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
+        perms[cat.key] = {};
+      }
+      // Only set default values if they don't already exist
+      if (perms[cat.key].view === undefined) perms[cat.key].view = false;
+      if (perms[cat.key].add === undefined) perms[cat.key].add = false;
+      if (perms[cat.key].edit === undefined) perms[cat.key].edit = false;
+      if (perms[cat.key].delete === undefined) perms[cat.key].delete = false;
     });
+
     setEditRolePermissions(perms);
     setEditRoleDialog(true);
   };
@@ -789,22 +700,16 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       if (roleUpdateError) throw roleUpdateError;
 
-      // Update permissions via RPC (auto-syncs to relational tables)
+      // Update permissions via RPC - PURE RELATIONAL (no JSONB column!)
       const { data: rpcResult, error: rpcError } = await supabase
-        .rpc('update_role_permissions_from_jsonb', {
+        .rpc('update_role_permissions', {
           p_role_code: editingRole.code,
           p_permissions: editRolePermissions,
         });
 
       if (rpcError) {
-        console.error('RPC error, falling back to direct update:', rpcError);
-        // Fallback: direct JSONB update (trigger will sync)
-        const { error: fallbackError } = await supabase
-          .from('roles')
-          .update({ permissions: editRolePermissions })
-          .eq('code', editingRole.code);
-
-        if (fallbackError) throw fallbackError;
+        console.error('❌ Failed to update permissions:', rpcError);
+        throw rpcError; // No fallback - relational is single source of truth
       }
 
       const permCount = rpcResult?.[0]?.count || 0;
@@ -1676,12 +1581,8 @@ const EnhancedPermissionManagement: React.FC = () => {
                             <input
                               type="checkbox"
                               className="w-4 h-4 rounded cursor-pointer"
-                              checked={(() => {
-                                const basicCategories = permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
-                                return basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key]);
-                              })()}
+                              checked={basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key])}
                               onChange={(e) => {
-                                const basicCategories = permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
                                 basicCategories.forEach(cat => {
                                   setEditRolePermissions(prev => ({
                                     ...prev,
@@ -1700,9 +1601,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {permissionCategories
-                      .filter(cat => !granularPermissionStructure[cat.key]) // Exclude modules with granular permissions
-                      .map(cat => (
+                    {basicCategories.map(cat => (
                       <TableRow key={cat.key}>
                         <TableCell className="font-medium">{cat.label}</TableCell>
                         {permissionActions.map(action => (
@@ -1746,8 +1645,15 @@ const EnhancedPermissionManagement: React.FC = () => {
                 </p>
               </div>
 
+              {/* Loading state */}
+              {!isStructureLoaded && (
+                <div className="text-center py-8 text-gray-500">
+                  <div className="animate-pulse">Đang tải cấu trúc phân quyền...</div>
+                </div>
+              )}
+
               {/* Granular Permissions for All Modules */}
-              {Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
+              {isStructureLoaded && Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
                 // Check if any permission exists for this module
                 const hasAnyPermission = editRolePermissions[moduleKey];
 

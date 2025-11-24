@@ -220,12 +220,20 @@ export const usePermissions = () => {
           export: false,
         },
       },
-      // New resource types for new screens
+      // Email Automation - NESTED STRUCTURE to match database
       email_automation: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
+        // Scheduled email permissions
+        scheduled: {
+          view: false, // Must be explicitly enabled in database
+          add: isAdmin || isStaff,
+          edit: isAdmin || isStaff,
+          delete: isAdmin,
+        },
+        // Worker settings permissions
+        worker: {
+          view: false, // Must be explicitly enabled in database
+          edit: isAdmin,
+        },
       },
       assets: {
         view: false, // Must be explicitly enabled in database
@@ -306,159 +314,114 @@ export const usePermissions = () => {
       setLoading(true);
       setError(null);
 
-      // PRIORITY 1: Try to get permissions from relational tables via RPC
+      // ONLY SOURCE: Get permissions from relational tables via RPC
+      // NO MORE JSONB FALLBACK - relational is single source of truth
       const { data: relationalPerms, error: rpcError } = await supabase
         .rpc('get_user_permissions_relational', { p_user_id: profile?.id });
 
-      if (!rpcError && relationalPerms) {
-        console.log("✅ Loaded permissions from relational tables");
-
-        // Get role data for metadata
-        const { data: roleData } = await supabase
-          .from("roles")
-          .select("*")
-          .eq("code", profile?.role_code)
-          .eq("is_active", true)
-          .single();
-
-        if (roleData) {
-          setRole(roleData);
-        }
-
-        // Merge with defaults to ensure all categories exist
-        const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
-        const dbPerms = relationalPerms as Partial<UserPermissions>;
-
-        // Deep merge function for nested permission structures
-        // Database values ALWAYS take priority over defaults (even if false)
-        const deepMergePermissions = (defaultObj: any, dbObj: any): any => {
-          // If database has explicit value (including false), use it
-          if (dbObj === null || dbObj === undefined) {
-            return defaultObj;
-          }
-
-          // If dbObj is a boolean or primitive, use it directly (database priority)
-          if (typeof dbObj !== 'object' || dbObj === null) {
-            return dbObj;
-          }
-
-          // If dbObj is an object, deep merge
-          const result: any = Array.isArray(dbObj) ? [...dbObj] : { ...defaultObj };
-
-          Object.keys(dbObj).forEach(key => {
-            if (dbObj[key] !== undefined) {
-              // Check if both are objects and need deep merge
-              if (
-                typeof dbObj[key] === 'object' &&
-                dbObj[key] !== null &&
-                !Array.isArray(dbObj[key]) &&
-                typeof defaultObj?.[key] === 'object' &&
-                defaultObj[key] !== null &&
-                !Array.isArray(defaultObj[key])
-              ) {
-                // Deep merge nested objects
-                result[key] = deepMergePermissions(defaultObj[key], dbObj[key]);
-              } else {
-                // Direct assignment for primitives (database priority)
-                result[key] = dbObj[key];
-              }
-            }
-          });
-
-          return result;
-        };
-
-        // Dynamic merge: iterate over all categories from defaults and database
-        const allCategories = new Set([
-          ...Object.keys(defaultPerms),
-          ...Object.keys(dbPerms)
-        ]);
-
-        const mergedPermissions: Record<string, any> = {};
-        allCategories.forEach(category => {
-          const defaultPerm = defaultPerms[category as keyof UserPermissions];
-          const dbPerm = dbPerms[category as keyof UserPermissions];
-
-          // Use deep merge for all permissions (handles both flat and nested)
-          mergedPermissions[category] = deepMergePermissions(defaultPerm, dbPerm);
+      if (rpcError) {
+        console.error("❌ RPC get_user_permissions_relational failed:", rpcError);
+        console.error("Details:", {
+          message: rpcError.message,
+          details: rpcError.details,
+          hint: rpcError.hint,
+          code: rpcError.code
         });
-
-        setPermissions(mergedPermissions as UserPermissions);
-        return;
+        throw new Error(`RPC function failed: ${rpcError.message}`);
       }
 
-      // FALLBACK 1: RPC failed, try JSONB from roles table
-      console.warn("⚠️ Relational permissions not available, falling back to JSONB");
-      const { data: roleData, error: roleError } = await supabase
+      if (!relationalPerms) {
+        console.warn("⚠️ RPC returned null/undefined permissions");
+        throw new Error("RPC returned no data");
+      }
+
+      console.log("✅ Loaded permissions from relational tables:", relationalPerms);
+
+      // Get role data for metadata (name, description, etc.)
+      const { data: roleData } = await supabase
         .from("roles")
-        .select("*")
+        .select("id, code, name, description, is_active")
         .eq("code", profile?.role_code)
         .eq("is_active", true)
         .single();
 
-      if (!roleError && roleData?.permissions) {
-        console.log("✅ Loaded permissions from JSONB fallback");
-        setRole(roleData);
-
-        const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
-        const dbPerms = roleData.permissions as Partial<UserPermissions>;
-
-        const deepMergePermissions = (defaultObj: any, dbObj: any): any => {
-          if (dbObj === null || dbObj === undefined) return defaultObj;
-          if (typeof dbObj !== 'object' || dbObj === null) return dbObj;
-
-          const result: any = Array.isArray(dbObj) ? [...dbObj] : { ...defaultObj };
-          Object.keys(dbObj).forEach(key => {
-            if (dbObj[key] !== undefined) {
-              if (
-                typeof dbObj[key] === 'object' &&
-                dbObj[key] !== null &&
-                !Array.isArray(dbObj[key]) &&
-                typeof defaultObj?.[key] === 'object' &&
-                defaultObj[key] !== null &&
-                !Array.isArray(defaultObj[key])
-              ) {
-                result[key] = deepMergePermissions(defaultObj[key], dbObj[key]);
-              } else {
-                result[key] = dbObj[key];
-              }
-            }
-          });
-          return result;
-        };
-
-        const allCategories = new Set([
-          ...Object.keys(defaultPerms),
-          ...Object.keys(dbPerms)
-        ]);
-
-        const mergedPermissions: Record<string, any> = {};
-        allCategories.forEach(category => {
-          const defaultPerm = defaultPerms[category as keyof UserPermissions];
-          const dbPerm = dbPerms[category as keyof UserPermissions];
-          mergedPermissions[category] = deepMergePermissions(defaultPerm, dbPerm);
-        });
-
-        setPermissions(mergedPermissions as UserPermissions);
-        return;
+      if (roleData) {
+        setRole(roleData as any);
       }
 
-      // FALLBACK 2: Everything failed, use defaults
-      console.warn("⚠️ All permission sources failed, using defaults");
-      const defaultPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
-      setPermissions(defaultPermissions);
-      
+      // Merge with defaults to ensure all categories exist
+      const defaultPerms = createDefaultPermissions(profile?.role_code || profile?.role);
+      const dbPerms = relationalPerms as Partial<UserPermissions>;
+
+      // Deep merge function for nested permission structures
+      // Database values ALWAYS take priority over defaults (even if false)
+      const deepMergePermissions = (defaultObj: any, dbObj: any): any => {
+        // If database has explicit value (including false), use it
+        if (dbObj === null || dbObj === undefined) {
+          return defaultObj;
+        }
+
+        // If dbObj is a boolean or primitive, use it directly (database priority)
+        if (typeof dbObj !== 'object' || dbObj === null) {
+          return dbObj;
+        }
+
+        // If dbObj is an object, deep merge
+        const result: any = Array.isArray(dbObj) ? [...dbObj] : { ...defaultObj };
+
+        Object.keys(dbObj).forEach(key => {
+          if (dbObj[key] !== undefined) {
+            // Check if both are objects and need deep merge
+            if (
+              typeof dbObj[key] === 'object' &&
+              dbObj[key] !== null &&
+              !Array.isArray(dbObj[key]) &&
+              typeof defaultObj?.[key] === 'object' &&
+              defaultObj[key] !== null &&
+              !Array.isArray(defaultObj[key])
+            ) {
+              // Deep merge nested objects
+              result[key] = deepMergePermissions(defaultObj[key], dbObj[key]);
+            } else {
+              // Direct assignment for primitives (database priority)
+              result[key] = dbObj[key];
+            }
+          }
+        });
+
+        return result;
+      };
+
+      // Dynamic merge: iterate over all categories from defaults and database
+      const allCategories = new Set([
+        ...Object.keys(defaultPerms),
+        ...Object.keys(dbPerms)
+      ]);
+
+      const mergedPermissions: Record<string, any> = {};
+      allCategories.forEach(category => {
+        const defaultPerm = defaultPerms[category as keyof UserPermissions];
+        const dbPerm = dbPerms[category as keyof UserPermissions];
+
+        // Use deep merge for all permissions (handles both flat and nested)
+        mergedPermissions[category] = deepMergePermissions(defaultPerm, dbPerm);
+      });
+
+      console.log("✅ Final merged permissions:", mergedPermissions);
+      setPermissions(mergedPermissions as UserPermissions);
+
     } catch (error) {
-      console.error("Error in fetchUserPermissions:", error);
-      setError("Có lỗi xảy ra khi tải quyền người dùng");
-      
-      // Even on error, provide fallback permissions
+      console.error("❌ Error in fetchUserPermissions:", error);
+      setError("Không thể tải quyền từ database. Vui lòng kiểm tra RPC function.");
+
+      // Use defaults as last resort
+      console.warn("⚠️ Using default permissions due to error");
       const fallbackPermissions = createDefaultPermissions(profile?.role_code || profile?.role);
       setPermissions(fallbackPermissions);
     } finally {
       setLoading(false);
     }
-  }, [profile?.role_code, profile?.role, createDefaultPermissions]);
+  }, [profile?.role_code, profile?.role, profile?.id, createDefaultPermissions]);
 
   useEffect(() => {
     if (profile?.role_code) {
@@ -642,15 +605,16 @@ export const usePermissions = () => {
         return can.editUser();
       },
 
-      // Email Automation
-      viewEmailAutomation: () => permissions?.email_automation?.scheduled?.view || permissions?.email_automation?.view || false,
-      addEmailAutomation: () => permissions?.email_automation?.scheduled?.add || permissions?.email_automation?.add || false,
-      editEmailAutomation: () => permissions?.email_automation?.scheduled?.edit || permissions?.email_automation?.edit || false,
-      deleteEmailAutomation: () => permissions?.email_automation?.scheduled?.delete || permissions?.email_automation?.delete || false,
+      // Email Automation - Scheduled
+      viewEmailAutomation: () => permissions?.email_automation?.scheduled?.view || false,
+      addEmailAutomation: () => permissions?.email_automation?.scheduled?.add || false,
+      editEmailAutomation: () => permissions?.email_automation?.scheduled?.edit || false,
+      deleteEmailAutomation: () => permissions?.email_automation?.scheduled?.delete || false,
 
-      // Email Automation Worker
-      viewEmailAutomationWorker: () => permissions?.email_automation?.worker?.view || isSuperAdmin || false,
-      editEmailAutomationWorker: () => permissions?.email_automation?.worker?.edit || isSuperAdmin || false,
+      // Email Automation - Worker Settings
+      // Note: Permissions must be explicitly granted (no super admin bypass for consistency)
+      viewEmailAutomationWorker: () => permissions?.email_automation?.worker?.view || false,
+      editEmailAutomationWorker: () => permissions?.email_automation?.worker?.edit || false,
 
       // Assets
       viewAssets: () => permissions?.assets?.view || false,
