@@ -643,10 +643,14 @@ export const usePermissions = () => {
       },
 
       // Email Automation
-      viewEmailAutomation: () => permissions?.email_automation?.view || false,
-      addEmailAutomation: () => permissions?.email_automation?.add || false,
-      editEmailAutomation: () => permissions?.email_automation?.edit || false,
-      deleteEmailAutomation: () => permissions?.email_automation?.delete || false,
+      viewEmailAutomation: () => permissions?.email_automation?.scheduled?.view || permissions?.email_automation?.view || false,
+      addEmailAutomation: () => permissions?.email_automation?.scheduled?.add || permissions?.email_automation?.add || false,
+      editEmailAutomation: () => permissions?.email_automation?.scheduled?.edit || permissions?.email_automation?.edit || false,
+      deleteEmailAutomation: () => permissions?.email_automation?.scheduled?.delete || permissions?.email_automation?.delete || false,
+
+      // Email Automation Worker
+      viewEmailAutomationWorker: () => permissions?.email_automation?.worker?.view || isSuperAdmin || false,
+      editEmailAutomationWorker: () => permissions?.email_automation?.worker?.edit || isSuperAdmin || false,
 
       // Assets
       viewAssets: () => permissions?.assets?.view || false,
