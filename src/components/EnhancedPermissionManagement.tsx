@@ -687,22 +687,16 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       if (roleUpdateError) throw roleUpdateError;
 
-      // Update permissions via RPC (auto-syncs to relational tables)
+      // Update permissions via RPC - PURE RELATIONAL (no JSONB column!)
       const { data: rpcResult, error: rpcError } = await supabase
-        .rpc('update_role_permissions_from_jsonb', {
+        .rpc('update_role_permissions', {
           p_role_code: editingRole.code,
           p_permissions: editRolePermissions,
         });
 
       if (rpcError) {
-        console.error('RPC error, falling back to direct update:', rpcError);
-        // Fallback: direct JSONB update (trigger will sync)
-        const { error: fallbackError } = await supabase
-          .from('roles')
-          .update({ permissions: editRolePermissions })
-          .eq('code', editingRole.code);
-
-        if (fallbackError) throw fallbackError;
+        console.error('❌ Failed to update permissions:', rpcError);
+        throw rpcError; // No fallback - relational is single source of truth
       }
 
       const permCount = rpcResult?.[0]?.count || 0;
