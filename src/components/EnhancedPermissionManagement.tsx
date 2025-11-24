@@ -284,6 +284,19 @@ const EnhancedPermissionManagement: React.FC = () => {
         preview: { label: 'Xem trước', actions: ['view'] },
       }
     },
+    email_automation: {
+      label: 'Email Automation',
+      pages: {
+        scheduled: {
+          label: 'Email đã đặt lịch',
+          actions: ['view', 'add', 'edit', 'delete']
+        },
+        worker: {
+          label: 'Worker Settings',
+          actions: ['view', 'edit']
+        },
+      }
+    },
     routing_templates: {
       label: 'Routing Templates',
       pages: {
