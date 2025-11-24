@@ -12,10 +12,11 @@ Pull request này khắc phục toàn bộ hệ thống phân quyền với các
 6. ✅ **Migration scripts đầy đủ**
 7. ✅ **NEW: User-level permission overrides** (phân quyền cá nhân)
 8. ✅ **NEW: Button-level permission control** (design ready)
+9. ✅ **CRITICAL: Fix super admin missing 75% UI features**
 
 ---
 
-## 🐛 Bugs Đã Fix
+## 🐛 Bugs Đã Fix (5 critical bugs)
 
 ### Bug #1: Permissions Lost on Reload
 **Vấn đề:** Sau khi thêm quyền chi tiết và lưu, khi reload dialog thì mất hết permissions
@@ -58,6 +59,62 @@ Pull request này khắc phục toàn bộ hệ thống phân quyền với các
 **Files:**
 - `supabase/migrations/20251124000003_create_and_grant_email_automation.sql`
 - `src/pages/EmailConfig.tsx:328`
+
+---
+
+### Bug #5: Super Admin UI Thiếu 75% Features (CRITICAL)
+**Vấn đề:** Super admin chỉ thấy 6/25+ menu items trong sidebar (2 sections thay vì 7 sections)
+
+**Screenshot:** Chỉ hiện "Ứng viên" (4 items) và "Quản trị" (2 items)
+
+**Missing UI:**
+- ❌ Hệ thống Voting (4 items)
+- ❌ Báo cáo & Phân tích (2 items)
+- ❌ Quản lý tài sản & Hạ tầng (4 items)
+- ❌ Lịch & Phỏng vấn (3 items)
+- ❌ Email Config menu item
+- ❌ Master Data menu item
+
+**Nguyên nhân:** Super admin thiếu ~40+ permissions trong database
+
+**Missing Permissions:**
+```
+access_admin_features       -- Cho Email Config visibility
+view_master_data           -- Cho Master Data menu
+view_vote_show             -- Voting system
+manage_vote_show
+vote_on_candidates
+view_analytics             -- Analytics dashboard
+view_evaluation
+view_assets                -- Assets management
+manage_assets
+view_contracts
+manage_contracts
+view_network
+manage_network
+view_user_resources
+manage_user_resources
+view_calendar              -- Calendar
+manage_calendar
+schedule_interviews
+... và còn nhiều permissions khác
+```
+
+**Fix:** Migration grant ALL permissions to super_admin
+
+**Expected Result:**
+- Sidebar sections: 2 → 7
+- Menu items visible: 6 → 25+
+- Tất cả features accessible
+
+**Files:**
+- `supabase/migrations/20251124120000_grant_all_permissions_to_super_admin.sql`
+- `SUPER_ADMIN_MISSING_UI_ANALYSIS.md` (comprehensive analysis)
+- `FIX_SUPER_ADMIN_UI_NOW.md` (execution guide)
+- `DEBUG_SUPER_ADMIN_PERMISSIONS.sql` (audit script)
+- `QUICK_FIX_SUPER_ADMIN.sql` (emergency fix)
+
+**⚠️ CRITICAL:** Phải chạy migration này để super admin hoạt động đầy đủ!
 
 ---
 
@@ -221,7 +278,7 @@ user_permissions                     -- User-specific permission overrides
 
 ### Migration Steps
 
-**⚠️ IMPORTANT:** This PR includes 5 migrations (3 core + 2 user-level overrides)
+**⚠️ IMPORTANT:** This PR includes 6 migrations (3 core + 2 user-level overrides + 1 super admin fix)
 
 **Supabase Dashboard (Recommended):**
 1. Go to: https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/sql/new
@@ -237,7 +294,12 @@ user_permissions                     -- User-specific permission overrides
    - Copy `supabase/migrations/20251124110000_user_permission_rpc_functions.sql`
    - Paste and click RUN
 
-4. **Verify:** Run `verify_migrations.sql` + `DEBUG_PERMISSION_STRUCTURE.sql`
+4. **Run Super Admin Fix (CRITICAL):**
+   - Copy `supabase/migrations/20251124120000_grant_all_permissions_to_super_admin.sql`
+   - Paste and click RUN
+   - Wait for "SUCCESS: Super admin now has ALL permissions!"
+
+5. **Verify:** Run `verify_migrations.sql` + `DEBUG_SUPER_ADMIN_PERMISSIONS.sql`
 
 ### Frontend Deployment
 ```bash
@@ -263,20 +325,22 @@ Nếu không chạy migrations:
 
 This PR delivers a **production-ready, enterprise-grade permission system** with:
 
-- 🐛 **4 critical bugs fixed**
+- 🐛 **5 critical bugs fixed**
 - ✨ **100% dynamic permissions** (no hardcoding)
 - 🏗️ **Pure relational architecture** (simple, clear)
 - 🔒 **Improved security** (proper guards)
 - 👤 **User-level overrides** (phân quyền cá nhân) - NEW
 - ⏰ **Temporary permissions** (với expiry date) - NEW
-- 📖 **Comprehensive documentation** (10 helper files)
-- ✅ **Ready to deploy** (5 migrations + code)
+- 🚨 **Super admin full access** (all 25+ menu items) - CRITICAL FIX
+- 📖 **Comprehensive documentation** (13 helper files)
+- ✅ **Ready to deploy** (6 migrations + code)
 
 **Database:**
 - ✅ 7 email automation permissions
 - ✅ 10 RPC functions (3 core + 7 user-level)
 - ✅ 1 new table (user_permissions)
-- ✅ 5 migrations ready
+- ✅ 6 migrations ready
+- ✅ Super admin granted ALL permissions
 
 **Người dùng có thể:**
 - ✅ Thêm permissions mới chỉ bằng SQL (không cần rebuild frontend)
