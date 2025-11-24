@@ -322,10 +322,10 @@ const EmailConfigPage = () => {
       )}
 
       <Tabs defaultValue="current" className="space-y-6">
-        <TabsList className={`grid w-full ${can.systemSettings() ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <TabsList className={`grid w-full ${can.viewEmailAutomationWorker() ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <TabsTrigger value="current">Current Configurations</TabsTrigger>
           <TabsTrigger value="create">Create New</TabsTrigger>
-          {can.systemSettings() && (
+          {can.viewEmailAutomationWorker() && (
             <TabsTrigger value="worker">Scheduled Email Worker</TabsTrigger>
           )}
         </TabsList>
