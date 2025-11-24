@@ -1,10 +1,20 @@
 # HƯỚNG DẪN CHẠY MIGRATIONS
 
-## ⚠️ LỖI BẠN GẶP PHẢI
+## ⚠️ LỖI PHỔ BIẾN
 
+### Lỗi 1: `\echo` syntax error
 File `audit_full_permission_system.sql` **KHÔNG PHẢI LÀ MIGRATION!**
-
 Đó là script audit có chứa `\echo` commands (lệnh psql CLI), không thể chạy như migration.
+
+### Lỗi 2: "cannot change return type of existing function"
+```
+ERROR: 42P13: cannot change return type of existing function
+HINT: Use DROP FUNCTION get_all_permissions_list() first.
+```
+
+**Nguyên nhân:** Function đã tồn tại với signature khác.
+
+**Giải pháp:** Dùng `RUN_THIS_IN_SQL_EDITOR_V2.sql` thay vì V1 (đã bao gồm DROP statements)
 
 ---
 
@@ -31,7 +41,26 @@ Chỉ có **3 migration files** mới cần chạy:
 
 ## 🚀 CÁCH CHẠY MIGRATIONS
 
-### OPTION 1: Supabase Dashboard (KHUYẾN NGHỊ) ⭐
+### OPTION 1: Supabase Dashboard - Single File (KHUYẾN NGHỊ) ⭐⭐⭐
+
+**Bước 1:** Vào Supabase Dashboard
+```
+https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/sql/new
+```
+
+**Bước 2:** Copy toàn bộ file **`RUN_THIS_IN_SQL_EDITOR_V2.sql`** (530 dòng)
+
+**Bước 3:** Paste vào SQL Editor và click **RUN**
+
+**Bước 4:** Đợi kết quả (sẽ thấy 3 thông báo SUCCESS)
+
+✅ **ƯU ĐIỂM:** Chạy 1 lần duy nhất, tự động clean up conflicts
+
+---
+
+### OPTION 2: Supabase Dashboard - Manual Steps
+
+Nếu muốn chạy từng bước:
 
 **Bước 1:** Vào Supabase Dashboard
 ```
@@ -40,7 +69,10 @@ https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf
 
 **Bước 2:** Chọn **SQL Editor** (menu bên trái)
 
-**Bước 3:** Copy và chạy lần lượt 3 files:
+**Bước 3:** Chạy file cleanup trước (nếu gặp lỗi function conflict):
+- Copy `FIX_FUNCTION_CONFLICT.sql` → Run
+
+**Bước 4:** Copy và chạy lần lượt 3 files:
 
 #### File 1: `20251124000003_create_and_grant_email_automation.sql`
 - Click "New Query"
@@ -167,14 +199,22 @@ ORDER BY proname;
 **Câu trả lời:**
 
 1. **KHÔNG chạy** `audit_full_permission_system.sql` như migration
-2. **CHẠY 3 migrations này** (theo thứ tự):
-   - `20251124000003_create_and_grant_email_automation.sql`
-   - `20251124000004_create_dynamic_permission_structure.sql`
-   - `20251124000005_remove_jsonb_use_pure_relational.sql`
 
-3. **Cách chạy dễ nhất:** Supabase Dashboard → SQL Editor → Copy/Paste/Run
+2. **CHẠY FILE NÀY:** 📄 **`RUN_THIS_IN_SQL_EDITOR_V2.sql`** ⭐
+
+   Đây là file tổng hợp tất cả migrations + cleanup functions
+
+3. **Cách chạy:**
+   - Mở Supabase Dashboard → SQL Editor
+   - Copy toàn bộ `RUN_THIS_IN_SQL_EDITOR_V2.sql`
+   - Paste và click RUN
+   - Done! ✅
 
 4. **Verify:** Chạy `verify_migrations.sql`
+
+5. **Nếu gặp lỗi "cannot change return type":**
+   - Chạy `FIX_FUNCTION_CONFLICT.sql` trước
+   - Sau đó chạy lại migration
 
 ---
 
