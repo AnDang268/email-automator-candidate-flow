@@ -113,9 +113,10 @@ BEGIN
             );
         END LOOP;
 
+        -- Add module to result (use code as key, not path)
         result := jsonb_set(
             result,
-            ARRAY[module_record.path],
+            ARRAY[module_record.code],
             module_obj
         );
     END LOOP;

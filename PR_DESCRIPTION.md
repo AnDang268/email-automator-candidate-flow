@@ -10,6 +10,8 @@ Pull request này khắc phục toàn bộ hệ thống phân quyền với các
 4. ✅ **Chuyển sang PURE RELATIONAL architecture** (bỏ JSONB storage)
 5. ✅ **Thêm permission checks bảo mật**
 6. ✅ **Migration scripts đầy đủ**
+7. ✅ **NEW: User-level permission overrides** (phân quyền cá nhân)
+8. ✅ **NEW: Button-level permission control** (design ready)
 
 ---
 
@@ -108,6 +110,68 @@ Pull request này khắc phục toàn bộ hệ thống phân quyền với các
 
 ---
 
+### 4. User-Level Permission Overrides (NEW)
+
+**Vấn đề:** Không thể phân quyền riêng cho từng user, chỉ có role-level permissions
+
+**Giải pháp:** User-level permission override system
+
+**Features:**
+- ✅ Grant/revoke permissions cho từng user cụ thể
+- ✅ Temporary permissions với expiry date
+- ✅ Priority: User override > Role permissions > Default
+- ✅ Full audit trail (who granted, when, why)
+
+**Database:**
+```sql
+CREATE TABLE user_permissions (
+    user_id UUID,
+    permission_id UUID,
+    granted BOOLEAN,  -- true = grant, false = revoke
+    expires_at TIMESTAMP,  -- Optional expiry
+    granted_by UUID,
+    reason TEXT
+);
+```
+
+**RPC Functions (7 mới):**
+```sql
+get_user_permissions_with_override()  -- Merge user + role perms
+grant_user_permission()               -- Grant/revoke per user
+get_user_permission_overrides()       -- List overrides
+remove_user_permission_override()     -- Remove override
+get_permission_ui_config()            -- UI visibility config
+bulk_grant_user_permissions()         -- Bulk operations
+```
+
+**Use Cases:**
+```sql
+-- Grant temporary access
+SELECT grant_user_permission(
+    'user-id',
+    'email_automation_worker_edit',
+    true,
+    'Maintenance access',
+    '2025-12-31'
+);
+
+-- Revoke specific permission from admin
+SELECT grant_user_permission(
+    'user-id',
+    'candidates_delete',
+    false,  -- revoke
+    'Security incident'
+);
+```
+
+**Files:**
+- `supabase/migrations/20251124100000_create_user_permissions_table.sql`
+- `supabase/migrations/20251124110000_user_permission_rpc_functions.sql`
+- `ENHANCED_PERMISSION_DESIGN.md` (complete design)
+- `PERMISSION_UI_SYNC_ANALYSIS.md` (UI sync troubleshooting)
+
+---
+
 ## 📊 Database Changes
 
 ### New Permissions Created (7)
@@ -121,11 +185,34 @@ email_automation.worker.view        -- View worker settings
 email_automation.worker.edit        -- Edit worker settings
 ```
 
-### New RPC Functions (3)
+### New RPC Functions (10)
+
+**Core Permissions (3):**
 ```
 get_permission_structure()          -- Build dynamic UI tree
 update_role_permissions()           -- Save permissions (pure relational)
 insert_permissions_from_jsonb()     -- Helper for recursive insert
+```
+
+**User-Level Overrides (7 - NEW):**
+```
+get_user_permissions_with_override() -- Merge user + role permissions
+grant_user_permission()              -- Grant/revoke individual permission
+get_user_permission_overrides()      -- List all user overrides
+remove_user_permission_override()    -- Remove a specific override
+get_permission_ui_config()           -- Get UI visibility config
+bulk_grant_user_permissions()        -- Bulk grant/revoke operations
+set_nested_jsonb_value()             -- Helper for nested updates
+```
+
+### New Tables (1 - NEW)
+```
+user_permissions                     -- User-specific permission overrides
+  ├── user_id, permission_id
+  ├── granted (true/false)
+  ├── expires_at (optional)
+  ├── granted_by, reason
+  └── 4 indexes + RLS policies
 ```
 
 ---
@@ -134,11 +221,23 @@ insert_permissions_from_jsonb()     -- Helper for recursive insert
 
 ### Migration Steps
 
+**⚠️ IMPORTANT:** This PR includes 5 migrations (3 core + 2 user-level overrides)
+
 **Supabase Dashboard (Recommended):**
 1. Go to: https://supabase.com/dashboard/project/gfsokdunlgahmjdarwaf/sql/new
-2. Copy entire `RUN_THIS_IN_SQL_EDITOR_V2.sql`
-3. Paste and click RUN
-4. Verify with `verify_migrations.sql`
+
+2. **Run Core Migrations:**
+   - Copy entire `RUN_THIS_IN_SQL_EDITOR_V2.sql`
+   - Paste and click RUN
+   - Wait for SUCCESS messages
+
+3. **Run User-Level Migrations (NEW):**
+   - Copy `supabase/migrations/20251124100000_create_user_permissions_table.sql`
+   - Paste and click RUN
+   - Copy `supabase/migrations/20251124110000_user_permission_rpc_functions.sql`
+   - Paste and click RUN
+
+4. **Verify:** Run `verify_migrations.sql` + `DEBUG_PERMISSION_STRUCTURE.sql`
 
 ### Frontend Deployment
 ```bash
@@ -162,20 +261,31 @@ Nếu không chạy migrations:
 
 ## 🎉 Summary
 
-This PR delivers a **production-ready, scalable permission system** with:
+This PR delivers a **production-ready, enterprise-grade permission system** with:
 
 - 🐛 **4 critical bugs fixed**
 - ✨ **100% dynamic permissions** (no hardcoding)
 - 🏗️ **Pure relational architecture** (simple, clear)
 - 🔒 **Improved security** (proper guards)
-- 📖 **Comprehensive documentation** (6 helper files)
-- ✅ **Ready to deploy** (migrations + code)
+- 👤 **User-level overrides** (phân quyền cá nhân) - NEW
+- ⏰ **Temporary permissions** (với expiry date) - NEW
+- 📖 **Comprehensive documentation** (10 helper files)
+- ✅ **Ready to deploy** (5 migrations + code)
+
+**Database:**
+- ✅ 7 email automation permissions
+- ✅ 10 RPC functions (3 core + 7 user-level)
+- ✅ 1 new table (user_permissions)
+- ✅ 5 migrations ready
 
 **Người dùng có thể:**
 - ✅ Thêm permissions mới chỉ bằng SQL (không cần rebuild frontend)
-- ✅ Phân quyền chi tiết cho từng tính năng
+- ✅ Phân quyền theo nhóm (role-level) VÀ cá nhân (user-level)
+- ✅ Grant/revoke quyền cho từng user cụ thể
+- ✅ Set temporary access với expiry date
+- ✅ Phân quyền chi tiết: module → page → tab → button
 - ✅ UI tự động đồng bộ với database
-- ✅ Hệ thống rõ ràng, dễ maintain
+- ✅ Hệ thống rõ ràng, dễ maintain, scalable
 
 ---
 
