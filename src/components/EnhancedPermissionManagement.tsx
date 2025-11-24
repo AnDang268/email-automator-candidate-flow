@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -244,6 +244,19 @@ const EnhancedPermissionManagement: React.FC = () => {
 
     loadPermissionStructure();
   }, []); // Load once on mount
+
+  // 🔧 FIX: Compute basic vs granular categories REACTIVELY
+  // This ensures UI updates correctly when granularPermissionStructure loads
+  const basicCategories = useMemo(() => {
+    return permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
+  }, [permissionCategories, granularPermissionStructure]);
+
+  const granularCategories = useMemo(() => {
+    return permissionCategories.filter(cat => granularPermissionStructure[cat.key]);
+  }, [permissionCategories, granularPermissionStructure]);
+
+  // Loading state for permission structure
+  const isStructureLoaded = Object.keys(granularPermissionStructure).length > 0;
 
   // State for role group dialog
   const [groupDialog, setGroupDialog] = useState(false);
@@ -1568,12 +1581,8 @@ const EnhancedPermissionManagement: React.FC = () => {
                             <input
                               type="checkbox"
                               className="w-4 h-4 rounded cursor-pointer"
-                              checked={(() => {
-                                const basicCategories = permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
-                                return basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key]);
-                              })()}
+                              checked={basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key])}
                               onChange={(e) => {
-                                const basicCategories = permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
                                 basicCategories.forEach(cat => {
                                   setEditRolePermissions(prev => ({
                                     ...prev,
@@ -1592,9 +1601,7 @@ const EnhancedPermissionManagement: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {permissionCategories
-                      .filter(cat => !granularPermissionStructure[cat.key]) // Exclude modules with granular permissions
-                      .map(cat => (
+                    {basicCategories.map(cat => (
                       <TableRow key={cat.key}>
                         <TableCell className="font-medium">{cat.label}</TableCell>
                         {permissionActions.map(action => (
@@ -1638,8 +1645,15 @@ const EnhancedPermissionManagement: React.FC = () => {
                 </p>
               </div>
 
+              {/* Loading state */}
+              {!isStructureLoaded && (
+                <div className="text-center py-8 text-gray-500">
+                  <div className="animate-pulse">Đang tải cấu trúc phân quyền...</div>
+                </div>
+              )}
+
               {/* Granular Permissions for All Modules */}
-              {Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
+              {isStructureLoaded && Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
                 // Check if any permission exists for this module
                 const hasAnyPermission = editRolePermissions[moduleKey];
 
