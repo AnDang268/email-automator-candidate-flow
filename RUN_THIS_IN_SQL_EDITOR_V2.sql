@@ -1,9 +1,10 @@
 -- ===========================================================================
--- CONSOLIDATED MIGRATION FILE V2 (With function cleanup + JSONB fix)
+-- CONSOLIDATED MIGRATION FILE V2 (All fixes included)
 -- ===========================================================================
--- This version includes:
+-- FIXES:
 -- 1. DROP statements to avoid function conflicts
--- 2. FIX for MIN(jsonb) error - use array_agg instead
+-- 2. MIN(jsonb) → array_agg (PostgreSQL compatibility)
+-- 3. Use module.code instead of module.path for JSONB keys
 -- ===========================================================================
 
 -- STEP 0: Clean up existing functions
@@ -201,7 +202,7 @@ BEGIN
 END $$;
 
 -- =============================================================================
--- MIGRATION 2: Dynamic Permission Structure (FIXED MIN JSONB ERROR)
+-- MIGRATION 2: Dynamic Permission Structure (FIXED)
 -- =============================================================================
 
 -- ===========================================================================
@@ -319,9 +320,10 @@ BEGIN
             );
         END LOOP;
 
+        -- Add module to result (use code as key, not path)
         result := jsonb_set(
             result,
-            ARRAY[module_record.path],
+            ARRAY[module_record.code],
             module_obj
         );
     END LOOP;
