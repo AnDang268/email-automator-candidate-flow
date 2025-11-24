@@ -46,7 +46,7 @@ BEGIN
             SELECT DISTINCT
                 SPLIT_PART(path, '.', 2) as page_key,
                 MIN(name) as name,
-                MIN(metadata) as metadata
+                (array_agg(metadata))[1] as metadata  -- FIX: Use array_agg instead of MIN for JSONB
             FROM permissions
             WHERE path LIKE module_record.path || '.%'
             AND level >= 1

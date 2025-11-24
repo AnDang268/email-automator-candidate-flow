@@ -1,7 +1,9 @@
 -- ===========================================================================
--- CONSOLIDATED MIGRATION FILE V2 (With function cleanup)
+-- CONSOLIDATED MIGRATION FILE V2 (With function cleanup + JSONB fix)
 -- ===========================================================================
--- This version includes DROP statements to avoid function conflicts
+-- This version includes:
+-- 1. DROP statements to avoid function conflicts
+-- 2. FIX for MIN(jsonb) error - use array_agg instead
 -- ===========================================================================
 
 -- STEP 0: Clean up existing functions
@@ -199,7 +201,7 @@ BEGIN
 END $$;
 
 -- =============================================================================
--- MIGRATION 2: Dynamic Permission Structure
+-- MIGRATION 2: Dynamic Permission Structure (FIXED MIN JSONB ERROR)
 -- =============================================================================
 
 -- ===========================================================================
@@ -250,7 +252,7 @@ BEGIN
             SELECT DISTINCT
                 SPLIT_PART(path, '.', 2) as page_key,
                 MIN(name) as name,
-                MIN(metadata) as metadata
+                (array_agg(metadata))[1] as metadata  -- FIX: Use array_agg instead of MIN for JSONB
             FROM permissions
             WHERE path LIKE module_record.path || '.%'
             AND level >= 1
