@@ -764,21 +764,41 @@ const EnhancedPermissionManagement: React.FC = () => {
     if (!editingRole) return;
 
     try {
-      const { error } = await supabase
+      // Update basic role info
+      const { error: roleUpdateError } = await supabase
         .from('roles')
         .update({
           name: editRoleForm.name,
           description: editRoleForm.description,
           role_group_id: editRoleForm.role_group_id || null,
-          permissions: editRolePermissions,
         })
         .eq('code', editingRole.code);
 
-      if (error) throw error;
+      if (roleUpdateError) throw roleUpdateError;
+
+      // Update permissions via RPC (auto-syncs to relational tables)
+      const { data: rpcResult, error: rpcError } = await supabase
+        .rpc('update_role_permissions_from_jsonb', {
+          p_role_code: editingRole.code,
+          p_permissions: editRolePermissions,
+        });
+
+      if (rpcError) {
+        console.error('RPC error, falling back to direct update:', rpcError);
+        // Fallback: direct JSONB update (trigger will sync)
+        const { error: fallbackError } = await supabase
+          .from('roles')
+          .update({ permissions: editRolePermissions })
+          .eq('code', editingRole.code);
+
+        if (fallbackError) throw fallbackError;
+      }
+
+      const permCount = rpcResult?.[0]?.count || 0;
 
       toast({
         title: "Thành công",
-        description: "Đã cập nhật role và quyền",
+        description: `Đã cập nhật role với ${permCount} quyền`,
       });
 
       setEditRoleDialog(false);
