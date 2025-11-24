@@ -4,6 +4,11 @@
 -- Functions to query permissions from relational tables
 -- ===========================================================================
 
+-- Drop old functions from previous migration to avoid conflicts
+DROP FUNCTION IF EXISTS get_user_permissions_relational(uuid);
+DROP FUNCTION IF EXISTS get_role_permissions_relational(text);
+DROP FUNCTION IF EXISTS sync_role_permissions_from_jsonb();
+
 -- =============================================================================
 -- 1. Get user permissions in nested JSONB format (compatible with UI)
 -- =============================================================================
