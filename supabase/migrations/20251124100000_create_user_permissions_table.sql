@@ -38,17 +38,15 @@ CREATE POLICY "Users can view own permission overrides"
 ON user_permissions FOR SELECT
 USING (user_id = auth.uid());
 
--- RLS Policy: Only admins can manage user permissions
-CREATE POLICY "Admins can manage user permissions"
+-- RLS Policy: Only service_role can manage user permissions
+-- This is managed via backend RPC functions with proper authorization
+-- Regular users cannot directly INSERT/UPDATE/DELETE user_permissions
+CREATE POLICY "Service role can manage user permissions"
 ON user_permissions FOR ALL
-USING (
-    EXISTS (
-        SELECT 1 FROM users u
-        JOIN roles r ON r.id = u.role_id
-        WHERE u.id = auth.uid()
-        AND r.code IN ('super_admin', 'hr_admin')
-    )
-);
+USING (auth.jwt()->>'role' = 'service_role');
+
+COMMENT ON POLICY "Service role can manage user permissions" ON user_permissions IS
+'Management is done via RPC functions which have SECURITY DEFINER and proper authorization checks';
 
 -- Create function to clean up expired permissions
 CREATE OR REPLACE FUNCTION cleanup_expired_user_permissions()

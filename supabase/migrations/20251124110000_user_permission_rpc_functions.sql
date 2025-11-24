@@ -42,7 +42,7 @@ DECLARE
 BEGIN
     -- Get user's role
     SELECT role_id INTO user_role_id
-    FROM users
+    FROM profiles
     WHERE id = p_user_id;
 
     IF user_role_id IS NULL THEN
@@ -102,7 +102,7 @@ BEGIN
     v_granted_by := auth.uid();
 
     -- Check if target user exists
-    SELECT EXISTS(SELECT 1 FROM users WHERE id = p_user_id) INTO v_user_exists;
+    SELECT EXISTS(SELECT 1 FROM profiles WHERE id = p_user_id) INTO v_user_exists;
     IF NOT v_user_exists THEN
         RETURN QUERY SELECT false, 'User not found', NULL::UUID;
         RETURN;
@@ -177,7 +177,7 @@ BEGIN
         (up.expires_at IS NOT NULL AND up.expires_at < NOW()) as is_expired
     FROM user_permissions up
     JOIN permissions p ON p.id = up.permission_id
-    LEFT JOIN users u ON u.id = up.granted_by
+    LEFT JOIN auth.users u ON u.id = up.granted_by
     WHERE up.user_id = p_user_id
     ORDER BY up.granted_at DESC;
 END;
