@@ -220,12 +220,20 @@ export const usePermissions = () => {
           export: false,
         },
       },
-      // New resource types for new screens
+      // Email Automation - NESTED STRUCTURE to match database
       email_automation: {
-        view: false, // Must be explicitly enabled in database
-        add: isAdmin || isStaff,
-        edit: isAdmin || isStaff,
-        delete: isAdmin,
+        // Scheduled email permissions
+        scheduled: {
+          view: false, // Must be explicitly enabled in database
+          add: isAdmin || isStaff,
+          edit: isAdmin || isStaff,
+          delete: isAdmin,
+        },
+        // Worker settings permissions
+        worker: {
+          view: false, // Must be explicitly enabled in database
+          edit: isAdmin,
+        },
       },
       assets: {
         view: false, // Must be explicitly enabled in database
@@ -597,15 +605,16 @@ export const usePermissions = () => {
         return can.editUser();
       },
 
-      // Email Automation
-      viewEmailAutomation: () => permissions?.email_automation?.scheduled?.view || permissions?.email_automation?.view || false,
-      addEmailAutomation: () => permissions?.email_automation?.scheduled?.add || permissions?.email_automation?.add || false,
-      editEmailAutomation: () => permissions?.email_automation?.scheduled?.edit || permissions?.email_automation?.edit || false,
-      deleteEmailAutomation: () => permissions?.email_automation?.scheduled?.delete || permissions?.email_automation?.delete || false,
+      // Email Automation - Scheduled
+      viewEmailAutomation: () => permissions?.email_automation?.scheduled?.view || false,
+      addEmailAutomation: () => permissions?.email_automation?.scheduled?.add || false,
+      editEmailAutomation: () => permissions?.email_automation?.scheduled?.edit || false,
+      deleteEmailAutomation: () => permissions?.email_automation?.scheduled?.delete || false,
 
-      // Email Automation Worker
-      viewEmailAutomationWorker: () => permissions?.email_automation?.worker?.view || isSuperAdmin || false,
-      editEmailAutomationWorker: () => permissions?.email_automation?.worker?.edit || isSuperAdmin || false,
+      // Email Automation - Worker Settings
+      // Note: Permissions must be explicitly granted (no super admin bypass for consistency)
+      viewEmailAutomationWorker: () => permissions?.email_automation?.worker?.view || false,
+      editEmailAutomationWorker: () => permissions?.email_automation?.worker?.edit || false,
 
       // Assets
       viewAssets: () => permissions?.assets?.view || false,

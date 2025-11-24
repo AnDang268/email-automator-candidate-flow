@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { usePermissions } from "@/hooks/usePermissions";
 import {
   Card,
   CardContent,
@@ -30,6 +31,7 @@ import {
   Clock,
   AlertCircle,
   Trash2,
+  ShieldAlert,
 } from "lucide-react";
 import { scheduledEmailWorker, WorkerConfig, WorkerStats, WorkerLog } from "@/services/scheduledEmailWorkerService";
 import {
@@ -43,6 +45,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export function ScheduledEmailWorkerSettings() {
+  const { can } = usePermissions();
   const [config, setConfig] = useState<WorkerConfig>(scheduledEmailWorker.getConfig());
   const [stats, setStats] = useState<WorkerStats | null>(null);
   const [logs, setLogs] = useState<WorkerLog[]>([]);
@@ -166,6 +169,21 @@ export function ScheduledEmailWorkerSettings() {
         return <Badge variant="outline">Info</Badge>;
     }
   };
+
+  // Permission check
+  if (!can.viewEmailAutomationWorker()) {
+    return (
+      <div className="space-y-6">
+        <Alert variant="destructive">
+          <ShieldAlert className="h-4 w-4" />
+          <AlertTitle>Không có quyền truy cập</AlertTitle>
+          <AlertDescription>
+            Bạn không có quyền truy cập Worker Settings. Vui lòng liên hệ quản trị viên để được cấp quyền <code>email_automation.worker.view</code>.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -292,10 +310,19 @@ export function ScheduledEmailWorkerSettings() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button onClick={handleSaveConfig} className="w-full">
+            <Button
+              onClick={handleSaveConfig}
+              className="w-full"
+              disabled={!can.editEmailAutomationWorker()}
+            >
               <Settings className="mr-2 h-4 w-4" />
               Lưu cấu hình
             </Button>
+            {!can.editEmailAutomationWorker() && (
+              <p className="text-xs text-muted-foreground mt-2">
+                Bạn cần quyền <code>email_automation.worker.edit</code> để chỉnh sửa cấu hình.
+              </p>
+            )}
           </CardFooter>
         </Card>
 
@@ -370,7 +397,7 @@ export function ScheduledEmailWorkerSettings() {
           <div className="flex gap-2">
             <Button
               onClick={handleStartWorker}
-              disabled={stats?.isRunning || !config.enabled}
+              disabled={stats?.isRunning || !config.enabled || !can.editEmailAutomationWorker()}
               className="flex-1"
             >
               <Play className="mr-2 h-4 w-4" />
@@ -378,7 +405,7 @@ export function ScheduledEmailWorkerSettings() {
             </Button>
             <Button
               onClick={handleStopWorker}
-              disabled={!stats?.isRunning}
+              disabled={!stats?.isRunning || !can.editEmailAutomationWorker()}
               variant="outline"
               className="flex-1"
             >
