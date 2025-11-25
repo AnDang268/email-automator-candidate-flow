@@ -127,6 +127,25 @@ User-level permissions > Role permissions > Default deny
 - **Solution:** Migration grant ALL active permissions to super_admin role
 - **Migration:** `supabase/migrations/20251125000003_grant_all_to_super_admin.sql`
 
+**Issue 8: 🚨 ROOT CAUSE - Checkboxes không được tick dù đã có quyền trong database**
+- **Problem:**
+  - Module checkboxes được tick NHƯNG detail checkboxes RỖNG
+  - Basic permissions tab có quyền NHƯNG checkboxes không được check
+  - Scheduled emails permission missing from UI
+- **Root cause (CRITICAL DISCOVERY):**
+  - UI đọc: `editRolePermissions.email_logs.view` (module-level action)
+  - Database chỉ có: `candidates.scheduled_emails.view` (nested page-level action)
+  - Basic modules (users, email_logs, email_automation, reports, talent_pool, system, migrations, system_debug) KHÔNG có module-level actions trong database!
+  - → Kết quả: Không có data để đọc → Checkboxes rỗng!
+- **Solution:**
+  - Tạo migration thêm module-level permissions cho tất cả basic modules
+  - Mỗi module có 4 actions: view, add, edit, delete (level 1)
+  - Tổng cộng 32 permissions mới (8 modules × 4 actions)
+  - Auto-grant cho super_admin role
+  - Thêm debug console.log để verify data loading
+- **Migration:** `supabase/migrations/20251125000004_add_module_level_permissions.sql`
+- **File:** `src/components/EnhancedPermissionManagement.tsx` (debug logs at lines 685-686, 711)
+
 ---
 
 ## 🔧 Technical Details
@@ -159,6 +178,7 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 ### New Files
 - ✅ `src/components/UserPermissionOverrideDialog.tsx` (539 lines)
 - ✅ `PERMISSION_SYSTEM_GUIDE.md` (465 lines - complete documentation)
+- ✅ `RUN_MIGRATIONS_NOW.md` (165 lines - migration instructions & troubleshooting)
 - ✅ `.github/PR_BODY.md` (PR description template)
 - ✅ `create-pr.sh` (PR creation script)
 - ✅ `PR_SUMMARY.txt` (PR summary)
@@ -168,6 +188,7 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 - ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
 - ✅ `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
 - ✅ `supabase/migrations/20251125000003_grant_all_to_super_admin.sql`
+- ✅ `supabase/migrations/20251125000004_add_module_level_permissions.sql` (NEW - fixes checkboxes!)
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
