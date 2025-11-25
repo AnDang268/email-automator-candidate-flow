@@ -87,6 +87,12 @@ User-level permissions > Role permissions > Default deny
   - Auto-granted to super_admin role
 - **Migration:** `supabase/migrations/20251125000000_add_scheduled_emails_permission.sql`
 
+**Issue 3: Duplicate index error**
+- **Problem:** Migration failed with "relation idx_user_permissions_user already exists"
+- **Root cause:** Indexes created without IF NOT EXISTS clause
+- **Solution:** Drop and recreate indexes with IF NOT EXISTS
+- **Migration:** `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
+
 ---
 
 ## 🔧 Technical Details
@@ -126,6 +132,7 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 - ✅ `supabase/migrations/20251124110000_user_permission_rpc_functions.sql`
 - ✅ `supabase/migrations/20251125000000_add_scheduled_emails_permission.sql`
 - ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
+- ✅ `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
