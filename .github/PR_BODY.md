@@ -5,6 +5,7 @@ PR này cải tiến toàn diện hệ thống phân quyền với các tính n�
 1. **Cascading Parent Checkboxes** - Checkbox cha tự động toggle tất cả quyền con
 2. **User-Level Permission Overrides** - Quản lý quyền cá nhân cho từng user
 3. **Consolidated Permission UI** - Gộp 2 tab phân quyền thành 1 tab duy nhất
+4. **Bug Fixes** - Sửa checkbox cơ bản không hoạt động + thêm "Email đã đặt lịch"
 
 ---
 
@@ -70,6 +71,22 @@ User-level permissions > Role permissions > Default deny
 - `src/pages/IntegratedUserManagement.tsx` - Reduced from 3 tabs to 2 tabs
 - `src/components/RoleSettingsManagement.tsx` → `.deprecated`
 
+### 4. Bug Fixes
+
+**Issue 1: Basic permission checkboxes not working**
+- **Problem:** Column header checkboxes (Xem, Thêm, Sửa, Xóa) in "Phân quyền cơ bản" không có tác dụng
+- **Root cause:** Multiple `setState` calls in forEach loop - React only applied the last one
+- **Solution:** Accumulate all changes in single setState call
+- **File:** `src/components/EnhancedPermissionManagement.tsx` (lines 1585-1597)
+
+**Issue 2: Missing "Email đã đặt lịch" permission**
+- **Problem:** "Email đã đặt lịch" (Scheduled Emails) missing from Candidates module
+- **Solution:** Added new migration to create permissions:
+  - Page: `candidates.scheduled_emails`
+  - Actions: view, add, edit, delete
+  - Auto-granted to super_admin role
+- **Migration:** `supabase/migrations/20251125000000_add_scheduled_emails_permission.sql`
+
 ---
 
 ## 🔧 Technical Details
@@ -102,14 +119,16 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 ### New Files
 - ✅ `src/components/UserPermissionOverrideDialog.tsx` (539 lines)
 - ✅ `PERMISSION_SYSTEM_GUIDE.md` (465 lines - complete documentation)
+- ✅ `.github/PR_BODY.md` (PR description template)
 - ✅ `supabase/migrations/20251124100000_create_user_permissions_table.sql`
 - ✅ `supabase/migrations/20251124110000_user_permission_rpc_functions.sql`
+- ✅ `supabase/migrations/20251125000000_add_scheduled_emails_permission.sql`
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
 - ✅ `src/pages/UserManagement.tsx` (+45 lines)
 - ✅ `src/pages/IntegratedUserManagement.tsx` (reduced tabs)
-- ✅ `src/components/EnhancedPermissionManagement.tsx` (optimized)
+- ✅ `src/components/EnhancedPermissionManagement.tsx` (fixed checkbox bug + optimized)
 
 ### Deprecated Files
 - ⚠️ `src/components/RoleSettingsManagement.tsx.deprecated`
