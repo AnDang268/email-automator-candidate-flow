@@ -120,9 +120,12 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 - ✅ `src/components/UserPermissionOverrideDialog.tsx` (539 lines)
 - ✅ `PERMISSION_SYSTEM_GUIDE.md` (465 lines - complete documentation)
 - ✅ `.github/PR_BODY.md` (PR description template)
+- ✅ `create-pr.sh` (PR creation script)
+- ✅ `PR_SUMMARY.txt` (PR summary)
 - ✅ `supabase/migrations/20251124100000_create_user_permissions_table.sql`
 - ✅ `supabase/migrations/20251124110000_user_permission_rpc_functions.sql`
 - ✅ `supabase/migrations/20251125000000_add_scheduled_emails_permission.sql`
+- ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
