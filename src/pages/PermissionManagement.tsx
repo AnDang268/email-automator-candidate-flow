@@ -531,6 +531,61 @@ const PermissionManagement = () => {
     });
   };
 
+  // Toggle all permissions for a category (parent checkbox)
+  const toggleAllCategoryPermissions = (resource: string) => {
+    setNewRoleData((prev) => {
+      const defaultPermissions = generateDefaultPermissions();
+      const currentPermissions = prev.permissions || defaultPermissions;
+      const resourcePermissions = currentPermissions[resource as keyof UserPermissions] ||
+        { view: false, add: false, edit: false, delete: false };
+
+      // Check if all actions are currently enabled
+      const allEnabled = ["view", "add", "edit", "delete"].every(
+        (action) => resourcePermissions[action as keyof Permission]
+      );
+
+      // Toggle: if all enabled → disable all, otherwise → enable all
+      const newValue = !allEnabled;
+
+      const updatedPermissions = {
+        ...currentPermissions,
+        [resource]: {
+          view: newValue,
+          add: newValue,
+          edit: newValue,
+          delete: newValue,
+        },
+      };
+
+      console.log(`🔄 Toggle all for ${resource}:`, newValue);
+
+      return {
+        ...prev,
+        permissions: updatedPermissions,
+      };
+    });
+  };
+
+  // Check if all actions in a category are enabled
+  const areAllActionsEnabled = (resource: string, permissions: UserPermissions | null): boolean => {
+    if (!permissions) return false;
+    const resourcePermissions = permissions[resource as keyof UserPermissions];
+    if (!resourcePermissions) return false;
+    return ["view", "add", "edit", "delete"].every(
+      (action) => resourcePermissions[action as keyof Permission]
+    );
+  };
+
+  // Check if any action in a category is enabled
+  const isAnyActionEnabled = (resource: string, permissions: UserPermissions | null): boolean => {
+    if (!permissions) return false;
+    const resourcePermissions = permissions[resource as keyof UserPermissions];
+    if (!resourcePermissions) return false;
+    return ["view", "add", "edit", "delete"].some(
+      (action) => resourcePermissions[action as keyof Permission]
+    );
+  };
+
   // Admin check - allow hr_admin and super_admin to edit permissions
   const isAdmin = profile?.role_code === "super_admin" || profile?.role_code === "hr_admin";
 
@@ -869,44 +924,66 @@ const PermissionManagement = () => {
                     <div className="space-y-4">
                       <h4 className="font-semibold">Permissions ({ALL_PERMISSION_CATEGORIES.length} nhóm quyền)</h4>
                       <div className="grid gap-3 max-h-[400px] overflow-y-auto pr-2">
-                        {ALL_PERMISSION_CATEGORIES.map((category) => (
-                          <Card key={category.key} className="border-l-4 border-l-primary/30">
-                            <CardHeader className="pb-2 py-3">
-                              <CardTitle className="text-sm flex items-center gap-2">
-                                <span>{category.icon}</span>
-                                <span>{category.label}</span>
-                                <span className="text-xs text-muted-foreground">({category.key})</span>
-                              </CardTitle>
-                            </CardHeader>
-                            <CardContent className="py-2">
-                              <div className="grid grid-cols-4 gap-3">
-                                {["view", "add", "edit", "delete"].map(
-                                  (action) => (
-                                    <div
-                                      key={action}
-                                      className="flex items-center space-x-2"
-                                    >
-                                      <PermissionSwitch
-                                        resource={category.key}
-                                        action={action}
-                                        permissions={
-                                          newRoleData.permissions as UserPermissions || null
+                        {ALL_PERMISSION_CATEGORIES.map((category) => {
+                          const allEnabled = areAllActionsEnabled(category.key, newRoleData.permissions as UserPermissions || null);
+                          const anyEnabled = isAnyActionEnabled(category.key, newRoleData.permissions as UserPermissions || null);
+
+                          return (
+                            <Card key={category.key} className="border-l-4 border-l-primary/30">
+                              <CardHeader className="pb-2 py-3">
+                                <div className="flex items-center justify-between">
+                                  <CardTitle className="text-sm flex items-center gap-2">
+                                    <span>{category.icon}</span>
+                                    <span>{category.label}</span>
+                                    <span className="text-xs text-muted-foreground">({category.key})</span>
+                                  </CardTitle>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-gray-600">Chọn tất cả:</span>
+                                    <input
+                                      type="checkbox"
+                                      className="w-4 h-4 rounded cursor-pointer"
+                                      title={allEnabled ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+                                      checked={allEnabled}
+                                      ref={(input) => {
+                                        if (input) {
+                                          input.indeterminate = anyEnabled && !allEnabled;
                                         }
-                                        onChange={handlePermissionChange}
-                                      />
-                                      <Label
-                                        htmlFor={`${category.key}_${action}`}
-                                        className="text-xs capitalize"
+                                      }}
+                                      onChange={() => toggleAllCategoryPermissions(category.key)}
+                                    />
+                                  </div>
+                                </div>
+                              </CardHeader>
+                              <CardContent className="py-2">
+                                <div className="grid grid-cols-4 gap-3">
+                                  {["view", "add", "edit", "delete"].map(
+                                    (action) => (
+                                      <div
+                                        key={action}
+                                        className="flex items-center space-x-2"
                                       >
-                                        {action}
-                                      </Label>
-                                    </div>
-                                  ),
-                                )}
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
+                                        <PermissionSwitch
+                                          resource={category.key}
+                                          action={action}
+                                          permissions={
+                                            newRoleData.permissions as UserPermissions || null
+                                          }
+                                          onChange={handlePermissionChange}
+                                        />
+                                        <Label
+                                          htmlFor={`${category.key}_${action}`}
+                                          className="text-xs capitalize"
+                                        >
+                                          {action}
+                                        </Label>
+                                      </div>
+                                    ),
+                                  )}
+                                </div>
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
                       </div>
                     </div>
 

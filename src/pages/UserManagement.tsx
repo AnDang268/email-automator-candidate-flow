@@ -23,11 +23,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import AddUserDialog from "@/components/AddUserDialog";
 import EditUserDialog from "@/components/EditUserDialog";
-import { Mail, KeyRound } from "lucide-react";
+import { Mail, KeyRound, UserCog } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { AuthEmailService } from "@/services/authEmailService";
 import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 import DeleteUserDialog from "@/components/DeleteUserDialog";
+import { UserPermissionOverrideDialog } from "@/components/UserPermissionOverrideDialog";
 
 interface Profile {
   id: string;
@@ -45,7 +46,11 @@ const UserManagement = () => {
   const [updating, setUpdating] = useState<Set<string>>(new Set()); // Track updating profiles
   const [currentUserRoleCode, setCurrentUserRoleCode] = useState<string>("");
   const { user } = useAuth();
-  const { can } = usePermissions();
+  const { can, fetchUserPermissions } = usePermissions();
+
+  // State for UserPermissionOverrideDialog
+  const [permissionDialogOpen, setPermissionDialogOpen] = useState(false);
+  const [selectedUserForPermissions, setSelectedUserForPermissions] = useState<{ id: string; email: string } | null>(null);
 
   useEffect(() => {
     fetchProfiles();
@@ -273,6 +278,21 @@ const UserManagement = () => {
     }
   };
 
+  // Open permission dialog for a user
+  const openPermissionDialog = (userId: string, email: string) => {
+    setSelectedUserForPermissions({ id: userId, email });
+    setPermissionDialogOpen(true);
+  };
+
+  // Handle permission changes - refresh current user's permissions if it's them
+  const handlePermissionsChanged = async () => {
+    // Always refresh the permission list for the current user
+    if (fetchUserPermissions && user?.id === selectedUserForPermissions?.id) {
+      await fetchUserPermissions();
+      toast.success("Quyền của bạn đã được cập nhật");
+    }
+  };
+
   // Check if current user has admin permissions
   if (!can.accessAdminFeatures()) {
     return (
@@ -446,6 +466,16 @@ const UserManagement = () => {
                                 userName={profile.full_name || profile.email}
                                 onPasswordChanged={fetchProfiles}
                               />
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openPermissionDialog(profile.id, profile.email)}
+                                disabled={updating.has(profile.id)}
+                                title="Quản lý quyền cá nhân của user"
+                                className="px-2"
+                              >
+                                <UserCog className="w-4 h-4" />
+                              </Button>
                               {/* Delete button - Only visible to super_admin */}
                               {currentUserRoleCode === "super_admin" && (
                                 <DeleteUserDialog
@@ -473,6 +503,17 @@ const UserManagement = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* User Permission Override Dialog */}
+      {selectedUserForPermissions && (
+        <UserPermissionOverrideDialog
+          userId={selectedUserForPermissions.id}
+          userEmail={selectedUserForPermissions.email}
+          open={permissionDialogOpen}
+          onOpenChange={setPermissionDialogOpen}
+          onPermissionsChanged={handlePermissionsChanged}
+        />
+      )}
     </div>
   );
 };

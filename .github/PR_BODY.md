@@ -1,0 +1,204 @@
+## 📋 Tổng quan
+
+PR này cải tiến toàn diện hệ thống phân quyền với các tính năng mới:
+
+1. **Cascading Parent Checkboxes** - Checkbox cha tự động toggle tất cả quyền con
+2. **User-Level Permission Overrides** - Quản lý quyền cá nhân cho từng user
+3. **Consolidated Permission UI** - Gộp 2 tab phân quyền thành 1 tab duy nhất
+
+---
+
+## ✨ Tính năng mới
+
+### 1. Parent Checkbox Toggle (Cascading)
+
+**Chức năng:**
+- Khi tick vào checkbox "Chọn tất cả" của một category → tất cả quyền con (view, add, edit, delete) tự động được bật
+- Khi bỏ tick → tất cả quyền con tự động tắt
+- Hỗ trợ **indeterminate state** khi một số (không phải tất cả) quyền con được chọn
+
+**Áp dụng cho:**
+- ✅ PermissionManagement.tsx - Basic permissions (JSONB-based)
+- ✅ EnhancedPermissionManagement.tsx - Hierarchical permissions (Database-driven)
+  - Module-level checkbox: Toggle toàn bộ module
+  - Column-level checkboxes: Toggle tất cả permissions của một action type (view/add/edit/delete)
+  - Row-level toggle buttons: "Chọn hết/Bỏ hết" cho mỗi category
+
+**Files changed:**
+- `src/pages/PermissionManagement.tsx` (lines 534-587, 872-986)
+- `src/components/EnhancedPermissionManagement.tsx` (lines 793-837, 1669-1850)
+
+### 2. User-Level Permission Override System
+
+**Chức năng:**
+- Quản lý quyền cá nhân cho từng user (override quyền của role)
+- Grant/Revoke permissions với lý do và thời gian hết hạn
+- Audit trail đầy đủ (ai cấp, khi nào, lý do gì)
+- Auto-refresh UI sau khi thay đổi quyền
+
+**UI Components:**
+- `UserPermissionOverrideDialog.tsx` (NEW - 500+ lines)
+  - Full UI cho grant/revoke quyền
+  - Expiry date picker
+  - Activity history timeline
+  - Search/filter permissions
+
+**Integration:**
+- Thêm button UserCog vào UserManagement.tsx
+- Database RPC functions:
+  - `grant_user_permission()`
+  - `get_user_permission_overrides()`
+  - `get_user_permissions_relational()`
+
+**Priority system:**
+```
+User-level permissions > Role permissions > Default deny
+```
+
+### 3. Consolidated Permission Management
+
+**Before:**
+- 2 tabs riêng biệt: "Cài đặt roles" và "Phân quyền nâng cao"
+- Không đồng bộ, gây confusion
+
+**After:**
+- Gộp thành 1 tab duy nhất: **"Quản lý phân quyền"**
+- Sử dụng EnhancedPermissionManagement.tsx (database-driven, hierarchical)
+- Deprecated RoleSettingsManagement.tsx (hardcoded, flat structure)
+
+**Files changed:**
+- `src/pages/IntegratedUserManagement.tsx` - Reduced from 3 tabs to 2 tabs
+- `src/components/RoleSettingsManagement.tsx` → `.deprecated`
+
+---
+
+## 🔧 Technical Details
+
+### Database Schema
+- **Tables:** profiles, roles, permissions, role_permissions, user_permissions
+- **Hierarchy:** module (level 0) → page (level 1) → tab (level 2) → action (level 3)
+- **Permission path:** Dot notation (e.g., `email_automation.scheduled.view`)
+
+### Functions Added
+
+#### PermissionManagement.tsx
+```typescript
+toggleAllCategoryPermissions(resource: string)  // Toggle all child actions
+areAllActionsEnabled(resource: string): boolean  // Check if all enabled
+isAnyActionEnabled(resource: string): boolean    // Check for indeterminate
+```
+
+#### EnhancedPermissionManagement.tsx
+```typescript
+toggleModulePermissions(moduleKey: string, value: boolean)  // Cascade to all nested
+getNestedPermission(path: string): boolean  // Get nested permission value
+setNestedPermission(path: string, value: boolean)  // Set nested permission value
+```
+
+---
+
+## 📝 Files Changed
+
+### New Files
+- ✅ `src/components/UserPermissionOverrideDialog.tsx` (539 lines)
+- ✅ `PERMISSION_SYSTEM_GUIDE.md` (465 lines - complete documentation)
+- ✅ `supabase/migrations/20251124100000_create_user_permissions_table.sql`
+- ✅ `supabase/migrations/20251124110000_user_permission_rpc_functions.sql`
+
+### Modified Files
+- ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
+- ✅ `src/pages/UserManagement.tsx` (+45 lines)
+- ✅ `src/pages/IntegratedUserManagement.tsx` (reduced tabs)
+- ✅ `src/components/EnhancedPermissionManagement.tsx` (optimized)
+
+### Deprecated Files
+- ⚠️ `src/components/RoleSettingsManagement.tsx.deprecated`
+
+---
+
+## 🧪 Test Plan
+
+### Manual Testing
+- [ ] Tạo role mới, tick parent checkbox → verify all children enabled
+- [ ] Tick một số (không phải tất cả) child checkboxes → verify indeterminate state
+- [ ] Untick parent checkbox → verify all children disabled
+- [ ] Mở UserPermissionOverrideDialog → grant permission cho user → verify auto-refresh
+- [ ] Check audit trail hiển thị đúng lịch sử grant/revoke
+- [ ] Verify tab "Quản lý phân quyền" hoạt động đúng, không còn duplicate
+
+### Database Testing
+```sql
+-- Test user permission override priority
+SELECT * FROM get_user_permissions_relational('user_id_here');
+
+-- Test grant permission
+SELECT grant_user_permission(
+  'user_id',
+  'email_automation.scheduled.view',
+  true,
+  'Testing override',
+  '2025-12-31'::timestamp
+);
+```
+
+---
+
+## 📚 Documentation
+
+Complete guide available in: **`PERMISSION_SYSTEM_GUIDE.md`**
+
+Topics covered:
+- 3-level permission system architecture
+- Usage scenarios (role-based, user-level overrides, multiple roles)
+- RPC function reference
+- Troubleshooting guide
+
+---
+
+## 🎯 Impact
+
+### User Experience
+- ✅ Faster permission configuration (1 click thay vì tick từng checkbox)
+- ✅ Clear visual feedback với indeterminate state
+- ✅ Simplified UI (1 tab thay vì 2 tabs confusing)
+- ✅ Granular control với user-level overrides
+
+### Performance
+- ✅ Optimized database queries với relational approach
+- ✅ Auto-refresh only when needed (onPermissionsChanged callback)
+- ✅ Parallel data loading in EnhancedPermissionManagement
+
+### Maintainability
+- ✅ Database-driven permission structure (no hardcoded values)
+- ✅ Comprehensive documentation
+- ✅ Type-safe with TypeScript
+- ✅ Clean separation of concerns
+
+---
+
+## 🔄 Migration Notes
+
+No breaking changes. Existing permissions will continue to work.
+
+New features are additive:
+1. User permission overrides (optional - không bắt buộc sử dụng)
+2. Parent checkboxes (UI enhancement only)
+3. Consolidated tab (existing data preserved)
+
+---
+
+## 👥 Related Issues
+
+Fixes confusion về duplicate permission tabs và missing parent-child hierarchy display.
+
+---
+
+## ✅ Checklist
+
+- [x] Code follows project style guide
+- [x] All functions have proper TypeScript types
+- [x] Database migrations tested
+- [x] UI components responsive
+- [x] Documentation updated
+- [x] No console errors
+- [x] Backward compatible
