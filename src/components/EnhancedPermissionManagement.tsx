@@ -682,6 +682,9 @@ const EnhancedPermissionManagement: React.FC = () => {
 
   // Open edit role dialog
   const openEditRoleDialog = (role: Role) => {
+    console.log('🔍 Opening edit dialog for role:', role.code);
+    console.log('📦 Role permissions from database:', JSON.stringify(role.permissions, null, 2));
+
     setEditingRole(role);
     setEditRoleForm({
       name: role.name,
@@ -705,6 +708,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       if (perms[cat.key].delete === undefined) perms[cat.key].delete = false;
     });
 
+    console.log('✅ Final permissions for UI:', JSON.stringify(perms, null, 2));
     setEditRolePermissions(perms);
     setEditRoleDialog(true);
   };
