@@ -247,9 +247,12 @@ const EnhancedPermissionManagement: React.FC = () => {
 
   // 🔧 FIX: Compute basic vs granular categories REACTIVELY
   // This ensures UI updates correctly when granularPermissionStructure loads
+  // HARDCODE basic categories (modules without granular structure)
+  const BASIC_MODULES = ['users', 'email_logs', 'email_automation', 'reports', 'talent_pool', 'system', 'migrations', 'system_debug'];
+
   const basicCategories = useMemo(() => {
-    return permissionCategories.filter(cat => !granularPermissionStructure[cat.key]);
-  }, [permissionCategories, granularPermissionStructure]);
+    return permissionCategories.filter(cat => BASIC_MODULES.includes(cat.key));
+  }, [permissionCategories]);
 
   const granularCategories = useMemo(() => {
     return permissionCategories.filter(cat => granularPermissionStructure[cat.key]);
@@ -362,7 +365,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       const responses = await Promise.allSettled([
         supabase.from('role_groups').select('*').order('name'),
         supabase.from('roles').select('*').order('sort_order', { ascending: false }),
-        supabase.rpc('get_all_user_roles').then(r => r.error ? 
+        supabase.rpc('get_all_user_roles').then(r => r.error ?
           supabase.from('user_roles').select(`
             user_id, role_code, is_primary, is_active,
             profiles!user_roles_user_id_fkey(email, full_name),
@@ -374,6 +377,29 @@ const EnhancedPermissionManagement: React.FC = () => {
         supabase.from('role_templates').select('*').order('name'),
         supabase.from('profiles').select('id, email, full_name, is_active, role_code').order('email')
       ]);
+
+      // 🔧 FIX: Load permissions from relational table for each role
+      if (responses[1].status === 'fulfilled' && responses[1].value.data) {
+        const rolesData = responses[1].value.data;
+
+        // Load permissions for all roles in parallel
+        const permissionsPromises = rolesData.map(role =>
+          supabase.rpc('get_role_permissions_relational', { p_role_code: role.code })
+        );
+
+        const permissionsResults = await Promise.allSettled(permissionsPromises);
+
+        // Merge permissions into roles data
+        rolesData.forEach((role, index) => {
+          if (permissionsResults[index].status === 'fulfilled' && permissionsResults[index].value.data) {
+            role.permissions = permissionsResults[index].value.data;
+          } else {
+            role.permissions = {};
+          }
+        });
+
+        console.log('✅ Loaded permissions from relational table for all roles');
+      }
 
       processApiResponses(responses);
 
