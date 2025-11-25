@@ -3,7 +3,7 @@
 ## ✅ Sẵn sàng tạo PR!
 
 **Branch:** `claude/analyze-permissions-schema-013DLjvtc8J4NBGckkrARYLf`  
-**Total commits:** 8 commits  
+**Total commits:** 10 commits  
 **Base branch:** `main`
 
 ---
@@ -18,6 +18,8 @@
 6. ✅ `c78d658` - docs: Add PR creation script and summary
 7. ✅ `907af62` - fix: Drop and recreate get_all_permissions_list() to resolve signature conflict
 8. ✅ `0d1c3c8` - docs: Update PR body with new migration file
+9. ✅ `7ad695e` - docs: Add PR creation guide with instructions
+10. ✅ `5f0b267` - fix: Drop and recreate user_permissions indexes to resolve duplicate error
 
 ---
 
@@ -60,7 +62,7 @@ gh pr create \
 ✅ **User-level permission overrides** - Quản lý quyền cá nhân cho từng user  
 ✅ **Consolidated permission UI** - Gộp 2 tab phân quyền thành 1  
 ✅ **Bug fixes** - Sửa checkbox cơ bản + thêm "Email đã đặt lịch"  
-✅ **Database migrations** - 4 migrations cho permission system  
+✅ **Database migrations** - 5 migrations cho permission system  
 
 ---
 
@@ -75,6 +77,7 @@ gh pr create \
 - 20251124110000_user_permission_rpc_functions.sql
 - 20251125000000_add_scheduled_emails_permission.sql
 - 20251125000001_fix_get_all_permissions_list.sql
+- 20251125000002_fix_duplicate_indexes.sql
 
 ---
 
