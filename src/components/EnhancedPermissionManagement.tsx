@@ -1655,7 +1655,12 @@ const EnhancedPermissionManagement: React.FC = () => {
               )}
 
               {/* Granular Permissions for All Modules */}
-              {isStructureLoaded && Object.entries(granularPermissionStructure).map(([moduleKey, moduleConfig]) => {
+              {isStructureLoaded && Object.entries(granularPermissionStructure)
+                .filter(([moduleKey, moduleConfig]: [string, any]) => {
+                  // Only show modules that have actual pages with content
+                  return moduleConfig.pages && Object.keys(moduleConfig.pages).length > 0;
+                })
+                .map(([moduleKey, moduleConfig]) => {
                 // Check if any permission exists for this module
                 const hasAnyPermission = editRolePermissions[moduleKey];
 
