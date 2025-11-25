@@ -99,6 +99,24 @@ User-level permissions > Role permissions > Default deny
 - **Solution:** Filter out modules without pages before rendering
 - **File:** `src/components/EnhancedPermissionManagement.tsx` (lines 1658-1662)
 
+**Issue 5: 🚨 CRITICAL - Permissions not persisting after save**
+- **Problem:** User ticks permissions → Saves → Reloads page → Permissions GONE!
+- **Root cause:**
+  - SAVE: Stores to `role_permissions` table (relational) ✅
+  - LOAD: Reads from `roles.permissions` JSONB column (NOT synced!) ❌
+  - Result: Save and load using different data sources!
+- **Solution:**
+  - Load permissions using `get_role_permissions_relational()` RPC instead of JSONB column
+  - Merge relational data into roles after fetch
+  - Maintain single source of truth: `role_permissions` table
+- **File:** `src/components/EnhancedPermissionManagement.tsx` (lines 381-402)
+
+**Issue 6: "Phân quyền cơ bản" section empty**
+- **Problem:** Basic permissions section shows no modules
+- **Root cause:** Dynamic filter removed all modules when granular structure loaded
+- **Solution:** Hardcode BASIC_MODULES list for stable filtering
+- **File:** `src/components/EnhancedPermissionManagement.tsx` (lines 251-255)
+
 ---
 
 ## 🔧 Technical Details
