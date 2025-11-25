@@ -117,6 +117,16 @@ User-level permissions > Role permissions > Default deny
 - **Solution:** Hardcode BASIC_MODULES list for stable filtering
 - **File:** `src/components/EnhancedPermissionManagement.tsx` (lines 251-255)
 
+**Issue 7: UI không hiển thị đầy đủ modules dù đã phân quyền**
+- **Problem:** Sidebar chỉ hiển thị một số modules, thiếu Email Templates, Vote Show, Assets, Contracts, v.v.
+- **Root cause:**
+  - Bug save permissions (Issue 5) đã được fix
+  - Nhưng data cũ trong database vẫn rỗng
+  - `get_user_permissions_relational()` trả về `{}` empty object
+  - `usePermissions` merge với defaults (nhiều modules có `view: false`)
+- **Solution:** Migration grant ALL active permissions to super_admin role
+- **Migration:** `supabase/migrations/20251125000003_grant_all_to_super_admin.sql`
+
 ---
 
 ## 🔧 Technical Details
@@ -157,6 +167,7 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 - ✅ `supabase/migrations/20251125000000_add_scheduled_emails_permission.sql`
 - ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
 - ✅ `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
+- ✅ `supabase/migrations/20251125000003_grant_all_to_super_admin.sql`
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
