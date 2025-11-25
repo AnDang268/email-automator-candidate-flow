@@ -1,0 +1,60 @@
+=================================================================
+PULL REQUEST SUMMARY
+=================================================================
+
+Branch: claude/analyze-permissions-schema-013DLjvtc8J4NBGckkrARYLf
+Title: feat: Enhance permission system with cascading checkboxes and user-level overrides
+
+=================================================================
+COMMITS (5 total)
+=================================================================
+
+1. feat: Add user-level permission override system
+   - UserPermissionOverrideDialog.tsx (539 lines)
+   - User-level permission management with grant/revoke
+   - Audit trail and expiry dates
+
+2. refactor: Consolidate permission management into single tab
+   - Removed "Cài đặt roles" tab
+   - Kept "Phân quyền nâng cao" (database-driven)
+   - Deprecated RoleSettingsManagement.tsx
+
+3. feat: Add parent checkbox to toggle all child permissions
+   - toggleAllCategoryPermissions() function
+   - Indeterminate state support
+   - "Chọn tất cả" checkbox in each category
+
+4. docs: Add PR description template for permission system enhancements
+   - Created .github/PR_BODY.md
+
+5. fix: Basic permission checkboxes not working & add scheduled emails permission
+   - Fixed setState bug in EnhancedPermissionManagement.tsx
+   - Added candidates.scheduled_emails permissions
+   - Migration: 20251125000000_add_scheduled_emails_permission.sql
+
+=================================================================
+HOW TO CREATE PR
+=================================================================
+
+Option 1 - Run the script:
+    ./create-pr.sh
+
+Option 2 - Use gh CLI directly:
+    gh pr create --title "feat: Enhance permission system with cascading checkboxes and user-level overrides" --body-file .github/PR_BODY.md
+
+Option 3 - Create manually on GitHub:
+    1. Visit: https://github.com/AnDang268/email-automator-candidate-flow/compare/claude/analyze-permissions-schema-013DLjvtc8J4NBGckkrARYLf
+    2. Click "Create pull request"
+    3. Copy content from .github/PR_BODY.md
+
+=================================================================
+KEY FEATURES
+=================================================================
+
+✅ Cascading parent checkboxes (toggle all children at once)
+✅ User-level permission overrides (individual user permissions)
+✅ Consolidated permission UI (1 tab instead of 2)
+✅ Fixed checkbox bugs (basic permissions now working)
+✅ Added "Email đã đặt lịch" permission
+
+=================================================================

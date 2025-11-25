@@ -1583,14 +1583,16 @@ const EnhancedPermissionManagement: React.FC = () => {
                               className="w-4 h-4 rounded cursor-pointer"
                               checked={basicCategories.length > 0 && basicCategories.every(cat => editRolePermissions[cat.key]?.[action.key])}
                               onChange={(e) => {
-                                basicCategories.forEach(cat => {
-                                  setEditRolePermissions(prev => ({
-                                    ...prev,
-                                    [cat.key]: {
-                                      ...prev[cat.key],
-                                      [action.key]: e.target.checked,
-                                    }
-                                  }));
+                                const isChecked = e.target.checked;
+                                setEditRolePermissions(prev => {
+                                  const newPerms = { ...prev };
+                                  basicCategories.forEach(cat => {
+                                    newPerms[cat.key] = {
+                                      ...(newPerms[cat.key] || {}),
+                                      [action.key]: isChecked,
+                                    };
+                                  });
+                                  return newPerms;
                                 });
                               }}
                             />
