@@ -1,0 +1,103 @@
+================================================================
+🎯 ĐÃ FIX: UI không hiển thị đầy đủ modules
+================================================================
+
+TRIỆU CHỨNG:
+- Sidebar chỉ hiển thị: Ứng viên, Thêm mới, Import CV, Phỏng vấn, Cấu hình, Người dùng
+- THIẾU: Email Templates, Vote Show, Assets, Contracts, Analytics, Calendar, v.v.
+- User đã phân quyền đầy đủ trong UI nhưng không thấy modules
+
+NGUYÊN NHÂN:
+1. Bug save permissions (Issue 5 - đã fix commit 76b3c64)
+2. Data cũ trong database vẫn RỖN
+G
+3. get_user_permissions_relational() trả về {} empty
+4. usePermissions merge với defaults (nhiều modules có view:false)
+5. Kết quả: Sidebar không render modules
+
+================================================================
+✅ GIẢI PHÁP ĐÃ ÁP DỤNG
+================================================================
+
+Migration: 20251125000003_grant_all_to_super_admin.sql
+
+**Chức năng:**
+- Clear existing role_permissions cho super_admin
+- Grant ALL active permissions to super_admin
+- Verify với permission count
+
+**Commit:**
+- 8e1f137 - fix: Grant all permissions to super_admin role
+- 5966b20 - docs: Add UI modules visibility fix to PR description
+
+================================================================
+🚀 CÁCH FIX
+================================================================
+
+Option 1: Chạy migration (KHUYẾN NGHỊ)
+    npx supabase db push
+
+Option 2: Manual SQL
+    psql "$DATABASE_URL" -f supabase/migrations/20251125000003_grant_all_to_super_admin.sql
+
+Option 3: Supabase Dashboard
+    1. Vào SQL Editor
+    2. Copy nội dung file migration
+    3. Execute
+
+================================================================
+📊 KẾT QUẢ SAU KHI CHẠY MIGRATION
+================================================================
+
+✅ super_admin có TẤT CẢ permissions trong database
+✅ get_user_permissions_relational() trả về đầy đủ permissions
+✅ usePermissions load đúng tất cả modules
+✅ Sidebar hiển thị đầy đủ:
+   - Email Templates
+   - Vote Show
+   - Email Automation
+   - Assets
+   - Contracts
+   - Analytics
+   - Calendar
+   - Network
+   - User Resources
+   - Evaluation
+   - Routing Templates
+   - Master Data
+   - Migrations
+   - System Debug
+   - v.v.
+
+================================================================
+⚠️ LƯU Ý
+================================================================
+
+1. Migration này CHỈ grant cho super_admin role
+2. Các roles khác (hr_admin, hr_staff, v.v.) cần phân quyền thủ công trong UI
+3. Sau khi chạy migration, PHẢI RELOAD trang web (Ctrl+F5)
+4. Nếu vẫn không thấy, kiểm tra:
+   - Browser console có errors không
+   - Supabase connection OK không
+   - Profile có role_code = 'super_admin' không
+
+================================================================
+🔍 DEBUG (nếu vẫn không thấy modules)
+================================================================
+
+Chạy query này để kiểm tra:
+
+-- Check permissions for super_admin
+SELECT 
+  COUNT(*) as total_permissions,
+  COUNT(DISTINCT p.module) as unique_modules
+FROM permissions p
+JOIN role_permissions rp ON p.id = rp.permission_id
+JOIN roles r ON rp.role_id = r.id
+WHERE r.code = 'super_admin' 
+  AND rp.granted = true
+  AND p.is_active = true;
+
+-- Should return: total_permissions > 100, unique_modules > 10
+
+================================================================
