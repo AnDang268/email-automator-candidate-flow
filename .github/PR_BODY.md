@@ -93,6 +93,12 @@ User-level permissions > Role permissions > Default deny
 - **Solution:** Drop and recreate indexes with IF NOT EXISTS
 - **Migration:** `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
 
+**Issue 4: Empty modules displayed in permission UI**
+- **Problem:** Many invalid modules showing without content (e.g., "System - Add", "Users - Backup", "HR Administration")
+- **Root cause:** Database has malformed permission records with level=0 but no actual pages
+- **Solution:** Filter out modules without pages before rendering
+- **File:** `src/components/EnhancedPermissionManagement.tsx` (lines 1658-1662)
+
 ---
 
 ## 🔧 Technical Details
