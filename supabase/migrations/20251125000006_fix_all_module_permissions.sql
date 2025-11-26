@@ -37,10 +37,22 @@ BEGIN
     RAISE NOTICE 'FIXING ALL MODULE PERMISSIONS';
     RAISE NOTICE '============================================';
 
-    -- Step 1: Delete old nested permissions for ALL modules
+    -- Step 1: Delete ALL old permissions for modules (both nested and module-level)
+    -- This prevents conflicts on both 'code' and 'path' unique constraints
     FOREACH module_name IN ARRAY all_modules
     LOOP
-        -- Delete permissions with path like 'module.manage.*' or 'module.*.view'
+        -- Delete all module-level permissions (level 1) - will recreate correctly
+        DELETE FROM permissions
+        WHERE module = module_name
+        AND level = 1
+        AND path ~ ('^' || module_name || '\.(view|add|edit|delete)$');
+
+        GET DIAGNOSTICS deleted_count = ROW_COUNT;
+        IF deleted_count > 0 THEN
+            RAISE NOTICE '🗑️  Deleted % module-level permissions for: %', deleted_count, module_name;
+        END IF;
+
+        -- Delete old nested permissions (level >= 2)
         DELETE FROM permissions
         WHERE module = module_name
         AND (
@@ -50,7 +62,6 @@ BEGIN
         AND level >= 2;
 
         GET DIAGNOSTICS deleted_count = ROW_COUNT;
-
         IF deleted_count > 0 THEN
             RAISE NOTICE '🗑️  Deleted % old nested permissions for: %', deleted_count, module_name;
         END IF;
