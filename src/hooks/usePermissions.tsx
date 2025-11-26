@@ -15,6 +15,25 @@ export interface Permission {
   settings?: boolean;
 }
 
+// Granular permission structure for Candidates module
+export interface CandidatesPermission {
+  // Module-level (backward compatible)
+  view: boolean;
+  add: boolean;
+  edit: boolean;
+  delete: boolean;
+  export: boolean;
+  import: boolean;
+
+  // Sub-pages
+  scheduled_emails?: {
+    view: boolean;
+    add: boolean;
+    edit: boolean;
+    delete: boolean;
+  };
+}
+
 // Granular permission structure for Voting module
 export interface VoteShowPermission {
   // Module-level (backward compatible)
@@ -70,7 +89,7 @@ export interface VoteShowPermission {
 }
 
 export interface UserPermissions {
-  candidates: Permission;
+  candidates: CandidatesPermission;  // Now uses granular structure
   applications: Permission;
   users: Permission;
   email_templates: Permission;
@@ -118,12 +137,20 @@ export const usePermissions = () => {
     
     return {
       candidates: {
+        // Module-level (backward compatible)
         view: true,
         add: isAdmin || isStaff,
         edit: isAdmin || isStaff,
         delete: isAdmin,
         export: isAdmin || isStaff,
         import: isAdmin,
+        // Sub-pages
+        scheduled_emails: {
+          view: false, // Must be explicitly enabled in database
+          add: isAdmin || isStaff,
+          edit: isAdmin || isStaff,
+          delete: isAdmin,
+        },
       },
       applications: {
         view: true,
@@ -446,6 +473,12 @@ export const usePermissions = () => {
       deleteCandidate: () => permissions?.candidates?.delete || false,
       exportCandidates: () => permissions?.candidates?.export || false,
       importCandidates: () => permissions?.candidates?.import || false,
+
+      // Candidates - Scheduled Emails (nested)
+      viewScheduledEmails: () => permissions?.candidates?.scheduled_emails?.view || false,
+      addScheduledEmail: () => permissions?.candidates?.scheduled_emails?.add || false,
+      editScheduledEmail: () => permissions?.candidates?.scheduled_emails?.edit || false,
+      deleteScheduledEmail: () => permissions?.candidates?.scheduled_emails?.delete || false,
 
       // Applications
       viewApplications: () => permissions?.applications?.view || false,

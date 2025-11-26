@@ -146,6 +146,45 @@ User-level permissions > Role permissions > Default deny
 - **Migration:** `supabase/migrations/20251125000004_add_module_level_permissions.sql`
 - **File:** `src/components/EnhancedPermissionManagement.tsx` (debug logs at lines 685-686, 711)
 
+**Issue 9: Nested permissions cho Candidates module - Sidebar permission check**
+- **Problem:**
+  - "Email đã đặt lịch" tab không hiển thị trong UI
+  - `usePermissions` hook chưa support nested structure cho candidates module
+  - `can.viewScheduledEmails()` function chưa tồn tại
+  - Sidebar không biết cách check permission để ẩn/hiện menu items
+- **Root cause:**
+  - `candidates` interface chỉ có flat structure (view, add, edit, delete)
+  - Không có nested structure cho `scheduled_emails` sub-page
+  - Missing helper functions trong `can` object
+- **Solution:**
+  - Tạo `CandidatesPermission` interface với nested `scheduled_emails` structure
+  - Update `UserPermissions` interface: `candidates: CandidatesPermission`
+  - Add default permissions cho `scheduled_emails` (view: false - requires DB grant)
+  - Add helper functions: `viewScheduledEmails()`, `addScheduledEmail()`, `editScheduledEmail()`, `deleteScheduledEmail()`
+  - Create comprehensive guide: `SIDEBAR_PERMISSION_GUIDE.md`
+- **Files:**
+  - `src/hooks/usePermissions.tsx` (interface + defaults + helper functions)
+  - `SIDEBAR_PERMISSION_GUIDE.md` (complete documentation)
+- **Impact:** Enables sidebar menu items to check `candidates.scheduled_emails.view` permission correctly
+
+**Issue 10: 🔧 Database có permissions cũ với nested structure sai**
+- **Problem:**
+  - Database có permissions: `users.manage.view`, `talent_pool.manage.view` (level 2)
+  - UI đọc: `users.view`, `talent_pool.view` (level 1)
+  - Paths không khớp → Checkboxes RỖNG dù đã grant permissions
+- **Root cause:**
+  - Permissions cũ được tạo với nested structure (`module.manage.action`)
+  - Migration 20251125000004 không xóa data cũ, chỉ INSERT ON CONFLICT
+  - Data cũ vẫn tồn tại với path sai
+- **Solution:**
+  - Delete tất cả old nested permissions (`module.manage.*`, `module.*.*`)
+  - Recreate correct module-level permissions (`module.action`) với level=1
+  - Update existing permissions với ON CONFLICT để fix path và level
+  - Grant all corrected permissions to super_admin
+  - Add verification step để confirm correct structure
+- **Migration:** `supabase/migrations/20251125000005_fix_basic_module_permissions.sql`
+- **Impact:** Checkboxes trong "Phân quyền cơ bản" sẽ hiển thị đúng state sau khi fix
+
 ---
 
 ## 🔧 Technical Details
@@ -178,7 +217,9 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 ### New Files
 - ✅ `src/components/UserPermissionOverrideDialog.tsx` (539 lines)
 - ✅ `PERMISSION_SYSTEM_GUIDE.md` (465 lines - complete documentation)
+- ✅ `SIDEBAR_PERMISSION_GUIDE.md` (350+ lines - sidebar permission & menu guide)
 - ✅ `RUN_MIGRATIONS_NOW.md` (165 lines - migration instructions & troubleshooting)
+- ✅ `FINAL_ACTION_PLAN.md` (172 lines - step-by-step action plan)
 - ✅ `.github/PR_BODY.md` (PR description template)
 - ✅ `create-pr.sh` (PR creation script)
 - ✅ `PR_SUMMARY.txt` (PR summary)
@@ -188,13 +229,15 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 - ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
 - ✅ `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
 - ✅ `supabase/migrations/20251125000003_grant_all_to_super_admin.sql`
-- ✅ `supabase/migrations/20251125000004_add_module_level_permissions.sql` (NEW - fixes checkboxes!)
+- ✅ `supabase/migrations/20251125000004_add_module_level_permissions.sql`
+- ✅ `supabase/migrations/20251125000005_fix_basic_module_permissions.sql` (clean up old nested permissions!)
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
 - ✅ `src/pages/UserManagement.tsx` (+45 lines)
 - ✅ `src/pages/IntegratedUserManagement.tsx` (reduced tabs)
 - ✅ `src/components/EnhancedPermissionManagement.tsx` (fixed checkbox bug + optimized)
+- ✅ `src/hooks/usePermissions.tsx` (nested candidates permissions + helper functions)
 
 ### Deprecated Files
 - ⚠️ `src/components/RoleSettingsManagement.tsx.deprecated`
