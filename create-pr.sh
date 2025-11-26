@@ -1,23 +1,46 @@
 #!/bin/bash
-# Script to create Pull Request for permission system enhancements
 
-echo "Creating Pull Request..."
+# Quick PR Creation Guide
+
+echo "=================================================="
+echo "🚀 Creating Pull Request..."
+echo "=================================================="
 echo ""
 
-gh pr create \
-  --title "feat: Enhance permission system with cascading checkboxes and user-level overrides" \
-  --body-file .github/PR_BODY.md \
-  --base main
+PR_URL="https://github.com/AnDang268/email-automator-candidate-flow/pull/new/claude/fix-permissions-candidate-list-01UqbqyiHtsmBnT6TmwFubmH"
 
-if [ $? -eq 0 ]; then
-  echo ""
-  echo "✅ Pull Request created successfully!"
-else
-  echo ""
-  echo "❌ Failed to create PR using gh CLI."
-  echo ""
-  echo "Please create PR manually at:"
-  echo "https://github.com/AnDang268/email-automator-candidate-flow/compare/claude/analyze-permissions-schema-013DLjvtc8J4NBGckkrARYLf"
-  echo ""
-  echo "Use the content from: .github/PR_BODY.md"
-fi
+echo "PR URL:"
+echo "$PR_URL"
+echo ""
+echo "=================================================="
+echo "📋 PR Details (Auto-filled by GitHub)"
+echo "=================================================="
+echo ""
+echo "Title:"
+echo "  Fix: Permission System - 3 Critical Issues"
+echo ""
+echo "Issues Fixed:"
+echo "  1. Permission Management shows only 2/17 modules"
+echo "  2. Personal Permissions dialog not loading"
+echo "  3. Email đã đặt lịch tab not visible"
+echo ""
+echo "Files Changed:"
+echo "  - 3 migrations (1 CRITICAL)"
+echo "  - 2 helper scripts"
+echo "  - 4 documentation files"
+echo ""
+echo "Commits: 5 commits"
+echo ""
+echo "=================================================="
+echo "🎯 Instructions:"
+echo "=================================================="
+echo ""
+echo "1. Copy the URL above"
+echo "2. Open it in your browser"
+echo "3. Review auto-filled description"
+echo "4. Click 'Create Pull Request'"
+echo ""
+echo "Or run this command to copy URL to clipboard:"
+echo "  echo '$PR_URL' | xclip -selection clipboard"
+echo ""
+echo "=================================================="
