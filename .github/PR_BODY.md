@@ -185,6 +185,34 @@ User-level permissions > Role permissions > Default deny
 - **Migration:** `supabase/migrations/20251125000005_fix_basic_module_permissions.sql`
 - **Impact:** Checkboxes trong "Phân quyền cơ bản" sẽ hiển thị đúng state sau khi fix
 
+**Issue 11: 🚨 Migration 20251125000005 chỉ fix 8/17 modules - Missing modules**
+- **Problem:**
+  - After running migration 20251125000005, user ran SQL query:
+    ```sql
+    SELECT code, path, level FROM permissions WHERE module='network'
+    ```
+  - Result: `network.manage.view` (level 2) - STILL WRONG! ❌
+  - Migration 20251125000005 only fixed 8 basic modules
+  - Missing 9 additional modules: `network`, `contracts`, `assets`, `analytics`, `calendar`, `user_resources`, `evaluation`, `routing_templates`, `master_data`
+- **Root cause:**
+  - Migration 20251125000005 array:
+    ```sql
+    basic_modules TEXT[] := ARRAY['users', 'email_logs', 'email_automation', 'reports', 'talent_pool', 'system', 'migrations', 'system_debug'];
+    ```
+  - Only 8 modules! Database has 17 total modules
+  - Other 9 modules still have wrong nested structure
+- **Solution:**
+  - Create comprehensive migration to fix ALL 17 modules
+  - Include all missing modules in array
+  - Same cleanup logic: delete old nested permissions, recreate correct structure
+  - Grant ALL module-level permissions to super_admin
+  - Expected result: 68 total permissions (17 modules × 4 actions)
+- **Migration:** `supabase/migrations/20251125000006_fix_all_module_permissions.sql`
+- **Impact:**
+  - All modules will have correct structure: `module.view` (level 1) ✅
+  - User tick/untick actions will persist correctly across all modules
+  - "cái nào tôi ko muốn hiển thị là tôi sẽ bỏ tick" - System now properly follows user actions
+
 ---
 
 ## 🔧 Technical Details
@@ -230,7 +258,8 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 - ✅ `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
 - ✅ `supabase/migrations/20251125000003_grant_all_to_super_admin.sql`
 - ✅ `supabase/migrations/20251125000004_add_module_level_permissions.sql`
-- ✅ `supabase/migrations/20251125000005_fix_basic_module_permissions.sql` (clean up old nested permissions!)
+- ✅ `supabase/migrations/20251125000005_fix_basic_module_permissions.sql` (clean up old nested permissions for 8 basic modules)
+- ✅ `supabase/migrations/20251125000006_fix_all_module_permissions.sql` (fix ALL 17 modules including missing ones!)
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
