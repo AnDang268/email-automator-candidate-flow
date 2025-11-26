@@ -167,6 +167,24 @@ User-level permissions > Role permissions > Default deny
   - `SIDEBAR_PERMISSION_GUIDE.md` (complete documentation)
 - **Impact:** Enables sidebar menu items to check `candidates.scheduled_emails.view` permission correctly
 
+**Issue 10: 🔧 Database có permissions cũ với nested structure sai**
+- **Problem:**
+  - Database có permissions: `users.manage.view`, `talent_pool.manage.view` (level 2)
+  - UI đọc: `users.view`, `talent_pool.view` (level 1)
+  - Paths không khớp → Checkboxes RỖNG dù đã grant permissions
+- **Root cause:**
+  - Permissions cũ được tạo với nested structure (`module.manage.action`)
+  - Migration 20251125000004 không xóa data cũ, chỉ INSERT ON CONFLICT
+  - Data cũ vẫn tồn tại với path sai
+- **Solution:**
+  - Delete tất cả old nested permissions (`module.manage.*`, `module.*.*`)
+  - Recreate correct module-level permissions (`module.action`) với level=1
+  - Update existing permissions với ON CONFLICT để fix path và level
+  - Grant all corrected permissions to super_admin
+  - Add verification step để confirm correct structure
+- **Migration:** `supabase/migrations/20251125000005_fix_basic_module_permissions.sql`
+- **Impact:** Checkboxes trong "Phân quyền cơ bản" sẽ hiển thị đúng state sau khi fix
+
 ---
 
 ## 🔧 Technical Details
@@ -211,7 +229,8 @@ setNestedPermission(path: string, value: boolean)  // Set nested permission valu
 - ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
 - ✅ `supabase/migrations/20251125000002_fix_duplicate_indexes.sql`
 - ✅ `supabase/migrations/20251125000003_grant_all_to_super_admin.sql`
-- ✅ `supabase/migrations/20251125000004_add_module_level_permissions.sql` (fixes checkboxes!)
+- ✅ `supabase/migrations/20251125000004_add_module_level_permissions.sql`
+- ✅ `supabase/migrations/20251125000005_fix_basic_module_permissions.sql` (clean up old nested permissions!)
 
 ### Modified Files
 - ✅ `src/pages/PermissionManagement.tsx` (+113 lines, -36 lines)
