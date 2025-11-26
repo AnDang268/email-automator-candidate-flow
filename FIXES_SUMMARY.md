@@ -2,35 +2,46 @@
 
 ## Issues Fixed
 
-### 1. **Personal Permissions Not Saving** (Quyền cá nhân)
-**Problem:** When editing user personal permissions, checkboxes don't stay ticked after saving.
+### 1. **Personal Permissions Dialog Not Loading** (Quyền cá nhân)
+**Problem:** Permission dropdown doesn't load when editing user permissions.
 
-**Root Cause:** The `get_all_permissions_list()` RPC function was missing from the database, causing the permissions dialog to fail loading available permissions.
+**Root Cause:** Missing `get_all_permissions_list()` RPC function in database.
 
 **Solution:**
-- Created migration: `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
-- This creates the required RPC function that returns all active permissions
-- UserPermissionOverrideDialog.tsx uses this function to populate the permissions dropdown
+- Migration: `20251125000001_fix_get_all_permissions_list.sql`
+- Creates RPC function that returns all active permissions
 
 ---
 
-### 2. **Tab "Email đã đặt lịch" Not Showing** (Email đã đặt lịch không hiển thị)
-**Problem:** The "Email đã đặt lịch" tab in Dashboard is not visible even for admin users.
+### 2. **"Email đã đặt lịch" Tab Not Visible** (Tab không hiển thị)
+**Problem:** The "Email đã đặt lịch" tab doesn't appear in Dashboard.
 
-**Root Cause:** The permission `email_automation.scheduled.view` was not granted to admin roles (super_admin, hr_admin, admin).
-
-**Where the tab is:** Dashboard → Tabs (next to "Talent Pool" tab)
-
-**Code location:**
-- File: `src/pages/Dashboard.tsx` (line 619-621)
-- Condition: `can.viewEmailAutomation()` which checks `email_automation.scheduled.view`
+**Root Cause:** `email_automation.scheduled.view` permission not granted to admin roles.
 
 **Solution:**
-- Created migration: `supabase/migrations/20251126000000_ensure_email_automation_permissions.sql`
-- This migration:
-  - Recreates email_automation permissions if missing
-  - Grants all email_automation permissions to super_admin, hr_admin, admin roles
-  - Verifies permissions are correctly configured
+- Migration: `20251126000000_ensure_email_automation_permissions.sql`
+- Creates email_automation module + 6 sub-permissions
+- Grants all to super_admin, hr_admin, admin roles
+
+**Tab Location:** Dashboard → Tabs (next to "Talent Pool")
+
+---
+
+### 3. **Permission Management UI Shows Only 2 Modules** (Thiếu modules)
+**Problem:** Permission management page only shows 2 modules (Master Data, Talent Pool) instead of all 17 modules.
+
+**Root Cause:** Database missing module-level permissions (level 0). The `get_permission_structure()` RPC function queries `permissions` table for `level = 0` modules, but only 2 exist.
+
+**Solution:**
+- Migration: `20251125000006_fix_all_module_permissions.sql`
+- Creates ALL 17 modules + their basic permissions:
+  - users, email_logs, email_automation, reports, talent_pool, system
+  - network, contracts, assets, analytics, calendar
+  - user_resources, evaluation, routing_templates, master_data
+  - migrations, system_debug
+- Grants all module-level permissions to super_admin
+
+**Expected Result:** Permission management page should display all 17 modules with their respective actions (Xem, Thêm, Sửa, Xóa).
 
 ---
 
@@ -42,17 +53,25 @@ export DATABASE_URL='your_database_url_here'
 bash run-permissions-migration.sh
 ```
 
+This script runs 3 migrations in order:
+1. Creates all 17 modules (CRITICAL - must run first!)
+2. Creates get_all_permissions_list() function
+3. Creates and grants email_automation permissions
+
 ### Option 2: Using npx supabase
 ```bash
 npx supabase db push
 ```
 
-### Option 3: Run migrations directly
+### Option 3: Run migrations manually
 ```bash
-# Fix 1: Personal permissions
+# Fix 1: Create all modules
+psql "$DATABASE_URL" -f supabase/migrations/20251125000006_fix_all_module_permissions.sql
+
+# Fix 2: Personal permissions
 psql "$DATABASE_URL" -f supabase/migrations/20251125000001_fix_get_all_permissions_list.sql
 
-# Fix 2: Email đã đặt lịch tab
+# Fix 3: Email automation tab
 psql "$DATABASE_URL" -f supabase/migrations/20251126000000_ensure_email_automation_permissions.sql
 ```
 
@@ -60,71 +79,126 @@ psql "$DATABASE_URL" -f supabase/migrations/20251126000000_ensure_email_automati
 
 ## Verification Steps
 
-### Personal Permissions Fix:
-1. Go to User Management (Quản lý người dùng)
-2. Click on any user's permission icon (UserCog icon)
-3. Go to "Thêm quyền mới" tab
-4. The permission dropdown should now load correctly
-5. Grant/revoke permissions and verify they are saved
-6. Reload the page and verify permissions persist
+### 1. Personal Permissions Dialog
+- [ ] Go to User Management (Quản lý người dùng)
+- [ ] Click user's permission icon (UserCog)
+- [ ] Tab "Thêm quyền mới" → Dropdown should load with all permissions
+- [ ] Grant/revoke permissions and verify they persist
 
-### Email đã đặt lịch Tab Fix:
-1. **Refresh the browser** (Ctrl + F5) to clear cache
-2. Go to Dashboard page
-3. You should now see 3 tabs:
-   - ✅ Ứng viên (Candidates)
-   - ✅ Talent Pool
-   - ✅ **Email đã đặt lịch** ← This tab should now be visible!
-4. Click on the "Email đã đặt lịch" tab
-5. You should see the ScheduledEmailManagement component
+### 2. Email đã đặt lịch Tab
+- [ ] Refresh browser (Ctrl + F5)
+- [ ] Log out and log back in
+- [ ] Go to Dashboard
+- [ ] Verify 3 tabs: Ứng viên, Talent Pool, **Email đã đặt lịch** ✅
+- [ ] Click "Email đã đặt lịch" tab → Component loads
 
-**Important:** If the tab still doesn't show:
-1. Check browser console for errors
-2. Verify your user has admin role (super_admin, hr_admin, or admin)
-3. Log out and log back in to refresh permissions
-4. Check database: Run verification query below
+### 3. Permission Management UI
+- [ ] Go to Permission Management (Quản lý phân quyền)
+- [ ] Edit any role (e.g., super_admin)
+- [ ] Tab "Chi tiết" (Detailed permissions)
+- [ ] Should see **ALL 17 modules**, NOT just 2!
+- [ ] Each module should have: Xem, Thêm, Sửa, Xóa checkboxes
 
----
-
-## Database Verification
-
-To verify permissions are correctly configured:
-
+### 4. Database Verification
 ```sql
--- Check if permissions exist
-SELECT code, path, is_active
+-- Should return 17+ modules
+SELECT COUNT(*) as module_count
 FROM permissions
-WHERE code LIKE 'email_automation%'
-ORDER BY path;
+WHERE level = 0 AND is_active = true;
 
--- Check if permissions are granted to super_admin
-SELECT r.code as role, p.code as permission, rp.granted
-FROM role_permissions rp
-JOIN roles r ON r.id = rp.role_id
+-- Should list all modules
+SELECT code FROM permissions
+WHERE level = 0 AND is_active = true
+ORDER BY code;
+
+-- Should return 100+ permissions
+SELECT COUNT(*) FROM get_all_permissions_list();
+
+-- Should return 7 for super_admin
+SELECT COUNT(*) FROM role_permissions rp
 JOIN permissions p ON p.id = rp.permission_id
+JOIN roles r ON r.id = rp.role_id
 WHERE r.code = 'super_admin'
-AND p.code LIKE 'email_automation%';
-```
+AND p.code LIKE 'email_automation%'
+AND rp.granted = true;
 
-Expected results:
-- At least 7 email_automation permissions should exist
-- All should be granted (granted = true) to super_admin
+-- Should return all module names
+SELECT jsonb_object_keys(get_permission_structure()) as module
+ORDER BY 1;
+```
 
 ---
 
 ## Files Modified/Created
 
-### Personal Permissions Fix:
-- ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql` (already existed)
+### New Migrations:
+- ✅ `supabase/migrations/20251125000006_fix_all_module_permissions.sql` (CRITICAL!)
+- ✅ `supabase/migrations/20251126000000_ensure_email_automation_permissions.sql`
 
-### Email đã đặt lịch Tab Fix:
-- ✅ `supabase/migrations/20251126000000_ensure_email_automation_permissions.sql` (new)
+### Existing Migration (already existed):
+- ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql`
 
 ### Helper Files:
-- ✅ `run-permissions-migration.sh` (updated to run both migrations)
+- ✅ `run-permissions-migration.sh` (updated to run all 3 migrations)
 - ✅ `FIXES_SUMMARY.md` (this file)
+
+---
+
+## Technical Details
+
+### Code Locations
+
+**Permission Management UI:**
+- `src/components/EnhancedPermissionManagement.tsx:224` - Calls `get_permission_structure()`
+- `src/components/EnhancedPermissionManagement.tsx:258` - Filters granular categories
+- Only displays modules returned by `get_permission_structure()`
+
+**Personal Permissions Dialog:**
+- `src/components/UserPermissionOverrideDialog.tsx:122` - Calls `get_all_permissions_list()`
+
+**Email Tab:**
+- `src/pages/Dashboard.tsx:619-621` - Conditional rendering
+- `src/hooks/usePermissions.tsx:642` - `viewEmailAutomation()` check
+
+### Database Structure
+```
+permissions table:
+- level 0: Modules (17 modules)
+- level 1: Module-level actions (module.view, module.add, etc.)
+- level 2+: Page/tab-level permissions (module.page.action)
+
+RPC functions:
+- get_permission_structure(): Returns nested JSONB structure for UI
+- get_all_permissions_list(): Returns flat list of all permissions
+```
+
+---
+
+## Common Issues
+
+### Issue: Still only seeing 2 modules after migration
+**Solution:** 
+1. Verify migration ran successfully: Check database using verification queries above
+2. Clear browser cache: Ctrl + Shift + Delete
+3. Hard refresh: Ctrl + F5
+4. Check browser console for errors
+
+### Issue: Migration fails with "permission already exists"
+**Solution:** 
+- Migration uses `ON CONFLICT DO UPDATE`, should handle duplicates
+- If still fails, check error message for specific conflict
+
+### Issue: UI shows modules but no checkboxes
+**Solution:**
+- Check `get_permission_structure()` returns correct format
+- Verify level 1 permissions exist for each module
 
 ---
 
 **Last Updated:** 2025-11-26
 **Author:** Claude (AI Assistant)
+
+**Summary:**
+- ✅ Fixed personal permissions dialog
+- ✅ Fixed "Email đã đặt lịch" tab visibility
+- ✅ Fixed permission management UI to show all 17 modules
