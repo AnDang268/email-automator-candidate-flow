@@ -172,13 +172,6 @@ export interface EmailQueueStatus {
 export interface CandidateWithApplication extends Candidate {
   application?: Application;
   profile?: CandidateProfile;
-  scheduled_email?: {
-    id: string;
-    scheduled_send_time: string;
-    status: string;
-    template_code?: string;
-    notification_type?: string;
-  } | null;
 }
 
 export interface EmailLogWithCandidate extends EmailLog {

@@ -618,7 +618,6 @@ export const CandidatesManager = () => {
                   <TableHead>Trạng thái</TableHead>
                   <TableHead>Kinh nghiệm</TableHead>
                   <TableHead>Liên hệ</TableHead>
-                  <TableHead>Email đã đặt lịch</TableHead>
                   <TableHead>Ngày tạo</TableHead>
                   <TableHead>Thao tác</TableHead>
                 </TableRow>
@@ -673,25 +672,6 @@ export const CandidatesManager = () => {
                             </div>
                           )}
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        {candidate.scheduled_email ? (
-                          <div className="text-xs">
-                            <div className="font-medium text-blue-600">
-                              {new Date(candidate.scheduled_email.scheduled_send_time).toLocaleDateString('vi-VN')}
-                            </div>
-                            <div className="text-muted-foreground">
-                              {new Date(candidate.scheduled_email.scheduled_send_time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-                            </div>
-                            {candidate.scheduled_email.template_code && (
-                              <div className="text-muted-foreground text-[10px] mt-0.5">
-                                {candidate.scheduled_email.template_code}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">-</span>
-                        )}
                       </TableCell>
                       <TableCell>
                         <div className="text-sm">
