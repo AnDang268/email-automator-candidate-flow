@@ -157,12 +157,21 @@ export class CandidateService {
       const to = from + pageSize - 1;
 
       // ⚡ OPTIMIZED: Query from applications table to enable status filtering at DB level
-      // Build query with candidates joined
+      // Build query with candidates and notification_queue joined
       let query = supabase
         .from("applications")
         .select(`
           *,
-          candidates!candidate_id (*)
+          candidates!candidate_id (
+            *,
+            notification_queue!candidate_id (
+              id,
+              scheduled_send_time,
+              status,
+              template_code,
+              notification_type
+            )
+          )
         `, { count: 'exact' });
 
       // ⭐ SERVER-SIDE FILTERS (before pagination for correct counts)
@@ -217,12 +226,24 @@ export class CandidateService {
       const candidatesWithApplications: CandidateWithApplication[] = applicationsRaw.map((application: any) => {
         const candidateData = application.candidates;
 
-        // Remove candidates object from application
+        // Extract notification_queue data (get the most recent PENDING notification)
+        const notifications = candidateData?.notification_queue || [];
+        const pendingNotifications = notifications.filter((n: any) => n.status === 'PENDING');
+        // Sort by scheduled_send_time to get the earliest scheduled email
+        const scheduledEmail = pendingNotifications.length > 0
+          ? pendingNotifications.sort((a: any, b: any) =>
+              new Date(a.scheduled_send_time).getTime() - new Date(b.scheduled_send_time).getTime()
+            )[0]
+          : null;
+
+        // Remove candidates and notification_queue from application/candidate objects
         const { candidates, ...applicationData } = application;
+        const { notification_queue, ...cleanCandidateData } = candidateData || {};
 
         return {
-          ...candidateData,
+          ...cleanCandidateData,
           application: applicationData,
+          scheduled_email: scheduledEmail,
         };
       });
 
