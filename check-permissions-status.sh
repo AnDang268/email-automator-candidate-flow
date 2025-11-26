@@ -167,12 +167,12 @@ echo ""
 echo "==============================================="
 echo "8. Missing Modules Analysis"
 echo "==============================================="
-echo "Expected modules (17 total):"
+echo "Expected modules (20 total):"
 echo "users, candidates, applications, email_templates, email_logs,"
-echo "email_automation, reports, talent_pool, system, vote_show,"
-echo "assets, contracts, analytics, calendar, network,"
-echo "user_resources, evaluation, routing_templates, master_data,"
-echo "migrations, system_debug"
+echo "email_automation, reports, talent_pool, system, network,"
+echo "contracts, assets, analytics, calendar, user_resources,"
+echo "evaluation, routing_templates, master_data, migrations,"
+echo "system_debug"
 echo ""
 echo "Actual modules in database (level 0):"
 psql "$DATABASE_URL" -c "
@@ -195,14 +195,14 @@ EMAIL_AUTO_COUNT=$(psql "$DATABASE_URL" -t -c "SELECT COUNT(*) FROM permissions 
 
 echo ""
 echo "Current Status:"
-echo "- Active modules (level 0): $MODULE_COUNT (Expected: 17+)"
+echo "- Active modules (level 0): $MODULE_COUNT (Expected: 20+)"
 echo "- Total permissions: $TOTAL_PERMS (Expected: 100+)"
 echo "- Email automation permissions: $EMAIL_AUTO_COUNT (Expected: 7+)"
 echo ""
 
-if [ "$MODULE_COUNT" -lt 17 ]; then
+if [ "$MODULE_COUNT" -lt 20 ]; then
     echo "❌ ISSUE FOUND: Missing modules!"
-    echo "   Only $MODULE_COUNT modules found, expected at least 17"
+    echo "   Only $MODULE_COUNT modules found, expected at least 20"
     echo ""
     echo "   FIX: Run the migration script:"
     echo "   bash run-permissions-migration.sh"
@@ -218,7 +218,7 @@ if [ "$EMAIL_AUTO_COUNT" -lt 7 ]; then
     echo ""
 fi
 
-if [ "$MODULE_COUNT" -ge 17 ] && [ "$EMAIL_AUTO_COUNT" -ge 7 ]; then
+if [ "$MODULE_COUNT" -ge 20 ] && [ "$EMAIL_AUTO_COUNT" -ge 7 ]; then
     echo "✅ All checks passed!"
     echo "   Database has all required permissions"
     echo ""

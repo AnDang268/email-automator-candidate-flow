@@ -11,6 +11,9 @@ DECLARE
     all_modules TEXT[] := ARRAY[
         -- Basic modules (already fixed but re-run for safety)
         'users',
+        'candidates',
+        'applications',
+        'email_templates',
         'email_logs',
         'email_automation',
         'reports',

@@ -28,20 +28,20 @@
 ---
 
 ### 3. **Permission Management UI Shows Only 2 Modules** (Thiếu modules)
-**Problem:** Permission management page only shows 2 modules (Master Data, Talent Pool) instead of all 17 modules.
+**Problem:** Permission management page only shows 2 modules (Master Data, Talent Pool) instead of all 20 modules.
 
 **Root Cause:** Database missing module-level permissions (level 0). The `get_permission_structure()` RPC function queries `permissions` table for `level = 0` modules, but only 2 exist.
 
 **Solution:**
 - Migration: `20251125000006_fix_all_module_permissions.sql`
-- Creates ALL 17 modules + their basic permissions:
-  - users, email_logs, email_automation, reports, talent_pool, system
+- Creates ALL 20 modules + their basic permissions:
+  - users, candidates, applications, email_templates, email_logs, email_automation
+  - reports, talent_pool, system, migrations, system_debug
   - network, contracts, assets, analytics, calendar
   - user_resources, evaluation, routing_templates, master_data
-  - migrations, system_debug
 - Grants all module-level permissions to super_admin
 
-**Expected Result:** Permission management page should display all 17 modules with their respective actions (Xem, Thêm, Sửa, Xóa).
+**Expected Result:** Permission management page should display all 20 modules with their respective actions (Xem, Thêm, Sửa, Xóa).
 
 ---
 
@@ -54,7 +54,7 @@ bash run-permissions-migration.sh
 ```
 
 This script runs 3 migrations in order:
-1. Creates all 17 modules (CRITICAL - must run first!)
+1. Creates all 20 modules (CRITICAL - must run first!)
 2. Creates get_all_permissions_list() function
 3. Creates and grants email_automation permissions
 
@@ -96,12 +96,12 @@ psql "$DATABASE_URL" -f supabase/migrations/20251126000000_ensure_email_automati
 - [ ] Go to Permission Management (Quản lý phân quyền)
 - [ ] Edit any role (e.g., super_admin)
 - [ ] Tab "Chi tiết" (Detailed permissions)
-- [ ] Should see **ALL 17 modules**, NOT just 2!
+- [ ] Should see **ALL 20 modules**, NOT just 2!
 - [ ] Each module should have: Xem, Thêm, Sửa, Xóa checkboxes
 
 ### 4. Database Verification
 ```sql
--- Should return 17+ modules
+-- Should return 20+ modules
 SELECT COUNT(*) as module_count
 FROM permissions
 WHERE level = 0 AND is_active = true;
