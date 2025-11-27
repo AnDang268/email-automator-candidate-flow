@@ -1,7 +1,7 @@
-## 🔧 Fix: Permission Management UI - Complete Fix (4 Critical Issues)
+## 🔧 Fix: Permission Management UI - Complete Fix (9 Critical Issues)
 
 ### 📋 Summary
-This PR completely fixes 7 critical issues:
+This PR completely fixes **9 critical issues** across permission management:
 
 **Permission Management UI (4 issues):**
 1. ✅ **Permissions lost after save/reload** - Deep cloning prevents data loss
@@ -13,8 +13,10 @@ This PR completely fixes 7 critical issues:
 5. ✅ **Deleted candidates still show in scheduled emails** - Auto-cancel on delete
 6. ✅ **RPC error 400 in permission structure** - Fixed get_permission_structure function
 
-**Robustness Fix:**
+**Robustness Fixes (3 issues):**
 7. ✅ **RPC 400 persisting after migration** - Added robust error handling with NULL safety
+8. ✅ **Empty RPC result - missing level 0 modules** - Created module hierarchy
+9. ✅ **User permission overrides 400 error** - Fixed auth schema access
 
 ---
 
@@ -288,6 +290,101 @@ EXCEPTION WHEN OTHERS THEN
 
 ---
 
+### Issue #8: Empty RPC Result - Missing Level 0 Modules ❌ → ✅
+
+**Before:**
+- RPC `get_permission_structure()` returns empty object `{}`
+- UI stuck showing "Đang tải cấu trúc phân quyền..." forever
+- Database has 3-level permissions like `candidates.scheduled_emails.view`
+- But missing level 0 modules
+
+**Root Cause:**
+- Permissions exist with 3 levels: `candidates.scheduled_emails.view` (level 2)
+- But module `candidates` at level 0 doesn't exist
+- RPC function queries for level 0 modules then checks for 3+ level children
+- Without level 0 modules, query returns nothing
+
+**Fix:**
+- Created migration `20251127000003_create_missing_level0_modules.sql`
+- Creates level 0 modules: `candidates`, `vote_show`, `email_automation`
+- Creates level 1 pages for each module
+- Establishes proper hierarchy: Module (L0) → Page (L1) → Action (L2)
+- Grants all permissions to super_admin
+
+**After:**
+- RPC returns proper structure with all modules ✅
+- UI displays modules with checkboxes in "Phân quyền chi tiết" ✅
+- Proper permission hierarchy established ✅
+
+**Files Changed:**
+- `supabase/migrations/20251127000003_create_missing_level0_modules.sql` (NEW)
+
+**Key Operations:**
+```sql
+-- Create level 0 module
+INSERT INTO permissions (code, name, path, module, level, parent_id, is_active)
+VALUES ('candidates', 'Candidates', 'candidates', 'candidates', 0, NULL, true);
+
+-- Create level 1 page
+INSERT INTO permissions (code, name, path, module, level, parent_id, is_active)
+VALUES (
+    'candidates_scheduled_emails',
+    'Scheduled Emails',
+    'candidates.scheduled_emails',
+    'candidates',
+    1,
+    candidates_module_id,
+    true
+);
+```
+
+---
+
+### Issue #9: User Permission Overrides 400 Error ❌ → ✅
+
+**Before:**
+- Click "Quyền cá nhân" (individual permissions) → Error banner
+- Console: "Failed to load resource: 400 (Bad Request)"
+- Error: "Không thể tải danh sách quyền cá nhân"
+- RPC function `get_user_permission_overrides()` fails
+
+**Root Cause:**
+- Function uses `LEFT JOIN auth.users` to get granted_by email
+- Function has `SET search_path TO 'public', 'pg_temp'`
+- `auth` schema not in search path → cannot access `auth.users`
+- Results in 400 error
+
+**Fix:**
+- Created migration `20251127000004_fix_user_permission_functions.sql`
+- Updated `get_user_permission_overrides()` to use subquery for auth.users
+- Changed search_path to include auth schema
+- Also fixed `get_all_permissions_list()` with better NULL handling
+
+**After:**
+- "Quyền cá nhân" dialog opens successfully ✅
+- No more 400 errors ✅
+- Can view and manage user-specific permission overrides ✅
+
+**Files Changed:**
+- `supabase/migrations/20251127000004_fix_user_permission_functions.sql` (NEW)
+
+**Key Fix:**
+```sql
+-- ❌ Before (can't access auth schema)
+SET search_path TO 'public', 'pg_temp'
+LEFT JOIN auth.users u ON u.id = up.granted_by
+
+-- ✅ After (includes auth schema)
+SET search_path TO 'public', 'auth', 'pg_temp'
+-- OR use subquery:
+COALESCE(
+    (SELECT email FROM auth.users WHERE id = up.granted_by),
+    'Unknown'
+) as granted_by_email
+```
+
+---
+
 ## 🔧 Technical Details
 
 ### 1. Migration File
@@ -349,10 +446,12 @@ const BASIC_MODULES = [
 
 ## 📝 Files Changed
 
-### Migrations (3 new)
+### Migrations (5 new)
 - ✅ `supabase/migrations/20251127000000_fix_permission_load_save.sql` - NEW (email automation permissions)
 - ✅ `supabase/migrations/20251127000001_fix_get_permission_structure.sql` - NEW (fix RPC function)
 - ✅ `supabase/migrations/20251127000002_fix_rpc_robust.sql` - NEW (robust RPC with error handling)
+- ✅ `supabase/migrations/20251127000003_create_missing_level0_modules.sql` - NEW (create module hierarchy)
+- ✅ `supabase/migrations/20251127000004_fix_user_permission_functions.sql` - NEW (fix auth schema access)
 
 ### Frontend/Backend (2 modified)
 - ✅ `src/components/EnhancedPermissionManagement.tsx` - MODIFIED
@@ -365,15 +464,21 @@ const BASIC_MODULES = [
 - ✅ `src/services/candidateService.ts` - MODIFIED
   - Lines 1029-1062: Added auto-cancel scheduled emails on candidate deletion
 
-### Documentation & Diagnostic Tools (8 new)
+### Documentation & Diagnostic Tools (12 new)
 - ✅ `PERMISSION_UI_FIX_SUMMARY.md` - NEW (comprehensive fix documentation)
 - ✅ `PR_FINAL.md` - NEW (this file - complete PR description)
+- ✅ `RUN_ALL_FIXES.md` - NEW (comprehensive guide for all fixes)
+- ✅ `FIX_FOR_RPC_400_ERROR.md` - NEW (RPC 400 troubleshooting guide)
 - ✅ `CACHE_CLEAR_INSTRUCTIONS.md` - NEW (user guide for cache clearing)
 - ✅ `debug_permissions_frontend.js` - NEW (browser console debugger)
 - ✅ `debug_scheduled_emails_tab.sql` - NEW (database diagnostic)
 - ✅ `quick_check.sql` - NEW (quick verification script)
 - ✅ `debug_rpc_error.sql` - NEW (RPC 400 error diagnostic)
 - ✅ `test_rpc_simple.sql` - NEW (step-by-step RPC testing)
+- ✅ `test_rpc_direct.sql` - NEW (direct RPC testing)
+- ✅ `diagnose_and_fix_structure.sql` - NEW (structure diagnostic)
+- ✅ `check_module_hierarchy.sql` - NEW (module hierarchy check)
+- ✅ `verify_migration_success.sql` - NEW (migration verification)
 
 ---
 
@@ -500,7 +605,7 @@ psql $DATABASE_URL -f quick_check.sql
 
 ---
 
-## ✅ Commits
+## ✅ Commits (20 total)
 
 1. `9f5a1de` - fix: Comprehensive permission UI fixes - save/load/display
 2. `b77e0ec` - fix: Remove jsonb_object_keys from RAISE NOTICE
@@ -511,8 +616,16 @@ psql $DATABASE_URL -f quick_check.sql
 7. `6660731` - docs: Add final comprehensive PR description
 8. `a397588` - fix: Update get_permission_structure to exclude basic modules
 9. `de73906` - fix: Auto-cancel scheduled emails when deleting candidate
-10. `32f925a` - docs: Update PR description with 2 additional fixes (scheduled emails + RPC error)
+10. `32f925a` - docs: Update PR description with 2 additional fixes
 11. `e9445a6` - fix: Add robust RPC function and diagnostic scripts for 400 error
+12. `0258e03` - docs: Update PR with Issue #7 - Robust RPC error handling
+13. `10b36d4` - docs: Add comprehensive RPC 400 error fix guide
+14. `cccd9da` - debug: Add diagnostic scripts for empty RPC structure
+15. `928e7c5` - debug: Add module hierarchy diagnostic script
+16. `e08edd8` - fix: Create missing level 0 modules for granular permissions
+17. `bf4183d` - debug: Add migration verification script
+18. `061f2da` - fix: User permission RPC functions - add auth schema access
+19. `487447d` - docs: Add comprehensive guide for running all fixes
 
 ---
 
