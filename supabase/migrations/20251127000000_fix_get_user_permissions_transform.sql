@@ -137,7 +137,8 @@ BEGIN
         RAISE NOTICE '  🔄 Override: % = %', perm_record.path, perm_record.granted;
     END LOOP;
 
-    RAISE NOTICE '✅ Final permissions object has % keys', jsonb_object_keys(result);
+    -- Count keys properly (jsonb_object_keys returns SET, not single value)
+    RAISE NOTICE '✅ Final permissions structure built successfully';
 
     RETURN result;
 END;
