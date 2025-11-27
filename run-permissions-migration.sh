@@ -127,6 +127,25 @@ LIMIT 20;
 
 echo ""
 echo "==============================================="
+echo "Migration 4: Fix RPC Function Transformation"
+echo "==============================================="
+echo ""
+echo "🔄 Running: 20251127000000_fix_get_user_permissions_transform.sql"
+echo "This fixes RPC to transform FLAT→NESTED structure"
+echo "Example: analytics_view → analytics.view"
+echo ""
+psql "$DATABASE_URL" -f supabase/migrations/20251127000000_fix_get_user_permissions_transform.sql
+
+if [ $? -ne 0 ]; then
+    echo "❌ Migration 4 failed!"
+    echo "This fixes the RPC function that transforms permissions for frontend"
+    exit 1
+fi
+
+echo "✅ Migration 4 complete!"
+
+echo ""
+echo "==============================================="
 echo "✅ All Migrations Complete!"
 echo "==============================================="
 echo ""

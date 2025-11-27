@@ -45,6 +45,42 @@
 
 ---
 
+### 4. 🔥 **Super Admin Sidebar Missing Menu Items** (CRITICAL - Sidebar thiếu menu)
+**Problem:** Super Admin user cannot see menu items in sidebar:
+- ❌ "Danh sách" (Candidate list)
+- ❌ "Analytics Dashboard"
+- ❌ "Routing Templates"
+- ❌ "Quản lý Lịch" (Calendar)
+- ❌ Entire "Voting" group (Dashboard, Kết quả, Quản lý hệ thống, Thống kê)
+- ❌ Entire "Tài sản" group (Hạ tầng Mạng, Tài sản & Thiết bị, Hợp đồng, Tài nguyên Người dùng)
+- ❌ "Danh mục" in Quản trị group
+
+**Root Cause:** RPC function `get_user_permissions_relational` returns **FLAT structure** but frontend needs **NESTED structure**:
+- **RPC returns:** `{"analytics_view": true, "candidates_view": true}`
+- **Frontend needs:** `{"analytics": {"view": true}, "candidates": {"view": true}}`
+- Sidebar checks: `permissions?.analytics?.view` → `undefined` → menu **HIDDEN**!
+
+**Code References:**
+- `src/components/OperaStyleSidebar.tsx:342-356` - Menu visibility logic
+- `src/components/OperaStyleSidebar.tsx:65` - Requires 'candidates' permission
+- `src/hooks/usePermissions.tsx:266-335` - Default permissions (all new modules = `view: false`)
+- `src/hooks/usePermissions.tsx:346` - Calls RPC expecting nested structure
+
+**Solution:**
+- Migration: `20251127000000_fix_get_user_permissions_transform.sql`
+- Rewrites `get_user_permissions_relational()` RPC function
+- Transforms flat DB structure to nested frontend structure
+- Handles multi-level nesting (e.g., `email_automation.scheduled.view`)
+
+**Expected Result:**
+- All sidebar menu items visible to Super Admin
+- "Ứng viên" group: 8 items
+- "Voting" group: 4 items
+- "Tài sản" group: 4 items
+- "Quản trị" group: 3 items
+
+---
+
 ## How to Apply Fixes
 
 ### Option 1: Using provided script (Recommended)
@@ -53,10 +89,11 @@ export DATABASE_URL='your_database_url_here'
 bash run-permissions-migration.sh
 ```
 
-This script runs 3 migrations in order:
+This script runs 4 migrations in order:
 1. Creates all 20 modules (CRITICAL - must run first!)
 2. Creates get_all_permissions_list() function
 3. Creates and grants email_automation permissions
+4. Fixes RPC function to transform FLAT→NESTED structure (CRITICAL for sidebar!)
 
 ### Option 2: Using npx supabase
 ```bash
