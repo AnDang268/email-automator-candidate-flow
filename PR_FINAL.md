@@ -1,12 +1,17 @@
 ## 🔧 Fix: Permission Management UI - Complete Fix (4 Critical Issues)
 
 ### 📋 Summary
-This PR completely fixes 4 critical permission management UI issues:
+This PR completely fixes 6 critical issues:
 
+**Permission Management UI (4 issues):**
 1. ✅ **Permissions lost after save/reload** - Deep cloning prevents data loss
 2. ✅ **Missing action checkboxes for 11 modules** - Added all modules to BASIC_MODULES list
 3. ✅ **"Email đã lên lịch" tab not showing** - Created email_automation.scheduled permissions
 4. ✅ **Permissions not persisting in UI** - Fixed state management and RPC calls
+
+**Email Automation (2 issues):**
+5. ✅ **Deleted candidates still show in scheduled emails** - Auto-cancel on delete
+6. ✅ **RPC error 400 in permission structure** - Fixed get_permission_structure function
 
 ---
 
@@ -113,6 +118,117 @@ This PR completely fixes 4 critical permission management UI issues:
 
 ---
 
+### Issue #5: Deleted Candidates Still Show in Scheduled Emails ❌ → ✅
+
+**Before:**
+- Delete candidate "Minh Khôi"
+- Scheduled emails for that candidate still appear in "Email đã đặt lịch" tab
+- Shows deleted candidate name in scheduled email list
+
+**Root Cause:**
+- `deleteCandidate()` function only deleted candidate and related data
+- Scheduled emails in `notification_queue` table were NOT cancelled
+- No CASCADE DELETE or cleanup for notification_queue
+
+**Fix:**
+- Added step 4 in `deleteCandidate()`: Auto-cancel all PENDING/SCHEDULED emails
+- Update notification_queue status to 'CANCELLED'
+- Add metadata with cancellation reason and timestamp
+- Non-blocking: deletion continues even if email cancellation fails
+
+**After:**
+- Delete candidate → All scheduled emails automatically cancelled
+- Cancelled emails no longer appear in scheduled list ✅
+
+**Files Changed:**
+- `src/services/candidateService.ts` lines 1029-1062
+
+**Code:**
+```typescript
+// 4. Cancel all scheduled emails for this candidate
+try {
+  const { data: pendingEmails } = await supabase
+    .from("notification_queue")
+    .select("id, metadata")
+    .eq("candidate_id", candidateId)
+    .in("status", ['PENDING', 'SCHEDULED']);
+
+  if (pendingEmails && pendingEmails.length > 0) {
+    for (const email of pendingEmails) {
+      const updatedMetadata = {
+        ...(email.metadata || {}),
+        cancelled_reason: 'Candidate deleted',
+        cancelled_at: new Date().toISOString()
+      };
+
+      await supabase
+        .from("notification_queue")
+        .update({
+          status: 'CANCELLED',
+          metadata: updatedMetadata
+        })
+        .eq("id", email.id);
+    }
+    console.log(`✅ Cancelled ${pendingEmails.length} scheduled email(s)`);
+  }
+} catch (emailError) {
+  console.warn(`⚠️ Warning: Exception cancelling scheduled emails`, emailError);
+}
+```
+
+---
+
+### Issue #6: RPC Error 400 - get_permission_structure ❌ → ✅
+
+**Before:**
+- Open permission management dialog
+- Console error: `Failed to load resource: 400 (Bad Request)`
+- RPC: `get_permission_structure` fails
+- "Phân quyền chi tiết theo Pages & Tabs" section shows wrong modules (Users, Assets, etc.)
+
+**Root Cause:**
+- RPC function returned ALL modules (including basic ones)
+- Basic modules like `users.view` were split as: page_key = "view"
+- UI showed "Thêm Users", "Sửa Users" as PAGES instead of actions
+- Wrong structure caused rendering issues
+
+**Fix:**
+- Updated RPC function to ONLY return modules with 3+ level permissions
+- Filter: Only modules with `module.page.action` or deeper structure
+- Excludes basic modules with 2-level structure (`module.action`)
+- Result: Only `candidates` and `vote_show` appear in granular section
+
+**After:**
+- Section 1 "Phân quyền cơ bản": Shows all 19 basic modules with checkboxes ✅
+- Section 2 "Phân quyền chi tiết": Shows only Candidates & Vote Show ✅
+- No more 400 errors ✅
+
+**Files Changed:**
+- `supabase/migrations/20251127000001_fix_get_permission_structure.sql` (NEW)
+
+**Key SQL Logic:**
+```sql
+-- Only get modules that have ACTUAL granular structure
+FOR module_record IN
+    SELECT DISTINCT p1.code, p1.name, p1.path, p1.metadata
+    FROM permissions p1
+    WHERE p1.level = 0
+    AND p1.is_active = true
+    -- Only include modules with 3+ level permissions
+    AND EXISTS (
+        SELECT 1 FROM permissions p2
+        WHERE p2.path LIKE p1.path || '.%.%'  -- At least 3 levels
+        AND p2.is_active = true
+    )
+    ORDER BY (p1.metadata->>'ui_order')::int NULLS LAST
+LOOP
+    -- Build nested structure for pages/tabs/actions
+    ...
+END LOOP;
+```
+
+---
+
 ## 🔧 Technical Details
 
 ### 1. Migration File
@@ -174,16 +290,20 @@ const BASIC_MODULES = [
 
 ## 📝 Files Changed
 
-### Migrations (1 new)
-- ✅ `supabase/migrations/20251127000000_fix_permission_load_save.sql` - NEW
+### Migrations (2 new)
+- ✅ `supabase/migrations/20251127000000_fix_permission_load_save.sql` - NEW (email automation permissions)
+- ✅ `supabase/migrations/20251127000001_fix_get_permission_structure.sql` - NEW (fix RPC function)
 
-### Frontend (1 modified)
+### Frontend/Backend (2 modified)
 - ✅ `src/components/EnhancedPermissionManagement.tsx` - MODIFIED
   - Line 251-272: Added 11 missing modules to BASIC_MODULES
   - Line 695-720: Fixed openEditRoleDialog (deep clone)
   - Line 812-834: Fixed setNestedPermission (deep clone)
   - Line 836-900: Fixed toggleModulePermissions (preserve other modules)
   - Line 381-407: Enhanced logging
+
+- ✅ `src/services/candidateService.ts` - MODIFIED
+  - Lines 1029-1062: Added auto-cancel scheduled emails on candidate deletion
 
 ### Documentation (5 new)
 - ✅ `PERMISSION_UI_FIX_SUMMARY.md` - NEW (comprehensive fix documentation)
@@ -326,6 +446,9 @@ psql $DATABASE_URL -f quick_check.sql
 4. `1d4df89` - docs: Add frontend cache clearing instructions
 5. `dfb58cc` - debug: Add quick check SQL script
 6. `3e558da` - fix: Add all missing modules to BASIC_MODULES list
+7. `6660731` - docs: Add final comprehensive PR description
+8. `a397588` - fix: Update get_permission_structure to exclude basic modules
+9. `de73906` - fix: Auto-cancel scheduled emails when deleting candidate
 
 ---
 
