@@ -1026,7 +1026,42 @@ export class CandidateService {
       if (profileError) throw profileError;
       console.log(`✅ Profile deleted for candidate: ${candidateId}`);
 
-      // 4. Finally delete the candidate record
+      // 4. Cancel all scheduled emails for this candidate
+      try {
+        // First, get all pending scheduled emails for this candidate
+        const { data: pendingEmails } = await supabase
+          .from("notification_queue")
+          .select("id, metadata")
+          .eq("candidate_id", candidateId)
+          .in("status", ['PENDING', 'SCHEDULED']);
+
+        if (pendingEmails && pendingEmails.length > 0) {
+          // Update each email to cancelled status with reason
+          for (const email of pendingEmails) {
+            const updatedMetadata = {
+              ...(email.metadata || {}),
+              cancelled_reason: 'Candidate deleted',
+              cancelled_at: new Date().toISOString()
+            };
+
+            await supabase
+              .from("notification_queue")
+              .update({
+                status: 'CANCELLED',
+                metadata: updatedMetadata
+              })
+              .eq("id", email.id);
+          }
+          console.log(`✅ Cancelled ${pendingEmails.length} scheduled email(s) for candidate: ${candidateId}`);
+        } else {
+          console.log(`ℹ️  No pending scheduled emails found for candidate: ${candidateId}`);
+        }
+      } catch (emailError) {
+        console.warn(`⚠️ Warning: Exception cancelling scheduled emails for ${candidateId}:`, emailError);
+        // Don't throw - continue with deletion
+      }
+
+      // 5. Finally delete the candidate record
       const { error: candidateError } = await supabase
         .from("candidates")
         .delete()
