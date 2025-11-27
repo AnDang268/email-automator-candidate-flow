@@ -248,7 +248,28 @@ const EnhancedPermissionManagement: React.FC = () => {
   // 🔧 FIX: Compute basic vs granular categories REACTIVELY
   // This ensures UI updates correctly when granularPermissionStructure loads
   // HARDCODE basic categories (modules without granular structure)
-  const BASIC_MODULES = ['users', 'email_logs', 'email_automation', 'reports', 'talent_pool', 'system', 'migrations', 'system_debug'];
+  // Only candidates and vote_show have granular structure - all others are basic
+  const BASIC_MODULES = [
+    'users',
+    'applications',
+    'email_templates',
+    'email_logs',
+    'email_automation',
+    'reports',
+    'talent_pool',
+    'system',
+    'network',
+    'contracts',
+    'assets',
+    'analytics',
+    'calendar',
+    'user_resources',
+    'evaluation',
+    'routing_templates',
+    'master_data',
+    'migrations',
+    'system_debug'
+  ];
 
   const basicCategories = useMemo(() => {
     return permissionCategories.filter(cat => BASIC_MODULES.includes(cat.key));
