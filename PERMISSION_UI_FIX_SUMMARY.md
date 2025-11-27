@@ -240,9 +240,33 @@ Added comprehensive console logging throughout the save/load flow:
 ## Next Steps
 
 1. ✅ Run migration: `20251127000000_fix_permission_load_save.sql`
-2. ✅ Test all 3 test cases above
-3. ✅ Verify console logs show correct behavior
-4. ✅ Deploy to production
+2. ✅ **Clear frontend cache** (CRITICAL - see below)
+3. ✅ Test all 3 test cases above
+4. ✅ Verify console logs show correct behavior
+5. ✅ Deploy to production
+
+## ⚠️ CRITICAL: Frontend Cache Clearing
+
+After running the migration, users MUST clear cache to see the "Email đã lên lịch" tab:
+
+### Quick Steps:
+1. `Ctrl + Shift + Delete` → Clear all cached data
+2. `Ctrl + F5` → Hard refresh
+3. **Logout and login again** ← REQUIRED!
+4. Go to Dashboard → Tab should now appear
+
+### Why?
+- Frontend caches permissions on login via `get_user_permissions_relational` RPC
+- Browser stores old permissions in React state/memory
+- Migration updates database, but browser still uses cached data
+- Logout/login forces fresh permission fetch from database
+
+### Detailed Instructions:
+See `CACHE_CLEAR_INSTRUCTIONS.md` for:
+- Multiple cache-clearing options
+- Verification steps using DevTools
+- Troubleshooting guide
+- Network tab inspection
 
 ## Notes
 

@@ -157,11 +157,24 @@ Expected:
 ✅ Email automation: 7 (Expected: 7+)
 ```
 
-### Step 3: Clear Frontend Cache
-Users should:
-1. Clear browser cache (Ctrl + Shift + Delete)
-2. Hard refresh (Ctrl + F5)
-3. Log out and log back in
+### Step 3: Clear Frontend Cache (CRITICAL!)
+
+⚠️ **IMPORTANT**: After migration, users MUST clear cache to see new permissions!
+
+**Why?** Frontend caches permissions on login. Even though database has new permissions, browser still uses old cached data.
+
+**Quick Steps**:
+1. Press `Ctrl + Shift + Delete` → Clear all cached data
+2. Hard refresh: `Ctrl + F5` (or `Ctrl + Shift + R`)
+3. **Logout and login again** ← MOST IMPORTANT!
+4. Go to Dashboard → "Email đã lên lịch" tab should now appear
+
+**Detailed Instructions**: See `CACHE_CLEAR_INSTRUCTIONS.md`
+
+**Verification**:
+- Open DevTools Console (`F12`)
+- After login, check Network tab for `get_user_permissions_relational` RPC call
+- Response should include: `"email_automation": { "scheduled": { "view": true } }`
 
 ---
 
