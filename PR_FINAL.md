@@ -1,0 +1,361 @@
+## 🔧 Fix: Permission Management UI - Complete Fix (4 Critical Issues)
+
+### 📋 Summary
+This PR completely fixes 4 critical permission management UI issues:
+
+1. ✅ **Permissions lost after save/reload** - Deep cloning prevents data loss
+2. ✅ **Missing action checkboxes for 11 modules** - Added all modules to BASIC_MODULES list
+3. ✅ **"Email đã lên lịch" tab not showing** - Created email_automation.scheduled permissions
+4. ✅ **Permissions not persisting in UI** - Fixed state management and RPC calls
+
+---
+
+## 🎯 Issues Fixed
+
+### Issue #1: Permissions Lost After Save/Reload ❌ → ✅
+
+**Before:**
+- Open permission dialog → Edit permissions → Save → Close
+- Reopen same role → All permissions gone!
+
+**Root Cause:**
+- `openEditRoleDialog` was shallow copying permissions
+- Reinitializing all categories overwrote granular permissions
+- State mutations caused inconsistent data
+
+**Fix:**
+- Deep clone entire permissions object: `JSON.parse(JSON.stringify())`
+- Only initialize BASIC modules, preserve granular ones
+- All state updates use immutable patterns
+
+**Files Changed:**
+- `src/components/EnhancedPermissionManagement.tsx`:
+  - Lines 695-720: Fixed `openEditRoleDialog`
+  - Lines 812-834: Fixed `setNestedPermission`
+  - Lines 836-900: Fixed `toggleModulePermissions`
+
+---
+
+### Issue #2: Missing Checkboxes for 11 Modules ❌ → ✅
+
+**Before:**
+- Assets, Network, Contracts, Applications, Email Templates modules showed NO checkboxes
+- Could not grant Xem, Thêm, Sửa, Xóa permissions for these modules
+
+**Root Cause:**
+- `BASIC_MODULES` list only had 8 modules
+- Missing 11 modules were not in BASIC_MODULES
+- Missing 11 modules were not in granularPermissionStructure
+- UI logic: "if not basic AND not granular → don't render checkboxes"
+
+**Fix:**
+- Added ALL 19 basic modules to BASIC_MODULES list (line 252-272)
+- Only `candidates` and `vote_show` have granular structure
+
+**Modules Fixed:**
+- ✅ assets
+- ✅ network
+- ✅ contracts
+- ✅ applications
+- ✅ email_templates
+- ✅ analytics
+- ✅ calendar
+- ✅ user_resources
+- ✅ evaluation
+- ✅ routing_templates
+- ✅ master_data
+
+**Files Changed:**
+- `src/components/EnhancedPermissionManagement.tsx` line 251-272
+
+---
+
+### Issue #3: "Email đã lên lịch" Tab Not Showing ❌ → ✅
+
+**Before:**
+- Dashboard only showed: `Ứng viên | Talent Pool` (2 tabs)
+- Missing "Email đã lên lịch" tab
+
+**Root Cause:**
+- Database missing `email_automation.scheduled` permissions
+- Migration initially created wrong path: `candidates.scheduled_emails` ❌
+- Frontend checks: `permissions?.email_automation?.scheduled?.view`
+
+**Fix:**
+- Created migration: `20251127000000_fix_permission_load_save.sql`
+- Creates correct permissions:
+  - `email_automation` (level 0 - module)
+  - `email_automation.scheduled` (level 1 - page)
+  - `email_automation.scheduled.view` (level 2 - action)
+  - `email_automation.scheduled.add` (level 2 - action)
+  - `email_automation.scheduled.edit` (level 2 - action)
+  - `email_automation.scheduled.delete` (level 2 - action)
+- Grants all to `super_admin` role
+
+**After:**
+- Dashboard shows: `Ứng viên | Talent Pool | Email đã lên lịch` ✅
+
+**Files Changed:**
+- `supabase/migrations/20251127000000_fix_permission_load_save.sql` (NEW)
+
+---
+
+### Issue #4: Permissions Not Persisting ❌ → ✅
+
+**Before:**
+- Tick checkboxes → Save → Reload page → Permissions gone!
+
+**Root Cause:**
+- Same as Issue #1 - shallow copying and mutations
+
+**Fix:**
+- Same as Issue #1 - deep cloning throughout
+
+---
+
+## 🔧 Technical Details
+
+### 1. Migration File
+**`supabase/migrations/20251127000000_fix_permission_load_save.sql`**
+
+Creates email automation permissions:
+```sql
+-- Module (level 0)
+INSERT INTO permissions (code, name, path, module, level, ...)
+VALUES ('email_automation', 'Email Automation', 'email_automation', 'email_automation', 0, ...);
+
+-- Page (level 1)
+INSERT INTO permissions (code, name, path, module, level, parent_id, ...)
+VALUES ('email_automation_scheduled', 'Scheduled Emails', 'email_automation.scheduled', 'email_automation', 1, ...);
+
+-- Actions (level 2)
+INSERT INTO permissions (code, name, path, module, level, parent_id, ...)
+VALUES
+  ('email_automation_scheduled_view', 'View', 'email_automation.scheduled.view', ...),
+  ('email_automation_scheduled_add', 'Add', 'email_automation.scheduled.add', ...),
+  ('email_automation_scheduled_edit', 'Edit', 'email_automation.scheduled.edit', ...),
+  ('email_automation_scheduled_delete', 'Delete', 'email_automation.scheduled.delete', ...);
+
+-- Grant to super_admin
+INSERT INTO role_permissions (role_id, permission_id, granted)
+SELECT r.id, p.id, true
+FROM roles r, permissions p
+WHERE r.code = 'super_admin' AND p.path LIKE 'email_automation.scheduled%';
+```
+
+### 2. Frontend Fixes
+**`src/components/EnhancedPermissionManagement.tsx`**
+
+**Deep Cloning Pattern:**
+```typescript
+// ❌ Before (shallow copy - caused mutations)
+const perms = { ...role.permissions };
+
+// ✅ After (deep clone - safe)
+const perms = JSON.parse(JSON.stringify(role.permissions || {}));
+```
+
+**BASIC_MODULES List:**
+```typescript
+// ❌ Before (only 8 modules)
+const BASIC_MODULES = ['users', 'email_logs', 'email_automation', 'reports', 'talent_pool', 'system', 'migrations', 'system_debug'];
+
+// ✅ After (19 modules - all except candidates and vote_show)
+const BASIC_MODULES = [
+  'users', 'applications', 'email_templates', 'email_logs',
+  'email_automation', 'reports', 'talent_pool', 'system',
+  'network', 'contracts', 'assets', 'analytics', 'calendar',
+  'user_resources', 'evaluation', 'routing_templates',
+  'master_data', 'migrations', 'system_debug'
+];
+```
+
+---
+
+## 📝 Files Changed
+
+### Migrations (1 new)
+- ✅ `supabase/migrations/20251127000000_fix_permission_load_save.sql` - NEW
+
+### Frontend (1 modified)
+- ✅ `src/components/EnhancedPermissionManagement.tsx` - MODIFIED
+  - Line 251-272: Added 11 missing modules to BASIC_MODULES
+  - Line 695-720: Fixed openEditRoleDialog (deep clone)
+  - Line 812-834: Fixed setNestedPermission (deep clone)
+  - Line 836-900: Fixed toggleModulePermissions (preserve other modules)
+  - Line 381-407: Enhanced logging
+
+### Documentation (5 new)
+- ✅ `PERMISSION_UI_FIX_SUMMARY.md` - NEW (comprehensive fix documentation)
+- ✅ `PR_DESCRIPTION.md` - NEW (this file)
+- ✅ `CACHE_CLEAR_INSTRUCTIONS.md` - NEW (user guide for cache clearing)
+- ✅ `debug_permissions_frontend.js` - NEW (browser console debugger)
+- ✅ `debug_scheduled_emails_tab.sql` - NEW (database diagnostic)
+- ✅ `quick_check.sql` - NEW (quick verification script)
+
+---
+
+## 🧪 Test Plan
+
+### 1. Test Permission Save/Load (Issue #1 & #4)
+1. Go to **Quản lý phân quyền**
+2. Click Edit on any role → Tab "Chi tiết"
+3. Tick some checkboxes → Click Save
+4. Close dialog and reopen same role
+5. ✅ **Expected:** All ticked checkboxes still checked
+
+### 2. Test Missing Checkboxes (Issue #2)
+1. Go to **Quản lý phân quyền**
+2. Click Edit on any role → Tab "Chi tiết"
+3. Scroll through all modules
+4. ✅ **Expected:** ALL modules show checkboxes (Xem, Thêm, Sửa, Xóa)
+5. ✅ **Expected:** Assets, Network, Contracts, Applications, Email Templates all have checkboxes
+
+### 3. Test Email đã lên lịch Tab (Issue #3)
+**Prerequisites:**
+- Run migration: `20251127000000_fix_permission_load_save.sql`
+- Clear browser cache: `Ctrl + Shift + Delete`
+- Hard refresh: `Ctrl + F5`
+- **LOGOUT and LOGIN again** ← CRITICAL!
+
+**Steps:**
+1. Login as `super_admin`
+2. Go to Dashboard (/)
+3. ✅ **Expected:** See 3 tabs: `Ứng viên | Talent Pool | Email đã lên lịch`
+
+### 4. Test Permission Persistence
+1. Edit role permissions, tick 10+ checkboxes
+2. Save → Close → Reopen
+3. ✅ **Expected:** All 10+ checkboxes still checked
+4. Refresh page (`F5`)
+5. ✅ **Expected:** Checkboxes still checked after page reload
+
+---
+
+## 🚀 Deployment
+
+### Step 1: Run Migration
+```bash
+# Using Supabase CLI
+npx supabase db push
+
+# Or direct psql
+psql $DATABASE_URL -f supabase/migrations/20251127000000_fix_permission_load_save.sql
+```
+
+### Step 2: Verify Migration
+```bash
+# Should return 5 rows with granted = true
+psql $DATABASE_URL -c "
+SELECT r.code, p.path, rp.granted
+FROM role_permissions rp
+JOIN roles r ON rp.role_id = r.id
+JOIN permissions p ON rp.permission_id = p.id
+WHERE r.code = 'super_admin'
+AND p.path LIKE 'email_automation.scheduled%';
+"
+```
+
+### Step 3: Deploy Frontend
+```bash
+npm run build
+# Deploy build folder to production
+```
+
+### Step 4: Clear Frontend Cache (CRITICAL!)
+
+⚠️ **IMPORTANT:** After migration, users MUST clear cache to see new permissions!
+
+**Why?** Frontend caches permissions on login. Even though database has new permissions, browser still uses old cached data.
+
+**Quick Steps:**
+1. Press `Ctrl + Shift + Delete` → Clear all cached data
+2. Hard refresh: `Ctrl + F5`
+3. **Logout and login again** ← MOST IMPORTANT!
+4. Go to Dashboard → "Email đã lên lịch" tab should appear
+
+**Detailed Instructions:** See `CACHE_CLEAR_INSTRUCTIONS.md`
+
+---
+
+## 🐛 Troubleshooting
+
+### Tab "Email đã lên lịch" still not showing?
+
+**Run diagnostic script in browser console:**
+1. Open Dashboard → Press `F12` → Console tab
+2. Copy entire `debug_permissions_frontend.js` and paste
+3. Press Enter
+4. Check output for diagnosis
+
+**Or run SQL check:**
+```bash
+psql $DATABASE_URL -f quick_check.sql
+```
+
+### Checkboxes still missing for some modules?
+
+1. Check browser console for errors
+2. Verify `BASIC_MODULES` list includes the module
+3. Hard refresh: `Ctrl + F5`
+
+### Permissions still disappearing after save?
+
+1. Check browser console logs (should show deep clone messages)
+2. Verify RPC function `update_role_permissions` is being called
+3. Check database to confirm permissions were saved
+
+---
+
+## 📊 Impact
+
+| Metric | Before | After | Change |
+|--------|--------|-------|--------|
+| Modules with checkboxes | 8 | 19 | +137% |
+| Permission persistence | ❌ Broken | ✅ Working | Fixed |
+| Email automation tab | ❌ Hidden | ✅ Visible | Fixed |
+| Data loss on save/reload | ❌ Yes | ✅ No | Fixed |
+
+---
+
+## ✅ Commits
+
+1. `9f5a1de` - fix: Comprehensive permission UI fixes - save/load/display
+2. `b77e0ec` - fix: Remove jsonb_object_keys from RAISE NOTICE
+3. `bdbfd73` - fix: Change migration to use email_automation.scheduled
+4. `1d4df89` - docs: Add frontend cache clearing instructions
+5. `dfb58cc` - debug: Add quick check SQL script
+6. `3e558da` - fix: Add all missing modules to BASIC_MODULES list
+
+---
+
+## 🔄 Rollback Plan
+
+If issues occur:
+
+```sql
+-- Remove email_automation permissions
+DELETE FROM role_permissions
+WHERE permission_id IN (
+  SELECT id FROM permissions
+  WHERE path LIKE 'email_automation.scheduled%'
+);
+
+DELETE FROM permissions
+WHERE path LIKE 'email_automation.scheduled%';
+```
+
+Then redeploy previous frontend version.
+
+---
+
+**Priority:** 🔥 CRITICAL
+**Ready to merge:** ✅ Yes
+**Requires cache clear:** ⚠️ Yes (users must logout/login after merge)
+
+**Review checklist:**
+- [x] Migration tested
+- [x] Frontend fixes tested
+- [x] Documentation complete
+- [x] Rollback plan documented
+- [x] All commits pushed
