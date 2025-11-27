@@ -144,7 +144,8 @@ BEGIN
         END LOOP;
     END LOOP;
 
-    RAISE NOTICE '✅ Loaded % permissions', jsonb_object_keys(result);
+    -- Log successful load (count top-level keys)
+    RAISE NOTICE '✅ Loaded permissions for role: %', p_role_code;
 
     RETURN result;
 END;
