@@ -381,6 +381,7 @@ const EnhancedPermissionManagement: React.FC = () => {
       // 🔧 FIX: Load permissions from relational table for each role
       if (responses[1].status === 'fulfilled' && responses[1].value.data) {
         const rolesData = responses[1].value.data;
+        console.log(`📋 Loading permissions for ${rolesData.length} roles...`);
 
         // Load permissions for all roles in parallel
         const permissionsPromises = rolesData.map(role =>
@@ -392,9 +393,13 @@ const EnhancedPermissionManagement: React.FC = () => {
         // Merge permissions into roles data
         rolesData.forEach((role, index) => {
           if (permissionsResults[index].status === 'fulfilled' && permissionsResults[index].value.data) {
-            role.permissions = permissionsResults[index].value.data;
+            const permissions = permissionsResults[index].value.data;
+            role.permissions = permissions;
+            const permKeys = Object.keys(permissions);
+            console.log(`✅ Role ${role.code}: loaded ${permKeys.length} top-level permissions (${permKeys.join(', ')})`);
           } else {
             role.permissions = {};
+            console.warn(`⚠️ Role ${role.code}: no permissions loaded`);
           }
         });
 
@@ -692,23 +697,29 @@ const EnhancedPermissionManagement: React.FC = () => {
       role_group_id: role.role_group_id || '',
     });
 
-    // IMPORTANT: Preserve ALL existing permissions (including nested ones)
-    // Start with the full permissions object from the role
-    const perms: Record<string, any> = { ...(role.permissions || {}) };
+    // CRITICAL FIX: Preserve ALL existing permissions (including ALL nested granular ones)
+    // Deep clone the entire permissions object to avoid reference issues
+    const perms: Record<string, any> = JSON.parse(JSON.stringify(role.permissions || {}));
 
-    // Ensure all basic categories have proper structure
+    // Only initialize basic categories if they don't exist
+    // This preserves all granular permissions (candidates.scheduled_emails.view, etc.)
     permissionCategories.forEach(cat => {
-      if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
-        perms[cat.key] = {};
+      // Only create empty structure for basic modules (not granular ones)
+      if (!granularPermissionStructure[cat.key]) {
+        // This is a basic module - ensure it has the 4 basic actions
+        if (!perms[cat.key] || typeof perms[cat.key] !== 'object') {
+          perms[cat.key] = {};
+        }
+        // Only set default values if they don't already exist
+        if (perms[cat.key].view === undefined) perms[cat.key].view = false;
+        if (perms[cat.key].add === undefined) perms[cat.key].add = false;
+        if (perms[cat.key].edit === undefined) perms[cat.key].edit = false;
+        if (perms[cat.key].delete === undefined) perms[cat.key].delete = false;
       }
-      // Only set default values if they don't already exist
-      if (perms[cat.key].view === undefined) perms[cat.key].view = false;
-      if (perms[cat.key].add === undefined) perms[cat.key].add = false;
-      if (perms[cat.key].edit === undefined) perms[cat.key].edit = false;
-      if (perms[cat.key].delete === undefined) perms[cat.key].delete = false;
+      // For granular modules, don't touch the structure - preserve everything
     });
 
-    console.log('✅ Final permissions for UI:', JSON.stringify(perms, null, 2));
+    console.log('✅ Final permissions for UI (preserving all granular):', JSON.stringify(perms, null, 2));
     setEditRolePermissions(perms);
     setEditRoleDialog(true);
   };
@@ -718,6 +729,9 @@ const EnhancedPermissionManagement: React.FC = () => {
     if (!editingRole) return;
 
     try {
+      console.log('💾 Saving role:', editingRole.code);
+      console.log('📦 Permissions being saved:', JSON.stringify(editRolePermissions, null, 2));
+
       // Update basic role info
       const { error: roleUpdateError } = await supabase
         .from('roles')
@@ -730,19 +744,22 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       if (roleUpdateError) throw roleUpdateError;
 
-      // Update permissions via RPC - PURE RELATIONAL (no JSONB column!)
+      // CRITICAL: Save ALL permissions (basic + granular) via RPC
+      // The editRolePermissions state contains both basic permissions and granular nested ones
       const { data: rpcResult, error: rpcError } = await supabase
         .rpc('update_role_permissions', {
           p_role_code: editingRole.code,
-          p_permissions: editRolePermissions,
+          p_permissions: editRolePermissions, // This includes ALL nested structures
         });
 
       if (rpcError) {
         console.error('❌ Failed to update permissions:', rpcError);
-        throw rpcError; // No fallback - relational is single source of truth
+        throw rpcError;
       }
 
       const permCount = rpcResult?.[0]?.count || 0;
+
+      console.log(`✅ Successfully saved ${permCount} permissions for role ${editingRole.code}`);
 
       toast({
         title: "Thành công",
@@ -751,9 +768,9 @@ const EnhancedPermissionManagement: React.FC = () => {
 
       setEditRoleDialog(false);
       setEditingRole(null);
-      fetchData();
+      fetchData(); // Reload to verify permissions were saved
     } catch (error) {
-      console.error('Error updating role:', error);
+      console.error('❌ Error updating role:', error);
       toast({
         title: "Lỗi",
         description: "Không thể cập nhật role",
@@ -801,21 +818,22 @@ const EnhancedPermissionManagement: React.FC = () => {
   const setNestedPermission = (path: string, value: boolean) => {
     const parts = path.split('.');
     setEditRolePermissions(prev => {
-      const newPerms = { ...prev };
+      // CRITICAL FIX: Deep clone to avoid mutation issues
+      const newPerms = JSON.parse(JSON.stringify(prev));
       let current: any = newPerms;
 
       // Navigate to the parent of the target property
       for (let i = 0; i < parts.length - 1; i++) {
         if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
           current[parts[i]] = {};
-        } else {
-          current[parts[i]] = { ...current[parts[i]] };
         }
         current = current[parts[i]];
       }
 
       // Set the final property
       current[parts[parts.length - 1]] = value;
+
+      console.log(`✅ Set ${path} = ${value}`);
       return newPerms;
     });
   };
@@ -852,18 +870,39 @@ const EnhancedPermissionManagement: React.FC = () => {
       }
     });
 
-    // Set all permissions to the same value
-    if (value) {
-      // Enable all permissions
-      allPaths.forEach(path => setNestedPermission(path, true));
-    } else {
-      // Disable module completely
-      setEditRolePermissions(prev => {
-        const newPerms = { ...prev };
+    console.log(`🔄 Toggling module ${moduleKey} to ${value}. Found ${allPaths.length} permission paths`);
+
+    // CRITICAL FIX: Preserve all other module permissions when toggling
+    setEditRolePermissions(prev => {
+      // Deep clone to avoid mutation
+      const newPerms = JSON.parse(JSON.stringify(prev));
+
+      if (value) {
+        // Enable all permissions - create nested structure
+        allPaths.forEach(path => {
+          const parts = path.split('.');
+          let current: any = newPerms;
+
+          for (let i = 0; i < parts.length; i++) {
+            if (i === parts.length - 1) {
+              // Last element is the action
+              current[parts[i]] = true;
+            } else {
+              // Intermediate levels
+              if (!current[parts[i]] || typeof current[parts[i]] !== 'object') {
+                current[parts[i]] = {};
+              }
+              current = current[parts[i]];
+            }
+          }
+        });
+      } else {
+        // Disable module - remove the module key entirely
         delete newPerms[moduleKey];
-        return newPerms;
-      });
-    }
+      }
+
+      return newPerms;
+    });
   };
 
   // Remove role from user
