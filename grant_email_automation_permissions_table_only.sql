@@ -62,16 +62,16 @@ BEGIN
         RAISE NOTICE '✅ Granted email_automation (view/add/edit) + system_view to hr_admin';
     END IF;
 
-    RAISE NOTICE '';
+    RAISE NOTICE ' ';
     RAISE NOTICE '✅ Email automation permissions granted successfully!';
-    RAISE NOTICE '';
+    RAISE NOTICE ' ';
     RAISE NOTICE '📋 Permissions added:';
     RAISE NOTICE '   - email_automation_view → Xem tab Email đã đặt lịch';
     RAISE NOTICE '   - email_automation_add → Nút Đặt lịch';
     RAISE NOTICE '   - email_automation_edit → Edit/Trigger emails';
     RAISE NOTICE '   - email_automation_delete → Cancel/Delete emails';
     RAISE NOTICE '   - system_view → Xem Scheduled Email Worker tab';
-    RAISE NOTICE '';
+    RAISE NOTICE ' ';
     RAISE NOTICE '👥 Roles updated:';
     RAISE NOTICE '   - super_admin: ALL permissions';
     RAISE NOTICE '   - hr_admin: view/add/edit + system_view (NO delete)';

@@ -61,15 +61,16 @@ BEGIN
         RAISE NOTICE '✅ Granted view/add/edit email_automation permissions to hr_admin';
     END IF;
 
-    RAISE NOTICE '';
+    RAISE NOTICE ' ';
     RAISE NOTICE '✅ Email automation permissions granted successfully!';
+    RAISE NOTICE ' ';
     RAISE NOTICE '📋 Permissions added:';
     RAISE NOTICE '   - email_automation_view (View scheduled emails tab)';
     RAISE NOTICE '   - email_automation_add (Schedule button)';
     RAISE NOTICE '   - email_automation_edit (Edit/Trigger emails)';
     RAISE NOTICE '   - email_automation_delete (Cancel/Delete emails)';
     RAISE NOTICE '   - email_automation_worker (Worker Settings tab)';
-    RAISE NOTICE '';
+    RAISE NOTICE ' ';
     RAISE NOTICE '👥 Roles updated:';
     RAISE NOTICE '   - super_admin: ALL permissions';
     RAISE NOTICE '   - hr_admin: view/add/edit (NO delete, NO worker)';
