@@ -8,18 +8,19 @@
 -- 4. Verify tất cả hoạt động
 -- ============================================================================
 
-BEGIN;
-
-RAISE NOTICE '';
-RAISE NOTICE '==================================================================';
-RAISE NOTICE 'FORCE FIX ALL - Starting...';
-RAISE NOTICE '==================================================================';
-RAISE NOTICE '';
+DO $$
+BEGIN
+    RAISE NOTICE '';
+    RAISE NOTICE '==================================================================';
+    RAISE NOTICE 'FORCE FIX ALL - Starting...';
+    RAISE NOTICE '==================================================================';
+    RAISE NOTICE '';
+    RAISE NOTICE 'STEP 1: Creating level 0 modules...';
+END $$;
 
 -- ============================================================================
 -- STEP 1: Create level 0 modules
 -- ============================================================================
-RAISE NOTICE 'STEP 1: Creating level 0 modules...';
 
 -- Candidates module (level 0)
 INSERT INTO permissions (code, name, path, module, level, parent_id, is_active, metadata)
@@ -40,8 +41,6 @@ ON CONFLICT (code) DO UPDATE SET
     is_active = true,
     metadata = jsonb_build_object('ui_label', 'Ứng viên', 'ui_order', 1);
 
-RAISE NOTICE '  ✅ Created/Updated: candidates (level 0)';
-
 -- Vote Show module (level 0)
 INSERT INTO permissions (code, name, path, module, level, parent_id, is_active, metadata)
 VALUES (
@@ -60,8 +59,6 @@ ON CONFLICT (code) DO UPDATE SET
     module = 'vote_show',
     is_active = true,
     metadata = jsonb_build_object('ui_label', 'Vote Show', 'ui_order', 2);
-
-RAISE NOTICE '  ✅ Created/Updated: vote_show (level 0)';
 
 -- Email Automation module (level 0)
 INSERT INTO permissions (code, name, path, module, level, parent_id, is_active, metadata)
@@ -82,13 +79,16 @@ ON CONFLICT (code) DO UPDATE SET
     is_active = true,
     metadata = jsonb_build_object('ui_label', 'Email Automation', 'ui_order', 10);
 
-RAISE NOTICE '  ✅ Created/Updated: email_automation (level 0)';
+DO $$
+BEGIN
+    RAISE NOTICE '  ✅ Created level 0 modules: candidates, vote_show, email_automation';
+    RAISE NOTICE '';
+    RAISE NOTICE 'STEP 2: Creating level 1 pages...';
+END $$;
 
 -- ============================================================================
 -- STEP 2: Create level 1 pages for each module
 -- ============================================================================
-RAISE NOTICE '';
-RAISE NOTICE 'STEP 2: Creating level 1 pages...';
 
 DO $$
 DECLARE
@@ -202,11 +202,15 @@ BEGIN
     RAISE NOTICE '  ✅ Created/Updated: email_automation.worker (level 1)';
 END $$;
 
+DO $$
+BEGIN
+    RAISE NOTICE '';
+    RAISE NOTICE 'STEP 3: Granting permissions to super_admin...';
+END $$;
+
 -- ============================================================================
 -- STEP 3: Grant to super_admin
 -- ============================================================================
-RAISE NOTICE '';
-RAISE NOTICE 'STEP 3: Granting permissions to super_admin...';
 
 DO $$
 DECLARE
@@ -234,8 +238,6 @@ END $$;
 -- ============================================================================
 -- STEP 4: Test RPC get_permission_structure
 -- ============================================================================
-RAISE NOTICE '';
-RAISE NOTICE 'STEP 4: Testing get_permission_structure()...';
 
 DO $$
 DECLARE
@@ -262,8 +264,6 @@ END $$;
 -- ============================================================================
 -- STEP 5: Verify 3-level permissions exist
 -- ============================================================================
-RAISE NOTICE '';
-RAISE NOTICE 'STEP 5: Verifying 3-level permissions...';
 
 DO $$
 DECLARE
@@ -286,21 +286,22 @@ BEGIN
     END IF;
 END $$;
 
-COMMIT;
-
 -- ============================================================================
 -- FINAL SUMMARY
 -- ============================================================================
-RAISE NOTICE '';
-RAISE NOTICE '==================================================================';
-RAISE NOTICE 'FORCE FIX ALL - COMPLETE!';
-RAISE NOTICE '==================================================================';
-RAISE NOTICE '';
-RAISE NOTICE 'Next steps:';
-RAISE NOTICE '1. LOGOUT from the application';
-RAISE NOTICE '2. Clear browser cache (Ctrl + Shift + Delete)';
-RAISE NOTICE '3. LOGIN again';
-RAISE NOTICE '4. Check "Phân quyền chi tiết theo Pages & Tabs" section';
-RAISE NOTICE '';
-RAISE NOTICE 'If still not working, run: diagnose_all_errors.sql';
-RAISE NOTICE '';
+DO $$
+BEGIN
+    RAISE NOTICE '';
+    RAISE NOTICE '==================================================================';
+    RAISE NOTICE 'FORCE FIX ALL - COMPLETE!';
+    RAISE NOTICE '==================================================================';
+    RAISE NOTICE '';
+    RAISE NOTICE 'Next steps:';
+    RAISE NOTICE '1. LOGOUT from the application';
+    RAISE NOTICE '2. Clear browser cache (Ctrl + Shift + Delete)';
+    RAISE NOTICE '3. LOGIN again';
+    RAISE NOTICE '4. Check "Phân quyền chi tiết theo Pages & Tabs" section';
+    RAISE NOTICE '';
+    RAISE NOTICE 'If still not working, run: diagnose_all_errors.sql';
+    RAISE NOTICE '';
+END $$;
