@@ -64,12 +64,15 @@ import {
   RefreshCw,
   Calendar,
   User,
+  RotateCcw,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { DatabaseSetupService } from "@/services/databaseSetupService";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
+import { ResizableTableHead } from "@/components/ui/resizable-table-head";
 
 interface BasicAsset {
   id: string;
@@ -135,10 +138,29 @@ const departmentOptions = [
   'IT', 'HR', 'SALES', 'MARKETING', 'OPERATIONS', 'FINANCE', 'LEGAL', 'ADMIN'
 ];
 
+// Column configurations for resizable table
+const tableColumns = [
+  { key: 'checkbox', minWidth: 50, defaultWidth: 50 },
+  { key: 'asset_code', minWidth: 120, defaultWidth: 150 },
+  { key: 'asset_name', minWidth: 150, defaultWidth: 200 },
+  { key: 'category', minWidth: 120, defaultWidth: 150 },
+  { key: 'department', minWidth: 100, defaultWidth: 130 },
+  { key: 'status', minWidth: 120, defaultWidth: 150 },
+  { key: 'condition', minWidth: 100, defaultWidth: 130 },
+  { key: 'price', minWidth: 120, defaultWidth: 150 },
+  { key: 'actions', minWidth: 120, defaultWidth: 150 },
+];
+
 export const BasicAssetsManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
+
+  // Resizable columns hook
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
+    columns: tableColumns,
+    storageKey: 'basic-assets-column-widths'
+  });
 
   // State
   const [assets, setAssets] = useState<BasicAsset[]>([]);
@@ -494,6 +516,13 @@ export const BasicAssetsManager = () => {
           <HeaderActionButton icon={RefreshCw} onClick={() => loadAssets()}>
             Làm mới
           </HeaderActionButton>
+          <HeaderActionButton
+            icon={RotateCcw}
+            onClick={resetColumnWidths}
+            title="Reset độ rộng cột"
+          >
+            Reset Cột
+          </HeaderActionButton>
           {can.addAsset() && (
             <HeaderActionButton icon={Plus} onClick={() => handleOpenDialog()}>
               Thêm Tài Sản
@@ -538,17 +567,88 @@ export const BasicAssetsManager = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px]">
+                  <ResizableTableHead
+                    columnKey="checkbox"
+                    width={columnWidths.checkbox}
+                    minWidth={50}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'checkbox'}
+                    className="w-[50px]"
+                  >
                     {/* Checkbox header handled by BulkActionToolbar */}
-                  </TableHead>
-                  <TableHead>Mã tài sản</TableHead>
-                  <TableHead>Tên tài sản</TableHead>
-                  <TableHead>Danh mục</TableHead>
-                  <TableHead>Bộ phận</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Tình trạng</TableHead>
-                  <TableHead>Giá mua</TableHead>
-                  <TableHead>Thao tác</TableHead>
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="asset_code"
+                    width={columnWidths.asset_code}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'asset_code'}
+                  >
+                    Mã tài sản
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="asset_name"
+                    width={columnWidths.asset_name}
+                    minWidth={150}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'asset_name'}
+                  >
+                    Tên tài sản
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="category"
+                    width={columnWidths.category}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'category'}
+                  >
+                    Danh mục
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="department"
+                    width={columnWidths.department}
+                    minWidth={100}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'department'}
+                  >
+                    Bộ phận
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="status"
+                    width={columnWidths.status}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'status'}
+                  >
+                    Trạng thái
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="condition"
+                    width={columnWidths.condition}
+                    minWidth={100}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'condition'}
+                  >
+                    Tình trạng
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="price"
+                    width={columnWidths.price}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'price'}
+                  >
+                    Giá mua
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="actions"
+                    width={columnWidths.actions}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'actions'}
+                  >
+                    Thao tác
+                  </ResizableTableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -576,7 +676,7 @@ export const BasicAssetsManager = () => {
 
                     return (
                       <TableRow key={asset.id}>
-                        <TableCell>
+                        <TableCell style={{ width: `${columnWidths.checkbox}px` }}>
                           <input
                             type="checkbox"
                             checked={selectedIds.has(asset.id)}
@@ -584,54 +684,54 @@ export const BasicAssetsManager = () => {
                             className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
                           />
                         </TableCell>
-                        <TableCell>
-                          <div className="font-mono text-sm">{asset.asset_code}</div>
+                        <TableCell style={{ width: `${columnWidths.asset_code}px` }}>
+                          <div className="font-mono text-sm truncate">{asset.asset_code}</div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell style={{ width: `${columnWidths.asset_name}px` }}>
                           <div>
-                            <div className="font-medium">{asset.asset_name}</div>
+                            <div className="font-medium truncate">{asset.asset_name}</div>
                             {asset.assigned_to && (
-                              <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                <User className="h-3 w-3" />
+                              <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
+                                <User className="h-3 w-3 flex-shrink-0" />
                                 {asset.assigned_to}
                               </div>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="gap-1">
+                        <TableCell style={{ width: `${columnWidths.category}px` }}>
+                          <Badge variant="outline" className="gap-1 truncate">
                             <span>{categoryInfo.icon}</span>
                             {categoryInfo.label}
                           </Badge>
                         </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">{asset.department}</Badge>
+                        <TableCell style={{ width: `${columnWidths.department}px` }}>
+                          <Badge variant="secondary" className="truncate">{asset.department}</Badge>
                         </TableCell>
-                        <TableCell>
-                          <Badge className={statusInfo.color}>
+                        <TableCell style={{ width: `${columnWidths.status}px` }}>
+                          <Badge className={`${statusInfo.color} truncate`}>
                             {statusInfo.icon} {statusInfo.label}
                           </Badge>
                         </TableCell>
-                        <TableCell>
-                          <Badge className={conditionInfo.color}>
+                        <TableCell style={{ width: `${columnWidths.condition}px` }}>
+                          <Badge className={`${conditionInfo.color} truncate`}>
                             {conditionInfo.icon} {conditionInfo.label}
                           </Badge>
                         </TableCell>
-                        <TableCell>
-                          <div className="text-sm">
+                        <TableCell style={{ width: `${columnWidths.price}px` }}>
+                          <div className="text-sm truncate">
                             {asset.purchase_price ?
                               `${(asset.purchase_price / 1000000).toFixed(1)}M` :
                               '-'
                             }
                             {asset.purchase_date && (
-                              <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
+                              <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
+                                <Calendar className="h-3 w-3 flex-shrink-0" />
                                 {new Date(asset.purchase_date).toLocaleDateString('vi-VN')}
                               </div>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell style={{ width: `${columnWidths.actions}px` }}>
                           <div className="flex gap-2">
                             {can.editAsset() && (
                               <Button
