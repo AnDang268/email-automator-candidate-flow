@@ -45,34 +45,39 @@ export const ResizableTableHead = React.forwardRef<
     <th
       ref={ref}
       className={cn(
-        "h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 relative group",
-        isResizing && "select-none",
+        "h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 relative group overflow-visible",
+        isResizing && "select-none bg-muted/30",
         className
       )}
       style={{
         ...style,
         width: width ? `${width}px` : undefined,
         minWidth: minWidth ? `${minWidth}px` : undefined,
+        position: 'relative',
       }}
       {...props}
     >
       <div className="flex items-center justify-between">
-        <div className="flex-1 truncate">{children}</div>
+        <div className="flex-1 truncate pr-2">{children}</div>
 
-        {/* Resize Handle */}
+        {/* Resize Handle - Wider and more visible */}
         {onResizeStart && (
           <div
             className={cn(
-              "absolute right-0 top-0 h-full w-1 cursor-col-resize",
-              "hover:bg-primary/50 active:bg-primary",
-              "opacity-0 group-hover:opacity-100 transition-opacity",
-              isResizing && "opacity-100 bg-primary"
+              "absolute -right-2 top-0 h-full w-4 cursor-col-resize z-10",
+              "flex items-center justify-center",
+              "hover:bg-primary/20 active:bg-primary/30",
+              "transition-colors",
+              isResizing && "bg-primary/30"
             )}
             onMouseDown={handleMouseDown}
+            style={{ touchAction: 'none' }}
           >
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 -translate-x-1/2">
-              <GripVertical className="h-4 w-4 text-muted-foreground" />
-            </div>
+            <div className={cn(
+              "w-0.5 h-8 bg-border rounded-full",
+              "group-hover:bg-primary/50",
+              isResizing && "bg-primary"
+            )} />
           </div>
         )}
       </div>

@@ -564,7 +564,7 @@ export const BasicAssetsManager = () => {
         </CardHeader>
         <CardContent className="overflow-visible">
           <div className="overflow-x-auto">
-            <Table>
+            <Table className="table-fixed">
               <TableHeader>
                 <TableRow>
                   <ResizableTableHead
