@@ -1752,7 +1752,29 @@ const EnhancedPermissionManagement: React.FC = () => {
                 })
                 .map(([moduleKey, moduleConfig]) => {
                 // Check if any permission exists for this module
-                const hasAnyPermission = editRolePermissions[moduleKey];
+                // Fix: Calculate full/partial/none checked for module
+                const moduleConfigPages = moduleConfig.pages || {};
+                const allPermissionPaths: string[] = [];
+                Object.entries(moduleConfigPages).forEach(([pageKey, pageConfig]: [string, any]) => {
+                  if (pageConfig.actions) {
+                    pageConfig.actions.forEach((action: string) => {
+                      allPermissionPaths.push(`${moduleKey}.${pageKey}.${action}`);
+                    });
+                  }
+                  if (pageConfig.tabs) {
+                    Object.entries(pageConfig.tabs).forEach(([tabKey, tabConfig]: [string, any]) => {
+                      if (tabConfig.actions) {
+                        tabConfig.actions.forEach((action: string) => {
+                          allPermissionPaths.push(`${moduleKey}.${pageKey}.${tabKey}.${action}`);
+                        });
+                      }
+                    });
+                  }
+                });
+                const checkedCount = allPermissionPaths.filter(path => getNestedPermission(path)).length;
+                const hasAnyPermission = checkedCount > 0;
+                const isFullyChecked = checkedCount === allPermissionPaths.length && allPermissionPaths.length > 0;
+                const isIndeterminate = hasAnyPermission && !isFullyChecked;
 
                 return (
                   <div key={moduleKey} className="space-y-4 mb-6">
@@ -1766,8 +1788,11 @@ const EnhancedPermissionManagement: React.FC = () => {
                         <input
                           type="checkbox"
                           className="w-5 h-5 rounded cursor-pointer"
-                          title={hasAnyPermission ? "Bỏ chọn tất cả permissions trong module này" : "Chọn tất cả permissions trong module này"}
-                          checked={hasAnyPermission || false}
+                          title={isFullyChecked ? "Bỏ chọn tất cả permissions trong module này" : "Chọn tất cả permissions trong module này"}
+                          checked={isFullyChecked}
+                          ref={el => {
+                            if (el) el.indeterminate = isIndeterminate;
+                          }}
                           onChange={(e) => {
                             toggleModulePermissions(moduleKey, e.target.checked);
                           }}
@@ -2037,46 +2062,18 @@ const EnhancedPermissionManagement: React.FC = () => {
                                       <TableCell className="pl-8 text-sm text-gray-700">
                                         <span className="mr-2">↳</span>{tabConfig.label}
                                       </TableCell>
-                                      <TableCell className="text-center">
-                                        {tabConfig.actions?.includes('view') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.view`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.view`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {tabConfig.actions?.includes('add') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.add`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.add`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {tabConfig.actions?.includes('edit') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.edit`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.edit`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
-                                      <TableCell className="text-center">
-                                        {tabConfig.actions?.includes('delete') && (
-                                          <input
-                                            type="checkbox"
-                                            className="w-4 h-4 rounded"
-                                            checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.delete`)}
-                                            onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.delete`, e.target.checked)}
-                                          />
-                                        )}
-                                      </TableCell>
+                                      {['view', 'add', 'edit', 'delete'].map((action) => (
+                                        <TableCell className="text-center" key={action}>
+                                          {tabConfig.actions?.includes(action) && (
+                                            <input
+                                              type="checkbox"
+                                              className="w-4 h-4 rounded"
+                                              checked={getNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`)}
+                                              onChange={(e) => setNestedPermission(`${moduleKey}.${pageKey}.${tabKey}.${action}`, e.target.checked)}
+                                            />
+                                          )}
+                                        </TableCell>
+                                      ))}
                                       <TableCell className="text-center">
                                         {tabConfig.actions && tabConfig.actions
                                           .filter((a: string) => !['view', 'add', 'edit', 'delete'].includes(a))
