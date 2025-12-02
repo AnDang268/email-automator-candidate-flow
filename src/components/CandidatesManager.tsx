@@ -17,6 +17,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
+import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 import {
   Dialog,
   DialogContent,
@@ -156,9 +161,42 @@ const educationLevels = [
   'Khác'
 ];
 
+// Column configurations for resizable table
+const tableColumns = [
+  { key: 'full_name', minWidth: 150, defaultWidth: 200 },
+  { key: 'position', minWidth: 120, defaultWidth: 150 },
+  { key: 'status', minWidth: 120, defaultWidth: 140 },
+  { key: 'experience', minWidth: 100, defaultWidth: 120 },
+  { key: 'contact', minWidth: 150, defaultWidth: 180 },
+  { key: 'created_at', minWidth: 100, defaultWidth: 130 },
+  { key: 'actions', minWidth: 150, defaultWidth: 180 },
+];
+
 export const CandidatesManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+
+  // Resizable columns hook
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
+    columns: tableColumns,
+    storageKey: 'candidates-manager-column-widths'
+  });
+
+  // Export functionality
+  const { exportCSV, exportExcel, exportJSON } = useTableExport({
+    filename: 'candidates',
+    columns: [
+      { key: 'full_name', label: 'Họ tên' },
+      { key: 'email', label: 'Email' },
+      { key: 'phone', label: 'Điện thoại' },
+      { key: 'position', label: 'Vị trí' },
+      { key: 'experience_years', label: 'Kinh nghiệm (năm)' },
+      { key: 'education_level', label: 'Học vấn' },
+      { key: 'location', label: 'Địa điểm' },
+      { key: 'salary_expectation', label: 'Mong muốn lương', format: formatters.currency },
+      { key: 'created_at', label: 'Ngày tạo', format: formatters.date },
+    ]
+  });
   
   // State
   const [candidates, setCandidates] = useState<CandidateWithApplication[]>([]);
@@ -497,6 +535,13 @@ export const CandidatesManager = () => {
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
+          <TableActionButtons
+            onExportCSV={() => exportCSV(candidates)}
+            onExportExcel={() => exportExcel(candidates)}
+            onExportJSON={() => exportJSON(candidates)}
+            onResetColumns={resetColumnWidths}
+            showImport={false}
+          />
           <Button onClick={() => handleOpenDialog()}>
             <Plus className="h-4 w-4 mr-2" />
             Thêm Ứng Viên
@@ -613,13 +658,69 @@ export const CandidatesManager = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Họ tên</TableHead>
-                  <TableHead>Vị trí</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Kinh nghiệm</TableHead>
-                  <TableHead>Liên hệ</TableHead>
-                  <TableHead>Ngày tạo</TableHead>
-                  <TableHead>Thao tác</TableHead>
+                  <ResizableTableHead
+                    columnKey="full_name"
+                    width={columnWidths.full_name}
+                    minWidth={150}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'full_name'}
+                  >
+                    Họ tên
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="position"
+                    width={columnWidths.position}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'position'}
+                  >
+                    Vị trí
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="status"
+                    width={columnWidths.status}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'status'}
+                  >
+                    Trạng thái
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="experience"
+                    width={columnWidths.experience}
+                    minWidth={100}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'experience'}
+                  >
+                    Kinh nghiệm
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="contact"
+                    width={columnWidths.contact}
+                    minWidth={150}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'contact'}
+                  >
+                    Liên hệ
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="created_at"
+                    width={columnWidths.created_at}
+                    minWidth={100}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'created_at'}
+                  >
+                    Ngày tạo
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="actions"
+                    width={columnWidths.actions}
+                    minWidth={150}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'actions'}
+                  >
+                    Thao tác
+                  </ResizableTableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
