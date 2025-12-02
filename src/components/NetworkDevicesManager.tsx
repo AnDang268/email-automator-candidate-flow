@@ -17,6 +17,11 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
+import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -139,6 +144,19 @@ const ispProviders = [
   'Viettel', 'VNPT', 'FPT', 'CMC', 'VTVCab', 'SCTV', 'Other'
 ];
 
+// Column configurations for resizable table
+const tableColumns = [
+  { key: 'checkbox', minWidth: 50, defaultWidth: 50 },
+  { key: 'location', minWidth: 120, defaultWidth: 150 },
+  { key: 'ip_address', minWidth: 120, defaultWidth: 140 },
+  { key: 'wifi', minWidth: 150, defaultWidth: 180 },
+  { key: 'isp', minWidth: 100, defaultWidth: 130 },
+  { key: 'device_type', minWidth: 120, defaultWidth: 150 },
+  { key: 'status', minWidth: 100, defaultWidth: 120 },
+  { key: 'cost', minWidth: 120, defaultWidth: 140 },
+  { key: 'actions', minWidth: 120, defaultWidth: 150 },
+];
+
 // Create a basic table for network devices if not exists
 const createNetworkDevicesTable = async () => {
   try {
@@ -214,6 +232,30 @@ export const NetworkDevicesManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
+
+  // Resizable columns hook
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
+    columns: tableColumns,
+    storageKey: 'network-devices-column-widths'
+  });
+
+  // Export functionality
+  const { exportCSV, exportExcel, exportJSON } = useTableExport({
+    filename: 'network-devices',
+    columns: [
+      { key: 'location', label: 'Vị trí' },
+      { key: 'ip_address', label: 'IP Address' },
+      { key: 'wifi_name', label: 'Tên WiFi' },
+      { key: 'wifi_password', label: 'Mật khẩu WiFi' },
+      { key: 'admin_username', label: 'Admin Username' },
+      { key: 'isp_provider', label: 'Nhà cung cấp' },
+      { key: 'service_package', label: 'Gói dịch vụ' },
+      { key: 'device_type', label: 'Loại thiết bị' },
+      { key: 'status', label: 'Trạng thái' },
+      { key: 'monthly_cost', label: 'Chi phí/tháng', format: formatters.currency },
+      { key: 'installation_date', label: 'Ngày lắp đặt', format: formatters.date },
+    ]
+  });
 
   // State
   const [devices, setDevices] = useState<NetworkDevice[]>([]);
@@ -589,6 +631,13 @@ export const NetworkDevicesManager = () => {
           >
             Làm mới
           </HeaderActionButton>
+          <TableActionButtons
+            onExportCSV={() => exportCSV(devices)}
+            onExportExcel={() => exportExcel(devices)}
+            onExportJSON={() => exportJSON(devices)}
+            onResetColumns={resetColumnWidths}
+            showImport={false}
+          />
         </HeaderActionButtonGroup>
       </div>
 
@@ -654,7 +703,14 @@ export const NetworkDevicesManager = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px]">
+                  <ResizableTableHead
+                    columnKey="checkbox"
+                    width={columnWidths.checkbox}
+                    minWidth={50}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'checkbox'}
+                    className="w-[50px]"
+                  >
                     <input
                       type="checkbox"
                       checked={selectedIds.size === devices.length && devices.length > 0}
@@ -662,15 +718,79 @@ export const NetworkDevicesManager = () => {
                       className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
                       aria-label="Select all devices"
                     />
-                  </TableHead>
-                  <TableHead>Vị trí</TableHead>
-                  <TableHead>IP Address</TableHead>
-                  <TableHead>WiFi Info</TableHead>
-                  <TableHead>ISP</TableHead>
-                  <TableHead>Loại thiết bị</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Chi phí/tháng</TableHead>
-                  <TableHead>Thao tác</TableHead>
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="location"
+                    width={columnWidths.location}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'location'}
+                  >
+                    Vị trí
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="ip_address"
+                    width={columnWidths.ip_address}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'ip_address'}
+                  >
+                    IP Address
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="wifi"
+                    width={columnWidths.wifi}
+                    minWidth={150}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'wifi'}
+                  >
+                    WiFi Info
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="isp"
+                    width={columnWidths.isp}
+                    minWidth={100}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'isp'}
+                  >
+                    ISP
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="device_type"
+                    width={columnWidths.device_type}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'device_type'}
+                  >
+                    Loại thiết bị
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="status"
+                    width={columnWidths.status}
+                    minWidth={100}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'status'}
+                  >
+                    Trạng thái
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="cost"
+                    width={columnWidths.cost}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'cost'}
+                  >
+                    Chi phí/tháng
+                  </ResizableTableHead>
+                  <ResizableTableHead
+                    columnKey="actions"
+                    width={columnWidths.actions}
+                    minWidth={120}
+                    onResizeStart={handleResizeStart}
+                    isResizing={resizingColumn === 'actions'}
+                  >
+                    Thao tác
+                  </ResizableTableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
