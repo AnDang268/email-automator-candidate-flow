@@ -17,6 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
+import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 import {
   Select,
   SelectContent,
@@ -53,6 +58,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+// Column configurations for resizable table
+const tableColumns = [
+  { key: 'recipient', minWidth: 180, defaultWidth: 220 },
+  { key: 'template', minWidth: 120, defaultWidth: 150 },
+  { key: 'scheduled_time', minWidth: 150, defaultWidth: 180 },
+  { key: 'priority', minWidth: 100, defaultWidth: 120 },
+  { key: 'status', minWidth: 120, defaultWidth: 140 },
+  { key: 'actions', minWidth: 150, defaultWidth: 180 },
+];
+
 export function ScheduledEmailManagement() {
   const [scheduledEmails, setScheduledEmails] = useState<ScheduledEmail[]>([]);
   const [statistics, setStatistics] = useState<EmailStatistics | null>(null);
@@ -65,6 +80,27 @@ export function ScheduledEmailManagement() {
 
   const { toast } = useToast();
   const { can } = usePermissions();
+
+  // Resizable columns hook
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
+    columns: tableColumns,
+    storageKey: 'scheduled-email-column-widths'
+  });
+
+  // Export functionality
+  const { exportCSV, exportExcel, exportJSON } = useTableExport({
+    filename: 'scheduled-emails',
+    columns: [
+      { key: 'recipient_name', label: 'Người nhận' },
+      { key: 'recipient_email', label: 'Email' },
+      { key: 'template_code', label: 'Template' },
+      { key: 'scheduled_send_time', label: 'Thời gian gửi', format: formatters.datetime },
+      { key: 'priority', label: 'Ưu tiên' },
+      { key: 'status', label: 'Trạng thái' },
+      { key: 'sent_at', label: 'Đã gửi lúc', format: formatters.datetime },
+      { key: 'error_message', label: 'Lỗi' },
+    ]
+  });
 
   const fetchScheduledEmails = useCallback(async () => {
     try {
@@ -273,10 +309,19 @@ export function ScheduledEmailManagement() {
             <SelectItem value="cancelled">Đã hủy</SelectItem>
           </SelectContent>
         </Select>
-        <Button onClick={() => { fetchScheduledEmails(); fetchStatistics(); }} variant="outline">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Làm mới
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => { fetchScheduledEmails(); fetchStatistics(); }} variant="outline">
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Làm mới
+          </Button>
+          <TableActionButtons
+            onExportCSV={() => exportCSV(scheduledEmails)}
+            onExportExcel={() => exportExcel(scheduledEmails)}
+            onExportJSON={() => exportJSON(scheduledEmails)}
+            onResetColumns={resetColumnWidths}
+            showImport={false}
+          />
+        </div>
       </div>
 
       {/* Table */}
@@ -285,12 +330,61 @@ export function ScheduledEmailManagement() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Người nhận</TableHead>
-                <TableHead>Template</TableHead>
-                <TableHead>Thời gian gửi</TableHead>
-                <TableHead>Ưu tiên</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
+                <ResizableTableHead
+                  columnKey="recipient"
+                  width={columnWidths.recipient}
+                  minWidth={180}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'recipient'}
+                >
+                  Người nhận
+                </ResizableTableHead>
+                <ResizableTableHead
+                  columnKey="template"
+                  width={columnWidths.template}
+                  minWidth={120}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'template'}
+                >
+                  Template
+                </ResizableTableHead>
+                <ResizableTableHead
+                  columnKey="scheduled_time"
+                  width={columnWidths.scheduled_time}
+                  minWidth={150}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'scheduled_time'}
+                >
+                  Thời gian gửi
+                </ResizableTableHead>
+                <ResizableTableHead
+                  columnKey="priority"
+                  width={columnWidths.priority}
+                  minWidth={100}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'priority'}
+                >
+                  Ưu tiên
+                </ResizableTableHead>
+                <ResizableTableHead
+                  columnKey="status"
+                  width={columnWidths.status}
+                  minWidth={120}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'status'}
+                >
+                  Trạng thái
+                </ResizableTableHead>
+                <ResizableTableHead
+                  columnKey="actions"
+                  width={columnWidths.actions}
+                  minWidth={150}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'actions'}
+                  className="text-right"
+                >
+                  Thao tác
+                </ResizableTableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
