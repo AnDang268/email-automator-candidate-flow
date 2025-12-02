@@ -17,6 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
+import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -40,6 +45,16 @@ interface Profile {
   created_at: string;
 }
 
+// Column configurations for resizable table
+const tableColumns = [
+  { key: 'email', minWidth: 200, defaultWidth: 250 },
+  { key: 'full_name', minWidth: 150, defaultWidth: 180 },
+  { key: 'role', minWidth: 120, defaultWidth: 150 },
+  { key: 'status', minWidth: 100, defaultWidth: 120 },
+  { key: 'created_at', minWidth: 100, defaultWidth: 130 },
+  { key: 'actions', minWidth: 250, defaultWidth: 300 },
+];
+
 const UserManagement = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,6 +62,25 @@ const UserManagement = () => {
   const [currentUserRoleCode, setCurrentUserRoleCode] = useState<string>("");
   const { user } = useAuth();
   const { can, fetchUserPermissions } = usePermissions();
+
+  // Resizable columns hook
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
+    columns: tableColumns,
+    storageKey: 'user-management-column-widths'
+  });
+
+  // Export functionality
+  const { exportCSV, exportExcel, exportJSON } = useTableExport({
+    filename: 'users',
+    columns: [
+      { key: 'email', label: 'Email' },
+      { key: 'full_name', label: 'Họ tên' },
+      { key: 'role_code', label: 'Mã quyền' },
+      { key: 'role', label: 'Quyền' },
+      { key: 'is_active', label: 'Hoạt động', format: formatters.boolean },
+      { key: 'created_at', label: 'Ngày tạo', format: formatters.date },
+    ]
+  });
 
   // State for UserPermissionOverrideDialog
   const [permissionDialogOpen, setPermissionDialogOpen] = useState(false);
@@ -328,7 +362,16 @@ const UserManagement = () => {
                   Quản lý tài khoản và phân quyền người dùng trong hệ thống
                 </CardDescription>
               </div>
-              <AddUserDialog onUserAdded={fetchProfiles} />
+              <div className="flex gap-2">
+                <TableActionButtons
+                  onExportCSV={() => exportCSV(profiles)}
+                  onExportExcel={() => exportExcel(profiles)}
+                  onExportJSON={() => exportJSON(profiles)}
+                  onResetColumns={resetColumnWidths}
+                  showImport={false}
+                />
+                <AddUserDialog onUserAdded={fetchProfiles} />
+              </div>
             </div>
           </CardHeader>
           <CardContent className="p-0">
@@ -336,12 +379,60 @@ const UserManagement = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[200px]">Email</TableHead>
-                    <TableHead className="min-w-[150px]">Họ tên</TableHead>
-                    <TableHead className="min-w-[120px]">Quyền</TableHead>
-                    <TableHead className="min-w-[100px]">Trạng thái</TableHead>
-                    <TableHead className="min-w-[100px]">Ngày tạo</TableHead>
-                    <TableHead className="min-w-[250px]">Thao tác</TableHead>
+                    <ResizableTableHead
+                      columnKey="email"
+                      width={columnWidths.email}
+                      minWidth={200}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'email'}
+                    >
+                      Email
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="full_name"
+                      width={columnWidths.full_name}
+                      minWidth={150}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'full_name'}
+                    >
+                      Họ tên
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="role"
+                      width={columnWidths.role}
+                      minWidth={120}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'role'}
+                    >
+                      Quyền
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="status"
+                      width={columnWidths.status}
+                      minWidth={100}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'status'}
+                    >
+                      Trạng thái
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="created_at"
+                      width={columnWidths.created_at}
+                      minWidth={100}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'created_at'}
+                    >
+                      Ngày tạo
+                    </ResizableTableHead>
+                    <ResizableTableHead
+                      columnKey="actions"
+                      width={columnWidths.actions}
+                      minWidth={250}
+                      onResizeStart={handleResizeStart}
+                      isResizing={resizingColumn === 'actions'}
+                    >
+                      Thao tác
+                    </ResizableTableHead>
                   </TableRow>
                 </TableHeader>
               <TableBody>
