@@ -12,6 +12,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
+import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -66,6 +71,18 @@ import {
   Trash2,
 } from "lucide-react";
 
+// Column configurations for resizable table
+const tableColumns = [
+  { key: 'checkbox', minWidth: 50, defaultWidth: 50 },
+  { key: 'code', minWidth: 120, defaultWidth: 150 },
+  { key: 'name', minWidth: 150, defaultWidth: 200 },
+  { key: 'department', minWidth: 120, defaultWidth: 150 },
+  { key: 'salary', minWidth: 120, defaultWidth: 150 },
+  { key: 'priority', minWidth: 100, defaultWidth: 120 },
+  { key: 'status', minWidth: 100, defaultWidth: 120 },
+  { key: 'actions', minWidth: 150, defaultWidth: 180 },
+];
+
 interface Department {
   id: number;
   code: string;
@@ -98,6 +115,27 @@ interface PositionFormData {
 const PositionsManagement = () => {
   const { toast } = useToast();
   const { can } = usePermissions();
+
+  // Resizable columns hook
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
+    columns: tableColumns,
+    storageKey: 'positions-management-column-widths'
+  });
+
+  // Export functionality
+  const { exportCSV, exportExcel, exportJSON } = useTableExport({
+    filename: 'positions',
+    columns: [
+      { key: 'position_code', label: 'Mã vị trí' },
+      { key: 'position_title', label: 'Tên vị trí' },
+      { key: 'department_name', label: 'Phòng ban' },
+      { key: 'min_salary', label: 'Lương tối thiểu', format: formatters.currency },
+      { key: 'max_salary', label: 'Lương tối đa', format: formatters.currency },
+      { key: 'priority_level', label: 'Độ ưu tiên' },
+      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
+      { key: 'description', label: 'Mô tả' },
+    ]
+  });
 
   // State
   const [positions, setPositions] = useState<PositionOption[]>([]);
@@ -800,6 +838,13 @@ const PositionsManagement = () => {
             >
               🧪 DEBUG
             </Button>
+            <TableActionButtons
+              onExportCSV={() => exportCSV(positions)}
+              onExportExcel={() => exportExcel(positions)}
+              onExportJSON={() => exportJSON(positions)}
+              onResetColumns={resetColumnWidths}
+              showImport={false}
+            />
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" onClick={resetForm}>
@@ -1246,14 +1291,28 @@ const PositionsManagement = () => {
                       }}
                       aria-label="Chọn tất cả"
                     />
-                  </TableHead>
-                  <TableHead>Mã vị trí</TableHead>
-                  <TableHead>Tên vị trí</TableHead>
-                  <TableHead>Phòng ban</TableHead>
-                  <TableHead>Mức lương</TableHead>
-                  <TableHead>Độ ưu tiên</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Thao tác</TableHead>
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="code" width={columnWidths.code} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'code'}>
+                    Mã vị trí
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="name" width={columnWidths.name} minWidth={150} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'name'}>
+                    Tên vị trí
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="department" width={columnWidths.department} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'department'}>
+                    Phòng ban
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="salary" width={columnWidths.salary} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'salary'}>
+                    Mức lương
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="priority" width={columnWidths.priority} minWidth={100} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'priority'}>
+                    Độ ưu tiên
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="status" width={columnWidths.status} minWidth={100} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'status'}>
+                    Trạng thái
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="actions" width={columnWidths.actions} minWidth={150} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'actions'}>
+                    Thao tác
+                  </ResizableTableHead>
                 </TableRow>
               </TableHeader>
             <TableBody>
