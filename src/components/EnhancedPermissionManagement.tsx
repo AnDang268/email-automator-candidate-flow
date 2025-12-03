@@ -161,7 +161,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     reports: 'Báo cáo',
     talent_pool: 'Talent Pool',
     system: 'Hệ thống',
-    vote_show: 'Vote Show',
+    vote_show: 'Bỏ phiếu',
+    voting: 'Bỏ phiếu',
     email_automation: 'Email Automation',
     assets: 'Tài sản',
     contracts: 'Hợp đồng',
@@ -195,11 +196,11 @@ const EnhancedPermissionManagement: React.FC = () => {
     if (roles.length > 0) {
       // ONLY use approved default categories (ignore old/unused permissions from database)
       const defaultCategories = [
-        // Modules without granular permissions (will show in basic table)
+        // Modules without granular permissions (will show ONLY in basic table)
         'users', 'email_logs', 'email_automation', 'reports', 'talent_pool', 'system',
         'migrations', 'system_debug',
 
-        // Modules with granular permissions (will NOT show in basic table)
+        // Modules with granular permissions (will show in detailed table, some also in basic)
         'vote_show', 'candidates', 'applications', 'email_templates',
         'assets', 'contracts', 'analytics', 'calendar', 'network',
         'user_resources', 'evaluation', 'routing_templates', 'master_data'
@@ -248,7 +249,8 @@ const EnhancedPermissionManagement: React.FC = () => {
   // 🔧 FIX: Compute basic vs granular categories REACTIVELY
   // This ensures UI updates correctly when granularPermissionStructure loads
   // HARDCODE basic categories (modules without granular structure)
-  // Only candidates and vote_show have granular structure - all others are basic
+  // Note: Some modules (vote_show, candidates) appear in BOTH basic and detailed sections
+  // This provides flexibility - basic permissions for simple checks, granular for fine-grained control
   const BASIC_MODULES = [
     'users',
     'applications',
@@ -268,7 +270,9 @@ const EnhancedPermissionManagement: React.FC = () => {
     'routing_templates',
     'master_data',
     'migrations',
-    'system_debug'
+    'system_debug',
+    'vote_show',    // Added: vote_show appears in BOTH basic and detailed sections
+    'candidates'    // Added: candidates appears in BOTH basic and detailed sections
   ];
 
   const basicCategories = useMemo(() => {
