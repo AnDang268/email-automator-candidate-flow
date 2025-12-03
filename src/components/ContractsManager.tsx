@@ -14,6 +14,11 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { HeaderActionButton, HeaderActionButtonGroup } from "@/components/ui/header-action-button";
+import { useResizableColumns } from "@/hooks/useResizableColumns";
+import { ResizableTableHead } from "@/components/ui/resizable-table-head";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -150,10 +155,44 @@ const defaultFormData: FormData = {
 
 // REMOVED: All hardcoded options - now loaded from database dynamically
 
+// Column configurations for resizable table
+const tableColumns = [
+  { key: 'checkbox', minWidth: 50, defaultWidth: 50 },
+  { key: 'contract_number', minWidth: 120, defaultWidth: 150 },
+  { key: 'title', minWidth: 150, defaultWidth: 200 },
+  { key: 'type', minWidth: 100, defaultWidth: 130 },
+  { key: 'partner', minWidth: 120, defaultWidth: 150 },
+  { key: 'value', minWidth: 120, defaultWidth: 150 },
+  { key: 'duration', minWidth: 120, defaultWidth: 140 },
+  { key: 'status', minWidth: 100, defaultWidth: 120 },
+  { key: 'actions', minWidth: 120, defaultWidth: 150 },
+];
+
 export const ContractsManager = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { can } = usePermissions();
+
+  // Resizable columns hook
+  const { columnWidths, resizingColumn, handleResizeStart, resetColumnWidths } = useResizableColumns({
+    columns: tableColumns,
+    storageKey: 'contracts-manager-column-widths'
+  });
+
+  // Export functionality
+  const { exportCSV, exportExcel, exportJSON } = useTableExport({
+    filename: 'contracts',
+    columns: [
+      { key: 'contract_number', label: 'Số hợp đồng' },
+      { key: 'contract_title', label: 'Tiêu đề' },
+      { key: 'contract_type', label: 'Loại' },
+      { key: 'partner_name', label: 'Đối tác' },
+      { key: 'contract_value', label: 'Giá trị', format: formatters.currency },
+      { key: 'start_date', label: 'Ngày bắt đầu', format: formatters.date },
+      { key: 'end_date', label: 'Ngày kết thúc', format: formatters.date },
+      { key: 'status', label: 'Trạng thái' },
+    ]
+  });
 
   // Contract State
   const [contracts, setContracts] = useState<Contract[]>([]);
@@ -900,6 +939,13 @@ export const ContractsManager = () => {
           >
             Làm mới
           </HeaderActionButton>
+          <TableActionButtons
+            onExportCSV={() => exportCSV(contracts)}
+            onExportExcel={() => exportExcel(contracts)}
+            onExportJSON={() => exportJSON(contracts)}
+            onResetColumns={resetColumnWidths}
+            showImport={false}
+          />
         </HeaderActionButtonGroup>
       </div>
 
@@ -967,7 +1013,7 @@ export const ContractsManager = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[50px]">
+                  <ResizableTableHead columnKey="checkbox" width={columnWidths.checkbox} minWidth={50} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'checkbox'} className="w-[50px]">
                     <input
                       type="checkbox"
                       checked={selectedIds.size === contracts.length && contracts.length > 0}
@@ -975,15 +1021,15 @@ export const ContractsManager = () => {
                       className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
                       aria-label="Select all contracts"
                     />
-                  </TableHead>
-                  <TableHead>Số hợp đồng</TableHead>
-                  <TableHead>Tiêu đề</TableHead>
-                  <TableHead>Loại</TableHead>
-                  <TableHead>Đối tác</TableHead>
-                  <TableHead>Giá trị</TableHead>
-                  <TableHead>Thời hạn</TableHead>
-                  <TableHead>Trạng thái</TableHead>
-                  <TableHead>Thao tác</TableHead>
+                  </ResizableTableHead>
+                  <ResizableTableHead columnKey="contract_number" width={columnWidths.contract_number} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'contract_number'}>Số hợp đồng</ResizableTableHead>
+                  <ResizableTableHead columnKey="title" width={columnWidths.title} minWidth={150} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'title'}>Tiêu đề</ResizableTableHead>
+                  <ResizableTableHead columnKey="type" width={columnWidths.type} minWidth={100} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'type'}>Loại</ResizableTableHead>
+                  <ResizableTableHead columnKey="partner" width={columnWidths.partner} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'partner'}>Đối tác</ResizableTableHead>
+                  <ResizableTableHead columnKey="value" width={columnWidths.value} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'value'}>Giá trị</ResizableTableHead>
+                  <ResizableTableHead columnKey="duration" width={columnWidths.duration} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'duration'}>Thời hạn</ResizableTableHead>
+                  <ResizableTableHead columnKey="status" width={columnWidths.status} minWidth={100} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'status'}>Trạng thái</ResizableTableHead>
+                  <ResizableTableHead columnKey="actions" width={columnWidths.actions} minWidth={120} onResizeStart={handleResizeStart} isResizing={resizingColumn === 'actions'}>Thao tác</ResizableTableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
