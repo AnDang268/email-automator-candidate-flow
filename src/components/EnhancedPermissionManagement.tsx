@@ -268,8 +268,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     'routing_templates',
     'master_data',
     'migrations',
-    'system_debug',
-    'vote_show'  // Added voting to basic permissions
+    'system_debug'
+    // NOTE: vote_show has granular structure, so it should NOT be here
   ];
 
   const basicCategories = useMemo(() => {
