@@ -248,7 +248,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   // 🔧 FIX: Compute basic vs granular categories REACTIVELY
   // This ensures UI updates correctly when granularPermissionStructure loads
   // HARDCODE basic categories (modules without granular structure)
-  // Only candidates and vote_show have granular structure - all others are basic
+  // TEMPORARY: Added vote_show back until granular permissions RPC is fixed
   const BASIC_MODULES = [
     'users',
     'applications',
@@ -268,8 +268,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     'routing_templates',
     'master_data',
     'migrations',
-    'system_debug'
-    // NOTE: vote_show has granular structure, so it should NOT be here
+    'system_debug',
+    'vote_show'  // TEMPORARY: Show in basic until granular permissions work
   ];
 
   const basicCategories = useMemo(() => {
