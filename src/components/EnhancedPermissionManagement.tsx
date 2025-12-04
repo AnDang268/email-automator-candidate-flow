@@ -268,7 +268,8 @@ const EnhancedPermissionManagement: React.FC = () => {
     'routing_templates',
     'master_data',
     'migrations',
-    'system_debug'
+    'system_debug',
+    'vote_show'  // Added voting to basic permissions
   ];
 
   const basicCategories = useMemo(() => {
@@ -1800,9 +1801,9 @@ const EnhancedPermissionManagement: React.FC = () => {
                       </div>
                     </div>
 
-                    {hasAnyPermission && (
-                      <div className="border rounded-lg overflow-hidden bg-white">
-                        <Table>
+                    {/* Always show table, even if no permissions enabled yet */}
+                    <div className="border rounded-lg overflow-hidden bg-white">
+                      <Table>
                           <TableHeader>
                             <TableRow className="bg-gray-50">
                               <TableHead className="w-48 font-semibold">Page / Tab</TableHead>
@@ -2097,7 +2098,6 @@ const EnhancedPermissionManagement: React.FC = () => {
                           </TableBody>
                         </Table>
                       </div>
-                    )}
                   </div>
                 );
               })}
