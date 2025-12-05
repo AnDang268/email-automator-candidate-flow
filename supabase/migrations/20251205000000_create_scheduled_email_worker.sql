@@ -1,10 +1,8 @@
 -- ===========================================================================
 -- 🔧 CREATE SCHEDULED EMAIL WORKER (SERVER-SIDE)
 -- ===========================================================================
--- This migration creates:
--- 1. Helper function to get due scheduled emails
--- 2. Function to mark email as sent/failed
--- 3. pg_cron job setup (optional - can use external cron instead)
+-- This migration creates RPC functions for server-side email worker
+-- Works with existing notification_queue table structure
 -- ===========================================================================
 
 -- ===========================================================================
@@ -15,15 +13,18 @@ CREATE OR REPLACE FUNCTION get_due_scheduled_emails(
 )
 RETURNS TABLE(
     id UUID,
-    user_id UUID,
-    notification_type TEXT,
+    entity_type VARCHAR,
+    entity_id UUID,
+    email_template_id UUID,
+    scheduled_send_time TIMESTAMP WITH TIME ZONE,
+    priority INTEGER,
+    recipients TEXT[],
     subject TEXT,
-    message TEXT,
-    metadata JSONB,
-    scheduled_send_time TIMESTAMP,
+    body_html TEXT,
+    body_text TEXT,
+    attachments TEXT[],
     retry_count INTEGER,
-    status TEXT,
-    priority INTEGER
+    status VARCHAR
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -35,23 +36,25 @@ BEGIN
     RETURN QUERY
     SELECT
         nq.id,
-        nq.user_id,
-        nq.notification_type,
-        nq.subject,
-        nq.message,
-        nq.metadata,
+        nq.entity_type,
+        nq.entity_id,
+        nq.email_template_id,
         nq.scheduled_send_time,
+        nq.priority,
+        nq.recipients,
+        nq.subject,
+        nq.body_html,
+        nq.body_text,
+        nq.attachments,
         nq.retry_count,
-        nq.status,
-        nq.priority
+        nq.status
     FROM notification_queue nq
-    WHERE nq.notification_type = 'SCHEDULED_CANDIDATE_EMAIL'
-    AND nq.status = 'PENDING'
+    WHERE nq.status = 'PENDING'
     AND nq.scheduled_send_time <= NOW()
     -- FIX: Handle NULL retry_count (the bug we fixed!)
     AND (nq.retry_count IS NULL OR nq.retry_count < v_max_retries)
     ORDER BY
-        nq.priority DESC,
+        nq.priority ASC,  -- Lower number = higher priority
         nq.scheduled_send_time ASC
     LIMIT p_batch_size;
 END;
@@ -77,12 +80,15 @@ SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $$
 DECLARE
-    v_max_retries INTEGER := 3;
     v_current_retry_count INTEGER;
-    v_new_status TEXT;
+    v_max_retries INTEGER;
+    v_new_status VARCHAR;
 BEGIN
-    -- Get current retry count
-    SELECT COALESCE(retry_count, 0) INTO v_current_retry_count
+    -- Get current retry count and max retries
+    SELECT
+        COALESCE(retry_count, 0),
+        COALESCE(max_retries, 3)
+    INTO v_current_retry_count, v_max_retries
     FROM notification_queue
     WHERE id = p_email_id;
 
@@ -127,29 +133,6 @@ COMMENT ON FUNCTION update_email_send_status IS
 'Update email send status after sending attempt';
 
 -- ===========================================================================
--- Optional: Setup pg_cron (if available)
--- ===========================================================================
--- Note: pg_cron requires superuser permissions and may not be available
--- on all Supabase plans. If not available, use external cron service instead.
-
-DO $$
-BEGIN
-    -- Try to enable pg_cron extension
-    CREATE EXTENSION IF NOT EXISTS pg_cron;
-
-    -- Try to unschedule existing job
-    PERFORM cron.unschedule('process-scheduled-emails-every-5-min');
-
-    -- Note: The actual cron job will call the edge function, not the RPC directly
-    -- This is because we need to send emails via SMTP which is better done in edge function
-
-EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'pg_cron not available or insufficient permissions. Use external cron service to call edge function instead.';
-    RAISE NOTICE 'Edge Function URL: https://[project-ref].supabase.co/functions/v1/process-scheduled-emails';
-    RAISE NOTICE 'Schedule: */5 * * * * (every 5 minutes)';
-END $$;
-
--- ===========================================================================
 -- Verification Queries
 -- ===========================================================================
 
@@ -159,10 +142,9 @@ SELECT
     MIN(scheduled_send_time) as oldest_scheduled,
     MAX(scheduled_send_time) as newest_scheduled
 FROM notification_queue
-WHERE notification_type = 'SCHEDULED_CANDIDATE_EMAIL'
-AND status = 'PENDING'
+WHERE status = 'PENDING'
 AND scheduled_send_time <= NOW()
-AND (retry_count IS NULL OR retry_count < 3);
+AND (retry_count IS NULL OR retry_count < COALESCE(max_retries, 3));
 
 -- Test get_due_scheduled_emails function
 SELECT * FROM get_due_scheduled_emails(5);

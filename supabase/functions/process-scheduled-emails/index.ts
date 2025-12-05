@@ -6,27 +6,15 @@ import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
  * Supabase Edge Function: Process Scheduled Emails
  *
  * This function:
- * 1. Queries notification_queue for due scheduled emails (via get_due_scheduled_emails RPC)
+ * 1. Queries notification_queue for due scheduled emails via get_due_scheduled_emails RPC
  * 2. Sends each email via SMTP
  * 3. Updates status via update_email_send_status RPC
  *
- * Triggered by:
- * - External cron service (cron-job.org, GitHub Actions, etc.) every 5 minutes
- * - Manual HTTP request
- *
- * Endpoint: POST https://[project-ref].supabase.co/functions/v1/process-scheduled-emails
+ * Triggered by: External cron service every 5 minutes
  */
 
-interface EmailMetadata {
-  to_email: string;
-  candidate_name?: string;
-  template_id?: string;
-  attachments?: any[];
-  [key: string]: any;
-}
-
 Deno.serve(async (req: Request) => {
-  // Handle CORS preflight
+  // Handle CORS
   if (req.method === "OPTIONS") {
     return new Response(null, {
       status: 200,
@@ -55,7 +43,7 @@ Deno.serve(async (req: Request) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Get SMTP configuration from environment
+    // Get SMTP configuration
     const smtpHost = Deno.env.get("SMTP_HOST");
     const smtpPort = parseInt(Deno.env.get("SMTP_PORT") || "587");
     const smtpUser = Deno.env.get("SMTP_USER");
@@ -114,23 +102,25 @@ Deno.serve(async (req: Request) => {
     // Process each email
     for (const email of dueEmails) {
       try {
-        const metadata: EmailMetadata = email.metadata || {};
-        const toEmail = metadata.to_email;
+        // Extract recipients (array of email addresses)
+        const recipients = email.recipients || [];
 
-        if (!toEmail) {
-          throw new Error("Missing to_email in metadata");
+        if (recipients.length === 0) {
+          throw new Error("No recipients specified");
         }
 
-        console.log(`[process-scheduled-emails] Sending email ${email.id} to ${toEmail}`);
+        console.log(`[process-scheduled-emails] Sending email ${email.id} to ${recipients.join(", ")}`);
 
-        // Send email via SMTP
-        await smtpClient.send({
-          from: `${smtpFromName} <${smtpFromEmail}>`,
-          to: toEmail,
-          subject: email.subject,
-          content: email.message,
-          html: email.message,
-        });
+        // Send email via SMTP to each recipient
+        for (const recipient of recipients) {
+          await smtpClient.send({
+            from: `${smtpFromName} <${smtpFromEmail}>`,
+            to: recipient,
+            subject: email.subject || "No Subject",
+            content: email.body_html || email.body_text || "",
+            html: email.body_html,
+          });
+        }
 
         // Mark as sent
         await supabase.rpc("update_email_send_status", {
@@ -161,7 +151,6 @@ Deno.serve(async (req: Request) => {
     const duration = Date.now() - startTime;
     console.log(`[process-scheduled-emails] Completed: ${processedCount} sent, ${failedCount} failed in ${duration}ms`);
 
-    // Return success response
     return new Response(
       JSON.stringify({
         success: true,
