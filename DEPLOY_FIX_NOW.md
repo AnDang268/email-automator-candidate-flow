@@ -28,16 +28,17 @@ Từ screenshot của bạn, có 3 vấn đề:
 
 ### Bước 1: Chạy Database Script (2 phút)
 
-Trên production database, chạy:
+**QUAN TRỌNG**: Dùng file **`FIX_ALL_PERMISSIONS_SUPABASE.sql`** (tương thích với Supabase)
 
-```bash
-psql -U your_user -d your_database -f FIX_ALL_PERMISSIONS_ISSUES.sql
-```
-
-**Hoặc** nếu dùng Supabase:
+**Nếu dùng Supabase** (KHUYẾN NGHỊ):
 1. Vào Supabase Dashboard → SQL Editor
-2. Copy nội dung từ file `FIX_ALL_PERMISSIONS_ISSUES.sql`
+2. Copy nội dung từ file **`FIX_ALL_PERMISSIONS_SUPABASE.sql`**
 3. Paste và click **Run**
+
+**Nếu dùng psql command line**:
+```bash
+psql -U your_user -d your_database -f FIX_ALL_PERMISSIONS_SUPABASE.sql
+```
 
 **Kết quả mong đợi**:
 ```
