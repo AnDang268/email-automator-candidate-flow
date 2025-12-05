@@ -25,13 +25,17 @@ CREATE INDEX IF NOT EXISTS idx_user_permissions_permission_id ON user_permission
 -- Enable RLS
 ALTER TABLE user_permissions ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Users can view own permission overrides" ON user_permissions;
+DROP POLICY IF EXISTS "Super admin can manage all user permissions" ON user_permissions;
+
 -- RLS Policy: Users can view their own permissions
-CREATE POLICY IF NOT EXISTS "Users can view own permission overrides"
+CREATE POLICY "Users can view own permission overrides"
     ON user_permissions FOR SELECT
     USING (auth.uid() = user_id);
 
 -- RLS Policy: Only super_admin can manage user permissions
-CREATE POLICY IF NOT EXISTS "Super admin can manage all user permissions"
+CREATE POLICY "Super admin can manage all user permissions"
     ON user_permissions FOR ALL
     USING (
         EXISTS (
