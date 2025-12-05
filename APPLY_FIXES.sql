@@ -9,6 +9,20 @@
 BEGIN;
 
 -- ===========================================================================
+-- DROP EXISTING FUNCTIONS (to avoid return type conflicts)
+-- ===========================================================================
+DROP FUNCTION IF EXISTS get_due_scheduled_emails(INTEGER);
+DROP FUNCTION IF EXISTS update_email_send_status(UUID, BOOLEAN, TEXT);
+DROP FUNCTION IF EXISTS set_nested_jsonb_value(JSONB, TEXT, BOOLEAN);
+DROP FUNCTION IF EXISTS get_user_permissions_with_override(UUID);
+DROP FUNCTION IF EXISTS grant_user_permission(UUID, TEXT, BOOLEAN, TEXT, TIMESTAMP);
+DROP FUNCTION IF EXISTS get_user_permission_overrides(UUID);
+DROP FUNCTION IF EXISTS get_all_permissions_list();
+DROP FUNCTION IF EXISTS remove_user_permission_override(UUID, TEXT);
+DROP FUNCTION IF EXISTS get_permission_ui_config(TEXT);
+DROP FUNCTION IF EXISTS bulk_grant_user_permissions(UUID, TEXT[], BOOLEAN, TEXT);
+
+-- ===========================================================================
 -- PART 1: FIX EMAIL AUTO-SEND - RPC FUNCTIONS FOR SERVER-SIDE WORKER
 -- ===========================================================================
 
