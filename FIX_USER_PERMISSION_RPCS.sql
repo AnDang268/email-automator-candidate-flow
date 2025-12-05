@@ -40,9 +40,8 @@ CREATE POLICY "Super admin can manage all user permissions"
     USING (
         EXISTS (
             SELECT 1 FROM profiles p
-            JOIN roles r ON r.id = p.role_id
             WHERE p.id = auth.uid()
-            AND r.code = 'super_admin'
+            AND p.role_code = 'super_admin'
         )
     );
 
