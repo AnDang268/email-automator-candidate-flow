@@ -103,11 +103,11 @@ Vote Show        [ ]  [ ]  [ ]  [ ]  [Chọn hết] [Bỏ hết]
 ...
 ```
 
-### ✅ Worker tab hiển thị
-Trong **Email Config**, bạn sẽ thấy 3 tabs:
-- Current Configurations
-- Create New
-- **Scheduled Email Worker** ← Tab mới
+### ✅ Worker Settings hiển thị
+Trong **Cấu hình hệ thống** (System Admin) → Tab **Email**, bạn sẽ thấy:
+- Email Configuration list
+- Email Config Form
+- **Scheduled Email Worker Settings** ← Section mới (ở dưới cùng)
 
 ### ✅ Granular permissions table hiển thị
 Section **"Phân quyền chi tiết theo Pages & Tabs"** sẽ không còn loading mãi.
@@ -174,7 +174,7 @@ Fix RPC sẽ là task riêng.
 - [ ] Browser cache cleared
 - [ ] Logout/login lại
 - [ ] vote_show hiển thị trong basic permissions
-- [ ] Worker tab hiển thị trong Email Config
+- [ ] Worker Settings hiển thị trong Cấu hình hệ thống > Email tab
 - [ ] Có thể check/uncheck vote_show permissions
 - [ ] Có thể vào Worker Settings tab
 
