@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 // Separator removed - unused
 import { useToast } from '@/hooks/use-toast';
+import { usePermissions } from '@/hooks/usePermissions';
 
 import {
   Settings,
@@ -47,6 +48,7 @@ import type { EmailConfig } from '@/types/emailConfig';
 
 // Import existing components
 import { EmailConfigForm } from '@/components/email-config/EmailConfigForm';
+import { ScheduledEmailWorkerSettings } from '@/components/ScheduledEmailWorkerSettings';
 
 import AIProviderStatusInline from '@/components/ai-config/AIProviderStatusInline';
 
@@ -89,6 +91,8 @@ const SystemAdministration = () => {
   const [aiSystemStatus, setAiSystemStatus] = useState<any>(null);
 
   const { toast } = useToast();
+  const { can } = usePermissions();
+
   const loadSystemStatus = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -506,6 +510,11 @@ const SystemAdministration = () => {
                 />
               </CardContent>
             </Card>
+          )}
+
+          {/* Scheduled Email Worker Settings */}
+          {can.viewEmailAutomationWorker() && (
+            <ScheduledEmailWorkerSettings />
           )}
         </TabsContent>
 
