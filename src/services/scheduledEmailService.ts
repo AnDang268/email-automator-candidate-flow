@@ -11,6 +11,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { Database } from "@/integrations/supabase/types";
+import { EmailTemplateService } from "./emailTemplateService";
 
 type NotificationQueue = Database['public']['Tables']['notification_queue']['Row'];
 type NotificationQueueInsert = Database['public']['Tables']['notification_queue']['Insert'];
@@ -77,24 +78,39 @@ export class ScheduledEmailService {
         };
       }
 
-      const insertData: NotificationQueueInsert = {
-        recipient_email: input.recipient_email,
-        recipient_name: input.recipient_name,
-        template_code: input.template_code,
-        template_variables: input.template_variables as any,
+      // Fetch and render email template
+      const template = await EmailTemplateService.getTemplate(input.template_code);
+      if (!template) {
+        return {
+          success: false,
+          error: `Email template '${input.template_code}' not found`
+        };
+      }
+
+      // Render subject and content with variables
+      const renderedSubject = EmailTemplateService.renderTemplate(
+        template.subject,
+        input.template_variables
+      );
+      const renderedContent = EmailTemplateService.renderTemplate(
+        template.content,
+        input.template_variables
+      );
+
+      // Prepare insert data matching actual notification_queue table structure
+      const insertData: Partial<NotificationQueue> = {
+        entity_type: input.related_entity_type || 'candidate',
+        entity_id: entityId,
+        email_template_id: template.id,
         scheduled_send_time: typeof input.scheduled_send_time === 'string'
           ? input.scheduled_send_time
           : input.scheduled_send_time.toISOString(),
         priority: input.priority || 5,
+        recipients: [input.recipient_email], // Array of email addresses
+        subject: renderedSubject,
+        body_html: renderedContent,
+        body_text: renderedContent.replace(/<[^>]*>/g, ''), // Strip HTML tags for plain text
         status: 'PENDING',
-        notification_type: 'SCHEDULED_CANDIDATE_EMAIL',
-        candidate_id: input.candidate_id,
-        // Required fields from original schema
-        entity_type: input.related_entity_type || 'candidate',
-        entity_id: entityId,
-        // Additional fields for flexibility
-        related_entity_type: input.related_entity_type || 'candidate',
-        related_entity_id: entityId,
         retry_count: 0,
         max_retries: 3,
       };
