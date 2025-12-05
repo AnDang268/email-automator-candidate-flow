@@ -127,6 +127,9 @@ $$;
 -- Grant access
 GRANT EXECUTE ON FUNCTION get_all_permissions_list() TO authenticated;
 
+-- Drop existing function if signature is different
+DROP FUNCTION IF EXISTS grant_user_permission(UUID, TEXT, BOOLEAN, TEXT, TIMESTAMP);
+
 -- Function 3: Grant user permission
 CREATE OR REPLACE FUNCTION grant_user_permission(
     p_user_id UUID,
@@ -204,6 +207,9 @@ $$;
 
 -- Grant access
 GRANT EXECUTE ON FUNCTION grant_user_permission(UUID, TEXT, BOOLEAN, TEXT, TIMESTAMP) TO authenticated;
+
+-- Drop existing function if signature is different
+DROP FUNCTION IF EXISTS remove_user_permission_override(UUID, TEXT);
 
 -- Function 4: Remove user permission override
 CREATE OR REPLACE FUNCTION remove_user_permission_override(
