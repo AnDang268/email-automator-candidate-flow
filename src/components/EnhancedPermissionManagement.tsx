@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,42 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+// Helper component for indeterminate checkboxes
+interface IndeterminateCheckboxProps {
+  checked: boolean;
+  indeterminate?: boolean;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  className?: string;
+  title?: string;
+}
+
+const IndeterminateCheckbox: React.FC<IndeterminateCheckboxProps> = ({
+  checked,
+  indeterminate = false,
+  onChange,
+  className,
+  title
+}) => {
+  const checkboxRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (checkboxRef.current) {
+      checkboxRef.current.indeterminate = indeterminate;
+    }
+  }, [indeterminate]);
+
+  return (
+    <input
+      ref={checkboxRef}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      className={className}
+      title={title}
+    />
+  );
+};
 
 interface RoleGroup {
   id: string;
@@ -837,7 +873,7 @@ const EnhancedPermissionManagement: React.FC = () => {
   };
 
   // Helper function to set nested permission value
-  const setNestedPermission = (path: string, value: boolean) => {
+  const setNestedPermission = useCallback((path: string, value: boolean) => {
     const parts = path.split('.');
     setEditRolePermissions(prev => {
       // CRITICAL FIX: Deep clone to avoid mutation issues
@@ -858,7 +894,8 @@ const EnhancedPermissionManagement: React.FC = () => {
       console.log(`✅ Set ${path} = ${value}`);
       return newPerms;
     });
-  };
+  }, []);
+
 
   // Toggle all permissions for a module (cascade to all pages, tabs, actions)
   const toggleModulePermissions = (moduleKey: string, value: boolean) => {
@@ -1786,14 +1823,11 @@ const EnhancedPermissionManagement: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-gray-600">Bật module (chọn tất cả):</span>
-                        <input
-                          type="checkbox"
+                        <IndeterminateCheckbox
                           className="w-5 h-5 rounded cursor-pointer"
                           title={isFullyChecked ? "Bỏ chọn tất cả permissions trong module này" : "Chọn tất cả permissions trong module này"}
                           checked={isFullyChecked}
-                          ref={el => {
-                            if (el) el.indeterminate = isIndeterminate;
-                          }}
+                          indeterminate={isIndeterminate}
                           onChange={(e) => {
                             toggleModulePermissions(moduleKey, e.target.checked);
                           }}
