@@ -293,7 +293,7 @@ class ScheduledEmailWorkerService {
         .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
         .eq('status', 'PENDING')
         .lte('scheduled_send_time', new Date().toISOString())
-        .lt('retry_count', this.config.maxRetriesPerEmail)
+        .or(`retry_count.is.null,retry_count.lt.${this.config.maxRetriesPerEmail}`)
         .order('priority', { ascending: true })
         .order('scheduled_send_time', { ascending: true })
         .limit(this.config.batchSize);
