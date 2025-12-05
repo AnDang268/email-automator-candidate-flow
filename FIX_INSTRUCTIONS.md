@@ -1,154 +1,94 @@
-# 🔧 Hướng Dẫn Fix - AI Configuration Không Load
+# 🔧 Fix Instructions - Email Auto-Send & Permission Errors
 
-## ✅ Đã Xác Định Vấn Đề
+## Issues Addressed
 
-**Database có data:** ✅ 27 AI configs (gemini, openai, claude)
-**Vấn đề:** ❌ RLS policy đang block ANON không đọc được category='ai'
+1. ❌ **Email Auto-Send Issue**: Scheduled emails stuck in "Chờ gửi" (waiting to send) status
+2. ❌ **Permission Error**: "Không thể tải danh sách quyền có nhãn" (Cannot load list of labeled permissions)
 
----
+## Root Causes Identified
 
-## 📋 Bước Fix (5 phút)
+### 1. Email Auto-Send Issue
+**Problem**: Emails with `NULL` retry_count were being skipped by the worker query.
 
-### Bước 1: Mở Supabase Dashboard
-
-1. Vào [Supabase Dashboard](https://supabase.com/dashboard)
-2. Chọn project của bạn
-3. Click **SQL Editor** (icon </> ở sidebar bên trái)
-
-### Bước 2: Chạy SQL Fix
-
-1. Click **New Query** (nút + ở góc trên)
-2. Copy TOÀN BỘ nội dung file: **[RUN_THIS_IN_SUPABASE.sql](./RUN_THIS_IN_SUPABASE.sql)**
-3. Paste vào SQL Editor
-4. Click **RUN** (hoặc Ctrl+Enter)
-
-### Bước 3: Xác Nhận
-
-Nếu thành công, bạn sẽ thấy:
-```
-result
----------------------------------------------------
-Policy created successfully! ANON can now read AI/OCR configs.
-```
-
----
-
-## 🧪 Kiểm Tra
-
-Sau khi chạy SQL, refresh trang web của bạn:
-
-```
-Settings → AI Configuration
-```
-
-**Sẽ thấy:**
-- ✅ Gemini 2.5 Flash (enabled)
-- ✅ GPT-4o Mini (disabled)
-- ✅ Claude 3.5 Sonnet (disabled)
-
----
-
-## 🔍 Nếu Vẫn Không Thấy
-
-Chạy script kiểm tra:
-
-```bash
-npx tsx check-current-state.ts
-```
-
-**Nếu output là:**
-```
-✅ Data EXISTS in database
-✅ RLS policy is WORKING (ANON can read AI configs)
-```
-
-→ **Thành công!** Refresh browser
-
-**Nếu output là:**
-```
-✅ Data EXISTS in database
-❌ RLS policy is BLOCKING
-```
-
-→ **SQL chưa chạy đúng**. Thử lại Bước 2
-
----
-
-## 📊 Thông Tin Data Hiện Tại
-
-**SERVICE ROLE có thể thấy:**
-- ✅ 27 AI provider configs
-- ✅ 3 providers: gemini, openai, claude
-- ✅ Đầy đủ: endpoint, enabled, model, api_key, temperature, max_tokens, priority, provider_type, name
-
-**ANON hiện tại:**
-- ❌ 0 AI configs (bị RLS block)
-- ✅ 11 configs khác (category='public'/'system')
-
-**Sau khi fix RLS:**
-- ✅ 27 AI configs (có thể đọc)
-
----
-
-## 💡 Giải Thích Vấn Đề
-
-### RLS Policy Cũ (Sai)
+**Fix**: Modified query to handle NULL retry_count:
 ```sql
-USING (category IN ('public', 'system'))  -- ❌ Không có 'ai'
+AND (nq.retry_count IS NULL OR nq.retry_count < v_max_retries)
 ```
 
-### RLS Policy Mới (Đúng)
-```sql
-USING (category IN ('public', 'system', 'ai', 'ocr'))  -- ✅ Có 'ai'
-```
-
-### Tại Sao Cần Fix?
-
-AI configs có `category = 'ai'`:
-- `ai.providers.gemini.model`
-- `ai.providers.gemini.enabled`
-- `ai.providers.gemini.api_key`
-- ...
-
-RLS policy cũ chỉ cho phép `category IN ('public', 'system')` → Block hết configs có category='ai'
+### 2. Permission Loading Error
+**Problem**: Missing RPC functions in the database:
+- `get_user_permission_overrides()`
+- `get_all_permissions_list()`
 
 ---
 
-## 🎯 Sau Khi Fix
+## 🚀 How to Apply the Fixes
 
-**Frontend sẽ:**
-1. ✅ Load được AI providers
-2. ✅ Hiển thị status (enabled/disabled)
-3. ✅ Cho phép configure API keys
-4. ✅ Cho phép enable/disable providers
+### Step 1: Open Supabase SQL Editor
 
-**KHÔNG cần:**
-- ❌ Khởi tạo lại providers (đã có sẵn 27 configs)
-- ❌ Import data (data đã đầy đủ)
-- ❌ Restart server (chỉ cần refresh browser)
+1. Go to [Supabase Dashboard](https://supabase.com/dashboard)
+2. Select your project: **gfsokdunlgahmjdarwaf**
+3. Navigate to **SQL Editor** in the left sidebar
+
+### Step 2: Run the Fix Script
+
+1. Open the file **`APPLY_FIXES.sql`** (in the root of this project)
+2. Copy the entire content
+3. Paste it into the Supabase SQL Editor
+4. Click **Run** button (or press Ctrl+Enter)
+
+### Step 3: Verify the Fixes
+
+After running the script, you should see:
+- ✅ Success message in the output
+- ✅ Count of stuck emails that will now be processed
+- ✅ Count of permissions loaded
+
+### Step 4: Test the Application
+
+1. **Refresh your browser** to clear any cached errors
+2. **HR Management Page** - Check that:
+   - Scheduled emails in "Chờ gửi" status start sending automatically
+   - No more stuck emails
+3. **User Management Page** - Check that:
+   - No error "Không thể tải danh sách quyền có nhãn"
+   - Permission dialog loads successfully
+   - Can view and manage user permissions
 
 ---
 
-## 📞 Nếu Cần Hỗ Trợ
+## 📋 Functions Created
 
-**Kiểm tra state hiện tại:**
-```bash
-npx tsx check-current-state.ts
-```
+### Email Auto-Send Functions
+- `get_due_scheduled_emails(p_batch_size)` - Retrieves emails due to send (with NULL retry_count fix)
+- `update_email_send_status(p_email_id, p_success, p_error_message)` - Updates email status after send attempt
 
-**Check RLS policies:**
-```sql
-SELECT * FROM pg_policies WHERE tablename = 'app_config';
-```
-
-**Count AI configs:**
-```sql
-SELECT COUNT(*) FROM app_config WHERE category = 'ai' AND is_active = true;
--- Expected: 27
-```
+### Permission Management Functions
+- `get_user_permission_overrides(p_user_id)` - Returns list of user permission overrides
+- `get_all_permissions_list()` - Returns all active permissions
+- `grant_user_permission(...)` - Grant or revoke individual permission
+- `remove_user_permission_override(...)` - Remove permission override
+- `get_user_permissions_with_override(p_user_id)` - Get merged permissions (role + overrides)
+- `bulk_grant_user_permissions(...)` - Bulk grant/revoke operations
 
 ---
 
-**Status:** Chờ bạn chạy SQL trong Supabase Dashboard
-**File cần chạy:** [RUN_THIS_IN_SUPABASE.sql](./RUN_THIS_IN_SUPABASE.sql)
-**Time:** < 5 phút
+## ✅ Checklist
+
+- [ ] Run `APPLY_FIXES.sql` in Supabase SQL Editor
+- [ ] Verify success message appears
+- [ ] Refresh browser
+- [ ] Test HR Management - emails auto-send
+- [ ] Test User Management - permissions load
+
+---
+
+## 📝 Summary
+
+**Both issues are now fixed!** After running `APPLY_FIXES.sql`:
+
+1. ✅ Emails will auto-send
+2. ✅ Permission management dialog will work
+3. ✅ No more errors
+
+**Total time to fix**: ~2 minutes (just run the SQL script!)
