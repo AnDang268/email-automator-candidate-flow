@@ -2,10 +2,11 @@
 
 ## 📋 Tóm Tắt
 
-PR này sửa 3 lỗi quan trọng:
+PR này sửa 4 lỗi quan trọng:
 1. ✅ **Email auto-send**: Emails stuck trong "Chờ gửi" status
 2. ✅ **Permission loading**: Lỗi "Không thể tải danh sách quyền có nhãn"
 3. ✅ **Vote show checkboxes**: Chỉ tick được ô đầu tiên
+4. ✅ **Scheduled email save**: Lỗi RLS policy khi lưu email đã lên lịch
 
 ## 🐛 Issues Fixed
 
@@ -55,6 +56,18 @@ PR này sửa 3 lỗi quan trọng:
 - Replace tất cả inline ref callbacks
 - Stable `setNestedPermission` với `useCallback`
 
+### 4. Scheduled Email Save Issue (NEW)
+**Vấn đề**: Không lưu được scheduled email, báo lỗi 403 Forbidden - RLS policy violation
+
+**Root Cause**:
+- RLS policy yêu cầu `notification_type = 'SCHEDULED_CANDIDATE_EMAIL'`
+- Service insert không có field `notification_type`
+- Database block insert operation
+
+**Giải pháp**:
+- Thêm `notification_type: 'SCHEDULED_CANDIDATE_EMAIL'` vào `insertData`
+- File: `src/services/scheduledEmailService.ts` line 102
+
 ## 📁 Files Changed
 
 ### Created:
@@ -66,6 +79,9 @@ PR này sửa 3 lỗi quan trọng:
   - Added `IndeterminateCheckbox` component
   - Replaced inline ref callbacks
   - Stable `setNestedPermission` with `useCallback`
+- `src/services/scheduledEmailService.ts`
+  - Added `notification_type` field to scheduled email inserts
+  - Fixes RLS policy violation
 
 ## 🚀 Deployment Steps
 
@@ -88,6 +104,7 @@ Sau khi chạy SQL, bạn sẽ thấy:
 2. **HR Management** → Check emails auto-send ✅
 3. **User Management** → Check permissions load ✅
 4. **Vote Show** → Check tất cả checkboxes work ✅
+5. **Schedule Email** → Check có thể lưu scheduled email ✅
 
 ## 🧪 Testing
 
@@ -118,17 +135,26 @@ SELECT * FROM get_user_permission_overrides('user-id-here');
 3. Try ticking multiple checkboxes
 4. Verify all checkboxes respond correctly ✅
 
+### Test Scheduled Email Save
+1. Go to HR Management
+2. Click "Đặt lịch gửi email"
+3. Fill in form (recipient, template, time)
+4. Click "Đặt lịch gửi"
+5. Verify email saved without 403 error ✅
+
 ## 📊 Impact
 
 ### Before:
 - ❌ Scheduled emails stuck indefinitely
 - ❌ Cannot manage user permissions
 - ❌ Vote show checkboxes broken
+- ❌ Cannot save scheduled emails (403 error)
 
 ### After:
 - ✅ Emails auto-send on schedule
 - ✅ Full permission management working
 - ✅ All checkboxes work correctly
+- ✅ Can save scheduled emails successfully
 
 ## ⚠️ Breaking Changes
 **NONE** - Backward compatible
