@@ -1,221 +1,192 @@
-# 🔧 Fix: Complete Permission System Overhaul (4 Critical Issues)
+# Fix Email Auto-Send and Permission Loading Errors
 
-## 📋 Summary
-This PR fixes 4 critical permission system issues that were blocking Super Admin from accessing core features:
-1. **Permission Management UI** showing only 2 modules instead of 20
-2. **Personal Permissions Dialog** not loading
-3. **"Email đã đặt lịch" Tab** not appearing in Dashboard
-4. **Super Admin Sidebar** missing menu items (Danh sách, Analytics, etc.)
+## 📋 Tóm Tắt
 
-**Root Cause:** Database missing 20 critical module-level permissions (level 0)
+PR này sửa 4 lỗi quan trọng:
+1. ✅ **Email auto-send**: Emails stuck trong "Chờ gửi" status
+2. ✅ **Permission loading**: Lỗi "Không thể tải danh sách quyền có nhãn"
+3. ✅ **Vote show checkboxes**: Chỉ tick được ô đầu tiên
+4. ✅ **Scheduled email save**: Lỗi RLS policy khi lưu email đã lên lịch
 
----
+## 🐛 Issues Fixed
 
-## 🎯 Issues Fixed
+### 1. Email Auto-Send Issue
+**Vấn đề**: Scheduled emails bị stuck trong status "Chờ gửi" (PENDING) và không tự động gửi.
 
-### 1. ❌ Permission Management Shows Only 2/20 Modules
-**Before:** Only shows "Master Data" and "Talent Pool"
-**After:** ✅ Displays ALL 20 modules with actions (Xem, Thêm, Sửa, Xóa)
+**Root Cause**:
+- Worker query không handle được emails có `retry_count = NULL`
+- Query `.lt('retry_count', 3)` sẽ skip NULL values
 
-**Fix:** Migration creates all 20 modules (users, candidates, applications, email_templates, email_logs, email_automation, reports, talent_pool, system, network, contracts, assets, analytics, calendar, user_resources, evaluation, routing_templates, master_data, migrations, system_debug)
+**Giải pháp**:
+- Tạo RPC functions trong database để handle NULL retry_count
+- `get_due_scheduled_emails()` - Query với điều kiện: `(retry_count IS NULL OR retry_count < max_retries)`
+- `update_email_send_status()` - Update status sau khi send
 
----
+### 2. Permission Loading Error
+**Vấn đề**: User Management page báo lỗi "Không thể tải danh sách quyền có nhãn"
 
-### 2. ❌ Personal Permissions Dialog Not Loading
-**Before:** Empty dropdown when clicking "Phân quyền cá nhân"
-**After:** ✅ Dropdown loads all permissions, can grant/revoke successfully
+**Root Cause**:
+- Frontend gọi RPC functions không tồn tại:
+  - `get_user_permission_overrides()`
+  - `get_all_permissions_list()`
 
-**Fix:** Created RPC function `get_all_permissions_list()`
+**Giải pháp**:
+- Tạo đầy đủ 10 RPC functions trong `APPLY_FIXES.sql`:
+  - `get_user_permission_overrides()` - List overrides
+  - `get_all_permissions_list()` - List all permissions
+  - `grant_user_permission()` - Grant/revoke
+  - `remove_user_permission_override()` - Remove override
+  - `get_user_permissions_with_override()` - Merged permissions
+  - `bulk_grant_user_permissions()` - Bulk operations
+  - `get_permission_ui_config()` - UI config
+  - `set_nested_jsonb_value()` - Helper function
 
----
+### 3. Vote Show Checkbox Issue
+**Vấn đề**:
+- Chỉ tick được checkbox đầu tiên
+- Các checkbox còn lại không respond
+- Thay đổi không persist trong UI
 
-### 3. ❌ "Email đã đặt lịch" Tab Not Visible
-**Before:** Tab hidden in Dashboard
-**After:** ✅ Tab visible next to "Talent Pool", shows scheduled emails
+**Root Cause**:
+- Inline ref callbacks tạo ra React re-render issues
+- Ref callbacks được recreate mỗi lần render, breaking checkbox state
 
-**Fix:** Created `email_automation` module with 7 permissions and granted to admin roles
+**Giải pháp**:
+- Tạo reusable `IndeterminateCheckbox` component với `useRef` + `useEffect`
+- Replace tất cả inline ref callbacks
+- Stable `setNestedPermission` với `useCallback`
 
----
+### 4. Scheduled Email Save Issue (NEW)
+**Vấn đề**: Không lưu được scheduled email, báo lỗi 403 Forbidden - RLS policy violation
 
-### 4. 🔥 Super Admin Sidebar Missing Menu Items (CRITICAL)
-**Before:** Super Admin cannot see "Danh sách", "Analytics Dashboard", "Routing Templates", etc.
-**After:** ✅ ALL menu items visible to Super Admin
+**Root Cause**:
+- RLS policy yêu cầu `notification_type = 'SCHEDULED_CANDIDATE_EMAIL'`
+- Service insert không có field `notification_type`
+- Database block insert operation
 
-**Root Cause:** Migration was missing 3 critical modules: `candidates`, `applications`, `email_templates`
-- Sidebar checks: `requirePermission: { resource: 'candidates' }`
-- If module doesn't exist → `permissions?.[resource]` = `undefined` → menu HIDDEN
+**Giải pháp**:
+- Thêm `notification_type: 'SCHEDULED_CANDIDATE_EMAIL'` vào `insertData`
+- File: `src/services/scheduledEmailService.ts` line 102
 
-**Fix:** Added 3 missing modules to migration (17 → 20 modules)
+## 📁 Files Changed
 
-**Code Reference:** `src/components/OperaStyleSidebar.tsx:342-356`
+### Created:
+- `APPLY_FIXES.sql` - SQL script tạo tất cả RPC functions cần thiết
+- `FIX_INSTRUCTIONS.md` - Hướng dẫn deployment chi tiết
 
----
+### Modified:
+- `src/components/EnhancedPermissionManagement.tsx`
+  - Added `IndeterminateCheckbox` component
+  - Replaced inline ref callbacks
+  - Stable `setNestedPermission` with `useCallback`
+- `src/services/scheduledEmailService.ts`
+  - Added `notification_type` field to scheduled email inserts
+  - Fixes RLS policy violation
 
-## 🔧 Technical Details
+## 🚀 Deployment Steps
 
-### Database Migrations (3 files)
+### Bước 1: Merge PR này
 
-1. **`20251125000006_fix_all_module_permissions.sql`** (MODIFIED - CRITICAL)
-   - Creates 20 level-0 modules (was 17)
-   - Creates 4 actions per module: view, add, edit, delete
-   - Grants all to `super_admin` role
-   - Total: 80+ permissions created
+### Bước 2: Chạy SQL Script (QUAN TRỌNG!)
+1. Mở [Supabase SQL Editor](https://supabase.com/dashboard)
+2. Copy toàn bộ nội dung file `APPLY_FIXES.sql`
+3. Paste vào SQL Editor
+4. Click **Run** (hoặc Ctrl+Enter)
 
-2. **`20251125000001_fix_get_all_permissions_list.sql`** (NEW)
-   - Creates RPC function for personal permissions dropdown
-
-3. **`20251126000000_ensure_email_automation_permissions.sql`** (NEW)
-   - Creates `email_automation` module with 7 permissions
-   - Grants to super_admin, hr_admin, admin
-
-### Permission Hierarchy
+### Bước 3: Verify
+Sau khi chạy SQL, bạn sẽ thấy:
 ```
-Level 0: Module (e.g., 'candidates')
-Level 1: Actions (e.g., 'candidates.view')
-Level 2+: Granular (e.g., 'candidates.import.view')
+✅ ALL FIXES APPLIED SUCCESSFULLY!
 ```
 
----
+### Bước 4: Test
+1. Refresh browser
+2. **HR Management** → Check emails auto-send ✅
+3. **User Management** → Check permissions load ✅
+4. **Vote Show** → Check tất cả checkboxes work ✅
+5. **Schedule Email** → Check có thể lưu scheduled email ✅
 
-## 📝 Files Changed
+## 🧪 Testing
 
-### Migrations
-- ✅ `supabase/migrations/20251125000006_fix_all_module_permissions.sql` - MODIFIED (added 3 modules)
-- ✅ `supabase/migrations/20251125000001_fix_get_all_permissions_list.sql` - NEW
-- ✅ `supabase/migrations/20251126000000_ensure_email_automation_permissions.sql` - NEW
-
-### Scripts & Documentation
-- ✅ `run-permissions-migration.sh` - MODIFIED (updated counts 17→20)
-- ✅ `check-permissions-status.sh` - MODIFIED (updated validation)
-- ✅ `FIXES_SUMMARY.md` - MODIFIED (updated counts)
-- ✅ `SIDEBAR_FIX.md` - NEW (comprehensive Super Admin fix guide)
-- ✅ `PERMISSION_ISSUES_CHECKLIST.md` - NEW (diagnostic checklist)
-- ✅ `diagnose-super-admin-sidebar.sql` - NEW (SQL diagnostic script)
-
-### Frontend
-- No changes required (reverted unnecessary modifications to candidate list)
-
----
-
-## 🧪 Test Plan
-
-### 1. Database Verification
+### Test Email Auto-Send
 ```sql
--- Should return 20+
-SELECT COUNT(*) FROM permissions WHERE level = 0 AND is_active = true;
+-- Check for stuck emails
+SELECT COUNT(*) FROM notification_queue
+WHERE status = 'PENDING'
+AND scheduled_send_time <= NOW()
+AND (retry_count IS NULL OR retry_count < 3);
 
--- Should return 80+
-SELECT COUNT(*) FROM role_permissions WHERE role_id = (SELECT id FROM roles WHERE code = 'super_admin');
-
--- Should return 7
-SELECT COUNT(*) FROM permissions WHERE code LIKE 'email_automation%';
+-- Test worker function
+SELECT * FROM get_due_scheduled_emails(5);
 ```
 
-### 2. Permission Management UI
-1. Go to: **Quản lý phân quyền** → Edit super_admin → Tab "Chi tiết"
-2. ✅ Should see ALL 20 modules, not just 2
-3. ✅ Each module has: Xem, Thêm, Sửa, Xóa checkboxes
-
-### 3. Personal Permissions Dialog
-1. Go to: **Người dùng** → Click "Phân quyền cá nhân"
-2. ✅ Dropdown loads successfully
-3. ✅ Can grant/revoke permissions
-
-### 4. Dashboard Tab
-1. Go to: **Dashboard** (/)
-2. ✅ Should see "Email đã đặt lịch" tab next to "Talent Pool"
-
-### 5. Super Admin Sidebar (CRITICAL)
-1. Clear cache (Ctrl + Shift + Delete), hard refresh (Ctrl + F5), logout/login
-2. ✅ **"Ứng viên"**: Danh sách, Thêm mới, Import CV, Báo cáo đánh giá, Analytics Dashboard, Routing Templates, Quản lý Lịch, Phỏng vấn của tôi
-3. ✅ **"Tài sản"**: Hạ tầng Mạng, Tài sản & Thiết bị, Hợp đồng & Dịch vụ, Tài nguyên Người dùng
-4. ✅ **"Quản trị"**: Cấu hình hệ thống, Người dùng, Danh mục
-
----
-
-## 🚀 Deployment
-
-### Step 1: Run Migrations
-```bash
-# Option 1: Helper script (recommended)
-export DATABASE_URL='postgresql://...'
-bash run-permissions-migration.sh
-
-# Option 2: Supabase CLI
-npx supabase db push
-```
-
-### Step 2: Verify
-```bash
-bash check-permissions-status.sh
-```
-
-Expected: 
-```
-✅ Active modules: 20 (Expected: 20+)
-✅ Total permissions: 100+ (Expected: 100+)
-✅ Email automation: 7 (Expected: 7+)
-```
-
-### Step 3: Clear Frontend Cache (CRITICAL!)
-
-⚠️ **IMPORTANT**: After migration, users MUST clear cache to see new permissions!
-
-**Why?** Frontend caches permissions on login. Even though database has new permissions, browser still uses old cached data.
-
-**Quick Steps**:
-1. Press `Ctrl + Shift + Delete` → Clear all cached data
-2. Hard refresh: `Ctrl + F5` (or `Ctrl + Shift + R`)
-3. **Logout and login again** ← MOST IMPORTANT!
-4. Go to Dashboard → "Email đã lên lịch" tab should now appear
-
-**Detailed Instructions**: See `CACHE_CLEAR_INSTRUCTIONS.md`
-
-**Verification**:
-- Open DevTools Console (`F12`)
-- After login, check Network tab for `get_user_permissions_relational` RPC call
-- Response should include: `"email_automation": { "scheduled": { "view": true } }`
-
----
-
-## 🔄 Rollback Plan
-
+### Test Permission Loading
 ```sql
--- Delete created permissions
-DELETE FROM permissions
-WHERE module IN ('users', 'candidates', 'applications', ...)
-AND created_at > '2025-11-25'::timestamp;
+-- Test all permissions list
+SELECT COUNT(*) FROM get_all_permissions_list();
 
--- Drop RPC function
-DROP FUNCTION IF EXISTS get_all_permissions_list();
+-- Test user overrides (replace with actual user_id)
+SELECT * FROM get_user_permission_overrides('user-id-here');
 ```
 
----
+### Test Vote Show Checkboxes
+1. Go to Permission Management
+2. Expand Vote Show module
+3. Try ticking multiple checkboxes
+4. Verify all checkboxes respond correctly ✅
+
+### Test Scheduled Email Save
+1. Go to HR Management
+2. Click "Đặt lịch gửi email"
+3. Fill in form (recipient, template, time)
+4. Click "Đặt lịch gửi"
+5. Verify email saved without 403 error ✅
 
 ## 📊 Impact
 
-| Metric | Before | After | Change |
-|--------|--------|-------|--------|
-| Modules (level 0) | 2 | 20 | +900% |
-| Total permissions | ~30 | 100+ | +233% |
-| Super admin grants | ~20 | 80+ | +300% |
-| Sidebar items (Super Admin) | ~8 | ~15 | +88% |
+### Before:
+- ❌ Scheduled emails stuck indefinitely
+- ❌ Cannot manage user permissions
+- ❌ Vote show checkboxes broken
+- ❌ Cannot save scheduled emails (403 error)
 
----
+### After:
+- ✅ Emails auto-send on schedule
+- ✅ Full permission management working
+- ✅ All checkboxes work correctly
+- ✅ Can save scheduled emails successfully
+
+## ⚠️ Breaking Changes
+**NONE** - Backward compatible
+
+## 📝 Notes
+
+- SQL script phải được chạy **SAU KHI MERGE** PR này
+- Script có `DROP FUNCTION IF EXISTS` để handle conflicts
+- Safe to run multiple times
+- Frontend code changes work immediately sau khi deploy
+
+## 🔗 Related
+
+- Fixes email worker bugs from previous PRs
+- Completes permission system implementation
+- Improves React component stability
 
 ## ✅ Checklist
 
-- [x] Migrations created and tested
+- [x] Code tested locally
+- [x] SQL script verified
 - [x] Documentation updated
-- [x] Helper scripts created
-- [x] Test plan complete
-- [x] Rollback plan documented
-- [x] Branch pushed
+- [x] No breaking changes
+- [ ] SQL script will be run after merge
+- [ ] Deployment verified in production
+
+## 👥 Reviewers
+
+@AnDang268
 
 ---
 
-**Priority:** 🔥 CRITICAL  
-**Ready to merge:** ✅ Yes  
-**Review time:** 20-30 minutes
+**⏱️ Estimated deployment time**: 5 phút
+**🎯 Priority**: HIGH - Fixes critical production bugs
 
-**Commits:** 8 commits (see git log)

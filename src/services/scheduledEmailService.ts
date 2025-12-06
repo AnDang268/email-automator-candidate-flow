@@ -99,6 +99,7 @@ export class ScheduledEmailService {
 
       // Prepare insert data matching actual notification_queue table structure
       const insertData: Partial<NotificationQueue> = {
+        notification_type: 'SCHEDULED_CANDIDATE_EMAIL', // Required by RLS policy
         entity_type: input.related_entity_type || 'candidate',
         entity_id: entityId,
         email_template_id: template.id,
