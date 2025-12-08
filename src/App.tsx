@@ -14,6 +14,7 @@ import { AIMigrationHelper } from "@/utils/aiMigration";
 import { PageLoading } from "@/components/ui/loading-states";
 import EmergencyAuthChecker from "@/components/EmergencyAuthChecker";
 import { initializeSecurity } from "@/utils/securityConfig";
+import { scheduledEmailWorker } from "@/services/scheduledEmailWorkerService";
 // import "@/utils/runtimeHealthCheck"; // Disabled for emergency fix
 // import "@/utils/supabaseDebug"; // Debug Supabase configuration - temporarily disabled
 
@@ -196,7 +197,7 @@ const RootRoute = () => {
 };
 
 const App = () => {
-  // Run AI migration on app startup
+  // Run AI migration and start scheduled email worker on app startup
   useEffect(() => {
     const initializeAI = async () => {
       try {
@@ -207,8 +208,24 @@ const App = () => {
         console.error('❌ Failed to initialize AI system:', error);
       }
     };
-    
+
+    const initializeEmailWorker = () => {
+      try {
+        console.log('🚀 Starting scheduled email worker...');
+        const config = scheduledEmailWorker.getConfig();
+        if (config.enabled) {
+          scheduledEmailWorker.start();
+          console.log('✅ Scheduled email worker started automatically');
+        } else {
+          console.log('ℹ️ Scheduled email worker is disabled in config');
+        }
+      } catch (error) {
+        console.error('❌ Failed to start scheduled email worker:', error);
+      }
+    };
+
     initializeAI();
+    initializeEmailWorker();
   }, []);
 
   return (

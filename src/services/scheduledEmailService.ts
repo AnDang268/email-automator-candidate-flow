@@ -69,6 +69,14 @@ export class ScheduledEmailService {
     try {
       console.log('📅 Scheduling email:', input);
 
+      // Validate recipient email
+      if (!input.recipient_email || !input.recipient_email.trim()) {
+        return {
+          success: false,
+          error: 'recipient_email is required and cannot be empty'
+        };
+      }
+
       // Determine entity_id (required field)
       const entityId = input.related_entity_id || input.candidate_id;
       if (!entityId) {
@@ -107,13 +115,23 @@ export class ScheduledEmailService {
           ? input.scheduled_send_time
           : input.scheduled_send_time.toISOString(),
         priority: input.priority || 5,
-        recipients: [input.recipient_email], // Array of email addresses
+        // Array of email addresses - validated to not be empty
+        recipients: [input.recipient_email.trim()],
+        // Single recipient fields for UI display compatibility
+        recipient_email: input.recipient_email.trim(),
+        recipient_name: input.recipient_name,
+        template_code: input.template_code,
+        candidate_id: input.candidate_id,
+        // Pre-rendered email content
         subject: renderedSubject,
         body_html: renderedContent,
         body_text: renderedContent.replace(/<[^>]*>/g, ''), // Strip HTML tags for plain text
+        // Status tracking
         status: 'PENDING',
         retry_count: 0,
         max_retries: 3,
+        // Template variables for reference
+        template_variables: input.template_variables as any,
       };
 
       const { data, error } = await supabase

@@ -40,7 +40,7 @@ class ScheduledEmailWorkerService {
   private isProcessing = false;
   private logs: WorkerLog[] = [];
   private config: WorkerConfig = {
-    enabled: false,
+    enabled: true, // Enable by default for automatic email sending
     checkIntervalMinutes: 5,
     batchSize: 10,
     maxRetriesPerEmail: 3,
