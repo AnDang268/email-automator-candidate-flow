@@ -120,8 +120,9 @@ export function ScheduledEmailManagement() {
         // Apply search filter
         if (searchTerm) {
           emails = emails.filter(email =>
-            email.recipient_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            email.recipient_email.toLowerCase().includes(searchTerm.toLowerCase())
+            (email.recipient_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+            (email.recipient_email?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+            (email.template_code?.toLowerCase() || '').includes(searchTerm.toLowerCase())
           );
         }
 
@@ -407,12 +408,20 @@ export function ScheduledEmailManagement() {
                   <TableRow key={email.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{email.recipient_name}</div>
-                        <div className="text-sm text-muted-foreground">{email.recipient_email}</div>
+                        <div className="font-medium">
+                          {email.recipient_name || <span className="text-muted-foreground italic">Chưa có tên</span>}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {email.recipient_email || <span className="italic">Chưa có email</span>}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{email.template_code}</Badge>
+                      {email.template_code ? (
+                        <Badge variant="outline">{email.template_code}</Badge>
+                      ) : (
+                        <span className="text-sm text-muted-foreground italic">Chưa có template</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
