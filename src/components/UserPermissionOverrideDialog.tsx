@@ -200,7 +200,15 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
         p_expires_at: expiresAt,
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error("RPC Error Details:", {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code,
+        });
+        throw error;
+      }
 
       if (data && data.length > 0 && data[0].success) {
         toast({
@@ -224,11 +232,29 @@ export const UserPermissionOverrideDialog: React.FC<UserPermissionOverrideDialog
       } else {
         throw new Error(data?.[0]?.message || "Failed to grant permission");
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error granting permission:", error);
+
+      // More detailed error message
+      let errorMessage = "Không thể cấp quyền";
+      if (error?.message) {
+        errorMessage = error.message;
+      }
+      if (error?.details) {
+        errorMessage += ` - ${error.details}`;
+      }
+      if (error?.hint) {
+        errorMessage += ` (${error.hint})`;
+      }
+
+      // Check if it's a network/connection error
+      if (error?.message?.includes("Failed to fetch") || error?.message?.includes("NetworkError")) {
+        errorMessage = "Lỗi kết nối database. Vui lòng thử lại sau (có thể do Neon incident).";
+      }
+
       toast({
         title: "Lỗi",
-        description: error instanceof Error ? error.message : "Không thể cấp quyền",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
