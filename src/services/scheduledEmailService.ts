@@ -535,4 +535,68 @@ export class ScheduledEmailService {
       };
     }
   }
+
+  /**
+   * Bulk delete sent emails by date range
+   * Only deletes emails with status SENT, FAILED, or CANCELLED
+   */
+  static async bulkDeleteByDateRange(params: {
+    fromDate: Date | string;
+    toDate: Date | string;
+    status?: ('SENT' | 'FAILED' | 'CANCELLED')[];
+  }): Promise<{
+    success: boolean;
+    deletedCount?: number;
+    error?: string;
+  }> {
+    try {
+      console.log('🗑️ Bulk deleting emails by date range:', params);
+
+      const fromDateStr = typeof params.fromDate === 'string'
+        ? params.fromDate
+        : params.fromDate.toISOString();
+
+      const toDateStr = typeof params.toDate === 'string'
+        ? params.toDate
+        : params.toDate.toISOString();
+
+      // Build query
+      let query = supabase
+        .from('notification_queue')
+        .delete()
+        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
+        .gte('sent_at', fromDateStr)
+        .lte('sent_at', toDateStr);
+
+      // Filter by status (default: only SENT, FAILED, CANCELLED - not PENDING)
+      const statusFilter = params.status || ['SENT', 'FAILED', 'CANCELLED'];
+      query = query.in('status', statusFilter);
+
+      // Count before delete
+      const { count: beforeCount } = await supabase
+        .from('notification_queue')
+        .select('*', { count: 'exact', head: true })
+        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
+        .gte('sent_at', fromDateStr)
+        .lte('sent_at', toDateStr)
+        .in('status', statusFilter);
+
+      // Execute delete
+      const { error } = await query;
+
+      if (error) {
+        console.error('❌ Error bulk deleting emails:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log(`✅ Bulk deleted ${beforeCount || 0} emails`);
+      return { success: true, deletedCount: beforeCount || 0 };
+    } catch (error) {
+      console.error('❌ Exception bulk deleting emails:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
 }
