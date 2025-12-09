@@ -77,6 +77,9 @@ export function ScheduledEmailManagement() {
   const [editingEmail, setEditingEmail] = useState<ScheduledEmail | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   const { toast } = useToast();
   const { can } = usePermissions();
@@ -265,6 +268,76 @@ export function ScheduledEmailManagement() {
     }
   };
 
+  const handleBulkDelete = async () => {
+    try {
+      if (!fromDate || !toDate) {
+        toast({
+          title: "Thiếu thông tin",
+          description: "Vui lòng chọn cả ngày bắt đầu và ngày kết thúc",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Validate date range
+      const from = new Date(fromDate);
+      const to = new Date(toDate);
+
+      if (from > to) {
+        toast({
+          title: "Khoảng thời gian không hợp lệ",
+          description: "Ngày bắt đầu phải trước ngày kết thúc",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Determine status filter based on current status filter
+      let statusToDelete: ('SENT' | 'FAILED' | 'CANCELLED')[] | undefined;
+      if (statusFilter === 'sent') {
+        statusToDelete = ['SENT'];
+      } else if (statusFilter === 'failed') {
+        statusToDelete = ['FAILED'];
+      } else if (statusFilter === 'cancelled') {
+        statusToDelete = ['CANCELLED'];
+      } else {
+        // Default: delete all non-pending
+        statusToDelete = ['SENT', 'FAILED', 'CANCELLED'];
+      }
+
+      const result = await ScheduledEmailService.bulkDeleteByDateRange({
+        fromDate: from,
+        toDate: to,
+        status: statusToDelete,
+      });
+
+      if (result.success) {
+        toast({
+          title: "Đã xóa thành công",
+          description: `Đã xóa ${result.deletedCount || 0} email`,
+        });
+        fetchScheduledEmails();
+        fetchStatistics();
+        setFromDate("");
+        setToDate("");
+      } else {
+        toast({
+          title: "Lỗi xóa",
+          description: result.error || "Không thể xóa email",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("❌ Error bulk deleting:", error);
+      toast({
+        title: "Lỗi hệ thống",
+        description: "Không thể xóa email",
+        variant: "destructive",
+      });
+    }
+    setBulkDeleteConfirm(false);
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING":
@@ -290,38 +363,76 @@ export function ScheduledEmailManagement() {
   return (
     <div className="space-y-6">
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <Input
-          placeholder="Tìm kiếm theo tên hoặc email..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="sm:max-w-xs"
-        />
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="sm:max-w-[200px]">
-            <SelectValue placeholder="Lọc theo trạng thái" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tất cả trạng thái</SelectItem>
-            <SelectItem value="pending">Chờ gửi</SelectItem>
-            <SelectItem value="sent">Đã gửi</SelectItem>
-            <SelectItem value="failed">Thất bại</SelectItem>
-            <SelectItem value="cancelled">Đã hủy</SelectItem>
-          </SelectContent>
-        </Select>
-        <div className="flex gap-2">
-          <Button onClick={() => { fetchScheduledEmails(); fetchStatistics(); }} variant="outline">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Làm mới
-          </Button>
-          <TableActionButtons
-            onExportCSV={() => exportCSV(scheduledEmails)}
-            onExportExcel={() => exportExcel(scheduledEmails)}
-            onExportJSON={() => exportJSON(scheduledEmails)}
-            onResetColumns={resetColumnWidths}
-            showImport={false}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row gap-4">
+          <Input
+            placeholder="Tìm kiếm theo tên hoặc email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="sm:max-w-xs"
           />
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="sm:max-w-[200px]">
+              <SelectValue placeholder="Lọc theo trạng thái" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả trạng thái</SelectItem>
+              <SelectItem value="pending">Chờ gửi</SelectItem>
+              <SelectItem value="sent">Đã gửi</SelectItem>
+              <SelectItem value="failed">Thất bại</SelectItem>
+              <SelectItem value="cancelled">Đã hủy</SelectItem>
+            </SelectContent>
+          </Select>
+          <div className="flex gap-2">
+            <Button onClick={() => { fetchScheduledEmails(); fetchStatistics(); }} variant="outline">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Làm mới
+            </Button>
+            <TableActionButtons
+              onExportCSV={() => exportCSV(scheduledEmails)}
+              onExportExcel={() => exportExcel(scheduledEmails)}
+              onExportJSON={() => exportJSON(scheduledEmails)}
+              onResetColumns={resetColumnWidths}
+              showImport={false}
+            />
+          </div>
         </div>
+
+        {/* Bulk Delete by Date Range */}
+        {can.deleteEmailAutomation() && (
+          <div className="flex flex-col sm:flex-row gap-4 p-4 border rounded-lg bg-muted/50">
+            <div className="flex flex-col sm:flex-row gap-2 flex-1">
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-muted-foreground">Từ ngày</label>
+                <Input
+                  type="datetime-local"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="sm:max-w-[200px]"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-xs text-muted-foreground">Đến ngày</label>
+                <Input
+                  type="datetime-local"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="sm:max-w-[200px]"
+                />
+              </div>
+            </div>
+            <div className="flex items-end">
+              <Button
+                onClick={() => setBulkDeleteConfirm(true)}
+                variant="destructive"
+                disabled={!fromDate || !toDate}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Xóa hàng loạt
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Table */}
@@ -520,6 +631,39 @@ export function ScheduledEmailManagement() {
               className="bg-red-600 hover:bg-red-700"
             >
               Xóa vĩnh viễn
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk Delete Confirmation */}
+      <AlertDialog open={bulkDeleteConfirm} onOpenChange={setBulkDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc chắn muốn xóa tất cả email đã gửi/thất bại/đã hủy trong khoảng thời gian từ{" "}
+              <strong>{fromDate ? new Date(fromDate).toLocaleString('vi-VN') : ''}</strong> đến{" "}
+              <strong>{toDate ? new Date(toDate).toLocaleString('vi-VN') : ''}</strong>?
+              <br /><br />
+              <span className="text-red-600 font-semibold">⚠️ Hành động này không thể hoàn tác!</span>
+              {statusFilter !== 'all' && (
+                <>
+                  <br /><br />
+                  <span className="text-muted-foreground">
+                    Chỉ xóa email có trạng thái: <strong>{statusFilter === 'sent' ? 'Đã gửi' : statusFilter === 'failed' ? 'Thất bại' : 'Đã hủy'}</strong>
+                  </span>
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleBulkDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Xác nhận xóa
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
