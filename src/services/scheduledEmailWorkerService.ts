@@ -283,15 +283,20 @@ class ScheduledEmailWorkerService {
             this.scheduleEmailWithTimeout(payload.new as any);
           }
         )
-        .subscribe((status) => {
+        .subscribe((status, err) => {
           if (status === 'SUBSCRIBED') {
             this.log('success', '✅ Realtime subscription active');
           } else if (status === 'CHANNEL_ERROR') {
-            this.log('error', '❌ Realtime subscription failed');
+            this.log('warning', '❌ Realtime subscription failed - using polling fallback', err);
+            this.log('info', '💡 To enable Realtime: Check Supabase Dashboard > Database > Replication');
+          } else if (status === 'TIMED_OUT') {
+            this.log('warning', '⏱️ Realtime subscription timed out - using polling fallback');
+          } else if (status === 'CLOSED') {
+            this.log('info', 'Realtime channel closed');
           }
         });
     } catch (error) {
-      this.log('error', 'Failed to subscribe to realtime', error);
+      this.log('warning', 'Failed to subscribe to realtime - using polling fallback', error);
     }
   }
 
