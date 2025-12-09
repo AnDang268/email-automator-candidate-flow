@@ -39,9 +39,12 @@ class ScheduledEmailWorkerService {
   private intervalId: NodeJS.Timeout | null = null;
   private isProcessing = false;
   private logs: WorkerLog[] = [];
+  private realtimeChannel: any = null;
+  private scheduledTimeouts: Map<string, NodeJS.Timeout> = new Map(); // Track individual email timeouts
+
   private config: WorkerConfig = {
     enabled: true, // Enable by default for automatic email sending
-    checkIntervalMinutes: 1, // Check every 1 minute for better precision
+    checkIntervalMinutes: 5, // Backup polling every 5 minutes (event-driven is primary)
     batchSize: 10,
     maxRetriesPerEmail: 3,
     retryDelayMinutes: 30,
@@ -222,7 +225,7 @@ class ScheduledEmailWorkerService {
   }
 
   /**
-   * Start the worker
+   * Start the worker with event-driven + polling hybrid
    */
   start(): void {
     if (this.intervalId) {
@@ -236,18 +239,122 @@ class ScheduledEmailWorkerService {
     }
 
     this.stats.isRunning = true;
-    this.log('info', `Worker started with ${this.config.checkIntervalMinutes} minute interval`);
+    this.log('info', '🚀 Starting hybrid worker: Event-driven + Backup polling');
 
-    // Run immediately on start
+    // 1. Subscribe to realtime changes for instant scheduling
+    this.subscribeToRealtimeChanges();
+
+    // 2. Schedule all existing pending emails with precise setTimeout
+    this.scheduleExistingEmails();
+
+    // 3. Run immediate check
     this.processScheduledEmails();
 
-    // Then run at intervals
+    // 4. Backup polling (every 5 min) - only catches missed emails
     this.intervalId = setInterval(() => {
+      this.log('info', 'Running backup polling check...');
       this.processScheduledEmails();
     }, this.config.checkIntervalMinutes * 60 * 1000);
 
     this.updateNextRunTime();
     this.saveStats();
+  }
+
+  /**
+   * Subscribe to realtime database changes for instant email scheduling
+   */
+  private subscribeToRealtimeChanges(): void {
+    try {
+      this.log('info', '📡 Subscribing to realtime email notifications...');
+
+      // Subscribe to INSERT events on notification_queue
+      this.realtimeChannel = supabase
+        .channel('scheduled-emails')
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'notification_queue',
+            filter: 'notification_type=eq.SCHEDULED_CANDIDATE_EMAIL'
+          },
+          (payload) => {
+            this.log('success', '📨 New email detected via realtime!', payload.new);
+            this.scheduleEmailWithTimeout(payload.new as any);
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            this.log('success', '✅ Realtime subscription active');
+          } else if (status === 'CHANNEL_ERROR') {
+            this.log('error', '❌ Realtime subscription failed');
+          }
+        });
+    } catch (error) {
+      this.log('error', 'Failed to subscribe to realtime', error);
+    }
+  }
+
+  /**
+   * Schedule existing pending emails with precise setTimeout
+   */
+  private async scheduleExistingEmails(): Promise<void> {
+    try {
+      const { data: pendingEmails } = await supabase
+        .from('notification_queue')
+        .select('*')
+        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
+        .eq('status', 'PENDING')
+        .order('scheduled_send_time', { ascending: true });
+
+      if (pendingEmails && pendingEmails.length > 0) {
+        this.log('info', `📋 Scheduling ${pendingEmails.length} existing emails with precise timing`);
+
+        for (const email of pendingEmails) {
+          this.scheduleEmailWithTimeout(email as any);
+        }
+      }
+    } catch (error) {
+      this.log('error', 'Failed to schedule existing emails', error);
+    }
+  }
+
+  /**
+   * Schedule a single email with precise setTimeout
+   */
+  private scheduleEmailWithTimeout(email: ScheduledEmail): void {
+    try {
+      const scheduledTime = new Date(email.scheduled_send_time).getTime();
+      const now = Date.now();
+      const delay = scheduledTime - now;
+
+      // Clear existing timeout if any
+      if (this.scheduledTimeouts.has(email.id)) {
+        clearTimeout(this.scheduledTimeouts.get(email.id)!);
+      }
+
+      if (delay <= 0) {
+        // Email is overdue, send immediately
+        this.log('info', `⚡ Email ${email.id} is overdue, sending immediately`);
+        this.sendScheduledEmail(email);
+      } else if (delay > 2147483647) {
+        // setTimeout max is ~24.8 days, skip if too far in future
+        this.log('warning', `⏰ Email ${email.id} scheduled too far in future, will be caught by polling`);
+      } else {
+        // Schedule with precise setTimeout
+        this.log('success', `⏰ Email ${email.id} scheduled to send in ${Math.round(delay / 1000)}s at ${email.scheduled_send_time}`);
+
+        const timeoutId = setTimeout(() => {
+          this.log('info', `📧 Sending email ${email.id} at scheduled time!`);
+          this.sendScheduledEmail(email);
+          this.scheduledTimeouts.delete(email.id);
+        }, delay);
+
+        this.scheduledTimeouts.set(email.id, timeoutId);
+      }
+    } catch (error) {
+      this.log('error', `Failed to schedule timeout for email ${email.id}`, error);
+    }
   }
 
   /**
@@ -257,11 +364,26 @@ class ScheduledEmailWorkerService {
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = null;
-      this.stats.isRunning = false;
-      this.stats.nextRunTime = null;
-      this.log('info', 'Worker stopped');
-      this.saveStats();
     }
+
+    // Unsubscribe from realtime
+    if (this.realtimeChannel) {
+      supabase.removeChannel(this.realtimeChannel);
+      this.realtimeChannel = null;
+      this.log('info', '📡 Realtime subscription removed');
+    }
+
+    // Clear all scheduled timeouts
+    for (const [emailId, timeoutId] of this.scheduledTimeouts.entries()) {
+      clearTimeout(timeoutId);
+      this.log('info', `⏰ Cleared timeout for email ${emailId}`);
+    }
+    this.scheduledTimeouts.clear();
+
+    this.stats.isRunning = false;
+    this.stats.nextRunTime = null;
+    this.log('info', '⏹️ Worker stopped (polling + realtime + timeouts cleared)');
+    this.saveStats();
   }
 
   /**
