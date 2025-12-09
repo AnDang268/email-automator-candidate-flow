@@ -19,22 +19,14 @@ USING (user_id = auth.uid());
 CREATE POLICY "Admins can view all permission overrides"
 ON user_permissions FOR SELECT
 USING (
-  EXISTS (
-    SELECT 1
-    FROM has_permission(auth.uid(), 'user_management.view_users')
-    WHERE result = true
-  )
+  public.check_permission('user_management.view_users') = true
 );
 
 -- Policy 3: Admins can manage user permissions
 CREATE POLICY "Admins can manage user permissions"
 ON user_permissions FOR ALL
 USING (
-  EXISTS (
-    SELECT 1
-    FROM has_permission(auth.uid(), 'user_management.manage_permissions')
-    WHERE result = true
-  )
+  public.check_permission('user_management.manage_permissions') = true
 );
 
 -- Policy 4: Service role bypass
