@@ -275,8 +275,8 @@ export class ScheduledEmailService {
       const { error } = await supabase
         .from('notification_queue')
         .delete()
-        .eq('id', id)
-        .eq('status', 'PENDING'); // Only delete if pending
+        .eq('id', id);
+        // RLS policy will handle permission check for deleting emails by status
 
       if (error) {
         console.error('❌ Error deleting email:', error);
