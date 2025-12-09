@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -60,6 +61,7 @@ import {
 
 // Column configurations for resizable table
 const tableColumns = [
+  { key: 'select', minWidth: 50, defaultWidth: 60 },
   { key: 'recipient', minWidth: 180, defaultWidth: 220 },
   { key: 'template', minWidth: 120, defaultWidth: 150 },
   { key: 'scheduled_time', minWidth: 150, defaultWidth: 180 },
@@ -80,6 +82,7 @@ export function ScheduledEmailManagement() {
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
 
   const { toast } = useToast();
   const { can } = usePermissions();
@@ -268,12 +271,58 @@ export function ScheduledEmailManagement() {
     }
   };
 
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allIds = new Set(scheduledEmails.map(email => email.id));
+      setSelectedEmails(allIds);
+    } else {
+      setSelectedEmails(new Set());
+    }
+  };
+
+  const handleSelectEmail = (emailId: string, checked: boolean) => {
+    const newSelected = new Set(selectedEmails);
+    if (checked) {
+      newSelected.add(emailId);
+    } else {
+      newSelected.delete(emailId);
+    }
+    setSelectedEmails(newSelected);
+  };
+
   const handleBulkDelete = async () => {
     try {
+      // Mode 1: Delete by selected checkboxes
+      if (selectedEmails.size > 0) {
+        let successCount = 0;
+        let errorCount = 0;
+
+        for (const emailId of selectedEmails) {
+          const result = await ScheduledEmailService.deleteScheduledEmail(emailId);
+          if (result.success) {
+            successCount++;
+          } else {
+            errorCount++;
+          }
+        }
+
+        toast({
+          title: "Đã xóa thành công",
+          description: `Đã xóa ${successCount} email${errorCount > 0 ? `, ${errorCount} lỗi` : ''}`,
+        });
+
+        setSelectedEmails(new Set());
+        fetchScheduledEmails();
+        fetchStatistics();
+        setBulkDeleteConfirm(false);
+        return;
+      }
+
+      // Mode 2: Delete by date range
       if (!fromDate || !toDate) {
         toast({
           title: "Thiếu thông tin",
-          description: "Vui lòng chọn cả ngày bắt đầu và ngày kết thúc",
+          description: "Vui lòng chọn email hoặc chọn khoảng thời gian",
           variant: "destructive",
         });
         return;
@@ -421,14 +470,19 @@ export function ScheduledEmailManagement() {
                 />
               </div>
             </div>
-            <div className="flex items-end">
+            <div className="flex items-end gap-2">
+              {selectedEmails.size > 0 && (
+                <div className="text-sm text-muted-foreground self-center">
+                  Đã chọn: <strong>{selectedEmails.size}</strong> email
+                </div>
+              )}
               <Button
                 onClick={() => setBulkDeleteConfirm(true)}
                 variant="destructive"
-                disabled={!fromDate || !toDate}
+                disabled={selectedEmails.size === 0 && (!fromDate || !toDate)}
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Xóa hàng loạt
+                {selectedEmails.size > 0 ? `Xóa ${selectedEmails.size} email` : 'Xóa theo thời gian'}
               </Button>
             </div>
           </div>
@@ -441,6 +495,19 @@ export function ScheduledEmailManagement() {
           <Table>
             <TableHeader>
               <TableRow>
+                <ResizableTableHead
+                  columnKey="select"
+                  width={columnWidths.select}
+                  minWidth={50}
+                  onResizeStart={handleResizeStart}
+                  isResizing={resizingColumn === 'select'}
+                  className="text-center"
+                >
+                  <Checkbox
+                    checked={selectedEmails.size === scheduledEmails.length && scheduledEmails.length > 0}
+                    onCheckedChange={handleSelectAll}
+                  />
+                </ResizableTableHead>
                 <ResizableTableHead
                   columnKey="recipient"
                   width={columnWidths.recipient}
@@ -501,14 +568,14 @@ export function ScheduledEmailManagement() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8">
+                  <TableCell colSpan={7} className="text-center py-8">
                     <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" />
                     Đang tải...
                   </TableCell>
                 </TableRow>
               ) : scheduledEmails.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                     <AlertCircle className="h-6 w-6 mx-auto mb-2" />
                     Không có email nào được đặt lịch
                   </TableCell>
@@ -516,6 +583,12 @@ export function ScheduledEmailManagement() {
               ) : (
                 scheduledEmails.map((email) => (
                   <TableRow key={email.id}>
+                    <TableCell className="text-center">
+                      <Checkbox
+                        checked={selectedEmails.has(email.id)}
+                        onCheckedChange={(checked) => handleSelectEmail(email.id, checked as boolean)}
+                      />
+                    </TableCell>
                     <TableCell>
                       <div>
                         <div className="font-medium">{email.recipient_name || 'N/A'}</div>
@@ -642,17 +715,27 @@ export function ScheduledEmailManagement() {
           <AlertDialogHeader>
             <AlertDialogTitle>Xác nhận xóa hàng loạt</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có chắc chắn muốn xóa tất cả email đã gửi/thất bại/đã hủy trong khoảng thời gian từ{" "}
-              <strong>{fromDate ? new Date(fromDate).toLocaleString('vi-VN') : ''}</strong> đến{" "}
-              <strong>{toDate ? new Date(toDate).toLocaleString('vi-VN') : ''}</strong>?
-              <br /><br />
-              <span className="text-red-600 font-semibold">⚠️ Hành động này không thể hoàn tác!</span>
-              {statusFilter !== 'all' && (
+              {selectedEmails.size > 0 ? (
                 <>
+                  Bạn có chắc chắn muốn xóa <strong>{selectedEmails.size}</strong> email đã chọn?
                   <br /><br />
-                  <span className="text-muted-foreground">
-                    Chỉ xóa email có trạng thái: <strong>{statusFilter === 'sent' ? 'Đã gửi' : statusFilter === 'failed' ? 'Thất bại' : 'Đã hủy'}</strong>
-                  </span>
+                  <span className="text-red-600 font-semibold">⚠️ Hành động này không thể hoàn tác!</span>
+                </>
+              ) : (
+                <>
+                  Bạn có chắc chắn muốn xóa tất cả email đã gửi/thất bại/đã hủy trong khoảng thời gian từ{" "}
+                  <strong>{fromDate ? new Date(fromDate).toLocaleString('vi-VN') : ''}</strong> đến{" "}
+                  <strong>{toDate ? new Date(toDate).toLocaleString('vi-VN') : ''}</strong>?
+                  <br /><br />
+                  <span className="text-red-600 font-semibold">⚠️ Hành động này không thể hoàn tác!</span>
+                  {statusFilter !== 'all' && (
+                    <>
+                      <br /><br />
+                      <span className="text-muted-foreground">
+                        Chỉ xóa email có trạng thái: <strong>{statusFilter === 'sent' ? 'Đã gửi' : statusFilter === 'failed' ? 'Thất bại' : 'Đã hủy'}</strong>
+                      </span>
+                    </>
+                  )}
                 </>
               )}
             </AlertDialogDescription>
