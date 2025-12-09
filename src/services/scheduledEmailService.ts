@@ -537,7 +537,8 @@ export class ScheduledEmailService {
   }
 
   /**
-   * Bulk delete sent emails by date range
+   * Bulk delete emails by date range
+   * Filters by scheduled_send_time (not sent_at) to include all emails regardless of status
    * Only deletes emails with status SENT, FAILED, or CANCELLED
    */
   static async bulkDeleteByDateRange(params: {
@@ -560,29 +561,28 @@ export class ScheduledEmailService {
         ? params.toDate
         : params.toDate.toISOString();
 
-      // Build query
-      let query = supabase
-        .from('notification_queue')
-        .delete()
-        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
-        .gte('sent_at', fromDateStr)
-        .lte('sent_at', toDateStr);
-
       // Filter by status (default: only SENT, FAILED, CANCELLED - not PENDING)
       const statusFilter = params.status || ['SENT', 'FAILED', 'CANCELLED'];
-      query = query.in('status', statusFilter);
 
-      // Count before delete
+      // Count before delete (using scheduled_send_time)
       const { count: beforeCount } = await supabase
         .from('notification_queue')
         .select('*', { count: 'exact', head: true })
         .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
-        .gte('sent_at', fromDateStr)
-        .lte('sent_at', toDateStr)
+        .gte('scheduled_send_time', fromDateStr)
+        .lte('scheduled_send_time', toDateStr)
         .in('status', statusFilter);
 
-      // Execute delete
-      const { error } = await query;
+      console.log(`📊 Found ${beforeCount || 0} emails to delete`);
+
+      // Build delete query (using scheduled_send_time)
+      const { error } = await supabase
+        .from('notification_queue')
+        .delete()
+        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
+        .gte('scheduled_send_time', fromDateStr)
+        .lte('scheduled_send_time', toDateStr)
+        .in('status', statusFilter);
 
       if (error) {
         console.error('❌ Error bulk deleting emails:', error);
