@@ -224,8 +224,43 @@ const App = () => {
       }
     };
 
+    // Global error handler for uncaught errors
+    const handleGlobalError = (event: ErrorEvent) => {
+      // Suppress Range/Selection errors from browser/extensions
+      if (event.error && event.error.name === 'InvalidNodeTypeError') {
+        event.preventDefault();
+        console.warn('⚠️ Suppressed InvalidNodeTypeError (likely from browser extension or DevTools)');
+        return;
+      }
+      // Suppress other benign errors
+      if (event.message && event.message.includes('selectNode')) {
+        event.preventDefault();
+        console.warn('⚠️ Suppressed Range.selectNode error (likely from browser)');
+        return;
+      }
+    };
+
+    // Global unhandled rejection handler
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      // Log but don't crash on API errors
+      if (event.reason?.status === 400) {
+        event.preventDefault();
+        console.warn('⚠️ Caught 400 error:', event.reason);
+        return;
+      }
+    };
+
+    window.addEventListener('error', handleGlobalError);
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+
     initializeAI();
     initializeEmailWorker();
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('error', handleGlobalError);
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+    };
   }, []);
 
   return (

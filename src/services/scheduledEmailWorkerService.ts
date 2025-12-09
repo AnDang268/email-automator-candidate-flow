@@ -183,16 +183,20 @@ class ScheduledEmailWorkerService {
    */
   private async updateQueueStats(): Promise<void> {
     try {
-      const { count: total } = await supabase
-        .from('notification_queue')
-        .select('*', { count: 'exact', head: true })
-        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL');
+      const [totalResult, pendingResult] = await Promise.allSettled([
+        supabase
+          .from('notification_queue')
+          .select('*', { count: 'exact', head: true })
+          .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL'),
+        supabase
+          .from('notification_queue')
+          .select('*', { count: 'exact', head: true })
+          .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
+          .eq('status', 'PENDING')
+      ]);
 
-      const { count: pending } = await supabase
-        .from('notification_queue')
-        .select('*', { count: 'exact', head: true })
-        .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
-        .eq('status', 'PENDING');
+      const total = totalResult.status === 'fulfilled' ? totalResult.value.count : 0;
+      const pending = pendingResult.status === 'fulfilled' ? pendingResult.value.count : 0;
 
       this.stats.totalEmailsInQueue = total || 0;
       this.stats.pendingEmails = pending || 0;
@@ -286,8 +290,8 @@ class ScheduledEmailWorkerService {
     this.log('info', 'Starting scheduled email processing...');
 
     try {
-      // Get emails that are due to be sent
-      const { data: dueEmails, error } = await supabase
+      // Get emails that are due to be sent with error handling
+      const result = await supabase
         .from('notification_queue')
         .select('*')
         .eq('notification_type', 'SCHEDULED_CANDIDATE_EMAIL')
@@ -298,11 +302,14 @@ class ScheduledEmailWorkerService {
         .order('scheduled_send_time', { ascending: true })
         .limit(this.config.batchSize);
 
-      if (error) {
-        throw error;
+      if (result.error) {
+        this.log('error', 'Failed to query due emails', result.error);
+        throw result.error;
       }
 
-      if (!dueEmails || dueEmails.length === 0) {
+      const dueEmails = result.data || [];
+
+      if (dueEmails.length === 0) {
         this.log('info', 'No emails due to be sent');
         this.isProcessing = false;
         return;
