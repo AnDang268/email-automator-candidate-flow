@@ -98,6 +98,19 @@ export default defineConfig(({ mode }) => ({
       transformMixedEsModules: true
     },
     rollupOptions: {
+      // Suppress warnings from dependencies
+      onwarn(warning, warn) {
+        // Suppress DEPRECATED warnings
+        if (warning.code === 'DEPRECATED' || warning.message?.includes('DEPRECATED')) {
+          return;
+        }
+        // Suppress circular dependency warnings
+        if (warning.code === 'CIRCULAR_DEPENDENCY') {
+          return;
+        }
+        // Show other warnings
+        warn(warning);
+      },
       output: {
         manualChunks: {
           // Vendor chunks
@@ -146,7 +159,7 @@ export default defineConfig(({ mode }) => ({
       compress: {
         drop_console: true,
         drop_debugger: true,
-        pure_funcs: ['console.log', 'console.debug', 'console.info']
+        pure_funcs: ['console.log', 'console.debug', 'console.info', 'console.warn', 'console.error']
       },
       mangle: {
         safari10: true
