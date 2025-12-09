@@ -117,11 +117,11 @@ export function ScheduledEmailManagement() {
       if (result.success && result.data) {
         let emails = result.data;
 
-        // Apply search filter
+        // Apply search filter with null safety
         if (searchTerm) {
           emails = emails.filter(email =>
-            email.recipient_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            email.recipient_email.toLowerCase().includes(searchTerm.toLowerCase())
+            (email.recipient_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+            (email.recipient_email?.toLowerCase() || '').includes(searchTerm.toLowerCase())
           );
         }
 
@@ -407,16 +407,16 @@ export function ScheduledEmailManagement() {
                   <TableRow key={email.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{email.recipient_name}</div>
-                        <div className="text-sm text-muted-foreground">{email.recipient_email}</div>
+                        <div className="font-medium">{email.recipient_name || 'N/A'}</div>
+                        <div className="text-sm text-muted-foreground">{email.recipient_email || 'N/A'}</div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{email.template_code}</Badge>
+                      <Badge variant="outline">{email.template_code || 'N/A'}</Badge>
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
-                        {new Date(email.scheduled_send_time).toLocaleString('vi-VN')}
+                        {email.scheduled_send_time ? new Date(email.scheduled_send_time).toLocaleString('vi-VN') : 'N/A'}
                       </div>
                       {email.sent_at && (
                         <div className="text-xs text-muted-foreground">
@@ -424,8 +424,8 @@ export function ScheduledEmailManagement() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>{getPriorityBadge(email.priority)}</TableCell>
-                    <TableCell>{getStatusBadge(email.status)}</TableCell>
+                    <TableCell>{getPriorityBadge(email.priority || 5)}</TableCell>
+                    <TableCell>{getStatusBadge(email.status || 'PENDING')}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         {email.status === 'PENDING' && (
