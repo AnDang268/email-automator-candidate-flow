@@ -44,6 +44,8 @@ import {
   XCircle,
   AlertCircle,
   Ban,
+  Filter,
+  X,
 } from "lucide-react";
 import { ScheduledEmailService, ScheduledEmail, EmailStatistics } from "@/services/scheduledEmailService";
 import { ScheduledEmailDialog } from "./ScheduledEmailDialog";
@@ -82,6 +84,7 @@ export function ScheduledEmailManagement() {
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [dateFilterApplied, setDateFilterApplied] = useState(false);
   const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
 
   const { toast } = useToast();
@@ -131,6 +134,18 @@ export function ScheduledEmailManagement() {
           );
         }
 
+        // Apply date range filter if active
+        if (dateFilterApplied && fromDate && toDate) {
+          const from = new Date(fromDate);
+          const to = new Date(toDate);
+
+          emails = emails.filter(email => {
+            if (!email.scheduled_send_time) return false;
+            const emailDate = new Date(email.scheduled_send_time);
+            return emailDate >= from && emailDate <= to;
+          });
+        }
+
         setScheduledEmails(emails);
         console.log(`✅ Loaded ${emails.length} scheduled emails`);
       } else {
@@ -151,7 +166,7 @@ export function ScheduledEmailManagement() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, searchTerm, toast]);
+  }, [statusFilter, searchTerm, dateFilterApplied, fromDate, toDate, toast]);
 
   const fetchStatistics = useCallback(async () => {
     try {
@@ -162,6 +177,27 @@ export function ScheduledEmailManagement() {
     } catch (error) {
       console.error("❌ Error fetching statistics:", error);
     }
+  }, []);
+
+  // Set default date values on mount
+  useEffect(() => {
+    // Set default to last 30 days
+    const today = new Date();
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(today.getDate() - 30);
+
+    // Format to datetime-local input format (YYYY-MM-DDTHH:MM)
+    const formatDateTimeLocal = (date: Date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    };
+
+    setFromDate(formatDateTimeLocal(thirtyDaysAgo));
+    setToDate(formatDateTimeLocal(today));
   }, []);
 
   useEffect(() => {
@@ -387,6 +423,35 @@ export function ScheduledEmailManagement() {
     setBulkDeleteConfirm(false);
   };
 
+  const handleApplyDateFilter = () => {
+    if (!fromDate || !toDate) {
+      toast({
+        title: "Thiếu thông tin",
+        description: "Vui lòng chọn cả ngày bắt đầu và ngày kết thúc",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const from = new Date(fromDate);
+    const to = new Date(toDate);
+
+    if (from > to) {
+      toast({
+        title: "Khoảng thời gian không hợp lệ",
+        description: "Ngày bắt đầu phải trước ngày kết thúc",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setDateFilterApplied(true);
+  };
+
+  const handleClearDateFilter = () => {
+    setDateFilterApplied(false);
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING":
@@ -447,35 +512,70 @@ export function ScheduledEmailManagement() {
           </div>
         </div>
 
+        {/* Date Range Filter */}
+        <div className="flex flex-col sm:flex-row gap-4 p-4 border rounded-lg bg-blue-50/50">
+          <div className="flex flex-col sm:flex-row gap-2 flex-1">
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-muted-foreground">Từ ngày</label>
+              <Input
+                type="datetime-local"
+                value={fromDate}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  if (dateFilterApplied) setDateFilterApplied(false);
+                }}
+                className="sm:max-w-[200px]"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-muted-foreground">Đến ngày</label>
+              <Input
+                type="datetime-local"
+                value={toDate}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  if (dateFilterApplied) setDateFilterApplied(false);
+                }}
+                className="sm:max-w-[200px]"
+              />
+            </div>
+          </div>
+          <div className="flex items-end gap-2">
+            <Button
+              onClick={handleApplyDateFilter}
+              variant={dateFilterApplied ? "default" : "outline"}
+              disabled={!fromDate || !toDate}
+            >
+              <Filter className="h-4 w-4 mr-2" />
+              {dateFilterApplied ? 'Đang lọc' : 'Lọc'}
+            </Button>
+            {dateFilterApplied && (
+              <Button
+                onClick={handleClearDateFilter}
+                variant="ghost"
+              >
+                <X className="h-4 w-4 mr-2" />
+                Xóa lọc
+              </Button>
+            )}
+          </div>
+        </div>
+
         {/* Bulk Delete by Date Range */}
         {can.deleteEmailAutomation() && (
-          <div className="flex flex-col sm:flex-row gap-4 p-4 border rounded-lg bg-muted/50">
-            <div className="flex flex-col sm:flex-row gap-2 flex-1">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs text-muted-foreground">Từ ngày</label>
-                <Input
-                  type="datetime-local"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                  className="sm:max-w-[200px]"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs text-muted-foreground">Đến ngày</label>
-                <Input
-                  type="datetime-local"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                  className="sm:max-w-[200px]"
-                />
-              </div>
-            </div>
-            <div className="flex items-end gap-2">
-              {selectedEmails.size > 0 && (
-                <div className="text-sm text-muted-foreground self-center">
+          <div className="flex flex-col sm:flex-row gap-4 p-4 border rounded-lg bg-red-50/50">
+            <div className="flex items-center flex-1">
+              {selectedEmails.size > 0 ? (
+                <div className="text-sm text-muted-foreground">
                   Đã chọn: <strong>{selectedEmails.size}</strong> email
                 </div>
+              ) : (
+                <div className="text-sm text-muted-foreground">
+                  Xóa email đã gửi/thất bại/đã hủy trong khoảng thời gian đã chọn
+                </div>
               )}
+            </div>
+            <div className="flex items-end gap-2">
               <Button
                 onClick={() => setBulkDeleteConfirm(true)}
                 variant="destructive"
