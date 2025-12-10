@@ -696,12 +696,41 @@ const ImprovedMasterDataManagement = () => {
         .from('departments')
         .select('*')
         .order('sort_order');
-      
+
       if (error) throw error;
       setDepartments(data || []);
     } catch (error) {
       console.error('Error fetching departments:', error);
       setDepartments([]);
+    }
+  };
+
+  // Individual fetch function for companies
+  const fetchCompanies = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('company_info')
+        .select('id, company_name')
+        .eq('is_active', true);
+
+      if (error) {
+        if (error.code === '42P01') {
+          console.warn('company_info table does not exist');
+          setCompanies([]);
+          return { success: true, missing: true };
+        } else {
+          console.error('Error fetching companies:', error);
+          setCompanies([]);
+          return { success: false, error };
+        }
+      } else {
+        setCompanies(data || []);
+        return { success: true, missing: false };
+      }
+    } catch (error) {
+      console.error('Exception fetching companies:', error);
+      setCompanies([]);
+      return { success: false, error };
     }
   };
 
@@ -760,6 +789,9 @@ const ImprovedMasterDataManagement = () => {
 
   // Department State
   const [departments, setDepartments] = useState<any[]>([]);
+
+  // Companies State
+  const [companies, setCompanies] = useState<any[]>([]);
 
   // Company Contacts (Interviewers) State
   const [companyContacts, setCompanyContacts] = useState<any[]>([]);
@@ -1066,13 +1098,14 @@ const ImprovedMasterDataManagement = () => {
         }
       };
 
-      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult] = await Promise.all([
+      const [genderResult, locationResult, sourcesResult, templatesResult, contactsResult, departmentsResult, companiesResult] = await Promise.all([
         fetchTable("gender_options", (data) => setGenderOptions(data as GenderOption[])),
         fetchTable("location_options", (data) => setLocationOptions(data as LocationOption[])),
         fetchCandidateSources(),
         fetchEmailTemplatesCount(),
         fetchCompanyContacts(),
         fetchDepartments(),
+        fetchCompanies(),
         fetchCompanyInfo()
       ]);
 
@@ -1433,8 +1466,18 @@ const ImprovedMasterDataManagement = () => {
         return;
       }
 
+      if (!departmentFormData.company_id) {
+        toast({
+          title: "Lỗi validation",
+          description: "Vui lòng chọn công ty",
+          variant: "destructive",
+        });
+        return;
+      }
+
       const departmentData = {
         name: departmentFormData.name.trim(),
+        company_id: departmentFormData.company_id,
         is_active: departmentFormData.is_active ?? true,
         sort_order: departmentFormData.sort_order || departments.length + 1
       };
@@ -1505,6 +1548,7 @@ const ImprovedMasterDataManagement = () => {
     setSelectedDepartment(null);
     setDepartmentFormData({
       name: '',
+      company_id: companies.length > 0 ? companies[0].id : 'company-default-001',
       is_active: true,
       sort_order: departments.length + 1
     });
@@ -2978,11 +3022,12 @@ const ImprovedMasterDataManagement = () => {
                               if (checked) setSelectedDepartments(new Set([...Array.from(selectedDepartments), ...allIds])); 
                               else setSelectedDepartments(prev => { const s = new Set(prev); allIds.forEach(id => s.delete(id)); return s; }); 
                             }} 
-                            aria-label="Chọn tất cả phòng ban" 
+                            aria-label="Chọn tất cả phòng ban"
                           />
                         </TableHead>
                         <TableHead>Mã</TableHead>
                         <TableHead>Tên</TableHead>
+                        <TableHead>Công ty</TableHead>
                         <TableHead>Thứ tự</TableHead>
                         <TableHead>Trạng thái</TableHead>
                         <TableHead>Thao tác</TableHead>
@@ -3007,6 +3052,7 @@ const ImprovedMasterDataManagement = () => {
                           </TableCell>
                           <TableCell className="font-mono text-sm">{dept.code}</TableCell>
                           <TableCell className="font-medium">{dept.name}</TableCell>
+                          <TableCell>{companies.find(c => c.id === dept.company_id)?.company_name || '-'}</TableCell>
                           <TableCell>{dept.sort_order}</TableCell>
                           <TableCell><Badge variant={dept.is_active ? 'default' : 'secondary'}>{dept.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
                           <TableCell>
@@ -3591,6 +3637,25 @@ const ImprovedMasterDataManagement = () => {
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="dept-company">Công ty *</Label>
+              <Select
+                value={departmentFormData.company_id || ''}
+                onValueChange={(value) => setDepartmentFormData(prev => ({ ...prev, company_id: value }))}
+              >
+                <SelectTrigger id="dept-company">
+                  <SelectValue placeholder="Chọn công ty" />
+                </SelectTrigger>
+                <SelectContent>
+                  {companies.map((company) => (
+                    <SelectItem key={company.id} value={company.id}>
+                      {company.company_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="grid gap-2">
               <Label htmlFor="dept-name">Tên phòng ban *</Label>
               <Input
