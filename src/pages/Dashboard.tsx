@@ -490,7 +490,7 @@ const Dashboard = () => {
 
   // Filter controls for Candidates tab
   const filterControls = (
-    <div className="flex flex-col sm:flex-row gap-4">
+    <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
       <div className="w-full sm:w-64">
         <Input
           placeholder="Tìm kiếm theo tên, email..."
@@ -500,7 +500,7 @@ const Dashboard = () => {
 
         />
       </div>
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap lg:flex-nowrap">
         <Select value={statusFilter} onValueChange={(value) => {
           setStatusFilter(value);
           setPage(1); // ⭐ Reset to page 1 when filter changes
@@ -549,7 +549,7 @@ const Dashboard = () => {
 
   // Filter controls for Talent Pool tab
   const talentPoolFilterControls = (
-    <div className="flex flex-col sm:flex-row gap-4">
+    <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
       <div className="w-full sm:w-64">
         <Input
           placeholder="Tìm kiếm theo tên, email..."
@@ -558,7 +558,7 @@ const Dashboard = () => {
           className="w-full"
         />
       </div>
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap lg:flex-nowrap">
         <Select value={positionFilter} onValueChange={(value) => {
           setPositionFilter(value);
           setPage(1);
