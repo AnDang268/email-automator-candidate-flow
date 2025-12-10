@@ -42,6 +42,13 @@ interface EditRoutingTemplateDialogProps {
 interface Department {
   id: number;
   name: string;
+  company_id?: string | null;
+}
+
+interface Company {
+  id: string;
+  name: string;
+  code: string;
 }
 
 interface InterviewRound {
@@ -67,11 +74,13 @@ export function EditRoutingTemplateDialog({
 }: EditRoutingTemplateDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingRounds, setIsLoadingRounds] = useState(false);
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
 
   // Basic info state
   const [name, setName] = useState(template.name);
   const [description, setDescription] = useState(template.description || '');
+  const [companyId, setCompanyId] = useState((template as any).company_id?.toString() || '__none__');
   const [departmentId, setDepartmentId] = useState(template.department_id?.toString() || '__none__');
   const [positionPattern, setPositionPattern] = useState(template.position_pattern || '');
 
@@ -83,24 +92,55 @@ export function EditRoutingTemplateDialog({
   useEffect(() => {
     setName(template.name);
     setDescription(template.description || '');
+    setCompanyId((template as any).company_id?.toString() || '__none__');
     setDepartmentId(template.department_id?.toString() || '__none__');
     setPositionPattern(template.position_pattern || '');
   }, [template]);
 
   useEffect(() => {
     if (open) {
+      loadCompanies();
       loadDepartments();
       loadRounds();
     }
   }, [open, template.id]);
 
-  const loadDepartments = async () => {
+  // Load departments when company changes
+  useEffect(() => {
+    if (open && companyId && companyId !== '__none__') {
+      loadDepartments(companyId);
+    }
+  }, [companyId, open]);
+
+  const loadCompanies = async () => {
     try {
       const { data, error } = await supabase
-        .from('departments')
-        .select('id, name')
+        .from('companies')
+        .select('id, code, name')
         .eq('is_active', true)
         .order('name');
+
+      if (error) throw error;
+      setCompanies(data || []);
+    } catch (error) {
+      console.error('Error loading companies:', error);
+      toast.error('Không thể tải danh sách công ty');
+    }
+  };
+
+  const loadDepartments = async (filterCompanyId?: string) => {
+    try {
+      let query = supabase
+        .from('departments')
+        .select('id, name, company_id')
+        .eq('is_active', true);
+
+      // Filter by company if specified
+      if (filterCompanyId) {
+        query = query.eq('company_id', filterCompanyId);
+      }
+
+      const { data, error } = await query.order('name');
 
       if (error) throw error;
       setDepartments(data || []);
@@ -149,6 +189,7 @@ export function EditRoutingTemplateDialog({
         .update({
           name: name.trim(),
           description: description.trim() || null,
+          company_id: (companyId && companyId !== '__none__') ? companyId : null,
           department_id: (departmentId && departmentId !== '__none__') ? parseInt(departmentId) : null,
           position_pattern: positionPattern.trim() || null,
           updated_at: new Date().toISOString()
@@ -350,13 +391,40 @@ export function EditRoutingTemplateDialog({
             </div>
 
             <div>
-              <Label htmlFor="department">Phòng ban</Label>
-              <Select value={departmentId} onValueChange={setDepartmentId}>
+              <Label htmlFor="company">Công ty *</Label>
+              <Select value={companyId} onValueChange={(value) => {
+                setCompanyId(value);
+                setDepartmentId('__none__'); // Reset department when company changes
+              }}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Chọn phòng ban" />
+                  <SelectValue placeholder="Chọn công ty" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Không chọn (Template mặc định)</SelectItem>
+                  <SelectItem value="__none__">Chọn công ty</SelectItem>
+                  {companies.map((company) => (
+                    <SelectItem key={company.id} value={company.id}>
+                      {company.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Chọn công ty để áp dụng routing template cho công ty hoặc phòng ban thuộc công ty
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="department">Phòng ban</Label>
+              <Select
+                value={departmentId}
+                onValueChange={setDepartmentId}
+                disabled={!companyId || companyId === '__none__'}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn phòng ban (để trống nếu áp dụng cho toàn công ty)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Không chọn (Áp dụng cho toàn công ty)</SelectItem>
                   {departments.map((dept) => (
                     <SelectItem key={dept.id} value={dept.id.toString()}>
                       {dept.name}
@@ -364,6 +432,11 @@ export function EditRoutingTemplateDialog({
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                {!companyId || companyId === '__none__'
+                  ? 'Vui lòng chọn công ty trước'
+                  : 'Nếu không chọn phòng ban, template sẽ áp dụng cho toàn công ty'}
+              </p>
             </div>
 
             <div>
