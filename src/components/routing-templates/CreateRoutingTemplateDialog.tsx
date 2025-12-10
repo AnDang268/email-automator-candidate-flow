@@ -89,13 +89,20 @@ export function CreateRoutingTemplateDialog({
   const loadCompanies = async () => {
     try {
       const { data, error } = await supabase
-        .from('companies')
-        .select('id, code, name')
-        .eq('is_active', true)
-        .order('name');
+        .from('company_info')
+        .select('id, company_name')
+        .eq('is_active', true);
 
       if (error) throw error;
-      setCompanies(data || []);
+
+      // Map company_info to Company interface
+      const mappedCompanies = (data || []).map(c => ({
+        id: c.id,
+        name: c.company_name,
+        code: c.id // Use id as code for now
+      }));
+
+      setCompanies(mappedCompanies);
     } catch (error) {
       console.error('Error loading companies:', error);
       toast.error('Không thể tải danh sách công ty');
