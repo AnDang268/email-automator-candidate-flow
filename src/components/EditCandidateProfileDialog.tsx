@@ -531,13 +531,42 @@ export function EditCandidateProfileDialog({
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <Label>Bằng cấp</Label>
-                          <Input
-                            value={edu.degree}
-                            onChange={(e) =>
-                              updateEducation(index, "degree", e.target.value)
+                          <Select
+                            value={
+                              ["Thạc sĩ", "Đại Học", "Cao Đẳng", "TCCN", "12/12"].includes(edu.degree)
+                                ? edu.degree
+                                : "Khác"
                             }
-                            placeholder="Cử nhân, Thạc sĩ..."
-                          />
+                            onValueChange={(value) => {
+                              if (value === "Khác") {
+                                updateEducation(index, "degree", "");
+                              } else {
+                                updateEducation(index, "degree", value);
+                              }
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Chọn bằng cấp" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Thạc sĩ">Thạc sĩ</SelectItem>
+                              <SelectItem value="Đại Học">Đại Học</SelectItem>
+                              <SelectItem value="Cao Đẳng">Cao Đẳng</SelectItem>
+                              <SelectItem value="TCCN">TCCN</SelectItem>
+                              <SelectItem value="12/12">12/12</SelectItem>
+                              <SelectItem value="Khác">Khác</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {!["Thạc sĩ", "Đại Học", "Cao Đẳng", "TCCN", "12/12"].includes(edu.degree) && (
+                            <Input
+                              value={edu.degree}
+                              onChange={(e) =>
+                                updateEducation(index, "degree", e.target.value)
+                              }
+                              placeholder="Nhập bằng cấp khác..."
+                              className="mt-2"
+                            />
+                          )}
                         </div>
                         <div>
                           <Label>Chuyên ngành</Label>
