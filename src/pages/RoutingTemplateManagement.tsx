@@ -67,6 +67,9 @@ import { CreateRoutingTemplateDialog } from '@/components/routing-templates/Crea
 import { EditRoutingTemplateDialog } from '@/components/routing-templates/EditRoutingTemplateDialog';
 import { RoutingTemplateService, type RoutingTemplate } from '@/services/routingTemplateService';
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableExport } from "@/hooks/useTableExport";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { formatters } from "@/utils/tableExport";
 
 interface TemplateWithStats extends RoutingTemplate {
   rounds_count?: number;
@@ -102,6 +105,18 @@ export default function RoutingTemplateManagement() {
   // Selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+
+  // Export functionality
+  const { exportCSV, exportExcel } = useTableExport({
+    filename: 'routing-templates',
+    columns: [
+      { key: 'name', label: 'Tên Template' },
+      { key: 'department_name', label: 'Phòng ban' },
+      { key: 'rounds_count', label: 'Số vòng PV' },
+      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
+      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+    ]
+  });
 
   useEffect(() => {
     loadDepartments();
@@ -398,7 +413,7 @@ export default function RoutingTemplateManagement() {
 
       {/* Search and Filters */}
       <Card>
-        <CardContent className="p-4">
+        <CardContent className="p-4 space-y-4">
           <div className="flex flex-col lg:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -441,6 +456,14 @@ export default function RoutingTemplateManagement() {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+          <div className="flex justify-end">
+            <TableActionButtons
+              onExportCSV={() => exportCSV(templates)}
+              onExportExcel={() => exportExcel(templates)}
+              showImport={false}
+              showResetColumns={false}
+            />
           </div>
         </CardContent>
       </Card>

@@ -41,6 +41,9 @@ import {
   Search,
 } from "lucide-react";
 import PositionsManagement from "@/components/PositionsManagement";
+import { useTableExport } from "@/hooks/useTableExport";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { formatters } from "@/utils/tableExport";
 
 interface GenderOption {
   id: number;
@@ -74,6 +77,29 @@ const MasterDataManagement = () => {
   // Loading states
   const [loading, setLoading] = useState(true);
   const [isInitializing, setIsInitializing] = useState(false);
+
+  // Export functionality for Candidate Sources
+  const sourcesExport = useTableExport({
+    filename: 'nguon-ung-vien',
+    columns: [
+      { key: 'code', label: 'Mã nguồn' },
+      { key: 'label', label: 'Tên nguồn' },
+      { key: 'description', label: 'Mô tả' },
+      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
+      { key: 'sort_order', label: 'Thứ tự' },
+    ]
+  });
+
+  // Export functionality for Gender Options
+  const genderExport = useTableExport({
+    filename: 'tuy-chon-gioi-tinh',
+    columns: [
+      { key: 'code', label: 'Mã' },
+      { key: 'label', label: 'Nhãn' },
+      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
+      { key: 'sort_order', label: 'Thứ tự' },
+    ]
+  });
 
   const fetchAllMasterData = useCallback(async () => {
     try {
@@ -350,26 +376,54 @@ const MasterDataManagement = () => {
             </CardHeader>
             <CardContent>
               {/* Search and Filters */}
-              <div className="flex flex-col md:flex-row gap-4 mb-6">
-                <div className="flex-1 relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Tìm kiếm nguồn ứng viên..."
-                    value={sourceSearchTerm}
-                    onChange={(e) => setSourceSearchTerm(e.target.value)}
-                    className="pl-10"
+              <div className="space-y-4 mb-6">
+                <div className="flex flex-col md:flex-row gap-4">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Tìm kiếm nguồn ứng viên..."
+                      value={sourceSearchTerm}
+                      onChange={(e) => setSourceSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <select
+                    value={sourceStatusFilter}
+                    onChange={(e) => setSourceStatusFilter(e.target.value)}
+                    className="px-3 py-2 border rounded-md bg-background"
+                    aria-label="Lọc theo trạng thái"
+                  >
+                    <option value="all">Tất cả trạng thái</option>
+                    <option value="active">Hoạt động</option>
+                    <option value="inactive">Tạm dừng</option>
+                  </select>
+                </div>
+                <div className="flex justify-end">
+                  <TableActionButtons
+                    onExportCSV={() => sourcesExport.exportCSV(candidateSources.filter((source) => {
+                      const matchesSearch = sourceSearchTerm === '' ||
+                        source.code.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
+                        source.label.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
+                        (source.description && source.description.toLowerCase().includes(sourceSearchTerm.toLowerCase()));
+                      const matchesStatus = sourceStatusFilter === 'all' ||
+                        (sourceStatusFilter === 'active' && source.is_active) ||
+                        (sourceStatusFilter === 'inactive' && !source.is_active);
+                      return matchesSearch && matchesStatus;
+                    }))}
+                    onExportExcel={() => sourcesExport.exportExcel(candidateSources.filter((source) => {
+                      const matchesSearch = sourceSearchTerm === '' ||
+                        source.code.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
+                        source.label.toLowerCase().includes(sourceSearchTerm.toLowerCase()) ||
+                        (source.description && source.description.toLowerCase().includes(sourceSearchTerm.toLowerCase()));
+                      const matchesStatus = sourceStatusFilter === 'all' ||
+                        (sourceStatusFilter === 'active' && source.is_active) ||
+                        (sourceStatusFilter === 'inactive' && !source.is_active);
+                      return matchesSearch && matchesStatus;
+                    }))}
+                    showImport={false}
+                    showResetColumns={false}
                   />
                 </div>
-                <select
-                  value={sourceStatusFilter}
-                  onChange={(e) => setSourceStatusFilter(e.target.value)}
-                  className="px-3 py-2 border rounded-md bg-background"
-                  aria-label="Lọc theo trạng thái"
-                >
-                  <option value="all">Tất cả trạng thái</option>
-                  <option value="active">Hoạt động</option>
-                  <option value="inactive">Tạm dừng</option>
-                </select>
               </div>
 
               <div className="overflow-x-auto">
@@ -444,26 +498,52 @@ const MasterDataManagement = () => {
             </CardHeader>
             <CardContent>
               {/* Search and Filters */}
-              <div className="flex flex-col md:flex-row gap-4 mb-6">
-                <div className="flex-1 relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Tìm kiếm giới tính..."
-                    value={genderSearchTerm}
-                    onChange={(e) => setGenderSearchTerm(e.target.value)}
-                    className="pl-10"
+              <div className="space-y-4 mb-6">
+                <div className="flex flex-col md:flex-row gap-4">
+                  <div className="flex-1 relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Tìm kiếm giới tính..."
+                      value={genderSearchTerm}
+                      onChange={(e) => setGenderSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <select
+                    value={genderStatusFilter}
+                    onChange={(e) => setGenderStatusFilter(e.target.value)}
+                    className="px-3 py-2 border rounded-md bg-background"
+                    aria-label="Lọc theo trạng thái"
+                  >
+                    <option value="all">Tất cả trạng thái</option>
+                    <option value="active">Hoạt động</option>
+                    <option value="inactive">Tạm dừng</option>
+                  </select>
+                </div>
+                <div className="flex justify-end">
+                  <TableActionButtons
+                    onExportCSV={() => genderExport.exportCSV(genderOptions.filter((gender) => {
+                      const matchesSearch = genderSearchTerm === '' ||
+                        gender.code.toLowerCase().includes(genderSearchTerm.toLowerCase()) ||
+                        gender.label.toLowerCase().includes(genderSearchTerm.toLowerCase());
+                      const matchesStatus = genderStatusFilter === 'all' ||
+                        (genderStatusFilter === 'active' && gender.is_active) ||
+                        (genderStatusFilter === 'inactive' && !gender.is_active);
+                      return matchesSearch && matchesStatus;
+                    }))}
+                    onExportExcel={() => genderExport.exportExcel(genderOptions.filter((gender) => {
+                      const matchesSearch = genderSearchTerm === '' ||
+                        gender.code.toLowerCase().includes(genderSearchTerm.toLowerCase()) ||
+                        gender.label.toLowerCase().includes(genderSearchTerm.toLowerCase());
+                      const matchesStatus = genderStatusFilter === 'all' ||
+                        (genderStatusFilter === 'active' && gender.is_active) ||
+                        (genderStatusFilter === 'inactive' && !gender.is_active);
+                      return matchesSearch && matchesStatus;
+                    }))}
+                    showImport={false}
+                    showResetColumns={false}
                   />
                 </div>
-                <select
-                  value={genderStatusFilter}
-                  onChange={(e) => setGenderStatusFilter(e.target.value)}
-                  className="px-3 py-2 border rounded-md bg-background"
-                  aria-label="Lọc theo trạng thái"
-                >
-                  <option value="all">Tất cả trạng thái</option>
-                  <option value="active">Hoạt động</option>
-                  <option value="inactive">Tạm dừng</option>
-                </select>
               </div>
 
               <div className="overflow-x-auto">

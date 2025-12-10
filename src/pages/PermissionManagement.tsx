@@ -45,6 +45,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useTableExport } from "@/hooks/useTableExport";
+import { TableActionButtons } from "@/components/ui/table-action-buttons";
+import { formatters } from "@/utils/tableExport";
 
 interface Profile {
   id: string;
@@ -66,6 +69,28 @@ const PermissionManagement = () => {
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [isEditRoleDialogOpen, setIsEditRoleDialogOpen] = useState(false);
   const [newRoleData, setNewRoleData] = useState<Partial<Role>>({});
+
+  // Export functionality for Users
+  const usersExport = useTableExport({
+    filename: 'nguoi-dung',
+    columns: [
+      { key: 'email', label: 'Email' },
+      { key: 'role_code', label: 'Mã quyền' },
+      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
+      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+    ]
+  });
+
+  // Export functionality for Roles
+  const rolesExport = useTableExport({
+    filename: 'quyen-han',
+    columns: [
+      { key: 'role_code', label: 'Mã quyền' },
+      { key: 'role_name', label: 'Tên quyền' },
+      { key: 'description', label: 'Mô tả' },
+      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
+    ]
+  });
 
   const fetchData = useCallback(async () => {
     try {
@@ -771,7 +796,15 @@ const PermissionManagement = () => {
                 Chọn role cho mỗi user. Để chỉnh sửa quyền chi tiết của từng role, vui lòng chuyển sang tab "⚙️ Roles & Permissions"
               </p>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <div className="flex justify-end">
+                <TableActionButtons
+                  onExportCSV={() => usersExport.exportCSV(users)}
+                  onExportExcel={() => usersExport.exportExcel(users)}
+                  showImport={false}
+                  showResetColumns={false}
+                />
+              </div>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -1011,7 +1044,15 @@ const PermissionManagement = () => {
                 </DialogContent>
               </Dialog>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <div className="flex justify-end">
+                <TableActionButtons
+                  onExportCSV={() => rolesExport.exportCSV(roles)}
+                  onExportExcel={() => rolesExport.exportExcel(roles)}
+                  showImport={false}
+                  showResetColumns={false}
+                />
+              </div>
               <div className="grid gap-4">
                 {roles.map((role) => (
                   <Card key={role.id}>
