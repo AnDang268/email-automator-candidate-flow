@@ -490,57 +490,53 @@ const Dashboard = () => {
 
   // Filter controls for Candidates tab
   const filterControls = (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="flex-1">
-          <Input
-            placeholder="Tìm kiếm theo tên, email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full"
+    <div className="flex flex-col sm:flex-row gap-4">
+      <div className="w-full sm:w-64">
+        <Input
+          placeholder="Tìm kiếm theo tên, email..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full"
 
-          />
-        </div>
-        <div className="flex gap-2">
-          <Select value={statusFilter} onValueChange={(value) => {
-            setStatusFilter(value);
-            setPage(1); // ⭐ Reset to page 1 when filter changes
-          }}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Trạng thái" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tất cả</SelectItem>
-              <SelectItem value="PENDING">Chờ xử lý</SelectItem>
-              <SelectItem value="INTERVIEW">Phỏng vấn</SelectItem>
-              <SelectItem value="ACCEPT">Chấp nhận</SelectItem>
-              <SelectItem value="REJECT">Từ chối</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={positionFilter} onValueChange={(value) => {
-            setPositionFilter(value);
-            setPage(1); // ⭐ Reset to page 1 when filter changes
-          }}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Vị trí" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tất cả vị trí</SelectItem>
-              {positions.map((position) => (
-                <SelectItem key={position.id} value={position.name}>
-                  {position.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={clearFilters}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Làm mới
-          </Button>
-        </div>
+        />
       </div>
-      <div className="flex justify-end">
+      <div className="flex gap-2 flex-wrap">
+        <Select value={statusFilter} onValueChange={(value) => {
+          setStatusFilter(value);
+          setPage(1); // ⭐ Reset to page 1 when filter changes
+        }}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Trạng thái" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả</SelectItem>
+            <SelectItem value="PENDING">Chờ xử lý</SelectItem>
+            <SelectItem value="INTERVIEW">Phỏng vấn</SelectItem>
+            <SelectItem value="ACCEPT">Chấp nhận</SelectItem>
+            <SelectItem value="REJECT">Từ chối</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={positionFilter} onValueChange={(value) => {
+          setPositionFilter(value);
+          setPage(1); // ⭐ Reset to page 1 when filter changes
+        }}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Vị trí" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả vị trí</SelectItem>
+            {positions.map((position) => (
+              <SelectItem key={position.id} value={position.name}>
+                {position.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" onClick={clearFilters}>
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Làm mới
+        </Button>
         <TableActionButtons
           onExportCSV={() => candidatesExport.exportCSV(filteredCandidates)}
           onExportExcel={() => candidatesExport.exportExcel(filteredCandidates)}
@@ -553,40 +549,36 @@ const Dashboard = () => {
 
   // Filter controls for Talent Pool tab
   const talentPoolFilterControls = (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="flex-1">
-          <Input
-            placeholder="Tìm kiếm theo tên, email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full"
-          />
-        </div>
-        <div className="flex gap-2">
-          <Select value={positionFilter} onValueChange={(value) => {
-            setPositionFilter(value);
-            setPage(1);
-          }}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Vị trí" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tất cả vị trí</SelectItem>
-              {positions.map((position) => (
-                <SelectItem key={position.id} value={position.name}>
-                  {position.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={clearFilters}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Làm mới
-          </Button>
-        </div>
+    <div className="flex flex-col sm:flex-row gap-4">
+      <div className="w-full sm:w-64">
+        <Input
+          placeholder="Tìm kiếm theo tên, email..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full"
+        />
       </div>
-      <div className="flex justify-end">
+      <div className="flex gap-2 flex-wrap">
+        <Select value={positionFilter} onValueChange={(value) => {
+          setPositionFilter(value);
+          setPage(1);
+        }}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Vị trí" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tất cả vị trí</SelectItem>
+            {positions.map((position) => (
+              <SelectItem key={position.id} value={position.name}>
+                {position.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" onClick={clearFilters}>
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Làm mới
+        </Button>
         <TableActionButtons
           onExportCSV={() => talentPoolExport.exportCSV(filteredTalentPool)}
           onExportExcel={() => talentPoolExport.exportExcel(filteredTalentPool)}
