@@ -101,7 +101,7 @@ const Dashboard = () => {
   const candidatesExport = useTableExport({
     filename: 'danh-sach-ung-vien',
     columns: [
-      { key: 'name', label: 'Họ tên' },
+      { key: 'full_name', label: 'Họ tên' },
       { key: 'email', label: 'Email' },
       { key: 'phone', label: 'Số điện thoại' },
       { key: 'position', label: 'Vị trí ứng tuyển' },
@@ -115,7 +115,7 @@ const Dashboard = () => {
   const talentPoolExport = useTableExport({
     filename: 'talent-pool',
     columns: [
-      { key: 'name', label: 'Họ tên' },
+      { key: 'full_name', label: 'Họ tên' },
       { key: 'email', label: 'Email' },
       { key: 'phone', label: 'Số điện thoại' },
       { key: 'position', label: 'Vị trí' },
