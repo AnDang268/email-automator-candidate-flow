@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Search, Filter, Eye, Calendar, Tag, FileText, ArrowRight, Home } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
+import { useToast } from '@/hooks/use-toast';
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
   policy: 'Chính sách',
@@ -42,6 +43,8 @@ const CATEGORY_COLORS: Record<WikiCategory, string> = {
 };
 
 export default function WikiList() {
+  const { toast } = useToast();
+  
   const [posts, setPosts] = useState<WikiPost[]>([]);
   const [filteredPosts, setFilteredPosts] = useState<WikiPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +64,33 @@ export default function WikiList() {
   useEffect(() => {
     filterPosts();
   }, [posts, searchTerm, selectedCategory, showFeaturedOnly]);
+
+  // Content protection
+  useEffect(() => {
+    const preventCopy = (e: ClipboardEvent) => {
+      e.preventDefault();
+      toast({
+        title: "Không được phép",
+        description: "Nội dung này được bảo vệ, không thể sao chép",
+        variant: "destructive"
+      });
+    };
+
+    const preventRightClick = (e: MouseEvent) => {
+      e.preventDefault();
+      return false;
+    };
+
+    document.addEventListener('copy', preventCopy);
+    document.addEventListener('cut', preventCopy);
+    document.addEventListener('contextmenu', preventRightClick);
+
+    return () => {
+      document.removeEventListener('copy', preventCopy);
+      document.removeEventListener('cut', preventCopy);
+      document.removeEventListener('contextmenu', preventRightClick);
+    };
+  }, [toast]);
 
   const loadPosts = async () => {
     setLoading(true);
@@ -123,7 +153,7 @@ export default function WikiList() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 select-none [user-select:none] [-webkit-user-select:none]">
       {/* Header */}
       <header className="bg-white border-b shadow-sm">
         <div className="container mx-auto px-4 py-6">

@@ -24,7 +24,6 @@ import {
   FileText, 
   CheckCircle,
   AlertCircle,
-  Download,
   Share2
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
@@ -72,6 +71,59 @@ export default function WikiDetail() {
       loadPost(slug);
     }
   }, [slug]);
+
+  // Content protection - disable copy, screenshot, right-click
+  useEffect(() => {
+    const preventCopy = (e: ClipboardEvent) => {
+      e.preventDefault();
+      toast({
+        title: "Không được phép",
+        description: "Nội dung này được bảo vệ, không thể sao chép",
+        variant: "destructive"
+      });
+    };
+
+    const preventRightClick = (e: MouseEvent) => {
+      e.preventDefault();
+      return false;
+    };
+
+    const preventScreenshot = (e: KeyboardEvent) => {
+      // Prevent PrintScreen, Win+Shift+S, etc.
+      if (
+        e.key === 'PrintScreen' ||
+        (e.metaKey && e.shiftKey && e.key === 's') ||
+        (e.metaKey && e.shiftKey && e.key === 'S')
+      ) {
+        e.preventDefault();
+        toast({
+          title: "Không được phép",
+          description: "Không thể chụp màn hình nội dung này",
+          variant: "destructive"
+        });
+      }
+    };
+
+    const preventDragDrop = (e: DragEvent) => {
+      e.preventDefault();
+    };
+
+    document.addEventListener('copy', preventCopy);
+    document.addEventListener('cut', preventCopy);
+    document.addEventListener('contextmenu', preventRightClick);
+    document.addEventListener('keyup', preventScreenshot);
+    document.addEventListener('keydown', preventScreenshot);
+    document.addEventListener('dragstart', preventDragDrop);
+
+    return () => {
+      document.removeEventListener('copy', preventCopy);
+      document.removeEventListener('cut', preventCopy);
+      document.removeEventListener('contextmenu', preventRightClick);
+      document.removeEventListener('keyup', preventScreenshot);
+      document.removeEventListener('keydown', preventScreenshot);
+      document.removeEventListener('dragstart', preventDragDrop);
+    };
+  }, [toast]);
 
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -216,7 +268,7 @@ export default function WikiDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 select-none [user-select:none] [-webkit-user-select:none]">
       {/* Header */}
       <header className="bg-white border-b shadow-sm sticky top-0 z-10">
         <div className="container mx-auto px-4 py-4">
@@ -318,16 +370,12 @@ export default function WikiDetail() {
               <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden mb-4">
                 <iframe
                   src={post.pdf_url}
-                  className="w-full h-full"
+                  className="w-full h-full pointer-events-none select-none"
                   title={post.title}
+                  sandbox="allow-same-origin"
                 />
+                <div className="absolute inset-0 pointer-events-none" />
               </div>
-              <Button variant="outline" className="w-full" asChild>
-                <a href={post.pdf_url} target="_blank" rel="noopener noreferrer">
-                  <Download className="h-4 w-4 mr-2" />
-                  Tải xuống PDF
-                </a>
-              </Button>
             </CardContent>
           </Card>
         )}
