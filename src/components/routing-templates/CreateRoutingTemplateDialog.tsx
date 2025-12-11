@@ -544,11 +544,11 @@ export function CreateRoutingTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-y-auto flex-1 px-6">
+        <div className="overflow-y-auto flex-1 min-h-0 px-6">
           {step === 'basic' ? renderBasicInfoStep() : renderRoundsStep()}
         </div>
 
-        <DialogFooter className="flex justify-between px-6 pb-6">
+        <DialogFooter className="flex justify-between px-6 pb-6 flex-shrink-0">
           <div className="flex gap-2">
             {step === 'rounds' && (
               <Button variant="outline" onClick={() => setStep('basic')}>
