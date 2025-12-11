@@ -418,7 +418,7 @@ export function EditRoutingTemplateDialog({
             <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto flex-1">
+          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:flex-1">
             <div>
               <Label htmlFor="name">Tên Template *</Label>
               <Input
@@ -560,7 +560,7 @@ export function EditRoutingTemplateDialog({
             </Button>
           </TabsContent>
 
-          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto flex-1">
+          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:flex-1">
             {isLoadingRounds ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin" />
