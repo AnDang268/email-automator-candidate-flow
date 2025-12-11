@@ -37,6 +37,7 @@ import { BulkEmailDialog } from "@/components/BulkEmailDialog";
 import { CandidateEvaluationDialog } from "@/components/CandidateEvaluationDialog";
 import { ScheduledEmailDialog } from "@/components/ScheduledEmailDialog";
 import { ScheduledEmailManagement } from "@/components/ScheduledEmailManagement";
+import { DebugWikiPermissions } from "@/components/DebugWikiPermissions";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Pagination,
@@ -638,6 +639,9 @@ const Dashboard = () => {
         />
 
         <div className="space-y-6 py-6">
+          {/* 🐛 DEBUG: Wiki Permissions (REMOVE AFTER TESTING) */}
+          <DebugWikiPermissions />
+
           {/* Statistics Cards */}
           <ResponsiveGrid cols={{ base: 2, sm: 3, lg: 5 }}>
             <StatsCard
