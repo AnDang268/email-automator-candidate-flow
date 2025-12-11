@@ -314,7 +314,7 @@ const MasterDataManagement = () => {
                       Thêm nguồn
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+                  <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                       <DialogTitle>
                         {selectedSource ? "Chỉnh sửa nguồn" : "Thêm nguồn mới"}

@@ -523,7 +523,7 @@ const SimplePositionsManagement = () => {
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-[600px]">
+        <DialogContent className="w-[95vw] sm:max-w-[800px]">
           <DialogHeader>
             <DialogTitle>
               {editingPosition ? 'Chỉnh sửa vị trí' : 'Thêm vị trí mới'}

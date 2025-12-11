@@ -588,7 +588,7 @@ export default function CandidateSourcesList() {
 
       {/* Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-[600px]">
+        <DialogContent className="w-[95vw] sm:max-w-[800px]">
           <DialogHeader>
             <DialogTitle>
               {editingSource ? 'Chỉnh sửa nguồn ứng viên' : 'Thêm nguồn ứng viên mới'}
