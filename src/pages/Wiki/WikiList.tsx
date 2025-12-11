@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Search, Filter, Eye, Calendar, Tag, FileText, ArrowRight } from 'lucide-react';
+import { Search, Filter, Eye, Calendar, Tag, FileText, ArrowRight, Home } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
@@ -127,6 +127,16 @@ export default function WikiList() {
       {/* Header */}
       <header className="bg-white border-b shadow-sm">
         <div className="container mx-auto px-4 py-6">
+          {/* Back to Home Button */}
+          <div className="mb-4">
+            <Link to="/">
+              <Button variant="ghost" size="sm" className="gap-2">
+                <Home className="h-4 w-4" />
+                Về trang chủ
+              </Button>
+            </Link>
+          </div>
+
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
