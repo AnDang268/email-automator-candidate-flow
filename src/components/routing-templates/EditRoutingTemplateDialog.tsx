@@ -568,8 +568,7 @@ export function EditRoutingTemplateDialog({
               </>
             )}
           </TabsContent>
-          </Tabs>
-        </div>
+        </Tabs>
 
         <DialogFooter className="px-6 pb-6 flex-shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
