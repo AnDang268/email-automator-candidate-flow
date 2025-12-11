@@ -48,6 +48,13 @@ interface Company {
   code: string;
 }
 
+interface Position {
+  id: string;
+  position_code: string;
+  position_name: string;
+  department_id: number | null;
+}
+
 export function CreateRoutingTemplateDialog({
   open,
   onOpenChange,
@@ -57,6 +64,7 @@ export function CreateRoutingTemplateDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [positions, setPositions] = useState<Position[]>([]);
 
   // Basic info state
   const [name, setName] = useState('');
@@ -85,6 +93,15 @@ export function CreateRoutingTemplateDialog({
       loadDepartments();
     }
   }, [companyId]);
+
+  // Load positions when department changes
+  useEffect(() => {
+    if (departmentId && departmentId !== '__none__') {
+      loadPositions(parseInt(departmentId));
+    } else {
+      setPositions([]);
+    }
+  }, [departmentId]);
 
   const loadCompanies = async () => {
     try {
