@@ -181,27 +181,30 @@ export class EvaluationExportService {
       worksheet.addRow([]);
 
       // Define evaluation history columns - starting at row 5
-      const headerRow = worksheet.getRow(5);
       const columns = [
-        { header: 'Giai đoạn', key: 'stage', width: 20 },
-        { header: 'Quyết định', key: 'decision', width: 15 },
-        { header: 'Rating tổng thể', key: 'overall_rating', width: 15 },
-        { header: 'Kỹ thuật', key: 'technical_rating', width: 12 },
-        { header: 'Văn hóa', key: 'cultural_rating', width: 12 },
-        { header: 'Giao tiếp', key: 'communication_rating', width: 12 },
-        { header: 'Điểm mạnh', key: 'strengths', width: 30 },
-        { header: 'Điểm yếu', key: 'weaknesses', width: 30 },
-        { header: 'Ghi chú', key: 'notes', width: 30 },
-        { header: 'Lý do quyết định', key: 'decision_reason', width: 30 },
-        { header: 'Người đánh giá', key: 'evaluator', width: 30 },
-        { header: 'Ngày đánh giá', key: 'date', width: 15 },
-        { header: 'PV tiếp theo', key: 'next_interview', width: 15 }
+        { header: 'Giai đoạn', width: 20 },
+        { header: 'Quyết định', width: 15 },
+        { header: 'Rating tổng thể', width: 15 },
+        { header: 'Kỹ thuật', width: 12 },
+        { header: 'Văn hóa', width: 12 },
+        { header: 'Giao tiếp', width: 12 },
+        { header: 'Điểm mạnh', width: 30 },
+        { header: 'Điểm yếu', width: 30 },
+        { header: 'Ghi chú', width: 30 },
+        { header: 'Lý do quyết định', width: 30 },
+        { header: 'Người đánh giá', width: 30 },
+        { header: 'Ngày đánh giá', width: 15 },
+        { header: 'PV tiếp theo', width: 15 }
       ];
 
-      // Set column widths
+      // Create header row at row 5
+      const headerRow = worksheet.getRow(5);
+
+      // Set column widths and headers explicitly
       columns.forEach((col, index) => {
-        worksheet.getColumn(index + 1).width = col.width;
-        headerRow.getCell(index + 1).value = col.header;
+        const colIndex = index + 1;
+        worksheet.getColumn(colIndex).width = col.width;
+        headerRow.getCell(colIndex).value = col.header;
       });
 
       // Style evaluation history header row
@@ -214,23 +217,44 @@ export class EvaluationExportService {
       headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
       headerRow.height = 25;
 
-      // Add evaluation data rows
+      // Add evaluation data rows (must match 13 columns exactly)
       evaluations.forEach((evaluation) => {
         const dataRow = worksheet.addRow([
+          // Column 1: Giai đoạn
           STAGE_LABELS[evaluation.evaluation_stage],
+          // Column 2: Quyết định
           TYPE_LABELS[evaluation.evaluation_type],
+          // Column 3: Rating tổng thể
           evaluation.overall_rating,
+          // Column 4: Kỹ thuật
           evaluation.technical_rating,
+          // Column 5: Văn hóa
           evaluation.cultural_fit_rating,
+          // Column 6: Giao tiếp
           evaluation.communication_rating,
+          // Column 7: Điểm mạnh
           evaluation.strengths && evaluation.strengths.length > 0 ? evaluation.strengths.join('; ') : '-',
+          // Column 8: Điểm yếu
           evaluation.weaknesses && evaluation.weaknesses.length > 0 ? evaluation.weaknesses.join('; ') : '-',
+          // Column 9: Ghi chú
           evaluation.notes || '-',
+          // Column 10: Lý do quyết định
           evaluation.decision_reason || '-',
+          // Column 11: Người đánh giá
           `${evaluation.evaluator_name} (${evaluation.evaluator_role})`,
+          // Column 12: Ngày đánh giá
           new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN'),
+          // Column 13: PV tiếp theo
           evaluation.next_interview_date ? new Date(evaluation.next_interview_date).toLocaleDateString('vi-VN') : '-'
         ]);
+
+        // Ensure all 13 cells are properly filled
+        for (let i = 1; i <= 13; i++) {
+          const cell = dataRow.getCell(i);
+          if (cell.value === undefined || cell.value === null) {
+            cell.value = '-';
+          }
+        }
       });
 
       // Apply borders to all cells
@@ -360,21 +384,34 @@ export class EvaluationExportService {
         "PV tiếp theo"
       ];
 
-      // Create CSV rows - matching UI display
+      // Create CSV rows - matching 13 columns exactly
       const rows = evaluations.map((evaluation) => {
         return [
+          // Column 1: Giai đoạn
           `"${STAGE_LABELS[evaluation.evaluation_stage]}"`,
+          // Column 2: Quyết định
           `"${TYPE_LABELS[evaluation.evaluation_type]}"`,
+          // Column 3: Rating tổng thể
           evaluation.overall_rating.toString(),
+          // Column 4: Kỹ thuật
           evaluation.technical_rating.toString(),
+          // Column 5: Văn hóa
           evaluation.cultural_fit_rating.toString(),
+          // Column 6: Giao tiếp
           evaluation.communication_rating.toString(),
+          // Column 7: Điểm mạnh
           `"${evaluation.strengths && evaluation.strengths.length > 0 ? evaluation.strengths.join('; ') : '-'}"`,
+          // Column 8: Điểm yếu
           `"${evaluation.weaknesses && evaluation.weaknesses.length > 0 ? evaluation.weaknesses.join('; ') : '-'}"`,
+          // Column 9: Ghi chú
           `"${evaluation.notes || '-'}"`,
+          // Column 10: Lý do quyết định
           `"${evaluation.decision_reason || '-'}"`,
+          // Column 11: Người đánh giá
           `"${evaluation.evaluator_name} (${evaluation.evaluator_role})"`,
+          // Column 12: Ngày đánh giá
           new Date(evaluation.evaluated_at).toLocaleDateString('vi-VN'),
+          // Column 13: PV tiếp theo
           evaluation.next_interview_date ? new Date(evaluation.next_interview_date).toLocaleDateString('vi-VN') : '-'
         ];
       });
