@@ -2331,16 +2331,16 @@ const ImprovedMasterDataManagement = () => {
                 });
                 return null;
               })()}
-              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit bg-gray-100 p-1 rounded-lg">
-                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">👤 Nguồn UV</TabsTrigger>
-                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">� Vị trí</TabsTrigger>
-                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🏢 Phòng ban</TabsTrigger>
-                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">👨‍💼 PV viên</TabsTrigger>
-                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">👫 Giới tính ({genderOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">📍 Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
-                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">🏢 Company</TabsTrigger>
-                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">📧 Email</TabsTrigger>
-                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-xs sm:text-sm">⚙️ Config</TabsTrigger>
+              <TabsList className="flex w-full overflow-x-auto scrollbar-hide min-w-fit bg-muted/50 p-1.5 rounded-lg border border-border/40">
+                <TabsTrigger value="sources" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👤 Nguồn UV</TabsTrigger>
+                <TabsTrigger value="positions" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">� Vị trí</TabsTrigger>
+                <TabsTrigger value="departments" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Phòng ban</TabsTrigger>
+                <TabsTrigger value="interviewers" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👨‍💼 PV viên</TabsTrigger>
+                <TabsTrigger value="genders" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">👫 Giới tính ({genderOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="locations" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">📍 Địa điểm ({locationOptions?.length || 0})</TabsTrigger>
+                <TabsTrigger value="company" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">🏢 Company</TabsTrigger>
+                <TabsTrigger value="emails" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">📧 Email</TabsTrigger>
+                <TabsTrigger value="configs" className="shrink-0 whitespace-nowrap min-w-fit text-sm sm:text-base px-4 py-2.5 data-[state=active]:bg-background data-[state=active]:shadow-sm">⚙️ Config</TabsTrigger>
               </TabsList>
             </div>
 

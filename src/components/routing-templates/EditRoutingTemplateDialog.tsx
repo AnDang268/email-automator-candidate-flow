@@ -51,13 +51,6 @@ interface Company {
   code: string;
 }
 
-interface Position {
-  id: string;
-  position_code: string;
-  position_name: string;
-  department_id: number | null;
-}
-
 interface InterviewRound {
   id: string;
   stage: string;
@@ -83,7 +76,6 @@ export function EditRoutingTemplateDialog({
   const [isLoadingRounds, setIsLoadingRounds] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [positions, setPositions] = useState<Position[]>([]);
 
   // Basic info state
   const [name, setName] = useState(template.name);
@@ -119,15 +111,6 @@ export function EditRoutingTemplateDialog({
       loadDepartments(companyId);
     }
   }, [companyId, open]);
-
-  // Load positions when department changes
-  useEffect(() => {
-    if (open && departmentId && departmentId !== '__none__') {
-      loadPositions(parseInt(departmentId));
-    } else {
-      setPositions([]);
-    }
-  }, [departmentId, open]);
 
   const loadCompanies = async () => {
     try {
@@ -171,30 +154,6 @@ export function EditRoutingTemplateDialog({
     } catch (error) {
       console.error('Error loading departments:', error);
       toast.error('Không thể tải danh sách phòng ban');
-    }
-  };
-
-  const loadPositions = async (deptId: number) => {
-    try {
-      console.log('[EditRoutingTemplateDialog] Loading positions for department:', deptId);
-      
-      const { data, error } = await supabase
-        .from('positions')
-        .select('id, position_code, position_name, department_id')
-        .eq('department_id', deptId)
-        .eq('status', 'active')
-        .order('position_name');
-
-      if (error) {
-        console.error('[EditRoutingTemplateDialog] Error loading positions:', error);
-        throw error;
-      }
-      
-      console.log('[EditRoutingTemplateDialog] Loaded positions:', data?.length || 0);
-      setPositions(data || []);
-    } catch (error) {
-      console.error('Error loading positions:', error);
-      toast.error('Không thể tải danh sách vị trí');
     }
   };
 
@@ -404,21 +363,22 @@ export function EditRoutingTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
-        <DialogHeader className="px-6 pt-6">
+      <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogHeader>
           <DialogTitle>Sửa Routing Template</DialogTitle>
           <DialogDescription>
             Chỉnh sửa thông tin và cấu hình vòng phỏng vấn
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="basic" className="w-full flex-1 min-h-0 flex flex-col overflow-hidden px-6">
-          <TabsList className="grid w-full grid-cols-2 flex-shrink-0">
-            <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
-            <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
-          </TabsList>
+        <div className="overflow-y-auto max-h-[calc(90vh-8rem)] pr-2">
+          <Tabs defaultValue="basic" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
+              <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto pr-2 flex-1 min-h-0">
+            <TabsContent value="basic" className="space-y-4 mt-4">
             <div>
               <Label htmlFor="name">Tên Template *</Label>
               <Input
@@ -495,57 +455,6 @@ export function EditRoutingTemplateDialog({
                 onChange={(e) => setPositionPattern(e.target.value)}
                 placeholder="%marketing%, %manager%"
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                SQL LIKE pattern để match positions. Sử dụng % làm wildcard
-              </p>
-              
-              {/* Debug info */}
-              {departmentId && departmentId !== '__none__' && (
-                <p className="text-xs text-blue-600 mt-1">
-                  🔍 Loading positions for department ID: {departmentId} | Found: {positions.length} positions
-                </p>
-              )}
-              
-              {/* Position list from database */}
-              {positions.length > 0 && (
-                <div className="mt-3 p-3 bg-muted rounded-md">
-                  <Label className="text-sm font-medium mb-2 block">Vị trí có sẵn trong phòng ban:</Label>
-                  <div className="space-y-1 max-h-40 overflow-y-auto">
-                    {positions.map((pos) => (
-                      <div
-                        key={pos.id}
-                        className="flex items-center gap-2 text-sm hover:bg-background p-1 rounded cursor-pointer transition-colors"
-                        onClick={() => {
-                          // Add position name to pattern
-                          const newPattern = positionPattern
-                            ? `${positionPattern}, %${pos.position_name}%`
-                            : `%${pos.position_name}%`;
-                          setPositionPattern(newPattern);
-                          toast.success(`Đã thêm "${pos.position_name}" vào pattern`);
-                        }}
-                      >
-                        <code className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-                          {pos.position_code}
-                        </code>
-                        <span className="flex-1">{pos.position_name}</span>
-                        <Plus className="h-3 w-3 text-muted-foreground" />
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    💡 Click vào vị trí để thêm vào pattern
-                  </p>
-                </div>
-              )}
-              
-              {/* No positions found message */}
-              {departmentId && departmentId !== '__none__' && positions.length === 0 && (
-                <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-                  <p className="text-sm text-yellow-800">
-                    ⚠️ Không tìm thấy vị trí nào cho phòng ban này
-                  </p>
-                </div>
-              )}
             </div>
 
             <Button onClick={handleUpdateBasicInfo} disabled={isSubmitting}>
@@ -560,7 +469,7 @@ export function EditRoutingTemplateDialog({
             </Button>
           </TabsContent>
 
-          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto pr-2 flex-1 min-h-0">
+          <TabsContent value="rounds" className="space-y-4 mt-4">
             {isLoadingRounds ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -660,9 +569,10 @@ export function EditRoutingTemplateDialog({
               </>
             )}
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </div>
 
-        <DialogFooter className="px-6 pb-6 flex-shrink-0">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Đóng
           </Button>
