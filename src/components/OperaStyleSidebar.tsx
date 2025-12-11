@@ -7,7 +7,7 @@ import {
   Home, Users, UserSearch, LogOut, Shield, Vote, Database,
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Menu, X, Mail, Bot, Link2, Brain, Package, ScrollText, Wifi, TestTube2, Star, Calendar,
-  UserCog, ChevronDown, ChevronRight
+  UserCog, ChevronDown, ChevronRight, BookOpen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -215,6 +215,21 @@ const menuConfig: MenuGroup[] = [
     ]
   },
   {
+    group: "Tài liệu",
+    collapsible: true,
+    defaultCollapsed: true,
+    items: [
+      {
+        title: "Wiki",
+        url: "/wiki",
+        icon: BookOpen,
+        description: "Tài liệu nội bộ công ty",
+        adminOnly: false,
+        color: "text-indigo-600"
+      }
+    ]
+  },
+  {
     group: "Quản trị",
     collapsible: true,
     defaultCollapsed: true,  // Admin features - collapsed by default
@@ -244,6 +259,14 @@ const menuConfig: MenuGroup[] = [
         color: "text-slate-600",
         requirePermission: { resource: 'master_data' as keyof UserPermissions }
       },
+      {
+        title: "Quản lý Wiki",
+        url: "/wiki/admin",
+        icon: BookOpen,
+        description: "Quản lý tài liệu Wiki",
+        adminOnly: true,
+        color: "text-purple-600"
+      }
     ]
   }
 ];
