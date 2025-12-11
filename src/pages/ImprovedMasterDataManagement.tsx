@@ -3367,7 +3367,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Gender Options Dialog */}
       <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedGender ? "Sửa tùy chọn giới tính" : "Thêm tùy chọn giới tính"}
@@ -3440,7 +3440,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Location Options Dialog */}
       <Dialog open={isLocationDialogOpen} onOpenChange={setIsLocationDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedLocation ? "Sửa địa điểm" : "Thêm địa điểm"}
@@ -3513,7 +3513,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Candidate Sources Dialog */}
       <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
@@ -3595,7 +3595,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Department Dialog */}
       <Dialog open={isDepartmentDialogOpen} onOpenChange={setIsDepartmentDialogOpen}>
-        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
