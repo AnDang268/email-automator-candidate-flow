@@ -499,6 +499,13 @@ export function EditRoutingTemplateDialog({
                 SQL LIKE pattern để match positions. Sử dụng % làm wildcard
               </p>
               
+              {/* Debug info */}
+              {departmentId && departmentId !== '__none__' && (
+                <p className="text-xs text-blue-600 mt-1">
+                  🔍 Loading positions for department ID: {departmentId} | Found: {positions.length} positions
+                </p>
+              )}
+              
               {/* Position list from database */}
               {positions.length > 0 && (
                 <div className="mt-3 p-3 bg-muted rounded-md">
@@ -527,6 +534,15 @@ export function EditRoutingTemplateDialog({
                   </div>
                   <p className="text-xs text-muted-foreground mt-2">
                     💡 Click vào vị trí để thêm vào pattern
+                  </p>
+                </div>
+              )}
+              
+              {/* No positions found message */}
+              {departmentId && departmentId !== '__none__' && positions.length === 0 && (
+                <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+                  <p className="text-sm text-yellow-800">
+                    ⚠️ Không tìm thấy vị trí nào cho phòng ban này
                   </p>
                 </div>
               )}

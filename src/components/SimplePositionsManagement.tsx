@@ -523,7 +523,7 @@ const SimplePositionsManagement = () => {
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>
               {editingPosition ? 'Chỉnh sửa vị trí' : 'Thêm vị trí mới'}
@@ -541,6 +541,7 @@ const SimplePositionsManagement = () => {
                 value={formData.position_code}
                 onChange={(e) => setFormData({...formData, position_code: e.target.value})}
                 placeholder="VD: MKT001"
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
 
@@ -551,6 +552,7 @@ const SimplePositionsManagement = () => {
                 value={formData.position_name}
                 onChange={(e) => setFormData({...formData, position_name: e.target.value})}
                 placeholder="VD: Content Marketing"
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
 
@@ -565,7 +567,7 @@ const SimplePositionsManagement = () => {
                   }
                 }}
               >
-                <SelectTrigger id="department">
+                <SelectTrigger id="department" className="min-h-[44px] md:min-h-[40px]">
                   <SelectValue placeholder="Chọn phòng ban" />
                 </SelectTrigger>
                 <SelectContent>
@@ -584,7 +586,7 @@ const SimplePositionsManagement = () => {
                 value={formData.status}
                 onValueChange={(value) => setFormData({...formData, status: value})}
               >
-                <SelectTrigger>
+                <SelectTrigger className="min-h-[44px] md:min-h-[40px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -597,11 +599,11 @@ const SimplePositionsManagement = () => {
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+          <DialogFooter className="flex-col-reverse sm:flex-row">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="min-h-[44px] md:min-h-[40px]">
               Hủy
             </Button>
-            <Button onClick={handleSave}>
+            <Button onClick={handleSave} className="min-h-[44px] md:min-h-[40px]">
               {editingPosition ? 'Cập nhật' : 'Tạo mới'}
             </Button>
           </DialogFooter>
