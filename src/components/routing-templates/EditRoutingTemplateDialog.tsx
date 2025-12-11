@@ -363,7 +363,7 @@ export function EditRoutingTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Sửa Routing Template</DialogTitle>
           <DialogDescription>
@@ -371,13 +371,14 @@ export function EditRoutingTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="basic" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
-            <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
-          </TabsList>
+        <div className="overflow-y-auto max-h-[calc(90vh-8rem)] pr-2">
+          <Tabs defaultValue="basic" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
+              <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="basic" className="space-y-4 mt-4">
+            <TabsContent value="basic" className="space-y-4 mt-4">
             <div>
               <Label htmlFor="name">Tên Template *</Label>
               <Input
@@ -568,7 +569,8 @@ export function EditRoutingTemplateDialog({
               </>
             )}
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
