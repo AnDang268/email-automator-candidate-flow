@@ -146,7 +146,7 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
           Sửa
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[95vw] sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Chỉnh sửa người dùng</DialogTitle>
           <DialogDescription>

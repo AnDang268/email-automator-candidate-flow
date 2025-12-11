@@ -7,10 +7,10 @@
    CONTAINER WIDTHS (Vercel Standard)
    ============================================================================ */
 
-/* Main Content Container - 1170px max (Vercel standard) */
+/* Main Content Container - 1440px max (Vercel dashboard standard) */
 .container-main {
   width: 100%;
-  max-width: 1170px;
+  max-width: 1440px;
   margin-left: auto;
   margin-right: auto;
   padding-left: 1rem;  /* 16px mobile */
@@ -478,4 +478,60 @@ textarea:focus:not(:focus-visible),
   padding-bottom: max(0px, env(safe-area-inset-bottom));
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* ============================================================================
+   DIALOG WIDTH FIX - Vercel Standard (Wider Dialogs)
+   ============================================================================ */
+
+/* Override narrow dialog widths globally */
+@media (min-width: 640px) {
+  /* Target dialogs with sm:max-w-* classes that are too narrow */
+  [class*="sm:max-w-"][class*="dialog"] > *,
+  [role="dialog"] > *[class*="sm:max-w-"] {
+    max-width: min(900px, 95vw) !important;
+  }
+
+  /* Also apply to common narrow dialog classes */
+  .sm\:max-w-sm,
+  .sm\:max-w-md,
+  .sm\:max-w-lg,
+  .sm\:max-w-xl,
+  .sm\:max-w-2xl {
+    max-width: min(900px, 95vw);
+  }
+}
+
+/* ============================================================================
+   TABS STYLING - Vercel Standard
+   ============================================================================ */
+
+/* Ensure all tabs have proper sizing and spacing */
+[role="tablist"] {
+  min-height: 44px; /* Touch target minimum on mobile */
+}
+
+[role="tab"] {
+  font-size: 0.875rem; /* 14px mobile */
+  min-height: 44px; /* Touch target minimum */
+  padding: 0.625rem 1rem; /* 10px 16px */
+  transition: all 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (min-width: 640px) {
+  [role="tab"] {
+    font-size: 1rem; /* 16px desktop */
+    min-height: 40px;
+    padding: 0.625rem 1.25rem; /* 10px 20px */
+  }
+}
+
+/* Active tab styling */
+[role="tab"][data-state="active"] {
+  font-weight: 500;
+}
+
+/* Hover effect for tabs */
+[role="tab"]:hover:not([data-state="active"]) {
+  background-color: hsl(var(--muted) / 0.5);
 }

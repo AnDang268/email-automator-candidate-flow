@@ -615,7 +615,7 @@ export function EmailTemplateManager() {
           Tạo mẫu mới
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[800px] max-w-[95vw] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Tạo mẫu email mới</DialogTitle>
           <DialogDescription>Tạo mẫu email mới cho hệ thống</DialogDescription>
