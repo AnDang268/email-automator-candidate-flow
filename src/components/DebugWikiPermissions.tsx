@@ -35,33 +35,33 @@ export function DebugWikiPermissions() {
           <ul className="text-sm space-y-1 ml-4">
             <li>Loading: {wikiPermissions.isLoading ? '⏳' : '✅'}</li>
             <li>Error: {wikiPermissions.error ? '❌ ' + String(wikiPermissions.error) : '✅'}</li>
-            <li>Data exists: {wikiPermissions.data ? '✅' : '❌'}</li>
+            <li>Data exists: {wikiPermissions.permissions ? '✅' : '❌'}</li>
           </ul>
         </div>
 
         {/* Permission Values */}
-        {wikiPermissions.data && (
+        {wikiPermissions.permissions && (
           <div>
             <p className="font-semibold">Wiki Permissions:</p>
             <div className="grid grid-cols-2 gap-2 mt-2">
               <div className="text-sm">
-                <Badge variant={wikiPermissions.data.canAccessWiki ? 'default' : 'secondary'}>
-                  canAccessWiki: {wikiPermissions.data.canAccessWiki ? '✅' : '❌'}
+                <Badge variant={wikiPermissions.permissions.canAccessWiki ? 'default' : 'secondary'}>
+                  canAccessWiki: {wikiPermissions.permissions.canAccessWiki ? '✅' : '❌'}
                 </Badge>
               </div>
               <div className="text-sm">
-                <Badge variant={wikiPermissions.data.canAccessAdmin ? 'default' : 'secondary'}>
-                  canAccessAdmin: {wikiPermissions.data.canAccessAdmin ? '✅' : '❌'}
+                <Badge variant={wikiPermissions.permissions.canAccessAdmin ? 'default' : 'secondary'}>
+                  canAccessAdmin: {wikiPermissions.permissions.canAccessAdmin ? '✅' : '❌'}
                 </Badge>
               </div>
               <div className="text-sm">
-                <Badge variant={wikiPermissions.data.canViewPublicList ? 'default' : 'secondary'}>
-                  canViewPublicList: {wikiPermissions.data.canViewPublicList ? '✅' : '❌'}
+                <Badge variant={wikiPermissions.permissions.canViewPublicList ? 'default' : 'secondary'}>
+                  canViewPublicList: {wikiPermissions.permissions.canViewPublicList ? '✅' : '❌'}
                 </Badge>
               </div>
               <div className="text-sm">
-                <Badge variant={wikiPermissions.data.canCreatePost ? 'default' : 'secondary'}>
-                  canCreatePost: {wikiPermissions.data.canCreatePost ? '✅' : '❌'}
+                <Badge variant={wikiPermissions.permissions.canCreatePost ? 'default' : 'secondary'}>
+                  canCreatePost: {wikiPermissions.permissions.canCreatePost ? '✅' : '❌'}
                 </Badge>
               </div>
             </div>
@@ -72,7 +72,7 @@ export function DebugWikiPermissions() {
         <details className="text-xs">
           <summary className="font-semibold cursor-pointer">Raw Permission Data (click to expand)</summary>
           <pre className="mt-2 p-2 bg-white rounded overflow-auto max-h-60">
-            {JSON.stringify(wikiPermissions.data, null, 2)}
+            {JSON.stringify(wikiPermissions.permissions, null, 2)}
           </pre>
         </details>
 
