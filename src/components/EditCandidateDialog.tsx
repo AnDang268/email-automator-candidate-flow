@@ -189,7 +189,7 @@ export function EditCandidateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="max-w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <User className="h-5 w-5" />
@@ -201,13 +201,14 @@ export function EditCandidateDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="full_name">Họ và tên *</Label>
               <Input
                 id="full_name"
                 {...register("full_name")}
                 placeholder="Nguyễn Văn A"
+                className="min-h-[44px] md:min-h-[40px]"
               />
               {errors.full_name && (
                 <p className="text-sm text-destructive">
@@ -223,6 +224,7 @@ export function EditCandidateDialog({
                 type="email"
                 {...register("email")}
                 placeholder="nguyen.van.a@email.com"
+                className="min-h-[44px] md:min-h-[40px]"
               />
               {errors.email && (
                 <p className="text-sm text-destructive">
@@ -237,6 +239,7 @@ export function EditCandidateDialog({
                 id="phone"
                 {...register("phone")}
                 placeholder="0901234567"
+                className="min-h-[44px] md:min-h-[40px]"
               />
               {errors.phone && (
                 <p className="text-sm text-destructive">
@@ -245,12 +248,13 @@ export function EditCandidateDialog({
               )}
             </div>
 
-            <div className="grid gap-2">
+            <div className="md:col-span-2 grid gap-2">
               <Label htmlFor="address">Địa chỉ</Label>
               <Input
                 id="address"
                 {...register("address")}
                 placeholder="123 Đường ABC, Quận XYZ, TP.HCM"
+                className="min-h-[44px] md:min-h-[40px]"
               />
               {errors.address && (
                 <p className="text-sm text-destructive">
@@ -259,12 +263,13 @@ export function EditCandidateDialog({
               )}
             </div>
 
-            <div className="grid gap-2">
+            <div className="md:col-span-2 grid gap-2">
               <Label htmlFor="linkedin_url">LinkedIn URL</Label>
               <Input
                 id="linkedin_url"
                 {...register("linkedin_url")}
                 placeholder="https://linkedin.com/in/nguyen-van-a"
+                className="min-h-[44px] md:min-h-[40px]"
               />
               {errors.linkedin_url && (
                 <p className="text-sm text-destructive">
@@ -273,12 +278,13 @@ export function EditCandidateDialog({
               )}
             </div>
 
-            <div className="grid gap-2">
+            <div className="md:col-span-2 grid gap-2">
               <Label htmlFor="cv_url">CV URL</Label>
               <Input
                 id="cv_url"
                 {...register("cv_url")}
                 placeholder="https://drive.google.com/file/d/..."
+                className="min-h-[44px] md:min-h-[40px]"
               />
               {errors.cv_url && (
                 <p className="text-sm text-destructive">
@@ -345,16 +351,21 @@ export function EditCandidateDialog({
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
             <Button
               type="button"
               variant="ghost"
               onClick={() => onOpenChange(false)}
               disabled={isLoading}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
             >
               Hủy
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+            >
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

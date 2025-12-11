@@ -303,7 +303,7 @@ export function EditCandidateProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[800px]">
+      <DialogContent className="max-w-[95vw] sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Chỉnh sửa hồ sơ ứng viên</DialogTitle>
           <DialogDescription>
@@ -746,16 +746,21 @@ export function EditCandidateProfileDialog({
             </TabsContent>
           </Tabs>
 
-          <div className="flex justify-end space-x-2 pt-4 border-t">
+          <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isLoading}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
             >
               Hủy
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+            >
               {isLoading ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </div>
