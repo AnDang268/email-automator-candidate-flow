@@ -64,7 +64,17 @@ import {
   Star,
   Search,
   Trash2,
+  Download,
+  FileText,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 
 interface Department {
   id: number;
@@ -119,6 +129,20 @@ const PositionsManagement = () => {
   const [selectedPositions, setSelectedPositions] = useState<Set<string>>(new Set());
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   
+  // Export functionality
+  const { exportCSV, exportExcel } = useTableExport({
+    filename: 'positions',
+    columns: [
+      { key: 'position_code', label: 'Mã vị trí' },
+      { key: 'position_name', label: 'Tên vị trí' },
+      { key: 'status', label: 'Trạng thái' },
+      { key: 'job_type', label: 'Loại công việc' },
+      { key: 'work_location', label: 'Địa điểm' },
+      { key: 'priority', label: 'Mức độ ưu tiên' },
+      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+    ],
+  });
+
   const [formData, setFormData] = useState<PositionFormData>({
     position_code: '',
     position_name: '',
@@ -782,24 +806,24 @@ const PositionsManagement = () => {
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Làm mới
             </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => {
-                console.log('🧪 DEBUG: positions:', positions.length);
-                console.log('🧪 DEBUG: selectedPositions:', selectedPositions);
-                console.log('🧪 DEBUG: paginatedPositions:', paginatedPositions);
-                
-                // Test adding first position manually
-                if (positions.length > 0) {
-                  const firstId = positions[0].id;
-                  console.log('🧪 DEBUG: Testing selection of first position:', firstId);
-                  handleSelectPosition(firstId);
-                }
-              }}
-            >
-              🧪 DEBUG
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Download className="h-4 w-4 mr-2" />
+                  Xuất file
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => exportCSV(filteredPositions)}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Xuất CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => exportExcel(filteredPositions)}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Xuất Excel
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" onClick={resetForm}>
