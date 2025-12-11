@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
+import { RichTextEditor } from '@/components/RichTextEditor';
 // TODO: Re-enable after Vercel build cache clears
 // import data from '@emoji-mart/data';
 // import Picker from '@emoji-mart/react';
@@ -492,17 +493,15 @@ export default function WikiAdmin() {
 
             {/* Content */}
             <div>
-              <Label htmlFor="content">Nội dung (HTML) *</Label>
-              <Textarea
-                id="content"
-                value={formData.content}
-                onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                placeholder="<h1>Tiêu đề</h1><p>Nội dung...</p>"
-                rows={10}
-                className="font-mono text-sm"
+              <Label htmlFor="content">Nội dung *</Label>
+              <RichTextEditor
+                content={formData.content}
+                onChange={(html) => setFormData({ ...formData, content: html })}
+                placeholder="Nhập nội dung tài liệu..."
+                minHeight="500px"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Hỗ trợ HTML cơ bản: h1-h6, p, ul, ol, li, strong, em, a, img
+                Sử dụng thanh công cụ để định dạng văn bản, chèn hình ảnh, link. Click biểu tượng HTML để xem/chỉnh mã nguồn.
               </p>
             </div>
 
