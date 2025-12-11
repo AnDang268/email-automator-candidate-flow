@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -44,6 +44,7 @@ const CATEGORY_COLORS: Record<WikiCategory, string> = {
 
 export default function WikiList() {
   const { toast } = useToast();
+  const navigate = useNavigate();
   
   const [posts, setPosts] = useState<WikiPost[]>([]);
   const [filteredPosts, setFilteredPosts] = useState<WikiPost[]>([]);
@@ -159,12 +160,10 @@ export default function WikiList() {
         <div className="container mx-auto px-4 py-6">
           {/* Back to Home Button */}
           <div className="mb-4">
-            <Link to="/">
-              <Button variant="ghost" size="sm" className="gap-2">
-                <Home className="h-4 w-4" />
-                Về trang chủ
-              </Button>
-            </Link>
+            <Button variant="ghost" size="sm" className="gap-2" onClick={() => navigate('/')}>
+              <Home className="h-4 w-4" />
+              Về trang chủ
+            </Button>
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
