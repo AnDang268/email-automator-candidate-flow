@@ -404,21 +404,21 @@ export function EditRoutingTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
+        <DialogHeader className="px-6 pt-6">
           <DialogTitle>Sửa Routing Template</DialogTitle>
           <DialogDescription>
             Chỉnh sửa thông tin và cấu hình vòng phỏng vấn
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="basic" className="w-full flex-1 flex flex-col overflow-hidden">
+        <Tabs defaultValue="basic" className="w-full flex-1 flex flex-col overflow-hidden px-6">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
             <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:flex-1">
+          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto pr-2">
             <div>
               <Label htmlFor="name">Tên Template *</Label>
               <Input
@@ -560,7 +560,7 @@ export function EditRoutingTemplateDialog({
             </Button>
           </TabsContent>
 
-          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:flex-1">
+          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto pr-2">
             {isLoadingRounds ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -662,7 +662,7 @@ export function EditRoutingTemplateDialog({
           </TabsContent>
         </Tabs>
 
-        <DialogFooter>
+        <DialogFooter className="px-6 pb-6">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Đóng
           </Button>
