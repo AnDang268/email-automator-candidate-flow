@@ -618,6 +618,13 @@ const Dashboard = () => {
                   </HeaderActionButton>
                 </>
               )} */}
+              <HeaderActionButton
+                icon={Download}
+                onClick={() => setShowExportDialog(true)}
+                variant="outline"
+              >
+                Xuất file
+              </HeaderActionButton>
               {selectedCandidates.length > 0 && (
                 <HeaderActionButton
                   icon={Mail}

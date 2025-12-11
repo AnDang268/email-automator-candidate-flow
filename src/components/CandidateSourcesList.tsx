@@ -46,8 +46,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, RefreshCw, Edit, Trash2, Database } from "lucide-react";
+import { Plus, Search, RefreshCw, Edit, Trash2, Database, Download, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
 
 interface CandidateSource {
   id: string;
@@ -96,6 +104,19 @@ export default function CandidateSourcesList() {
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   
   const [formData, setFormData] = useState<FormData>(defaultFormData);
+
+  // Export functionality
+  const { exportCSV, exportExcel } = useTableExport({
+    filename: 'candidate-sources',
+    columns: [
+      { key: 'code', label: 'Mã nguồn' },
+      { key: 'name', label: 'Tên nguồn' },
+      { key: 'label', label: 'Nhãn' },
+      { key: 'is_active', label: 'Trạng thái', format: formatters.boolean },
+      { key: 'sort_order', label: 'Thứ tự sắp xếp' },
+      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+    ],
+  });
 
   // Load data function
   const fetchSources = useCallback(async () => {
@@ -320,10 +341,30 @@ export default function CandidateSourcesList() {
             <Database className="h-5 w-5" />
             <CardTitle>Quản lý nguồn ứng viên</CardTitle>
           </div>
-          <Button onClick={handleAdd}>
-            <Plus className="mr-2 h-4 w-4" />
-            Thêm nguồn
-          </Button>
+          <div className="flex items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Download className="h-4 w-4 mr-2" />
+                  Xuất file
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => exportCSV(filteredSources)}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Xuất CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => exportExcel(filteredSources)}>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Xuất Excel
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button onClick={handleAdd}>
+              <Plus className="mr-2 h-4 w-4" />
+              Thêm nguồn
+            </Button>
+          </div>
         </div>
       </CardHeader>
 

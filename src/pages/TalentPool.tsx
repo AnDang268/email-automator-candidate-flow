@@ -20,7 +20,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Search, UserPlus, Eye, Plus, Trash2, Mail, FileText } from "lucide-react";
+import { Search, UserPlus, Eye, Plus, Trash2, Mail, FileText, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { positionsService } from "@/services/positionsService";
@@ -34,6 +34,14 @@ import { BulkEmailDialog } from "@/components/BulkEmailDialog";
 import { TalentPoolCandidate } from "@/types/database";
 import { CandidateService } from "@/services/candidateService";
 import { useAuth } from "@/hooks/useAuth";
+import { useTableExport } from "@/hooks/useTableExport";
+import { formatters } from "@/utils/tableExport";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function TalentPool() {
   const [candidates, setCandidates] = useState<TalentPoolCandidate[]>([]);
@@ -63,6 +71,20 @@ export default function TalentPool() {
 
   // Check if user has permission to delete candidates
   const canDelete = profile?.role === "admin" || profile?.role === "hr_admin";
+
+  // Export functionality
+  const { exportCSV, exportExcel } = useTableExport({
+    filename: 'talent-pool-candidates',
+    columns: [
+      { key: 'full_name', label: 'Họ và tên' },
+      { key: 'email', label: 'Email' },
+      { key: 'phone', label: 'Điện thoại' },
+      { key: 'position', label: 'Vị trí' },
+      { key: 'source', label: 'Nguồn' },
+      { key: 'status', label: 'Trạng thái' },
+      { key: 'created_at', label: 'Ngày tạo', format: formatters.datetime },
+    ],
+  });
 
   // 🗂️ Fetch Talent Pool with server-side pagination (Pattern 9)
   const fetchTalentPool = useCallback(async () => {
@@ -253,10 +275,30 @@ export default function TalentPool() {
             Quản lý ứng viên tiềm năng chưa có đơn ứng tuyển
           </p>
         </div>
-        <Button onClick={() => setShowAddDialog(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Thêm ứng viên
-        </Button>
+        <div className="flex gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Download className="h-4 w-4 mr-2" />
+                Xuất file
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => exportCSV(candidates)}>
+                <FileText className="h-4 w-4 mr-2" />
+                Xuất CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportExcel(candidates)}>
+                <FileText className="h-4 w-4 mr-2" />
+                Xuất Excel
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button onClick={() => setShowAddDialog(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Thêm ứng viên
+          </Button>
+        </div>
       </div>
 
       {/* Search & Filters */}
