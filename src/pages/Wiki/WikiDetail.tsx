@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import { sanitizeWikiContent } from '@/utils/htmlSanitizer';
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
