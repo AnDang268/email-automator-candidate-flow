@@ -314,7 +314,7 @@ const MasterDataManagement = () => {
                       Thêm nguồn
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                       <DialogTitle>
                         {selectedSource ? "Chỉnh sửa nguồn" : "Thêm nguồn mới"}
@@ -332,6 +332,7 @@ const MasterDataManagement = () => {
                             value={sourceFormData.code || ""}
                             onChange={(e) => setSourceFormData({...sourceFormData, code: e.target.value.toUpperCase()})}
                             placeholder="VD: WEBSITE"
+                            className="min-h-[44px] md:min-h-[40px]"
                           />
                         </div>
                         <div>
@@ -341,6 +342,7 @@ const MasterDataManagement = () => {
                             value={sourceFormData.label || ""}
                             onChange={(e) => setSourceFormData({...sourceFormData, label: e.target.value})}
                             placeholder="VD: Trang web công ty"
+                            className="min-h-[44px] md:min-h-[40px]"
                           />
                         </div>
                       </div>
@@ -362,11 +364,18 @@ const MasterDataManagement = () => {
                         <Label htmlFor="is_active">Kích hoạt</Label>
                       </div>
                     </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setIsSourceDialogOpen(false)}>
+                    <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
+                      <Button 
+                        variant="outline" 
+                        onClick={() => setIsSourceDialogOpen(false)}
+                        className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+                      >
                         Hủy
                       </Button>
-                      <Button onClick={handleSourceSave}>
+                      <Button 
+                        onClick={handleSourceSave}
+                        className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+                      >
                         Lưu
                       </Button>
                     </DialogFooter>
