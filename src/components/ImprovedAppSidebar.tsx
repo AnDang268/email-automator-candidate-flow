@@ -16,11 +16,12 @@ import {
   BarChart3, Settings, Award, UserPlus, FileText,
   Target, Zap, Package, FileContract, Network as NetworkIcon,
   FolderKanban, Calendar as CalendarIcon, ClipboardCheck,
-  Mail, Upload, Route, Wrench, TrendingUp, Star
+  Mail, Upload, Route, Wrench, TrendingUp, Star, BookOpen
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useWikiPermissions } from "@/hooks/useWikiPermissions";
 import { useState, useEffect } from "react";
 import { DashboardStatsService, DashboardStats } from "@/services/dashboardStatsService";
 
@@ -176,6 +177,25 @@ const menuConfig = [
     ]
   },
   {
+    group: "Kiến thức & Tài liệu",
+    items: [
+      {
+        title: "Wiki Công ty",
+        url: "/wiki",
+        icon: BookOpen,
+        description: "Kiến thức và tài liệu nội bộ",
+        permissionCheck: "canAccessWiki",
+      },
+      {
+        title: "Quản lý Wiki",
+        url: "/wiki/admin",
+        icon: Settings,
+        description: "Quản trị nội dung Wiki",
+        permissionCheck: "canAccessWikiAdmin",
+      }
+    ]
+  },
+  {
     group: "Quản trị hệ thống",
     items: [
       {
@@ -229,6 +249,7 @@ export function ImprovedAppSidebar() {
   const location = useLocation();
   const { profile, signOut } = useAuth();
   const { can } = usePermissions();
+  const wikiPermissions = useWikiPermissions();
   const { toast } = useToast();
   const [stats, setStats] = useState<DashboardStats>({ candidates: 0, applications: 0, voting: 0 });
   const [isLoadingStats, setIsLoadingStats] = useState(true);
@@ -354,6 +375,10 @@ export function ImprovedAppSidebar() {
         viewMasterData: can.viewMasterData,
         viewMigrations: can.viewMigrations,
         viewSystemDebug: can.viewSystemDebug,
+
+        // Wiki Portal
+        canAccessWiki: () => wikiPermissions.data?.canAccessWiki || false,
+        canAccessWikiAdmin: () => wikiPermissions.data?.canAccessAdmin || false,
 
         // Admin features (fallback)
         accessAdminFeatures: can.accessAdminFeatures,

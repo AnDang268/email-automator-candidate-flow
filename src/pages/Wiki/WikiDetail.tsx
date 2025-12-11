@@ -1,0 +1,404 @@
+/**
+ * 📄 Wiki Detail Page - Public Access
+ * 
+ * Display full wiki post with PDF viewer and rich content
+ * - No authentication required
+ * - Track view counts
+ * - Display acknowledgment UI (authenticated users can acknowledge)
+ */
+
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
+import { 
+  ArrowLeft, 
+  Calendar, 
+  Eye, 
+  User, 
+  Tag, 
+  FileText, 
+  CheckCircle,
+  AlertCircle,
+  Download,
+  Share2
+} from 'lucide-react';
+import { PageLoading } from '@/components/ui/loading-states';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { sanitizeWikiContent } from '@/utils/htmlSanitizer';
+
+const CATEGORY_LABELS: Record<WikiCategory, string> = {
+  policy: 'Chính sách',
+  regulation: 'Quy định',
+  announcement: 'Thông báo',
+  guide: 'Hướng dẫn',
+  benefit: 'Phúc lợi',
+  handbook: 'Sổ tay',
+  faq: 'Câu hỏi thường gặp',
+  general: 'Chung'
+};
+
+const CATEGORY_COLORS: Record<WikiCategory, string> = {
+  policy: 'bg-blue-100 text-blue-800 border-blue-200',
+  regulation: 'bg-red-100 text-red-800 border-red-200',
+  announcement: 'bg-purple-100 text-purple-800 border-purple-200',
+  guide: 'bg-green-100 text-green-800 border-green-200',
+  benefit: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+  handbook: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  faq: 'bg-pink-100 text-pink-800 border-pink-200',
+  general: 'bg-gray-100 text-gray-800 border-gray-200'
+};
+
+export default function WikiDetail() {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [post, setPost] = useState<WikiPost | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasAcknowledged, setHasAcknowledged] = useState(false);
+  const [acknowledging, setAcknowledging] = useState(false);
+
+  useEffect(() => {
+    checkAuth();
+    if (slug) {
+      loadPost(slug);
+    }
+  }, [slug]);
+
+  const checkAuth = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    setIsAuthenticated(!!session);
+  };
+
+  const loadPost = async (postSlug: string) => {
+    setLoading(true);
+    setError(null);
+
+    const result = await wikiPortalService.getPostBySlug(postSlug);
+
+    if (result.success && result.data) {
+      setPost(result.data);
+      
+      // Check if user has acknowledged
+      if (isAuthenticated) {
+        const ackResult = await wikiPortalService.hasAcknowledged(result.data.id);
+        if (ackResult.success && ackResult.data) {
+          setHasAcknowledged(ackResult.data);
+        }
+      }
+    } else {
+      setError(result.error || 'Không tìm thấy tài liệu');
+    }
+
+    setLoading(false);
+  };
+
+  const handleAcknowledge = async () => {
+    if (!post || !isAuthenticated) return;
+
+    setAcknowledging(true);
+
+    const result = await wikiPortalService.acknowledgePost(post.id);
+
+    if (result.success) {
+      setHasAcknowledged(true);
+      toast({
+        title: "Đã xác nhận",
+        description: "Cảm ơn bạn đã xác nhận đã đọc tài liệu này",
+      });
+    } else {
+      toast({
+        title: "Lỗi",
+        description: result.error || "Không thể xác nhận",
+        variant: "destructive"
+      });
+    }
+
+    setAcknowledging(false);
+  };
+
+  const handleShare = async () => {
+    if (!post) return;
+
+    const url = window.location.href;
+    
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: post.title,
+          text: post.summary || post.title,
+          url
+        });
+      } catch (error) {
+        // User cancelled share
+      }
+    } else {
+      // Fallback: Copy to clipboard
+      navigator.clipboard.writeText(url);
+      toast({
+        title: "Đã sao chép",
+        description: "Link đã được sao chép vào clipboard",
+      });
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('vi-VN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  const renderContent = (content: any) => {
+    // Assuming content is stored as JSONB with HTML string
+    let htmlContent = '';
+    
+    if (typeof content === 'string') {
+      htmlContent = content;
+    } else if (content?.html) {
+      htmlContent = content.html;
+    } else if (content?.blocks) {
+      // Handle block-based content (like Editor.js)
+      htmlContent = content.blocks.map((block: any) => {
+        if (block.type === 'paragraph') {
+          return `<p>${block.data.text}</p>`;
+        } else if (block.type === 'header') {
+          return `<h${block.data.level}>${block.data.text}</h${block.data.level}>`;
+        } else if (block.type === 'list') {
+          const tag = block.data.style === 'ordered' ? 'ol' : 'ul';
+          const items = block.data.items.map((item: string) => `<li>${item}</li>`).join('');
+          return `<${tag}>${items}</${tag}>`;
+        }
+        return '';
+      }).join('');
+    }
+
+    // Sanitize HTML to prevent XSS
+    const sanitizedHtml = sanitizeWikiContent(htmlContent);
+
+    return (
+      <div 
+        className="prose prose-slate max-w-none"
+        dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+      />
+    );
+  };
+
+  if (loading) {
+    return <PageLoading message="Đang tải tài liệu..." />;
+  }
+
+  if (error || !post) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="py-12 text-center">
+            <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Không tìm thấy tài liệu</h2>
+            <p className="text-gray-600 mb-6">{error}</p>
+            <Button onClick={() => navigate('/wiki')}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Quay lại Wiki
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100">
+      {/* Header */}
+      <header className="bg-white border-b shadow-sm sticky top-0 z-10">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" onClick={() => navigate('/wiki')}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Quay lại Wiki
+            </Button>
+
+            <Button variant="outline" onClick={handleShare}>
+              <Share2 className="h-4 w-4 mr-2" />
+              Chia sẻ
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8 max-w-4xl">
+        {/* Important Alert */}
+        {post.is_important && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Tài liệu quan trọng!</strong> Vui lòng đọc kỹ và xác nhận đã đọc ở cuối trang.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Post Header */}
+        <Card className="mb-6">
+          <CardHeader>
+            <div className="flex items-start gap-4">
+              <div className="text-5xl">{post.icon_emoji || '📄'}</div>
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  <Badge className={`${CATEGORY_COLORS[post.category]} border`} variant="outline">
+                    {CATEGORY_LABELS[post.category]}
+                  </Badge>
+                  {post.is_featured && (
+                    <Badge variant="secondary">⭐ Nổi bật</Badge>
+                  )}
+                  {post.is_important && (
+                    <Badge variant="destructive">⚠️ Quan trọng</Badge>
+                  )}
+                </div>
+
+                <CardTitle className="text-3xl mb-3">{post.title}</CardTitle>
+                
+                {post.summary && (
+                  <CardDescription className="text-base">{post.summary}</CardDescription>
+                )}
+
+                {/* Meta Info */}
+                <div className="flex flex-wrap gap-4 mt-4 text-sm text-gray-600">
+                  {post.author_name && (
+                    <span className="flex items-center gap-1">
+                      <User className="h-4 w-4" />
+                      {post.author_name}
+                    </span>
+                  )}
+                  {post.published_at && (
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-4 w-4" />
+                      {formatDate(post.published_at)}
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1">
+                    <Eye className="h-4 w-4" />
+                    {post.view_count_public + post.view_count_internal} lượt xem
+                  </span>
+                </div>
+
+                {/* Tags */}
+                {post.tags && post.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {post.tags.map(tag => (
+                      <Badge key={tag} variant="secondary" className="text-xs">
+                        <Tag className="h-3 w-3 mr-1" />
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+        </Card>
+
+        {/* PDF Viewer */}
+        {post.pdf_url && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Tài liệu PDF
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="aspect-[3/4] bg-gray-100 rounded-lg overflow-hidden mb-4">
+                <iframe
+                  src={post.pdf_url}
+                  className="w-full h-full"
+                  title={post.title}
+                />
+              </div>
+              <Button variant="outline" className="w-full" asChild>
+                <a href={post.pdf_url} target="_blank" rel="noopener noreferrer">
+                  <Download className="h-4 w-4 mr-2" />
+                  Tải xuống PDF
+                </a>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Main Content */}
+        <Card className="mb-6">
+          <CardContent className="py-6">
+            {renderContent(post.content)}
+          </CardContent>
+        </Card>
+
+        {/* Cover Image */}
+        {post.cover_image_url && (
+          <Card className="mb-6">
+            <CardContent className="p-0">
+              <img
+                src={post.cover_image_url}
+                alt={post.title}
+                className="w-full h-auto rounded-lg"
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        <Separator className="my-6" />
+
+        {/* Acknowledgment Section */}
+        {post.requires_acknowledgment && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-lg">Xác nhận đã đọc</CardTitle>
+              <CardDescription>
+                Tài liệu này yêu cầu xác nhận bạn đã đọc và hiểu nội dung
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {!isAuthenticated ? (
+                <Alert>
+                  <AlertDescription>
+                    Vui lòng <Link to="/auth" className="font-semibold underline">đăng nhập</Link> để xác nhận đã đọc tài liệu này.
+                  </AlertDescription>
+                </Alert>
+              ) : hasAcknowledged ? (
+                <Alert className="border-green-500 bg-green-50">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <AlertDescription className="text-green-800">
+                    ✅ Bạn đã xác nhận đọc tài liệu này
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Button
+                  onClick={handleAcknowledge}
+                  disabled={acknowledging}
+                  className="w-full md:w-auto"
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  {acknowledging ? 'Đang xác nhận...' : 'Tôi đã đọc và hiểu'}
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Footer */}
+        <div className="text-center text-sm text-gray-500">
+          <p>Cập nhật lần cuối: {formatDate(post.updated_at)}</p>
+          {post.effective_date && (
+            <p>Có hiệu lực từ: {formatDate(post.effective_date)}</p>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

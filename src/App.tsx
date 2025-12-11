@@ -75,6 +75,11 @@ const InterviewerDashboard = lazy(() => import("./pages/InterviewerDashboard"));
 const CandidateDetailPage = lazy(() => import("./pages/CandidateDetailPage"));
 const EvaluationFormPage = lazy(() => import("./pages/EvaluationFormPage"));
 
+// Company Wiki Portal (public access)
+const WikiList = lazy(() => import("./pages/Wiki/WikiList"));
+const WikiDetail = lazy(() => import("./pages/Wiki/WikiDetail"));
+const WikiAdmin = lazy(() => import("./pages/Wiki/WikiAdmin"));
+
 const queryClient = new QueryClient();
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -296,6 +301,26 @@ const App = () => {
                 />
                 {/* Redirect /permissions to /users for backward compatibility */}
                 <Route path="/permissions" element={<Navigate to="/users" replace />} />
+                
+                {/* ========== COMPANY WIKI PORTAL (PUBLIC ACCESS) ========== */}
+                <Route
+                  path="/wiki"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải Wiki..." />}>
+                      <WikiList />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/wiki/:slug"
+                  element={
+                    <Suspense fallback={<PageLoading message="Đang tải tài liệu..." />}>
+                      <WikiDetail />
+                    </Suspense>
+                  }
+                />
+                {/* ========== END WIKI ROUTES ========== */}
+                
                 <Route
                   path="/email-config"
                   element={
@@ -635,6 +660,20 @@ const App = () => {
                       <AppLayout>
                         <Suspense fallback={<PageLoading message="Đang tải System Administration..." />}>
                           <SystemAdmin />
+                        </Suspense>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
+                
+                {/* Wiki Admin - Protected Route */}
+                <Route
+                  path="/wiki/admin"
+                  element={
+                    <ProtectedRoute adminOnly>
+                      <AppLayout>
+                        <Suspense fallback={<PageLoading message="Đang tải Wiki Admin..." />}>
+                          <WikiAdmin />
                         </Suspense>
                       </AppLayout>
                     </ProtectedRoute>
