@@ -146,7 +146,7 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
           Sửa
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Chỉnh sửa người dùng</DialogTitle>
           <DialogDescription>
@@ -164,6 +164,7 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
                 setFormData({ ...formData, email: e.target.value })
               }
               placeholder="user@example.com"
+              className="min-h-[44px] md:min-h-[40px]"
               required
             />
           </div>
@@ -176,6 +177,7 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
                 setFormData({ ...formData, full_name: e.target.value })
               }
               placeholder="Nguyễn Văn A"
+              className="min-h-[44px] md:min-h-[40px]"
             />
           </div>
           <div className="grid gap-2">
@@ -214,17 +216,22 @@ const EditUserDialog = ({ profile, onUserUpdated }: EditUserDialogProps) => {
             </div>
           </div>
         </form>
-        <DialogFooter className="flex gap-2">
+        <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={sendActivationEmail}
             disabled={loading}
+            className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
           >
             <Mail className="w-4 h-4 mr-2" />
             Gửi email kích hoạt
           </Button>
-          <Button onClick={handleSubmit} disabled={loading}>
+          <Button 
+            onClick={handleSubmit} 
+            disabled={loading}
+            className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+          >
             {loading ? "Đang cập nhật..." : "Cập nhật"}
           </Button>
         </DialogFooter>

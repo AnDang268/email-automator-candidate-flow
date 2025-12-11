@@ -3367,7 +3367,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Gender Options Dialog */}
       <Dialog open={isGenderDialogOpen} onOpenChange={setIsGenderDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedGender ? "Sửa tùy chọn giới tính" : "Thêm tùy chọn giới tính"}
@@ -3385,6 +3385,7 @@ const ImprovedMasterDataManagement = () => {
                 value={genderFormData.code || ""}
                 onChange={(e) => setGenderFormData(prev => ({ ...prev, code: e.target.value }))}
                 placeholder="male, female, other..."
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
             
@@ -3395,6 +3396,7 @@ const ImprovedMasterDataManagement = () => {
                 value={genderFormData.label || ""}
                 onChange={(e) => setGenderFormData(prev => ({ ...prev, label: e.target.value }))}
                 placeholder="Nam, Nữ, Khác..."
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
             
@@ -3438,7 +3440,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Location Options Dialog */}
       <Dialog open={isLocationDialogOpen} onOpenChange={setIsLocationDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedLocation ? "Sửa địa điểm" : "Thêm địa điểm"}
@@ -3456,6 +3458,7 @@ const ImprovedMasterDataManagement = () => {
                 value={locationFormData.code || ""}
                 onChange={(e) => setLocationFormData(prev => ({ ...prev, code: e.target.value }))}
                 placeholder="hanoi, hcm, danang..."
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
             
@@ -3466,6 +3469,7 @@ const ImprovedMasterDataManagement = () => {
                 value={locationFormData.label || ""}
                 onChange={(e) => setLocationFormData(prev => ({ ...prev, label: e.target.value }))}
                 placeholder="Hà Nội, Hồ Chí Minh..."
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
             
@@ -3509,7 +3513,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Candidate Sources Dialog */}
       <Dialog open={isSourceDialogOpen} onOpenChange={setIsSourceDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedSource ? "Sửa nguồn ứng viên" : "Thêm nguồn ứng viên"}
@@ -3526,6 +3530,7 @@ const ImprovedMasterDataManagement = () => {
                 id="source-code"
                 value={sourceFormData.code || ""}
                 onChange={(e) => setSourceFormData(prev => ({ ...prev, code: e.target.value.toUpperCase() }))}
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
             
@@ -3590,7 +3595,7 @@ const ImprovedMasterDataManagement = () => {
 
       {/* Department Dialog */}
       <Dialog open={isDepartmentDialogOpen} onOpenChange={setIsDepartmentDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {selectedDepartment ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới"}
@@ -3608,6 +3613,7 @@ const ImprovedMasterDataManagement = () => {
                 value={departmentFormData.name || ""}
                 onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
                 placeholder="Ví dụ: Sales Department, HR Department..."
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
 

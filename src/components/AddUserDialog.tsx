@@ -182,7 +182,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
           Thêm người dùng
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="max-w-[95vw] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Thêm người dùng mới</DialogTitle>
           <DialogDescription>
@@ -200,6 +200,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
                 setFormData({ ...formData, email: e.target.value })
               }
               placeholder="user@example.com"
+              className="min-h-[44px] md:min-h-[40px]"
               required
             />
           </div>
@@ -212,6 +213,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
                 setFormData({ ...formData, full_name: e.target.value })
               }
               placeholder="Nguyễn Văn A"
+              className="min-h-[44px] md:min-h-[40px]"
             />
           </div>
           <div className="grid gap-2">
@@ -224,6 +226,7 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
                 setFormData({ ...formData, password: e.target.value })
               }
               placeholder="Mật khẩu tạm thời"
+              className="min-h-[44px] md:min-h-[40px]"
               required
             />
           </div>
@@ -247,17 +250,22 @@ const AddUserDialog = ({ onUserAdded }: AddUserDialogProps) => {
             </Select>
           </div>
         </form>
-        <DialogFooter className="flex gap-2">
+        <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={sendActivationEmail}
             disabled={loading || !formData.email}
+            className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
           >
             <Mail className="w-4 h-4 mr-2" />
             Gửi email kích hoạt
           </Button>
-          <Button onClick={handleSubmit} disabled={loading}>
+          <Button 
+            onClick={handleSubmit} 
+            disabled={loading}
+            className="min-h-[44px] md:min-h-[40px] w-full sm:w-auto"
+          >
             {loading ? "Đang tạo..." : "Tạo người dùng"}
           </Button>
         </DialogFooter>

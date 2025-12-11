@@ -48,6 +48,13 @@ interface Company {
   code: string;
 }
 
+interface Position {
+  id: string;
+  position_code: string;
+  position_name: string;
+  department_id: number | null;
+}
+
 export function CreateRoutingTemplateDialog({
   open,
   onOpenChange,
@@ -57,6 +64,7 @@ export function CreateRoutingTemplateDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [positions, setPositions] = useState<Position[]>([]);
 
   // Basic info state
   const [name, setName] = useState('');
@@ -85,6 +93,15 @@ export function CreateRoutingTemplateDialog({
       loadDepartments();
     }
   }, [companyId]);
+
+  // Load positions when department changes
+  useEffect(() => {
+    if (departmentId && departmentId !== '__none__') {
+      loadPositions(parseInt(departmentId));
+    } else {
+      setPositions([]);
+    }
+  }, [departmentId]);
 
   const loadCompanies = async () => {
     try {
@@ -128,6 +145,30 @@ export function CreateRoutingTemplateDialog({
     } catch (error) {
       console.error('Error loading departments:', error);
       toast.error('Không thể tải danh sách phòng ban');
+    }
+  };
+
+  const loadPositions = async (deptId: number) => {
+    try {
+      console.log('[CreateRoutingTemplateDialog] Loading positions for department:', deptId);
+      
+      const { data, error } = await supabase
+        .from('positions')
+        .select('id, position_code, position_name, department_id')
+        .eq('department_id', deptId)
+        .eq('status', 'active')
+        .order('position_name');
+
+      if (error) {
+        console.error('[CreateRoutingTemplateDialog] Error loading positions:', error);
+        throw error;
+      }
+      
+      console.log('[CreateRoutingTemplateDialog] Loaded positions:', data?.length || 0);
+      setPositions(data || []);
+    } catch (error) {
+      console.error('Error loading positions:', error);
+      toast.error('Không thể tải danh sách vị trí');
     }
   };
 
@@ -355,6 +396,54 @@ export function CreateRoutingTemplateDialog({
         <p className="text-xs text-muted-foreground mt-1">
           SQL LIKE pattern để match positions. Sử dụng % làm wildcard
         </p>
+        
+        {/* Debug info */}
+        {departmentId && departmentId !== '__none__' && (
+          <p className="text-xs text-blue-600 mt-1">
+            🔍 Loading positions for department ID: {departmentId} | Found: {positions.length} positions
+          </p>
+        )}
+        
+        {/* Position list from database */}
+        {positions.length > 0 && (
+          <div className="mt-3 p-3 bg-muted rounded-md">
+            <Label className="text-sm font-medium mb-2 block">Vị trí có sẵn trong phòng ban:</Label>
+            <div className="space-y-1 max-h-40 overflow-y-auto">
+              {positions.map((pos) => (
+                <div
+                  key={pos.id}
+                  className="flex items-center gap-2 text-sm hover:bg-background p-1 rounded cursor-pointer transition-colors"
+                  onClick={() => {
+                    // Add position name to pattern
+                    const newPattern = positionPattern
+                      ? `${positionPattern}, %${pos.position_name}%`
+                      : `%${pos.position_name}%`;
+                    setPositionPattern(newPattern);
+                    toast.success(`Đã thêm "${pos.position_name}" vào pattern`);
+                  }}
+                >
+                  <code className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                    {pos.position_code}
+                  </code>
+                  <span className="flex-1">{pos.position_name}</span>
+                  <Plus className="h-3 w-3 text-muted-foreground" />
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              💡 Click vào vị trí để thêm vào pattern
+            </p>
+          </div>
+        )}
+        
+        {/* No positions found message */}
+        {departmentId && departmentId !== '__none__' && positions.length === 0 && (
+          <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+            <p className="text-sm text-yellow-800">
+              ⚠️ Không tìm thấy vị trí nào cho phòng ban này
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -442,8 +531,8 @@ export function CreateRoutingTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-3xl h-[90vh] flex flex-col p-0">
+        <DialogHeader className="px-6 pt-6">
           <DialogTitle>
             Tạo Routing Template Mới
           </DialogTitle>
@@ -455,9 +544,11 @@ export function CreateRoutingTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {step === 'basic' ? renderBasicInfoStep() : renderRoundsStep()}
+        <div className="overflow-y-auto flex-1 min-h-0 px-6">
+          {step === 'basic' ? renderBasicInfoStep() : renderRoundsStep()}
+        </div>
 
-        <DialogFooter className="flex justify-between">
+        <DialogFooter className="flex justify-between px-6 pb-6 flex-shrink-0">
           <div className="flex gap-2">
             {step === 'rounds' && (
               <Button variant="outline" onClick={() => setStep('basic')}>
