@@ -412,13 +412,13 @@ export function EditRoutingTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="basic" className="w-full flex-1 flex flex-col overflow-hidden px-6">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="basic" className="w-full flex-1 min-h-0 flex flex-col overflow-hidden px-6">
+          <TabsList className="grid w-full grid-cols-2 flex-shrink-0">
             <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
             <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto pr-2">
+          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto pr-2 flex-1 min-h-0">
             <div>
               <Label htmlFor="name">Tên Template *</Label>
               <Input
@@ -560,7 +560,7 @@ export function EditRoutingTemplateDialog({
             </Button>
           </TabsContent>
 
-          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto pr-2">
+          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto pr-2 flex-1 min-h-0">
             {isLoadingRounds ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -662,7 +662,7 @@ export function EditRoutingTemplateDialog({
           </TabsContent>
         </Tabs>
 
-        <DialogFooter className="px-6 pb-6">
+        <DialogFooter className="px-6 pb-6 flex-shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Đóng
           </Button>
