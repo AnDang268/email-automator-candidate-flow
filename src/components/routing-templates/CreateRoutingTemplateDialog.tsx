@@ -150,6 +150,8 @@ export function CreateRoutingTemplateDialog({
 
   const loadPositions = async (deptId: number) => {
     try {
+      console.log('[CreateRoutingTemplateDialog] Loading positions for department:', deptId);
+      
       const { data, error } = await supabase
         .from('positions')
         .select('id, position_code, position_name, department_id')
@@ -157,7 +159,12 @@ export function CreateRoutingTemplateDialog({
         .eq('status', 'active')
         .order('position_name');
 
-      if (error) throw error;
+      if (error) {
+        console.error('[CreateRoutingTemplateDialog] Error loading positions:', error);
+        throw error;
+      }
+      
+      console.log('[CreateRoutingTemplateDialog] Loaded positions:', data?.length || 0);
       setPositions(data || []);
     } catch (error) {
       console.error('Error loading positions:', error);
