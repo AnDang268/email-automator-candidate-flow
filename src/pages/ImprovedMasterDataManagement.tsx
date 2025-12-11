@@ -694,9 +694,15 @@ const ImprovedMasterDataManagement = () => {
     try {
       const { data, error } = await supabase
         .from('departments')
-        .select('*')
+        .select(`
+          *,
+          company_info:company_id(
+            id,
+            company_name
+          )
+        `)
         .order('sort_order');
-      
+
       if (error) throw error;
       setDepartments(data || []);
     } catch (error) {
@@ -1435,6 +1441,7 @@ const ImprovedMasterDataManagement = () => {
 
       const departmentData = {
         name: departmentFormData.name.trim(),
+        company_id: departmentFormData.company_id || null,
         is_active: departmentFormData.is_active ?? true,
         sort_order: departmentFormData.sort_order || departments.length + 1
       };
@@ -1505,6 +1512,7 @@ const ImprovedMasterDataManagement = () => {
     setSelectedDepartment(null);
     setDepartmentFormData({
       name: '',
+      company_id: companyInfo && companyInfo.length > 0 ? companyInfo[0].id : '',
       is_active: true,
       sort_order: departments.length + 1
     });
@@ -2983,6 +2991,7 @@ const ImprovedMasterDataManagement = () => {
                         </TableHead>
                         <TableHead>Mã</TableHead>
                         <TableHead>Tên</TableHead>
+                        <TableHead>Công ty</TableHead>
                         <TableHead>Thứ tự</TableHead>
                         <TableHead>Trạng thái</TableHead>
                         <TableHead>Thao tác</TableHead>
@@ -2992,21 +3001,22 @@ const ImprovedMasterDataManagement = () => {
                       {(paginatedDepartments.items || []).map((dept) => (
                         <TableRow key={dept.id}>
                           <TableCell>
-                            <Checkbox 
-                              checked={dept.id !== undefined && selectedDepartments.has(dept.id)} 
+                            <Checkbox
+                              checked={dept.id !== undefined && selectedDepartments.has(dept.id)}
                               onCheckedChange={() => {
                                 if (dept.id === undefined) return;
-                                setSelectedDepartments(prev => { 
-                                  const s = new Set(prev); 
-                                  if (s.has(dept.id!)) s.delete(dept.id!); else s.add(dept.id!); 
-                                  return s; 
+                                setSelectedDepartments(prev => {
+                                  const s = new Set(prev);
+                                  if (s.has(dept.id!)) s.delete(dept.id!); else s.add(dept.id!);
+                                  return s;
                                 });
-                              }} 
-                              aria-label={`Chọn ${dept.name}`} 
+                              }}
+                              aria-label={`Chọn ${dept.name}`}
                             />
                           </TableCell>
                           <TableCell className="font-mono text-sm">{dept.code}</TableCell>
                           <TableCell className="font-medium">{dept.name}</TableCell>
+                          <TableCell>{dept.company_info?.company_name || '-'}</TableCell>
                           <TableCell>{dept.sort_order}</TableCell>
                           <TableCell><Badge variant={dept.is_active ? 'default' : 'secondary'}>{dept.is_active ? 'Hoạt động' : 'Không hoạt động'}</Badge></TableCell>
                           <TableCell>
@@ -3599,6 +3609,25 @@ const ImprovedMasterDataManagement = () => {
                 onChange={(e) => setDepartmentFormData(prev => ({ ...prev, name: e.target.value }))}
                 placeholder="Ví dụ: Sales Department, HR Department..."
               />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="dept-company">Công ty</Label>
+              <Select
+                value={departmentFormData.company_id || ""}
+                onValueChange={(value) => setDepartmentFormData(prev => ({ ...prev, company_id: value }))}
+              >
+                <SelectTrigger id="dept-company">
+                  <SelectValue placeholder="Chọn công ty..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {(companyInfo || []).map((company: any) => (
+                    <SelectItem key={company.id} value={company.id}>
+                      {company.company_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="grid gap-2">
