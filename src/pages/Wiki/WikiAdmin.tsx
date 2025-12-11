@@ -49,8 +49,9 @@ import {
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
-import data from '@emoji-mart/data';
-import Picker from '@emoji-mart/react';
+// TODO: Re-enable after Vercel build cache clears
+// import data from '@emoji-mart/data';
+// import Picker from '@emoji-mart/react';
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
   policy: 'Chính sách',
@@ -433,7 +434,8 @@ export default function WikiAdmin() {
                   >
                     {formData.icon_emoji}
                   </Button>
-                  {showEmojiPicker && (
+                  {/* TODO: Re-enable emoji picker after Vercel build cache clears */}
+                  {/* {showEmojiPicker && (
                     <div className="absolute z-50 top-full mt-2">
                       <Picker
                         data={data}
@@ -441,7 +443,7 @@ export default function WikiAdmin() {
                         theme="light"
                       />
                     </div>
-                  )}
+                  )} */}
                 </div>
               </div>
 
