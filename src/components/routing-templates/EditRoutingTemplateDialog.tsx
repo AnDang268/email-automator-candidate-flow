@@ -404,7 +404,7 @@ export function EditRoutingTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Sửa Routing Template</DialogTitle>
           <DialogDescription>
@@ -412,13 +412,13 @@ export function EditRoutingTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="basic" className="w-full">
+        <Tabs defaultValue="basic" className="w-full flex-1 flex flex-col overflow-hidden">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="basic">Thông tin cơ bản</TabsTrigger>
             <TabsTrigger value="rounds">Vòng phỏng vấn ({rounds.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="basic" className="space-y-4 mt-4">
+          <TabsContent value="basic" className="space-y-4 mt-4 overflow-y-auto data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:flex-1">
             <div>
               <Label htmlFor="name">Tên Template *</Label>
               <Input
@@ -560,7 +560,7 @@ export function EditRoutingTemplateDialog({
             </Button>
           </TabsContent>
 
-          <TabsContent value="rounds" className="space-y-4 mt-4">
+          <TabsContent value="rounds" className="space-y-4 mt-4 overflow-y-auto data-[state=active]:flex data-[state=active]:flex-col data-[state=active]:flex-1">
             {isLoadingRounds ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin" />

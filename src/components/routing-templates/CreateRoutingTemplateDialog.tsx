@@ -531,7 +531,7 @@ export function CreateRoutingTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>
             Tạo Routing Template Mới
@@ -544,7 +544,9 @@ export function CreateRoutingTemplateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {step === 'basic' ? renderBasicInfoStep() : renderRoundsStep()}
+        <div className="overflow-y-auto flex-1">
+          {step === 'basic' ? renderBasicInfoStep() : renderRoundsStep()}
+        </div>
 
         <DialogFooter className="flex justify-between">
           <div className="flex gap-2">
