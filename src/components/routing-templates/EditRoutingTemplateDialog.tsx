@@ -51,6 +51,13 @@ interface Company {
   code: string;
 }
 
+interface Position {
+  id: string;
+  position_code: string;
+  position_name: string;
+  department_id: number | null;
+}
+
 interface InterviewRound {
   id: string;
   stage: string;
@@ -76,6 +83,7 @@ export function EditRoutingTemplateDialog({
   const [isLoadingRounds, setIsLoadingRounds] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [positions, setPositions] = useState<Position[]>([]);
 
   // Basic info state
   const [name, setName] = useState(template.name);
@@ -111,6 +119,15 @@ export function EditRoutingTemplateDialog({
       loadDepartments(companyId);
     }
   }, [companyId, open]);
+
+  // Load positions when department changes
+  useEffect(() => {
+    if (open && departmentId && departmentId !== '__none__') {
+      loadPositions(parseInt(departmentId));
+    } else {
+      setPositions([]);
+    }
+  }, [departmentId, open]);
 
   const loadCompanies = async () => {
     try {
@@ -154,6 +171,23 @@ export function EditRoutingTemplateDialog({
     } catch (error) {
       console.error('Error loading departments:', error);
       toast.error('Không thể tải danh sách phòng ban');
+    }
+  };
+
+  const loadPositions = async (deptId: number) => {
+    try {
+      const { data, error } = await supabase
+        .from('positions')
+        .select('id, position_code, position_name, department_id')
+        .eq('department_id', deptId)
+        .eq('status', 'active')
+        .order('position_name');
+
+      if (error) throw error;
+      setPositions(data || []);
+    } catch (error) {
+      console.error('Error loading positions:', error);
+      toast.error('Không thể tải danh sách vị trí');
     }
   };
 
@@ -454,6 +488,41 @@ export function EditRoutingTemplateDialog({
                 onChange={(e) => setPositionPattern(e.target.value)}
                 placeholder="%marketing%, %manager%"
               />
+              <p className="text-xs text-muted-foreground mt-1">
+                SQL LIKE pattern để match positions. Sử dụng % làm wildcard
+              </p>
+              
+              {/* Position list from database */}
+              {positions.length > 0 && (
+                <div className="mt-3 p-3 bg-muted rounded-md">
+                  <Label className="text-sm font-medium mb-2 block">Vị trí có sẵn trong phòng ban:</Label>
+                  <div className="space-y-1 max-h-40 overflow-y-auto">
+                    {positions.map((pos) => (
+                      <div
+                        key={pos.id}
+                        className="flex items-center gap-2 text-sm hover:bg-background p-1 rounded cursor-pointer transition-colors"
+                        onClick={() => {
+                          // Add position name to pattern
+                          const newPattern = positionPattern
+                            ? `${positionPattern}, %${pos.position_name}%`
+                            : `%${pos.position_name}%`;
+                          setPositionPattern(newPattern);
+                          toast.success(`Đã thêm "${pos.position_name}" vào pattern`);
+                        }}
+                      >
+                        <code className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                          {pos.position_code}
+                        </code>
+                        <span className="flex-1">{pos.position_name}</span>
+                        <Plus className="h-3 w-3 text-muted-foreground" />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    💡 Click vào vị trí để thêm vào pattern
+                  </p>
+                </div>
+              )}
             </div>
 
             <Button onClick={handleUpdateBasicInfo} disabled={isSubmitting}>
