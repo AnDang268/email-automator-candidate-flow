@@ -588,7 +588,7 @@ export default function CandidateSourcesList() {
 
       {/* Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>
               {editingSource ? 'Chỉnh sửa nguồn ứng viên' : 'Thêm nguồn ứng viên mới'}
@@ -609,6 +609,7 @@ export default function CandidateSourcesList() {
                 value={formData.code}
                 onChange={(e) => setFormData(prev => ({ ...prev, code: e.target.value }))}
                 placeholder="linkedin"
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
 
@@ -619,6 +620,7 @@ export default function CandidateSourcesList() {
                 value={formData.name}
                 onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                 placeholder="LinkedIn"
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
 
@@ -629,6 +631,7 @@ export default function CandidateSourcesList() {
                 value={formData.label}
                 onChange={(e) => setFormData(prev => ({ ...prev, label: e.target.value }))}
                 placeholder="Mạng xã hội chuyên nghiệp"
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
 
@@ -640,6 +643,7 @@ export default function CandidateSourcesList() {
                 value={formData.sort_order}
                 onChange={(e) => setFormData(prev => ({ ...prev, sort_order: parseInt(e.target.value) || 0 }))}
                 placeholder="0"
+                className="min-h-[44px] md:min-h-[40px]"
               />
             </div>
 
@@ -653,11 +657,11 @@ export default function CandidateSourcesList() {
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+          <DialogFooter className="flex-col-reverse sm:flex-row">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="min-h-[44px] md:min-h-[40px]">
               Hủy
             </Button>
-            <Button onClick={handleSave}>
+            <Button onClick={handleSave} className="min-h-[44px] md:min-h-[40px]">
               {editingSource ? 'Cập nhật' : 'Tạo mới'}
             </Button>
           </DialogFooter>
