@@ -1,4 +1,6 @@
 {
+  "buildCommand": "npm install --legacy-peer-deps --ignore-scripts && npm run build",
+  "installCommand": "npm install --legacy-peer-deps --ignore-scripts",
   "functions": {
     "api/email.js": {
       "maxDuration": 30
