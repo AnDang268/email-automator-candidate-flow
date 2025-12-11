@@ -501,3 +501,37 @@ textarea:focus:not(:focus-visible),
     max-width: min(900px, 95vw);
   }
 }
+
+/* ============================================================================
+   TABS STYLING - Vercel Standard
+   ============================================================================ */
+
+/* Ensure all tabs have proper sizing and spacing */
+[role="tablist"] {
+  min-height: 44px; /* Touch target minimum on mobile */
+}
+
+[role="tab"] {
+  font-size: 0.875rem; /* 14px mobile */
+  min-height: 44px; /* Touch target minimum */
+  padding: 0.625rem 1rem; /* 10px 16px */
+  transition: all 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (min-width: 640px) {
+  [role="tab"] {
+    font-size: 1rem; /* 16px desktop */
+    min-height: 40px;
+    padding: 0.625rem 1.25rem; /* 10px 20px */
+  }
+}
+
+/* Active tab styling */
+[role="tab"][data-state="active"] {
+  font-weight: 500;
+}
+
+/* Hover effect for tabs */
+[role="tab"]:hover:not([data-state="active"]) {
+  background-color: hsl(var(--muted) / 0.5);
+}
