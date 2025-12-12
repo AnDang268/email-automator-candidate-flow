@@ -229,10 +229,10 @@ export default function WikiList() {
                 📚
               </div>
               <div>
-                <h1 className="text-xl md:text-2xl font-bold text-white flex items-center gap-2">
+                <h1 className="text-xl md:text-2xl font-bold !text-white flex items-center gap-2">
                   Wiki KIEN THANH TIN ✨
                 </h1>
-                <p className="text-sm text-white">Chính sách & Quy định nội bộ</p>
+                <p className="text-sm !text-white">Chính sách & Quy định nội bộ</p>
               </div>
             </div>
             
