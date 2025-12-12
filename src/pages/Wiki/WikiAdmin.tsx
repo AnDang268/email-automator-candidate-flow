@@ -8,7 +8,7 @@
  * - Set publication status
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { wikiPortalService, WikiPost, WikiCategory, CreateWikiPostInput } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -143,6 +143,7 @@ export default function WikiAdmin() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
+  const [attachmentsToDelete, setAttachmentsToDelete] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -150,6 +151,17 @@ export default function WikiAdmin() {
   const [postToDelete, setPostToDelete] = useState<WikiPost | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  // View History Dialog States
+  const [viewHistoryDialogOpen, setViewHistoryDialogOpen] = useState(false);
+  const [viewHistoryPost, setViewHistoryPost] = useState<WikiPost | null>(null);
+  const [viewHistoryData, setViewHistoryData] = useState<Array<{
+    user_id: string;
+    viewed_at: string;
+    email?: string;
+    full_name?: string;
+  }>>([]);
+  const [loadingViewHistory, setLoadingViewHistory] = useState(false);
 
   useEffect(() => {
     loadPosts();
@@ -253,17 +265,17 @@ export default function WikiAdmin() {
   // Get all unique tags
   const allTags = Array.from(new Set(posts.flatMap(p => p.tags || [])));
 
-  // Bulk Selection Handlers
-  const handleSelectAll = () => {
+  // Bulk Selection Handlers - Memoized for performance (INP optimization)
+  const handleSelectAll = useCallback(() => {
     const currentPosts = paginatedPosts();
     if (selectedIds.size === currentPosts.length) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(currentPosts.map(p => p.id)));
     }
-  };
+  }, [selectedIds.size, currentPage, pageSize, filterType, selectedCategory, selectedTag, searchQuery, sortField, sortDirection]);
 
-  const handleSelectToggle = (id: string) => {
+  const handleSelectToggle = useCallback((id: string) => {
     const newSet = new Set(selectedIds);
     if (newSet.has(id)) {
       newSet.delete(id);
@@ -271,7 +283,7 @@ export default function WikiAdmin() {
       newSet.add(id);
     }
     setSelectedIds(newSet);
-  };
+  }, [selectedIds]);
 
   const isProtected = (post: WikiPost) => {
     // Cannot delete featured or important posts via bulk action
@@ -407,6 +419,7 @@ export default function WikiAdmin() {
     setPdfFile(null);
     setCoverImageFile(null);
     setAttachmentFiles([]);
+    setAttachmentsToDelete([]);
     setIsDialogOpen(true);
   };
 
@@ -417,6 +430,7 @@ export default function WikiAdmin() {
     setPdfFile(null);
     setCoverImageFile(null);
     setAttachmentFiles([]);
+    setAttachmentsToDelete([]);
   };
 
   const handleSave = async () => {
@@ -468,8 +482,11 @@ export default function WikiAdmin() {
       }
 
       // Upload attachments if selected
-      let attachmentUrls = editingPost?.attachment_urls || [];
-      let attachmentPaths = editingPost?.attachment_paths || [];
+      let attachmentUrls = (editingPost?.attachment_urls || []).filter(url => !attachmentsToDelete.includes(url));
+      let attachmentPaths = (editingPost?.attachment_paths || []).filter((path, index) => {
+        const url = editingPost?.attachment_urls?.[index];
+        return url && !attachmentsToDelete.includes(url);
+      });
       if (attachmentFiles.length > 0) {
         const uploadResult = await wikiPortalService.uploadAttachments(attachmentFiles, editingPost?.id);
         if (uploadResult.success && uploadResult.data) {
@@ -490,8 +507,9 @@ export default function WikiAdmin() {
         title: formData.title,
         summary: formData.summary || undefined,
         // Store content as JSONB - handle both string and object formats
-        content: typeof formData.content === 'string' 
-          ? { html: formData.content } 
+        // Don't wrap empty content
+        content: typeof formData.content === 'string'
+          ? (formData.content.trim() ? { html: formData.content } : { html: '' })
           : formData.content,
         category: formData.category,
         icon_emoji: formData.icon_emoji,
@@ -540,6 +558,30 @@ export default function WikiAdmin() {
     }
 
     setSaving(false);
+  };
+
+  const handleViewHistory = async (post: WikiPost) => {
+    setViewHistoryPost(post);
+    setViewHistoryDialogOpen(true);
+    setLoadingViewHistory(true);
+
+    const result = await wikiPostViewsService.getPostViewers(post.id);
+    if (result.success && result.data) {
+      setViewHistoryData(result.data);
+    } else {
+      toast({
+        title: "Lỗi",
+        description: result.error || "Không thể tải lịch sử xem",
+        variant: "destructive"
+      });
+      setViewHistoryData([]);
+    }
+    setLoadingViewHistory(false);
+  };
+
+  const handleShowDeleteDialog = (post: WikiPost) => {
+    setPostToDelete(post);
+    setDeleteDialogOpen(true);
   };
 
   const handleDelete = async () => {
@@ -592,6 +634,10 @@ export default function WikiAdmin() {
       icon_emoji: emoji
     });
     setShowEmojiPicker(false);
+  };
+
+  const handleRemoveAttachment = (url: string) => {
+    setAttachmentsToDelete([...attachmentsToDelete, url]);
   };
 
   const handleClearViewHistory = async () => {
@@ -857,6 +903,14 @@ export default function WikiAdmin() {
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => handleViewHistory(post)}
+                    title="Xem ai đã xem"
+                  >
+                    <Eye className="h-4 w-4 text-blue-600" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
                       setPostToDelete(post);
                       setDeleteDialogOpen(true);
@@ -1109,13 +1163,31 @@ export default function WikiAdmin() {
                   </div>
                 )}
                 {editingPost?.attachment_urls && editingPost.attachment_urls.length > 0 && attachmentFiles.length === 0 && (
-                  <div className="mt-2 space-y-1">
+                  <div className="mt-2 space-y-2">
                     <p className="text-xs font-medium text-gray-700">File hiện tại:</p>
-                    {editingPost.attachment_urls.map((url, index) => (
-                      <p key={index} className="text-xs text-gray-600">
-                        • {url.split('/').pop()}
+                    {editingPost.attachment_urls
+                      .filter(url => !attachmentsToDelete.includes(url))
+                      .map((url, index) => (
+                        <div key={index} className="flex items-center justify-between gap-2 p-2 bg-gray-50 rounded">
+                          <p className="text-xs text-gray-600 flex-1 truncate">
+                            • {url.split('/').pop()}
+                          </p>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRemoveAttachment(url)}
+                            className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ))}
+                    {attachmentsToDelete.length > 0 && (
+                      <p className="text-xs text-red-600">
+                        {attachmentsToDelete.length} file sẽ bị xóa khi lưu
                       </p>
-                    ))}
+                    )}
                   </div>
                 )}
               </div>
@@ -1241,6 +1313,67 @@ export default function WikiAdmin() {
               </Button>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* View History Dialog */}
+      <Dialog open={viewHistoryDialogOpen} onOpenChange={setViewHistoryDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[600px] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Lịch sử xem - {viewHistoryPost?.title}</DialogTitle>
+            <DialogDescription>
+              Danh sách người đã xem tài liệu này
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {loadingViewHistory && (
+              <div className="text-center py-8 text-gray-500">
+                Đang tải...
+              </div>
+            )}
+
+            {!loadingViewHistory && viewHistoryData.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                <EyeOff className="h-12 w-12 mx-auto mb-3 text-gray-400" />
+                <p>Chưa có ai xem tài liệu này</p>
+              </div>
+            )}
+
+            {!loadingViewHistory && viewHistoryData.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-4 py-2 bg-gray-50 rounded font-medium text-sm">
+                  <span>Người xem</span>
+                  <span>Thời gian</span>
+                </div>
+                {viewHistoryData.map((view, index) => (
+                  <div 
+                    key={`${view.user_id}-${index}`}
+                    className="flex items-center justify-between px-4 py-3 border rounded hover:bg-gray-50"
+                  >
+                    <div>
+                      <p className="font-medium">{view.full_name || 'Không rõ'}</p>
+                      <p className="text-sm text-gray-500">{view.email || view.user_id}</p>
+                    </div>
+                    <p className="text-sm text-gray-600">
+                      {new Date(view.viewed_at).toLocaleString('vi-VN')}
+                    </p>
+                  </div>
+                ))}
+                <div className="mt-4 pt-4 border-t">
+                  <p className="text-sm text-gray-600">
+                    Tổng số lượt xem: <span className="font-medium">{viewHistoryData.length}</span>
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewHistoryDialogOpen(false)}>
+              Đóng
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

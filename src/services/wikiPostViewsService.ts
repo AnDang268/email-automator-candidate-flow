@@ -46,6 +46,7 @@ export class WikiPostViewsService extends BaseService {
         }
 
         // Insert or update view record (upsert)
+        // Use constraint name instead of column names
         const { error } = await supabase
           .from('wiki_post_views')
           .upsert({
@@ -53,7 +54,7 @@ export class WikiPostViewsService extends BaseService {
             user_id: user.id,
             viewed_at: new Date().toISOString()
           }, {
-            onConflict: 'post_id,user_id',
+            onConflict: 'unique_user_post_view',
             ignoreDuplicates: false // Update viewed_at if already exists
           });
 
@@ -156,6 +157,45 @@ export class WikiPostViewsService extends BaseService {
         return count || 0;
       },
       'getPostViewCount',
+      { postId }
+    );
+  }
+
+  /**
+   * Get list of users who viewed a post
+   */
+  async getPostViewers(postId: string): Promise<ServiceResult<Array<{
+    user_id: string;
+    viewed_at: string;
+    email?: string;
+    full_name?: string;
+  }>>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('wiki_post_views')
+          .select(`
+            user_id,
+            viewed_at,
+            profiles:user_id (
+              email,
+              full_name
+            )
+          `)
+          .eq('post_id', postId)
+          .order('viewed_at', { ascending: false });
+
+        if (error) throw error;
+
+        // Flatten profiles data
+        return (data || []).map((view: any) => ({
+          user_id: view.user_id,
+          viewed_at: view.viewed_at,
+          email: view.profiles?.email,
+          full_name: view.profiles?.full_name
+        }));
+      },
+      'getPostViewers',
       { postId }
     );
   }
