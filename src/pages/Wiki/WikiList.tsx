@@ -238,10 +238,10 @@ export default function WikiList() {
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="flex-1">
-              <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-2 md:gap-3 drop-shadow-md">
+              <h1 className="text-2xl md:text-3xl font-bold !text-white flex items-center gap-2 md:gap-3 drop-shadow-md">
                 📚 Wiki Kiên Thành Tín
               </h1>
-              <p className="text-sm md:text-base text-brand-red-100 mt-1">
+              <p className="text-sm md:text-base !text-white/80 mt-1">
                 Chính sách, quy định và tài liệu quan trọng ✨
               </p>
             </div>
