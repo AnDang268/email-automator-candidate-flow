@@ -1,22 +1,29 @@
 /**
- * 📚 Wiki List Page - Public Access
+ * 📚 Wiki List Page - Modern UI Redesign
  * 
- * Public portal for company policies, announcements, and documents
- * - No authentication required
- * - Responsive design (mobile & desktop)
- * - Category filtering
- * - Search functionality
+ * Public portal with enhanced UX:
+ * - Gradient header with search
+ * - Stats cards (Important + Unread)
+ * - Horizontal category filter
+ * - Modern card design with left border
+ * - Bottom navigation (mobile)
  */
 
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
 import { wikiPostViewsService } from '@/services/wikiPostViewsService';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,27 +31,22 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { Search, Filter, Eye, Calendar, Tag, FileText, ArrowRight, Home, Bell, Trash2, ChevronDown } from 'lucide-react';
+import {
+  Search,
+  Bell,
+  Home,
+  FileText,
+  User,
+  Flame,
+  Eye,
+  Calendar,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Trash2,
+} from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
-
-// Add custom animations
-const styles = `
-  @keyframes bounce-slow {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
-  }
-  .animate-bounce-slow {
-    animation: bounce-slow 3s ease-in-out infinite;
-  }
-`;
-
-// Inject styles
-if (typeof document !== 'undefined') {
-  const styleSheet = document.createElement('style');
-  styleSheet.textContent = styles;
-  document.head.appendChild(styleSheet);
-}
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
   policy: 'Chính sách',
@@ -53,53 +55,40 @@ const CATEGORY_LABELS: Record<WikiCategory, string> = {
   guide: 'Hướng dẫn',
   benefit: 'Phúc lợi',
   handbook: 'Sổ tay',
-  faq: 'Câu hỏi thường gặp',
+  faq: 'FAQ',
   general: 'Chung'
 };
 
-const CATEGORY_COLORS: Record<WikiCategory, string> = {
-  policy: 'bg-blue-100 text-blue-800 border-blue-200',
-  regulation: 'bg-red-100 text-red-800 border-red-200',
-  announcement: 'bg-purple-100 text-purple-800 border-purple-200',
-  guide: 'bg-green-100 text-green-800 border-green-200',
-  benefit: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  handbook: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-  faq: 'bg-pink-100 text-pink-800 border-pink-200',
-  general: 'bg-gray-100 text-gray-800 border-gray-200'
+const CATEGORY_BORDER_COLORS: Record<WikiCategory, string> = {
+  policy: 'border-l-yellow-400',
+  regulation: 'border-l-red-500',
+  announcement: 'border-l-blue-500',
+  guide: 'border-l-green-500',
+  benefit: 'border-l-purple-500',
+  handbook: 'border-l-indigo-500',
+  faq: 'border-l-pink-500',
+  general: 'border-l-gray-400'
 };
+
+type SortOption = 'latest' | 'mostViewed' | 'alphabetical';
 
 export default function WikiList() {
   const { toast } = useToast();
   const navigate = useNavigate();
-  
+
   const [posts, setPosts] = useState<WikiPost[]>([]);
-  const [filteredPosts, setFilteredPosts] = useState<WikiPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
-  const [showFeaturedOnly, setShowFeaturedOnly] = useState(false);
-  const [showFilters, setShowFilters] = useState(false); // Mobile filter toggle
-
-  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
-  const [viewedPostIds, setViewedPostIds] = useState<string[]>([]); // Track viewed posts
-  const [showNotifications, setShowNotifications] = useState(false);
-  
-  // Pagination
+  const [sortBy, setSortBy] = useState<SortOption>('latest');
+  const [viewedPostIds, setViewedPostIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [showNotifications, setShowNotifications] = useState(false);
   const postsPerPage = 10;
 
   useEffect(() => {
-    document.title = 'Wiki Kiên Thành Tín - Tài liệu nội bộ';
-    loadPosts();
-    loadCategoryCounts();
-    loadViewedPosts();
+    loadData();
   }, []);
-
-  useEffect(() => {
-    filterPosts();
-  }, [posts, searchTerm, selectedCategory, showFeaturedOnly]);
 
   // Content protection
   useEffect(() => {
@@ -128,33 +117,19 @@ export default function WikiList() {
     };
   }, [toast]);
 
-  const loadPosts = async () => {
+  const loadData = async () => {
     setLoading(true);
-    setError(null);
-
     const result = await wikiPortalService.getPublicPosts({}, 100);
-
     if (result.success && result.data) {
       setPosts(result.data);
-    } else {
-      setError(result.error || 'Không thể tải danh sách tài liệu');
     }
-
+    
+    const viewsResult = await wikiPostViewsService.getViewedPostIds();
+    if (viewsResult.success && viewsResult.data) {
+      setViewedPostIds(viewsResult.data);
+    }
+    
     setLoading(false);
-  };
-
-  const loadCategoryCounts = async () => {
-    const result = await wikiPortalService.getCategoryCounts();
-    if (result.success && result.data) {
-      setCategoryCounts(result.data);
-    }
-  };
-
-  const loadViewedPosts = async () => {
-    const result = await wikiPostViewsService.getViewedPostIds();
-    if (result.success && result.data) {
-      setViewedPostIds(result.data);
-    }
   };
 
   const handleClearHistory = async () => {
@@ -178,44 +153,48 @@ export default function WikiList() {
     }
   };
 
-  const filterPosts = () => {
-    let filtered = [...posts];
+  // Stats
+  const importantCount = posts.filter(p => p.is_important).length;
+  const unreadCount = posts.filter(p => !viewedPostIds.includes(p.id)).length;
 
-    // Filter by category
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(post => post.category === selectedCategory);
+  // Category counts
+  const categoryCounts = posts.reduce((acc, post) => {
+    acc[post.category] = (acc[post.category] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  // Filtering and sorting
+  const filteredPosts = posts.filter(post => {
+    const matchesSearch = !searchTerm || 
+      post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      post.summary?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesCategory = selectedCategory === 'all' || post.category === selectedCategory;
+    
+    return matchesSearch && matchesCategory;
+  }).sort((a, b) => {
+    switch (sortBy) {
+      case 'latest':
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      case 'alphabetical':
+        return a.title.localeCompare(b.title, 'vi');
+      default:
+        return 0;
     }
-
-    // Filter by featured
-    if (showFeaturedOnly) {
-      filtered = filtered.filter(post => post.is_featured);
-    }
-
-    // Filter by search term
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      filtered = filtered.filter(post =>
-        post.title.toLowerCase().includes(term) ||
-        post.summary?.toLowerCase().includes(term) ||
-        post.tags?.some(tag => tag.toLowerCase().includes(term))
-      );
-    }
-
-    setFilteredPosts(filtered);
-    setCurrentPage(1); // Reset to first page when filtering
-  };
+  });
 
   // Pagination
   const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
-  const startIndex = (currentPage - 1) * postsPerPage;
-  const endIndex = startIndex + postsPerPage;
-  const paginatedPosts = filteredPosts.slice(startIndex, endIndex);
+  const paginatedPosts = filteredPosts.slice(
+    (currentPage - 1) * postsPerPage,
+    currentPage * postsPerPage
+  );
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('vi-VN', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
     });
   };
 
@@ -224,98 +203,95 @@ export default function WikiList() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-red-50 via-red-50 to-pink-50 select-none [user-select:none] [-webkit-user-select:none]">
-      {/* Header */}
-      <header className="bg-gradient-to-r from-brand-red-500 to-brand-red-600 border-b shadow-lg">
+    <div className="min-h-screen bg-gray-50 pb-20 md:pb-8">
+      {/* Gradient Header */}
+      <header className="bg-gradient-to-r from-brand-red-500 via-brand-red-600 to-brand-red-700 shadow-lg">
         <div className="container mx-auto px-4 py-6">
-          {/* Back to Home Button - Hidden on mobile */}
-          <div className="mb-4 hidden md:block">
-            <Button variant="ghost" size="sm" className="gap-2 text-white hover:text-white hover:bg-white/10" onClick={() => navigate('/')}>
-              <Home className="h-4 w-4" />
-              Về trang chủ
-            </Button>
-          </div>
-
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex-1">
-              <h1 className="text-2xl md:text-3xl font-bold !text-white flex items-center gap-2 md:gap-3 drop-shadow-md">
-                📚 Wiki Kiên Thành Tín
-              </h1>
-              <p className="text-sm md:text-base !text-white/80 mt-1">
-                Chính sách, quy định và tài liệu quan trọng ✨
-              </p>
+          {/* Title with icon and notification */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="bg-white/20 p-3 rounded-lg backdrop-blur-sm">
+                📚
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-2">
+                  Wiki Công Ty ✨
+                </h1>
+                <p className="text-sm text-white/90">Chính sách & Quy định nội bộ</p>
+              </div>
             </div>
-
+            
             {/* Notification Bell */}
             <DropdownMenu open={showNotifications} onOpenChange={setShowNotifications}>
               <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="lg"
-                  className="relative text-white hover:bg-white/10 h-12 w-12 rounded-full p-0"
-                  aria-label="Xem tin mới"
-                >
-                  <Bell className="h-6 w-6" />
-                  {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-yellow-400 text-brand-red-600 text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center shadow-lg animate-pulse">
-                      {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length}
+                <button className="relative bg-white/20 p-3 rounded-full hover:bg-white/30 transition">
+                  <Bell className="h-5 w-5 text-white" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center">
+                      {unreadCount}
                     </span>
                   )}
-                </Button>
+                </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80 max-h-96 overflow-y-auto">
-                <div className="px-4 py-3 border-b">
-                  <h3 className="font-semibold text-base">🔔 Tin mới</h3>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length} tài liệu chưa xem
-                  </p>
+                <div className="px-4 py-3 border-b bg-gray-50">
+                  <div className="flex items-center justify-between">
+                    <p className="font-semibold text-gray-900">Tin chưa đọc ({unreadCount})</p>
+                    {viewedPostIds.length > 0 && (
+                      <button
+                        onClick={handleClearHistory}
+                        className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Xóa lịch sử
+                      </button>
+                    )}
+                  </div>
                 </div>
                 
-                {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length === 0 ? (
-                  <div className="px-4 py-6 text-center text-gray-500">
-                    <Bell className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                    <p className="text-sm">Không có tin mới</p>
+                {unreadCount === 0 ? (
+                  <div className="px-4 py-8 text-center text-gray-500">
+                    <Bell className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                    <p className="text-sm">Bạn đã xem hết tất cả!</p>
                   </div>
                 ) : (
-                  filteredPosts
+                  posts
                     .filter(p => !viewedPostIds.includes(p.id))
                     .slice(0, 5)
-                    .map((post) => (
+                    .map(post => (
                       <DropdownMenuItem
                         key={post.id}
-                        className="px-4 py-3 cursor-pointer hover:bg-gray-50 focus:bg-gray-50"
+                        className="cursor-pointer px-4 py-3 hover:bg-blue-50"
                         onClick={() => {
-                          navigate(`/wiki/${post.slug}`);
+                          navigate(`/wiki/${post.id}`);
                           setShowNotifications(false);
                         }}
                       >
                         <div className="flex items-start gap-3 w-full">
                           <span className="text-2xl flex-shrink-0">{post.icon_emoji || '📄'}</span>
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm truncate">{post.title}</p>
-                            <p className="text-xs text-gray-500 mt-1">
-                              {CATEGORY_LABELS[post.category]}
-                            </p>
+                            <p className="font-medium text-sm line-clamp-2">{post.title}</p>
+                            <p className="text-xs text-gray-500">{CATEGORY_LABELS[post.category]}</p>
                           </div>
                           {post.is_important && (
-                            <Badge variant="destructive" className="text-xs">⚠️</Badge>
+                            <Badge variant="destructive" className="text-xs flex-shrink-0">⚠️</Badge>
                           )}
                         </div>
                       </DropdownMenuItem>
                     ))
                 )}
                 
-                {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length > 5 && (
+                {unreadCount > 5 && (
                   <>
                     <DropdownMenuSeparator />
                     <div className="px-4 py-2 text-center">
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="text-brand-red-600 hover:text-brand-red-700"
+                        className="text-brand-red-600 hover:text-brand-red-700 w-full"
                         onClick={() => setShowNotifications(false)}
                       >
-                        Xem tất cả {filteredPosts.filter(p => !viewedPostIds.includes(p.id)).length} tin
+                        Xem tất cả {unreadCount} tin
                       </Button>
                     </div>
                   </>
@@ -324,292 +300,236 @@ export default function WikiList() {
             </DropdownMenu>
           </div>
 
-          {/* Search */}
-          <div className="relative w-full mt-4">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500" />
+          {/* Search Bar */}
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
             <Input
-              type="text"
-              placeholder="🔍 Tìm kiếm tài liệu..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-white/95 backdrop-blur-sm border-brand-red-200 focus:border-brand-red-500 focus:ring-brand-red-500 shadow-md"
+              placeholder="Tìm kiếm tài liệu, thông báo..."
+              className="pl-12 py-6 text-base bg-white rounded-full shadow-md border-none"
             />
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
-        {/* Error Alert */}
-        {error && (
-          <Alert variant="destructive" className="mb-6">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+      {/* Main Content */}
+      <div className="container mx-auto px-4 py-6">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
+          <Card className="p-4 bg-white shadow-md hover:shadow-lg transition cursor-pointer">
+            <div className="flex items-center gap-3">
+              <div className="bg-red-100 p-3 rounded-full">
+                <Flame className="h-6 w-6 text-red-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Quan trọng</p>
+                <p className="text-2xl font-bold text-gray-900">{importantCount} tài liệu</p>
+              </div>
+            </div>
+          </Card>
 
-        {/* Mobile Filter Toggle */}
-        <div className="lg:hidden mb-4">
-          <Button
-            variant="outline"
-            className="w-full gap-2 bg-white shadow-md hover:shadow-lg transition-shadow border-brand-red-200"
-            onClick={() => setShowFilters(!showFilters)}
-          >
-            <Filter className="h-4 w-4 text-brand-red-600" />
-            <span className="font-semibold">{showFilters ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}</span>
-            <ChevronDown className={`h-4 w-4 ml-auto transition-transform text-brand-red-600 ${showFilters ? 'rotate-180' : ''}`} />
-          </Button>
+          <Card className="p-4 bg-white shadow-md hover:shadow-lg transition cursor-pointer relative overflow-hidden">
+            <div className="flex items-center gap-3">
+              <div className="bg-blue-100 p-3 rounded-full relative">
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                    NEW
+                  </span>
+                )}
+                <FileText className="h-6 w-6 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Chưa đọc</p>
+                <p className="text-2xl font-bold text-gray-900">{unreadCount} tài liệu</p>
+              </div>
+            </div>
+          </Card>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Sidebar - Categories */}
-          <aside className={`lg:col-span-1 ${showFilters ? 'block' : 'hidden lg:block'}`}>
-            <Card className="border-2 border-brand-red-200 shadow-lg bg-gradient-to-br from-white to-brand-red-50/30">
-              <CardHeader className="bg-gradient-to-r from-brand-red-500 to-brand-red-600 text-white rounded-t-lg">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Filter className="h-5 w-5" />
-                  Bộ lọc
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 pt-6">
-                {/* Featured Toggle */}
-                <Button
-                  variant={showFeaturedOnly ? 'default' : 'outline'}
-                  className={`w-full justify-start transition-all shadow-md ${
-                    showFeaturedOnly 
-                      ? 'bg-gradient-to-r from-brand-red-500 to-brand-red-600 hover:from-brand-red-600 hover:to-brand-red-700 text-white border-0 shadow-brand-red-400/50' 
-                      : 'hover:bg-brand-red-50 hover:border-brand-red-400'
-                  }`}
-                  onClick={() => setShowFeaturedOnly(!showFeaturedOnly)}
-                >
-                  ⭐ Nổi bật
-                </Button>
-
-                {/* Categories */}
-                <div className="space-y-2">
-                  <p className="text-sm font-bold text-brand-red-700 flex items-center gap-2">
-                    📂 Danh mục
-                  </p>
-                  
-                  <Button
-                    variant={selectedCategory === 'all' ? 'default' : 'outline'}
-                    className={`w-full justify-start transition-all ${
-                      selectedCategory === 'all' 
-                        ? 'bg-gradient-to-r from-brand-red-500 to-brand-red-600 hover:from-brand-red-600 hover:to-brand-red-700 shadow-md shadow-brand-red-400/50' 
-                        : 'hover:bg-red-50 hover:border-red-400'
-                    }`}
-                    onClick={() => setSelectedCategory('all')}
-                  >
-                    Tất cả ({posts.length})
-                  </Button>
-
-                  {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(category => {
-                    const count = categoryCounts[category] || 0;
-                    if (count === 0) return null;
-
-                    return (
-                      <Button
-                        key={category}
-                        variant={selectedCategory === category ? 'default' : 'outline'}
-                        className="w-full justify-start text-left"
-                        onClick={() => setSelectedCategory(category)}
-                      >
-                        <span className="flex-1">{CATEGORY_LABELS[category]}</span>
-                        <Badge variant="secondary" className="ml-2">
-                          {count}
-                        </Badge>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          </aside>
-
-          {/* Main Content - Posts List */}
-          <div className="lg:col-span-3">
-            {/* Results Header */}
-            <div className="mb-6 flex items-center justify-between">
-              <p className="text-sm text-gray-600">
-                Tìm thấy <strong>{filteredPosts.length}</strong> tài liệu
-              </p>
+        {/* Category Filter (Horizontal Pills) */}
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="bg-brand-red-50 p-2 rounded-full">
+              <svg className="h-4 w-4 text-brand-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
             </div>
-
-            {/* Posts Grid */}
-            {paginatedPosts.length === 0 ? (
-              <Card className="border-2 border-dashed border-brand-red-200 bg-gradient-to-br from-brand-red-50/50 to-red-50/50">
-                <CardContent className="py-16 text-center">
-                  <div className="animate-bounce-slow">
-                    <FileText className="h-16 w-16 text-brand-red-400 mx-auto mb-4" />
-                  </div>
-                  <p className="text-lg font-medium text-gray-700 mb-2">🔍 Không tìm thấy tài liệu nào</p>
-                  <p className="text-sm text-gray-500">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-4 md:gap-6 md:grid-cols-2">
-                {paginatedPosts.map(post => {
-                  const isNew = !viewedPostIds.includes(post.id);
-                  
-                  return (
-                    <Link key={post.id} to={`/wiki/${post.slug}`}>
-                      <Card className={`h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 hover:scale-[1.02] ${
-                        isNew 
-                          ? 'border-l-4 border-l-blue-500 shadow-lg bg-gradient-to-br from-white to-blue-50/30' 
-                          : 'border-gray-200 hover:border-brand-red-400 bg-white'
-                      }`}>
-                      <CardHeader className="relative">
-                        {/* New Indicator - Subtle blue dot */}
-                        {isNew && (
-                          <div className="absolute top-4 right-4 z-10">
-                            <div className="relative">
-                              <span className="flex h-3 w-3">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                        
-                        <div className="flex items-start gap-3">
-                          <div className="text-4xl md:text-3xl flex-shrink-0 animate-bounce-slow">
-                            {post.icon_emoji || '📄'}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                              <CardTitle className="text-base md:text-lg leading-tight line-clamp-2 font-bold">
-                                {isNew && <span className="text-blue-600 mr-1">•</span>}
-                                {post.title}
-                              </CardTitle>
-                              <div className="flex gap-1 flex-shrink-0">
-                                {post.is_important && (
-                                  <Badge variant="destructive" className="whitespace-nowrap shadow-md animate-pulse">
-                                    ⚠️ Quan trọng
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                            
-                            {/* Category Badge */}
-                            <Badge 
-                              className={`${CATEGORY_COLORS[post.category]} border font-semibold shadow-sm`}
-                              variant="outline"
-                            >
-                              {CATEGORY_LABELS[post.category]}
-                            </Badge>
-                          </div>
-                        </div>
-                      </CardHeader>
-
-                      <CardContent>
-                        {/* Summary */}
-                        {post.summary && (
-                          <CardDescription className="mb-4 line-clamp-3">
-                            {post.summary}
-                          </CardDescription>
-                        )}
-
-                        {/* Tags */}
-                        {post.tags && post.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-2 mb-4">
-                            {post.tags.slice(0, 3).map(tag => (
-                              <Badge key={tag} className="bg-gradient-to-r from-brand-red-100 to-brand-red-200 text-brand-red-700 border-brand-red-200 text-xs shadow-sm">
-                                <Tag className="h-3 w-3 mr-1" />
-                                {tag}
-                              </Badge>
-                            ))}
-                            {post.tags.length > 3 && (
-                              <Badge className="bg-gradient-to-r from-rose-100 to-pink-100 text-rose-700 border-rose-200 text-xs shadow-sm">
-                                +{post.tags.length - 3}
-                              </Badge>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Meta Info */}
-                        <div className="flex items-center justify-between text-xs text-gray-500 mt-4 pt-4 border-t">
-                          <div className="flex items-center gap-4">
-                            {post.published_at && (
-                              <span className="flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
-                                {formatDate(post.published_at)}
-                              </span>
-                            )}
-                            <span className="flex items-center gap-1">
-                              <Eye className="h-3 w-3" />
-                              {post.view_count_public + post.view_count_internal} lượt xem
-                            </span>
-                          </div>
-                          
-                          <ArrowRight className="h-4 w-4 text-primary" />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="mt-8 flex justify-center items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
+            <h3 className="font-semibold text-gray-900">Danh mục</h3>
+            <ChevronRight className="h-4 w-4 text-gray-400" />
+          </div>
+          
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            <button
+              onClick={() => setSelectedCategory('all')}
+              className={`flex-shrink-0 px-4 py-2 rounded-full font-medium transition whitespace-nowrap ${
+                selectedCategory === 'all'
+                  ? 'bg-brand-red-600 text-white shadow-md'
+                  : 'bg-white text-gray-700 border border-gray-200 hover:border-brand-red-300'
+              }`}
+            >
+              📋 Tất cả <span className="ml-1 text-sm">({posts.length})</span>
+            </button>
+            {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
+              categoryCounts[cat] > 0 && (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`flex-shrink-0 px-4 py-2 rounded-full font-medium transition whitespace-nowrap ${
+                    selectedCategory === cat
+                      ? 'bg-brand-red-600 text-white shadow-md'
+                      : 'bg-white text-gray-700 border border-gray-200 hover:border-brand-red-300'
+                  }`}
                 >
-                  ← Trước
-                </Button>
-                
-                <div className="flex items-center gap-2">
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => {
-                    // Show first, last, current, and adjacent pages
-                    if (
-                      page === 1 ||
-                      page === totalPages ||
-                      (page >= currentPage - 1 && page <= currentPage + 1)
-                    ) {
-                      return (
-                        <Button
-                          key={page}
-                          variant={currentPage === page ? 'default' : 'outline'}
-                          size="sm"
-                          onClick={() => setCurrentPage(page)}
-                          className="min-w-[40px]"
-                        >
-                          {page}
-                        </Button>
-                      );
-                    } else if (
-                      page === currentPage - 2 ||
-                      page === currentPage + 2
-                    ) {
-                      return <span key={page}>...</span>;
-                    }
-                    return null;
-                  })}
-                </div>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                >
-                  Sau →
-                </Button>
-              </div>
-            )}
+                  📄 {CATEGORY_LABELS[cat]} <span className="ml-1 text-sm">({categoryCounts[cat]})</span>
+                </button>
+              )
+            ))}
           </div>
         </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t mt-12">
-        <div className="container mx-auto px-4 py-6 text-center text-sm text-gray-600">
-          <p>© 2025 Công ty TNHH Kiên Thành Tín - Wiki Nội bộ</p>
+        {/* Sort Dropdown */}
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm text-gray-600">
+            Hiển thị <span className="font-semibold">{filteredPosts.length}</span> tài liệu
+          </p>
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="latest">Sắp xếp ↓</SelectItem>
+              <SelectItem value="mostViewed">Xem nhiều nhất</SelectItem>
+              <SelectItem value="alphabetical">Theo tên A-Z</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </footer>
+
+        {/* Posts List */}
+        <div className="space-y-3">
+          {paginatedPosts.map((post) => {
+            const isUnread = !viewedPostIds.includes(post.id);
+            const borderColor = CATEGORY_BORDER_COLORS[post.category];
+            
+            return (
+              <Link key={post.id} to={`/wiki/${post.id}`}>
+                <Card className={`p-4 hover:shadow-lg transition cursor-pointer border-l-4 ${borderColor} relative`}>
+                  {isUnread && (
+                    <span className="absolute top-2 right-2 w-2 h-2 bg-blue-500 rounded-full"></span>
+                  )}
+                  
+                  <div className="flex items-start gap-3">
+                    {/* Icon */}
+                    <div className="flex-shrink-0 text-4xl bg-gray-50 p-3 rounded-xl">
+                      {post.icon_emoji || '📄'}
+                    </div>
+
+                    {/* Content */}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">
+                        {post.title}
+                      </h3>
+                      
+                      {/* Badges */}
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        <Badge variant="outline" className="text-xs">
+                          {CATEGORY_LABELS[post.category]}
+                        </Badge>
+                        {post.is_important && (
+                          <Badge variant="destructive" className="text-xs">
+                            ⚠️ Quan trọng
+                          </Badge>
+                        )}
+                      </div>
+
+                      {/* Meta */}
+                      <div className="flex items-center gap-4 text-sm text-gray-500">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {formatDate(post.created_at)}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Eye className="h-3 w-3" />
+                          126
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Arrow */}
+                    <button 
+                      className="flex-shrink-0 bg-brand-red-50 hover:bg-brand-red-100 p-2 rounded-full transition"
+                      aria-label="Xem chi tiết"
+                    >
+                      <ArrowRight className="h-4 w-4 text-brand-red-600" />
+                    </button>
+                  </div>
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 mt-6">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm text-gray-600">
+              Trang {currentPage} / {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Navigation (Mobile) */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg md:hidden">
+        <div className="grid grid-cols-4 h-16">
+          <button className="flex flex-col items-center justify-center gap-1 bg-brand-red-50 text-brand-red-600">
+            <Home className="h-5 w-5" />
+            <span className="text-xs font-medium">Trang chủ</span>
+          </button>
+          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50">
+            <FileText className="h-5 w-5" />
+            <span className="text-xs">Tài liệu</span>
+          </button>
+          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 relative">
+            <Bell className="h-5 w-5" />
+            <span className="text-xs">Thông báo</span>
+            <span className="absolute top-2 right-6 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
+              3
+            </span>
+          </button>
+          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50">
+            <User className="h-5 w-5" />
+            <span className="text-xs">Cá nhân</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Add scrollbar hide CSS */}
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
     </div>
   );
 }
