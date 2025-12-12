@@ -533,9 +533,11 @@ export default function WikiList() {
           <button 
             onClick={() => {
               setSelectedCategory('all');
+              setSearchTerm('');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50"
+            title="Xem tất cả tài liệu"
           >
             <FileText className="h-5 w-5" />
             <span className="text-xs">Tài liệu</span>
@@ -543,6 +545,7 @@ export default function WikiList() {
           <button 
             onClick={() => setShowNotifications(!showNotifications)}
             className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 relative"
+            title="Xem thông báo mới"
           >
             <Bell className="h-5 w-5" />
             <span className="text-xs">Thông báo</span>
@@ -553,8 +556,9 @@ export default function WikiList() {
             )}
           </button>
           <button 
-            onClick={() => navigate('/profile')}
+            onClick={() => navigate('/dashboard')}
             className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50"
+            title="Về trang chính"
           >
             <User className="h-5 w-5" />
             <span className="text-xs">Cá nhân</span>
