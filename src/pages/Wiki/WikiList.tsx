@@ -185,9 +185,6 @@ export default function WikiList() {
   const endIndex = startIndex + postsPerPage;
   const paginatedPosts = filteredPosts.slice(startIndex, endIndex);
 
-    setFilteredPosts(filtered);
-  };
-
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('vi-VN', {
       year: 'numeric',
@@ -234,7 +231,6 @@ export default function WikiList() {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
             />
-            </div>
           </div>
         </div>
       </header>
@@ -338,8 +334,8 @@ export default function WikiList() {
                   const isNew = !viewedPostIds.includes(post.id);
                   
                   return (
-                  <Link key={post.id} to={`/wiki/${post.slug}`}>
-                    <Card className="h-full hover:shadow-lg transition-shadow duration-200 cursor-pointer border-2 hover:border-primary">
+                    <Link key={post.id} to={`/wiki/${post.slug}`}>
+                      <Card className="h-full hover:shadow-lg transition-shadow duration-200 cursor-pointer border-2 hover:border-primary">
                       <CardHeader>
                         <div className="flex items-start gap-3">
                           <div className="text-3xl flex-shrink-0">
@@ -421,7 +417,7 @@ export default function WikiList() {
                       </CardContent>
                     </Card>
                   </Link>
-                );
+                  );
                 })}
               </div>
             )}
