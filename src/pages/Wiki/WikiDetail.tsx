@@ -380,6 +380,51 @@ export default function WikiDetail() {
           </Card>
         )}
 
+        {/* Attachments */}
+        {post.attachment_urls && post.attachment_urls.length > 0 && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                File đính kèm
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {post.attachment_urls.map((url, index) => {
+                  const fileName = url.split('/').pop() || `File ${index + 1}`;
+                  const fileExt = fileName.split('.').pop()?.toLowerCase() || '';
+                  const isExcel = ['xlsx', 'xls', 'csv'].includes(fileExt);
+                  const isWord = ['docx', 'doc'].includes(fileExt);
+                  const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(fileExt);
+                  
+                  return (
+                    <a
+                      key={index}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                        {isExcel && <span className="text-2xl">📊</span>}
+                        {isWord && <span className="text-2xl">📝</span>}
+                        {isImage && <span className="text-2xl">🖼️</span>}
+                        {!isExcel && !isWord && !isImage && <FileText className="h-5 w-5 text-blue-600" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 truncate">{fileName}</p>
+                        <p className="text-sm text-gray-500 uppercase">{fileExt}</p>
+                      </div>
+                      <Badge variant="outline" className="flex-shrink-0">Tải xuống</Badge>
+                    </a>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Main Content */}
         <Card className="mb-6">
           <CardContent className="py-6">

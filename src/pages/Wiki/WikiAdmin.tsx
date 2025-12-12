@@ -110,6 +110,7 @@ export default function WikiAdmin() {
   
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -160,6 +161,7 @@ export default function WikiAdmin() {
     }
     setPdfFile(null);
     setCoverImageFile(null);
+    setAttachmentFiles([]);
     setIsDialogOpen(true);
   };
 
@@ -169,6 +171,7 @@ export default function WikiAdmin() {
     setFormData(INITIAL_FORM_DATA);
     setPdfFile(null);
     setCoverImageFile(null);
+    setAttachmentFiles([]);
   };
 
   const handleSave = async () => {
@@ -219,6 +222,24 @@ export default function WikiAdmin() {
         }
       }
 
+      // Upload attachments if selected
+      let attachmentUrls = editingPost?.attachment_urls || [];
+      let attachmentPaths = editingPost?.attachment_paths || [];
+      if (attachmentFiles.length > 0) {
+        const uploadResult = await wikiPortalService.uploadAttachments(attachmentFiles, editingPost?.id);
+        if (uploadResult.success && uploadResult.data) {
+          attachmentUrls = [...attachmentUrls, ...uploadResult.data.urls];
+          attachmentPaths = [...attachmentPaths, ...uploadResult.data.paths];
+        } else {
+          toast({
+            title: "Lỗi upload file đính kèm",
+            description: uploadResult.error,
+            variant: "destructive"
+          });
+          // Continue anyway - attachments are optional
+        }
+      }
+
       // Prepare post data
       const postData: CreateWikiPostInput = {
         title: formData.title,
@@ -235,6 +256,8 @@ export default function WikiAdmin() {
         expiry_date: formData.expiry_date || undefined,
         pdf_url: pdfUrl,
         cover_image_url: coverImageUrl,
+        attachment_urls: attachmentUrls.length > 0 ? attachmentUrls : undefined,
+        attachment_paths: attachmentPaths.length > 0 ? attachmentPaths : undefined,
         published_at: formData.is_public ? new Date().toISOString() : undefined
       };
 
@@ -562,6 +585,43 @@ export default function WikiAdmin() {
                   <p className="text-xs text-gray-500 mt-1">
                     Đã có ảnh bìa (thay thế bằng cách chọn file mới)
                   </p>
+                )}
+              </div>
+
+              {/* Attachments */}
+              <div>
+                <Label htmlFor="attachments">File đính kèm (Excel, Word, v.v.)</Label>
+                <Input
+                  id="attachments"
+                  type="file"
+                  multiple
+                  accept=".xlsx,.xls,.csv,.doc,.docx,.pdf,.zip,.rar"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []);
+                    setAttachmentFiles(files);
+                  }}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Có thể chọn nhiều file (Excel, Word, PDF, ZIP, v.v.)
+                </p>
+                {attachmentFiles.length > 0 && (
+                  <div className="mt-2 space-y-1">
+                    {attachmentFiles.map((file, index) => (
+                      <p key={index} className="text-xs text-gray-600">
+                        ✓ {file.name} ({(file.size / 1024).toFixed(1)} KB)
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {editingPost?.attachment_urls && editingPost.attachment_urls.length > 0 && attachmentFiles.length === 0 && (
+                  <div className="mt-2 space-y-1">
+                    <p className="text-xs font-medium text-gray-700">File hiện tại:</p>
+                    {editingPost.attachment_urls.map((url, index) => (
+                      <p key={index} className="text-xs text-gray-600">
+                        • {url.split('/').pop()}
+                      </p>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>

@@ -86,6 +86,8 @@ export interface CreateWikiPostInput {
   pdf_url?: string;
   cover_image_url?: string;
   published_at?: string;
+  attachment_urls?: string[];
+  attachment_paths?: string[];
 }
 
 export interface WikiPostFilters {
@@ -412,6 +414,59 @@ export class WikiPortalService extends BaseService {
       },
       'uploadCoverImage',
       { fileName: file.name }
+    );
+  }
+
+  /**
+   * Upload multiple attachments
+   */
+  async uploadAttachments(
+    files: File[],
+    postId?: string
+  ): Promise<ServiceResult<{ urls: string[]; paths: string[] }>> {
+    return this.execute(
+      async () => {
+        const uploadedUrls: string[] = [];
+        const uploadedPaths: string[] = [];
+
+        for (const file of files) {
+          const timestamp = Date.now();
+          const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+          const fileName = postId
+            ? `${postId}/attachment_${timestamp}_${sanitizedName}`
+            : `attachments/${timestamp}_${sanitizedName}`;
+
+          const { data, error } = await supabase.storage
+            .from(this.STORAGE_BUCKET)
+            .upload(fileName, file, {
+              cacheControl: '3600',
+              upsert: false
+            });
+
+          if (error) {
+            logger.warn(`Failed to upload ${file.name}`, 'WikiPortalService', { error: error.message });
+            continue; // Skip failed uploads
+          }
+
+          const { data: { publicUrl } } = supabase.storage
+            .from(this.STORAGE_BUCKET)
+            .getPublicUrl(fileName);
+
+          uploadedUrls.push(publicUrl);
+          uploadedPaths.push(fileName);
+        }
+
+        if (uploadedUrls.length === 0) {
+          throw new Error('All attachment uploads failed');
+        }
+
+        return {
+          urls: uploadedUrls,
+          paths: uploadedPaths
+        };
+      },
+      'uploadAttachments',
+      { fileCount: files.length }
     );
   }
 
