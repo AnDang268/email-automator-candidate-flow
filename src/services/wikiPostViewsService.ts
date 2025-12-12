@@ -159,6 +159,45 @@ export class WikiPostViewsService extends BaseService {
       { postId }
     );
   }
+
+  /**
+   * Get list of users who viewed a post
+   */
+  async getPostViewers(postId: string): Promise<ServiceResult<Array<{
+    user_id: string;
+    viewed_at: string;
+    email?: string;
+    full_name?: string;
+  }>>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('wiki_post_views')
+          .select(`
+            user_id,
+            viewed_at,
+            profiles:user_id (
+              email,
+              full_name
+            )
+          `)
+          .eq('post_id', postId)
+          .order('viewed_at', { ascending: false });
+
+        if (error) throw error;
+
+        // Flatten profiles data
+        return (data || []).map((view: any) => ({
+          user_id: view.user_id,
+          viewed_at: view.viewed_at,
+          email: view.profiles?.email,
+          full_name: view.profiles?.full_name
+        }));
+      },
+      'getPostViewers',
+      { postId }
+    );
+  }
 }
 
 export const wikiPostViewsService = WikiPostViewsService.getInstance();
