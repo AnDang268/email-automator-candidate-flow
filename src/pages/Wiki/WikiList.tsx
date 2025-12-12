@@ -278,7 +278,7 @@ export default function WikiList() {
                         key={post.id}
                         className="cursor-pointer px-4 py-3 hover:bg-blue-50"
                         onClick={() => {
-                          navigate(`/wiki/${post.id}`);
+                          navigate(`/wiki/${post.slug}`);
                           setShowNotifications(false);
                         }}
                       >
@@ -427,7 +427,7 @@ export default function WikiList() {
             const borderColor = CATEGORY_BORDER_COLORS[post.category];
             
             return (
-              <Link key={post.id} to={`/wiki/${post.id}`}>
+              <Link key={post.id} to={`/wiki/${post.slug}`}>
                 <Card className={`p-4 hover:shadow-lg transition cursor-pointer border-l-4 ${borderColor} relative`}>
                   {isUnread && (
                     <span className="absolute top-2 right-2 w-2 h-2 bg-blue-500 rounded-full"></span>

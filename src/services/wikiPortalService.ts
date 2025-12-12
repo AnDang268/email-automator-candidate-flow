@@ -167,6 +167,48 @@ export class WikiPortalService extends BaseService {
   }
 
   /**
+   * Get wiki post by ID (PUBLIC ACCESS)
+   */
+  async getPostById(id: string): Promise<ServiceResult<WikiPost>> {
+    return this.execute(
+      async () => {
+        const { data, error } = await supabase
+          .from('company_wiki_posts')
+          .select('*')
+          .eq('id', id)
+          .eq('is_public', true)
+          .not('published_at', 'is', null)
+          .single();
+
+        if (error) {
+          if (error.code === 'PGRST116') {
+            throw new Error('Không tìm thấy tài liệu này hoặc chưa được công khai');
+          }
+          throw error;
+        }
+
+        // Increment view count
+        const { data: { user } } = await supabase.auth.getUser();
+        const isAuthenticated = !!user;
+
+        await supabase.rpc('increment_wiki_view_count', {
+          p_post_id: data.id,
+          p_is_authenticated: isAuthenticated
+        });
+
+        logger.info('Fetched wiki post by ID', 'WikiPortalService', {
+          postId: data.id,
+          isAuthenticated
+        });
+
+        return data as WikiPost;
+      },
+      'getPostById',
+      { id }
+    );
+  }
+
+  /**
    * Get wiki post by slug (PUBLIC ACCESS)
    */
   async getPostBySlug(slug: string): Promise<ServiceResult<WikiPost>> {

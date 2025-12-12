@@ -131,11 +131,16 @@ export default function WikiDetail() {
     setIsAuthenticated(!!session);
   };
 
-  const loadPost = async (postSlug: string) => {
+  const loadPost = async (identifier: string) => {
     setLoading(true);
     setError(null);
 
-    const result = await wikiPortalService.getPostBySlug(postSlug);
+    // Check if identifier is UUID (ID) or text (slug)
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+    
+    const result = isUUID 
+      ? await wikiPortalService.getPostById(identifier)
+      : await wikiPortalService.getPostBySlug(identifier);
 
     if (result.success && result.data) {
       setPost(result.data);
