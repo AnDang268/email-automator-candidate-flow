@@ -229,10 +229,10 @@ export default function WikiList() {
                 📚
               </div>
               <div>
-                <h1 className="text-xl md:text-2xl font-bold text-white flex items-center gap-2">
+                <h1 className="text-xl md:text-2xl font-bold !text-white flex items-center gap-2" style={{ color: '#ffffff' }}>
                   Wiki KIEN THANH TIN ✨
                 </h1>
-                <p className="text-sm text-white">Chính sách & Quy định nội bộ</p>
+                <p className="text-sm !text-white" style={{ color: '#ffffff' }}>Chính sách & Quy định nội bộ</p>
               </div>
             </div>
             
@@ -278,7 +278,8 @@ export default function WikiList() {
                         key={post.id}
                         className="cursor-pointer px-4 py-3 hover:bg-blue-50"
                         onClick={() => {
-                          navigate(`/wiki/${post.slug}`);
+                          const urlParam = post.slug || post.id;
+                          navigate(`/wiki/${urlParam}`);
                           setShowNotifications(false);
                         }}
                       >
@@ -425,9 +426,10 @@ export default function WikiList() {
           {paginatedPosts.map((post) => {
             const isUnread = !viewedPostIds.includes(post.id);
             const borderColor = CATEGORY_BORDER_COLORS[post.category];
+            const urlParam = post.slug || post.id; // Fallback to ID if slug missing
             
             return (
-              <Link key={post.id} to={`/wiki/${post.slug}`}>
+              <Link key={post.id} to={`/wiki/${urlParam}`}>
                 <Card className={`p-4 hover:shadow-lg transition cursor-pointer border-l-4 ${borderColor} relative`}>
                   {isUnread && (
                     <span className="absolute top-2 right-2 w-2 h-2 bg-blue-500 rounded-full"></span>
@@ -513,22 +515,39 @@ export default function WikiList() {
       {/* Bottom Navigation (Mobile) */}
       <nav className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg md:hidden">
         <div className="grid grid-cols-4 h-16">
-          <button className="flex flex-col items-center justify-center gap-1 bg-brand-red-50 text-brand-red-600">
+          <button 
+            onClick={() => navigate('/wiki')}
+            className="flex flex-col items-center justify-center gap-1 bg-brand-red-50 text-brand-red-600"
+          >
             <Home className="h-5 w-5" />
             <span className="text-xs font-medium">Trang chủ</span>
           </button>
-          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50">
+          <button 
+            onClick={() => {
+              setSelectedCategory('all');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50"
+          >
             <FileText className="h-5 w-5" />
             <span className="text-xs">Tài liệu</span>
           </button>
-          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 relative">
+          <button 
+            onClick={() => setShowNotifications(!showNotifications)}
+            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 relative"
+          >
             <Bell className="h-5 w-5" />
             <span className="text-xs">Thông báo</span>
-            <span className="absolute top-2 right-6 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
-              3
-            </span>
+            {unreadCount > 0 && (
+              <span className="absolute top-2 right-6 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
-          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50">
+          <button 
+            onClick={() => navigate('/profile')}
+            className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50"
+          >
             <User className="h-5 w-5" />
             <span className="text-xs">Cá nhân</span>
           </button>
