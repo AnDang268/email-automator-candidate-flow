@@ -119,14 +119,30 @@ export default function WikiList() {
 
   const loadData = async () => {
     setLoading(true);
-    const result = await wikiPortalService.getPublicPosts({}, 100);
-    if (result.success && result.data) {
-      setPosts(result.data);
-    }
-    
-    const viewsResult = await wikiPostViewsService.getViewedPostIds();
-    if (viewsResult.success && viewsResult.data) {
-      setViewedPostIds(viewsResult.data);
+    try {
+      const result = await wikiPortalService.getPublicPosts({}, 100);
+      if (result.success && result.data) {
+        setPosts(result.data);
+      } else {
+        console.error('Failed to load posts:', result.error);
+        toast({
+          title: "Lỗi tải dữ liệu",
+          description: result.error || "Không thể tải danh sách tài liệu",
+          variant: "destructive"
+        });
+      }
+      
+      const viewsResult = await wikiPostViewsService.getViewedPostIds();
+      if (viewsResult.success && viewsResult.data) {
+        setViewedPostIds(viewsResult.data);
+      }
+    } catch (error) {
+      console.error('Error loading data:', error);
+      toast({
+        title: "Lỗi",
+        description: "Có lỗi xảy ra khi tải dữ liệu",
+        variant: "destructive"
+      });
     }
     
     setLoading(false);
