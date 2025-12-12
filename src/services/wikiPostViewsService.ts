@@ -172,28 +172,53 @@ export class WikiPostViewsService extends BaseService {
   }>>> {
     return this.execute(
       async () => {
-        const { data, error } = await supabase
+        // Get view records
+        const { data: views, error: viewsError } = await supabase
           .from('wiki_post_views')
-          .select(`
-            user_id,
-            viewed_at,
-            profiles:user_id (
-              email,
-              full_name
-            )
-          `)
+          .select('user_id, viewed_at')
           .eq('post_id', postId)
           .order('viewed_at', { ascending: false });
 
-        if (error) throw error;
+        if (viewsError) throw viewsError;
+        if (!views || views.length === 0) return [];
 
-        // Flatten profiles data
-        return (data || []).map((view: any) => ({
-          user_id: view.user_id,
-          viewed_at: view.viewed_at,
-          email: view.profiles?.email,
-          full_name: view.profiles?.full_name
-        }));
+        // Get unique user IDs
+        const userIds = [...new Set(views.map(v => v.user_id).filter(Boolean))];
+        
+        if (userIds.length === 0) return [];
+
+        // Fetch user profiles separately
+        const { data: profiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, email, full_name')
+          .in('id', userIds);
+
+        if (profilesError) {
+          // If profiles fetch fails, return views without profile data
+          console.warn('Failed to fetch profiles:', profilesError);
+          return views.map(view => ({
+            user_id: view.user_id,
+            viewed_at: view.viewed_at,
+            email: undefined,
+            full_name: undefined
+          }));
+        }
+
+        // Create profile lookup map
+        const profileMap = new Map(
+          (profiles || []).map(p => [p.id, p])
+        );
+
+        // Merge view data with profile data
+        return views.map(view => {
+          const profile = view.user_id ? profileMap.get(view.user_id) : null;
+          return {
+            user_id: view.user_id,
+            viewed_at: view.viewed_at,
+            email: profile?.email,
+            full_name: profile?.full_name
+          };
+        });
       },
       'getPostViewers',
       { postId }
