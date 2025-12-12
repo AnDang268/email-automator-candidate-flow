@@ -144,6 +144,8 @@ export default function WikiAdmin() {
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
   const [attachmentsToDelete, setAttachmentsToDelete] = useState<string[]>([]);
+  const [deletePdf, setDeletePdf] = useState(false);
+  const [deleteCoverImage, setDeleteCoverImage] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -420,6 +422,8 @@ export default function WikiAdmin() {
     setCoverImageFile(null);
     setAttachmentFiles([]);
     setAttachmentsToDelete([]);
+    setDeletePdf(false);
+    setDeleteCoverImage(false);
     setIsDialogOpen(true);
   };
 
@@ -431,6 +435,8 @@ export default function WikiAdmin() {
     setCoverImageFile(null);
     setAttachmentFiles([]);
     setAttachmentsToDelete([]);
+    setDeletePdf(false);
+    setDeleteCoverImage(false);
   };
 
   const handleSave = async () => {
@@ -447,9 +453,11 @@ export default function WikiAdmin() {
     setSaving(true);
 
     try {
-      // Upload PDF if selected
+      // Upload PDF if selected OR handle deletion
       let pdfUrl = editingPost?.pdf_url;
-      if (pdfFile) {
+      if (deletePdf) {
+        pdfUrl = undefined; // Clear PDF
+      } else if (pdfFile) {
         const uploadResult = await wikiPortalService.uploadPDF(pdfFile, editingPost?.id);
         if (uploadResult.success && uploadResult.data) {
           pdfUrl = uploadResult.data.url;
@@ -464,9 +472,11 @@ export default function WikiAdmin() {
         }
       }
 
-      // Upload cover image if selected
+      // Upload cover image if selected OR handle deletion
       let coverImageUrl = editingPost?.cover_image_url;
-      if (coverImageFile) {
+      if (deleteCoverImage) {
+        coverImageUrl = undefined; // Clear cover image
+      } else if (coverImageFile) {
         const uploadResult = await wikiPortalService.uploadCoverImage(coverImageFile, editingPost?.id);
         if (uploadResult.success && uploadResult.data) {
           coverImageUrl = uploadResult.data.url;
@@ -1114,11 +1124,38 @@ export default function WikiAdmin() {
                   type="file"
                   accept=".pdf"
                   onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
+                  disabled={deletePdf}
                 />
-                {editingPost?.pdf_url && !pdfFile && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    Đã có PDF (thay thế bằng cách chọn file mới)
-                  </p>
+                {editingPost?.pdf_url && !pdfFile && !deletePdf && (
+                  <div className="mt-2 p-2 bg-gray-50 rounded flex items-center justify-between">
+                    <p className="text-xs text-gray-600 flex-1 truncate">
+                      📄 {editingPost.pdf_url.split('/').pop()}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeletePdf(true)}
+                      className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      title="Xóa PDF"
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                )}
+                {deletePdf && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <p className="text-xs text-red-600">PDF sẽ bị xóa khi lưu</p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeletePdf(false)}
+                      className="text-xs text-blue-600 hover:text-blue-700"
+                    >
+                      Hoàn tác
+                    </Button>
+                  </div>
                 )}
               </div>
 
@@ -1129,11 +1166,43 @@ export default function WikiAdmin() {
                   type="file"
                   accept="image/*"
                   onChange={(e) => setCoverImageFile(e.target.files?.[0] || null)}
+                  disabled={deleteCoverImage}
                 />
-                {editingPost?.cover_image_url && !coverImageFile && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    Đã có ảnh bìa (thay thế bằng cách chọn file mới)
-                  </p>
+                {editingPost?.cover_image_url && !coverImageFile && !deleteCoverImage && (
+                  <div className="mt-2 space-y-2">
+                    <img 
+                      src={editingPost.cover_image_url} 
+                      alt="Cover" 
+                      className="w-full h-32 object-cover rounded border"
+                    />
+                    <div className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                      <p className="text-xs text-gray-600">Ảnh bìa hiện tại</p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteCoverImage(true)}
+                        className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        title="Xóa ảnh bìa"
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {deleteCoverImage && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <p className="text-xs text-red-600">Ảnh bìa sẽ bị xóa khi lưu</p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDeleteCoverImage(false)}
+                      className="text-xs text-blue-600 hover:text-blue-700"
+                    >
+                      Hoàn tác
+                    </Button>
+                  </div>
                 )}
               </div>
 
