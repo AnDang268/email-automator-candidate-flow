@@ -310,7 +310,12 @@ export default function WikiDetail() {
       htmlContent = content;
     } else if (content?.html) {
       // JSONB object with html field
-      htmlContent = content.html;
+      // Handle nested {html: {html: ...}} from old buggy saves
+      let innerContent = content.html;
+      while (typeof innerContent === 'object' && innerContent?.html) {
+        innerContent = innerContent.html;
+      }
+      htmlContent = typeof innerContent === 'string' ? innerContent : '';
     } else if (content?.type === 'doc' && content?.content) {
       // TipTap/ProseMirror JSON format
       htmlContent = parseTipTapContent(content.content);
