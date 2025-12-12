@@ -517,9 +517,9 @@ export default function WikiAdmin() {
         title: formData.title,
         summary: formData.summary || undefined,
         // Store content as JSONB - handle both string and object formats
-        // Don't wrap empty content
+        // Accept content even if only contains images (no text)
         content: typeof formData.content === 'string'
-          ? (formData.content.trim() ? { html: formData.content } : { html: '' })
+          ? { html: formData.content }
           : formData.content,
         category: formData.category,
         icon_emoji: formData.icon_emoji,
