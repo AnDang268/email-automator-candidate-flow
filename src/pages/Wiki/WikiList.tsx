@@ -222,7 +222,7 @@ export default function WikiList() {
         <div className="container mx-auto px-4 py-6">
           {/* Back to Home Button - Hidden on mobile */}
           <div className="mb-4 hidden md:block">
-            <Button variant="ghost" size="sm" className="gap-2" onClick={() => navigate('/')}>
+            <Button variant="ghost" size="sm" className="gap-2 text-white hover:text-white hover:bg-white/10" onClick={() => navigate('/')}>
               <Home className="h-4 w-4" />
               Về trang chủ
             </Button>

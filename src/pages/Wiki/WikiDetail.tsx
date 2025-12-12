@@ -215,12 +215,14 @@ export default function WikiDetail() {
   };
 
   const renderContent = (content: any) => {
-    // Assuming content is stored as JSONB with HTML string
+    // Parse content based on storage format
     let htmlContent = '';
     
     if (typeof content === 'string') {
+      // Plain HTML string
       htmlContent = content;
     } else if (content?.html) {
+      // JSONB object with html field
       htmlContent = content.html;
     } else if (content?.blocks) {
       // Handle block-based content (like Editor.js)
@@ -236,6 +238,20 @@ export default function WikiDetail() {
         }
         return '';
       }).join('');
+    } else if (typeof content === 'object') {
+      // Fallback: Try to stringify and show debug info
+      console.warn('Unknown content format:', content);
+      htmlContent = `<div class="text-red-600">⚠️ Content format error. Content: ${JSON.stringify(content)}</div>`;
+    }
+
+    // Handle empty content
+    if (!htmlContent || htmlContent.trim() === '') {
+      return (
+        <div className="text-center py-12 text-gray-500">
+          <AlertCircle className="h-12 w-12 mx-auto mb-4 text-yellow-500" />
+          <p>Nội dung trống hoặc chưa được nhập.</p>
+        </div>
+      );
     }
 
     // Sanitize HTML to prevent XSS
