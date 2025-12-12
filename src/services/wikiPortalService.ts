@@ -83,6 +83,9 @@ export interface CreateWikiPostInput {
   expiry_date?: string;
   allow_download?: boolean;
   require_acknowledge?: boolean;
+  pdf_url?: string;
+  cover_image_url?: string;
+  published_at?: string;
 }
 
 export interface WikiPostFilters {

@@ -75,7 +75,7 @@ interface FormData {
   is_public: boolean;
   is_featured: boolean;
   is_important: boolean;
-  requires_acknowledgment: boolean;
+  require_acknowledge: boolean;
   effective_date: string;
   expiry_date: string;
 }
@@ -90,7 +90,7 @@ const INITIAL_FORM_DATA: FormData = {
   is_public: false,
   is_featured: false,
   is_important: false,
-  requires_acknowledgment: false,
+  require_acknowledge: false,
   effective_date: '',
   expiry_date: ''
 };
@@ -149,7 +149,7 @@ export default function WikiAdmin() {
         is_public: post.is_public,
         is_featured: post.is_featured,
         is_important: post.is_important,
-        requires_acknowledgment: post.requires_acknowledgment,
+        require_acknowledge: post.require_acknowledge,
         effective_date: post.effective_date || '',
         expiry_date: post.expiry_date || ''
       });
@@ -229,7 +229,7 @@ export default function WikiAdmin() {
         is_public: formData.is_public,
         is_featured: formData.is_featured,
         is_important: formData.is_important,
-        requires_acknowledgment: formData.requires_acknowledgment,
+        require_acknowledge: formData.require_acknowledge,
         effective_date: formData.effective_date || undefined,
         expiry_date: formData.expiry_date || undefined,
         pdf_url: pdfUrl,
@@ -623,8 +623,8 @@ export default function WikiAdmin() {
                 <Label htmlFor="requiresAck">Yêu cầu xác nhận đã đọc</Label>
                 <Switch
                   id="requiresAck"
-                  checked={formData.requires_acknowledgment}
-                  onCheckedChange={(checked) => setFormData({ ...formData, requires_acknowledgment: checked })}
+                  checked={formData.require_acknowledge}
+                  onCheckedChange={(checked) => setFormData({ ...formData, require_acknowledge: checked })}
                 />
               </div>
             </div>
