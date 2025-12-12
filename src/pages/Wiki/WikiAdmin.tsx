@@ -1225,18 +1225,23 @@ export default function WikiAdmin() {
                 <p className="text-xs text-gray-500 mt-1">
                   Có thể chọn nhiều file (Excel, Word, PDF, ZIP, v.v.)
                 </p>
+                
+                {/* New files to upload */}
                 {attachmentFiles.length > 0 && (
                   <div className="mt-2 space-y-1">
+                    <p className="text-xs font-medium text-gray-700">File mới sẽ upload:</p>
                     {attachmentFiles.map((file, index) => (
-                      <p key={index} className="text-xs text-gray-600">
+                      <p key={index} className="text-xs text-green-600">
                         ✓ {file.name} ({(file.size / 1024).toFixed(1)} KB)
                       </p>
                     ))}
                   </div>
                 )}
-                {editingPost?.attachment_urls && editingPost.attachment_urls.length > 0 && attachmentFiles.length === 0 && (
+                
+                {/* Existing files */}
+                {editingPost?.attachment_urls && editingPost.attachment_urls.length > 0 && (
                   <div className="mt-2 space-y-2">
-                    <p className="text-xs font-medium text-gray-700">File hiện tại:</p>
+                    <p className="text-xs font-medium text-gray-700">File đính kèm hiện tại:</p>
                     {editingPost.attachment_urls
                       .filter(url => !attachmentsToDelete.includes(url))
                       .map((url, index) => (
@@ -1250,15 +1255,27 @@ export default function WikiAdmin() {
                             size="sm"
                             onClick={() => handleRemoveAttachment(url)}
                             className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                            title="Xóa file này"
                           >
                             <X className="h-3 w-3" />
                           </Button>
                         </div>
                       ))}
                     {attachmentsToDelete.length > 0 && (
-                      <p className="text-xs text-red-600">
-                        {attachmentsToDelete.length} file sẽ bị xóa khi lưu
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs text-red-600">
+                          {attachmentsToDelete.length} file sẽ bị xóa khi lưu
+                        </p>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setAttachmentsToDelete([])}
+                          className="text-xs text-blue-600 hover:text-blue-700"
+                        >
+                          Hoàn tác tất cả
+                        </Button>
+                      </div>
                     )}
                   </div>
                 )}
