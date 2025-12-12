@@ -214,6 +214,93 @@ export default function WikiDetail() {
     });
   };
 
+  // Parse TipTap/ProseMirror JSON to HTML
+  const parseTipTapContent = (nodes: any[]): string => {
+    return nodes.map((node: any) => {
+      switch (node.type) {
+        case 'paragraph':
+          return `<p>${parseInlineContent(node.content)}</p>`;
+        
+        case 'heading':
+          const level = node.attrs?.level || 1;
+          return `<h${level}>${parseInlineContent(node.content)}</h${level}>`;
+        
+        case 'bulletList':
+          return `<ul>${parseTipTapContent(node.content)}</ul>`;
+        
+        case 'orderedList':
+          return `<ol>${parseTipTapContent(node.content)}</ol>`;
+        
+        case 'listItem':
+          return `<li>${parseTipTapContent(node.content)}</li>`;
+        
+        case 'codeBlock':
+          const code = parseInlineContent(node.content);
+          return `<pre><code>${code}</code></pre>`;
+        
+        case 'blockquote':
+          return `<blockquote>${parseTipTapContent(node.content)}</blockquote>`;
+        
+        case 'hardBreak':
+          return '<br>';
+        
+        case 'horizontalRule':
+          return '<hr>';
+        
+        case 'image':
+          const src = node.attrs?.src || '';
+          const alt = node.attrs?.alt || '';
+          return `<img src="${src}" alt="${alt}" />`;
+        
+        default:
+          return '';
+      }
+    }).join('');
+  };
+
+  // Parse inline content (text with marks)
+  const parseInlineContent = (content: any[]): string => {
+    if (!content || !Array.isArray(content)) return '';
+    
+    return content.map((node: any) => {
+      if (node.type === 'text') {
+        let text = node.text || '';
+        
+        // Apply marks (bold, italic, etc.)
+        if (node.marks && Array.isArray(node.marks)) {
+          node.marks.forEach((mark: any) => {
+            switch (mark.type) {
+              case 'bold':
+                text = `<strong>${text}</strong>`;
+                break;
+              case 'italic':
+                text = `<em>${text}</em>`;
+                break;
+              case 'code':
+                text = `<code>${text}</code>`;
+                break;
+              case 'link':
+                const href = mark.attrs?.href || '#';
+                text = `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+                break;
+              case 'strike':
+                text = `<s>${text}</s>`;
+                break;
+              case 'underline':
+                text = `<u>${text}</u>`;
+                break;
+            }
+          });
+        }
+        
+        return text;
+      } else if (node.type === 'hardBreak') {
+        return '<br>';
+      }
+      return '';
+    }).join('');
+  };
+
   const renderContent = (content: any) => {
     // Parse content based on storage format
     let htmlContent = '';
@@ -224,6 +311,9 @@ export default function WikiDetail() {
     } else if (content?.html) {
       // JSONB object with html field
       htmlContent = content.html;
+    } else if (content?.type === 'doc' && content?.content) {
+      // TipTap/ProseMirror JSON format
+      htmlContent = parseTipTapContent(content.content);
     } else if (content?.blocks) {
       // Handle block-based content (like Editor.js)
       htmlContent = content.blocks.map((block: any) => {
