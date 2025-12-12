@@ -46,7 +46,14 @@ import {
   EyeOff,
   Save,
   X,
-  AlertCircle
+  AlertCircle,
+  Search,
+  Filter,
+  CheckCircle,
+  XCircle,
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
@@ -101,12 +108,31 @@ const INITIAL_FORM_DATA: FormData = {
   expiry_date: ''
 };
 
+type FilterType = 'all' | 'public' | 'draft' | 'featured' | 'important';
+type SortField = 'created_at' | 'title' | 'category' | 'updated_at';
+type SortDirection = 'asc' | 'desc';
+
 export default function WikiAdmin() {
   const { toast } = useToast();
 
   const [posts, setPosts] = useState<WikiPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Filter & Sort States
+  const [filterType, setFilterType] = useState<FilterType>('all');
+  const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
+  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortField, setSortField] = useState<SortField>('created_at');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+  // Pagination States
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  // Bulk Selection States
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<WikiPost | null>(null);
@@ -123,6 +149,7 @@ export default function WikiAdmin() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [postToDelete, setPostToDelete] = useState<WikiPost | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   useEffect(() => {
     loadPosts();
@@ -133,7 +160,7 @@ export default function WikiAdmin() {
     setError(null);
 
     // Admin should see ALL posts (including drafts)
-    const result = await wikiPortalService.getAllPosts(100);
+    const result = await wikiPortalService.getAllPosts(1000); // Increase limit
 
     if (result.success && result.data) {
       setPosts(result.data);
@@ -142,6 +169,218 @@ export default function WikiAdmin() {
     }
 
     setLoading(false);
+  };
+
+  // Filter & Sort Logic
+  const filteredAndSortedPosts = () => {
+    let filtered = [...posts];
+
+    // Apply filter type
+    if (filterType === 'public') {
+      filtered = filtered.filter(p => p.is_public);
+    } else if (filterType === 'draft') {
+      filtered = filtered.filter(p => !p.is_public);
+    } else if (filterType === 'featured') {
+      filtered = filtered.filter(p => p.is_featured);
+    } else if (filterType === 'important') {
+      filtered = filtered.filter(p => p.is_important);
+    }
+
+    // Apply category filter
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(p => p.category === selectedCategory);
+    }
+
+    // Apply tag filter
+    if (selectedTag) {
+      filtered = filtered.filter(p => p.tags?.includes(selectedTag));
+    }
+
+    // Apply search
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(p =>
+        p.title.toLowerCase().includes(query) ||
+        p.summary?.toLowerCase().includes(query) ||
+        p.tags?.some(tag => tag.toLowerCase().includes(query))
+      );
+    }
+
+    // Sort
+    filtered.sort((a, b) => {
+      let aVal: any, bVal: any;
+
+      switch (sortField) {
+        case 'title':
+          aVal = a.title.toLowerCase();
+          bVal = b.title.toLowerCase();
+          break;
+        case 'category':
+          aVal = a.category;
+          bVal = b.category;
+          break;
+        case 'updated_at':
+          aVal = new Date(a.updated_at || a.created_at).getTime();
+          bVal = new Date(b.updated_at || b.created_at).getTime();
+          break;
+        case 'created_at':
+        default:
+          aVal = new Date(a.created_at).getTime();
+          bVal = new Date(b.created_at).getTime();
+          break;
+      }
+
+      if (sortDirection === 'asc') {
+        return aVal > bVal ? 1 : -1;
+      } else {
+        return aVal < bVal ? 1 : -1;
+      }
+    });
+
+    return filtered;
+  };
+
+  const paginatedPosts = () => {
+    const filtered = filteredAndSortedPosts();
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    return filtered.slice(start, end);
+  };
+
+  const totalPages = Math.ceil(filteredAndSortedPosts().length / pageSize);
+  const totalFiltered = filteredAndSortedPosts().length;
+
+  // Get all unique tags
+  const allTags = Array.from(new Set(posts.flatMap(p => p.tags || [])));
+
+  // Bulk Selection Handlers
+  const handleSelectAll = () => {
+    const currentPosts = paginatedPosts();
+    if (selectedIds.size === currentPosts.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(currentPosts.map(p => p.id)));
+    }
+  };
+
+  const handleSelectToggle = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedIds(newSet);
+  };
+
+  const isProtected = (post: WikiPost) => {
+    // Cannot delete featured or important posts via bulk action
+    return post.is_featured || post.is_important;
+  };
+
+  // Bulk Actions
+  const handleBulkPublish = async (publish: boolean) => {
+    if (selectedIds.size === 0) return;
+
+    const action = publish ? 'xuất bản' : 'gỡ xuất bản';
+    if (!confirm(`Bạn có chắc muốn ${action} ${selectedIds.size} tài liệu?`)) {
+      return;
+    }
+
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const id of selectedIds) {
+      try {
+        const post = posts.find(p => p.id === id);
+        if (!post) continue;
+
+        const result = await wikiPortalService.updatePost(id, { is_public: publish });
+        if (result.success) {
+          successCount++;
+        } else {
+          errorCount++;
+        }
+      } catch (error) {
+        errorCount++;
+        console.error(`Failed to update ${id}:`, error);
+      }
+    }
+
+    if (successCount > 0) {
+      toast({
+        title: "Thành công",
+        description: `Đã ${action} ${successCount} tài liệu`
+      });
+    }
+    if (errorCount > 0) {
+      toast({
+        title: "Lỗi",
+        description: `Lỗi khi ${action} ${errorCount} tài liệu`,
+        variant: "destructive"
+      });
+    }
+
+    setSelectedIds(new Set());
+    loadPosts();
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    const protectedCount = Array.from(selectedIds).filter(id => {
+      const post = posts.find(p => p.id === id);
+      return post && isProtected(post);
+    }).length;
+
+    if (protectedCount > 0) {
+      toast({
+        title: "Không thể xóa",
+        description: `${protectedCount} tài liệu được bảo vệ (Nổi bật/Quan trọng). Hãy bỏ chọn hoặc tắt cờ bảo vệ trước.`,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!confirm(`Bạn có CHẮC CHẮN muốn xóa ${selectedIds.size} tài liệu? Hành động này KHÔNG THỂ hoàn tác!`)) {
+      return;
+    }
+
+    setBulkDeleting(true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const id of selectedIds) {
+      try {
+        const result = await wikiPortalService.deletePost(id);
+        if (result.success) {
+          successCount++;
+        } else {
+          errorCount++;
+        }
+      } catch (error) {
+        errorCount++;
+        console.error(`Failed to delete ${id}:`, error);
+      }
+    }
+
+    if (successCount > 0) {
+      toast({
+        title: "Đã xóa",
+        description: `Đã xóa ${successCount} tài liệu`
+      });
+    }
+    if (errorCount > 0) {
+      toast({
+        title: "Lỗi",
+        description: `Lỗi khi xóa ${errorCount} tài liệu`,
+        variant: "destructive"
+      });
+    }
+
+    setSelectedIds(new Set());
+    setBulkDeleting(false);
+    loadPosts();
   };
 
   const handleOpenDialog = (post?: WikiPost) => {
@@ -376,6 +615,12 @@ export default function WikiAdmin() {
     return <PageLoading message="Đang tải..." />;
   }
 
+  const currentPosts = paginatedPosts();
+  const publicCount = posts.filter(p => p.is_public).length;
+  const draftCount = posts.filter(p => !p.is_public).length;
+  const featuredCount = posts.filter(p => p.is_featured).length;
+  const importantCount = posts.filter(p => p.is_important).length;
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
@@ -402,18 +647,183 @@ export default function WikiAdmin() {
         </Alert>
       )}
 
+      {/* Filters & Search */}
+      <Card className="mb-6">
+        <CardContent className="pt-6">
+          {/* Filter Buttons */}
+          <div className="flex flex-wrap gap-2 mb-4">
+            <Button
+              variant={filterType === 'all' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setFilterType('all'); setCurrentPage(1); }}
+            >
+              Tất cả ({posts.length})
+            </Button>
+            <Button
+              variant={filterType === 'public' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setFilterType('public'); setCurrentPage(1); }}
+            >
+              <Eye className="h-4 w-4 mr-1" />
+              Public ({publicCount})
+            </Button>
+            <Button
+              variant={filterType === 'draft' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setFilterType('draft'); setCurrentPage(1); }}
+            >
+              <EyeOff className="h-4 w-4 mr-1" />
+              Draft ({draftCount})
+            </Button>
+            <Button
+              variant={filterType === 'featured' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setFilterType('featured'); setCurrentPage(1); }}
+            >
+              ⭐ Nổi bật ({featuredCount})
+            </Button>
+            <Button
+              variant={filterType === 'important' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setFilterType('important'); setCurrentPage(1); }}
+            >
+              ⚠️ Quan trọng ({importantCount})
+            </Button>
+          </div>
+
+          {/* Search & Category/Tag Filters */}
+          <div className="grid md:grid-cols-3 gap-3 mb-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Tìm kiếm tiêu đề, tóm tắt, tags..."
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                className="pl-10"
+              />
+            </div>
+
+            <Select value={selectedCategory} onValueChange={(v) => { setSelectedCategory(v as WikiCategory | 'all'); setCurrentPage(1); }}>
+              <SelectTrigger>
+                <SelectValue placeholder="Lọc theo danh mục" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả danh mục</SelectItem>
+                {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
+                  <SelectItem key={cat} value={cat}>{CATEGORY_LABELS[cat]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedTag} onValueChange={(v) => { setSelectedTag(v); setCurrentPage(1); }}>
+              <SelectTrigger>
+                <SelectValue placeholder="Lọc theo tag" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Tất cả tags</SelectItem>
+                {allTags.map(tag => (
+                  <SelectItem key={tag} value={tag}>{tag}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Sort Controls */}
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-gray-500" />
+            <span className="text-sm text-gray-600">Sắp xếp:</span>
+            <Select value={sortField} onValueChange={(v) => setSortField(v as SortField)}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="created_at">Ngày tạo</SelectItem>
+                <SelectItem value="updated_at">Ngày cập nhật</SelectItem>
+                <SelectItem value="title">Tiêu đề</SelectItem>
+                <SelectItem value="category">Danh mục</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')}
+            >
+              <ArrowUpDown className="h-4 w-4 mr-1" />
+              {sortDirection === 'asc' ? 'Tăng dần' : 'Giảm dần'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Bulk Actions Toolbar */}
+      {selectedIds.size > 0 && (
+        <Card className="mb-4 bg-blue-50 border-blue-200">
+          <CardContent className="py-3">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-blue-900">
+                Đã chọn {selectedIds.size} / {currentPosts.length} tài liệu
+              </span>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => handleBulkPublish(true)} disabled={bulkDeleting}>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Xuất bản
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => handleBulkPublish(false)} disabled={bulkDeleting}>
+                  <XCircle className="h-4 w-4 mr-2" />
+                  Gỡ xuất bản
+                </Button>
+                <Button size="sm" variant="destructive" onClick={handleBulkDelete} disabled={bulkDeleting}>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  {bulkDeleting ? 'Đang xóa...' : `Xóa ${selectedIds.size} mục`}
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Posts Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Danh sách tài liệu ({posts.length})</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>
+              Danh sách tài liệu ({totalFiltered} / {posts.length})
+            </CardTitle>
+            
+            {/* Select All Checkbox */}
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={selectedIds.size === currentPosts.length && currentPosts.length > 0}
+                onChange={handleSelectAll}
+                className="h-4 w-4 rounded border-gray-300"
+                aria-label="Chọn tất cả"
+              />
+              <span className="text-sm text-gray-600">
+                {selectedIds.size > 0 ? `Đã chọn ${selectedIds.size}` : 'Chọn tất cả'}
+              </span>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
-            {posts.map(post => (
+            {currentPosts.map(post => (
               <div
                 key={post.id}
                 className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
               >
+                {/* Checkbox */}
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(post.id)}
+                  onChange={() => handleSelectToggle(post.id)}
+                  disabled={isProtected(post)}
+                  className={`h-5 w-5 rounded border-gray-300 mr-3 ${
+                    isProtected(post) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                  }`}
+                  aria-label={`Chọn ${post.title}`}
+                />
+
                 <div className="flex items-center gap-4 flex-1">
                   <div className="text-2xl">{post.icon_emoji || '📄'}</div>
                   <div className="flex-1 min-w-0">
@@ -455,13 +865,61 @@ export default function WikiAdmin() {
               </div>
             ))}
 
-            {posts.length === 0 && (
+            {currentPosts.length === 0 && (
               <div className="text-center py-12 text-gray-500">
                 <FileText className="h-12 w-12 mx-auto mb-3 text-gray-400" />
-                <p>Chưa có tài liệu nào</p>
+                <p>
+                  {totalFiltered === 0 && posts.length > 0
+                    ? 'Không tìm thấy tài liệu phù hợp'
+                    : 'Chưa có tài liệu nào'}
+                </p>
               </div>
             )}
           </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-6 pt-4 border-t">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-gray-600">Hiển thị:</span>
+                <Select value={pageSize.toString()} onValueChange={(v) => { setPageSize(Number(v)); setCurrentPage(1); }}>
+                  <SelectTrigger className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="25">25</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectContent>
+                </Select>
+                <span className="text-sm text-gray-600">
+                  / trang (Trang {currentPage} / {totalPages})
+                </span>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Trước
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Sau
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

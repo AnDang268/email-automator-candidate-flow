@@ -216,9 +216,9 @@ export default function WikiList() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-rose-50 to-pink-50 select-none [user-select:none] [-webkit-user-select:none]">
+    <div className="min-h-screen bg-gradient-to-br from-brand-red-50 via-red-50 to-pink-50 select-none [user-select:none] [-webkit-user-select:none]">
       {/* Header */}
-      <header className="bg-gradient-to-r from-red-600 to-rose-600 border-b shadow-lg">
+      <header className="bg-gradient-to-r from-brand-red-500 to-brand-red-600 border-b shadow-lg">
         <div className="container mx-auto px-4 py-6">
           {/* Back to Home Button - Hidden on mobile */}
           <div className="mb-4 hidden md:block">
@@ -233,7 +233,7 @@ export default function WikiList() {
               <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-2 md:gap-3 drop-shadow-md">
                 📚 Wiki Kiên Thành Tín
               </h1>
-              <p className="text-sm md:text-base text-red-100 mt-1">
+              <p className="text-sm md:text-base text-brand-red-100 mt-1">
                 Chính sách, quy định và tài liệu quan trọng ✨
               </p>
             </div>
@@ -247,7 +247,7 @@ export default function WikiList() {
               placeholder="🔍 Tìm kiếm tài liệu..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-white/95 backdrop-blur-sm border-red-200 focus:border-rose-400 focus:ring-rose-400 shadow-md"
+              className="pl-10 bg-white/95 backdrop-blur-sm border-brand-red-200 focus:border-brand-red-500 focus:ring-brand-red-500 shadow-md"
             />
           </div>
         </div>
@@ -265,20 +265,20 @@ export default function WikiList() {
         <div className="lg:hidden mb-4">
           <Button
             variant="outline"
-            className="w-full gap-2 bg-white shadow-md hover:shadow-lg transition-shadow border-red-200"
+            className="w-full gap-2 bg-white shadow-md hover:shadow-lg transition-shadow border-brand-red-200"
             onClick={() => setShowFilters(!showFilters)}
           >
-            <Filter className="h-4 w-4 text-red-600" />
+            <Filter className="h-4 w-4 text-brand-red-600" />
             <span className="font-semibold">{showFilters ? 'Ẩn bộ lọc' : 'Hiện bộ lọc'}</span>
-            <ChevronDown className={`h-4 w-4 ml-auto transition-transform text-red-600 ${showFilters ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`h-4 w-4 ml-auto transition-transform text-brand-red-600 ${showFilters ? 'rotate-180' : ''}`} />
           </Button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Sidebar - Categories */}
           <aside className={`lg:col-span-1 ${showFilters ? 'block' : 'hidden lg:block'}`}>
-            <Card className="border-2 border-red-100 shadow-lg bg-gradient-to-br from-white to-red-50/30">
-              <CardHeader className="bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-t-lg">
+            <Card className="border-2 border-brand-red-200 shadow-lg bg-gradient-to-br from-white to-brand-red-50/30">
+              <CardHeader className="bg-gradient-to-r from-brand-red-500 to-brand-red-600 text-white rounded-t-lg">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Filter className="h-5 w-5" />
                   Bộ lọc
@@ -290,8 +290,8 @@ export default function WikiList() {
                   variant={showFeaturedOnly ? 'default' : 'outline'}
                   className={`w-full justify-start transition-all shadow-md ${
                     showFeaturedOnly 
-                      ? 'bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white border-0 shadow-red-400/50' 
-                      : 'hover:bg-red-50 hover:border-red-400'
+                      ? 'bg-gradient-to-r from-brand-red-500 to-brand-red-600 hover:from-brand-red-600 hover:to-brand-red-700 text-white border-0 shadow-brand-red-400/50' 
+                      : 'hover:bg-brand-red-50 hover:border-brand-red-400'
                   }`}
                   onClick={() => setShowFeaturedOnly(!showFeaturedOnly)}
                 >
@@ -300,7 +300,7 @@ export default function WikiList() {
 
                 {/* Categories */}
                 <div className="space-y-2">
-                  <p className="text-sm font-bold text-red-700 flex items-center gap-2">
+                  <p className="text-sm font-bold text-brand-red-700 flex items-center gap-2">
                     📂 Danh mục
                   </p>
                   
@@ -308,7 +308,7 @@ export default function WikiList() {
                     variant={selectedCategory === 'all' ? 'default' : 'outline'}
                     className={`w-full justify-start transition-all ${
                       selectedCategory === 'all' 
-                        ? 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 shadow-md shadow-red-400/50' 
+                        ? 'bg-gradient-to-r from-brand-red-500 to-brand-red-600 hover:from-brand-red-600 hover:to-brand-red-700 shadow-md shadow-brand-red-400/50' 
                         : 'hover:bg-red-50 hover:border-red-400'
                     }`}
                     onClick={() => setSelectedCategory('all')}
@@ -350,10 +350,10 @@ export default function WikiList() {
 
             {/* Posts Grid */}
             {paginatedPosts.length === 0 ? (
-              <Card className="border-2 border-dashed border-red-200 bg-gradient-to-br from-red-50/50 to-rose-50/50">
+              <Card className="border-2 border-dashed border-brand-red-200 bg-gradient-to-br from-brand-red-50/50 to-red-50/50">
                 <CardContent className="py-16 text-center">
                   <div className="animate-bounce-slow">
-                    <FileText className="h-16 w-16 text-red-400 mx-auto mb-4" />
+                    <FileText className="h-16 w-16 text-brand-red-400 mx-auto mb-4" />
                   </div>
                   <p className="text-lg font-medium text-gray-700 mb-2">🔍 Không tìm thấy tài liệu nào</p>
                   <p className="text-sm text-gray-500">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
@@ -368,8 +368,8 @@ export default function WikiList() {
                     <Link key={post.id} to={`/wiki/${post.slug}`}>
                       <Card className={`h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 hover:scale-[1.02] ${
                         isNew 
-                          ? 'border-gradient-to-r from-rose-400 to-red-500 shadow-lg shadow-rose-200/50 bg-gradient-to-br from-white to-rose-50/30' 
-                          : 'border-gray-200 hover:border-red-400 bg-white'
+                          ? 'border-gradient-to-r from-brand-red-400 to-brand-red-600 shadow-lg shadow-brand-red-200/50 bg-gradient-to-br from-white to-brand-red-50/30' 
+                          : 'border-gray-200 hover:border-brand-red-400 bg-white'
                       }`}>
                       <CardHeader className="relative">
                         {/* New Badge - Floating */}
@@ -423,7 +423,7 @@ export default function WikiList() {
                         {post.tags && post.tags.length > 0 && (
                           <div className="flex flex-wrap gap-2 mb-4">
                             {post.tags.slice(0, 3).map(tag => (
-                              <Badge key={tag} className="bg-gradient-to-r from-red-100 to-rose-100 text-red-700 border-red-200 text-xs shadow-sm">
+                              <Badge key={tag} className="bg-gradient-to-r from-brand-red-100 to-brand-red-200 text-brand-red-700 border-brand-red-200 text-xs shadow-sm">
                                 <Tag className="h-3 w-3 mr-1" />
                                 {tag}
                               </Badge>

@@ -72,6 +72,22 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        // Company Brand Colors - Official Red #9F0000
+        brand: {
+          red: {
+            DEFAULT: "#9F0000",  // Company primary red
+            50: "#FEF2F2",       // Lightest tint
+            100: "#FFE5E5",      // Very light
+            200: "#FFCCCC",      // Light
+            300: "#FF9999",      // Medium light
+            400: "#E65C5C",      // Medium
+            500: "#9F0000",      // Primary brand red
+            600: "#8B0000",      // Dark
+            700: "#770000",      // Darker
+            800: "#630000",      // Very dark
+            900: "#4F0000",      // Darkest
+          },
+        },
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
