@@ -55,6 +55,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface RichTextEditorProps {
   content: string;
@@ -72,6 +74,8 @@ export function RichTextEditor({
   const [linkUrl, setLinkUrl] = useState('');
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [showHtmlDialog, setShowHtmlDialog] = useState(false);
   const [htmlSource, setHtmlSource] = useState('');
 
@@ -115,6 +119,91 @@ export function RichTextEditor({
       editor.chain().focus().setLink({ href: linkUrl }).run();
       setLinkUrl('');
       setShowLinkDialog(false);
+    }
+  };
+
+  const handleImageFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Lỗi",
+        description: "Chỉ chấp nhận file hình ảnh (JPG, PNG, GIF, WebP)",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Lỗi",
+        description: "Kích thước file tối đa 5MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setImageFile(file);
+  };
+
+  const handleUploadAndInsertImage = async () => {
+    if (!imageFile) {
+      // If no file, try URL
+      if (imageUrl) {
+        editor.chain().focus().setImage({ src: imageUrl }).run();
+        setImageUrl('');
+        setShowImageDialog(false);
+      }
+      return;
+    }
+
+    setUploadingImage(true);
+
+    try {
+      // Generate unique filename
+      const fileExt = imageFile.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `wiki-images/${fileName}`;
+
+      // Upload to Supabase storage
+      const { data, error } = await supabase.storage
+        .from('company-documents')
+        .upload(filePath, imageFile, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (error) throw error;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('company-documents')
+        .getPublicUrl(filePath);
+
+      // Insert image into editor
+      editor.chain().focus().setImage({ src: publicUrl }).run();
+
+      toast({
+        title: "Thành công",
+        description: "Đã upload hình ảnh"
+      });
+
+      // Reset state
+      setImageFile(null);
+      setImageUrl('');
+      setShowImageDialog(false);
+    } catch (error) {
+      console.error('Image upload error:', error);
+      toast({
+        title: "Lỗi",
+        description: "Không thể upload hình ảnh",
+        variant: "destructive"
+      });
+    } finally {
+      setUploadingImage(false);
     }
   };
 
@@ -351,17 +440,50 @@ export function RichTextEditor({
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://example.com/image.jpg"
+                disabled={uploadingImage}
               />
             </div>
-            <p className="text-sm text-gray-500">
-              Hoặc upload file hình ảnh (Coming soon)
-            </p>
+            
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-white px-2 text-gray-500">Hoặc</span>
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="image-file">Upload file hình ảnh</Label>
+              <Input
+                id="image-file"
+                type="file"
+                accept="image/*"
+                onChange={handleImageFileSelect}
+                disabled={uploadingImage}
+                className="cursor-pointer"
+              />
+              {imageFile && (
+                <p className="text-sm text-green-600 mt-2">
+                  ✓ Đã chọn: {imageFile.name} ({(imageFile.size / 1024).toFixed(2)} KB)
+                </p>
+              )}
+              <p className="text-xs text-gray-500 mt-1">
+                Chấp nhận: JPG, PNG, GIF, WebP. Tối đa 5MB
+              </p>
+            </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowImageDialog(false)}>
+            <Button variant="outline" onClick={() => {
+              setShowImageDialog(false);
+              setImageFile(null);
+              setImageUrl('');
+            }} disabled={uploadingImage}>
               Hủy
             </Button>
-            <Button onClick={handleAddImage}>Chèn Hình</Button>
+            <Button onClick={handleUploadAndInsertImage} disabled={uploadingImage || (!imageUrl && !imageFile)}>
+              {uploadingImage ? 'Đang upload...' : 'Chèn Hình'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

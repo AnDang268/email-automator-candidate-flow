@@ -210,6 +210,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     master_data: 'Master Data',
     migrations: 'Migrations',
     system_debug: 'System Debug',
+    wiki: 'Wiki Công ty',
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!
@@ -238,7 +239,7 @@ const EnhancedPermissionManagement: React.FC = () => {
         // Modules with granular permissions (will NOT show in basic table)
         'vote_show', 'candidates', 'applications', 'email_templates',
         'assets', 'contracts', 'analytics', 'calendar', 'network',
-        'user_resources', 'evaluation', 'routing_templates', 'master_data'
+        'user_resources', 'evaluation', 'routing_templates', 'master_data', 'wiki'
       ];
 
       // Convert to array with labels
@@ -305,6 +306,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     'master_data',
     'migrations',
     'system_debug',
+    'wiki',
     'vote_show'  // TEMPORARY: Show in basic until granular permissions work
   ];
 
