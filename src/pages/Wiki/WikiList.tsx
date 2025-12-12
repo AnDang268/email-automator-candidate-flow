@@ -144,7 +144,6 @@ export default function WikiList() {
         variant: "destructive"
       });
     }
-    
     setLoading(false);
   };
 
