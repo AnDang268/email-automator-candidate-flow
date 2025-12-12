@@ -277,12 +277,21 @@ export default function WikiDetail() {
       <header className="bg-white border-b shadow-sm sticky top-0 z-10">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <Button variant="ghost" onClick={() => navigate('/wiki')}>
+            <Button variant="ghost" onClick={() => navigate('/wiki')} className="hidden md:flex">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Quay lại Wiki
             </Button>
+            
+            {/* Mobile: Only show share button */}
+            <div className="md:hidden w-full flex justify-end">
+              <Button variant="outline" onClick={handleShare}>
+                <Share2 className="h-4 w-4 mr-2" />
+                Chia sẻ
+              </Button>
+            </div>
 
-            <Button variant="outline" onClick={handleShare}>
+            {/* Desktop: Show share button */}
+            <Button variant="outline" onClick={handleShare} className="hidden md:flex">
               <Share2 className="h-4 w-4 mr-2" />
               Chia sẻ
             </Button>

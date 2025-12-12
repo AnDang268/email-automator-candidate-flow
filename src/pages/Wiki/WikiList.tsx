@@ -202,8 +202,8 @@ export default function WikiList() {
       {/* Header */}
       <header className="bg-white border-b shadow-sm">
         <div className="container mx-auto px-4 py-6">
-          {/* Back to Home Button */}
-          <div className="mb-4">
+          {/* Back to Home Button - Hidden on mobile */}
+          <div className="mb-4 hidden md:block">
             <Button variant="ghost" size="sm" className="gap-2" onClick={() => navigate('/')}>
               <Home className="h-4 w-4" />
               Về trang chủ

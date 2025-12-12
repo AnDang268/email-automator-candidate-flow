@@ -51,9 +51,14 @@ import {
 import { PageLoading } from '@/components/ui/loading-states';
 import { useToast } from '@/hooks/use-toast';
 import { RichTextEditor } from '@/components/RichTextEditor';
-// TODO: Re-enable after Vercel build cache clears
-// import data from '@emoji-mart/data';
-// import Picker from '@emoji-mart/react';
+const COMMON_EMOJIS = [
+  '📄', '📝', '📋', '📌', '📍', '📎', '🔖', '📚', '📖', '📗', '📘', '📙',
+  '📕', '📒', '📓', '📔', '📰', '🗞️', '📑', '🔐', '🔒', '🔓', '🔑',
+  '✅', '❌', '⚠️', '🔔', '🔕', '⭐', '💡', '🎯', '🏆', '🎓',
+  '💼', '📊', '📈', '📉', '💰', '💳', '🏢', '🏭', '🏗️', '🛠️',
+  '⚙️', '🔧', '🔨', '🖥️', '💻', '⌨️', '🖨️', '📱', '☎️', '📞',
+  '👤', '👥', '👨‍💼', '👩‍💼', '🤝', '✍️', '📝', '🗓️', '📅', '⏰'
+];
 
 const CATEGORY_LABELS: Record<WikiCategory, string> = {
   policy: 'Chính sách',
@@ -339,10 +344,10 @@ export default function WikiAdmin() {
     });
   };
 
-  const handleEmojiSelect = (emoji: any) => {
+  const handleEmojiSelect = (emoji: string) => {
     setFormData({
       ...formData,
-      icon_emoji: emoji.native
+      icon_emoji: emoji
     });
     setShowEmojiPicker(false);
   };
@@ -477,25 +482,23 @@ export default function WikiAdmin() {
             <div className="grid grid-cols-[auto_1fr] gap-4">
               <div>
                 <Label>Icon</Label>
-                <div className="relative">
+                <div className="flex gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     className="text-3xl h-auto p-3"
-                    onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                    onClick={() => setShowEmojiPicker(true)}
                   >
                     {formData.icon_emoji}
                   </Button>
-                  {/* TODO: Re-enable emoji picker after Vercel build cache clears */}
-                  {/* {showEmojiPicker && (
-                    <div className="absolute z-50 top-full mt-2">
-                      <Picker
-                        data={data}
-                        onEmojiSelect={handleEmojiSelect}
-                        theme="light"
-                      />
-                    </div>
-                  )} */}
+                  <Input
+                    type="text"
+                    value={formData.icon_emoji}
+                    onChange={(e) => setFormData({ ...formData, icon_emoji: e.target.value || '📄' })}
+                    placeholder="Hoặc nhập emoji"
+                    className="w-32 text-2xl text-center"
+                    maxLength={2}
+                  />
                 </div>
               </div>
 
@@ -748,6 +751,31 @@ export default function WikiAdmin() {
               {deleting ? 'Đang xóa...' : 'Xóa'}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Emoji Picker Dialog */}
+      <Dialog open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Chọn Icon</DialogTitle>
+            <DialogDescription>
+              Chọn emoji phù hợp cho tài liệu của bạn
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-8 gap-2 max-h-96 overflow-y-auto p-4">
+            {COMMON_EMOJIS.map((emoji) => (
+              <Button
+                key={emoji}
+                type="button"
+                variant="outline"
+                className="text-2xl h-12 w-12 p-0 hover:bg-primary hover:text-primary-foreground"
+                onClick={() => handleEmojiSelect(emoji)}
+              >
+                {emoji}
+              </Button>
+            ))}
+          </div>
         </DialogContent>
       </Dialog>
     </div>
