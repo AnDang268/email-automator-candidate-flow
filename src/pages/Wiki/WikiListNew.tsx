@@ -1,0 +1,407 @@
+/**
+ * 📚 Wiki List Page - Modern UI Redesign
+ * 
+ * Public portal with enhanced UX:
+ * - Gradient header with search
+ * - Stats cards (Important + Unread)
+ * - Horizontal category filter
+ * - Modern card design with left border
+ * - Bottom navigation (mobile)
+ */
+
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { wikiPortalService, WikiPost, WikiCategory } from '@/services/wikiPortalService';
+import { wikiPostViewsService } from '@/services/wikiPostViewsService';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Search,
+  Bell,
+  Home,
+  FileText,
+  User,
+  Flame,
+  Eye,
+  Calendar,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { PageLoading } from '@/components/ui/loading-states';
+import { useToast } from '@/hooks/use-toast';
+
+const CATEGORY_LABELS: Record<WikiCategory, string> = {
+  policy: 'Chính sách',
+  regulation: 'Quy định',
+  announcement: 'Thông báo',
+  guide: 'Hướng dẫn',
+  benefit: 'Phúc lợi',
+  handbook: 'Sổ tay',
+  faq: 'FAQ',
+  general: 'Chung'
+};
+
+const CATEGORY_BORDER_COLORS: Record<WikiCategory, string> = {
+  policy: 'border-l-yellow-400',
+  regulation: 'border-l-red-500',
+  announcement: 'border-l-blue-500',
+  guide: 'border-l-green-500',
+  benefit: 'border-l-purple-500',
+  handbook: 'border-l-indigo-500',
+  faq: 'border-l-pink-500',
+  general: 'border-l-gray-400'
+};
+
+type SortOption = 'latest' | 'mostViewed' | 'alphabetical';
+
+export default function WikiListNew() {
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const [posts, setPosts] = useState<WikiPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('latest');
+  const [viewedPostIds, setViewedPostIds] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const postsPerPage = 10;
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    setLoading(true);
+    const result = await wikiPortalService.getPublicPosts();
+    if (result.success && result.data) {
+      setPosts(result.data);
+    }
+    
+    const viewsResult = await wikiPostViewsService.getViewedPostIds();
+    if (viewsResult.success && viewsResult.data) {
+      setViewedPostIds(viewsResult.data);
+    }
+    
+    setLoading(false);
+  };
+
+  // Stats
+  const importantCount = posts.filter(p => p.is_important).length;
+  const unreadCount = posts.filter(p => !viewedPostIds.includes(p.id)).length;
+
+  // Category counts
+  const categoryCounts = posts.reduce((acc, post) => {
+    acc[post.category] = (acc[post.category] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  // Filtering and sorting
+  const filteredPosts = posts.filter(post => {
+    const matchesSearch = !searchTerm || 
+      post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      post.summary?.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesCategory = selectedCategory === 'all' || post.category === selectedCategory;
+    
+    return matchesSearch && matchesCategory;
+  }).sort((a, b) => {
+    switch (sortBy) {
+      case 'latest':
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      case 'alphabetical':
+        return a.title.localeCompare(b.title, 'vi');
+      default:
+        return 0;
+    }
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
+  const paginatedPosts = filteredPosts.slice(
+    (currentPage - 1) * postsPerPage,
+    currentPage * postsPerPage
+  );
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  };
+
+  if (loading) {
+    return <PageLoading message="Đang tải Wiki..." />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-20 md:pb-8">
+      {/* Gradient Header */}
+      <header className="bg-gradient-to-r from-brand-red-500 via-brand-red-600 to-brand-red-700 shadow-lg">
+        <div className="container mx-auto px-4 py-6">
+          {/* Title with icon and notification */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="bg-white/20 p-3 rounded-lg backdrop-blur-sm">
+                📚
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-2">
+                  Wiki Công Ty ✨
+                </h1>
+                <p className="text-sm text-white/90">Chính sách & Quy định nội bộ</p>
+              </div>
+            </div>
+            
+            {/* Notification Bell */}
+            <button className="relative bg-white/20 p-3 rounded-full hover:bg-white/30 transition">
+              <Bell className="h-5 w-5 text-white" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-xs font-bold rounded-full h-6 w-6 flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Search Bar */}
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Tìm kiếm tài liệu, thông báo..."
+              className="pl-12 py-6 text-base bg-white rounded-full shadow-md border-none"
+            />
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <div className="container mx-auto px-4 py-6">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
+          <Card className="p-4 bg-white shadow-md hover:shadow-lg transition cursor-pointer">
+            <div className="flex items-center gap-3">
+              <div className="bg-red-100 p-3 rounded-full">
+                <Flame className="h-6 w-6 text-red-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Quan trọng</p>
+                <p className="text-2xl font-bold text-gray-900">{importantCount} tài liệu</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-4 bg-white shadow-md hover:shadow-lg transition cursor-pointer relative overflow-hidden">
+            <div className="flex items-center gap-3">
+              <div className="bg-blue-100 p-3 rounded-full relative">
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                    NEW
+                  </span>
+                )}
+                <FileText className="h-6 w-6 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Chưa đọc</p>
+                <p className="text-2xl font-bold text-gray-900">{unreadCount} tài liệu</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Category Filter (Horizontal Pills) */}
+        <div className="mb-4">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="bg-brand-red-50 p-2 rounded-full">
+              <svg className="h-4 w-4 text-brand-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
+            </div>
+            <h3 className="font-semibold text-gray-900">Danh mục</h3>
+            <ChevronRight className="h-4 w-4 text-gray-400" />
+          </div>
+          
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            <button
+              onClick={() => setSelectedCategory('all')}
+              className={`flex-shrink-0 px-4 py-2 rounded-full font-medium transition whitespace-nowrap ${
+                selectedCategory === 'all'
+                  ? 'bg-brand-red-600 text-white shadow-md'
+                  : 'bg-white text-gray-700 border border-gray-200 hover:border-brand-red-300'
+              }`}
+            >
+              📋 Tất cả <span className="ml-1 text-sm">({posts.length})</span>
+            </button>
+            {(Object.keys(CATEGORY_LABELS) as WikiCategory[]).map(cat => (
+              categoryCounts[cat] > 0 && (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`flex-shrink-0 px-4 py-2 rounded-full font-medium transition whitespace-nowrap ${
+                    selectedCategory === cat
+                      ? 'bg-brand-red-600 text-white shadow-md'
+                      : 'bg-white text-gray-700 border border-gray-200 hover:border-brand-red-300'
+                  }`}
+                >
+                  📄 {CATEGORY_LABELS[cat]} <span className="ml-1 text-sm">({categoryCounts[cat]})</span>
+                </button>
+              )
+            ))}
+          </div>
+        </div>
+
+        {/* Sort Dropdown */}
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm text-gray-600">
+            Hiển thị <span className="font-semibold">{filteredPosts.length}</span> tài liệu
+          </p>
+          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="latest">Sắp xếp ↓</SelectItem>
+              <SelectItem value="mostViewed">Xem nhiều nhất</SelectItem>
+              <SelectItem value="alphabetical">Theo tên A-Z</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Posts List */}
+        <div className="space-y-3">
+          {paginatedPosts.map((post) => {
+            const isUnread = !viewedPostIds.includes(post.id);
+            const borderColor = CATEGORY_BORDER_COLORS[post.category];
+            
+            return (
+              <Link key={post.id} to={`/wiki/${post.id}`}>
+                <Card className={`p-4 hover:shadow-lg transition cursor-pointer border-l-4 ${borderColor} relative`}>
+                  {isUnread && (
+                    <span className="absolute top-2 right-2 w-2 h-2 bg-blue-500 rounded-full"></span>
+                  )}
+                  
+                  <div className="flex items-start gap-3">
+                    {/* Icon */}
+                    <div className="flex-shrink-0 text-4xl bg-gray-50 p-3 rounded-xl">
+                      {post.icon_emoji || '📄'}
+                    </div>
+
+                    {/* Content */}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">
+                        {post.title}
+                      </h3>
+                      
+                      {/* Badges */}
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        <Badge variant="outline" className="text-xs">
+                          {CATEGORY_LABELS[post.category]}
+                        </Badge>
+                        {post.is_important && (
+                          <Badge variant="destructive" className="text-xs">
+                            ⚠️ Quan trọng
+                          </Badge>
+                        )}
+                      </div>
+
+                      {/* Meta */}
+                      <div className="flex items-center gap-4 text-sm text-gray-500">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {formatDate(post.created_at)}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Eye className="h-3 w-3" />
+                          126
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Arrow */}
+                    <button className="flex-shrink-0 bg-brand-red-50 hover:bg-brand-red-100 p-2 rounded-full transition">
+                      <ArrowRight className="h-4 w-4 text-brand-red-600" />
+                    </button>
+                  </div>
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 mt-6">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm text-gray-600">
+              Trang {currentPage} / {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Navigation (Mobile) */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg md:hidden">
+        <div className="grid grid-cols-4 h-16">
+          <button className="flex flex-col items-center justify-center gap-1 bg-brand-red-50 text-brand-red-600">
+            <Home className="h-5 w-5" />
+            <span className="text-xs font-medium">Trang chủ</span>
+          </button>
+          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50">
+            <FileText className="h-5 w-5" />
+            <span className="text-xs">Tài liệu</span>
+          </button>
+          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50 relative">
+            <Bell className="h-5 w-5" />
+            <span className="text-xs">Thông báo</span>
+            <span className="absolute top-2 right-6 bg-red-500 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">
+              3
+            </span>
+          </button>
+          <button className="flex flex-col items-center justify-center gap-1 text-gray-600 hover:bg-gray-50">
+            <User className="h-5 w-5" />
+            <span className="text-xs">Cá nhân</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Add scrollbar hide CSS */}
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
+    </div>
+  );
+}
