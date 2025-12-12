@@ -125,7 +125,8 @@ export default function WikiAdmin() {
     setLoading(true);
     setError(null);
 
-    const result = await wikiPortalService.getPublicPosts({}, 100);
+    // Admin should see ALL posts (including drafts)
+    const result = await wikiPortalService.getAllPosts(100);
 
     if (result.success && result.data) {
       setPosts(result.data);
