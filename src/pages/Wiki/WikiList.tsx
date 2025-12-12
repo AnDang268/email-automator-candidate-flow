@@ -123,6 +123,14 @@ export default function WikiList() {
       const result = await wikiPortalService.getPublicPosts({}, 100);
       if (result.success && result.data) {
         setPosts(result.data);
+        console.log(`✅ Loaded ${result.data.length} posts`, result.data.map(p => ({
+          title: p.title.substring(0, 50),
+          is_public: p.is_public,
+          is_featured: p.is_featured,
+          is_important: p.is_important,
+          published_at: p.published_at,
+          expiry_date: p.expiry_date
+        })));
       } else {
         console.error('Failed to load posts:', result.error);
         toast({
