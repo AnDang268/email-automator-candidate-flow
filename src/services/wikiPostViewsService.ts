@@ -46,6 +46,7 @@ export class WikiPostViewsService extends BaseService {
         }
 
         // Insert or update view record (upsert)
+        // Use constraint name instead of column names
         const { error } = await supabase
           .from('wiki_post_views')
           .upsert({
@@ -53,7 +54,7 @@ export class WikiPostViewsService extends BaseService {
             user_id: user.id,
             viewed_at: new Date().toISOString()
           }, {
-            onConflict: 'post_id,user_id',
+            onConflict: 'unique_user_post_view',
             ignoreDuplicates: false // Update viewed_at if already exists
           });
 
