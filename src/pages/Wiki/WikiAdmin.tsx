@@ -534,7 +534,10 @@ export default function WikiAdmin() {
         cover_image_url: coverImageUrl,
         attachment_urls: attachmentUrls.length > 0 ? attachmentUrls : undefined,
         attachment_paths: attachmentPaths.length > 0 ? attachmentPaths : undefined,
-        published_at: formData.is_public ? new Date().toISOString() : undefined
+        // Auto-set published_at when is_public = true, preserve existing if already published
+        published_at: formData.is_public 
+          ? (editingPost?.published_at || new Date().toISOString())
+          : undefined
       };
 
       // Create or update
