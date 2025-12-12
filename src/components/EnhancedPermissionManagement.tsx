@@ -211,6 +211,7 @@ const EnhancedPermissionManagement: React.FC = () => {
     migrations: 'Migrations',
     system_debug: 'System Debug',
     wiki: 'Wiki Công ty',
+    wiki_admin: 'Quản trị Wiki',
   };
 
   // ✅ Granular permission structure - NOW LOADED DYNAMICALLY FROM DATABASE!

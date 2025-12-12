@@ -122,7 +122,7 @@ export default function WikiAdmin() {
   // Filter & Sort States
   const [filterType, setFilterType] = useState<FilterType>('all');
   const [selectedCategory, setSelectedCategory] = useState<WikiCategory | 'all'>('all');
-  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [selectedTag, setSelectedTag] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('created_at');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -192,7 +192,7 @@ export default function WikiAdmin() {
     }
 
     // Apply tag filter
-    if (selectedTag) {
+    if (selectedTag && selectedTag !== 'all') {
       filtered = filtered.filter(p => p.tags?.includes(selectedTag));
     }
 
@@ -489,7 +489,10 @@ export default function WikiAdmin() {
       const postData: CreateWikiPostInput = {
         title: formData.title,
         summary: formData.summary || undefined,
-        content: { html: formData.content }, // Store as JSONB
+        // Store content as JSONB - handle both string and object formats
+        content: typeof formData.content === 'string' 
+          ? { html: formData.content } 
+          : formData.content,
         category: formData.category,
         icon_emoji: formData.icon_emoji,
         tags: formData.tags.length > 0 ? formData.tags : undefined,
@@ -720,7 +723,7 @@ export default function WikiAdmin() {
                 <SelectValue placeholder="Lọc theo tag" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Tất cả tags</SelectItem>
+                <SelectItem value="all">Tất cả tags</SelectItem>
                 {allTags.map(tag => (
                   <SelectItem key={tag} value={tag}>{tag}</SelectItem>
                 ))}
